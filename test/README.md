@@ -668,7 +668,6 @@ test/
   test/command-doors.test.ts           # a backticked slash-command in the tree's prose is one that exists
   test/deferrals.test.ts               # one deferral site per module an entry defers, and the row naming its card
   test/dependencies.test.ts            # a runtime dependency must not load when an extension registers
-  test/docs-parity.test.ts             # README.md and README.zh-CN.md: sections, tables and links
   test/doctor-skill.test.ts            # the `doctor` skill's structure
   test/effects.test.ts                 # the effect table against the tools that exist, and each mode against the list it replaced
   test/extension-docs.test.ts          # docs/extensions/: the template's order, its cap, and the surface on the page
@@ -692,7 +691,6 @@ test/
   test/settings-coverage.test.ts       # the settings catalogue against the config loaders it shows
   test/shared-helpers.test.ts          # no re-declared `lib/` or helper export, and no body two files share
   test/site-docs.test.ts               # the docs site: its navigation table, walk order, Pages config and assets
-  test/skill-bank.test.ts              # the `init` skill's two references
   test/slots.test.ts                   # the machine's capacity, driven through its seams
   test/spliced-bodies.test.ts          # the bodies a served page receives, how they reach it, and the helpers they carry
   test/theme.test.ts                   # `themes/*.json`, incl. WCAG AA per semantic role
