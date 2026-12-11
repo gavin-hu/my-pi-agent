@@ -81,9 +81,10 @@ describe.skipIf(CHROME === undefined)("the kind on the served page", () => {
 
 	test("wears the same label in the lead's queue", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
-		await page.waitForSelector("#board-view-panel-mail:not([hidden]) .board-queue__row", { timeout: 5_000 });
-		const labels = await page.$$eval("#board-view-panel-mail .board-queue__row .bf-row__kind", (nodes) =>
+		await page.click("#board-view-roster");
+		// The queue is drawn in the roster's middle column, so that is the panel the rows are read in.
+		await page.waitForSelector("#board-view-panel-roster:not([hidden]) .board-queue__row", { timeout: 5_000 });
+		const labels = await page.$$eval("#board-view-panel-roster .board-queue__row .bf-row__kind", (nodes) =>
 			Array.from(nodes as ArrayLike<ElementLike>, (node) => node.textContent ?? ""),
 		);
 		expect(labels).toContain("feature \u00b7 breaking");

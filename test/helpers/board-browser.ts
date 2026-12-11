@@ -198,6 +198,13 @@ export interface BoardBrowser {
 	/** The store's directory, for a suite that writes a file beside the cards. */
 	directory: string;
 	/**
+	 * The served address, token and all, for a case that opens a document of its own.
+	 *
+	 * `reuse()` always reloads this one, and the address is what a tab opens on: a page that answers a
+	 * `?view=` has no other way to be opened there, so the suffix is a case's to append.
+	 */
+	url: string;
+	/**
 	 * Wait until the page's clock has moved: the badge beside the stream state names a newer age.
 	 *
 	 * A case that asserts nothing *else* changed needs the page to have ticked, and this is that
@@ -283,6 +290,7 @@ export async function openBoardBrowser(options: BoardBrowserOptions): Promise<Bo
 	return {
 		store,
 		directory,
+		url: server.url,
 		tab,
 		ticked,
 		reuse: async () =>

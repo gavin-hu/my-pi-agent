@@ -206,6 +206,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/queue-row-facts",
 		"view/repaint",
 		"view/run-row-behaviour",
+		"view/tabs",
 		"view/team",
 		"view/team-mail",
 		"view/team-roster",
