@@ -259,12 +259,18 @@ const liveTemplate = String.raw`(function () {
     };
     return view;
   }
-
-  /** One frame: paint and record when it arrived. */
+  /**
+   * One frame: paint and record when it arrived.
+   *
+   * board.frames is the suite's count of applied frames, beside board.ticks and for the same reason: a
+   * case that means "a frame landed" otherwise has no way to say it, and reports a missing frame as a
+   * content miss at the end of a budget. Nothing on the page reads it back.
+   */
   function paintFrame(view) {
     board.lastFrame = Date.now();
     board.shown = board.shown || laneWithWork(view);
     board.render(hydrate(view));
+    board.frames = (board.frames || 0) + 1;
   }
 
   /** The live channel: one state machine for every page, in this page's words. */
