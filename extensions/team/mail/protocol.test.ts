@@ -17,6 +17,7 @@ import {
 	unaskedReply,
 } from "./protocol.ts";
 
+import { outsideRepository } from "../../../lib/base/copy.ts";
 import { busMessage } from "../../../test/helpers/fixtures/session-bus.ts";
 import type { ClaimRecord } from "./types.ts";
 import { INBOX_BUDGET } from "./format.ts";
@@ -102,6 +103,34 @@ describe("validation", () => {
 		});
 		expect(normalizePaths("/repo", "/repo", [])).toHaveProperty("error");
 	});
+	test("reads a relative entry against the root when the session's two checkouts differ", () => {
+		// A worktree session's record, read off the live bus: `repoRoot` is the worktree and `cwd` is the
+		// checkout the session started in. Every relative entry would otherwise read as a climb out of the
+		// worktree, lexically, before `resolve.ts` asks what it really resolves to (#1656).
+		expect(normalizePaths("/repo/.pi/worktrees/x", "/repo", ["lib/base"])).toEqual({ paths: ["lib/base"] });
+		// The ordinary shapes are unmoved: one root, and a subdirectory re-spelled against it.
+		expect(normalizePaths("/repo", "/repo", ["lib/base"])).toEqual({ paths: ["lib/base"] });
+		expect(normalizePaths("/repo", "/repo/frontend", ["src/a.ts"])).toEqual({ paths: ["frontend/src/a.ts"] });
+	});
+
+	test("still refuses what climbs out, in the sentence it printed before, whatever the roots are", () => {
+		// The sentence is asserted against the function that words it, never retyped: a move of the rule
+		// that moved the wording with it would be a different refusal to the person reading it.
+		for (const [repoRoot, cwd, entry] of [
+			["/repo", "/repo", "../outside"],
+			["/repo/.pi/worktrees/x", "/repo", "../outside"],
+			["/repo", "/repo/frontend", "../../outside"],
+		])
+			expect(normalizePaths(repoRoot, cwd, [entry])).toEqual({ error: outsideRepository(entry) });
+		// An absolute entry outside the root is refused the same way, and so is one that climbs after a step.
+		expect(normalizePaths("/repo/.pi/worktrees/x", "/repo", ["/elsewhere/x"])).toEqual({
+			error: outsideRepository("/elsewhere/x"),
+		});
+		expect(normalizePaths("/repo/.pi/worktrees/x", "/repo", ["src/../../outside"])).toEqual({
+			error: outsideRepository("src/../../outside"),
+		});
+	});
+
 	test("hands a path that resolves to the root on in the caller's own spelling", () => {
 		// The refusal is `resolve.ts`'s, so this module does not pre-empt it with a worse one.
 		expect(normalizePaths("/repo", "/repo", ["."])).toEqual({ paths: ["."] });
