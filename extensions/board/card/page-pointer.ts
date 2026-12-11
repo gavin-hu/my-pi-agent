@@ -26,7 +26,7 @@ import { abortableSleep } from "../../../lib/host/timer.ts";
 import { removeIfProven } from "../../../lib/record/board/write.ts";
 
 /** The file, beside the board's `cards/` directory. */
-export const PAGE_FILE = "page.json";
+import { PAGE_FILE } from "../../../lib/record/team/root.ts";
 
 /**
  * The prefix the page answers under on the session's one server.

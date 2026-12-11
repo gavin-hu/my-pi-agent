@@ -12,7 +12,8 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { MountSource, MountSpec } from "../../lib/surface/http/index.ts";
 import type { ArmTimer, RepeatTimer } from "../../lib/host/timer.ts";
-import { PAGE_FILE, type PagePointer, type ProbeFetch, readPointer } from "./card/page-pointer.ts";
+import { type PagePointer, type ProbeFetch, readPointer } from "./card/page-pointer.ts";
+import { PAGE_FILE } from "../../lib/record/team/root.ts";
 import type { BoardSession } from "./card/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
 import { takeSeat } from "./card/seat-text.ts";
@@ -377,7 +378,6 @@ describe("the page this repository already serves", () => {
 		expect(await noteOf(runtime, cwd)).toBeDefined();
 		await page.stop();
 		expect(await noteOf(runtime, cwd)).toBeUndefined();
-		expect(PAGE_FILE).toBe("page.json");
 	});
 
 	test("attaches on the cheap liveness answer, not on the snapshot being free", async () => {

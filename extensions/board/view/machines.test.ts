@@ -23,7 +23,7 @@ import {
 	openBoardBrowser,
 } from "../../../test/helpers/board-browser.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
-import { BUS_DIR_NAME, HOSTS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME } from "../../../lib/record/session/layout.ts";
+import { BUS_DIR_NAME, HOSTS_DIR_NAME, MAIL_DIR_NAME, MEMBERS_DIR_NAME } from "../../../lib/record/session/layout.ts";
 
 const HERE = "aaaaaaaaaaaaaaa1";
 const STUDIO = "bbbbbbbbbbbbbbb2";
@@ -34,12 +34,12 @@ const HOUR = 60 * 60 * 1_000;
 function busWithStudio(now: number): string {
 	const root = mkdtempSync(join(tmpdir(), "pi-board-bus-"));
 	const bus = join(root, BUS_DIR_NAME);
-	mkdirSync(join(bus, SESSIONS_DIR_NAME), { recursive: true });
-	mkdirSync(join(bus, INBOX_DIR_NAME), { recursive: true });
+	mkdirSync(join(bus, MEMBERS_DIR_NAME), { recursive: true });
+	mkdirSync(join(bus, MAIL_DIR_NAME), { recursive: true });
 	mkdirSync(join(bus, HOSTS_DIR_NAME), { recursive: true });
 	// The other machine's session: its pid is a stranger here, so its heartbeat is the whole story.
 	writeFileSync(
-		join(bus, SESSIONS_DIR_NAME, "s-there.json"),
+		join(bus, MEMBERS_DIR_NAME, "s-there.json"),
 		JSON.stringify({
 			id: "s-there",
 			label: "billing-api",

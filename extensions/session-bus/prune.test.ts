@@ -104,14 +104,14 @@ describe("the store's two halves", () => {
 		await store.writeMessage("s2", busMessage("100-a", "s2", 100));
 		await store.writeMessage("s3", busMessage("900-b", "s3", 900));
 		await store.pruneMail({ now: 1_000, ttl: { messageTtlMs: 500 }, own: "s1" });
-		expect(await readdir(join(dir, "inbox"))).toHaveLength(1);
+		expect(await readdir(join(dir, "mail"))).toHaveLength(1);
 		expect((await store.peek("s3", { limit: 10 })).mail).toHaveLength(1);
 	});
 
 	test("collects the temp file a crashed writer left, and leaves a live one alone", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.ensure();
-		const sessions = join(dir, "sessions");
+		const sessions = join(dir, "members");
 		const stale = join(sessions, "abcd.json.123.9999.tmp");
 		const live = join(sessions, "abcd.json.456.8888.tmp");
 		await writeFile(stale, "{}");
@@ -133,7 +133,7 @@ describe("the store's two halves", () => {
 		// The records half runs before every action, so it must not pay for the mail: an expired
 		// message is still there until the clock's sweep ends it.
 		await store.pruneRecords({ now: 1_000, activeIds: new Set(["s1"]), sessionTtlMs: 500 });
-		expect(await readdir(join(dir, "inbox"))).toHaveLength(1);
+		expect(await readdir(join(dir, "mail"))).toHaveLength(1);
 
 		// And the mail half is the clock's, not the action's, so it must not expire a record or a claim
 		// the action path has not judged: only `pruneRecords` knows which ids are still live.
@@ -159,13 +159,13 @@ describe("the store's two halves", () => {
 	test("a sweep ends a file it cannot read on the only clock that file has", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.writeMessage("s1", busMessage("1-old", "s1", 0));
-		const inbox = join(dir, "inbox", storedName("s1"));
+		const inbox = join(dir, "mail", storedName("s1"));
 		await writeFile(join(inbox, "100-junk.json"), "{");
 		// No readable `at`, so the mtime is the clock: a file this build cannot parse is still
 		// ended by a cutoff instead of sitting in the inbox forever.
 		await utimes(join(inbox, "100-junk.json"), 1, 1);
 		await store.pruneMail({ now: 1_000_000, ttl: { messageTtlMs: 500 }, own: "s1" });
-		expect(await readdir(join(dir, "inbox"))).toEqual([]);
+		expect(await readdir(join(dir, "mail"))).toEqual([]);
 	});
 
 	test("ends an unheld note on its grace and a debt on the message TTL", async () => {
@@ -177,7 +177,7 @@ describe("the store's two halves", () => {
 		// The record dies and the marker is written as its file goes: that moment is the clock.
 		const death = 1_000;
 		await store.pruneRecords({ now: death, activeIds: new Set(), sessionTtlMs: 500 });
-		expect(await readdir(join(dir, "inbox", storedName("s2")))).toContain("unheld");
+		expect(await readdir(join(dir, "mail", storedName("s2")))).toContain("unheld");
 		await store.pruneMail({ now: death + 59 * 60_000, ttl: graceful, own: "s1" });
 		expect(await untoldOf(dir, "s2")).toBe(4);
 
@@ -188,16 +188,16 @@ describe("the store's two halves", () => {
 		expect(left).toEqual(["ask", "handoff"]);
 		// The last message takes the marker with it, and an inbox with neither goes.
 		await store.pruneMail({ now: death + 24 * 60 * 60_000 + 1, ttl: graceful, own: "s1" });
-		expect(await readdir(join(dir, "inbox"))).toEqual([]);
+		expect(await readdir(join(dir, "mail"))).toEqual([]);
 	});
 
 	test("a record this build cannot read still holds its inbox", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.ensure();
 		await store.writeMessage("s2", busMessage("2-old", "s2", 0));
-		const inbox = join(dir, "inbox", storedName("s2"));
+		const inbox = join(dir, "mail", storedName("s2"));
 		// A newer build's record: its file name is the digest the inbox is filed under, so it keeps its mail.
-		await writeFile(join(dir, "sessions", `${storedName("s2")}.json`), JSON.stringify({ newer: true }));
+		await writeFile(join(dir, "members", `${storedName("s2")}.json`), JSON.stringify({ newer: true }));
 		await store.pruneMail({ now: 61 * 60_000, ttl: { messageTtlMs: 24 * 60 * 60_000, unheldTtlMs: 0 }, own: "s1" });
 		expect(await readdir(inbox)).toHaveLength(1);
 	});
@@ -211,7 +211,7 @@ describe("the store's two halves", () => {
 		await store.pruneRecords({ now: 1_000, activeIds: new Set(), sessionTtlMs: 500 });
 		// A minute for a message and no grace at all, with no seam over either.
 		await store.pruneMail({ now: 1_001, own: "s1" });
-		expect(await readdir(join(dir, "inbox"))).toEqual([]);
+		expect(await readdir(join(dir, "mail"))).toEqual([]);
 	});
 });
 

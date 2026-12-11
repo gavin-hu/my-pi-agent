@@ -150,10 +150,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			// A file this build cannot read is mail for a newer build: `session inbox` names it rather
 			// than deleting it, and the queue skips it. A card that counted it would promise its reader
 			// mail that no row explains and no read clears.
-			writeFileSync(
-				join(bus, "inbox", storedName(PEER.id), "1799999999999-unreadable.json"),
-				"{ this is not a message",
-			);
+			writeFileSync(join(bus, "mail", storedName(PEER.id), "1799999999999-unreadable.json"), "{ this is not a message");
 			const page = await board.reuse();
 			expect(await cardMail(page, PEER.label)).toBe(1);
 		},
@@ -167,7 +164,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			// there. The chip names no number of messages, the line under the queue names the file,
 			// and both sit beside a count that still says one.
 			writeFileSync(
-				join(bus, "inbox", storedName(idOf(LEAD)), "1799999999997-unreadable.json"),
+				join(bus, "mail", storedName(idOf(LEAD)), "1799999999997-unreadable.json"),
 				"{ and neither is this",
 			);
 			const page = await board.reuse();

@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { scratchDir } from "./env.ts";
 import type { makeTempTracker } from "./git.ts";
 import type { BusMessage } from "../../lib/record/session/mail.ts";
-import { INBOX_DIR_NAME } from "../../lib/record/session/layout.ts";
+import { MAIL_DIR_NAME } from "../../lib/record/session/layout.ts";
 
 /** One message file in one inbox, landing at a stated mtime so a queue's order is stated too. */
 export function landMessage(
@@ -21,7 +21,7 @@ export function landMessage(
 	message: Partial<BusMessage> & { id: string },
 	mtime: number,
 ): void {
-	const dir = join(busDir, INBOX_DIR_NAME, inbox);
+	const dir = join(busDir, MAIL_DIR_NAME, inbox);
 	mkdirSync(dir, { recursive: true });
 	const full: BusMessage = {
 		from: "s-1",

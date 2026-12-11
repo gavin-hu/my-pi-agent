@@ -86,7 +86,7 @@ describe("the standing sweep", () => {
 		await bus.status();
 		// The fresh record's mail is past the message TTL and still its own to end; the stranger's is not.
 		expect(await untoldOf(dir, "alive")).toBe(1);
-		expect(await readdir(join(dir, "inbox"))).toEqual([storedName("alive")]);
+		expect(await readdir(join(dir, "mail"))).toEqual([storedName("alive")]);
 		await bus.stop();
 	});
 
@@ -100,13 +100,13 @@ describe("the standing sweep", () => {
 		await store.writeMessage("gone", busMessage("5-old", "gone", clock.now - 25 * HOUR));
 		clock.now += 1_000;
 		await bus.status();
-		expect(await readdir(join(dir, "inbox"))).toEqual([storedName("gone")]);
+		expect(await readdir(join(dir, "mail"))).toEqual([storedName("gone")]);
 
 		// Past the window, the same door ends it: one walk a minute is the cost rule, and this is the file
 		// that says the second read was not a second walk.
 		clock.now += MINUTE;
 		await bus.status();
-		expect(await readdir(join(dir, "inbox"))).toEqual([]);
+		expect(await readdir(join(dir, "mail"))).toEqual([]);
 		await bus.stop();
 	});
 });

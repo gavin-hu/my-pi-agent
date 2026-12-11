@@ -246,7 +246,7 @@ export async function releaseClaimed(
 /** Create a store rooted at one repository's bus directory. */
 export function createBusStore(options: BusStoreOptions): BusStore {
 	const paths = busPaths(options.dir);
-	const { dir, sessions: sessionsDir, claims: claimsDir, hosts: hostsDir } = paths;
+	const { dir, members: sessionsDir, claims: claimsDir, hosts: hostsDir } = paths;
 	const host = options.host;
 	const sessionFile = paths.recordOf;
 	const inboxDir = paths.inboxOf;
@@ -426,7 +426,7 @@ export function createBusStore(options: BusStoreOptions): BusStore {
 	return {
 		dir,
 		async ensure() {
-			await Promise.all([ensureDir(sessionsDir), ensureDir(paths.inbox), ensureDir(claimsDir)]);
+			await Promise.all([ensureDir(sessionsDir), ensureDir(paths.mail), ensureDir(claimsDir)]);
 		},
 
 		async writeSession(record) {

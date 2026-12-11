@@ -213,13 +213,13 @@ export async function stampBus(dir: string): Promise<string> {
 	const paths = busPaths(dir);
 	const parts: string[] = [
 		await stampOfDir(paths.dir),
-		await stampOfDir(paths.sessions),
-		await stampOfDir(paths.inbox),
+		await stampOfDir(paths.members),
+		await stampOfDir(paths.mail),
 		await stampOfDir(paths.hosts),
 	];
 	// Each inbox is its own directory, and its names are the messages a row counts.
-	for (const name of await namesIn(paths.inbox)) {
-		parts.push(`${name}:${await stampOfDir(join(paths.inbox, name))}`);
+	for (const name of await namesIn(paths.mail)) {
+		parts.push(`${name}:${await stampOfDir(join(paths.mail, name))}`);
 	}
 	return parts.join("|");
 }

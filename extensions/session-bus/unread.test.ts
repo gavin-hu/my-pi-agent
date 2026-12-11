@@ -166,7 +166,7 @@ describe("the mail a session has not been told about", () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const backend = session(dir, "/repo/backend", "s2", "backend");
 		await joins(backend);
-		const inbox = join(dir, "inbox", storedName("s2"));
+		const inbox = join(dir, "mail", storedName("s2"));
 		await mkdir(inbox, { recursive: true });
 		await writeFile(join(inbox, "0001-odd.json"), "{", "utf-8");
 

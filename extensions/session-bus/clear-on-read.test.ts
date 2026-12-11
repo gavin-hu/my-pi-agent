@@ -41,12 +41,12 @@ async function seedInbox(dir: string, to: string): Promise<void> {
 	await store.writeMessage(to, { ...busMessage("2-event", to, 1_000), kind: "event" });
 	await store.writeMessage(to, { ...busMessage("3-ask", to, 1_000), kind: "ask" });
 	await store.writeMessage(to, { ...busMessage("4-handoff", to, 1_000), kind: "handoff" });
-	await writeFile(join(dir, "inbox", storedName(to), "5-junk.json"), "{");
+	await writeFile(join(dir, "mail", storedName(to), "5-junk.json"), "{");
 }
 
 /** What one inbox still holds, as file names: the marker included, when one is there. */
 async function inboxOf(dir: string, id: string): Promise<string[]> {
-	return (await readdir(join(dir, "inbox", storedName(id))).catch(() => [] as string[])).sort();
+	return (await readdir(join(dir, "mail", storedName(id))).catch(() => [] as string[])).sort();
 }
 
 describe("the store's clear", () => {

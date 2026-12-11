@@ -14,7 +14,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import { BUS_DIR_NAME, HOSTS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "./layout.ts";
+import { BUS_DIR_NAME, HOSTS_DIR_NAME, MAIL_DIR_NAME, MEMBERS_DIR_NAME, storedName } from "./layout.ts";
 import { recordFacts, presenceOf, rosterStateOf, SESSION_TTL_MS, sessionRow } from "./roster.ts";
 import { readRoster, readTeam } from "./roster-read.ts";
 
@@ -26,7 +26,7 @@ const NOW = 1_000_000_000;
 /** A bus directory in a temp root, with the file names the store hashes to. */
 function busDir(): string {
 	const dir = temps.track(tempDir("pi-bus-roster-"));
-	mkdirSync(join(dir, SESSIONS_DIR_NAME), { recursive: true });
+	mkdirSync(join(dir, MEMBERS_DIR_NAME), { recursive: true });
 	return dir;
 }
 
@@ -44,7 +44,7 @@ function expectRow(id: string, label: string, mode: string, lastSeen: number, ma
 
 function writeSession(dir: string, stem: string, record: Record<string, unknown>): void {
 	const full = { pid: process.pid, cwd: dir, repoRoot: dir, startedAt: NOW - 10_000, ...record };
-	writeFileSync(join(dir, SESSIONS_DIR_NAME, `${stem}.json`), `${JSON.stringify(full, null, 2)}\n`, "utf-8");
+	writeFileSync(join(dir, MEMBERS_DIR_NAME, `${stem}.json`), `${JSON.stringify(full, null, 2)}\n`, "utf-8");
 }
 
 /** One message file in a session's inbox. */
@@ -53,7 +53,7 @@ function writeSession(dir: string, stem: string, record: Record<string, unknown>
  * record's reader can open rather than the names its directory happens to hold.
  */
 function writeMail(dir: string, stem: string, id: string, to = "s-1"): void {
-	const inbox = join(dir, INBOX_DIR_NAME, stem);
+	const inbox = join(dir, MAIL_DIR_NAME, stem);
 	mkdirSync(inbox, { recursive: true });
 	const message = { id, from: "s-2", fromLabel: "peer", to, toLabel: "one", kind: "message", text: "hi", at: 1 };
 	writeFileSync(join(inbox, `${id}.json`), JSON.stringify(message), "utf-8");
@@ -171,9 +171,9 @@ describe("readRoster", () => {
 
 	test("skips a file that will not parse or is not a record, and keeps the rest", async () => {
 		const dir = busDir();
-		writeFileSync(join(dir, SESSIONS_DIR_NAME, "broken.json"), "{ not json\n", "utf-8");
+		writeFileSync(join(dir, MEMBERS_DIR_NAME, "broken.json"), "{ not json\n", "utf-8");
 		writeSession(dir, "half", { id: "s-half", label: "half" });
-		writeFileSync(join(dir, SESSIONS_DIR_NAME, "notes.txt"), "not a record\n", "utf-8");
+		writeFileSync(join(dir, MEMBERS_DIR_NAME, "notes.txt"), "not a record\n", "utf-8");
 		writeSession(dir, "good", { id: "s-1", label: "billing-core", mode: "tui", lastSeen: NOW });
 		expect(await readRoster(dir)).toEqual([expectRow("s-1", "billing-core", "tui", NOW, 0)]);
 	});
@@ -182,7 +182,7 @@ describe("readRoster", () => {
 		const dir = busDir();
 		writeSession(dir, storedName("s-1"), { id: "s-1", label: "billing-core", mode: "tui", lastSeen: NOW });
 		writeMail(dir, storedName("s-1"), "1");
-		writeFileSync(join(dir, INBOX_DIR_NAME, storedName("s-1"), "README"), "x\n", "utf-8");
+		writeFileSync(join(dir, MAIL_DIR_NAME, storedName("s-1"), "README"), "x\n", "utf-8");
 		expect((await readRoster(dir))?.[0]?.mail).toBe(1);
 	});
 	test("names a session's record and its inbox with one value, and never changes it", () => {

@@ -24,7 +24,6 @@ import type { ArmTimer, RepeatTimer } from "../../lib/host/timer.ts";
 import {
 	BOARD_BASE,
 	clearPointer,
-	PAGE_FILE,
 	type PagePointer,
 	type ProbeFetch,
 	probePage,
@@ -32,6 +31,7 @@ import {
 	settlePointer,
 	urlOf,
 } from "./card/page-pointer.ts";
+import { PAGE_FILE } from "../../lib/record/team/root.ts";
 import { type BoardStore } from "./card/door.ts";
 import type { BoardSession } from "./card/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
