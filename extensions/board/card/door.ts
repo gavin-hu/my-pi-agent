@@ -35,6 +35,7 @@ import { readFile, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyFor } from "../../../lib/record/store/repo-key.ts";
+import type { TeamLocation, TeamRepo } from "../../../lib/record/team/open.ts";
 import type { BoardDeferred } from "../index.ts";
 import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
 import { shortenPath } from "../../../lib/base/text.ts";
@@ -160,6 +161,22 @@ export interface BoardStore {
 }
 
 /**
+ * The round's root for a working directory, which the store and the bus's directory both ask.
+ *
+ * The one deferral site for `lib/record/team/open.ts` in this entry (#1193): every other caller
+ * reaches this function rather than loading the module a second time.
+ */
+export async function openRound(
+	pi: Pick<ExtensionAPI, "exec">,
+	cwd: string,
+	agentDir: string,
+	options: { repo?: TeamRepo } = {},
+): Promise<TeamLocation> {
+	const { openTeamStore } = await import("../../../lib/record/team/open.ts");
+	return openTeamStore(pi, cwd, agentDir, options);
+}
+
+/**
  * The board for `cwd`'s repository. The one construction point.
  *
  * No seam of its own: `fingerprint` is the session's, carried through from `BoardSessionOptions`, and the
@@ -171,28 +188,18 @@ export async function openBoard(
 	options: { agentDir?: string; fingerprint?: () => string | undefined; defer: BoardDeferred },
 ): Promise<BoardStore> {
 	const agentDir = options.agentDir ?? getAgentDir();
-	// A tool receives the session's cwd, not the worktree the user entered; the
-	// environment carries the active root, so the two are reconciled before the
-	// repository lookup — the same path `plan` and `session-bus` take.
 	// The identity two machines agree on, the one root the round files its state in, and any store an
-	// older build left under either earlier spelling taken across once — one body, shared with the bus,
-	// the round's window and the footer (`lib/record/team/open.ts`), so the four cannot disagree about
-	// what "this repository's state" means.
+	// older build left under either earlier spelling taken across once — shared with the bus, the
+	// round's window and the footer (`lib/record/team/open.ts`).
 	const base = resolveEffectiveCwd(cwd);
 	const repo = await repoKeyFor(pi, base);
-	// The open and the layout are the platform's: a board opened once pays for them once, and the entry
-	// that only registers a tool pays for neither.
-	const { openTeamStore } = await import("../../../lib/record/team/open.ts");
-	const located = await openTeamStore(pi, base, agentDir, { repo });
-	// Read at the call, not once per store: a setting written while this session runs has to be
-	// obeyed by the next board call, so the store asks a reader that stamps the two documents and
-	// parses them only when one moved. The read is rooted at the repository's *checkout*, not at the
-	// working tree: a worktree's `.pi/` holds no `bytefly.json` — it is not tracked — so the settings a
-	// repository states are the ones both trees share.
+	const located = await openRound(pi, base, agentDir, { repo });
+	// Read at the call, not once per store: a setting written while this session runs has to be obeyed
+	// by the next board call. It is rooted at the repository's *checkout*: a worktree's `.pi/` holds no
+	// `bytefly.json`, so the settings a repository states are the ones both trees share.
 	const config = boardConfigReader(repo.settingsRoot, { agentDir });
-	// The key is handed on, not left to be read off the directory it named: `session-bus`
-	// files this repository's records under the same key, so the two must not be able to
-	// disagree about it.
+	// The key is handed on rather than read off the directory it named: the bus files this repository's
+	// records under the same key, so the two must not disagree about it.
 	return createStore(located.dir, {
 		root: repo.root,
 		key: repo.key,

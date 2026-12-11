@@ -17,7 +17,7 @@
  * agree about the layout without any of them reading the disk.
  */
 
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { NEXT_ID_FILE } from "../board/id.ts";
 import { type AdoptEntry } from "../store/adopt.ts";
 import {
@@ -111,6 +111,22 @@ export function teamPaths(dir: string): TeamPaths {
 		team: join(dir, TEAM_FILE),
 		page: join(dir, PAGE_FILE),
 	};
+}
+
+/**
+ * The round's own directory, from a plan store filed beside it.
+ *
+ * Every per-repository store is filed as `<agent-dir>/repos/<id>/<concept>`, so a plan store's round
+ * is the sibling `team/` — one directory up and across, which is arithmetic rather than an identity:
+ * a machine-wide sweep has no working directory to ask git about, and the store's own id is the only
+ * thing it and the round are guaranteed to share.
+ *
+ * It lives here rather than in the plan-side reader that used to spell it, because the name the
+ * arithmetic uses is this module's: a sibling spelled elsewhere is a second spelling, and the two
+ * disagreed the day the root was renamed.
+ */
+export function roundDirBesidePlans(planDir: string): string {
+	return join(dirname(planDir), TEAM_DIR_NAME);
 }
 
 /**
