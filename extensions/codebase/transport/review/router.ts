@@ -342,7 +342,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 				"The file resolves outside the checkout this review reads.",
 			);
 		}
-		const text = await current.reader().text(rel);
+		const text = await current.reader().text(rel, outcome.snapshot.scope.to);
 		if (text.kind === "failed") return problem(404, "That file could not be read", text.message);
 		// Where the view opens and where it returns, read off the address the link carried: the row the
 		// reader was on, or the file's first changed one, and the page they left.
