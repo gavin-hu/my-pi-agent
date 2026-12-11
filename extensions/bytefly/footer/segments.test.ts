@@ -275,9 +275,7 @@ describe("footer segments", () => {
 		expect(segment?.separator).toBe(SEPARATORS.item);
 		// The number is the fact: a badge that dropped to a bare envelope would say somebody wrote
 		// without saying how much is owed, so the badge has one step and no drop.
-		expect(segment?.shifts).toEqual([
-			{ text: `${GLYPHS.mail}2`, rung: LADDER.badgeSpace, together: true },
-		]);
+		expect(segment?.shifts).toEqual([{ text: `${GLYPHS.mail}2`, rung: LADDER.badgeSpace, together: true }]);
 		expect(segment?.drop).toBeNull();
 
 		const theme = makeRecordingTheme();
