@@ -20,7 +20,7 @@ import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
 import { PATH_REF_JS, PLURAL_JS } from "../../../../lib/base/text.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
 import { keysClientJs } from "../../shell/keys.ts";
-import { REVIEW, switchHref } from "../../shell/views.ts";
+import { REVIEW, switchHref, VIEW_STORE_KEY } from "../../shell/views.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
@@ -93,6 +93,10 @@ ${TREE_CLIENT_JS}
 			try { window.localStorage.setItem(key, value); } catch (error) { /* private mode */ }
 		}
 	};
+
+	// The view this page is: the landing re-opens whatever a tab read last, and this is written here rather
+	// than by the switch's click handler, so a key switch records the same choice (#1640).
+	store.set(${JSON.stringify(VIEW_STORE_KEY)}, "browse");
 
 	// Shared theme toggle; the element contract is #theme-toggle / .theme-glyph.
 	__THEME_TOGGLE__
@@ -374,9 +378,9 @@ export const LANDING_JS = `(function () {
 		var landing = __LANDING__;
 		document.addEventListener("click", function (event) {
 			var link = event.target && event.target.closest ? event.target.closest("#cb-view a[data-value]") : null;
-			if (link) localStorage.setItem("codebase-view", link.getAttribute("data-value"));
+			if (link) localStorage.setItem(${JSON.stringify(VIEW_STORE_KEY)}, link.getAttribute("data-value"));
 		});
-		var pick = localStorage.getItem("codebase-view");
+		var pick = localStorage.getItem(${JSON.stringify(VIEW_STORE_KEY)});
 		var at = location.pathname;
 		while (at.length > 1 && at.charAt(at.length - 1) === "/") at = at.slice(0, -1);
 		if (!pick || !hrefs[pick] || at !== landing || hrefs[pick] === at) return;

@@ -32,6 +32,15 @@ export const CODEBASE = {
  */
 export const LANDING_PATH = "/landing.js";
 
+/**
+ * The key a tab remembers the view it last read under.
+ *
+ * `/code` is the landing, so it re-opens the view a reader chose last. The record is written by the
+ * page that *is* a view, on load, because a key switch and a click on the switch are the same choice
+ * and only the click used to be recorded (#1640).
+ */
+export const VIEW_STORE_KEY = "codebase-view";
+
 /** One view of the codebase page. */
 export interface View {
 	/** The id a tab title and a script's name are built from. */
