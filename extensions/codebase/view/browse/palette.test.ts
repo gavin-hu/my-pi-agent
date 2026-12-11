@@ -21,6 +21,7 @@ import { launchBrowser, type TestBrowser } from "../../../../test/helpers/browse
 import { rowBox } from "../../../../test/helpers/dom/reads/geometry.ts";
 import { textOf } from "../../../../test/helpers/dom/reads/text.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
+import { treeBase } from "../../../../test/helpers/fixtures/file-browse.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { openPage, type Page as FileServer } from "../../page.ts";
 import { CLIENT_JS } from "./client.ts";
@@ -143,7 +144,7 @@ describe("the palette's bundle", () => {
 describe("the answer the palette words itself from", () => {
 	test("carries the folders the index refused, so the page can name them", async () => {
 		if (skippedRoot === undefined) throw new Error("the suite's pages were not served");
-		const response = await fetch(`${skippedRoot.url}api/files?q=`);
+		const response = await fetch(`${treeBase(skippedRoot)}api/files?q=`);
 		expect(response.status).toBe(200);
 		const payload = (await response.json()) as { total: number; skipped: string[] };
 		expect(payload.skipped).toEqual([".git", "node_modules"]);

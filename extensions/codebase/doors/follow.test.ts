@@ -106,7 +106,7 @@ describe("the page follows the session's tree", () => {
 		expect(page.reroots).toEqual([{ root: other.root, readers: true }]);
 		expect(notifications.at(-1)).toEqual({
 			level: "info",
-			message: `browse: followed to ${other.root} at http://127.0.0.1:4321/code/`,
+			message: `browse: followed to ${other.root} at http://127.0.0.1:4321/code/browse`,
 		});
 		await runCommand(pi, "browse", "status", ctx);
 		expect(notifications.at(-1)?.message).toContain(other.root);
