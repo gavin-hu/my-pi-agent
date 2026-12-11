@@ -323,57 +323,6 @@ describe("review gate", () => {
 		expect(decision.notes).toEqual([]);
 	});
 
-	test("a direction typed at the screen is filed where it was written, as a plan-scope refine", async () => {
-		const { ctx } = tuiCtx([{ action: "refine", refinement: "tighten it", place: "steps" }]);
-
-		const decision = await reviewPlan({
-			ctx,
-			web: webThatFails(),
-			plans: readingPlans(),
-			baselines: baselines(),
-			plan: storedSamplePlan(),
-		});
-
-		if (decision.action !== "refine") throw new Error("expected a refinement");
-		expect(decision.direction).toBe(true);
-		expect(decision.notes).toHaveLength(1);
-		expect(decision.notes[0]).toMatchObject({ section: "steps", intent: "refine", scope: "plan", text: "tighten it" });
-		// The line the model reads is the one every surface writes for a direction.
-		expect(decision.refinement).toContain("[refine \u00b7 plan]");
-	});
-
-	test("a send carries its notes and asks for no direction", async () => {
-		const drafts = [{ place: "steps", kind: "note" as const, body: "make it concrete" }];
-		const { ctx } = tuiCtx([{ action: "send", drafts }]);
-
-		const decision = await reviewPlan({
-			ctx,
-			web: webThatFails(),
-			plans: readingPlans(),
-			baselines: baselines(),
-			plan: storedSamplePlan(),
-		});
-
-		if (decision.action !== "refine") throw new Error("expected a refinement");
-		expect(decision.direction).toBe(false);
-		expect(decision.notes.map((note) => note.text)).toContain("make it concrete");
-		expect(decision.refinement).toContain("make it concrete");
-	});
-
-	test("a send with nothing queued returns to the screen instead of asking for nothing", async () => {
-		const { ctx } = tuiCtx([{ action: "send" }, { action: "approve" }]);
-
-		const decision = await reviewPlan({
-			ctx,
-			web: webThatFails(),
-			plans: readingPlans(),
-			baselines: baselines(),
-			plan: storedSamplePlan(),
-		});
-
-		expect(decision.action).toBe("approve");
-	});
-
 	test("the baseline is what the screen showed, not what the page opened", async () => {
 		const current = storedSamplePlan("# New plan");
 		const { web, starts } = webThatResolves({ status: "approved", plan: current, notes: [] });

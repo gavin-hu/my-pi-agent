@@ -32,27 +32,25 @@ import {
 	type TuiMouseEventResult,
 	truncateToWidth,
 	visibleWidth,
-	wrapTextWithAnsi,
 } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../lib/base/text.ts";
 import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
 import { isCloseKey, isInterruptKey } from "../../../lib/surface/tui/cursor.ts";
-import { clipLine } from "../../../lib/surface/tui/fit.ts";
 import { type ScreenHint, screenHint, type ViewportRowsSource, viewportRows } from "../../../lib/surface/tui/frame.ts";
 import { gaugeBar } from "../../../lib/surface/tui/gauge.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { checkbox, emptyState } from "../../../lib/surface/tui/rows.ts";
 import { plainRule, titleRule } from "../../../lib/surface/tui/rules.ts";
 import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
-import type { BandLine } from "../doc/contract.ts";
 import { taskMarker } from "../doc/digest.ts";
 import { actionHints, endingHints, type PlanViewMode, SCROLL_HINTS, SECTION_HINTS } from "./hints.ts";
-import type { PlacedNote } from "../doc/notes.ts";
 import { sectionIdOf } from "../doc/sections.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import type { ReviewModel } from "../review/model.ts";
 import type { ApprovalEffects } from "../types.ts";
 import { NoteComposer, type NoteComposerResult, type NoteDraft } from "./note-composer.ts";
+import { notesBlock } from "./notes.ts";
+import { promiseLines } from "./promise.ts";
 import { markdownLines, rowRuleFor, sectionLines } from "./rows.ts";
 
 /** What the user chose from the read/review screen. */
@@ -151,112 +149,6 @@ function markChanged(theme: Theme, rendered: string[], width: number): void {
 	rendered[0] = first.startsWith(" ") ? `${mark}${first.slice(1)}` : truncateToWidth(`${mark} ${first}`, width);
 }
 
-/** Columns the promise block hangs its groups, marks, and text in. */
-const PROMISE_LABEL_COLUMN = "  "; /** Where a promise row's text starts, and where its continuations hang. */
-const PROMISE_TEXT_COLUMN = "    ";
-/** Where a command sits: under the claim it would prove. */
-const PROMISE_RUN_COLUMN = "       ";
-/** Where an alternative's `over:` and `because:` sit. */
-const PROMISE_SUB_COLUMN = "      ";
-
-/**
- * The gaps, above the body: one labelled group per field, every fact wrapped and hanging under its
- * own column — the rows come from `bandRows()`, which the browser page draws too, so the two
- * surfaces cannot word the plan differently, and this function chooses only the columns and marks.
- * It replaces a block that clipped every field to one line, which cut the outcome mid-sentence.
- */
-function promiseLines(theme: Theme, rows: readonly BandLine[], width: number): string[] {
-	const out: string[] = [];
-	// Wrap the styled text and hang the continuation under the row's own column, so a wrapped
-	// claim reads as one fact rather than as a second row of the block.
-	const add = (prefix: string, styled: string): void => {
-		const room = Math.max(1, width - visibleWidth(prefix));
-		for (const [at, line] of wrapTextWithAnsi(styled, room).entries()) {
-			out.push(at === 0 ? `${prefix}${line}` : `${" ".repeat(visibleWidth(prefix))}${line}`);
-		}
-	};
-	const groups: ReadonlyArray<{ label: string; kinds: readonly BandLine["kind"][] }> = [
-		{ label: "PROMISE", kinds: ["outcome", "readings"] },
-		{ label: "CHECKS", kinds: ["check"] },
-		{ label: "NOT DOING", kinds: ["exclusion"] },
-		{ label: "CONSIDERED", kinds: ["alternative"] },
-		// A well-formed plan leaves no gap; it can still leave a section the review expects.
-		{ label: "GAPS", kinds: ["gap"] },
-	];
-	const all = rows;
-	let printed = false;
-	let numbered = 0;
-	for (const group of groups) {
-		const held = all.filter((line) => group.kinds.includes(line.kind));
-		if (held.length === 0) continue;
-		// A blank row between groups, so one can be skipped without counting marks.
-		if (printed) out.push("");
-		printed = true;
-		out.push(truncateToWidth(`${PROMISE_LABEL_COLUMN}${paint(theme, "faint", group.label)}`, width));
-		for (const line of held) {
-			if (line.kind === "outcome" || line.kind === "readings") {
-				add(PROMISE_TEXT_COLUMN, paint(theme, "label", sanitizeLine(line.text)));
-			} else if (line.kind === "exclusion" || line.kind === "gap") {
-				// A gap draws where an exclusion does, with `?`: a section expected and not found.
-				add(
-					`${PROMISE_LABEL_COLUMN}${paint(theme, "meta", line.kind === "gap" ? GLYPHS.unknown : GLYPHS.cross)} `,
-					paint(theme, "label", sanitizeLine(line.text)),
-				);
-			} else if (line.kind === "alternative") {
-				add(PROMISE_TEXT_COLUMN, paint(theme, "label", sanitizeLine(line.text)));
-				for (const sub of all) {
-					if (sub.index !== line.index || (sub.kind !== "over" && sub.kind !== "because")) continue;
-					add(
-						`${PROMISE_SUB_COLUMN}${paint(theme, "meta", `${sub.kind}:`)} `,
-						paint(theme, "faint", sanitizeLine(sub.text)),
-					);
-				}
-			} else {
-				numbered += 1;
-				// A check with no command is the person's to judge at the close, so it is marked `?`
-				// rather than `✓`: the command is what the plan promises to show.
-				const proven = all.some((entry) => entry.kind === "run" && entry.index === line.index);
-				const mark = proven ? GLYPHS.check : GLYPHS.unknown;
-				add(
-					`${PROMISE_LABEL_COLUMN}${paint(theme, proven ? "ok" : "warn", mark)} ${paint(theme, "meta", `${numbered}.`)} `,
-					paint(theme, "label", sanitizeLine(line.text)),
-				);
-				const command = all.find((entry) => entry.kind === "run" && entry.index === line.index);
-				if (command !== undefined) {
-					const room = Math.max(1, width - visibleWidth(`${PROMISE_RUN_COLUMN}$ `));
-					out.push(
-						`${PROMISE_RUN_COLUMN}${paint(theme, "faint", "$")} ${paint(theme, "meta", clipLine(sanitizeLine(command.text), room, "middle"))}`,
-					);
-				}
-			}
-		}
-	}
-	return out.length === 0 ? [] : [...out, ""];
-}
-
-/**
- * A section's notes, under the lines they are about.
- *
- * A note names a section and quotes the words it was written on, and the terminal cannot place it on
- * a block — a rendered section keeps no source lines (`Markdown` exposes no map) — so it prints at the
- * end of its section, quoting the words and marked `✓` once settled. Same record as the page draws,
- * at the precision this surface has.
- */
-function noteLines(theme: Theme, notes: readonly PlacedNote[], width: number): string[] {
-	const out: string[] = [];
-	for (const placed of notes) {
-		const note = placed.note;
-		const mark = note.resolved === true ? GLYPHS.check : GLYPHS.plan;
-		const quote = note.quote === undefined ? "" : `${paint(theme, "faint", sanitizeLine(note.quote))} — `;
-		const room = Math.max(1, width - visibleWidth(PROMISE_TEXT_COLUMN));
-		const styled = `${paint(theme, "accent", mark)} ${quote}${paint(theme, "meta", sanitizeLine(note.text))}`;
-		for (const [at, line] of wrapTextWithAnsi(styled, room).entries()) {
-			out.push(at === 0 ? `${PROMISE_TEXT_COLUMN}${line}` : `${" ".repeat(visibleWidth(PROMISE_TEXT_COLUMN))}${line}`);
-		}
-	}
-	return out.length === 0 ? [] : [...out, ""];
-}
-
 /** Scroll position below the body: a gauge, the percent, and the visible range. */
 function scrollRow(
 	theme: Theme,
@@ -265,19 +157,24 @@ function scrollRow(
 	end: number,
 	total: number,
 	section?: SectionOffset,
+	notes = "",
 ): string {
 	const maxOffset = Math.max(0, total - (end - offset));
 	const percent = maxOffset > 0 ? Math.round((offset / maxOffset) * 100) : 100;
 	const bar = gaugeBar(theme, { percent, blocks: GAUGE_SEGMENTS, role: "accent", emptyRole: "faint" });
 	const head = `${bar} ${paint(theme, "accent", `${percent}%`)}`;
 	const range = paint(theme, "faint", `lines ${offset + 1}–${end} of ${total}`);
+	// What the block at the end of the body holds: a reader who never scrolls to it still learns it is
+	// there, and one note is the whole reason to press `G`.
+	const said = notes === "" ? "" : paint(theme, "faint", notes);
 	const name = section?.title ? paint(theme, "meta", `${GLYPHS.plan} ${section.title}`) : "";
 	const label = name && section?.changed ? name + paint(theme, "accent", " · changed") : name;
 	// Keep the gauge and percent; drop the range first, then the section label, on a
 	// narrow terminal. The marker-less `name` candidate keeps the section visible
 	// when the label with its `· changed` suffix no longer fits.
 	const candidates = [
-		`  ${head}  ${[label, range].filter(Boolean).join("  ")}`,
+		`  ${head}  ${[label, said, range].filter(Boolean).join("  ")}`,
+		`  ${head}  ${[said, range].filter(Boolean).join("  ")}`,
 		`  ${head}  ${range}`,
 		label ? `  ${head}  ${label}` : "",
 		name ? `  ${head}  ${name}` : "",
@@ -373,34 +270,13 @@ export class PlanViewComponent implements Component {
 			});
 			if (moved) markChanged(this.theme, rendered, width);
 			lines.push(...rendered);
-			// The notes filed under this section, after its own words: a section is the finest place a
-			// terminal can put one, and the quote says which sentence it was written on.
-			const id = sectionIdOf(chunk.title);
-			if (id !== undefined) {
-				lines.push(
-					...noteLines(
-						this.theme,
-						model.notes.filter((placed) => placed.note.section === id),
-						width,
-					),
-				);
-			}
 			// Sections render independently, so restore the blank line a heading-only
 			// chunk omits before the next section.
 			if (index < chunks.length - 1 && lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
 		});
-		// A note whose section this plan no longer holds has no section to print under, so it is drawn
-		// once at the end: the record survives the section, which is the whole point of the shape.
-		const loose = model.notes.filter((placed) => placed.line === undefined);
-		if (loose.length > 0) {
-			lines.push(
-				truncateToWidth(
-					`${PROMISE_LABEL_COLUMN}${paint(this.theme, "faint", "NOTES ON A SECTION THIS PLAN LOST")}`,
-					width,
-				),
-			);
-			lines.push(...noteLines(this.theme, loose, width));
-		}
+		// One block for every note, after the plan's own words: a note whose section this plan lost is a
+		// `§ —` row here rather than a drawer of its own, and the plan itself reads uninterrupted.
+		lines.push(...notesBlock(this.theme, [...this.drafts.values()], model.notes.map((placed) => placed.note), width));
 		this.cache = { width, lines, sections, changedCount: chunks.filter((chunk) => chunk.changed).length };
 		return this.cache;
 	}
@@ -531,6 +407,8 @@ export class PlanViewComponent implements Component {
 		// without a key of its own.
 		if (body === "") this.drafts.delete(place);
 		else this.drafts.set(place, { place, kind, body });
+		// The NOTES block is part of the body, so a draft changes the rows the last build made.
+		this.cache = null;
 		this.options.onNotes?.([...this.drafts.values()]);
 		this.options.requestRender();
 	}
@@ -550,6 +428,15 @@ export class PlanViewComponent implements Component {
 	private currentPlace(): string | undefined {
 		const title = this.currentSection(this.cache?.sections ?? [])?.title ?? "";
 		return sectionIdOf(title);
+	}
+
+	/** What the scroll row says about the notes: the count, and how many of them are still drafts. */
+	private noteLabel(): string {
+		const total = this.options.model.notes.length + this.drafts.size;
+		if (total === 0) return "";
+		const notes = `${total} note${total === 1 ? "" : "s"}`;
+		const drafts = this.drafts.size === 0 ? "" : ` · ${this.drafts.size} draft${this.drafts.size === 1 ? "" : "s"}`;
+		return `${notes}${drafts}`;
 	}
 
 	handleInput(data: string): void {
@@ -667,7 +554,8 @@ export class PlanViewComponent implements Component {
 		if (this.editing) {
 			// Keep the scroll position visible while editing: the body above is still
 			// clipped, so the reader needs to know where they are.
-			if (this.maxOffset > 0) lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel));
+			if (this.maxOffset > 0)
+				lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel, this.noteLabel()));
 			else lines.push("");
 			lines.push(truncateToWidth(`  ${paint(theme, "meta", "Refine the plan:")}`, w));
 			for (const line of editorLines) lines.push(truncateToWidth(`  ${line}`, w));
@@ -675,11 +563,13 @@ export class PlanViewComponent implements Component {
 			lines.push(screenHint(theme, w, ["Esc back to plan", { text: "Enter submit", color: "ok" }]));
 		} else if (this.composer) {
 			// The body above is still clipped, so the reader keeps their place while the note is written.
-			if (this.maxOffset > 0) lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel));
+			if (this.maxOffset > 0)
+				lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel, this.noteLabel()));
 			else lines.push("");
 			lines.push(...composerLines);
 		} else {
-			if (this.maxOffset > 0) lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel));
+			if (this.maxOffset > 0)
+				lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel, this.noteLabel()));
 			else lines.push("");
 			const pending = this.confirm.pending;
 			// Rated, not appended: the jump sits above the actions and the scroll keys,

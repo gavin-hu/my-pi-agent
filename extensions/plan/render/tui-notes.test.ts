@@ -1,16 +1,20 @@
 /**
- * A plan's notes, as the review screen draws them.
+ * A plan's notes, as the review screen draws them: one block after the plan's own words.
  *
- * The terminal places a note at the end of its section: a rendered section keeps no source lines
- * (`Markdown` exposes no map), so the section is the finest place this surface has. Each case pins one
- * of the three things a note owes a reader here — where it sits, that it marks a settlement, and that
- * a long one still fits the width — and the record it reads is the ledger's, never a marker in the body.
+ * The terminal cannot thread a note through the body — a rendered section keeps no source lines
+ * (`Markdown` exposes no map) — so the notes are one list at the end, each row saying what became of
+ * it, where it was filed, and the words it quoted. The cases pin that shape: the block's place, the
+ * verdict column, a draft the reader has not sent, a note whose section the plan lost, and the count
+ * the scroll row carries so a reader knows the block is down there.
  */
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { planReview, renderReview } from "../../../test/helpers/plan-view.ts";
+import { MANY_LINES } from "../../../test/helpers/fixtures/plan-bodies.ts";
+
+const ESCAPE = "\x1b";
 import { LEDGER_SCHEMA, renderLedger, type PlanNote } from "../ledger.ts";
 
 /** The strip a reading of the screen makes: a colour code is not a word. */
@@ -24,7 +28,7 @@ function noted(notes: readonly PlanNote[]): string {
 }
 
 describe("plan review notes", () => {
-	test("draws a note at the end of the section it is filed under, quoting its words", () => {
+	test("draws one block after the plan's own words, verdict first and quoting what it was written on", () => {
 		const content = noted([
 			{
 				at: "2026-12-09T10:00:00.000Z",
@@ -35,13 +39,71 @@ describe("plan review notes", () => {
 		]);
 		const { component } = planReview(content);
 		const lines = renderReview(component, 80).map(strip);
-		const claim = lines.findIndex((line) => line.includes("The API answers 429."));
+		const label = lines.findIndex((line) => line.includes("NOTES"));
 		const note = lines.findIndex((line) => line.includes("say what it answers with a burst"));
 		const steps = lines.findIndex((line) => line.includes("Steps"));
-		expect(note).toBeGreaterThan(claim);
-		expect(note).toBeLessThan(steps);
-		// The quote is the note's own record of the words: the terminal prints it beside the text.
+
+		// The block closes the body, so the plan reads uninterrupted and `G` is how it is reached.
+		expect(note).toBeGreaterThan(steps);
+		expect(label).toBeGreaterThan(steps);
+		expect(note).toBeGreaterThan(label);
+		// The verdict leads the row; the place, the quote and the words follow it.
+		expect(lines[note]).toContain("open");
+		expect(lines[note]).toContain("§ Goal");
 		expect(lines[note]).toContain("The API answers 429.");
+	});
+
+	test("an answered note names the revision it came back in", () => {
+		const content = noted([
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "outcome",
+				text: "say what it answers with a burst",
+				intent: "refine",
+				outcome: { state: "applied", rev: "rev-3" },
+			},
+		]);
+		const { component } = planReview(content);
+		const text = renderReview(component, 80).map(strip).join("\n");
+
+		expect(text).toContain("rev rev-3");
+		expect(text).toContain(GLYPHS.check);
+	});
+
+	test("a draft the reader has not sent leads the block and says it is a draft", () => {
+		const { component } = planReview();
+		renderReview(component, 80);
+		component.handleInput("c");
+		for (const key of "name the ceiling") component.handleInput(key);
+		component.handleInput("\r");
+
+		const text = renderReview(component, 80).map(strip).join("\n");
+		expect(text).toContain("NOTES  1");
+		expect(text).toContain("draft");
+		expect(text).toContain("name the ceiling");
+	});
+
+	test("the scroll row carries the count when the body overflows", () => {
+		// A plan with a section to file under and more body than the terminal shows: the count is the
+		// only cue that the block exists below the fold.
+		const { component } = planReview(`# Plan\n\n## Goal\n\n${MANY_LINES}`);
+		renderReview(component, 80);
+		component.handleInput("c");
+		for (const key of "name the ceiling") component.handleInput(key);
+		component.handleInput("\r");
+
+		expect(renderReview(component, 80).map(strip).join("\n")).toContain("1 note · 1 draft");
+	});
+
+	test("a note whose section this plan no longer holds still gets a row", () => {
+		const content = noted([{ at: "2026-12-09T10:00:00.000Z", section: "verification", text: "Ten pass" }]);
+		const { component } = planReview(content);
+		const text = renderReview(component, 80).map(strip).join("\n");
+
+		// The record survives the section: the row names the section it was filed under, and is still a
+		// note the model can be asked about.
+		expect(text).toContain("§ Done");
+		expect(text).toContain("Ten pass");
 	});
 
 	test("marks a settled note, and the body never carries a marker", () => {
@@ -56,7 +118,7 @@ describe("plan review notes", () => {
 		const { component } = planReview(content);
 		const text = renderReview(component, 80).map(strip).join("\n");
 		expect(text).toContain("what about bursts");
-		expect(text).toContain(GLYPHS.check);
+		expect(text).toContain("settled");
 		expect(text).not.toContain("[!REVIEW]");
 	});
 
@@ -71,6 +133,105 @@ describe("plan review notes", () => {
 		]);
 		const { component } = planReview(content);
 		for (const width of [80, 40, 20]) {
+			for (const line of renderReview(component, width)) {
+				expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+			}
+		}
+	});
+});
+
+describe("the screen's note keys", () => {
+	/** Type one note into the composer and add it. */
+	function write(component: ReturnType<typeof planReview>["component"], text: string): void {
+		component.handleInput("c");
+		for (const key of text) component.handleInput(key);
+		component.handleInput("\r");
+	}
+
+	test("c opens the composer at the section the viewport is in, and Enter finishes the note", () => {
+		const { component, actions, notes } = planReview();
+		renderReview(component, 80);
+
+		component.handleInput("c");
+		expect(renderReview(component, 80).join("\n")).toContain("Enter add");
+
+		for (const key of "tighten the goal") component.handleInput(key);
+		component.handleInput("\r");
+
+		expect(notes()).toEqual([{ place: "steps", kind: "note", body: "tighten the goal" }]);
+		// Adding a note is not a decision: the review stays open.
+		expect(actions).toEqual([]);
+		expect(renderReview(component, 80).join("\n")).not.toContain("Enter add");
+	});
+
+	test("Esc puts the pen down and keeps the words, and c reopens them", () => {
+		const { component, actions, notes } = planReview();
+		renderReview(component, 80);
+		component.handleInput("c");
+		for (const key of "half written") component.handleInput(key);
+		component.handleInput(ESCAPE);
+
+		expect(actions).toEqual([]);
+		expect(notes()).toEqual([{ place: "steps", kind: "note", body: "half written" }]);
+
+		component.handleInput("c");
+		expect(renderReview(component, 80).join("\n")).toContain("half written");
+	});
+
+	test("an empty Enter takes the draft back, because a note with no words is nothing", () => {
+		const { component, notes } = planReview();
+		renderReview(component, 80);
+		write(component, "and this");
+		expect(notes()).toHaveLength(1);
+
+		component.handleInput("c");
+		for (let back = 0; back < "and this".length; back += 1) component.handleInput("\u007f");
+		component.handleInput("\r");
+
+		expect(notes()).toEqual([]);
+	});
+
+	test("s sends the drafts, and sends nothing when there is nothing queued", () => {
+		const queued = planReview();
+		renderReview(queued.component, 80);
+		write(queued.component, "make it concrete");
+		queued.component.handleInput("s");
+
+		expect(queued.actions).toEqual(["send"]);
+
+		const empty = planReview();
+		renderReview(empty.component, 80);
+		empty.component.handleInput("s");
+
+		// A send with nothing to send would ask the model for nothing: the key answers nothing.
+		expect(empty.actions).toEqual([]);
+	});
+
+	test("Ctrl+C in the composer ends the turn, as it does on every other layer", () => {
+		const { component, actions } = planReview();
+		renderReview(component, 80);
+		component.handleInput("c");
+		component.handleInput("\u0003");
+
+		expect(actions).toEqual(["interrupt"]);
+	});
+
+	test("the store's read draws no composer: no key that signs, and none that writes", () => {
+		const { component, actions, notes } = planReview(undefined, { mode: "view" });
+		renderReview(component, 80);
+		component.handleInput("c");
+
+		expect(actions).toEqual([]);
+		expect(notes()).toEqual([]);
+	});
+
+	test("the composer stays within the terminal width", () => {
+		const { component } = planReview();
+		renderReview(component, 80);
+		component.handleInput("c");
+		for (const key of "a note long enough to wrap at a narrow width") component.handleInput(key);
+
+		for (const width of [120, 80, 40, 20, 9]) {
 			for (const line of renderReview(component, width)) {
 				expect(visibleWidth(line)).toBeLessThanOrEqual(width);
 			}
