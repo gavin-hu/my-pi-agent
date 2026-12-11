@@ -138,7 +138,7 @@ describe("the page's GETs", () => {
 		const result = await reply(harnessed.handler, request("GET", "/new?scope=staged"));
 		expect(result.status).toBe(409);
 		expect(result.body).toContain("1 draft comment");
-		expect(harnessed.store.current()?.preset).toBe("branch");
+		expect(harnessed.store.current()?.preset).toBe("change");
 	});
 
 	test("refuses a scope change for marks alone, and keeps them", async () => {
@@ -152,7 +152,7 @@ describe("the page's GETs", () => {
 		const result = await reply(harnessed.handler, request("GET", "/new?scope=staged"));
 		expect(result.status).toBe(409);
 		expect(result.body).toContain("1 file marked reviewed");
-		expect(harnessed.store.current()?.preset).toBe("branch");
+		expect(harnessed.store.current()?.preset).toBe("change");
 		expect(harnessed.store.current()?.review?.reviewed).toEqual(["a.ts"]);
 	});
 
@@ -207,7 +207,14 @@ describe("the page's GETs", () => {
 		// path no section can draw — a mark with no checkbox to clear it.
 		harnessed.snapshot().files.splice(0, 1);
 		harnessed.state.rev = "rev-2";
-		const page = await reply(harnessed.handler, request("GET", "/new?scope=branch"));
+		// The page is read again at its own comparison, so this is a re-render and not a scope change:
+		// the address names the sides it already holds, and the render is what prunes the mark.
+		const held = harnessed.store.current();
+		if (held === undefined) throw new Error("the page was not minted");
+		const page = await reply(
+			harnessed.handler,
+			request("GET", newHref(held.scope, held.preset).slice(REVIEW_BASE.length)),
+		);
 		expect(page.status).toBe(200);
 		expect(page.body).toContain("0 of 1 reviewed");
 		expect(harnessed.store.current()?.review?.reviewed).toEqual([]);
