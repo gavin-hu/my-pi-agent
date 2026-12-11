@@ -38,6 +38,12 @@ describe("browser script", () => {
 		expect(CLIENT_JS).toContain(PALETTE_CLIENT_JS);
 	});
 
+	test("records the view it is on load, so a key switch is remembered like a click", () => {
+		// The landing re-opens the view a tab read last; the click handler alone missed every switch
+		// made with `r` or `b` (#1640).
+		expect(CLIENT_JS).toContain('store.set("codebase-view", "browse")');
+	});
+
 	test("fetches nothing from another origin", () => {
 		const source = CLIENT_JS.replaceAll("http://www.w3.org/2000/svg", "");
 		expect(source).not.toContain("http");

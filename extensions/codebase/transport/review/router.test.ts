@@ -9,6 +9,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { newHref, REVIEW_BASE } from "./links.ts";
 import { REVIEW } from "../../shell/views.ts";
+import { compareName } from "../../view/review/compare.ts";
 import { NO_PAGE } from "../../comment/store.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import {
@@ -138,7 +139,11 @@ describe("the page's GETs", () => {
 		const result = await reply(harnessed.handler, request("GET", "/new?scope=staged"));
 		expect(result.status).toBe(409);
 		expect(result.body).toContain("1 draft comment");
-		expect(harnessed.store.current()?.preset).toBe("branch");
+		// The refusal is the held page with a sentence on it: the review the reader is on still draws, so
+		// a crossing that asked for another comparison is one hop back rather than a dead end (#1640).
+		expect(result.body).toContain("rv-banner--refused");
+		expect(result.body).toContain('class="rv-file"');
+		expect(harnessed.store.current()?.preset).toBe("change");
 	});
 
 	test("refuses a scope change for marks alone, and keeps them", async () => {
@@ -152,7 +157,7 @@ describe("the page's GETs", () => {
 		const result = await reply(harnessed.handler, request("GET", "/new?scope=staged"));
 		expect(result.status).toBe(409);
 		expect(result.body).toContain("1 file marked reviewed");
-		expect(harnessed.store.current()?.preset).toBe("branch");
+		expect(harnessed.store.current()?.preset).toBe("change");
 		expect(harnessed.store.current()?.review?.reviewed).toEqual(["a.ts"]);
 	});
 
@@ -207,7 +212,14 @@ describe("the page's GETs", () => {
 		// path no section can draw — a mark with no checkbox to clear it.
 		harnessed.snapshot().files.splice(0, 1);
 		harnessed.state.rev = "rev-2";
-		const page = await reply(harnessed.handler, request("GET", "/new?scope=branch"));
+		// The page is read again at its own comparison, so this is a re-render and not a scope change:
+		// the address names the sides it already holds, and the render is what prunes the mark.
+		const held = harnessed.store.current();
+		if (held === undefined) throw new Error("the page was not minted");
+		const page = await reply(
+			harnessed.handler,
+			request("GET", newHref(held.scope, held.preset).slice(REVIEW_BASE.length)),
+		);
 		expect(page.status).toBe(200);
 		expect(page.body).toContain("0 of 1 reviewed");
 		expect(harnessed.store.current()?.review?.reviewed).toEqual([]);
@@ -222,7 +234,7 @@ describe("the page's GETs", () => {
 		// No render of the held scope in between: the refusal is the first reader of the moved diff.
 		const switched = await reply(harnessed.handler, request("GET", "/new?scope=last"));
 		expect(switched.status).toBe(200);
-		expect(switched.body).toContain('aria-current="page">last</a>');
+		expect(switched.body).toContain('aria-current="page">last commit');
 	});
 
 	test("keeps a mark whose file the diff still lists", async () => {
@@ -274,7 +286,7 @@ describe("the page's GETs", () => {
 		expect(advertised).toBe("staged");
 		const resumed = await reply(harnessed.handler, request("GET", `/${held.review.id}?token=${token}`));
 		expect(resumed.status).toBe(200);
-		expect(resumed.body).toContain(`aria-current="page">${advertised}</a>`);
+		expect(resumed.body).toContain(`aria-current="page">${compareName(held.scope, held.preset)}`);
 	});
 
 	test("serves the client and the shared theme without a token", async () => {

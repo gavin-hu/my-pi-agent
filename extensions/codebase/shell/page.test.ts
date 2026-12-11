@@ -47,6 +47,19 @@ describe("the page's one frame", () => {
 		expect(review).toContain('aria-current="page"');
 	});
 
+	test("lets a view point its own end of the switch at the page it is drawing", () => {
+		// A view that is a place in itself hands the address of that place, so leaving for the other
+		// drawing and coming back lands where the reader was; the other end stays the table's door.
+		const html = String(
+			renderPage(viewOf("review"), "probe", {
+				...frame,
+				switchTo: { review: "/code/review/new?scope=staged&file=a.ts" },
+			}),
+		);
+		expect(html).toContain('href="/code/review/new?scope=staged&amp;file=a.ts"');
+		expect(html).toContain('href="/code/browse"');
+	});
+
 	test("prints the change count on the review's end, and nothing when nothing changed", () => {
 		const counted = String(renderPage(viewOf("browse"), "aurora", { ...frame, changed: 5 }));
 		expect(counted).toContain('<span class="bf-tabs__count">5</span>');
@@ -88,6 +101,13 @@ describe("the page's one frame", () => {
 		const withoutRail = String(renderPage(viewOf("review"), "probe", frame));
 		expect(withoutRail).not.toContain("bf-rail__head");
 		expect(withoutRail).toContain("bf-app__body--single");
+	});
+
+	test("draws no width warning: both drawings fold and stack long before that sentence is true", () => {
+		// The shell's sentence names 860px, and the page has already become a band above it — a reader on a
+		// phone was told the page needs a desk it does not need (#1640).
+		expect(String(renderPage(viewOf("browse"), "aurora", frame))).not.toContain("bf-app__width-warning");
+		expect(String(renderPage(viewOf("review"), "probe", frame))).not.toContain("bf-app__width-warning");
 	});
 
 	test("puts the view's own actions after the switch, so the way between drawings never moves", () => {

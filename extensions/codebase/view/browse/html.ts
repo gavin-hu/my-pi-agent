@@ -9,7 +9,7 @@
  */
 
 import { type KeyHint, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
-import { BROWSE, REVIEW, diffHref, viewHref } from "../../shell/views.ts";
+import { BROWSE, REVIEW, diffHref, viewHref, type View } from "../../shell/views.ts";
 import { renderFileBody } from "../../../../lib/surface/page/file.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { railRow as railRowOf } from "../../shell/rail.ts";
@@ -77,6 +77,17 @@ export function hrefFor(entry: { rel: string; isDir: boolean }, base: string): s
 	return entry.isDir ? `${base}/browse/${encodePath(entry.rel)}` : `${base}/view/${encodePath(entry.rel)}`;
 }
 
+/**
+ * The tree's door for a folder: what this page's own end of the switch leads to.
+ *
+ * The tree is a place a reader stands in, so the way back to it is the folder holding the page — a
+ * reader who leaves for the diff and presses Browse again lands on the listing they were reading,
+ * not at the root (#1640). `rel` is the folder itself, `""` for the served root.
+ */
+function browseDoor(base: string, rel: string): string {
+	return rel === "" ? `${base}/browse` : `${base}/browse/${encodePath(rel)}`;
+}
+
 interface Layout {
 	/** The prefix this page answers under, `/code` for the shipped page; `""` for the origin's root. */
 	base: string;
@@ -85,6 +96,8 @@ interface Layout {
 	tree: TreeNode;
 	currentRel: string;
 	main: string;
+	/** The address this page's own end of the switch leads to: the folder the reader is in. */
+	switchTo?: Partial<Record<View["id"], string>>;
 	/** One row above the document, inside the pane: the file's path and its facts. */
 	paneHead?: string;
 	footerNote: string;
@@ -111,7 +124,9 @@ const BROWSE_PAGE: PageView<Layout> = {
 	// The tree's control row keeps its own gutter: the quick open is one control, and the row it rides
 	// is the page's.
 	controlsClass: "browse-bar",
-	heading: (layout) => raw(`<h1 class="sr-only">files — ${escapeHtml(layout.rootLabel)}</h1>`),
+	// One heading a page, naming what is on screen: the pane draws it (the folder, or the file), so the
+	// frame writes none — a second `h1` above the shell named the root instead (#1640).
+	heading: () => raw(""),
 	subject: (layout) => ({ label: layout.rootLabel, title: layout.rootLabel }),
 	facts: (layout) =>
 		raw(`${renderGit(layout.git)}
@@ -159,6 +174,7 @@ function renderLayout(layout: Layout): string {
 			css: BROWSE_CSS,
 			keys: layout.keys ?? sheetFor(BROWSE.id),
 			...(layout.summary === undefined ? {} : { changed: layout.summary.count }),
+			...(layout.switchTo === undefined ? {} : { switchTo: layout.switchTo }),
 		}),
 	);
 }
@@ -279,6 +295,7 @@ ${page.listing.entries.map((entry) => renderRow(entry, page.maxThumbBytes, page.
 		git: page.git,
 		summary: page.summary,
 		live: page.live,
+		switchTo: { browse: browseDoor(page.base, page.rel) },
 	});
 }
 
@@ -381,7 +398,7 @@ function renderFileActions(page: FilePage, download: string, wrap: boolean): str
 	// rendered without a target — the whole point of the index is that it knows.
 	if (isChanged(page.summary, page.rel, false)) {
 		items.push(
-			`<a class="bf-btn" href="${escapeHtml(diffHref(page.rel))}" title="Open this file in the review">view diff</a>`,
+			`<a class="bf-btn" id="view-diff" href="${escapeHtml(diffHref(page.rel))}" title="Open this file in the review">view diff</a>`,
 		);
 	}
 	return `<span class="browse-head-actions">${row.join("")}${moreActions(items)}</span>`;
@@ -465,6 +482,7 @@ export function renderFilePage(page: FilePage): string {
 		git: page.git,
 		summary: page.summary,
 		live: page.live,
+		switchTo: { browse: browseDoor(page.base, dir === "" ? "" : dir.slice(0, -1)) },
 	});
 }
 
@@ -488,7 +506,7 @@ export function renderErrorPage(page: ErrorPage): string {
 		tree: page.tree,
 		currentRel: "",
 		mainClass: "browse-page",
-		main: `    <div class="bf-empty"><div class="bf-empty__code">${page.status}</div><p class="bf-empty__title">${escapeHtml(page.message)}</p><p class="bf-empty__sub"><a href="${page.base}/browse/">back to the served folder</a></p></div>`,
+		main: `    <div class="bf-empty"><div class="bf-empty__code">${page.status}</div><h1 class="bf-empty__title">${escapeHtml(page.message)}</h1><p class="bf-empty__sub"><a href="${page.base}/browse/">back to the served folder</a></p></div>`,
 		footerNote: "error",
 		git: page.git,
 		live: page.live,

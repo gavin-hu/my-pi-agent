@@ -37,12 +37,11 @@ import { scopeRefusal, scopeWork } from "../../diff/scope-work.ts";
 import { NO_PAGE, SNAPSHOT_MOVED, type ReviewComment, type ReviewStore, type WriteOp } from "../../comment/store.ts";
 import { NO_BASE } from "../../diff/read.ts";
 import {
-	comparesNothing,
 	MAX_BASE_LENGTH,
 	NO_COMPARISON,
 	parsePreset,
 	parseSide,
-	presetScope,
+	resolveComparison,
 	type ReviewPreset,
 	type ReviewScope,
 	sameScope,
@@ -51,7 +50,7 @@ import {
 import { REVIEW_CLIENT_JS } from "../../view/review/client.ts";
 import { renderReviewFile, type ReviewBack } from "../../view/review/file.ts";
 import { FILE_CLIENT_JS, FILE_CLIENT_JS_PATH } from "../../view/review/file-client.ts";
-import { renderReviewPage, renderReviewProblem, comparisonLine } from "../../view/review/page.ts";
+import { renderReviewPage, renderReviewProblem, comparisonLine, type ReviewNotice } from "../../view/review/page.ts";
 import { REVIEW } from "../../shell/views.ts";
 
 /** The page's script, beside the shared theme. */
@@ -212,6 +211,8 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 	const pageFor = async (
 		asked: { scope: ReviewScope; preset?: ReviewPreset },
 		file: string | undefined,
+		/** The 409 the held page answers with, when the address asked for a comparison it cannot have. */
+		notice?: ReviewNotice,
 	): Promise<ServeResponse> => {
 		const held = store.current();
 		if (held !== undefined && !sameScope(held.scope, asked.scope) && held.review !== undefined) {
@@ -221,15 +222,16 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 			await current.pruneMarks(held);
 			const work = scopeWork(held.review);
 			if (work.drafts + work.marks > 0) {
-				return {
+				// The refusal is the held page's, drawn with the sentence: a reader can still read — and still
+				// send — the review they are on, so a crossing that asked for another comparison is one hop
+				// back rather than a dead end whose only link asks for the same refused comparison (#1640).
+				const heldPage = { scope: held.scope, ...(held.preset === undefined ? {} : { preset: held.preset }) };
+				return pageFor(heldPage, file, {
 					status: 409,
-					headers: pageHeaders(),
-					body: renderReviewProblem(
-						base,
-						"This review has work on this scope",
-						scopeRefusal(held.review, scopeLabel(held.scope)),
-					),
-				};
+					title: "This review has work on this scope",
+					message: scopeRefusal(held.review, scopeLabel(held.scope)),
+					asked: scopeLabel(asked.scope),
+				});
 			}
 		}
 		// A page is mounted with a comparison, so a same-scope read renders the page it already
@@ -249,7 +251,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		// holds before it draws either.
 		store.keep(outcome.snapshot.files.map((file) => file.rel));
 		return {
-			status: 200,
+			status: notice === undefined ? 200 : notice.status,
 			headers: pageHeaders(),
 			body: renderReviewPage({
 				base,
@@ -260,6 +262,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 				...(page.preset === undefined ? {} : { preset: page.preset }),
 				...(file === undefined ? {} : { file }),
 				...(page.review === undefined ? {} : { review: page.review }),
+				...(notice === undefined ? {} : { notice }),
 			}),
 		};
 	};
@@ -295,16 +298,22 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 			if (answered.kind === "failed") return { reason: answered.message };
 			defaultRef = answered.ref;
 		}
-		const scope =
-			preset === undefined
-				? {
-						from: from ?? { kind: "rev" as const, ref: defaultRef ?? "" },
-						to: to ?? { kind: "rev" as const, ref: "HEAD" },
-					}
-				: presetScope(preset, defaultRef);
-		if (scope === undefined) return { reason: NO_BASE };
-		if (comparesNothing(scope)) return { reason: NO_COMPARISON };
-		return { scope, ...(preset === undefined ? {} : { preset }) };
+		// The same rule the session's own open runs, so the address and the command cannot ask for two
+		// different comparisons: a bare address is the whole change, a pair is honoured as typed (#1640).
+		const asked = resolveComparison(
+			{
+				...(preset === undefined ? {} : { preset }),
+				...(from === undefined ? {} : { from }),
+				...(to === undefined ? {} : { to }),
+			},
+			defaultRef,
+		);
+		if (asked.kind === "no-base") return { reason: NO_BASE };
+		if (asked.kind === "compares-nothing") return { reason: NO_COMPARISON };
+		return {
+			scope: asked.scope,
+			...(asked.preset === undefined ? {} : { preset: asked.preset }),
+		};
 	};
 
 	/**

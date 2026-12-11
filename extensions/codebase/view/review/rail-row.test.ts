@@ -181,7 +181,7 @@ gated("the rail's row", () => {
 		async () => {
 			await withPage(
 				async (page, fixture) => {
-					await page.goto(`${fixture.url}?file=a.ts`, { waitUntil: "load" });
+					await page.goto(fixture.at({ file: "a.ts" }), { waitUntil: "load" });
 					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
 					await page.locator("#cb-filter").fill("zzz");
 					expect(await page.locator("#cb-count").textContent()).toBe("0 of 2 files");
