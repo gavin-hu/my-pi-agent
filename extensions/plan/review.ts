@@ -18,7 +18,7 @@ import { messageOf } from "../../lib/base/errors.ts";
 import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from "../../lib/host/interaction.ts";
 import { FULL_SCREEN_OVERLAY } from "../../lib/surface/tui/frame.ts";
 import type { PlanNote } from "./ledger.ts";
-import { notesSummary } from "./doc/notes.ts";
+import { briefNotes } from "./doc/notes.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { ApprovalEffects } from "./types.ts";
@@ -334,7 +334,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			// A save with no comments asks for nothing, so it returns to the screen the
 			// way an empty refine editor does, instead of reporting a refinement nobody
 			// wrote.
-			const refinement = notesSummary(result.notes);
+			const refinement = briefNotes(result.notes);
 			if (!refinement) {
 				plan = result.plan;
 				continue;

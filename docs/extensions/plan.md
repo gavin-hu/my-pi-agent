@@ -54,9 +54,8 @@ write would point the card at a new file and drop its approval.
 
 <img src="../../assets/screens/plans.png" alt="The /plans board: a header rule naming the Unsigned lane with that lane's 16 kB at its right edge; a strip of four lane counts — Unsigned 4, Approved 2, Closed 1, Unrecorded 1; four plan rows with the focused one accented, each carrying its step progress and age; the focused file's stem and size; and the hint row of Esc, Enter, d, s, S, r, Tab and scroll keys" width="1680" height="496">
 
-**The plan file.** Its title, then the eight sections below in this order, then one HTML comment: the ledger,
-which no renderer draws and no person edits. It holds the digest, the approval, the close and the notes a
-review filed — each naming the section it is about, so the body stays the plan's words.
+**The plan file.** Its title, the eight sections below in this order, then one HTML comment: the ledger, which no
+renderer draws and no person edits. It holds the digest, the approval, the close and the notes a review filed.
 
 ```text
 # <title>                        composed from the title you give `write`; the body never types it
@@ -84,14 +83,15 @@ any difference as a deviation; a plan no card records is never closed. **Progres
 **Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
 without approving, `w` the page, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
 
-**Browser review.** `w` opens the plan as a page. Select words and press `c` — or `+` beside a paragraph, or
-`+ note` in the column — and the card opens under that text: `Note` argues, `Refine` directs with a scope
-(block, section, plan), `Ask` returns words; a saved note keeps the three in `Edit`, and `Cancel` puts it back. The thread is drawn in the column beside its block, filed under
-the section and keeping its quote, so it survives the revision that answers it — and each note comes back
-`applied`, `declined` with the reason, or `answered`, naming the revision it came back in. Only that page
-approves, cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so
-the next `present` publishes there. A section jump moves the keyboard with the scroll, and `Changed` draws
-what a moved block replaced, struck above it.
+**Browser review.** `w` opens the plan as a page. Select words and press `c` — or `+` beside a paragraph, or `+ note` in
+the column — and the card opens under that text: `Note` argues, `Refine` directs with a scope (block, section,
+plan) and `Ask` returns words; the row explains the pressed one, and `Edit` reopens all three. The thread survives
+the revision that answers it — each note comes back `applied in rev 3`, `declined in rev 3: why` or `answered in
+rev 3: words`. The model reads them marked: `[refine · plan]` is a direction to rewrite that far, `[ask]` wants
+words on its card, an unmarked line is a note to weigh, and a state a note's kind cannot carry is refused. The
+header's second row names the section the reader is in, and `View only` on a shared link. Only that page approves,
+cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so the next
+`present` publishes there. A section jump moves the keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
 
 **Read-only means:** the record answers one *call* — not one tool — with `allow`, `ask` or `deny`. `allow` runs
 the readers (`read`, `grep`, `find`, `ls`, `read_doc`), the trackers, `git`'s ten reading verbs, and
