@@ -34,6 +34,14 @@ describe("the frame", () => {
 		expect(page.indexOf('class="bf-app__width-warning"')).toBeLessThan(page.indexOf('class="skip"'));
 	});
 
+	test("leaves the narrow-width sentence out when the page owns its narrow layout", () => {
+		// The review draws a band at 1180, a notes row at 860 and a More menu at 640: the shell's
+		// sentence names a width the page does not need, and costs a phone a row of its header.
+		const page = frame({ widthWarning: false });
+		expect(page).not.toContain("bf-app__width-warning");
+		expect(page).toContain('class="skip"');
+	});
+
 	test("writes the document in order, from the skip link to the page's own tail", () => {
 		const page = frame();
 		const order = [

@@ -67,22 +67,9 @@ describe("the rail's markup and rules", () => {
 		expect(html).not.toContain("What to show");
 	});
 
-	test("draws the progress as eight pips, the empty half included", () => {
-		// 8 x 6px + 7 x 2px = 62px. The 96px trough it replaces drew the unearned half in
-		// --accent-soft on --raised = 1.08:1, which is no bar at all; --dim on the rail measures
-		// 4.69:1, so an empty pip is a pip.
-		expect(REVIEW_CSS).toContain(
-			".review-steps__track{display:inline-block;flex:0 0 auto;width:62px;height:6px;border-radius:var(--radius-badge);background-image:repeating-linear-gradient(90deg,var(--dim) 0 6px,transparent 6px 8px);overflow:hidden}",
-		);
-		expect(REVIEW_CSS).toContain(
-			".review-steps__fill{display:block;height:100%;width:0;background-image:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px)",
-		);
-	});
-
-	test("gives the two fact rows one geometry", () => {
-		// At 260px the step group needed 181px beside a 63px label and wrapped alone, so the row
-		// carrying the progress was 51px against the comment's 20px. One geometry is a whole label
-		// and a value flush right on one line; the rendered heights are a browser's to say.
+	test("gives the three fact rows one geometry", () => {
+		// The rows share one geometry — a whole label and a value flush right on one line; the rendered
+		// heights are a browser's to say.
 		expect(REVIEW_CSS).toContain(".review-fact{display:flex;flex-wrap:nowrap;align-items:center;");
 		expect(REVIEW_CSS).toContain(".review-fact>span:first-child{flex:0 0 auto;white-space:nowrap}");
 	});
@@ -134,12 +121,9 @@ describe("the rail's markup and rules", () => {
 
 	test("closes the head with air, not a rule under the finish block", () => {
 		// A rule under the finish block read as a box drawn around it rather than as the seam between
-		// the rail's two parts; the head's own padding parts them, and the panel below keeps its air.
+		// the rail's two parts; the head's own padding parts them.
 		expect(REVIEW_CSS).toContain(".review-panel--head{padding-bottom:var(--space-3)}");
 		expect(REVIEW_CSS).not.toContain("border-bottom:1px solid var(--border-strong)");
-		expect(REVIEW_CSS).toContain(
-			".review-outline .review-sections>.review-panel+.review-panel{padding-top:var(--space-3)}",
-		);
 	});
 });
 
@@ -171,10 +155,10 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 		await browser?.close();
 	}, 30_000);
 
-	test("leads with the state, on one geometry, over a visible bar and a parted head", async () => {
+	test("leads with the state, on one geometry, under a parted head", async () => {
 		// The fixture is the owner's page: one step of three ticked, one stored comment. Ratios are
 		// floors — 4.5 for a label, 3 for a graphic — which hold in either theme; the light theme
-		// measures 5.19 for the pressed label and 4.69 for an empty pip.
+		// measures 5.19 for the pressed label.
 		const review = await mountReview(REVIEW_PAGE);
 		const page = await openReview(browser, review.url);
 		try {

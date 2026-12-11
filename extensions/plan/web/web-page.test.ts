@@ -301,9 +301,9 @@ describe("the page's own design rules", () => {
 		// A renamed kit class is silent: the markup keeps a word no rule knows and the control loses its
 		// shape. Every `bf-*` word the page emits is looked up in the sheet the page ships.
 		const emitted = new Set(kitNamesIn(reviewPage()));
-		// Two classes have no rule by design: the theme toggle, which the kit's script binds (its glyph
-		// is what the sheet styles), and the outline's details, which the client opens and closes.
-		const hooks = new Set(["bf-theme-toggle", "review-outline"]);
+		// One class has no rule by design: the theme toggle, which the kit's script binds (its glyph is
+		// what the sheet styles).
+		const hooks = new Set(["bf-theme-toggle"]);
 		for (const name of emitted) {
 			if (hooks.has(name)) continue;
 			if (!name.startsWith("bf-") && !name.startsWith("review-")) continue;
