@@ -350,7 +350,7 @@ export function titleOf(content: string): string {
 
 /** Save a plan file through the real tool and return its path. */
 export async function savePlanThroughTool(write: BoundTool, ctx: ExtensionContext, content: string): Promise<string> {
-	const result = await callTool(write, { title: titleOf(content), content }, ctx);
+	const result = await callTool(write, { title: titleOf(content), body: content }, ctx);
 	expect(result.isError).toBeUndefined();
 	return (result.details as { path: string }).path;
 }

@@ -51,15 +51,17 @@ import type { PlanWebReview } from "./web.ts";
 
 export const PlanParams = Type.Object({
 	action: StringEnum(PLAN_ACTIONS, {
+		// Everything a verb requires is said here, once: a field's own description says what it is,
+		// and `PLAN_FIELDS` is the data a stray field's refusal reads its owner from.
 		description:
-			"`enter` asks to plan, `write` saves the plan file, `present` shows it for review, `approve` signs it, `cancel` leaves without approving.",
+			"`enter` asks to plan, `write` saves it (needs `title` and `body`; a refinement may pass `file` alone), `present` shows it (needs `file`), `approve` signs it (needs `file`), `cancel` leaves without approving.",
 	}),
 	title: Type.Optional(
 		Type.String({
-			description: '`write`: required. Short title for the plan, used as the file-name slug, e.g. "Add rate limiting".',
+			description: '`write`: a short title for the plan, used as the file-name slug, e.g. "Add rate limiting".',
 		}),
 	),
-	content: Type.Optional(
+	body: Type.Optional(
 		Type.String({
 			// The sections themselves are the skeleton's: `enter` (and `write` before the mode) answers them,
 			// so the field names the order they arrive in and nothing else — the list was this table read
@@ -69,7 +71,7 @@ export const PlanParams = Type.Object({
 	),
 	file: Type.Optional(
 		Type.String({
-			description: "The plan file, as `write` returned it: `write` refines it. `present` and `approve`: required.",
+			description: "The plan file, as `write` returned it: `write` refines it.",
 		}),
 	),
 	answers: Type.Optional(

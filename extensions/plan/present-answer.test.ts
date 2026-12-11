@@ -108,7 +108,7 @@ function planBody(content: string): string {
 
 /** Save a plan through the real tool and return its path. */
 async function savePlan(plan: unknown, content: string): Promise<string> {
-	const result = await act(plan, "write", { title: "Test plan", content }, planCtx({ cwd: root }).ctx);
+	const result = await act(plan, "write", { title: "Test plan", body: content }, planCtx({ cwd: root }).ctx);
 	expect(result.isError).toBeUndefined();
 	return (result.details as { path: string }).path;
 }

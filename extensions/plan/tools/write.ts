@@ -23,7 +23,7 @@ import { planRefusal } from "./refusal.ts";
 /** The fields `action: "write"` reads. */
 export interface WritePlanArgs {
 	title?: string;
-	content?: string;
+	body?: string;
 	file?: string;
 	/**
 	 * What became of the notes the last review carried, by the instant each was made at.
@@ -65,14 +65,14 @@ export async function executeWrite(
 	if (title === "") {
 		return planRefusal("write", "`write` needs a title: a short name for the plan, used as the file-name slug.");
 	}
-	const content = args.content ?? "";
+	const body = args.body ?? "";
 	// A refinement may pass no body and keep the one on disk; a first write has nothing to copy it
 	// from. `plan-compose.ts` owns the rest of the rules and is reached lazily, because registration
 	// does not need it.
 	const previous = args.file === undefined ? undefined : (await runtime.plans.read(ctx.cwd, args.file))?.content;
 	try {
 		const { composeSchemaTwo } = await deferred.planCompose.get();
-		const composed = composeSchemaTwo({ content, previous, title: args.title });
+		const composed = composeSchemaTwo({ content: body, previous, title: args.title });
 		if (!composed.ok) return planRefusal("write", composed.message);
 		const summary = planStepSummary(composed.body);
 		if (summary.total > MAX_STEPS) {

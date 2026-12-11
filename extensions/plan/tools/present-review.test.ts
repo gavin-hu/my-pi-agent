@@ -176,7 +176,7 @@ describe("plan present through a review surface", () => {
 		first.ui.custom = async () => ({ action: "refine", refinement: "tighten the goal" });
 		await callTool(present, { file: planPath }, first);
 
-		await callTool(write, { title: "Test plan", content: planStepsFixture("- [ ] One"), file: planPath }, ctx);
+		await callTool(write, { title: "Test plan", body: planStepsFixture("- [ ] One"), file: planPath }, ctx);
 
 		const second = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root }).ctx;
 		const result = await callTool(present, { file: planPath }, second);

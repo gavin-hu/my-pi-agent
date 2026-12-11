@@ -75,7 +75,7 @@ export type PlanAction = (typeof PLAN_ACTIONS)[number];
  */
 export const PLAN_FIELDS: Record<PlanAction, readonly string[]> = {
 	enter: [],
-	write: ["title", "content", "file", "answers"],
+	write: ["title", "body", "file", "answers"],
 	present: ["file"],
 	approve: ["file"],
 	cancel: [],
