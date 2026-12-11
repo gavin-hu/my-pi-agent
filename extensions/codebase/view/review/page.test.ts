@@ -185,9 +185,7 @@ describe("the review page", () => {
 		expect(html).toContain('id="rv-copy"');
 		expect(html).toContain('id="rv-send"');
 		// One control names the comparison, and the list holds the routes to the others.
-		expect(html).toContain(
-			'<span class="rv-compare__label">compare</span> <span class="rv-compare__name">commits only',
-		);
+		expect(html).toContain('<span class="rv-compare__label">compare</span>');
 	});
 
 	test("says a binary change has no text, and that a cap cut a file short", () => {
@@ -235,12 +233,9 @@ describe("the review page", () => {
 		for (const preset of REVIEW_PRESETS) {
 			expect(html).toContain(`/review/new?scope=${preset}`);
 		}
-		// A preset is a route this page serves, so the list is links and the one being read says so with
-		// aria-current; the row names that comparison in words rather than in the preset's own spelling.
+		// A preset is a route: the list is links, the current one says so, and the row names it in words.
 		expect(html).toContain('title="the branch against its base" aria-current="page">commits only');
-		expect(html).toContain(
-			'<span class="rv-compare__label">compare</span> <span class="rv-compare__name">commits only',
-		);
+		expect(html).toContain('<span class="rv-compare__name">commits only</span>');
 		expect(html).toContain('title="HEAD^...HEAD — the last commit, its first parent on a merge">last commit');
 		expect(html).not.toContain('aria-current="page">whole change');
 	});
