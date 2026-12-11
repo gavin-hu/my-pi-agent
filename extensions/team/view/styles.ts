@@ -134,10 +134,10 @@ export const BOARD_CSS = pageSheet(`
    a height: the row is as tall as the boxes it draws. */
 .board-lane,.board-team .bf-lane{--face-top:calc(var(--fs-xs) * var(--lh-normal));--face-title:calc(var(--fs-base) * var(--lh-snug) * 2);--face-hints:calc(var(--fs-xs) * var(--lh-normal));--face-status:calc(var(--fs-xs) * var(--lh-normal));--face-meta:calc(var(--fs-xs) * var(--lh-normal));--face-h:calc(var(--face-top) + var(--face-title) + var(--face-hints) + var(--face-status) + var(--face-meta) + var(--space-1) * 4);display:flex;flex:1 1 0;flex-grow:calc(1 + min(3, var(--lane-count)));flex-direction:column;min-width:0;transition:flex-grow 200ms ease}
 /* A lane head pins to the pane: one scroll box, and every lane is as tall as the board, so
-   its heads are the landmarks in it for the whole scroll. It reads as a titled rule — the design
-   page's section title — so the lane's one role is drawn twice on it: the 2px rule under the word
-   and the 5px rail beside it, both in the tone the lane states once in its own role property. */
-.board-lane .bf-lane__head{position:sticky;top:0;z-index:1;background:var(--canvas);border-left:5px solid var(--lane-role,var(--border));padding-left:var(--space-2)}
+   its heads are the landmarks in it for the whole scroll. The lane's tone is the 2px rule under the
+   word and nothing else: a rail beside the head was tried and dropped — it drew the lane's role as a
+   margin and made a dense board read as a stack of tabs. */
+.board-lane .bf-lane__head{position:sticky;top:0;z-index:1;background:var(--canvas)}
 /* The lane count is a count, not a design token: the client sets it from the snapshot and
    declares its default here, so a lane whose count never arrived is an ordinary lane
    rather than a variable nobody defines. */
@@ -266,11 +266,11 @@ ${DECISION_WHY_CSS}
 .board-team .bf-section[data-tone="warn"]{--lane-role:var(--warn)}
 .board-team .bf-section[data-tone="accent"]{--lane-role:var(--accent)}
 .board-team .bf-section[data-tone="danger"]{--lane-role:var(--danger)}
-/* A deck's head is the board's lane head — its line, its ink, its mark, and the 5px role rail that
-   makes a head a titled rule rather than a caption. The line is pinned to 30px because the board's
-   is: a lane head carries a 24px fold target with a 4px pad and the 2px rule under it, so a caption
-   with nothing to press would otherwise move 8px on a tab switch. */
-.board-team .bf-section__cap{position:sticky;top:0;z-index:1;min-height:30px;align-items:center;gap:6px;padding-bottom:var(--space-1);border-bottom:2px solid var(--lane-role,var(--border));border-left:5px solid var(--lane-role,var(--border));padding-left:var(--space-2);background:var(--canvas);color:var(--muted)}
+/* A deck's head is the board's lane head — its line, its ink and its mark, with no rail: a caption
+   is a caption, and the lane's tone lives in the rule under the word. The line is pinned to 30px
+   because the board's is: a lane head carries a 24px fold target with a 4px pad and the 2px rule
+   under it, so a caption with nothing to press would otherwise move 8px on a tab switch. */
+.board-team .bf-section__cap{position:sticky;top:0;z-index:1;min-height:30px;align-items:center;gap:6px;padding-bottom:var(--space-1);border-bottom:2px solid var(--lane-role,var(--border));background:var(--canvas);color:var(--muted)}
 /* The word is muted inside a toned pane too: a head's tone is the rule's and never the word's, so a
    pane's caption cannot be darker than the column it sits in. */
 .board-team .bf-section[data-tone] .bf-section__cap{color:var(--muted)}
