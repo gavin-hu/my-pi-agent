@@ -47,8 +47,8 @@ describe("plan tool registration", () => {
 	test("registers one sequential, closed-world tool with the strictest annotations", () => {
 		const { plan } = setup();
 		expect(plan.executionMode).toBe("sequential");
-		// One annotation set for five verbs, so it takes the strictest of them: `write`
-		// overwrites a plan file with file. The actions that only change the mode
+		// One annotation set for four verbs, so it takes the strictest of them: `write`
+		// overwrites a plan file and `present` signs one. The two that only change the mode
 		// are exempted by the guard in `index.ts`, the one place still able to tell them
 		// apart.
 		expect(plan.annotations).toEqual({
@@ -66,7 +66,7 @@ describe("plan tool registration", () => {
 		const action = schemas.action as { enum: string[] };
 		expect(action.enum).toEqual([...PLAN_ACTIONS]);
 		// Every other field is optional and says which action reads it, so one schema
-		// covers five verbs without an `anyOf` a provider would have to cope with.
+		// covers four verbs without an `anyOf` a provider would have to cope with.
 		// Four of them, because the plan *is* the body: a promise field schema 1 published
 		// is refused by name, never offered as an input. `answers` is `write`'s only: the one
 		// thing a revision carries besides the text, written into the ledger by that write.

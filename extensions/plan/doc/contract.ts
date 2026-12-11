@@ -101,20 +101,17 @@ export function contractBullets(): string[] {
 /**
  * The same contract as one sentence, for the always-on tool description.
  *
- * Two jobs, and no third: the eight titles a body is made of, and the grammar a writer gets wrong —
- * the marks a surface is declared with, the kind line a `## Verification` opens with, and the file line a
- * hand-written section takes. The grammar's own wording is the shape rows'; this names
- * the marks and the pair and leaves the teaching to them, because a description that reprinted eight
- * rows would cost every request a second copy of the prompt. The kind line is here rather than only
- * on the row because its arrow is a token a writer cannot infer from the key's name: a row that
- * taught the shape only from the refusal cost a round trip every time (#1584).
+ * Two jobs, and no third: the titles a body is made of, in the order a reviewer meets them, and the
+ * one thing a writer cannot infer from a title — that the promise is the document, so schema 1's four
+ * fields are refused. Every grammar the sections carry is `SHAPE_RULES`' own sentence and the
+ * skeleton's specimen, printed by `enter`; a description that reprinted them would cost every request
+ * a second copy of the prompt, which is what #1641 took out.
  */
 export function contractSentence(): string {
 	return (
 		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order: " +
 		`\`${sectionOrderText()}\`. ` +
-		"`## Verification` is `— keeps: now → after`, then a `- [ ]` claim each, `— run:` or `— judged`. " +
-		"Files are `— files:` marks, and `## Files` is composed from them — hand-written, `- ~ path`. Each `## Steps` item ends `— gate: <command | judged>`, each `## Risks` bullet `— guard:`. " +
+		"`enter` answers a skeleton of exactly those headings with a line to copy under each. " +
 		"The promise is the document: `outcome`, `checks`, `not_doing`, `alternatives` are refused — write the section."
 	);
 }

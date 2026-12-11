@@ -227,7 +227,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// two the brief has and this contract did not: `## Rules` (optional) and
 	// `## Contracts`. The description names each section, so a section costs its name
 	// and nothing else; the guidelines and the longest bullet did not move.
-	{ tool: "plan", max: 2_488, guidelines: 578, longest: 151 },
+	// 2,488 -> 2,202 and 578 -> 512 at #1641: the grammar the description restated — the kind line,
+	// the `— gate:`/`— guard:` marks, the `— files:` sentence — is the skeleton's and the shape rows',
+	// printed by `enter`, and `approve` left the guideline list with the verb.
+	{ tool: "plan", max: 2_202, guidelines: 512, longest: 122 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
 	{ tool: "watch", max: 2_509, guidelines: 382, longest: 116 },
