@@ -311,7 +311,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 
 		const path = resolvePlanArg(dir, input.planPath);
 		if (!isContainedPlan(dir, path)) {
-			throw new Error("plan_path must be a markdown plan file inside the plans directory.");
+			throw new Error("file must be a markdown plan file inside the plans directory.");
 		}
 		// A refinement is a read-modify-write, so it takes its turn per plan file: a browser save
 		// or a `steps` tick arriving beside it would otherwise be written back over from the copy
@@ -395,7 +395,7 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		cwd: string,
 		planPath: string,
 		transform: (plan: StoredPlan) => string | Promise<string>,
-		missing = "No plan file there; pass a plan_path written by `plan` action `write`.",
+		missing = "No plan file there; pass a file written by `plan` action `write`.",
 	): Promise<StoredPlan> => {
 		const { writeAtomic } = await deferred.planFiles.get();
 		const resolved = await queueKey(cwd, planPath);

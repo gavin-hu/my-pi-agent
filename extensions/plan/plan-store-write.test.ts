@@ -71,7 +71,7 @@ describe("plan store — write", () => {
 		expect(readFileSync(first.path, "utf-8")).toBe("one");
 	});
 
-	test("overwrites an existing in-directory plan when plan_path is given", async () => {
+	test("overwrites an existing in-directory plan when file is given", async () => {
 		const root = tempDir("pi-plan-write-");
 		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		const first = await store.write(root, { title: "First", content: "one" });
@@ -80,7 +80,7 @@ describe("plan store — write", () => {
 		expect(readFileSync(first.path, "utf-8")).toBe("two");
 	});
 
-	test("rejects a plan_path outside the plans directory", async () => {
+	test("rejects a file outside the plans directory", async () => {
 		const root = tempDir("pi-plan-write-");
 		const store = createPlanStore(planRepoPi(root), { now: () => FIXED, deferred: planDeferred() });
 		await expect(store.write(root, { title: "x", content: "x", planPath: join(root, "escape.md") })).rejects.toThrow(
@@ -198,13 +198,13 @@ describe("a step tick", () => {
 		"",
 		"- A tick could move a digest; it does not",
 		"",
-		"## Done",
+		"## Verification",
 		"",
 		"— keeps: a tick leaves it identical → it still does",
 		"",
 		"- [ ] A tick leaves the approval byte-identical — run: `bun test extensions/plan/plan-store-write.test.ts`",
 		"",
-		"## Approach",
+		"## Steps",
 		"",
 		"- Fold the writers",
 		"- Land the tick",

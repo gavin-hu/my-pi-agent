@@ -51,14 +51,14 @@ const MINIMAL = [
 	"",
 	"- A plan at the boundary is kept — the prune suite names it",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: twenty are named → twenty are gone",
 	"",
 	"- [ ] The 20 removed are named — run: `bun test prune.test.ts`",
 	"- [ ] Nothing else changes — judged",
 	"",
-	"## Approach",
+	"## Steps",
 	"",
 	"- [ ] One",
 	"- [ ] Two",
@@ -87,19 +87,18 @@ describe("a minimal install", () => {
 		await enter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
 
-		const saved = await callTool(plan, { action: "write", title: "Minimal", content: MINIMAL }, ctx);
+		const saved = await callTool(plan, { action: "write", title: "Minimal", body: MINIMAL }, ctx);
 		const path = (saved.details as { path: string }).path;
 		expect(readPlanDocument(readFileSync(path, "utf-8")).ok).toBe(true);
 
-		// The ask records the answer and writes nothing; the sign is the one writer of the stamp.
+		// The ask is the sign: the person's approve stamps the file, ends the mode, seeds the steps
+		// and sets the goal, so there is no second call to write the stamp afterwards.
 		const shown = await callTool(
 			plan,
-			{ action: "present", plan_path: path },
+			{ action: "present", file: path },
 			planCtx({ select: "approve", cwd: root }).ctx,
 		);
-		expect((shown.details as { approved?: boolean }).approved).toBe(true);
-		const approved = await callTool(plan, { action: "approve", plan_path: path }, planCtx({ cwd: root }).ctx);
-		expect((approved.details as { approved?: boolean }).approved).toBe(true);
+		expect((shown.details as { signed?: boolean }).signed).toBe(true);
 		const approved2 = readPlanDocument(readFileSync(path, "utf-8"));
 		if (!approved2.ok) throw new Error(approved2.error.message);
 		// One digest per signed section, each seven hex characters.
@@ -111,8 +110,8 @@ describe("a minimal install", () => {
 		// run, no todo list to seed, and the ledger keeps the one approval it was given.
 		await enter(plan, runtime, root);
 		const { ctx: again, toolCalls } = planCtx({ select: "keep", confirm: true, cwd: root });
-		const reviewed = await callTool(plan, { action: "present", plan_path: path }, again);
-		expect((reviewed.details as { approved?: boolean }).approved).toBe(false);
+		const reviewed = await callTool(plan, { action: "present", file: path }, again);
+		expect((reviewed.details as { answer?: string }).answer).toBe("kept");
 		expect(toolCalls).toEqual([]);
 		const reviewed2 = readPlanDocument(readFileSync(path, "utf-8"));
 		if (!reviewed2.ok) throw new Error(reviewed2.error.message);
@@ -124,7 +123,7 @@ describe("a minimal install", () => {
 		await enter(plan, runtime, root);
 		const saved = await callTool(
 			plan,
-			{ action: "write", title: "Minimal", content: MINIMAL },
+			{ action: "write", title: "Minimal", body: MINIMAL },
 			planCtx({ cwd: root }).ctx,
 		);
 		const path = (saved.details as { path: string }).path;
@@ -134,7 +133,7 @@ describe("a minimal install", () => {
 		expect(path.endsWith(".md")).toBe(true);
 		const text = readFileSync(path, "utf-8");
 		expect(text.startsWith("# ")).toBe(true);
-		expect(text).toContain("## Approach");
+		expect(text).toContain("## Steps");
 		expect(text).toContain("__PLAN_LEDGER__");
 	});
 });

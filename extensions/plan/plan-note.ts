@@ -35,8 +35,9 @@ export class NoteRefused extends Error {
 /**
  * The plan with this list as its notes.
  *
- * Every note must name a section the plan holds, in the spelling this build writes or one a stored plan
- * kept (`## Approach` is still `## Steps`). The body is untouched and the machine half is
+ * Every note must name a section the plan holds, in the one heading this build writes. A note on a
+ * section the body spells the old way is kept and left unplaced rather than filed under a heading no
+ * reader ranks. The body is untouched and the machine half is
  * re-rendered whole, so the revision does not move: a note is not an edit. The list replaces the
  * plan's, so a note the page no longer lists is gone — the rule a delete relies on, and the reason this
  * is a replacement rather than the per-row merge the field notes used.
@@ -110,10 +111,10 @@ export function carryNotes(previous: string, next: string): string {
 }
 
 /**
- * Whether the body holds a section, in the spelling this build writes or one a stored plan kept.
+ * Whether the body holds a section, in the one heading this build writes.
  *
- * The one question both the writer and the placement ask, of the same table: a plan whose step list
- * still says `## Approach` holds `steps`, so a note filed there is neither refused nor homeless.
+ * The one question both the writer and the placement ask, of the same table: a body that still says
+ * `## Approach` does not hold `steps`, so a note filed there is kept and left unplaced.
  */
 function bodyHolds(body: string, id: SectionId): boolean {
 	return sectionHeadings(id).some((title) => hasSection(body, title));
@@ -155,7 +156,7 @@ export function answerNotes(content: string, claims: readonly NoteOutcomeClaim[]
 		if (named.length !== 1) {
 			throw new NoteRefused(
 				named.length === 0
-					? `no note was made at ${claim.at}: an outcome names the note it answers`
+					? `no note was made at ${claim.at}: an outcome names the note it answers, and this plan holds ${held(notes)}`
 					: `two notes were made at ${claim.at}: an outcome cannot say which it answers`,
 			);
 		}
@@ -179,4 +180,14 @@ export function answerNotes(content: string, claims: readonly NoteOutcomeClaim[]
 		};
 	});
 	return `${file.file.body}\n\n${renderLedger({ ...file.file.ledger, notes: answered })}`;
+}
+
+/**
+ * The instants a plan holds, in one clause — the list a refused claim is answered with.
+ *
+ * A retry that has to ask for the notes again costs a round, and the round it already holds is the
+ * answer: `briefNotes` prints these same instants, so the refusal names the shape of what it wanted.
+ */
+function held(notes: readonly PlanNote[]): string {
+	return notes.length === 0 ? "no notes at all" : `notes at ${notes.map((note) => note.at).join(", ")}`;
 }

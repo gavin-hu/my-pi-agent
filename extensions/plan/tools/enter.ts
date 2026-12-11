@@ -11,13 +11,25 @@ import { planConsent, planEnterOptions, READ_ONLY_SUMMARY } from "../../../lib/h
 import { failedResult, type ToolFailure } from "../../../lib/host/tool-result.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
+import { planSkeleton } from "../doc/sections.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { EnterPlanModeDetails } from "../types.ts";
 
-const ENTERED_TEXT =
-	"You are now in plan mode. Explore read-only, then save the full plan with `plan` action `write` (a short title and the " +
-	"markdown) and call `plan` action `present` with the returned plan_path, then sign the user's answer with `approve`. " +
-	`While planning, ${READ_ONLY_SUMMARY}.`;
+/**
+ * What entering answers: the order to work in, then the document to fill.
+ *
+ * The skeleton is the point of the answer — a writer who is told to save a plan gets the plan's
+ * shape rather than a sentence describing it, and the shape is the table's, not a copy.
+ */
+function enteredText(): string {
+	return [
+		"You are now in plan mode. Explore read-only, then save the full plan with `plan` action `write` (a short title and the " +
+			"markdown) and call `plan` action `present` with the returned file, then sign the user's answer with `approve`.",
+		`While planning, ${READ_ONLY_SUMMARY}.`,
+		"The plan's sections, in the order a reviewer settles them — each line is the shape its body takes, to replace:",
+		planSkeleton(),
+	].join("\n\n");
+}
 
 export async function executeEnter(
 	runtime: PlanRuntime,
@@ -74,7 +86,7 @@ function enterNow(runtime: PlanRuntime, ctx: ExtensionToolContext): AgentToolRes
 		ctx.ui.notify("Plan mode on — write access is off. Say “exit plan mode” to leave without approving.", "info");
 	}
 	return {
-		content: [{ type: "text", text: ENTERED_TEXT }],
+		content: [{ type: "text", text: enteredText() }],
 		details: { action: "enter", entered: true } satisfies EnterPlanModeDetails,
 	};
 }

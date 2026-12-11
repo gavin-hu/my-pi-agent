@@ -54,7 +54,7 @@ import { markdownLines, rowRuleFor, sectionLines } from "./rows.ts";
 import { scrollRow, type SectionOffset } from "./scroll-row.ts";
 
 /** What the user chose from the read/review screen. */
-export type PlanViewAction = "approve" | "refine" | "send" | "keep" | "browser" | "cancel" | "interrupt";
+export type PlanViewAction = "approve" | "refine" | "send" | "keep" | "browser" | "exit" | "interrupt";
 
 /** Rendered body lines for a width, plus the section offsets into them. */
 interface BodyCache {
@@ -476,7 +476,7 @@ export class PlanViewComponent implements Component {
 		else if (!this.viewing && data === "x") {
 			// Leaving plan mode throws the review away, and a draft with it.
 			if (this.holdingDraft()) return;
-			this.options.onClose("cancel");
+			this.options.onClose("exit");
 		}
 	}
 

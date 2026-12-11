@@ -29,7 +29,7 @@ import type { PlanDocument, PlanPromise } from "./projections.ts";
 import { hasSection, scanDoc } from "./scan.ts";
 import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule, sectionTitle } from "./sections.ts";
 import type { SectionRule } from "./sections.ts";
-import { SHAPE_RULES, type ShapeReader, shapeProblems } from "./shape.ts";
+import { faultText, shapeFaults, SHAPE_RULES, type ShapeFault, type ShapeReader } from "./shape.ts";
 
 export { kindOf } from "./done.ts";
 export type { MarkedFile } from "./files.ts";
@@ -66,35 +66,21 @@ export {
 export const SECTION_RULES = PLAN_SECTIONS;
 
 /**
- * A promise field schema 1 published, and the section a plan spells it in now.
+ * The four fields schema 1 published, as names and nothing else.
  *
- * `write` takes the document, so a promise field is a stray the tool refuses by name — and the
- * section is the retry, one call away. `alternatives` names `## Context` rather than the retired
- * `## Considered`: this is the sentence a writer acts on, so it never points at a heading this
- * build reads but refuses to teach.
+ * A caller may still send one, and the tool refuses it by name. What each field *became* used to be
+ * a table — `checks` → `## Verification`, `not_doing` → `## Goal` — and that table is the translation
+ * this grammar deleted: the four are one refusal, the body is the retry, and the sections say it in
+ * the one spelling a review reads.
  */
-export interface MovedField {
-	name: string;
-	section: string;
-}
+export const PROMISE_FIELDS: readonly string[] = ["outcome", "checks", "not_doing", "alternatives"];
 
-export const MOVED_FIELDS: readonly MovedField[] = [
-	{ name: "outcome", section: `## ${sectionTitle("outcome")}` },
-	{ name: "checks", section: `## ${sectionTitle("verification")}` },
-	{ name: "not_doing", section: `## ${sectionTitle("outcome")}` },
-	{ name: "alternatives", section: `## ${sectionTitle("context")}` },
-];
-
-/**
- * The refusal a schema-1 promise field earns, naming the one section that holds it now.
- *
- * A message that listed every heading would name nothing to do next, so this one names the field's
- * own section and no other.
- */
-export function movedFieldRefusal(fields: readonly string[]): string | undefined {
-	const moved = MOVED_FIELDS.find((field) => fields.includes(field.name));
-	if (moved === undefined) return undefined;
-	return `\`${moved.name}\` is \`${moved.section}\` now: a plan's promise is its sections, so write it in \`content\` and pass no promise field.`;
+/** The refusal a schema-1 promise field earns: one sentence for all four, whatever one was sent. */
+export function promiseFieldRefusal(fields: readonly string[]): string | undefined {
+	const sent = PROMISE_FIELDS.filter((name) => fields.includes(name));
+	if (sent.length === 0) return undefined;
+	const named = sent.map((name) => `\`${name}\``).join(", ");
+	return `${named} ${sent.length === 1 ? "is a field" : "are fields"} schema 1 published: a plan's promise is its sections, so write it in \`content\` and pass no promise field.`;
 }
 
 /**
@@ -106,7 +92,7 @@ export function movedFieldRefusal(fields: readonly string[]): string | undefined
  */
 export function contractBullets(): string[] {
 	return [
-		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused and names the section to write instead.",
+		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused, and the body is the retry.",
 		"- `content` owes, in this order, refused by name when missing:",
 		...SHAPE_RULES.map((rule) => `- \`## ${sectionTitle(rule.id)}\` — ${rule.teaches}`),
 	];
@@ -115,20 +101,17 @@ export function contractBullets(): string[] {
 /**
  * The same contract as one sentence, for the always-on tool description.
  *
- * Two jobs, and no third: the eight titles a body is made of, and the grammar a writer gets wrong —
- * the marks a surface is declared with, the kind line a `## Done` opens with, and the file line a
- * hand-written section takes. The grammar's own wording is the shape rows'; this names
- * the marks and the pair and leaves the teaching to them, because a description that reprinted eight
- * rows would cost every request a second copy of the prompt. The kind line is here rather than only
- * on the row because its arrow is a token a writer cannot infer from the key's name: a row that
- * taught the shape only from the refusal cost a round trip every time (#1584).
+ * Two jobs, and no third: the titles a body is made of, in the order a reviewer meets them, and the
+ * one thing a writer cannot infer from a title — that the promise is the document, so schema 1's four
+ * fields are refused. Every grammar the sections carry is `SHAPE_RULES`' own sentence and the
+ * skeleton's specimen, printed by `enter`; a description that reprinted them would cost every request
+ * a second copy of the prompt, which is what #1641 took out.
  */
 export function contractSentence(): string {
 	return (
 		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order: " +
 		`\`${sectionOrderText()}\`. ` +
-		"`## Done` is `— keeps: now → after`, then a `- [ ]` claim each, `— run:` or `— judged`. " +
-		"Files are `— files:` marks, and `## Files` is composed from them — hand-written, `- ~ path`. Each `## Steps` item ends `— gate: <command | judged>`, each `## Risks` bullet `— guard:`. " +
+		"`enter` answers a skeleton of exactly those headings with a line to copy under each. " +
 		"The promise is the document: `outcome`, `checks`, `not_doing`, `alternatives` are refused — write the section."
 	);
 }
@@ -147,21 +130,38 @@ export interface SectionGaps {
  */
 export function sectionGaps(body: string): SectionGaps {
 	return {
-		required: SECTION_RULES.filter((rule) => rule.optional !== true && !holdsSection(body, rule)).map(
-			(rule) => rule.title,
-		),
+		required: SECTION_RULES.filter(
+			(rule) => rule.optional !== true && rule.composed !== true && !holdsSection(body, rule),
+		).map((rule) => rule.title),
 	};
 }
 
 /**
- * Whether a body holds a section, in the spelling this build writes or one a stored plan kept.
+ * Every fault a body earns, the missing sections included, as records.
+ *
+ * A section nobody wrote and a line the grammar refuses are one answer to a writer — the section, its
+ * line when it has one, and what to write — so the two arrive as `ShapeFault`s and `faultText` is the
+ * one sentence spelling. A composed section is never a gap: `## Files` is written from the surfaces'
+ * marks, so a plan that names its files on the surfaces has answered it.
+ */
+export function sectionFaults(body: string, reader: ShapeReader = "review"): ShapeFault[] {
+	const missing = sectionGaps(body).required.flatMap((title) => {
+		const rule = sectionRule(title);
+		return rule === undefined ? [] : [{ section: rule.id, words: rule.refusal }];
+	});
+	return [...missing, ...shapeFaults(body, reader)];
+}
+
+/**
+ * Whether a body holds a section, in the one heading this build writes.
  *
  * The one rule both readers of the table ask: a gap is a section nobody wrote, and an order is a
  * sequence of the sections that are there — so a plan whose step list still says `## Approach` is
- * neither missing a section nor out of order, while the words a writer is given name `## Steps`.
+ * missing `## Steps` rather than holding it under another name, which is how a stored file learns
+ * the spelling.
  */
 function holdsSection(body: string, rule: SectionRule): boolean {
-	return hasSection(body, rule.title) || (rule.legacy ?? []).some((title) => hasSection(body, title));
+	return hasSection(body, rule.title);
 }
 
 /**
@@ -180,7 +180,7 @@ export function sectionProblems(body: string, reader: ShapeReader = "review"): s
 	const problems: string[] = [];
 	const order = orderProblem(body);
 	if (order !== undefined) problems.push(order);
-	problems.push(...shapeProblems(body, reader));
+	problems.push(...sectionFaults(body, reader).map(faultText));
 	return problems;
 }
 
@@ -223,10 +223,10 @@ function orderProblem(body: string): string | undefined {
  * Schema 1 has no sections to be missing and no opener to read, so this answers its gaps only.
  */
 export function bandRows(document: PlanDocument): BandLine[] {
-	const gaps = sectionGaps(document.body);
+	// The gaps are `sectionProblems`' own rows now: a missing section arrives as its table sentence and a
+	// shape fault as the line's, so a reader meets one row per fault rather than two for a missing one.
 	return [
 		...declaredBand(document.promise),
-		...gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` })),
 		...sectionProblems(document.body).map((text) => ({ kind: "gap" as const, text })),
 	];
 }

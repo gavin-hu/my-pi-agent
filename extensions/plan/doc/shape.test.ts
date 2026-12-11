@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import { contractBullets, shapeProblems } from "./contract.ts";
 import { SECTION_RULES } from "./contract.ts";
 import { SHAPE_RULES } from "./shape.ts";
-import { sectionTitle } from "./sections.ts";
+import { planSkeleton, sectionTitle } from "./sections.ts";
 import { readPlanDocument } from "./projections.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
 import { DESCRIPTION } from "../tools.ts";
@@ -45,7 +45,7 @@ const BODY = [
 	"## Risks",
 	"- A bucket per host could leak — the suite shows it",
 	"",
-	"## Done",
+	"## Verification",
 	"— keeps: it shows → it still shows",
 	"",
 	"- [ ] It still shows — run: `bun test`.",
@@ -82,12 +82,19 @@ describe("the shape table", () => {
 		// type is a grammar reached only after the write. `— keeps:` and its `→` are #1584's row: the
 		// arrow is a required token of the value, and a table that printed the key alone sent every
 		// writer to the refusal to learn it.
+		//
+		// Three surfaces carry a mark now, and the description is not one of them: the rows teach it, the
+		// prompt's bullets print the rows, and the skeleton `enter` answers shows it under each heading.
+		// A description that named the marks too was the third copy #1641 removed.
 		const taught = SHAPE_RULES.map((rule) => rule.teaches).join("\n");
 		for (const mark of ["— files:", "- ~ path", "— gate:", "— keeps:", "→"]) {
 			expect(taught).toContain(mark);
 			expect(contractBullets().join("\n")).toContain(mark);
-			expect(DESCRIPTION).toContain(mark);
+			expect(DESCRIPTION, "the description restates no grammar").not.toContain(mark);
 		}
+		// A specimen is a line to copy, so its file line names a file: the mark's teaching spelling is
+		// `- ~ path`, and the skeleton's is the specimen's own `- ~ \`a.ts\``.
+		for (const mark of ["— files:", "- ~ `a.ts`", "— gate:", "— keeps:", "→"]) expect(planSkeleton()).toContain(mark);
 	});
 });
 
@@ -122,8 +129,9 @@ describe("every fault, not the first", () => {
 		expect(message).toContain("4 shape faults");
 		expect(message).toContain("`## Goal` is empty");
 		expect(message).toContain("`## Risks` states no risk");
-		expect(message).toContain("`## Done` holds a table");
-		expect(message).toContain("`## Done` holds no claim");
+		expect(message).toContain("`## Verification`");
+		expect(message).toContain("holds a table");
+		expect(message).toContain("`## Verification` holds no claim");
 	});
 
 	test("still refuses one fault in the one sentence it always used", () => {
@@ -229,26 +237,27 @@ describe("the section composed from the marks", () => {
 	});
 });
 
-describe("a plan another tool wrote", () => {
-	/** The same body, in the spellings this build no longer writes. */
-	const LEGACY = BODY.replace("## Goal", "## Goal & Non-Goals")
+describe("a plan that spells a heading this build does not write", () => {
+	/** The same body, under the headings this build no longer writes. */
+	const STORED = BODY.replace("## Goal", "## Goal & Non-Goals")
 		.replace("## Context", "## Context & Reference Patterns")
 		.replace("## Contracts", "## Data & Interface Contracts")
 		.replace("## Risks", "## Edge Cases & Failure Modes");
 
-	test("is held to the shape its sections owe, not waved through", () => {
-		// The same fault a short-headed body earns: a Contracts section written as a table.
-		const broken = LEGACY.replace(
+	test("is refused by the heading it is missing, never read as that section", () => {
+		// One spelling per section: the four stored headings are four gaps, and the refusal names the
+		// heading to write rather than translating the words that were found.
+		const said = refusalOf(STORED);
+		for (const title of ["Goal", "Context", "Contracts", "Risks"]) expect(said).toContain(`## ${title}`);
+	});
+
+	test("and the body under the old heading is not judged by the section it meant", () => {
+		// The table row is where a body's grammar lives, so a heading it does not name has no shape to
+		// break: the table written under `## Data & Interface Contracts` is a gap, not a refused shape.
+		const broken = STORED.replace(
 			"## Data & Interface Contracts",
 			"## Data & Interface Contracts\n\n| key | value |\n| --- | --- |",
 		);
-		const faults = shapeProblems(broken, "write").join(" ");
-		expect(faults).toContain("`## Contracts`");
-	});
-
-	test("is read without being taught a heading this build stopped writing", () => {
-		const said = shapeProblems(LEGACY, "write").join(" ");
-		expect(said).not.toContain("Goal & Non-Goals");
-		expect(said).not.toContain("Data & Interface Contracts");
+		expect(refusalOf(broken)).not.toContain("holds a table");
 	});
 });

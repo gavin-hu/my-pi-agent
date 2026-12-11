@@ -43,9 +43,10 @@ describe("step extraction", () => {
 		]);
 	});
 
-	test("strips emphasis, code, and done markers", () => {
+	test("strips emphasis and code, and leaves the words a marker made", () => {
+		// A tick is the checkbox's: a `[DONE:n]` in the line is text, so it reads as the words it is.
 		const plan = stepsOf("1. **Bold** step with `code` [DONE:1]", "2. _Italic_ one");
-		expect(extractPlanSteps(plan)).toEqual([completed("Bold step with code"), pending("Italic one")]);
+		expect(extractPlanSteps(plan)).toEqual([pending("Bold step with code [DONE:1]"), pending("Italic one")]);
 	});
 
 	test("keeps underscores inside identifiers", () => {
@@ -144,14 +145,12 @@ describe("step extraction", () => {
 });
 
 describe("step extraction — the Steps section", () => {
-	test("reads only the Steps section when the plan has one", () => {
+	test("reads the Steps section's items, and no other section's", () => {
 		const plan = [
 			"# Plan",
 			"## Context",
 			"- the repo is large",
 			"- prior art exists",
-			"## Approach",
-			"- use a cache",
 			"## Steps",
 			"- [ ] Add the cache",
 			"- [ ] Wire it",
@@ -183,9 +182,9 @@ describe("step extraction — the Steps section", () => {
 		expect(extractPlanSteps(plan)).toEqual([pending("Real step")]);
 	});
 
-	test("reads an `## Approach` list, and finds none when neither heading is there", () => {
+	test("reads an `## Steps` list, and finds none when neither heading is there", () => {
 		// The stored spelling is read; anything else is another section's bullets, never steps.
-		expect(extractPlanSteps(["## Goal", "- first", "## Approach", "- second"].join("\n"))).toEqual([
+		expect(extractPlanSteps(["## Goal", "- first", "## Steps", "- second"].join("\n"))).toEqual([
 			{ content: "second", status: "pending" },
 		]);
 		expect(extractPlanSteps(["## Goal", "- first", "## Risks", "- two"].join("\n"))).toEqual([]);
@@ -257,10 +256,10 @@ describe("step status edits", () => {
 		expect(result).toBe(stepsOf("1. [x] One", "2. Two", "3. [x] Three"));
 	});
 
-	test("reopening drops a DONE marker; completing keeps it", () => {
+	test("a `[DONE:n]` in the line is text, so neither status rewrites it", () => {
 		const reopened = setStepStatuses(stepsOf("- First [DONE:1]", "- Second"), [{ step: 1, status: "pending" }]);
-		expect(reopened).toBe(stepsOf("- [ ] First", "- Second"));
-		expect(extractPlanSteps(reopened as string)).toEqual([pending("First"), pending("Second")]);
+		expect(reopened).toBe(stepsOf("- [ ] First [DONE:1]", "- Second"));
+		expect(extractPlanSteps(reopened as string)).toEqual([pending("First [DONE:1]"), pending("Second")]);
 		expect(setStepStatuses(stepsOf("- First [DONE:1]"), [{ step: 1, status: "completed" }])).toBe(
 			stepsOf("- [x] First [DONE:1]"),
 		);

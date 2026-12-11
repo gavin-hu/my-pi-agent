@@ -130,9 +130,11 @@ export function router(overrides: Partial<ReviewContext> = {}) {
 			drafted.push(note);
 			return nextSave;
 		},
-		onSaved: (notes) => ownerSaves.push(notes),
-		onApprove: (notes) => approved.push(notes),
-		onCancel: () => cancelled.push(1),
+		onAnswer: (answer, notes) => {
+			if (answer === "saved") ownerSaves.push(notes);
+			else if (answer === "approved") approved.push(notes);
+			else cancelled.push(1);
+		},
 		...overrides,
 	};
 	return {

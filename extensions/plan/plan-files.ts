@@ -9,7 +9,7 @@
  *
  * A revision is a dotfile named for its plan (`.‹plan›-r001.md`): `isPlanFileName`
  * and every scan that reads the directory as an index skip it, so a revision is
- * never listed, reviewed, approved, or opened by `plan_path`.
+ * never listed, reviewed, approved, or opened by `file`.
  *
  * A store an older version left in the checkout is the third job: it arrives plan by
  * plan, each one copied before the original is unlinked, so nothing is deleted before
