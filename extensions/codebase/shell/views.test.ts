@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { BROWSE, CODEBASE, CODEBASE_NARROW_PX, diffHref, REVIEW, VIEWS, viewHref } from "./views.ts";
+import { BROWSE, CODEBASE, CODEBASE_NARROW_PX, diffHref, REVIEW, switchHref, VIEWS, viewHref } from "./views.ts";
 
 describe("the codebase page and its views", () => {
 	test("names one page and two views, each with its own path and its own script", () => {
@@ -35,6 +35,16 @@ describe("the codebase page and its views", () => {
 		// A caller may hand in a leading slash; the rule is the join, not the caller's spelling.
 		expect(viewHref(REVIEW, "/7")).toBe("/code/review/7");
 		expect(viewHref(REVIEW, "")).toBe("/code/review");
+	});
+
+	test("answers the switch at each view's own door, not the page's root", () => {
+		// `/code` is the landing: the one address that re-applies the view a reader last chose. A
+		// switch pointed at it could be undone by the page it landed on, so each view is named by
+		// its own id — the tree at `/code/browse`, the diff at `/code/review`.
+		expect(switchHref(BROWSE)).toBe("/code/browse");
+		expect(switchHref(REVIEW)).toBe("/code/review");
+		// The tree's route stays the page's root: `viewHref` is what a route is built from.
+		expect(viewHref(BROWSE)).toBe("/code");
 	});
 
 	test("answers a file's diff at the review page, narrowed to that file", () => {

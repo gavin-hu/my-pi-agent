@@ -24,7 +24,7 @@ import {
 	scriptHeaders,
 } from "../../../lib/surface/http/index.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
-import { CODEBASE, LANDING_PATH, REVIEW, VIEWS, viewHref } from "../shell/views.ts";
+import { CODEBASE, LANDING_PATH, REVIEW, switchHref, VIEWS } from "../shell/views.ts";
 import { landingScript } from "../view/browse/client.ts";
 
 /** Where the page's one stream hangs: both views follow it, and a subscriber's key says which. */
@@ -91,7 +91,7 @@ export function createPageHandler(deps: PageRoutingDeps): LoopbackHandler {
 		// The landing decision is the page's, like the theme: `script-src 'self'` refuses an inline tag,
 		// so the frame points at this file and the browser blocks on it before the document is painted.
 		if (pathname === LANDING_PATH) {
-			const hrefs = Object.fromEntries(VIEWS.map((view) => [view.id, viewHref(view)]));
+			const hrefs = Object.fromEntries(VIEWS.map((view) => [view.id, switchHref(view)]));
 			return {
 				result: { status: 200, headers: scriptHeaders(), body: landingScript(hrefs, CODEBASE.prefix) },
 			};

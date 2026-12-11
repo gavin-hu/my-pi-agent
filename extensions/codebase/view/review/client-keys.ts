@@ -8,7 +8,7 @@
  * declares, and the keys only decide which of them a key press means.
  */
 import { keysClientJs } from "../../shell/keys.ts";
-import { BROWSE, viewHref } from "../../shell/views.ts";
+import { BROWSE, switchHref } from "../../shell/views.ts";
 export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold whatever the button said, so the button speaks for the diff and
   // not for itself (#814): it starts pressed there, and only the reader's own press crosses over.
   codeWrap({
@@ -167,7 +167,7 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
 `;
 
 /** The map and the switch's address, spliced ahead of the handler that reads them. */
-const REVIEW_KEYS_PRELUDE = `${keysClientJs("review")}\n  var BROWSE_HREF = ${JSON.stringify(viewHref(BROWSE))};`;
+const REVIEW_KEYS_PRELUDE = `${keysClientJs("review")}\n  var BROWSE_HREF = ${JSON.stringify(switchHref(BROWSE))};`;
 
 export const REVIEW_KEYS_CLIENT_JS = REVIEW_KEYS_JS.replace(
 	'  document.addEventListener("keydown", function (event) {',
