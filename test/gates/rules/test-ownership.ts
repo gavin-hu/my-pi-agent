@@ -11,7 +11,7 @@
  * which the package's own `files` excludes.
  */
 
-import { edgesOf, insideOf, packagesOf } from "../graph.ts";
+import { edgesOf, insideOf, packageOfPath, packagesOf, reach } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -87,11 +87,40 @@ function shippedTests(tree: Tree): string[] {
 	return problems;
 }
 
+/**
+ * Every double a package keeps for another package's suites.
+ *
+ * A fixture is the same `shared-home` question one level up: a double two packages' suites reach is
+ * the workspace's and lives in `test/helpers/`; one only its own package reaches lives beside them in
+ * `fixtures/`, which its `files` excludes. Read through the suites' reach, so the placement is the
+ * graph's verdict rather than a reviewer's.
+ */
+function borrowedDoubles(tree: Tree): string[] {
+	const problems: string[] = [];
+	const suites = tree.paths().filter((path) => path.endsWith(".test.ts"));
+	const reached = new Map<string, Set<string>>();
+	for (const pkg of packagesOf(tree)) {
+		if (pkg.root === "") continue;
+		for (const double of tree
+			.paths()
+			.filter((path) => path.startsWith(`${pkg.root}/fixtures/`) && path.endsWith(".ts"))) {
+			for (const suite of suites) {
+				if (packageOfPath(tree, suite)?.name === pkg.name) continue;
+				const seen = reached.get(suite) ?? reach(tree, suite);
+				reached.set(suite, seen);
+				if (!seen.has(double)) continue;
+				problems.push(`${double}: reached by ${suite}, which belongs to another package — move it to test/helpers/`);
+			}
+		}
+	}
+	return problems;
+}
+
 export const testOwnership: Law = {
 	id: "test-ownership",
 	why: "a package holds no test/ or helpers/ directory, imports nothing from the workspace's trees, and ships neither a suite nor its own fixtures",
 	check(tree: Tree): string[] {
-		const problems = [...workspaceDirs(tree), ...borrowed(tree), ...shippedTests(tree)];
+		const problems = [...workspaceDirs(tree), ...borrowed(tree), ...shippedTests(tree), ...borrowedDoubles(tree)];
 		if (packagesOf(tree).length === 0) problems.push("no package was found, so every rule above is vacuous");
 		return problems;
 	},

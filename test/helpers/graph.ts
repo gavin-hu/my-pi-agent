@@ -27,12 +27,9 @@ import {
 	isImportDeclaration,
 	isImportEqualsDeclaration,
 	isNamespaceImport,
-	isNamedExports,
 	isStringLiteral,
 	ScriptTarget,
 	SyntaxKind,
-	type ExportDeclaration,
-	type ImportDeclaration,
 } from "typescript";
 import { textOf } from "./scan.ts";
 
@@ -110,68 +107,6 @@ export function importEdges(file: string): ImportEdge[] {
 			const argument = node.arguments[0];
 			if (argument !== undefined && isStringLiteral(argument))
 				found.push({ line: lineOf(node), specifier: argument.text, loadsValue: false, deferred: true });
-		}
-		forEachChild(node, visit);
-	};
-	forEachChild(source, visit);
-	return found;
-}
-
-/**
- * What one module binds from a module it names: the specifier, the source-side names, and
- * whether a namespace import or a whole re-export takes everything the module has.
- *
- * `importEdges` answers *that* a module is named — the registration budget and the boundary
- * gates ask exactly that. A gate asking whether a module's own exports are read asks *which*
- * of them, and an alias must answer its source name: `import { a as b }` reads `a`. A
- * side-effect import binds nothing, and a dynamic `import()` names no binding at all.
- */
-export interface ImportBinding {
-	/** The specifier as written: relative, a package, or a host built-in. */
-	specifier: string;
-	/** Every exported name the clause reads, `default` included. */
-	names: string[];
-	/** Whether the clause takes the module whole, which reads every export it has. */
-	namespace: boolean;
-}
-
-/** The names one import or re-export clause takes from the module it names. */
-function boundNames(node: ImportDeclaration | ExportDeclaration): Omit<ImportBinding, "specifier"> {
-	if (isImportDeclaration(node)) {
-		const clause = node.importClause;
-		if (!clause) return { names: [], namespace: false };
-		const names = clause.name ? ["default"] : [];
-		const named = clause.namedBindings;
-		if (!named) return { names, namespace: false };
-		if (isNamespaceImport(named)) return { names, namespace: true };
-		return {
-			names: [...names, ...named.elements.map((element) => (element.propertyName ?? element.name).text)],
-			namespace: false,
-		};
-	}
-	const clause = node.exportClause;
-	if (!clause || !isNamedExports(clause)) return { names: [], namespace: true };
-	return { names: clause.elements.map((element) => (element.propertyName ?? element.name).text), namespace: false };
-}
-
-/**
- * What one module binds from each module it names, in source order.
- *
- * `import`, `export … from`, and `import x = require("y")` are the static forms; the `import =`
- * form takes a module whole, so it reads every export the way a namespace import does.
- */
-export function importBindings(file: string): ImportBinding[] {
-	const source = createSourceFile(file, textOf(file), ScriptTarget.Latest, true);
-	const found: ImportBinding[] = [];
-	const visit = (node: Node): void => {
-		if (isImportDeclaration(node)) {
-			const specifier = node.moduleSpecifier;
-			if (isStringLiteral(specifier)) found.push({ specifier: specifier.text, ...boundNames(node) });
-		} else if (isExportDeclaration(node) && node.moduleSpecifier && isStringLiteral(node.moduleSpecifier)) {
-			found.push({ specifier: node.moduleSpecifier.text, ...boundNames(node) });
-		} else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
-			const expression = node.moduleReference.expression;
-			if (isStringLiteral(expression)) found.push({ specifier: expression.text, names: [], namespace: true });
 		}
 		forEachChild(node, visit);
 	};
