@@ -121,9 +121,18 @@ describe("answering a note", () => {
 		});
 	});
 
-	test("a claim naming no note is refused, and the plan is untouched", () => {
+	test("a claim naming no note is refused, and the refusal names the instants the plan holds", () => {
+		// The round already carries the answer: `briefNotes` prints these same instants, so a retry
+		// needs no second ask — the refusal names what was available.
 		expect(() => answerNotes(withNotes(), [{ at: "2026-12-09T11:00:00.000Z", state: "applied" }], "rev-3")).toThrow(
-			NoteRefused,
+			/no note was made at 2026-12-09T11:00:00.000Z.*notes at 2026-12-09T10:00:00.000Z, 2026-12-09T10:01:00.000Z/,
+		);
+	});
+
+	test("a plan carrying no notes says so, rather than listing nothing", () => {
+		const bare = `${BODY}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+		expect(() => answerNotes(bare, [{ at: "2026-12-09T11:00:00.000Z", state: "applied" }], "rev-3")).toThrow(
+			/no note was made at 2026-12-09T11:00:00.000Z.*no notes at all/,
 		);
 	});
 

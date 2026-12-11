@@ -234,7 +234,7 @@ describe("what one request may carry", () => {
 });
 
 describe("the notes a model reads", () => {
-	test("are grouped by the plan's section order, numbered, quoting and marking a settlement", () => {
+	test("are grouped by the plan's section order, each named by its instant, quoting and marking a settlement", () => {
 		const summary = briefNotes([
 			{ at: "2026-12-09T10:01:00.000Z", section: "risks", text: "name the ceiling" },
 			{ ...NOTES[0], at: "2026-12-09T10:00:00.000Z", resolved: true },
@@ -242,19 +242,18 @@ describe("the notes a model reads", () => {
 		expect(summary).toBe(
 			[
 				"## Goal",
-				"1. \u201cThe API answers 429.\u201d \u2014 say what it answers with a burst (resolved)",
+				"2026-12-09T10:00:00.000Z \u201cThe API answers 429.\u201d \u2014 say what it answers with a burst (resolved)",
 				"## Risks",
-				"2. name the ceiling",
+				"2026-12-09T10:01:00.000Z name the ceiling",
 			].join("\n"),
 		);
 	});
 
-	test("a plain note's line is the paragraph it always was, and a key nothing marks is left out", () => {
-		// The compatibility bar: a note with no intent — every ledger written before the kinds existed —
-		// and an explicit `note` both read character for character as they did, and a review carrying
-		// only those emits no key, because there is nothing marked to explain.
+	test("a plain note's line is its instant and its words, and a key nothing marks is left out", () => {
+		// The instant is the name an answer uses, not a number: `answers` matches on exactly these
+		// characters, so the line a model reads and the claim it writes are the same string.
 		const before = [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "name the ceiling" }];
-		expect(briefNotes(before)).toBe("## Goal\n1. name the ceiling");
+		expect(briefNotes(before)).toBe("## Goal\n2026-12-09T10:00:00.000Z name the ceiling");
 		expect(briefNotes([{ ...before[0], intent: "note" }])).toBe(briefNotes(before));
 	});
 
@@ -280,9 +279,9 @@ describe("the notes a model reads", () => {
 		expect(blank).toBe("");
 		expect(lines).toEqual([
 			"## Goal",
-			"1. [refine \u00b7 plan] \u201cThe API answers 429.\u201d \u2014 say what it answers",
-			"2. [ask] is the 429 a burst",
-			"3. and the cap",
+			"2026-12-09T10:00:00.000Z [refine \u00b7 plan] \u201cThe API answers 429.\u201d \u2014 say what it answers",
+			"2026-12-09T10:01:00.000Z [ask] is the 429 a burst",
+			"2026-12-09T10:02:00.000Z and the cap",
 		]);
 	});
 

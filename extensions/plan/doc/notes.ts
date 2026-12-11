@@ -222,15 +222,16 @@ export function briefNotes(notes: readonly PlanNote[]): string {
 /** The paragraph itself, unexported: `briefNotes` is the door, so no caller can drop the key. */
 function notesSummary(notes: readonly PlanNote[]): string {
 	const lines: string[] = [];
-	let at = 0;
 	for (const rule of PLAN_SECTIONS) {
 		const under = notes.filter((note) => note.section === rule.id);
 		if (under.length === 0) continue;
 		lines.push(`## ${rule.title}`);
+		// The instant leads, because it is the name an answer uses: the review prints it, the model
+		// copies it, and `answers` matches on exactly these characters. A number would be a second
+		// name for the same note, and one of the two would eventually be counted wrong.
 		for (const note of under) {
-			at += 1;
 			const quote = note.quote === undefined ? "" : `\u201c${note.quote}\u201d \u2014 `;
-			lines.push(`${at}. ${noteMark(note)}${quote}${note.text}${note.resolved === true ? " (resolved)" : ""}`);
+			lines.push(`${note.at} ${noteMark(note)}${quote}${note.text}${note.resolved === true ? " (resolved)" : ""}`);
 		}
 	}
 	return lines.join("\n");
