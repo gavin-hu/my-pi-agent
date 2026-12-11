@@ -24,6 +24,7 @@ import { docsParity } from "./rules/docs-parity.ts";
 import { domReads } from "./rules/dom-reads.ts";
 import { drift } from "./rules/drift.ts";
 import { entryBudget } from "./rules/entry-budget.ts";
+import { fixtures } from "./rules/fixtures.ts";
 import { importCycles } from "./rules/import-cycles.ts";
 import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
@@ -69,6 +70,7 @@ export const LAWS: readonly Law[] = [
 	domReads,
 	drift,
 	entryBudget,
+	fixtures,
 	importCycles,
 	layout,
 	libIndex,

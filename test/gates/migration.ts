@@ -40,10 +40,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "effects", why: "loads every tool through the fake runtime to read its annotations" },
 	{ id: "extension-docs", why: "reads each extension's page against its source" },
 	{ id: "extension-load", why: "loads every entry through the fake runtime" },
-	{
-		id: "fixtures",
-		why: "governs `test/helpers/fixtures/`: a suite harness, a capability name no shared helper owns, and no state of its own (#1397)",
-	},
 	{ id: "layering", why: "resolves the import graph across the three rings" },
 	{ id: "lifecycle", why: "scans shutdown handlers, then drives the teardown seam" },
 	{ id: "naming", why: "walks the registered tool surface and both entry READMEs" },

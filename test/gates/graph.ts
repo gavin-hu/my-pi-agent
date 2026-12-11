@@ -77,6 +77,63 @@ function parseEdges(tree: Tree, path: string, staticOnly: boolean): Edge[] {
 	return staticOnly ? found.filter((edge) => edge.loadsValue) : found;
 }
 
+/** One import clause: the specifier as written, the names it reads, and whether it takes the module whole. */
+export interface Binding {
+	readonly specifier: string;
+	/** Every exported name the clause reads, `default` included. */
+	readonly names: readonly string[];
+	/** Whether the clause takes the module whole, which reads every export it has. */
+	readonly namespace: boolean;
+}
+
+/** The names one import or re-export clause takes from the module it names. */
+function boundNamesOf(node: ts.ImportDeclaration | ts.ExportDeclaration): Omit<Binding, "specifier"> {
+	if (ts.isImportDeclaration(node)) {
+		const clause = node.importClause;
+		if (!clause) return { names: [], namespace: false };
+		const names = clause.name ? ["default"] : [];
+		const named = clause.namedBindings;
+		if (!named) return { names, namespace: false };
+		if (ts.isNamespaceImport(named)) return { names, namespace: true };
+		return {
+			names: [...names, ...named.elements.map((element) => (element.propertyName ?? element.name).text)],
+			namespace: false,
+		};
+	}
+	const clause = node.exportClause;
+	if (!clause || !ts.isNamedExports(clause)) return { names: [], namespace: true };
+	return { names: clause.elements.map((element) => (element.propertyName ?? element.name).text), namespace: false };
+}
+
+/**
+ * What each import or re-export clause in one module binds, in source order.
+ *
+ * `edgesOf` answers *that* a module is named, which is what a placement rule asks. A rule asking
+ * *which* of its exports another module reads needs this: `import { a as b }` reads `a`, a
+ * side-effect import binds nothing, and a namespace import reads everything.
+ */
+export function bindingsOf(tree: Tree, path: string): Binding[] {
+	const text = tree.text(path);
+	if (text === undefined) return [];
+	const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+	const found: Binding[] = [];
+	const visit = (node: ts.Node): void => {
+		if (ts.isImportDeclaration(node)) {
+			if (ts.isStringLiteral(node.moduleSpecifier)) {
+				found.push({ specifier: node.moduleSpecifier.text, ...boundNamesOf(node) });
+			}
+		} else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+			found.push({ specifier: node.moduleSpecifier.text, ...boundNamesOf(node) });
+		} else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+			const expression = node.moduleReference.expression;
+			if (ts.isStringLiteral(expression)) found.push({ specifier: expression.text, names: [], namespace: true });
+		}
+		ts.forEachChild(node, visit);
+	};
+	visit(file);
+	return found;
+}
+
 /** A repository-relative path's directory, posix-spelled, `""` at the root. */
 function dirOf(path: string): string {
 	const slash = path.lastIndexOf("/");
