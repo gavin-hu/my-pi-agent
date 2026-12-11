@@ -413,10 +413,17 @@ export function settleReadCursor(input: {
 /**
  * Repository-relative, posix-normalized paths, or an error.
  *
- * A path that resolves to the repository root is handed on in the caller's own spelling
- * rather than refused here: what it resolves to is the whole repository, and that
- * refusal, with the sentence it is worded in, belongs to `resolve.ts` — one rule, one
- * wording, and one module that owns both.
+ * An entry is resolved against the session's own directory first — `src/a.ts` from `repo/frontend` is
+ * `frontend/src/a.ts` — and against the repository when that lands outside it. A session's record can
+ * name one checkout while the round's root names another: a worktree session holds the checkout it
+ * started in as `cwd` and the worktree as `repoRoot`, so every relative entry it claims would read as
+ * a climb out of the root. A claim is repository-relative data either way, so the entry is spelled
+ * against the root then, and what is left here is the spelling and whether it climbs as written —
+ * whether it resolves inside is `resolve.ts`'s question, asked of the real path (#1656).
+ *
+ * A path that resolves to the repository root is handed on in the caller's own spelling rather than
+ * refused here: what it resolves to is the whole repository, and that refusal, with the sentence it is
+ * worded in, belongs to `resolve.ts` — one rule, one wording, and one module that owns both.
  */
 export function normalizePaths(repoRoot: string, cwd: string, raw: unknown): { paths: string[] } | { error: string } {
 	if (!Array.isArray(raw) || raw.length < MIN_PATHS) return { error: "paths must contain at least one path." };
@@ -425,19 +432,22 @@ export function normalizePaths(repoRoot: string, cwd: string, raw: unknown): { p
 	for (const entry of raw) {
 		if (typeof entry !== "string" || entry.trim() === "") return { error: EMPTY_PATH };
 		const given = entry.trim();
-		const absolute = resolve(cwd, given);
-		const rel = relative(repoRoot, absolute);
+		const fromCwd = relative(repoRoot, resolve(cwd, given));
+		const rel = escapes(fromCwd) ? relative(repoRoot, resolve(repoRoot, given)) : fromCwd;
 		if (rel === "") {
 			if (!paths.includes(given)) paths.push(given);
 			continue;
 		}
-		if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
-			return { error: outsideRepository(entry) };
-		}
+		if (escapes(rel)) return { error: outsideRepository(entry) };
 		const normalized = rel.split(sep).join("/");
 		if (!paths.includes(normalized)) paths.push(normalized);
 	}
 	return { paths };
+}
+
+/** Whether a path is outside the root it was taken relative to, either way it can be written. */
+function escapes(rel: string): boolean {
+	return rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel);
 }
 
 /**
