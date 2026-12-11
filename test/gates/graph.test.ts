@@ -10,8 +10,8 @@
 import { describe, expect, test } from "bun:test";
 import { entryName } from "../helpers/graph.ts";
 import { manifestAt, packageOf, packageRoots, type PackageManifest } from "../helpers/packages.ts";
-import { edgesOf, entriesOf, join, packagesOf, reach, resolveSpecifier } from "./graph.ts";
-import { treeOf, withFiles } from "./tree.ts";
+import { edgesOf, entriesOf, insideOf, join, packageOfPath, packagesOf, reach, resolveSpecifier } from "./graph.ts";
+import { kindDirs, sourcePaths, treeOf, withFiles } from "./tree.ts";
 
 /** A tree with one module importing three ways, and a type-only import that must not load. */
 const TREE = treeOf({
@@ -235,5 +235,47 @@ describe("the package manifest", () => {
 		];
 		expect(packageOf("packages/pi-bytefly/lib/base/text.ts", pair)?.name).toBe("@gavin-hu/pi-bytefly");
 		expect(packageOf("test/helpers/packages.ts", pair)?.name).toBe("@gavin-hu/my-pi-agent");
+	});
+});
+
+describe("the package roots a law walks", () => {
+	// The shape the split arrives in: a root that still names an entry, a base that holds the library, and a
+	// facet beside them. Every rule that walks "the extensions" or "the library" reads these rather than a
+	// literal, so this is the fixture that proves one rule reads both layouts.
+	const TWO = treeOf({
+		"package.json": JSON.stringify({ name: "@gavin-hu/my-pi-agent", private: true }),
+		"packages/pi-bytefly/package.json": JSON.stringify({ name: "@gavin-hu/pi-bytefly" }),
+		"packages/pi-bytefly/extensions/plan/index.ts": "export const plan = 1;\n",
+		"packages/pi-bytefly/lib/base/text.ts": "export const text = 1;\n",
+		"packages/pi-bytefly/lib/base/text.test.ts": "export {};\n",
+		"packages/pi-bytefly-wechat/package.json": JSON.stringify({ name: "@gavin-hu/pi-bytefly-wechat" }),
+		"packages/pi-bytefly-wechat/extensions/wechat/index.ts": "export const wechat = 1;\n",
+		"extensions/serve/index.ts": "export const serve = 1;\n",
+	});
+
+	test("a path is read as the package that holds it spells it", () => {
+		expect(insideOf(TWO, "packages/pi-bytefly/lib/base/text.ts")).toBe("lib/base/text.ts");
+		expect(insideOf(TWO, "extensions/serve/index.ts")).toBe("extensions/serve/index.ts");
+		expect(packageOfPath(TWO, "packages/pi-bytefly/lib/base/text.ts")?.name).toBe("@gavin-hu/pi-bytefly");
+		expect(packageOfPath(TWO, "extensions/serve/index.ts")?.name).toBe("@gavin-hu/my-pi-agent");
+	});
+
+	test("one kind is found under every package that holds it, and nowhere it is absent", () => {
+		expect(kindDirs(TWO, "extensions/")).toEqual([
+			"extensions/",
+			"packages/pi-bytefly-wechat/extensions/",
+			"packages/pi-bytefly/extensions/",
+		]);
+		expect(kindDirs(TWO, "lib/")).toEqual(["packages/pi-bytefly/lib/"]);
+		expect(kindDirs(TWO, "scripts/")).toEqual([]);
+	});
+
+	test("a source walk crosses packages, and a suite is never one of its modules", () => {
+		expect(sourcePaths(TWO, ["extensions/", "lib/"])).toEqual([
+			"extensions/serve/index.ts",
+			"packages/pi-bytefly-wechat/extensions/wechat/index.ts",
+			"packages/pi-bytefly/extensions/plan/index.ts",
+			"packages/pi-bytefly/lib/base/text.ts",
+		]);
 	});
 });

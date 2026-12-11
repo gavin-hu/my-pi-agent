@@ -15,6 +15,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { posixPath } from "../helpers/files.ts";
 import { filesIn, relative, repo } from "../helpers/scan.ts";
+import { packagesOf } from "./graph.ts";
 
 /** What a law reads: every file the tree holds, and each one's text. */
 export interface Tree {
@@ -104,10 +105,38 @@ export const SCANNED_ROOTS: readonly string[] = ["extensions/", "lib/"] as const
 /** The roots an extension-only rule scans. */
 export const EXTENSION_ROOTS: readonly string[] = ["extensions/"] as const;
 
-/** Every source module under the named roots — `.ts`, suites excluded — sorted. */
+/** One directory kind as a repository prefix under a package: `extensions/` under the base, whichever root that is. */
+export function prefixIn(root: string, kind: string): string {
+	const named = kind.endsWith("/") ? kind : `${kind}/`;
+	return root === "" ? named : `${root}/${named}`;
+}
+
+/**
+ * Every repository prefix of one kind across the packages that have it: each package's `extensions/`.
+ *
+ * A rule names the kind and the packages supply the location, so one rule reads a tree with a single
+ * root and a tree with four without a row per layout.
+ */
+export function kindDirs(tree: Tree, kind: string): string[] {
+	const found = new Set<string>();
+	const paths = tree.paths();
+	for (const pkg of packagesOf(tree)) {
+		const prefix = prefixIn(pkg.root, kind);
+		if (paths.some((path) => path.startsWith(prefix))) found.add(prefix);
+	}
+	return [...found].sort();
+}
+
+/** Every directory a walk over these kinds starts from, across every package. */
+export function sourceRoots(tree: Tree, kinds: readonly string[] = SCANNED_ROOTS): string[] {
+	return kinds.flatMap((kind) => kindDirs(tree, kind));
+}
+
+/** Every source module under the named kinds — `.ts`, suites excluded — sorted. */
 export function sourcePaths(tree: Tree, roots: readonly string[] = SCANNED_ROOTS): string[] {
+	const prefixes = sourceRoots(tree, roots);
 	return tree
 		.paths()
-		.filter((path) => roots.some((root) => path.startsWith(root)))
+		.filter((path) => prefixes.some((prefix) => path.startsWith(prefix)))
 		.filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"));
 }
