@@ -27,12 +27,7 @@ const MAX_MODULE_LINES = 600;
  * the height makes the entry a ceiling rather than a licence, and an entry that drops below the bar is
  * stale, so the list cannot quietly grow.
  */
-const LONG_MODULES: Readonly<Record<string, { lines: number; why: string }>> = {
-	"extensions/plan/render/tui.ts": {
-		lines: 607,
-		why: "one screen: the frame, the body cache and the notes block share its offsets and its scroll",
-	},
-};
+const LONG_MODULES: Readonly<Record<string, { lines: number; why: string }>> = {};
 
 /** The line bar's rows, as the ratchet reads them. */
 const LONG_ROWS: readonly Row[] = Object.entries(LONG_MODULES).map(([key, entry]) => ({
@@ -42,7 +37,7 @@ const LONG_ROWS: readonly Row[] = Object.entries(LONG_MODULES).map(([key, entry]
 }));
 
 /** The named modules' total, written down so raising one height has to lower another. */
-const LONG_MODULE_TOTAL = 607;
+const LONG_MODULE_TOTAL = 0;
 
 /** The fan-out bar: how many source modules one directory holds, at its first level. */
 const MAX_DIR_MODULES = 25;

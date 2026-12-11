@@ -102,6 +102,7 @@ const PAGE_DATA: ReviewPageData = {
 	code: {},
 	limits: { notes: 200, note: 2000, quote: 500 },
 	canApprove: true,
+	approval: { steps: 2, setsGoal: true },
 	role: "owner",
 	token: "tok",
 	rev: "rev-1",
@@ -110,6 +111,7 @@ const PAGE_DATA: ReviewPageData = {
 /** A router context that records its callbacks and can fail a save on demand. */
 export function router(overrides: Partial<ReviewContext> = {}) {
 	const saved: PlanNote[][] = [];
+	const drafted: PlanNote[] = [];
 	const approved: PlanNote[][] = [];
 	const ownerSaves: PlanNote[][] = [];
 	const cancelled: number[] = [];
@@ -122,6 +124,12 @@ export function router(overrides: Partial<ReviewContext> = {}) {
 			saved.push([...notes]);
 			return nextSave;
 		},
+		// A draft takes the same door a save does and settles nothing, so a double records it where a
+		// case can see it, without the callbacks a settled round would fire.
+		draft: async (note) => {
+			drafted.push(note);
+			return nextSave;
+		},
 		onSaved: (notes) => ownerSaves.push(notes),
 		onApprove: (notes) => approved.push(notes),
 		onCancel: () => cancelled.push(1),
@@ -130,6 +138,7 @@ export function router(overrides: Partial<ReviewContext> = {}) {
 	return {
 		ctx,
 		saved,
+		drafted,
 		approved,
 		ownerSaves,
 		cancelled,
@@ -190,6 +199,7 @@ export function reviewPage(overrides: Partial<ReviewPageData> = {}): string {
 		code: {},
 		limits: { notes: 200, note: 2000, quote: 500 },
 		canApprove: true,
+		approval: { steps: 2, setsGoal: true },
 		role: "owner",
 		token: "secret-token",
 		rev: "rev-1",

@@ -170,11 +170,12 @@ export async function executePresent(
 	});
 
 	if (decision.action === "refine") {
-		// A browser save already wrote its comments into the file; either way the model revises the
-		// same plan and presents it again.
-		const feedback = decision.fromBrowser
-			? `The user reviewed the plan in the browser and left feedback:\n${decision.refinement}`
-			: `The user asked to refine the plan: ${decision.refinement}`;
+		// Two shapes, one channel: a round carrying a direction is an instruction to rewrite, and a round
+		// of notes alone is a list to answer. The model is told which it was handed, so a notes-only round
+		// still reads as an ask instead of a bug report with no instruction in it.
+		const feedback = decision.direction
+			? `The user asked to refine the plan:\n${decision.refinement}`
+			: `The user left notes on the plan and asks for the revision they describe:\n${decision.refinement}`;
 		return {
 			content: [
 				{
@@ -258,7 +259,7 @@ export async function executePresent(
 	// the plan cannot sign one — and a plan edited after the answer no longer matches it.
 	runtime.markPresented(decision.plan.path, decision.plan.content);
 	const browserNote = decision.notes.length
-		? `\n\nThe user approved the plan on the review page with these notes:\n${briefNotes(decision.notes)}`
+		? `\n\nThe user approved the plan with these notes:\n${briefNotes(decision.notes)}`
 		: "";
 	return textResult(
 		`The user approved the plan ${decision.plan.relativePath}. Nothing is written yet: that approval is a fact this session recorded, and \`approve\` is the verb that signs the file, ends plan mode, records the steps and sets the goal. Call \`plan\` action \`approve\` with the same plan_path. If the plan changes first, present it again — a signature covers only the words it was shown.${browserNote}`,

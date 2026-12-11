@@ -204,6 +204,9 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
       if (intents.state.intent === "refine") note.scope = intents.state.scope;
       notes.push(note);
       markDirty();
+      // The plan carries it from here: one write per add, so the other surface reads the same note and
+      // a reload restores what this tab has not sent yet.
+      storeDraft(drafts(), note);
       // A committed note is not a draft: the card goes, and the draft keeps only what was added.
       closeOpenComposer();
       setStatus("Note added.");
@@ -385,6 +388,13 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
         intentChip.textContent =
           note.intent.toUpperCase() + (typeof note.scope === "string" ? " \u00b7 this " + note.scope : "");
         head.appendChild(intentChip);
+      }
+      if (note.draft === true) {
+        // Written, not sent: the mark is the card's own fact, and it goes when the round promotes it.
+        var draftChip = el("span", "bf-note__draft");
+        draftChip.textContent = "\u270e draft";
+        draftChip.title = "Written, not sent \u2014 s sends it";
+        head.appendChild(draftChip);
       }
       var label = el("span", "bf-comment__label");
       label.textContent = role === "owner" ? "You" : "The owner";

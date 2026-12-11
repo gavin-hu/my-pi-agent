@@ -251,7 +251,7 @@ describe("review gate", () => {
 			plan: storedSamplePlan(),
 		});
 
-		expect(decision).toMatchObject({ action: "refine", fromBrowser: true, notes });
+		expect(decision).toMatchObject({ action: "refine", direction: false, notes });
 		if (decision.action !== "refine") throw new Error("expected a refinement");
 		expect(decision.refinement).toContain("make it concrete");
 		// A note is a record in the ledger, not a marker in the body: the plan the model is handed
@@ -318,7 +318,7 @@ describe("review gate", () => {
 			plan: storedSamplePlan(),
 		});
 
-		expect(decision).toMatchObject({ action: "refine", refinement: "add tests", fromBrowser: false });
+		expect(decision).toMatchObject({ action: "refine", refinement: "add tests", direction: true });
 		if (decision.action !== "refine") throw new Error("expected a refinement");
 		expect(decision.notes).toEqual([]);
 	});

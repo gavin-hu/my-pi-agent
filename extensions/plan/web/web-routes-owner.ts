@@ -22,6 +22,14 @@ export const OWNER_ROUTES: readonly ReviewRoute[] = [
 		run: cancelReview,
 	},
 	{
+		path: "/api/draft",
+		phrase: "store a draft",
+		access: "owner",
+		refusal: "Only the plan owner writes notes here.",
+		body: "json",
+		run: storeDraft,
+	},
+	{
 		path: "/api/feedback",
 		phrase: "save feedback",
 		access: "owner",
@@ -43,6 +51,16 @@ export const OWNER_ROUTES: readonly ReviewRoute[] = [
 async function cancelReview({ ctx }: RouteRequest): Promise<ServeResponse> {
 	ctx.onCancel();
 	return jsonResponse(200, { ok: true });
+}
+
+/**
+ * A draft is written when the reader makes it and settles nothing: the round is still theirs, and the
+ * only thing that ends one is a save, an approve or a cancel.
+ */
+async function storeDraft({ draft }: RouteRequest): Promise<ServeResponse> {
+	const stored = await draft();
+	if ("response" in stored) return stored.response;
+	return jsonResponse(200, { ok: true, rev: stored.rev });
 }
 
 /**

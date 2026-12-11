@@ -18,6 +18,7 @@ import { resultEntry, todoEntry } from "../../test/helpers/fixtures/goal.ts";
 import { makePlanPi, planCtx, planAct as act, planEnter as enter, planExec } from "../../test/helpers/fixtures/plan.ts";
 import { planReview, REVIEW_TUI, renderReview } from "../../test/helpers/plan-view.ts";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
+import { approvalFacts } from "./review/approval.ts";
 import { createPlanRuntime, PLAN_TOOL } from "./runtime.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { registerTools } from "./tools.ts";
@@ -133,9 +134,11 @@ function questionLine(content: string, approval?: ApprovalEffects, width = 80): 
 }
 
 describe("the approval question", () => {
-	test("names the steps it seeds and the goal it sets", () => {
+	test("names the steps it seeds and the goal it sets, in the sentence the page draws too", () => {
 		const line = questionLine(planBody("- [ ] one\n- [ ] two\n- [ ] three"));
-		expect(line).toContain("Approve & run the plan? y/N — plan mode off, 3 steps to todo, goal set");
+		// The facts are `approvalFacts`' — one function, two renderings — so the assertion is the same
+		// string the page's dialog is built from, not a second copy of its words.
+		expect(line).toContain(`Approve & run the plan? y/N \u2014 ${approvalFacts({ steps: 3, setsGoal: true })}`);
 	});
 
 	test("says one step, not one steps", () => {
@@ -145,13 +148,15 @@ describe("the approval question", () => {
 
 	test("drops the goal clause when the goal is already final", () => {
 		expect(questionLine(planBody("- [ ] one\n- [ ] two"), { steps: 2, setsGoal: false })).toContain(
-			"plan mode off, 2 steps to todo",
+			"plan mode off \u00b7 2 steps to todo",
 		);
 		expect(questionLine(planBody("- [ ] one\n- [ ] two"), { steps: 2, setsGoal: false })).not.toContain("goal");
 	});
 
 	test("drops the step clause for a plan with no steps, and keeps the mode change alone", () => {
-		expect(questionLine("# Plan\n\nNo steps yet.", { steps: 0, setsGoal: true })).toContain("plan mode off, goal set");
+		expect(questionLine("# Plan\n\nNo steps yet.", { steps: 0, setsGoal: true })).toContain(
+			"plan mode off \u00b7 goal set",
+		);
 		const bare = questionLine("# Plan\n\nNo steps yet.", { steps: 0, setsGoal: false });
 		expect(bare).toContain("plan mode off");
 		expect(bare).not.toContain("todo");

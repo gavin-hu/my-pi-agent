@@ -201,14 +201,17 @@ export function noteKindOf(note: PlanNote): NoteKind {
  * record and is marked, so the model reads what is closed without treating it as new.
  */
 export function briefNotes(notes: readonly PlanNote[]): string {
-	const summary = notesSummary(notes);
+	// A draft is the reader's, not the model's: it has not been sent, so this round is not asked to
+	// answer it. One filter at the door, so every caller that words a round inherits the rule.
+	const sent = notes.filter((note) => note.draft !== true);
+	const summary = notesSummary(sent);
 	if (summary === "") return "";
-	const marked = NOTE_KINDS.filter((kind) => kind.mark !== "" && notes.some((note) => noteKindOf(note).id === kind.id));
+	const marked = NOTE_KINDS.filter((kind) => kind.mark !== "" && sent.some((note) => noteKindOf(note).id === kind.id));
 	if (marked.length === 0) return summary;
 	const key = marked
 		.map((kind) => {
 			// A reach is a refine's only, so the key spells it exactly when one carried it.
-			const reach = notes.some((note) => noteKindOf(note).id === kind.id && note.scope !== undefined);
+			const reach = sent.some((note) => noteKindOf(note).id === kind.id && note.scope !== undefined);
 			const mark = reach ? `\`[${kind.mark} \u00b7 <reach>]\`` : `\`[${kind.mark}]\``;
 			return `${mark} \u2014 ${kind.obligation}`;
 		})
@@ -406,6 +409,16 @@ const NOTE_RULES: readonly NoteRule[] = [
 			return typeof value === "boolean" ? { value } : { why: "must be true or false" };
 		},
 	},
+	{
+		// Written, not yet sent. Only `true` is a fact worth storing: `false` is the absence of the
+		// key, which is what every note a round carried already says.
+		field: "draft",
+		optional: true,
+		read(value) {
+			if (value === false) return { value: undefined };
+			return value === true ? { value: true } : { why: "must be true" };
+		},
+	},
 ];
 
 /**
@@ -452,5 +465,7 @@ export function noteRecord(note: PlanNote): Record<string, unknown> {
 		record.outcome = outcome;
 	}
 	if (note.resolved !== undefined) record.resolved = note.resolved;
+	// Last, because it is the one field a reader writes after the note is otherwise whole.
+	if (note.draft === true) record.draft = true;
 	return record;
 }

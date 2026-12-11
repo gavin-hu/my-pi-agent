@@ -164,6 +164,7 @@ describe("review keyboard", () => {
 			toggleSheet: () => calls.push("toggleSheet"),
 			moveActive: (delta: number) => calls.push("move" + delta),
 			commentOnActive: () => calls.push("comment"),
+			askRefine: () => calls.push("refine"),
 			askApprove: () => calls.push("approve"),
 			save: () => calls.push("save"),
 			hasSaveControl: () => true,
@@ -186,6 +187,17 @@ describe("review keyboard", () => {
 	test("carries the source, safe to splice into the client bundle", () => {
 		expect(WEB_KEYS_JS.split(String(handleKey)).length).toBe(2);
 		expect(WEB_KEYS_JS.split(String(rememberSelection)).length).toBe(2);
+	});
+
+	test("r refines the whole plan, beside the key that comments on one block", () => {
+		const owner = harness();
+		handleKey(owner.event("r").sent, owner.deps);
+		expect(owner.calls).toEqual(["refine"]);
+
+		// A viewer is offered neither: the row is absent from the sheet and the key lands on nothing.
+		const viewer = harness({ role: "viewer" });
+		handleKey(viewer.event("r").sent, viewer.deps);
+		expect(viewer.calls).toEqual([]);
 	});
 
 	test("Esc peels the editor, then the composer, then closes the review", () => {

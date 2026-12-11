@@ -62,6 +62,30 @@ export function withPlanNotes(content: string, notes: readonly PlanNote[]): stri
 }
 
 /**
+ * The plan with one draft note stored, replacing the draft already at that place when it is newer.
+ *
+ * A draft is written the moment it is made rather than when it is sent, so the other surface reading
+ * the same plan sees it and a reload restores it. The round's own save is what promotes it: the list
+ * a save posts carries no `draft` flag, and this list replaces the plan's — so sending is the one
+ * thing that turns a draft into a note.
+ *
+ * One draft per place, and the later `at` wins. The instant is the record's own order, while the
+ * order requests arrive in is the network's: a retried or reordered write must not clobber a note the
+ * reader wrote after the one it would land over.
+ */
+export function withDraftNote(content: string, draft: PlanNote): string {
+	const file = readPlanFile(content);
+	if (!file.ok) throw new NoteRefused(file.error.message);
+	const held = file.file.ledger.notes ?? [];
+	const at = (note: PlanNote): number => Date.parse(note.at);
+	const samePlace = (note: PlanNote): boolean => note.section === draft.section && note.draft === true;
+	const existing = held.find(samePlace);
+	// The same note arriving late is not news: the draft already stored is the later one.
+	if (existing !== undefined && at(existing) > at(draft)) return content;
+	return withPlanNotes(content, [...held.filter((note) => !samePlace(note)), { ...draft, draft: true }]);
+}
+
+/**
  * The rewritten plan, with the notes the plan it replaces carried.
  *
  * A refine rewrites the body, and the reader's notes are the question that rewrite answers: dropping

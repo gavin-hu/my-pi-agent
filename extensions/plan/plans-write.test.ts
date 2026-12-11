@@ -22,6 +22,8 @@ import { basename, join } from "node:path";
 import { planTitle, slugify, stamp } from "./plans.ts";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 import { readPlanDocument } from "./doc/projections.ts";
+import { pageRevision } from "./doc/digest.ts";
+import { withDraftNote } from "./plan-note.ts";
 import { useEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planAgentRoot, planStoreFor, planTempRoot } from "../../test/helpers/fixtures/plan.ts";
 import { symlinkTest } from "../../test/helpers/platform.ts";
@@ -195,5 +197,75 @@ describe("plan store — saveFeedback", () => {
 
 		await expect(store.saveFeedback(root, join(root, ".pi", "plans", "nope.md"), [])).rejects.toThrow(/No plan file/);
 		await expect(store.saveFeedback(root, join(root, "outside.md"), [])).rejects.toThrow(/No plan file/);
+	});
+});
+
+describe("plan store — a draft note is the plan's list, edited", () => {
+	/** A body with two sections a draft can be filed under. */
+	const BODY = "# Plan\n\n## Steps\n- [ ] step\n\n## Risks\n- one\n";
+	const composed = `${BODY}\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+
+	/** The route's own shape: read the plan, merge one draft, save the list it merged. */
+	async function draft(
+		store: ReturnType<typeof planStoreFor>,
+		root: string,
+		path: string,
+		note: { at: string; section: string; text: string },
+	): Promise<void> {
+		const current = await store.read(root, path);
+		if (!current) throw new Error("the plan went missing");
+		const content = withDraftNote(current.content, note);
+		const read = readPlanDocument(content);
+		if (!read.ok) throw new Error(read.error.message);
+		await store.saveFeedback(root, path, read.document.notes, { expect: pageRevision(current.content) });
+	}
+
+	test("joins the list a round left, instead of replacing it, and says it is a draft", async () => {
+		const root = planTempRoot();
+		const store = planStoreFor(root);
+		const file = await store.write(root, { title: "Draft", content: composed });
+		await store.saveFeedback(root, file.path, [{ at: "2026-12-09T10:00:00.000Z", section: "steps", text: "sent" }]);
+
+		await draft(store, root, file.path, { at: "2026-12-09T10:01:00.000Z", section: "risks", text: "unsent" });
+
+		const read = readPlanDocument((await store.read(root, file.path))?.content ?? "");
+		if (!read.ok) throw new Error(read.error.message);
+		expect(read.document.notes).toEqual([
+			{ at: "2026-12-09T10:00:00.000Z", section: "steps", text: "sent" },
+			{ at: "2026-12-09T10:01:00.000Z", section: "risks", text: "unsent", draft: true },
+		]);
+	});
+
+	test("the later instant wins at one place, so a replayed write cannot clobber it", async () => {
+		const root = planTempRoot();
+		const store = planStoreFor(root);
+		const file = await store.write(root, { title: "Draft", content: composed });
+		await draft(store, root, file.path, { at: "2026-12-09T10:01:00.000Z", section: "risks", text: "newer" });
+
+		// The network's order is not the record's: an older draft arriving late is not news.
+		await draft(store, root, file.path, { at: "2026-12-09T10:00:00.000Z", section: "risks", text: "older" });
+
+		const read = readPlanDocument((await store.read(root, file.path))?.content ?? "");
+		if (!read.ok) throw new Error(read.error.message);
+		expect(read.document.notes).toEqual([
+			{ at: "2026-12-09T10:01:00.000Z", section: "risks", text: "newer", draft: true },
+		]);
+	});
+
+	test("a save of the same words without the flag promotes it: sending is what ends a draft", async () => {
+		const root = planTempRoot();
+		const store = planStoreFor(root);
+		const file = await store.write(root, { title: "Draft", content: composed });
+		await draft(store, root, file.path, { at: "2026-12-09T10:00:00.000Z", section: "risks", text: "unsent" });
+
+		const updated = await store.saveFeedback(root, file.path, [
+			{ at: "2026-12-09T10:00:00.000Z", section: "risks", text: "unsent" },
+		]);
+
+		const read = readPlanDocument(updated.content);
+		if (!read.ok) throw new Error(read.error.message);
+		expect(read.document.notes).toEqual([{ at: "2026-12-09T10:00:00.000Z", section: "risks", text: "unsent" }]);
+		// The file no longer says it is a draft: a promoted note is the plan's, and the model's.
+		expect(updated.content).not.toContain('"draft"');
 	});
 });

@@ -12,11 +12,19 @@ import { describe, expect, test } from "bun:test";
 import { HOST, router } from "../../../test/helpers/fixtures/plan-web.ts";
 import { handleReviewRequest, REVIEW_ROUTES } from "./web-router.ts";
 
+/**
+ * A body each route reads, by path: a route whose body is a list of notes and one whose body is a
+ * single draft are different requests, and the table does not say which — the route's own reading does.
+ */
+const BODY_OF: Readonly<Record<string, string>> = {
+	"/api/draft": JSON.stringify({ note: { at: "2026-12-09T10:00:00.000Z", section: "steps", text: "x" } }),
+};
+
 /** A POST the page's way: every body-taking route is sent JSON. */
 const postFrom = (
 	ctx: Parameters<typeof handleReviewRequest>[0],
 	path: string,
-	body: string = JSON.stringify({ annotations: [], rev: "0123456789ab" }),
+	body: string = BODY_OF[path] ?? JSON.stringify({ annotations: [], rev: "0123456789ab" }),
 ) => handleReviewRequest(ctx, "POST", `${path}?token=tok`, { ...HOST, "content-type": "application/json" }, body);
 
 describe("the route table", () => {
@@ -55,11 +63,14 @@ describe("the route table", () => {
 	});
 
 	test("answers an owner on the page's own server", async () => {
-		const { ctx } = router();
+		const { ctx, drafted } = router();
 		for (const route of REVIEW_ROUTES) {
 			const response = await postFrom(ctx, route.path);
 			expect(response.status, route.path).toBe(200);
 		}
+		// The draft route is the one that writes without settling: it stored its note and fired no
+		// callback that would end the round.
+		expect(drafted.map((note) => note.text)).toEqual(["x"]);
 	});
 
 	test("answers 404 for a path the table does not name", async () => {
