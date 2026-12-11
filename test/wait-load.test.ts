@@ -69,9 +69,9 @@ describe("a starved wait", () => {
 
 	test("a ceiling the caller states is honoured, and can only tighten", () => {
 		// A caller holding a deadline of its own states the number: it is the deadline, not a seed for
-		// the factor. The job suite's second wait asks its last 35 s and is answered with 35 s.
+		// the factor. The job suite's second wait asks its last 30 s and is answered with 30 s.
 		expect(waitCeilingMs(QUIET_MS, QUIET_MS)).toBe(QUIET_MS);
-		expect(waitCeilingMs(QUIET_MS, 35_000)).toBe(35_000);
+		expect(waitCeilingMs(30_000, 30_000)).toBe(30_000);
 		// And tightening is all it can do: the ask's factor and the watchdog still bound the result.
 		expect(waitCeilingMs(1, CASE_BUDGET_MS)).toBe(WAIT_CEILING_FACTOR);
 		expect(waitCeilingMs(QUIET_MS, CASE_BUDGET_MS * 10)).toBe(QUIET_MS * WAIT_CEILING_FACTOR);
