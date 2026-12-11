@@ -65,6 +65,30 @@ export interface ReviewPart {
 	onSent?: (sent: ReadonlyArray<ReviewComment>, id: string) => void;
 }
 
+/**
+ * The diff's half as its owner answers it: read per request, and creatable on demand.
+ *
+ * `read` is what routing asks and never loads a module — a session that never reviews pays nothing
+ * for a page it opened to read the tree. `ready` is what a tree-first page asks once: the page was
+ * mounted by `/browse`, and a request for `review` is the fact that makes it a diff's page too.
+ */
+export interface ReviewSeam {
+	/** The part this session holds already, or nothing. Synchronous, and never a load. */
+	read(): ReviewPart | undefined;
+	/** Create the part if this session can, for a page that was mounted without one. */
+	ready(): Promise<ReviewPart | undefined>;
+}
+
+/**
+ * A seam that answers one part to both questions.
+ *
+ * What a caller mounts when the diff's state is already in hand — a suite's stub, a shot's fixture —
+ * rather than the session's, which makes the part on the first request for one.
+ */
+export function heldReview(part: ReviewPart): ReviewSeam {
+	return { read: () => part, ready: async () => part };
+}
+
 /** A running page. */
 export interface Page extends PageReaders {
 	/** The address to open: the tree's root, or the diff's comparison when one is open. */
@@ -109,7 +133,7 @@ export interface PageOptions {
 	 * The diff's state, read when a request needs it: the page may be opened by `/browse` first and
 	 * serve a review later, and one page serving both is the whole point of the address.
 	 */
-	review?: () => ReviewPart | undefined;
+	review?: ReviewSeam;
 	/** The page is over because its last tab went; the session ends it through this. */
 	onAbandoned?: () => void;
 	/** The timer the grace is armed on. */
@@ -182,12 +206,29 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		index: createFileIndex(current.root, config.maxIndexEntries),
 		live: status,
 	};
-	const reviewPart = (): ReviewPart | undefined => options.review?.();
+	const reviewPart = (): ReviewPart | undefined => options.review?.read();
+	/**
+	 * The part a tree-first page asks for, once.
+	 *
+	 * A page mounted by `/browse` reads an empty slot here and this is what fills it, so the door
+	 * that opened the address stops deciding what the address serves. A session that cannot answer —
+	 * no session at all, a load that failed — leaves the page the tree alone rather than failing the
+	 * request.
+	 */
+	const partOnDemand = async (): Promise<ReviewPart | undefined> => {
+		const seam = options.review;
+		if (seam === undefined) return undefined;
+		try {
+			return await seam.ready();
+		} catch {
+			return undefined;
+		}
+	};
 	/** The diff's handler, built once per state: a page that gains a review gains it here. */
 	let reviewHandler: LoopbackHandler | undefined;
 	let builtFor: ReviewPart | undefined;
-	const diff: LoopbackHandler = (request) => {
-		const part = reviewPart();
+	const diff: LoopbackHandler = async (request) => {
+		const part = reviewPart() ?? (await partOnDemand());
 		if (part === undefined) return { result: jsonError(404, "This page serves no review yet — run /review.") };
 		if (reviewHandler === undefined || builtFor !== part) {
 			builtFor = part;
@@ -300,23 +341,25 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 				// already the page's own, because the diff's links are built from `viewHref`.
 				return `${origin}${newHref(open.scope, open.preset)}`;
 			},
-			...(reviewPart() === undefined
-				? {}
-				: {
-						review: {
-							store: reviewPart()?.store as ReviewStore,
-							current: reviewPart()?.current as ReviewCurrent,
-							scope: () => reviewPart()?.store.current()?.scope,
-							snapshot: () => (reviewPart()?.current as ReviewCurrent).snapshot(),
-							close: async () => {
-								if (options.page === undefined) {
-									await closeAll();
-									return;
-								}
-								await options.page.release();
-							},
-						},
-					}),
+			// Read off the seam, not off the mount: a page the tree's door opened reports its diff the
+			// moment the first review request creates one.
+			get review() {
+				const part = reviewPart();
+				if (part === undefined) return undefined;
+				return {
+					store: part.store,
+					current: part.current,
+					scope: () => part.store.current()?.scope,
+					snapshot: () => part.current.snapshot(),
+					close: async () => {
+						if (options.page === undefined) {
+							await closeAll();
+							return;
+						}
+						await options.page.release();
+					},
+				};
+			},
 			get git() {
 				return current.git;
 			},

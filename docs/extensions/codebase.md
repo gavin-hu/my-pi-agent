@@ -5,9 +5,9 @@
 **Browse** and **Review** are two drawings of one working directory on the session's one port: the
 first reads the tree and its files, the second a branch, the index or the worktree as a diff you
 comment on line by line. Neither writes to your tree — a comment is a draft until you send it, and a
-send is a transcript line. Both answer at `/code`, with a switch in the control row between
-them. It is the page's only address: an older `/codebase`, `/files` or `/review` URL is not
-served any more.
+send is a transcript line. Both answer at `/code`, with a switch in the row between them, and
+whichever command mounts the page first both drawings answer on it — `/review` after `/browse`
+joins it rather than asking for a stop. An older `/codebase`, `/files` or `/review` URL is dead.
 
 ## What you can do
 

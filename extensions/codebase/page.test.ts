@@ -11,8 +11,9 @@ import { describe, expect, test } from "bun:test";
 import type { LoopbackHandler, LoopbackRequest, MountSource, MountSpec } from "../../lib/surface/http/index.ts";
 import { makeFixture, type Fixture } from "../../test/helpers/fixtures/file-browse.ts";
 import { graceTimer } from "../../test/helpers/fixtures/http.ts";
+import { reviewRoute } from "../../test/helpers/review-route.ts";
 import { afterAll, beforeAll } from "bun:test";
-import { openPage, PAGE_GRACE_MS } from "./page.ts";
+import { openPage, PAGE_GRACE_MS, type ReviewPart } from "./page.ts";
 import { DEFAULT_CONFIG } from "./config/browse.ts";
 import { handleRequest } from "./transport/browse/router.ts";
 
@@ -128,6 +129,69 @@ describe("the codebase page's mount", () => {
 		});
 		expect(typeof reply.result.status).toBe("number");
 		expect(handleRequest).toBeInstanceOf(Function);
+	});
+
+	test("gives a tree-first page its diff, and answers the tree on the same mount", async () => {
+		const spy = mountSpy();
+		const stage = reviewRoute({ scope: undefined });
+		const tree = async () => ({ status: 200, headers: {}, body: "tree" });
+		// A seam that is empty until a request makes it: what `PageHolder` installs for `/browse`.
+		let part: ReviewPart | undefined;
+		let readies = 0;
+		const outcome = await openPage({
+			...root(),
+			mount: spy.source,
+			session: "s1",
+			handler: tree,
+			review: {
+				read: () => part,
+				ready: async () => {
+					readies += 1;
+					part ??= { store: stage.store, current: stage.current };
+					return part;
+				},
+			},
+		});
+		if (outcome.kind !== "served") throw new Error(outcome.reason);
+		const page = spy.handlerOf("/code");
+
+		// The read costs nothing and answers nothing: a page opened for the tree asks for no diff.
+		expect(outcome.page.review).toBeUndefined();
+		const review = await page({
+			method: "GET",
+			url: "/review",
+			headers: { host: "127.0.0.1:4780" },
+			body: "",
+		});
+		expect(review.result.status).toBe(200);
+		expect(String(review.result.body)).toContain('id="rv-data"');
+		expect(readies).toBe(1);
+		// The page reports the diff it gained, so the door that names its address reads one too.
+		expect(outcome.page.review).toBeDefined();
+
+		// One mount, both drawings: the tree never left it.
+		const listing = await page({ method: "GET", url: "/browse", headers: { host: "127.0.0.1:4780" }, body: "" });
+		expect(String(listing.result.body)).toBe("tree");
+		// The part it has is the one it keeps: a second request buys no second readiness.
+		await page({ method: "GET", url: "/review", headers: { host: "127.0.0.1:4780" }, body: "" });
+		expect(readies).toBe(1);
+		await outcome.page.close();
+	});
+
+	test("keeps the diff's route refusing a page no door gave a seam", async () => {
+		const spy = mountSpy();
+		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1" });
+		if (outcome.kind !== "served") throw new Error(outcome.reason);
+		const reply = await spy.handlerOf("/code")({
+			method: "GET",
+			url: "/review",
+			headers: { host: "127.0.0.1:4780" },
+			body: "",
+		});
+		// A page with no diff at all names the command that opens one.
+		expect(reply.result.status).toBe(404);
+		expect(String(reply.result.body)).toContain("run /review");
+		await outcome.page.close();
 	});
 
 	test("ends itself when its last tab has gone for the grace, which is the tree's only ending", async () => {

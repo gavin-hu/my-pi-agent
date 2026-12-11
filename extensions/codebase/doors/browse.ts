@@ -20,7 +20,7 @@ import type { Launch } from "../../../lib/surface/browser.ts";
 import type { Teardown } from "../../../lib/host/teardown.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import type { PageReaders as RootReaders } from "../page.ts";
-import type { Page, PageOptions, PageOutcome } from "../page.ts";
+import type { Page, PageOptions, PageOutcome, ReviewSeam } from "../page.ts";
 
 export interface FileBrowserDeps {
 	/** Override the server factory (tests). */
@@ -121,8 +121,21 @@ export function browseDoor(
 		return { ...page, config, autoOpen };
 	};
 
+	/**
+	 * The address `/browse` opens: the tree's own root, whatever the page is also serving.
+	 *
+	 * `Page.url` is the diff's comparison once one is open — the address `/review` prints — so a
+	 * door that took it would open the other drawing and report it as this one's. The page's one
+	 * literal module is deferred, because registration must not pay for a command's address.
+	 */
+	const treeAddress = async (page: Page): Promise<string> => {
+		const { BROWSE, viewHref } = await import("../shell/views.ts");
+		return `${page.origin}${viewHref(BROWSE)}/`;
+	};
+
 	/** The page a `/browse` opens: a named file's own view, or the root's listing. */
-	const pageUrlOf = async (url: string, file: string | undefined): Promise<string> => {
+	const pageUrlOf = async (page: Page, file: string | undefined): Promise<string> => {
+		const url = await treeAddress(page);
 		if (file === undefined) return url;
 		const { encodePath } = await import("../../../lib/base/path.ts");
 		return `${url}view/${encodePath(file)}`;
@@ -190,7 +203,7 @@ export function browseDoor(
 			return;
 		}
 		current.base = nextBase;
-		current.ctx.ui.notify(`browse: followed to ${current.server.root} at ${current.server.url}`, "info");
+		current.ctx.ui.notify(`browse: followed to ${current.server.root} at ${await treeAddress(current.server)}`, "info");
 	};
 
 	/** Open the page's server; the server, git, HTTP, and browser modules live here. */
@@ -217,7 +230,7 @@ export function browseDoor(
 			// The listener lives exactly as long as the page, so a session with no page
 			// open holds no subscription to another extension's channel.
 			running = { server, ctx, config, base, off: pi.events.on(WORKTREE_CHANGED_CHANNEL, () => follow()) };
-			const url = await pageUrlOf(server.url, file);
+			const url = await pageUrlOf(server, file);
 			ctx.ui.notify(`browse: ${server.root} at ${url}`, "info");
 			await openPage(url, autoOpen, ctx);
 		} catch (error) {
@@ -229,7 +242,7 @@ export function browseDoor(
 		const target = args.trim();
 		if (target === "status") {
 			ctx.ui.notify(
-				running ? `browse: ${running.server.root} at ${running.server.url}` : "browse: not running",
+				running ? `browse: ${running.server.root} at ${await treeAddress(running.server)}` : "browse: not running",
 				"info",
 			);
 			return;
@@ -247,7 +260,7 @@ export function browseDoor(
 		// Both sides are canonical already — `baseOf` realpaths the session's root and
 		// `browseTarget` the target — so a served page is the same folder as this one.
 		if (running && running.server.root === root) {
-			const url = await pageUrlOf(running.server.url, file);
+			const url = await pageUrlOf(running.server, file);
 			ctx.ui.notify(`browse: ${url} (already running)`, "info");
 			// The page is already served, so this is an open and not a restart.
 			await openPage(url, autoOpen, ctx);
@@ -293,6 +306,14 @@ export interface PageHolder {
 	 * caller's options are ignored but for the diff's state, which is late-bound.
 	 */
 	ensure(options: PageOptions): Promise<PageOutcome>;
+	/**
+	 * Install the diff's half. The door that owns it does this at registration, so the seam is
+	 * here before any mount can ask, and the options a door passes to {@link PageHolder.ensure}
+	 * stop deciding what the address serves.
+	 */
+	attachReview(seam: ReviewSeam): void;
+	/** The seam a page should be opened with, or nothing when no door owns a diff. */
+	review(): ReviewSeam | undefined;
 	/** End the session's page, if it has one. Idempotent. */
 	release(): Promise<void>;
 	/** Forget `page` without closing it, for a caller that closed its own reference. */
@@ -302,6 +323,7 @@ export interface PageHolder {
 /** One holder, made by the entry and handed to both doors. */
 export function createPageHolder(): PageHolder {
 	let held: Page | undefined;
+	let seam: ReviewSeam | undefined;
 	const holder: PageHolder = {
 		current: () => held,
 		async ensure(options) {
@@ -310,10 +332,21 @@ export function createPageHolder(): PageHolder {
 			// config comes with it, so no second module of this entry defers the loader.
 			const [{ openPage }, { loadConfig }] = await Promise.all([import("../page.ts"), import("../config/browse.ts")]);
 			const filled = options.config === undefined ? { ...options, config: loadConfig(options.cwd ?? "") } : options;
-			const outcome = await openPage({ ...filled, page: holder });
+			// The holder's seam, not the caller's: whichever door mounted the page, the address it
+			// claimed serves both drawings.
+			const installed = options.review ?? seam;
+			const outcome = await openPage({
+				...filled,
+				...(installed === undefined ? {} : { review: installed }),
+				page: holder,
+			});
 			if (outcome.kind === "served") held = outcome.page;
 			return outcome;
 		},
+		attachReview(installed) {
+			seam = installed;
+		},
+		review: () => seam,
 		async release() {
 			const page = held;
 			held = undefined;
