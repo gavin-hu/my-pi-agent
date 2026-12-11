@@ -180,7 +180,7 @@ describe("registerFooter lifecycle", () => {
 				exitCode: 0,
 			});
 
-			expect(h.render().join("\n")).toContain("↳1 · ¥2.00");
+			expect(h.render().join("\n")).toContain("↳ 1 · ¥2.00");
 		});
 	});
 
@@ -200,7 +200,7 @@ describe("registerFooter lifecycle", () => {
 				at: null,
 				exitCode: 0,
 			});
-			expect(h.render().join("\n")).toContain("↳1");
+			expect(h.render().join("\n")).toContain("↳ 1");
 
 			await h.start();
 			expect(h.render().join("\n")).not.toContain("↳");
