@@ -21,7 +21,7 @@
 import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
 import { extractPlanSteps } from "./projections.ts";
 import { FENCE, itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
-import { type SectionId, sectionTitle } from "./sections.ts";
+import { type SectionId, sectionById, sectionTitle } from "./sections.ts";
 import { scanDone } from "./done.ts";
 
 export { KIND_KEYS, type PlanKind, type Readings, readingsOf } from "./done.ts";
@@ -232,58 +232,27 @@ function fileChangesProblems(body: string): string[] {
  * and its surfaces, then the risks, the proof, the steps and the tree — so the same fault is met at
  * the same place twice.
  */
+/**
+ * A row's shape words, from the one table: this file holds only the checks.
+ *
+ * The prose lives in `SECTION_TABLE` so a section is described once — the specimen a writer copies
+ * and the sentence a fault quotes are the same row the refusal and the skeleton read.
+ */
+function taught(id: SectionId): Pick<ShapeRule, "teaches" | "specimen"> {
+	const row = sectionById(id);
+	return { teaches: row?.rule ?? "", specimen: row?.specimen ?? "" };
+}
+
 export const SHAPE_RULES: readonly ShapeRule[] = [
-	{
-		id: "outcome",
-		teaches: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
-		specimen: "It lands, and it says what it leaves out.\n\n— not-doing: nothing else moves",
-		check: (body) => outcomeProblems(body),
-	},
-	{
-		id: "context",
-		teaches: "why now, what exists, what to mirror; files as `— files: ~ a.ts`",
-		specimen: "Why now, what exists, and what to mirror.\n\n— files: ~ `a.ts`",
-	},
-	{
-		// The optional row: a plan with no invariants says so in one line, and a plan with them
-		// says which — `INV-*`, `A -> B`, the role that may trigger it, the key a retry reuses.
-		id: "rules",
-		teaches: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
-		specimen: "— none: no rule moves",
-	},
-	{
-		id: "contracts",
-		teaches: "a bullet each: type, payload, event or schema; or `— none: why`",
-		specimen: "— none: no interface moves",
-		check: (body) => contractsProblems(body),
-	},
-	{
-		id: "risks",
-		// The guard is taught now and refused with the rename that brings the section's own name:
-		// every stored fixture predates the mark, so the check lands with the sweep, not before it.
-		teaches: "each with `— guard:`, or `— none: why`",
-		specimen: "— none: nothing to break",
-		check: (body) => risksProblems(body),
-	},
-	{
-		id: "verification",
-		teaches:
-			"`— keeps:`/`— reproduces:` first as `now → after`, then a `- [ ]` claim each, `— run: <the area's command>` or `— judged`",
-		specimen: "— keeps: a → a\n\n- [ ] It shows — run: `bun test`\n- [ ] The page reads — judged",
-		check: verificationProblems,
-	},
-	{
-		id: "steps",
-		teaches: "one outcome each, `— gate:` each",
-		specimen: "- One move — gate: judged",
-		check: stepsProblems,
-	},
-	{
-		id: "files",
-		teaches: "the marks' union; or `- ~ path`",
-		specimen: "- ~ `a.ts`",
-		check: (body) => fileChangesProblems(body),
-	},
+	{ id: "outcome", ...taught("outcome"), check: (body) => outcomeProblems(body) },
+	{ id: "context", ...taught("context") },
+	{ id: "rules", ...taught("rules") },
+	{ id: "contracts", ...taught("contracts"), check: (body) => contractsProblems(body) },
+	// The guard is taught now and refused with the rename that brings the section's own name.
+	{ id: "risks", ...taught("risks"), check: (body) => risksProblems(body) },
+	{ id: "verification", ...taught("verification"), check: verificationProblems },
+	{ id: "steps", ...taught("steps"), check: stepsProblems },
+	{ id: "files", ...taught("files"), check: (body) => fileChangesProblems(body) },
 ];
 
 /**
