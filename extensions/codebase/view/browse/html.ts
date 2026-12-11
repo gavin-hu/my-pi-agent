@@ -8,10 +8,13 @@
  * the page-only `browse-*` rules from `styles.ts`.
  */
 
-import { type KeyHint, keysSheet, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
-import { BROWSE } from "../../shell/views.ts";
+import { type KeyHint, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
+import { BROWSE, REVIEW, diffHref, viewHref } from "../../shell/views.ts";
 import { renderFileBody } from "../../../../lib/surface/page/file.ts";
-import { pageFrame } from "../../../../lib/surface/page/frame.ts";
+import { renderPage, type PageView } from "../../shell/page.ts";
+import { railRow as railRowOf } from "../../shell/rail.ts";
+import { raw } from "../../../../lib/base/html.ts";
+import { sheetFor } from "../../shell/keys.ts";
 import { escapeHtml } from "../../../../lib/base/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "../../shell/chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../../tree/files.ts";
@@ -28,7 +31,6 @@ import { renderMarkdownDocument } from "./markdown.ts";
 import { encodePath } from "../../tree/paths.ts";
 import { BROWSE_CSS } from "./styles.ts";
 import { wrapButton } from "../wrap.ts";
-import { raw } from "../../../../lib/base/html.ts";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -97,97 +99,115 @@ interface Layout {
 	live?: LivePage;
 }
 
+/**
+ * The tree's page, as the frame consumes it: what it is about, how it says so, and what it draws.
+ *
+ * The tree used to assemble its own envelope — its head, its rail, its tail — beside a diff that did
+ * the same. It says what it is about now, and `shell/page.ts` says where that goes: one frame, one
+ * switch, one keys sheet for both drawings.
+ */
+const BROWSE_PAGE: PageView<Layout> = {
+	id: BROWSE.id,
+	// The tree's control row keeps its own gutter: the quick open is one control, and the row it rides
+	// is the page's.
+	controlsClass: "browse-bar",
+	heading: (layout) => raw(`<h1 class="sr-only">files — ${escapeHtml(layout.rootLabel)}</h1>`),
+	subject: (layout) => ({ label: layout.rootLabel, title: layout.rootLabel }),
+	facts: (layout) =>
+		raw(`${renderGit(layout.git)}
+    ${renderChanges(layout.summary, layout.live, viewHref(REVIEW))}
+    ${renderLiveChrome(layout.live)}`),
+	controls: () =>
+		raw(`<div class="bf-app__group">
+    <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
+  </div>`),
+	// The icon sprite, the copy status and the no-script rules must precede the shell.
+	before: () =>
+		raw(`<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
+<noscript><style>.bf-field{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
+${SPRITE}`),
+	rail: (layout) => ({
+		label: "File tree",
+		summary: raw("Files"),
+		// The fold-all control lives in the rail's foot: the box that does not scroll away is where a
+		// control over the whole list belongs, and the row it used to ride is a link now. The frame draws
+		// the foot's box; this passes what sits in it.
+		foot: raw(foldAllControl()),
+		list: raw(
+			`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>`,
+		),
+	}),
+	pane: (layout) => ({
+		mainId: "main",
+		label: "content",
+		...(layout.mainClass === undefined ? {} : { mainClass: layout.mainClass }),
+		...(layout.paneHead === undefined ? {} : { head: raw(layout.paneHead) }),
+		body: raw(layout.main),
+	}),
+	// The footer is text, not markup: the frame escapes it once, so a view that escaped it too would
+	// print `&amp;lt;` where it meant `<`.
+	footer: (layout) => raw(`served from ${layout.rootLabel} · ${layout.footerNote}`),
+	tail: (layout) => raw(`<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`),
+};
+
 /** A full page: one rail, one pane, and the page's own lead and tail. */
 function renderLayout(layout: Layout): string {
 	return String(
-		pageFrame({
-			doc: { title: layout.title, css: BROWSE_CSS, base: layout.base },
-			head: {
-				product: "browse",
-				subject: { label: layout.rootLabel, title: layout.rootLabel },
-				facts: raw(`${renderGit(layout.git)}
-    ${renderChanges(layout.summary, layout.live)}
-    ${renderLiveChrome(layout.live)}`),
-				// The board's two rows, and the board's prompt line for the same reason: the quick open is the
-				// page's one control, so it rides the header and the tree below it is only rows.
-				controlsClass: "browse-bar",
-				controls: raw(`<div class="bf-app__group">
-    <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
-  </div>`),
-			},
-			body: {
-				// The icon sprite, the copy status and the no-script rules must precede the shell.
-				before: raw(`<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
-<noscript><style>.bf-field{display:none}.browse-bar{display:none}.bf-tree__tw--toggle{visibility:hidden}.bf-btn{display:none}th .bf-sort{pointer-events:none;cursor:default}</style></noscript>
-${SPRITE}`),
-				rail: {
-					label: "File tree",
-					summary: raw("Files"),
-					list: raw(
-						`<nav class="bf-tree" aria-label="File tree">${renderTree(layout.tree, layout.currentRel, layout.base, layout.summary)}</nav>`,
-					),
-				},
-				pane: {
-					mainId: "main",
-					label: "content",
-					...(layout.mainClass === undefined ? {} : { mainClass: layout.mainClass }),
-					...(layout.paneHead === undefined ? {} : { head: raw(layout.paneHead) }),
-					body: raw(layout.main),
-				},
-			},
-			tail: {
-				footer: { facts: `served from ${layout.rootLabel} · ${layout.footerNote}` },
-				after:
-					layout.keys && layout.keys.length > 0
-						? raw(`${keysSheet(layout.keys)}
-<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`)
-						: raw(`<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`),
-			},
+		renderPage(BROWSE_PAGE, layout, {
+			title: layout.title,
+			base: layout.base,
+			css: BROWSE_CSS,
+			keys: layout.keys ?? sheetFor(BROWSE.id),
+			...(layout.summary === undefined ? {} : { changed: layout.summary.count }),
 		}),
 	);
 }
 
 function renderTree(node: TreeNode, currentRel: string, base: string, summary?: ChangeSummary): string {
-	return `<ul>${renderTreeNode(node, currentRel, base, summary, true)}</ul>`;
+	return `<ul>${renderTreeNode(node, currentRel, base, summary)}</ul>`;
 }
 
 /**
- * The tree's one control, at the right end of the root's row.
+ * The tree's one control, in the rail's foot.
  *
- * It rides the row the tree is rooted at rather than a row of its own above the tree: the rail's head
- * was a second line of chrome for one button and one field, and the root's row is the tree's own
- * header. The client finds it by id, so where it sits changes nothing it does.
+ * The rail's foot is the box that does not scroll away, which is what a control over the whole list
+ * wants. It used to ride the root's row, where it was a button in a row of links and the root's row
+ * was the only one that carried it; the foot is the shell's own place for exactly this.
  */
 function foldAllControl(): string {
 	return `<button type="button" class="bf-btn bf-tree__fold" id="fold-all" title="Fold or expand every folder">fold all</button>`;
 }
 
-function renderTreeNode(
-	node: TreeNode,
-	currentRel: string,
-	base: string,
-	summary?: ChangeSummary,
-	root = false,
-): string {
+function renderTreeNode(node: TreeNode, currentRel: string, base: string, summary?: ChangeSummary): string {
 	const expanded = node.children.length > 0;
 	const isDir = node.isDir;
 	const spec = isDir ? FOLDER_ICON : languageOf(node.name);
-	const href = hrefFor(node, base);
-	const current = node.rel === currentRel ? ` aria-current="page"` : "";
 	const twisty = isDir
 		? `<button type="button" class="bf-tree__tw bf-tree__tw--toggle" tabindex="-1" aria-hidden="true">${expanded ? "▾" : "▸"}</button>`
 		: `<span class="bf-tree__tw bf-tree__tw--spacer" aria-hidden="true"></span>`;
-	const dataPath = ` data-path="${escapeHtml(node.rel)}"`;
-	const name = isDir ? `${escapeHtml(node.name)}/` : escapeHtml(node.name);
 	const children = expanded
 		? `<ul>${node.children.map((child) => renderTreeNode(child, currentRel, base, summary)).join("")}</ul>`
 		: "";
-	const label = node.broken
-		? `<span class="browse-broken" title="broken symbolic link">${name}</span><span class="browse-link-mark">↩</span>`
-		: isDir
-			? `<a href="${href}" aria-expanded="${expanded}" title="${escapeHtml(node.rel)}">${name}</a>`
-			: `<a href="${href}" title="${escapeHtml(node.rel)}">${name}</a>`;
-	return `<li data-open="${expanded}"><div class="bf-tree__row"${current}${dataPath}>${twisty}${iconMarkup(spec)}${label}${changeMark(summary, node.rel, isDir)}${root ? foldAllControl() : ""}</div>${children}</li>`;
+	// The row is the shell's: one anchor, four cells, two shapes. What the tree fills is its own — the
+	// sprite glyph in the mark, the changed dot as the note, the folder's slash on its name — and the
+	// fold button sits beside the anchor rather than inside it, because a row is one link.
+	const row = railRowOf({
+		path: node.rel,
+		kind: isDir ? "dir" : "file",
+		mark: "",
+		markHtml: raw(iconMarkup(spec)),
+		name: isDir ? `${node.name}/` : node.name,
+		href: hrefFor(node, base),
+		...(isDir ? { open: expanded, expanded } : {}),
+		...(node.rel === currentRel ? { current: true } : {}),
+		note: node.rel,
+		...(node.broken
+			? { notes: "broken symbolic link" }
+			: changeMark(summary, node.rel, isDir) === ""
+				? {}
+				: { notesHtml: raw(changeMark(summary, node.rel, isDir)) }),
+	});
+	return `<li data-open="${expanded}">${twisty}${String(row)}${children}</li>`;
 }
 
 function renderRow(
@@ -356,6 +376,14 @@ function renderFileActions(page: FilePage, download: string, wrap: boolean): str
 		);
 	}
 	items.push(download);
+	// The crossing to the diff, drawn only where the diff holds the file: the page carries the change
+	// index the tree is marked from, so a file it does not name has no diff to open. A link is never
+	// rendered without a target — the whole point of the index is that it knows.
+	if (isChanged(page.summary, page.rel, false)) {
+		items.push(
+			`<a class="bf-btn" href="${escapeHtml(diffHref(page.rel))}" title="Open this file in the review">view diff</a>`,
+		);
+	}
 	return `<span class="browse-head-actions">${row.join("")}${moreActions(items)}</span>`;
 }
 

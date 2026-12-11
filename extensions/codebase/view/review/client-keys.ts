@@ -7,6 +7,8 @@
  * Nothing here owns state: every handler calls a function one of the two fragments above
  * declares, and the keys only decide which of them a key press means.
  */
+import { keysClientJs } from "../../shell/keys.ts";
+import { BROWSE, viewHref } from "../../shell/views.ts";
 export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold whatever the button said, so the button speaks for the diff and
   // not for itself (#814): it starts pressed there, and only the reader's own press crosses over.
   codeWrap({
@@ -18,23 +20,24 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
   var reloadHint = byId("reload-hint");
   if (reloadHint) reloadHint.addEventListener("click", function () { window.location.reload(); });
 
-  byId("rv-filter").addEventListener("input", filtered);
-  byId("rv-filter").addEventListener("keydown", function (event) {
+  byId("cb-filter").addEventListener("input", filtered);
+  byId("cb-filter").addEventListener("keydown", function (event) {
     if (event.key !== "Escape") return;
     // Inside the field, Escape is the field's: clear both halves and leave the field.
     event.stopPropagation();
-    byId("rv-filter").value = "";
+    byId("cb-filter").value = "";
     pressView(false);
     filtered();
-    byId("rv-filter").blur();
+    byId("cb-filter").blur();
   });
-  // The rail's narrowing is one fact with two halves, so one press pair owns both segments.
+  // The rail's narrowing is one fact with two halves, so one press pair owns both segments. The
+  // strip is the shell's, and its items are named from the strip's id.
   function pressView(only) {
-    byId("rv-view-all").setAttribute("aria-pressed", String(!only));
-    byId("rv-view-commented").setAttribute("aria-pressed", String(only));
+    byId("cb-filter-mode-all").setAttribute("aria-pressed", String(!only));
+    byId("cb-filter-mode-commented").setAttribute("aria-pressed", String(only));
   }
-  byId("rv-view-all").addEventListener("click", function () { pressView(false); filtered(); });
-  byId("rv-view-commented").addEventListener("click", function () { pressView(true); filtered(); });
+  byId("cb-filter-mode-all").addEventListener("click", function () { pressView(false); filtered(); });
+  byId("cb-filter-mode-commented").addEventListener("click", function () { pressView(true); filtered(); });
   byId("rv-rail-clear").addEventListener("click", clearFilter);
   byId("rv-filter-clear").addEventListener("click", clearFilter);
   byId("rv-copy").addEventListener("click", function () {
@@ -84,7 +87,7 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
       markReviewed(reviewed.getAttribute("data-reviewed"), reviewed.checked);
       return;
     }
-    var rail = event.target.closest ? event.target.closest(".rv-rail") : null;
+    var rail = event.target.closest ? event.target.closest(".cb-rail-row") : null;
     if (rail) {
       // The rail navigates: it says which file the reader is in and drops the line cursor, so
       // no bar opens and no line is invented. The anchor's own jump does the scrolling.
@@ -112,7 +115,7 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
       // this branch is the Save and Cancel buttons' own.
       var inComposer = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".rv-compose") : null;
       if (inComposer) { cancelComposer(inComposer); return; }
-      var filter = byId("rv-filter");
+      var filter = byId("cb-filter");
       if (document.activeElement === filter || filter.value !== "") {
         filter.value = "";
         pressView(false);
@@ -130,27 +133,43 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
     if (window.rvSend && window.rvSend.isOpen()) return;
     if (event.key === "?") { event.preventDefault(); if (window.bfKeys) window.bfKeys.toggle(); return; }
     if (window.bfKeys && window.bfKeys.isOpen()) return;
-    if (event.key === "/") { event.preventDefault(); byId("rv-filter").focus(); return; }
-    if (event.key === "w") { byId("rv-wrap").click(); return; }
-    if (event.key === "j" || event.key === "ArrowDown") { event.preventDefault(); moveCursor(1, event.shiftKey); return; }
-    if (event.key === "k" || event.key === "ArrowUp") { event.preventDefault(); moveCursor(-1, event.shiftKey); return; }
-    if (event.key === "]") { moveHunk(1, false); return; }
-    if (event.key === "[") { moveHunk(-1, false); return; }
-    if (event.key === "n") { moveHunk(1, true); return; }
-    if (event.key === "p") { moveHunk(-1, true); return; }
+    // The map, and where the switch leads: the one vocabulary this handler reads. A key that is
+    // not in the map is a key the page does not have.
+    var action = pageKeyAction(event);
+    if (action === "filter") { event.preventDefault(); byId("cb-filter").focus(); return; }
+    if (action === "wrap") { byId("rv-wrap").click(); return; }
+    // The arrows are the same moves as j and k, and the sheet prints the letters: an alias is the
+    // page's own, not a second row in the map.
+    if (action === "next-line" || event.key === "ArrowDown") { event.preventDefault(); moveCursor(1, event.shiftKey); return; }
+    if (action === "previous-line" || event.key === "ArrowUp") { event.preventDefault(); moveCursor(-1, event.shiftKey); return; }
+    if (action === "next-hunk") { moveHunk(1, false); return; }
+    if (action === "previous-hunk") { moveHunk(-1, false); return; }
+    if (action === "next-commented") { moveHunk(1, true); return; }
+    if (action === "previous-commented") { moveHunk(-1, true); return; }
+    if (action === "view-browse") { event.preventDefault(); window.location.assign(BROWSE_HREF); return; }
+    if (action === "reload") { event.preventDefault(); window.location.reload(); return; }
+    // Enter is the page's own: it acts on the cursor and is not a key the sheet prints.
     if (event.key === "Enter" && cursor && actsOnCursor(event.target)) {
       event.preventDefault();
       commentOnSelection();
       return;
     }
-    if (event.key === "c" && cursor) {
+    if (action === "comment" && cursor) {
       event.preventDefault();
       commentOnSelection();
       return;
     }
-    if (event.key === "m") {
+    if (action === "mark-reviewed") {
       var marked = currentFile || (cursor && cursor.path);
       if (marked) markReviewed(marked, !reviewedSet().has(marked));
     }
   });
 `;
+
+/** The map and the switch's address, spliced ahead of the handler that reads them. */
+const REVIEW_KEYS_PRELUDE = `${keysClientJs("review")}\n  var BROWSE_HREF = ${JSON.stringify(viewHref(BROWSE))};`;
+
+export const REVIEW_KEYS_CLIENT_JS = REVIEW_KEYS_JS.replace(
+	'  document.addEventListener("keydown", function (event) {',
+	`${REVIEW_KEYS_PRELUDE}\n  document.addEventListener("keydown", function (event) {`,
+);

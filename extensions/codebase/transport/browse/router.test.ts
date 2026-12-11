@@ -347,6 +347,7 @@ describe("the diff address", () => {
 	});
 
 	test("takes its numbers from the comparison the tree actually holds a change in", async () => {
+		const CHIP = /<(?:a|span) class="bf-tag browse-changes"[^>]*>(?:(?!<\/a>|<\/span>)[\s\S])*(?:<\/a>|<\/span>)/;
 		interface Reply {
 			stdout?: string;
 			code?: number;
@@ -382,26 +383,25 @@ describe("the diff address", () => {
 			const listing = await handleRequest({ ...context(), diff }, "GET", "/", {});
 			return {
 				mode: (await diff.list("head"))?.mode,
-				chip: /<span class="bf-tag browse-changes"[^>]*>[\s\S]*?<\/span><\/span>/.exec(text(listing))?.[0],
+				// A tag while there is nothing to read, an anchor once the count crosses.
+				chip: CHIP.exec(text(listing))?.[0],
 				diffs: git.asked.filter((line) => line.startsWith("diff ")),
 				mentionsHead: git.asked.filter((line) => line.includes("HEAD")),
 			};
 		};
 
-		// The ladder's three rungs, each with the comparison git was asked for beside the chip the
-		// page drew — a count now, so the tell is that it is a chip and not a link out of this page.
-		// No commit, nothing staged: the working tree is the first comparison holding the change.
+		// The ladder's three rungs. The chip is a crossing now, so the tell is its address.
 		const written = await pageFor("?? a.txt\0", false);
 		expect(written.mode).toBe("worktree");
 		expect(written.chip).toContain("1 change");
-		expect(written.chip).not.toContain("href");
+		expect(written.chip).toContain('href="/codebase/review"');
 		expect(written.diffs.every((line) => !line.includes("--cached") && !line.includes("HEAD"))).toBe(true);
 
 		// No commit, one file added: the index.
 		const staged = await pageFor("A  a.txt\0", false);
 		expect(staged.mode).toBe("staged");
 		expect(staged.chip).toContain("1 change");
-		expect(staged.chip).not.toContain("href");
+		expect(staged.chip).toContain('href="/codebase/review"');
 		expect(staged.diffs.every((line) => line.includes("--cached"))).toBe(true);
 
 		// A commit exists: the comparison asked for.

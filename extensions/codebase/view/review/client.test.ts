@@ -12,7 +12,7 @@ import { duplicateDeclarations, duplicateFunctions, unfilledPlaceholders } from 
 import { REVIEW_CLIENT_JS } from "./client.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
-import { REVIEW_KEYS_JS } from "./client-keys.ts";
+import { REVIEW_KEYS_CLIENT_JS } from "./client-keys.ts";
 import { REVIEW_LIVE_JS } from "./client-live.ts";
 import { REVIEW_PLACE_JS } from "./client-place.ts";
 import { REVIEW_REVEAL_JS } from "./client-reveal.ts";
@@ -112,7 +112,7 @@ describe("the review bundle", () => {
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_REVEAL_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_VIEWFILE_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_PLACE_JS);
-		expect(REVIEW_CLIENT_JS).toContain(REVIEW_KEYS_JS);
+		expect(REVIEW_CLIENT_JS).toContain(REVIEW_KEYS_CLIENT_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_LIVE_JS);
 		expect(duplicateFunctions(REVIEW_CLIENT_JS)).toEqual([]);
 		expect(duplicateDeclarations(REVIEW_CLIENT_JS)).toEqual([]);

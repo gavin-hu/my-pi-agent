@@ -56,7 +56,7 @@ gated("the rail's row", () => {
 					const heights = (): Promise<number[]> =>
 						page.evaluate(() => {
 							const dom = globalThis as unknown as ReviewDom;
-							return Array.from(dom.document.querySelectorAll(".rv-rail"), (row) =>
+							return Array.from(dom.document.querySelectorAll(".cb-rail-row"), (row) =>
 								Math.round(row.getBoundingClientRect().height),
 							);
 						});
@@ -66,14 +66,14 @@ gated("the rail's row", () => {
 					// zero count cost nothing.
 					await page.evaluate(() => {
 						const dom = globalThis as unknown as ReviewDom;
-						for (const notes of Array.from(dom.document.querySelectorAll(".rv-rail__notes"))) notes.hidden = true;
+						for (const notes of Array.from(dom.document.querySelectorAll(".cb-rail-row__notes"))) notes.hidden = true;
 					});
 					expect(await heights(), "the state word spends a line of its own").toEqual(before);
 					expect(before[0], "every row is the same height").toBe(before[1]);
 
 					const edges = await page.evaluate(() => {
 						const dom = globalThis as unknown as ReviewDom;
-						return Array.from(dom.document.querySelectorAll(".rv-rail, .rv-file__head"), (node) => {
+						return Array.from(dom.document.querySelectorAll(".cb-rail-row, .rv-file__head"), (node) => {
 							const style = dom.getComputedStyle(node);
 							return { left: style.borderLeftWidth, top: style.borderTopWidth };
 						});
@@ -100,10 +100,10 @@ gated("the rail's row", () => {
 		async () => {
 			await withPage(
 				async (page) => {
-					const before = await page.locator(".rv-rail").first().textContent();
+					const before = await page.locator(".cb-rail-row").first().textContent();
 					await page.locator("[data-reviewed]").first().check();
-					await page.waitForSelector('.rv-rail[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
-					const row = page.locator(".rv-rail").first();
+					await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
+					const row = page.locator(".cb-rail-row").first();
 					expect(await row.textContent()).toBe(before);
 					expect(await row.getAttribute("title")).toContain("marked reviewed");
 				},
@@ -125,8 +125,8 @@ gated("the rail's row", () => {
 					await page.setViewportSize({ width: 420, height: 844 });
 					const measured = await page.evaluate(() => {
 						const dom = globalThis as unknown as ReviewDom;
-						const row = dom.document.querySelector(".rv-rail");
-						const count = row?.querySelector(".rv-rail__notes") ?? null;
+						const row = dom.document.querySelector(".cb-rail-row");
+						const count = row?.querySelector(".cb-rail-row__notes") ?? null;
 						if (row === null || count === null) return null;
 						const box = count.getBoundingClientRect();
 						const outer = row.getBoundingClientRect();
@@ -154,13 +154,13 @@ gated("the rail's row", () => {
 		async () => {
 			await withPage(
 				async (page) => {
-					const facts = await page.locator("#rv-facts").textContent();
-					expect(await page.locator("#rv-progress").textContent()).toContain("0 of ");
+					const facts = await page.locator("#cb-facts").textContent();
+					expect(await page.locator("#cb-progress").textContent()).toContain("0 of ");
 					await page.keyboard.press("j");
 					await page.keyboard.press("m");
-					await page.waitForSelector('.rv-rail[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
-					expect(await page.locator("#rv-progress").textContent()).toContain("1 of ");
-					expect(await page.locator("#rv-facts").textContent()).toBe(facts);
+					await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
+					expect(await page.locator("#cb-progress").textContent()).toContain("1 of ");
+					expect(await page.locator("#cb-facts").textContent()).toBe(facts);
 				},
 				{ start: 17 },
 			);
@@ -182,11 +182,11 @@ gated("the rail's row", () => {
 			await withPage(
 				async (page, fixture) => {
 					await page.goto(`${fixture.url}?file=a.ts`, { waitUntil: "load" });
-					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
-					await page.locator("#rv-filter").fill("zzz");
-					expect(await page.locator("#rv-file-count").textContent()).toBe("0 of 2 files");
-					await page.locator("#rv-filter").fill("");
-					expect(await page.locator("#rv-file-count").textContent()).toBe("1 of 2 files");
+					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+					await page.locator("#cb-filter").fill("zzz");
+					expect(await page.locator("#cb-count").textContent()).toBe("0 of 2 files");
+					await page.locator("#cb-filter").fill("");
+					expect(await page.locator("#cb-count").textContent()).toBe("1 of 2 files");
 					// A click takes the focus out of the filter, so the next key is the page's.
 					await page
 						.locator('.rv-file[data-path="a.ts"] .bf-diff-line--add .browse-diff-no')
@@ -194,8 +194,8 @@ gated("the rail's row", () => {
 						.first()
 						.click();
 					await page.keyboard.press("m");
-					await page.waitForSelector('.rv-rail[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
-					expect(await page.locator("#rv-progress").textContent()).toBe("1 of 2 reviewed");
+					await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
+					expect(await page.locator("#cb-progress").textContent()).toBe("1 of 2 reviewed");
 				},
 				{ second: true },
 			);

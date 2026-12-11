@@ -144,7 +144,10 @@ describe("file page", () => {
 		expect(CLIENT_JS).toContain("function captureReference()");
 		expect(CLIENT_JS).toContain("function copyReference()");
 		expect(CLIENT_JS).toContain('from.closest("pre[data-path]")');
-		expect(CLIENT_JS).toContain('event.key === "y"');
+		// The key is the map's, not a literal the handler typed: `y` is the row whose action is
+		// `copy-ref`, and the map travels into the client as data (a spliced body cannot import).
+		expect(CLIENT_JS).toContain('"key":"y","action":"copy-ref"');
+		expect(CLIENT_JS).toContain('if (action === "copy-ref"');
 		expect(CLIENT_JS).toContain("Select lines in the code to copy a reference.");
 	});
 
@@ -176,13 +179,19 @@ describe("file page", () => {
 		expect(binary).toContain('href="/raw/bin.dat"');
 	});
 
-	test("keeps a changed file's head free of a way into the diff", () => {
-		const html = filePage("a.txt", textView(["x"]), {});
-		expect(html).not.toContain('href="/review');
+	test("gives a changed file's head the way into its diff, and an unchanged one none", () => {
+		// The crossing is drawn only where the diff holds the file: the page carries the change index
+		// the tree is marked from, so a file it does not name has no diff to open — and a link to a
+		// page that would refuse it is a link to nothing.
+		const changed = filePage("a.ts", textView(["x"]), { summary: changeSummary([changedFile()]) });
+		expect(changed).toContain('href="/codebase/review/new?file=a.ts"');
+		expect(changed).toContain("view diff");
 		// The change itself is still marked on the row and counted in the header chip.
-		expect(filePage("a.txt", textView(["x"]), { summary: changeSummary([changedFile()]) })).toContain(
-			'class="bf-tag browse-changes"',
-		);
+		expect(changed).toContain('class="bf-tag browse-changes"');
+		// A file the index does not name keeps its head free of a way into the diff.
+		const unchanged = filePage("a.txt", textView(["x"]), { summary: changeSummary([changedFile()]) });
+		expect(unchanged).not.toContain("view diff");
+		expect(filePage("a.txt", textView(["x"]), {})).not.toContain("view diff");
 	});
 
 	test("states the file's path once, on the pane's row, and escapes the footer path", () => {
@@ -202,6 +211,7 @@ describe("file page", () => {
 		expect(html).not.toContain("application/octet-stream");
 		// The control row is the header's, so the record's head carries none of the page's controls.
 		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
+		// The footer states the path once, escaped, and the frame wraps it in the one span a client reads.
 		expect(html).toContain("a&lt;b&gt;.txt</span></footer>");
 	});
 
