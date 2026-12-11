@@ -144,6 +144,59 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
    * an element nobody is looking at, and the section it files the note under is read from the same
    * block — a heading the plan no longer has is the island's to place, not this page's.
    */
+  /**
+   * The three answers a note can carry, and how far a refine reaches.
+   *
+   * One row, built twice: the composer that writes a note and the editor that reopens one share the
+   * vocabulary, so a saved note can become a refine without a second set of words. onChange runs on
+   * the reader's press and not on the first paint, so opening an editor marks nothing dirty.
+   */
+  function intentRow(initialIntent, initialScope, onChange) {
+    var state = { intent: initialIntent || "note", scope: initialScope || "section" };
+    var box = el("div", "bf-intents");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", "What this note is");
+    var buttons = [];
+    var scopeChip = el("button");
+    scopeChip.type = "button";
+    scopeChip.className = "bf-btn bf-scope";
+    var show = function (changed) {
+      box.setAttribute("data-intent", state.intent);
+      box.setAttribute("data-scope", state.scope);
+      buttons.forEach(function (button) {
+        button.setAttribute("aria-pressed", button.getAttribute("data-intent") === state.intent ? "true" : "false");
+      });
+      // A scope is a refine's only: a note argues with the words it quotes and an ask returns them.
+      scopeChip.hidden = state.intent !== "refine";
+      scopeChip.textContent = "this " + state.scope;
+      scopeChip.setAttribute("aria-label", "How far this refine reaches: " + state.scope);
+      if (changed && onChange) onChange(state.intent, state.scope);
+    };
+    ["note", "refine", "ask"].forEach(function (name) {
+      var button = el("button");
+      button.type = "button";
+      button.className = "bf-btn bf-intent";
+      button.setAttribute("data-intent", name);
+      button.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+      button.addEventListener("click", function () {
+        state.intent = name;
+        show(true);
+      });
+      buttons.push(button);
+      box.appendChild(button);
+    });
+    // Widenable in one direction, because a wider direction is the reader's whole point and a
+    // control that cycled both ways would need a label to say which way a press went.
+    var reach = ["block", "section", "plan"];
+    scopeChip.addEventListener("click", function () {
+      state.scope = reach[(reach.indexOf(state.scope) + 1) % reach.length];
+      show(true);
+    });
+    box.appendChild(scopeChip);
+    show(false);
+    return { el: box, state: state };
+  }
+
   function openComposer(target, quote, initial, chosen) {
     var wrap = target.wrap;
     var block = target.block;
@@ -168,54 +221,16 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
       // The chip is the quote's only record; the draft reads it back from here.
       composer.setAttribute("data-quote", quote);
     }
-    // What the reader means by it, and — for a refine — how far it reaches. The three answers a
-    // review can need: a note argues, a refine directs, an ask returns words. The card's own
-    // vocabulary is the ledger's own, so nothing is renamed between here and the record.
-    var intent = chosen && chosen.intent ? chosen.intent : "note";
-    var scope = chosen && chosen.scope ? chosen.scope : "section";
-    var intents = el("div", "bf-intents");
-    intents.setAttribute("role", "group");
-    intents.setAttribute("aria-label", "What this note is");
-    var buttons = [];
-    var scopeChip = el("button");
-    scopeChip.type = "button";
-    scopeChip.className = "bf-btn bf-scope";
-    var showChosen = function () {
+    // What the reader means by it, and — for a refine — how far it reaches: the same row a saved
+    // note's editor shows, so the vocabulary is one.
+    var intents = intentRow(chosen && chosen.intent, chosen && chosen.scope, function (intent, scope) {
       composer.setAttribute("data-intent", intent);
       composer.setAttribute("data-scope", scope);
-      buttons.forEach(function (button) {
-        button.setAttribute("aria-pressed", button.getAttribute("data-intent") === intent ? "true" : "false");
-      });
-      // A scope is a refine's only: a note argues with the words it quotes and an ask returns them.
-      scopeChip.hidden = intent !== "refine";
-      scopeChip.textContent = "this " + scope;
-      scopeChip.setAttribute("aria-label", "How far this refine reaches: " + scope);
-    };
-    ["note", "refine", "ask"].forEach(function (name) {
-      var button = el("button");
-      button.type = "button";
-      button.className = "bf-btn bf-intent";
-      button.setAttribute("data-intent", name);
-      button.textContent = name.charAt(0).toUpperCase() + name.slice(1);
-      button.addEventListener("click", function () {
-        intent = name;
-        showChosen();
-        saveDraft();
-      });
-      buttons.push(button);
-      intents.appendChild(button);
-    });
-    // Widenable in one direction, because a wider direction is the reader's whole point and a
-    // control that cycled both ways would need a label to say which way a press went.
-    var reach = ["block", "section", "plan"];
-    scopeChip.addEventListener("click", function () {
-      scope = reach[(reach.indexOf(scope) + 1) % reach.length];
-      showChosen();
       saveDraft();
     });
-    intents.appendChild(scopeChip);
-    composer.appendChild(intents);
-    showChosen();
+    composer.setAttribute("data-intent", intents.state.intent);
+    composer.setAttribute("data-scope", intents.state.scope);
+    composer.appendChild(intents.el);
     var area = el("textarea", "bf-textarea");
     area.placeholder = "Leave a note on this part of the plan (Enter to add)";
     area.setAttribute("aria-label", "Note");
@@ -235,9 +250,9 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
       var text = area.value.replace(/\s+/g, " ").trim();
       if (!text) { area.focus(); return; }
       if (notes.length >= limits.notes) { setStatus("Note limit reached (" + limits.notes + ").", "error"); return; }
-      var note = { at: new Date().toISOString(), section: block.section || "", text: text, line: block.start, intent: intent };
+      var note = { at: new Date().toISOString(), section: block.section || "", text: text, line: block.start, intent: intents.state.intent };
       if (quote) note.quote = quote;
-      if (intent === "refine") note.scope = scope;
+      if (intents.state.intent === "refine") note.scope = intents.state.scope;
       notes.push(note);
       markDirty();
       // A committed note is not a draft: the card goes, and the draft keeps only what was added.
@@ -280,11 +295,18 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
   function startEdit(card, note) {
     if (refuseOverDraft()) return;
     // The text this editor opened on: Cancel puts it back, and clearing the field keeps the
-    // old text in the draft rather than resurrecting a note with no body.
+    // old text in the draft rather than resurrecting a note with no body. The intent and the scope
+    // are put back too: the row below is an edit, not a one-way door.
     var before = note.text;
+    var beforeIntent = note.intent;
+    var beforeScope = note.scope;
     // Escape and Cancel end the edit the same way; Save is the only path that keeps the text.
     var close = function () {
       note.text = before;
+      if (beforeIntent === undefined) delete note.intent;
+      else note.intent = beforeIntent;
+      if (beforeScope === undefined) delete note.scope;
+      else note.scope = beforeScope;
       markDirty();
       openEdit = null;
       requestFocusOn(note);
@@ -292,6 +314,15 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
     };
     openEdit = close;
     card.textContent = "";
+    // The composer's own row, prefilled from the note: a plain note can become a directive, and a
+    // refine can change how far it reaches, without a second vocabulary.
+    var intents = intentRow(note.intent, note.scope, function (intent, scope) {
+      note.intent = intent;
+      if (intent === "refine") note.scope = scope;
+      else delete note.scope;
+      markDirty();
+    });
+    card.appendChild(intents.el);
     var area = el("textarea", "bf-textarea");
     area.value = note.text;
     area.setAttribute("aria-label", "Edit note");
@@ -311,6 +342,9 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
       var text = area.value.replace(/\s+/g, " ").trim();
       if (!text) { area.focus(); return; }
       note.text = text;
+      note.intent = intents.state.intent;
+      if (intents.state.intent === "refine") note.scope = intents.state.scope;
+      else delete note.scope;
       openEdit = null;
       markDirty();
       setStatus("Note updated.");

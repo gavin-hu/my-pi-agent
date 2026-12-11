@@ -268,6 +268,59 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		}
 	});
 
+	test("lets a saved note become a refine, and takes it back on cancel", async () => {
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(3, "needs a rollback step")] });
+		const page = await openReview(browser, local.url);
+		try {
+			const chip = "#review-notes .bf-note__intent";
+			expect(await page.$$eval(chip, (nodes) => nodes.length), "a plain note says nothing").toBe(0);
+			// Edit: the composer's row, prefilled from the note.
+			await page.click("#review-notes .bf-comment__actions button:nth-child(2)");
+			await page.waitForSelector("#review-notes .bf-comment .bf-intents", { timeout: REVIEW_PAINT_MS });
+			expect(
+				await page.$$eval('#review-notes .bf-comment [data-intent="note"][aria-pressed="true"]', (nodes) => nodes.length),
+				"the row opens on what the note is",
+			).toBe(1);
+			await page.click('#review-notes .bf-comment [data-intent="refine"]');
+			await page.click("#review-notes .bf-comment .bf-scope");
+			await page.click("#review-notes .bf-comment .bf-comment__row .bf-btn--primary");
+			await page.waitForFunction(() => {
+				const doc = (
+					globalThis as unknown as {
+						document: { querySelector(selector: string): { textContent: string | null } | null };
+					}
+				).document;
+				return doc.querySelector("#review-notes .bf-note__intent")?.textContent === "REFINE \u00b7 this plan";
+			});
+			const draft = (await page.evaluate('JSON.parse(sessionStorage.getItem("bf-review-draft") || "{}")')) as {
+				notes: Array<{ text: string; intent?: string; scope?: string }>;
+			};
+			expect(draft.notes[0]).toMatchObject({ text: "needs a rollback step", intent: "refine", scope: "plan" });
+			// Cancel puts the note back as it was: changing a refine to an ask is an edit, not a save.
+			await page.click("#review-notes .bf-comment__actions button:nth-child(2)");
+			await page.waitForSelector("#review-notes .bf-comment .bf-intents", { timeout: REVIEW_PAINT_MS });
+			await page.click('#review-notes .bf-comment [data-intent="ask"]');
+			await page.click("#review-notes .bf-comment .bf-comment__row .bf-btn");
+			await page.waitForFunction(() => {
+				const doc = (
+					globalThis as unknown as {
+						document: { querySelector(selector: string): { textContent: string | null } | null };
+					}
+				).document;
+				return doc.querySelector("#review-notes .bf-note__intent")?.textContent === "REFINE \u00b7 this plan";
+			});
+			const restored = (await page.evaluate('JSON.parse(sessionStorage.getItem("bf-review-draft") || "{}")')) as {
+				notes: Array<{ intent?: string; scope?: string }>;
+			};
+			expect(restored.notes[0], "cancel restores the refine the editor opened on").toMatchObject({
+				intent: "refine",
+				scope: "plan",
+			});
+		} finally {
+			await local.close();
+		}
+	});
+
 	test("an applied note states the revision it came back in, and a plain note states nothing", async () => {
 		const local = await mountReview({
 			...REVIEW_PAGE,
