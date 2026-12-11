@@ -134,7 +134,7 @@ describe.skipIf(BOARD_CHROME === undefined)("a card's holder, as the roster name
 
 	test("does not chase a holder the page knows by name, and draws the row's state beside it", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
 		const seen = await askRows(page);
@@ -149,7 +149,7 @@ describe.skipIf(BOARD_CHROME === undefined)("a card's holder, as the roster name
 		// The same join, the other way: a row nobody runs must free the card it holds by name, and the
 		// sentence names the word the card recorded. Before, the key was the address alone.
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
 		const seen = await askRows(page);

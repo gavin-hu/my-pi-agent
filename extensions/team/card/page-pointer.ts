@@ -36,7 +36,7 @@ import { PAGE_FILE } from "../../../lib/record/team/root.ts";
  * the probe that asks whether the page is alive. A session serves several pages on one
  * origin, so the board is never at the root.
  */
-export const BOARD_BASE = "/board";
+export const BOARD_BASE = "/team";
 
 /**
  * The two routes a probe asks for, named here because the probe and the page's router have

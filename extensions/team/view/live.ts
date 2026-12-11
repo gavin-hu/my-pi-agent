@@ -55,16 +55,27 @@ const liveTemplate = String.raw`(function () {
    * once, in an address a reader can share, and the markup is told rather than repainted.
    */
   function showView(view) {
-    var team = view === "team";
-    document.documentElement.setAttribute("data-view", team ? "team" : "board");
+    var named = view === "roster" || view === "mail" ? view : "cards";
+    document.documentElement.setAttribute("data-view", named);
     var url = new URL(window.location.href);
-    url.searchParams.set("view", team ? "team" : "board");
+    url.searchParams.set("view", named);
     window.history.replaceState(null, "", url.toString());
-    if (window.bfTabs) window.bfTabs.select(team ? "team" : "board");
+    if (window.bfTabs) window.bfTabs.select(named);
+    // The round's shell is one root, moved into the tab that shows it: the tab filters the columns and
+    // never rebuilds them, so a column keeps its element, its signature and the reader's place (#1607).
+    var round = document.getElementById("board-team");
+    var host = null;
+    if (named === "mail") host = document.getElementById("board-view-panel-mail");
+    else if (named === "roster") host = document.getElementById("board-view-panel-roster");
+    if (round && host && round.parentNode !== host) host.appendChild(round);
+    // The view is the page's own truth, so its host panel is shown from here as well as by the strip:
+    // a frame that paints a column the strip has hidden is a reader looking at a blank tab.
+    if (host) host.hidden = false;
   }
 
   board.viewName = function () {
-    return document.documentElement.getAttribute("data-view") === "team" ? "team" : "board";
+    var named = document.documentElement.getAttribute("data-view");
+    return named === "roster" || named === "mail" ? named : "cards";
   };
 
   /** The narrow layout shows one lane; the picker is the only way to change it. */

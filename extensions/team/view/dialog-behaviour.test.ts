@@ -110,7 +110,7 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 
 		// `t` used to switch the tab underneath an open record.
 		await page.keyboard.press("t");
-		expect(await hidden(page, "#board-view-panel-team")).toBe(true);
+		expect(await hidden(page, "#board-view-panel-roster")).toBe(true);
 
 		// `?` used to stack the sheet over the card, so one Esc then closed both.
 		await page.keyboard.press("?");

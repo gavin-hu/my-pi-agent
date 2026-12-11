@@ -84,7 +84,7 @@ async function held(title: string, paths: readonly string[], actor: Actor): Prom
 
 /** The "paths overlap" hovers the Team tab draws, which is the same rule read on the other surface. */
 async function overlapChips(page: Page): Promise<string[]> {
-	await page.click("#board-view-team");
+	await page.click("#board-view-roster");
 	await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 	return page.$$eval("#board-team .bf-tag", (nodes) =>
 		Array.from(nodes as unknown as ArrayLike<ElementLike>, (node) => node.getAttribute("title") ?? "").filter(

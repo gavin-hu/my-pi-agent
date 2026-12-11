@@ -11,7 +11,7 @@ import { recordingLaunch } from "../../test/helpers/launcher.ts";
 import { INTERACTION_TURN_KEY } from "../host/interaction.ts";
 import { browserCommand, openPageFor, openPageInBrowser, urlLauncher } from "./browser.ts";
 
-const URL = "http://127.0.0.1:4781/board/?token=abc";
+const URL = "http://127.0.0.1:4781/team/?token=abc";
 
 describe("browserCommand", () => {
 	test("uses open on macOS, xdg-open elsewhere, and explorer on Windows", () => {
@@ -22,8 +22,8 @@ describe("browserCommand", () => {
 
 	test("keeps a URL whole on Windows, so a query's '&' reaches the browser", () => {
 		// A page link carries `&view=team` beside its token; `cmd /c start` would split the URL there.
-		const command = browserCommand("http://127.0.0.1:4781/board/?token=abc&view=team", "win32", {});
-		expect(command.args).toEqual(["http://127.0.0.1:4781/board/?token=abc&view=team"]);
+		const command = browserCommand("http://127.0.0.1:4781/team/?token=abc&view=team", "win32", {});
+		expect(command.args).toEqual(["http://127.0.0.1:4781/team/?token=abc&view=team"]);
 		expect(command.command).not.toBe("cmd");
 	});
 

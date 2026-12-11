@@ -30,8 +30,21 @@ import { BOARD_KEYS } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
 
-/** The two views the page offers. */
-export type PageView = "board" | "team";
+/**
+ * The three views the window offers: the cards, who is here, and what arrived.
+ *
+ * The round's tabs were `board` and `team` until #1607, with the roster, the cards in flight and the
+ * mail sharing one panel — three subjects, two tabs, and a mail row two clicks from the card it was
+ * about. Each tab is one noun now, and the address says which: `/team?view=mail` is a link a peer sends.
+ *
+ * The round's own shell is one root (`#board-team`) that the client moves into the tab that shows it,
+ * and the tab filters the columns instead of splitting the document: a column keeps its element, its
+ * signature and the reader's focus across a switch.
+ */
+export type PageView = "cards" | "roster" | "mail";
+
+/** Every view, in the order the strip lists them. */
+export const PAGE_VIEWS: readonly PageView[] = ["cards", "roster", "mail"];
 
 /**
  * Render the document for one initial view.
@@ -50,12 +63,12 @@ export function renderBoardPage(input: {
 	/** The store these cards are filed under, which its footer names before a frame arrives. */
 	where: string;
 }): string {
-	const team = input.view === "team";
+	const view = input.view;
 	// The page answers under the session's mount, so its own script and theme are named
 	// from that prefix rather than from the origin's root.
 	const base = input.base ?? "";
 	return `<!doctype html>
-<html lang="en" data-view="${team ? "team" : "board"}"${baseAttribute(base)}>
+<html lang="en" data-view="${view}"${baseAttribute(base)}>
 <head>
 ${docHead({ title: tabTitle("board"), css: BOARD_CSS, base })}
 </head>
@@ -74,10 +87,11 @@ ${appHead({
 			mode: "panel",
 			id: "board-view",
 			label: "View",
-			selected: team ? "team" : "board",
+			selected: view,
 			items: [
-				{ label: "Board", value: "board" },
-				{ label: "Team", value: "team" },
+				{ label: "Cards", value: "cards" },
+				{ label: "Roster", value: "roster" },
+				{ label: "Mail", value: "mail" },
 			],
 		})}
     <p class="bf-gauge ${N.progress}" id="board-progress" role="progressbar" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-label="0 of 0 done" hidden>
@@ -93,7 +107,7 @@ ${appHead({
   </div>`),
 })}
 <main class="bf-app__main ${N.main}" id="main" tabindex="-1">
-  <section class="${N.panel}" id="board-view-panel-board" role="tabpanel" aria-labelledby="board-view-board"${team ? " hidden" : ""}>
+  <section class="${N.panel}" id="board-view-panel-cards" role="tabpanel" aria-labelledby="board-view-cards"${view === "cards" ? "" : " hidden"}>
     ${tabStrip({ mode: "filter", id: "board-picker", label: "Lane", items: null, className: N.picker })}
     <div class="${N.lanes}" id="board-lanes"></div>
     <div class="bf-empty ${N.noCards}" id="board-no-cards" hidden>
@@ -103,9 +117,10 @@ ${appHead({
       <button type="button" class="bf-btn" id="board-no-match-clear" hidden>Clear filter</button>
     </div>
   </section>
-  <section class="${N.panel}" id="board-view-panel-team" role="tabpanel" aria-labelledby="board-view-team"${team ? "" : " hidden"}>
+  <section class="${N.panel}" id="board-view-panel-roster" role="tabpanel" aria-labelledby="board-view-roster"${view === "roster" ? "" : " hidden"}>
     <div class="${N.team}" id="board-team"></div>
   </section>
+  <section class="${N.panel}" id="board-view-panel-mail" role="tabpanel" aria-labelledby="board-view-mail"${view === "mail" ? "" : " hidden"}></section>
 </main>
 ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
 

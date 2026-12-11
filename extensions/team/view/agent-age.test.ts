@@ -105,7 +105,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("says how long the turn has run, on a stamp the ticker owns", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent__state", { timeout: PAINT_MS });
 		await drawn(page);
 		const drawnPills = await pills(page);
@@ -141,7 +141,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("draws presence and the turn as two attributes, so the paper stays presence's", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const cards = await page.$$eval("#board-team .board-agent", (nodes) =>
@@ -167,7 +167,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("says the same word on the ask row that names the session", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-owner", { timeout: PAINT_MS });
 		await drawn(page);
 		const read = await page.evaluate(() => {
@@ -207,7 +207,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("rings the card a turn is running on, and no other", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		// The box the sheet promises, read painted rather than declared: a rule a later one overrides draws
@@ -240,7 +240,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("draws how far behind a session is, in one chip whose title names the age", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		// The word is the terminal's own, so a reader comparing the two surfaces sees one fact; the
@@ -259,7 +259,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("does not repaint the Agents column when a finished card leaves the board", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const agents = '#board-team [data-column="agents"]';
@@ -287,7 +287,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("speaks the age it draws, and moves with it", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent__state [data-at]", { timeout: PAINT_MS });
 		await drawn(page);
 		const spokes = () => pills(page);
@@ -362,7 +362,7 @@ describe.skipIf(CHROME === undefined)("the seat with nobody in it", () => {
 
 	test("says the office is free, where the lead's row would have been", async () => {
 		const page = await vacant.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team [data-seat='vacant']", { timeout: PAINT_MS });
 		await drawn(page);
 		// No row wears the lead's mark, because the lease that made one is over — and that is the state

@@ -68,7 +68,7 @@ describe.skipIf(CHROME === undefined)("the Agents column's own facts", () => {
 		await board.store.mutate(parked.id, { kind: "claim" }, ROW, clock.now());
 		await board.store.mutate(parked.id, { kind: "move", lane: "blocked", why }, ROW, clock.now());
 		const page = await openPage();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await page.waitForSelector(".board-team__mission-why", { timeout: PAINT_MS });
 		// One mission in the column says a reason, because one card is parked: the park is the only reason
@@ -88,7 +88,7 @@ describe.skipIf(CHROME === undefined)("the Agents column's own facts", () => {
 		const theirs = await board.store.create({ title: "Web under it", paths: ["lib/surface/web"] }, ROW, clock.now());
 		await board.store.mutate(theirs.id, { kind: "claim" }, PEER, clock.now());
 		const page = await openPage();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await page.waitForSelector("#board-team .bf-tag", { timeout: PAINT_MS });
 		// A hint is a prefix, so lib/surface and lib/surface/web are the same directory in the end: both
@@ -106,7 +106,7 @@ describe.skipIf(CHROME === undefined)("the Agents column's own facts", () => {
 
 	test("lists sessions only: a machine is a line under the roster, never a row", async () => {
 		const page = await openPage();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		// A machine used to draw a card shaped like a teammate's — a monogram, a chip, and a "last seen"
 		// mission — so the column answered "who is here" with two populations, and a host counted as a

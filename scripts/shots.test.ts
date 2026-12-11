@@ -65,7 +65,8 @@ function source(rel: string): string {
  * written as a template literal, whose classes never reach a bundle.
  */
 const PAGES: Readonly<Record<string, () => string>> = {
-	"scripts/shots/board.ts": () => [boardDocument("board"), boardDocument("team"), BOARD_CLIENT_JS].join("\n"),
+	"scripts/shots/board.ts": () =>
+		[boardDocument("cards"), boardDocument("roster"), boardDocument("mail"), BOARD_CLIENT_JS].join("\n"),
 	"scripts/shots/plan-review.ts": () =>
 		[
 			source("extensions/plan/web/web-page.ts"),

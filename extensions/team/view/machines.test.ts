@@ -96,7 +96,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's other machines", () => {
 
 	test("says which machine a session is on, and keeps the machine off the roster", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const shown = await rows(page);

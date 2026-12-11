@@ -17,7 +17,7 @@ export const BOARD_KEYS: readonly KeyHint[] = [
 	{ keys: ["/", "Ctrl/Cmd+K"], label: "Filter the cards, or jump to one" },
 	{ keys: ["j", "k"], label: "Next or previous card, or the next card in an open dialog" },
 	{ keys: "Enter", label: "Open the focused card, or the match you are filtering to" },
-	{ keys: "t", label: "Switch Board and Team" },
+	{ keys: "t", label: "Next tab: Cards, Roster, Mail" },
 	{ keys: "Esc", label: "Close a dialog, or clear the filter" },
 	{ keys: "?", label: "This sheet" },
 ];
@@ -144,7 +144,10 @@ export const BOARD_KEYS_JS = String.raw`(function () {
       } else if (event.key === "t") {
         if (modal) return;
         event.preventDefault();
-        board.showView(board.viewName() === "team" ? "board" : "team");
+        // The window has three tabs since #1607: t walks them in the strip's order and comes back round.
+        var order = ["cards", "roster", "mail"];
+        var at = order.indexOf(board.viewName());
+        board.showView(order[(at + 1) % order.length]);
       }
     });
   };

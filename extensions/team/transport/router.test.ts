@@ -61,15 +61,16 @@ describe("the document and the static routes", () => {
 		const response = await handleBoardRequest(ctx, "GET", url("/"), SAME_ORIGIN);
 		expect(response.status).toBe(200);
 		expect(response.headers["Content-Security-Policy"]).toBe(PAGE_CSP);
-		expect(response.body).toContain('data-view="board"');
-		expect(pages).toEqual(["board"]);
+		expect(response.body).toContain('data-view="cards"');
+		expect(pages).toEqual(["cards"]);
 	});
 
-	test("opens the Team tab from ?view=team, and anything else is the board", async () => {
+	test("opens the tab a ?view= names, and anything else is the cards", async () => {
 		const { ctx, pages } = context();
-		await handleBoardRequest(ctx, "GET", url("/?view=team"), SAME_ORIGIN);
+		await handleBoardRequest(ctx, "GET", url("/?view=roster"), SAME_ORIGIN);
+		await handleBoardRequest(ctx, "GET", url("/?view=mail"), SAME_ORIGIN);
 		await handleBoardRequest(ctx, "GET", url("/?view=elsewhere"), SAME_ORIGIN);
-		expect(pages).toEqual(["team", "board"]);
+		expect(pages).toEqual(["roster", "mail", "cards"]);
 	});
 
 	test("serves the client and the theme script without a token", async () => {
