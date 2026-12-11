@@ -48,7 +48,7 @@ limit and the board at most its `execute` limit in flight, with one execute slot
 rather than a rule; each session holds its `perOwner`, so a wave is a queue, and a card waiting
 for a slot is never linked with `dependsOn`, which is between waves.
 
-**The read.** `board read` with the round, `board state` for the seat's owed and decide lines,
+**The read.** `card list` with the round, `/lead` for the seat's owed and decide lines,
 then `card show` for the candidates that
 need paths, notes or dependencies, and a tree read where a duplicate's root cause or a stale
 card's fix has to be confirmed — bounded to the two cards and the one symbol, error string or

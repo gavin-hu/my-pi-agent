@@ -57,7 +57,7 @@ describe("session rows", () => {
 		const rows = sessionRows(busBoard());
 		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).toContain("3 sessions");
 		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).toContain("2 claims");
-		// The word means this session's inbox — the same mail `session read` marks told — so a peer's
+		// The word means this session's inbox — the same mail `team read` marks told — so a peer's
 		// three unread are its own row's, not this number's.
 		expect(summaryCells(fakeTheme, rows, undefined).join(" · ")).not.toContain("unread");
 		const mine = sessionRows(busStatus([busSession({ id: "abcdef123456", label: "frontend", unread: 2 })]));

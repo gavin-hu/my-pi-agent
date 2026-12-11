@@ -38,7 +38,7 @@ export interface WaitingPage {
 	 *
 	 * Not counted anywhere a reader takes for mail: they are not waiting to be read, and no read
 	 * clears them. Named because the file is there until its TTL — a page that stayed silent about
-	 * it would draw a queue that disagrees with `session status`.
+	 * it would draw a queue that disagrees with `team status`.
 	 */
 	refused?: readonly string[];
 }

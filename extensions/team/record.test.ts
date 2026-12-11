@@ -22,7 +22,7 @@ import { sweepFinished, sweepText } from "./card/archive.ts";
 import { formatBoard, formatCard } from "./card/row.ts";
 import { promiseEvidence } from "../../lib/record/board/sign.ts";
 import { registerTools } from "./tools.ts";
-import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
+import { CARD_TOOL } from "../../lib/host/tool-names.ts";
 import type { BoardDetails } from "./card/answer.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 
@@ -209,17 +209,15 @@ describe("the archive result", () => {
 	async function archiveTool() {
 		const suite = board();
 		registerTools(suite.harness.fake.pi, suite.harness.runtime, { defer: stubDeferred() });
-		const tool = suite.harness.fake.pi.tools.get(BOARD_TOOL);
-		if (!tool) throw new Error("the board tool was not registered");
-		const cardTool = suite.harness.fake.pi.tools.get(CARD_TOOL);
-		if (!cardTool) throw new Error("the card tool was not registered");
+		const tool = suite.harness.fake.pi.tools.get(CARD_TOOL);
+		if (!tool) throw new Error("the card tool was not registered");
 		const store = await suite.harness.runtime.store(suite.harness.ctx.cwd);
 		const callOn = (definition: typeof tool) => async (args: Record<string, unknown>) =>
 			(await definition.execute("call-1", args, undefined, undefined, suite.harness.ctx)) as {
 				content: Array<{ type: string; text: string }>;
 				details: BoardDetails;
 			};
-		return { call: callOn(tool), callCard: callOn(cardTool), store };
+		return { call: callOn(tool), callCard: callOn(tool), store };
 	}
 
 	test("states what it moved, and the card a second call found aside", async () => {
@@ -232,7 +230,7 @@ describe("the archive result", () => {
 		// it is an empty answer — the two calls that used to draw `0 cards` over their sentence.
 		const again = await callCard({ action: "archive", id: card.id });
 		expect(again.details.archive).toEqual({ moved: [], kept: [], held: [], failed: [], already: card.id });
-		const empty = await call({ action: "archive" });
+		const empty = await call({ action: "sweep" });
 		expect(boardResultText(empty)).toBe("No finished cards to archive.");
 		expect(empty.details.archive).toEqual({ moved: [], kept: [], held: [], failed: [] });
 	});
@@ -243,7 +241,7 @@ describe("the archive result", () => {
 		const waiting = await store.create({ title: "Waiting one", paths: [] }, ME, NOW);
 		await advance(store, kept.id, "done", { owner: ME }, NOW);
 		await store.mutate(waiting.id, { kind: "edit", dependsOn: [kept.id] }, ME, NOW);
-		const swept = await call({ action: "archive" });
+		const swept = await call({ action: "sweep" });
 		// The hold is a fact the block draws, not only a sentence in the text.
 		expect(swept.details.archive).toEqual({ moved: [], kept: [kept.id], held: [], failed: [] });
 		expect(boardResultText(swept)).toContain(`1 card kept: an open card still waits on #${kept.id}.`);
@@ -304,13 +302,13 @@ describe("a session that cannot say who it is", () => {
 			},
 		};
 		registerTools(harness.fake.pi, blind, { defer: stubDeferred() });
-		const tool = harness.fake.pi.tools.get(BOARD_TOOL);
-		if (!tool) throw new Error("the board tool was not registered");
-		const result = (await tool.execute("call-1", { action: "read" }, undefined, undefined, harness.ctx)) as {
+		const tool = harness.fake.pi.tools.get(CARD_TOOL);
+		if (!tool) throw new Error("the card tool was not registered");
+		const result = (await tool.execute("call-1", { action: "list" }, undefined, undefined, harness.ctx)) as {
 			content: Array<{ type: string; text: string }>;
 			details: BoardDetails;
 		};
 		expect(result.details.error).toBe("the roster is unreadable");
-		expect(result.details.me.label).toBe(BOARD_TOOL);
+		expect(result.details.me.label).toBe(CARD_TOOL);
 	});
 });

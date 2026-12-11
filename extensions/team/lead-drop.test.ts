@@ -25,7 +25,7 @@ const NOW = 1_000_000;
 async function dropFixture() {
 	const harness = boardHarness({ track: temps.track, clock: () => NOW, teammates: ["team-lead"] });
 	// The tool a loaded bus is: `busLoaded` reads the registered names, not the active set.
-	harness.fake.pi.registerTool({ name: "session" });
+	harness.fake.pi.registerTool({ name: "team" });
 	const id = harness.ctx.sessionManager.getSessionId();
 	writeJoinedRecord(await harness.runtime.busDir(harness.ctx.cwd), { id, label: "team-lead", lastSeen: NOW });
 	board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording() });

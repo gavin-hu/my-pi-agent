@@ -10,14 +10,9 @@
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { plural, sanitizeLine } from "../../lib/base/text.ts";
-import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
+import { CARD_TOOL } from "../../lib/host/tool-names.ts";
 import { type Card, cardRef, cardRefOf } from "../../lib/record/board/card.ts";
-import {
-	type BoardAction,
-	type CardAction,
-	normalizeBoardAction,
-	normalizeCardAction,
-} from "../../lib/record/workflow/actions.ts";
+import { type CardAction, normalizeCardAction } from "../../lib/record/workflow/actions.ts";
 import { cells, padTo } from "../../lib/surface/tui/fit.ts";
 import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
 import { paint } from "../../lib/surface/tui/tokens.ts";
@@ -34,7 +29,7 @@ import {
 	toolDetails,
 } from "../../lib/surface/tui/tool.ts";
 import type { ArchiveOutcome, BoardDetails } from "./card/answer.ts";
-import { BoardParams, CardParams } from "./card/params.ts";
+import { CardParams } from "./card/params.ts";
 import type { RoundSummary } from "../../lib/record/board/round.ts";
 import { type RoundTally as BoardTally, roundTally } from "../../lib/record/team/round-text.ts";
 import { DECISION_TONE, type DecisionKind, LANE_WORDS } from "./card/tone.ts";
@@ -134,7 +129,7 @@ function roundCards(round: RoundSummary): readonly Card[] {
  * names, so it has no rows.
  */
 export function resultInput(details: BoardDetails): TailResultInput<Card> | undefined {
-	if (details.action !== "read" && details.action !== "show") return undefined;
+	if (details.action !== "list" && details.action !== "show") return undefined;
 	// Only a read narrowed to this session's own cards marks them, and it marks them with
 	// the rule the filter used: the rows and the filter agree about what "mine" means.
 	const rowLine = boardRowLineFor(details.mine === true ? details.me : undefined);
@@ -296,13 +291,13 @@ function cardLine(theme: Theme, card: Card): string {
 	return `${id} ${lane} ${SEPARATORS.item} ${title}`;
 }
 
-function callSubject(action: BoardAction, args: Record<string, unknown>): string {
+function callSubject(action: CardAction, args: Record<string, unknown>): string {
 	if (action === "add") {
 		const title = typeof args.title === "string" ? args.title.trim() : "";
 		return title === "" ? "add" : `add ${title}`;
 	}
-	if (action === "read") {
-		const parts = ["read"];
+	if (action === "list") {
+		const parts = ["list"];
 		if (args.round === true) parts.push("round");
 		if (args.archived === true) parts.push("archive");
 		if (typeof args.lane === "string") parts.push(args.lane);
@@ -310,8 +305,8 @@ function callSubject(action: BoardAction, args: Record<string, unknown>): string
 		if (args.mine === true) parts.push("mine");
 		return parts.join(" ");
 	}
-	if (action === "archive") {
-		return typeof args.olderThan === "string" ? `archive ${args.olderThan}` : "archive";
+	if (action === "sweep") {
+		return typeof args.olderThan === "string" ? `sweep ${args.olderThan}` : "sweep";
 	}
 	return action;
 }
@@ -332,28 +327,19 @@ function cardSubject(action: CardAction, args: Record<string, unknown>): string 
 	return `${action} ${card}`;
 }
 
-/** The two transcript hooks the board's tool registers, typed from the definition they belong to. */
-type BoardRenderers = Required<
-	Pick<ToolDefinition<typeof BoardParams, BoardDetails, Card>, "renderCall" | "renderResult">
->;
-
-/** The card's, on the same terms. */
+/** The transcript hooks the card's tool registers, typed from the definition they belong to. */
 type CardRenderers = Required<
 	Pick<ToolDefinition<typeof CardParams, BoardDetails, Card>, "renderCall" | "renderResult">
 >;
 
-export const renderBoardCall: BoardRenderers["renderCall"] = (args, theme, context) => {
-	const action = normalizeBoardAction(args.action) ?? "read";
-	return callLine(theme, context.lastComponent, BOARD_TOOL, callSubject(action, args as Record<string, unknown>));
-};
-
 export const renderCardCall: CardRenderers["renderCall"] = (args, theme, context) => {
 	const action = normalizeCardAction(args.action) ?? "show";
-	return callLine(theme, context.lastComponent, CARD_TOOL, cardSubject(action, args as Record<string, unknown>));
+	const subject =
+		action === "list" || action === "add" || action === "sweep"
+			? callSubject(action, args as Record<string, unknown>)
+			: cardSubject(action, args as Record<string, unknown>);
+	return callLine(theme, context.lastComponent, CARD_TOOL, subject);
 };
-
-export const renderBoardResult: BoardRenderers["renderResult"] = (result, options, theme, context) =>
-	resultBlock({ result, expanded: options.expanded === true, theme, last: context?.lastComponent });
 
 export const renderCardResult: CardRenderers["renderResult"] = (result, options, theme, context) =>
 	resultBlock({ result, expanded: options.expanded === true, theme, last: context?.lastComponent });

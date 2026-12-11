@@ -126,7 +126,7 @@ export interface ViewWaitingPage {
 	 *
 	 * Not debts the pane was too small for: these are copies nothing on this machine can read again
 	 * until a session resumes that id, and the bus's own `Unheld` scope ends them — `/mails`, or
-	 * `session discard` off a dock. The pane draws none of them and says the number instead.
+	 * `team discard` off a dock. The pane draws none of them and says the number instead.
 	 */
 	unheld: number;
 	/** Message files the queue cannot draw, because this build cannot parse them. */

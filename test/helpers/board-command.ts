@@ -310,7 +310,7 @@ export async function runBoard(
 	// A board whose bus is loaded declares the `session` tool — the one way `busLoaded` knows — because
 	// the page's own line asks that before it reads a team at all. The default is a solo board, which is
 	// what most of these cases are: no team to be on, so no clause.
-	const fake = createFakePi({ allTools: options.bus === true ? [{ name: "session" }] : [] });
+	const fake = createFakePi({ allTools: options.bus === true ? [{ name: "team" }] : [] });
 	registerCommands(fake.pi, session, target, { defer: stubDeferred() });
 	const command = fake.commands.get(BOARD_COMMAND);
 	if (!command) throw new Error("the board command was not registered");

@@ -23,7 +23,7 @@ export const VARIANT_FIXTURES: ToolFixture[] = [
 	},
 	{
 		name: "session-join-refused",
-		tool: "session",
+		tool: "team",
 		group: "package",
 		label: "a membership action the tool does not have (the door is `/team join`)",
 		args: { action: "join", label: "billing-lead" },

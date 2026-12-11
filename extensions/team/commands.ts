@@ -1,12 +1,12 @@
 /**
  * `/board` — the surface: the board, the page, the pen, and this session's boundary.
  *
- * A bare `/board` prints the board — the text the `board` tool's own `read` returns, run through the
+ * A bare `/board` prints the board — the text `card list` returns, run through the
  * dispatch that call uses — while `open` serves the page and `close` ends it; `sign <id>` writes the one
  * signature the card owes; `hold <id> --why` is a person's brake; `next` is this session's own. The
  * signs are the keyboard's: a `/` word is a keystroke, which is the one fact this host can read as
  * attendance, so the label a session carries is what the record *keeps* and never what admits a sign.
- * Everything else a session does to a card is the `board` tool's, so none of it has a second door here —
+ * Everything else a session does to a card is `card`'s, so none of it has a second door here —
  * no sweep, no lane, no contract, and nothing on this surface reads the seat. A word that belongs to one
  * of those doors is answered with it (`AWAY_WORDS`), because a surface that prints the words it has and
  * none of the ones it has not turns every departure into a typo.
@@ -281,13 +281,12 @@ const runOpen: Runner = async (door, ctx) => openPage(door, ctx);
  * for exactly this — and prints the one text block the tool hands back. It asks for that block as a
  * *screen* (`screen: true`): the same read, the same scan and the same filters, drawn as headings and
  * rows a person scans instead of the report a model reads. One dispatch, two bodies, and the choice is
- * the only thing this door adds — `board read` is untouched.
+ * the only thing this door adds — `card list` is untouched.
  */
 const runRead = async (door: Door, ctx: ExtensionCommandContext): Promise<void> => {
 	// Through the entry's own record, not a second `import()` here: the tool defers the same module, and
 	// one deferral site per file is the rule that keeps two loads from racing mid-flight.
 	const { runAction } = await door.defer.dispatch.get();
-	const { readState } = await door.defer.stateRead.get();
 	const result = await runAction({
 		pi: door.pi,
 		runtime: door.session,
@@ -296,11 +295,10 @@ const runRead = async (door: Door, ctx: ExtensionCommandContext): Promise<void> 
 			...(door.notify === undefined ? {} : { notify: door.notify }),
 			...(door.verify === undefined ? {} : { verify: door.verify }),
 		},
-		// The bare word reads the board and never this session's standing: `state` is the tool's own verb.
-		args: { action: "read" },
-		// The one difference from `board read`: a person scans lanes, so the body is the screen.
+		// The bare word reads the board and never this session's standing: `status` is the tool's own verb.
+		args: { action: "list" },
+		// The one difference from `card list`: a person scans lanes, so the body is the screen.
 		screen: true,
-		readState: (input) => readState(input, { load: () => door.defer.leadContext.get() }),
 	});
 	// A refusal is the tool's sentence, so a board that cannot be read says the same thing here.
 	say(ctx, {

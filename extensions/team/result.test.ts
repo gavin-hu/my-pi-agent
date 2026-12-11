@@ -124,7 +124,7 @@ describe("the transcript row", () => {
 
 describe("the collapsed line", () => {
 	test("names the lane in its own colour, which is what the page draws", () => {
-		const line = collapsedLine(coloringTheme, { action: "read", me: ME, card: card({ lane: "blocked" }) });
+		const line = collapsedLine(coloringTheme, { action: "list", me: ME, card: card({ lane: "blocked" }) });
 		expect(line).toContain(`${colour(TONE_ROLE.danger)}blocked`);
 	});
 
@@ -132,14 +132,14 @@ describe("the collapsed line", () => {
 		// The defect: `archive card:"1"` twice drew `0 cards` over a sentence that said the card
 		// was already aside, because the details carried nothing the line could read.
 		const moved = collapsedLine(coloringTheme, {
-			action: "archive",
+			action: "sweep",
 			me: ME,
 			archive: { moved: ["4"], kept: [], held: [], failed: [] },
 		});
 		expect(moved).toContain(`${colour("label")}#4 archived`);
 		expect(moved).toContain(ME.label);
 		const already = collapsedLine(coloringTheme, {
-			action: "archive",
+			action: "sweep",
 			me: ME,
 			archive: { moved: [], kept: [], held: [], failed: [], already: "4" },
 		});
@@ -149,7 +149,7 @@ describe("the collapsed line", () => {
 
 	test("names what a sweep kept and what it failed on", () => {
 		const line = collapsedLine(coloringTheme, {
-			action: "archive",
+			action: "sweep",
 			me: ME,
 			archive: {
 				moved: ["4"],
@@ -168,7 +168,7 @@ describe("the collapsed line", () => {
 
 	test("draws an empty sweep as an answer rather than as a count", () => {
 		const line = collapsedLine(coloringTheme, {
-			action: "archive",
+			action: "sweep",
 			me: ME,
 			archive: { moved: [], kept: [], held: [], failed: [] },
 		});
@@ -210,8 +210,8 @@ describe("the collapsed line", () => {
 describe("the rows a mine listing draws", () => {
 	test("marks them only for the read that asked for them", () => {
 		const mine = card({ owner: { label: ME.label, id: ME.id } });
-		const marked = resultInput({ action: "read", me: ME, mine: true, cards: [mine] });
-		const plain = resultInput({ action: "read", me: ME, cards: [mine] });
+		const marked = resultInput({ action: "list", me: ME, mine: true, cards: [mine] });
+		const plain = resultInput({ action: "list", me: ME, cards: [mine] });
 		const rowOf = (input: typeof marked): string => {
 			if (input?.kind !== "list") throw new Error("a list of one card is a list");
 			const drawn = input.rowLine(mine, WIDTH, coloringTheme);

@@ -23,9 +23,9 @@ const NOW = 100_000;
 function harness() {
 	const board = boardHarness({ now: NOW, track: temps.track });
 	registerTools(board.fake.pi, board.runtime, { defer: stubDeferred() });
-	const tool = board.fake.pi.tools.get("board");
+	const tool = board.fake.pi.tools.get("card");
 	const cardTool = board.fake.pi.tools.get("card");
-	if (!tool) throw new Error("the board tool was not registered");
+	if (!tool) throw new Error("the card tool was not registered");
 	if (!cardTool) throw new Error("the card tool was not registered");
 	const callAs = (definition: NonNullable<typeof tool>) => async (args: Record<string, unknown>) =>
 		(await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {

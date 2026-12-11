@@ -45,7 +45,7 @@ import {
 
 /** The bus calls this module needs, as one seam a suite can answer. */
 export interface Claims {
-	/** Whether the `session` tool is loaded: no bus is a silent no-op, not a failure. */
+	/** Whether the round's tool is loaded (`team`): no bus is a silent no-op, not a failure. */
 	loaded(): boolean;
 	claim(ctx: ExtensionContext, paths: readonly string[]): Promise<ClaimPathsResult>;
 	release(ctx: ExtensionContext, paths: readonly string[]): Promise<ReleasePathsResult>;

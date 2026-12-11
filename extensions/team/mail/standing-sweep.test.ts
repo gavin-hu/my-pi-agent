@@ -2,7 +2,7 @@
  * The sweep that needs no member.
  *
  * A repo whose team stopped has no heartbeat to spend the mail ages, so the only walk that can end a
- * dead inbox's mail is the one a pane runs when it prunes — and `session status` is that door. Three
+ * dead inbox's mail is the one a pane runs when it prunes — and `team status` is that door. Three
  * cases hold it: the hour's grace either side, a live peer's inbox left alone beside an inbox no record
  * holds, and the window — one walk a minute per store, read from the files rather than waited for.
  *

@@ -305,7 +305,7 @@ describe("the mission control's contracts", () => {
 	});
 
 	test("names the unit each mail number counts, so the cards cannot be added up into the queue", () => {
-		// A chip counts the files one inbox holds — the count `session status` prints — while the
+		// A chip counts the files one inbox holds — the count `team status` prints — while the
 		// queue counts one row per send, however many inboxes it reached. Neither number moves; the
 		// words name their unit, because the arithmetic a reader does across the cards is the one
 		// thing this page never draws.

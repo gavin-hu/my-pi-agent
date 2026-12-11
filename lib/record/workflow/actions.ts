@@ -24,16 +24,19 @@
  * aloud, and a sentence written where it is printed is a second copy of the answer.
  */
 
-import { BOARD_TOOL, CARD_TOOL, GIT_TOOL } from "../../host/tool-names.ts";
+import { CARD_TOOL, GIT_TOOL, TEAM_TOOL } from "../../host/tool-names.ts";
 
-/** The `board` tool's verbs: the collection, and never a card id. */
-export const BOARD_ACTIONS = ["read", "state", "add", "archive"] as const;
-
-/** One `board` verb. */
-export type BoardAction = (typeof BOARD_ACTIONS)[number];
-
-/** The `card` tool's verbs: one card, by the id every one of them names. */
+/**
+ * The `card` tool's verbs: the collection first, then one card by the id every later verb names.
+ *
+ * The collection verbs were the `board` tool's until #1607: the split was by "did you type an id", which
+ * is mechanical, and it cost a tool and a page. `list` reads the board, `add` puts a card in the pool,
+ * and `sweep` folds finished ones away — the three answers a session asks before it holds anything.
+ */
 export const CARD_ACTIONS = [
+	"list",
+	"add",
+	"sweep",
 	"show",
 	"edit",
 	"take",
@@ -54,6 +57,29 @@ export const CARD_ACTIONS = [
 
 /** One `card` verb. */
 export type CardAction = (typeof CARD_ACTIONS)[number];
+
+/**
+ * The `team` tool's verbs: the round's people, its mail, and the seat.
+ *
+ * They were the `session` tool's five and the `team` entry's sentences until #1607, when the bus, the
+ * cards and the membership became one extension: a session joins the round, hears it and holds its
+ * seat through one noun, and the mail's five keep their meanings.
+ */
+export const TEAM_ACTIONS = [
+	"join",
+	"leave",
+	"name",
+	"claim",
+	"unclaim",
+	"send",
+	"read",
+	"discard",
+	"withdraw",
+	"status",
+] as const;
+
+/** One `team` verb. */
+export type TeamAction = (typeof TEAM_ACTIONS)[number];
 
 /**
  * The `git` tool's verbs: the ten that read the repository, then the six that change it.
@@ -127,31 +153,7 @@ export function verbHelp<Action extends string>(verbs: Verbs<Action>): string {
 	return `${verbs.actions.map((action) => `\`${action}\` ${verbs.docs[action]}`).join("; ")}.`;
 }
 
-/** The `board` tool: four verbs, two of them reads. */
-export const BOARD_VERBS: Verbs<BoardAction> = {
-	tool: BOARD_TOOL,
-	subject: "the board",
-	actions: BOARD_ACTIONS,
-	kind: { read: "read", state: "read", add: "write", archive: "write" },
-	effect: { read: "state", state: "state", add: "state", archive: "state" },
-	docs: {
-		read:
-			"shows the board; `round` also prints the lead's rollup: owners, ready, unassigned, shelved, unplanned, " +
-			"awaiting approval, awaiting review, untold, requested, blocked, untouched, done, archivable",
-		state: "prints the seat's line unfitted: standing, owed, decide, more",
-		add: "creates a `backlog` card",
-		archive: "sets finished cards aside — never one an open card waits on — and `olderThan` bounds the sweep",
-	},
-	fields: {
-		read: ["lane", "mine", "query", "round", "archived"],
-		state: [],
-		add: ["title", "paths", "type", "breaking", "priority", "note"],
-		archive: ["olderThan"],
-	},
-};
-
-/**
- * The `card` tool: sixteen verbs, one of them a read.
+/** The `card` tool: the collection's three verbs, then one card's sixteen.
  *
  * `land` is work because a landing fetches, merges in a private arena and publishes — the one verb whose work is the trunk
  * itself — and `present` is `depends`, because only its review gate runs the contract's command.
@@ -161,6 +163,9 @@ export const CARD_VERBS: Verbs<CardAction> = {
 	subject: "the card",
 	actions: CARD_ACTIONS,
 	kind: {
+		list: "read",
+		add: "write",
+		sweep: "write",
 		show: "read",
 		edit: "write",
 		take: "write",
@@ -179,6 +184,9 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		land: "write",
 	},
 	effect: {
+		list: "state",
+		add: "state",
+		sweep: "state",
 		show: "state",
 		edit: "state",
 		take: "state",
@@ -197,6 +205,11 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		land: "work",
 	},
 	docs: {
+		list:
+			"shows the board; `round` also prints the lead's rollup: owners, ready, unassigned, shelved, unplanned, " +
+			"awaiting approval, awaiting review, untold, requested, blocked, untouched, done, archivable",
+		add: "creates a `backlog` card",
+		sweep: "sets finished cards aside — never one an open card waits on — and `olderThan` bounds the sweep",
 		show: "reads it",
 		edit: "fixes what the card says",
 		take: "pulls it into `plan`, if the lane has room",
@@ -215,6 +228,9 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		land: "lands a reviewed card from the seat",
 	},
 	fields: {
+		list: ["lane", "mine", "query", "round", "archived"],
+		add: ["title", "paths", "type", "breaking", "priority", "note"],
+		sweep: ["olderThan"],
 		show: ["id"],
 		edit: ["id", "title", "paths", "type", "breaking", "priority", "dependsOn"],
 		take: ["id"],
@@ -323,8 +339,68 @@ export const GIT_VERBS: Verbs<GitAction> = {
 	},
 };
 
+/**
+ * The `team` tool: the round's people, its mail and the seat.
+ *
+ * Two of the verbs are reads (`status`, `round`), and `state` is the seat's line; everything else writes
+ * the round's own records — the member file, an inbox, a claim — or, for `send`, another session's.
+ */
+export const TEAM_VERBS: Verbs<TeamAction> = {
+	tool: TEAM_TOOL,
+	subject: "the round",
+	actions: TEAM_ACTIONS,
+	kind: {
+		join: "write",
+		leave: "write",
+		name: "write",
+		claim: "write",
+		unclaim: "write",
+		send: "write",
+		read: "write",
+		discard: "write",
+		withdraw: "write",
+		status: "read",
+	},
+	effect: {
+		join: "state",
+		leave: "state",
+		name: "state",
+		claim: "state",
+		unclaim: "state",
+		send: "state",
+		read: "state",
+		discard: "state",
+		withdraw: "state",
+		status: "state",
+	},
+	docs: {
+		join: "puts this session on the round under a name, which is what opens `card`, `git` and this tool",
+		leave: "takes it off the round, refusing while a card or the seat is yours",
+		name: "changes the name this session wears, without leaving the round",
+		claim: "claims paths for this session, which is how two sessions agree not to edit one file",
+		unclaim: "gives claimed paths back",
+		send: "writes a message to one peer, or every live one; `kind` says what it is for",
+		read: "pages the inbox and marks what it showed, `limit`/`after`/`before` for the walk",
+		discard: "ends messages this session holds, by `ids`",
+		withdraw: "takes back an ask whose `id` its recipient has not answered",
+		status: "prints this session's standing on the bus: its name, its mail and its watch",
+	},
+	fields: {
+		join: ["name", "take"],
+		leave: [],
+		name: ["name"],
+		claim: ["paths"],
+		unclaim: ["paths"],
+		send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
+		read: ["limit", "after", "before"],
+		discard: ["ids"],
+		withdraw: ["id"],
+		status: [],
+	},
+};
+
 /** All three tables, so a caller that keeps one list cannot forget the others. */
-export const VERBS: readonly Verbs<string>[] = [BOARD_VERBS, CARD_VERBS, GIT_VERBS];
+export const VERBS: readonly Verbs<string>[] = [CARD_VERBS, GIT_VERBS, TEAM_VERBS];
 
 /** One table by the name of the tool it belongs to. */
 export function verbsOf(tool: string): Verbs<string> | undefined {
@@ -341,14 +417,14 @@ export function normalize<Action extends string>(verbs: Verbs<Action>, raw: unkn
 	return known(verbs, raw);
 }
 
-/** Whether a value is one of the `board`'s verbs. */
-export function normalizeBoardAction(raw: unknown): BoardAction | undefined {
-	return known(BOARD_VERBS, raw);
-}
-
 /** Whether a value is one of the `card`'s verbs. */
 export function normalizeCardAction(raw: unknown): CardAction | undefined {
 	return known(CARD_VERBS, raw);
+}
+
+/** Whether a value is one of the `team`'s verbs. */
+export function normalizeTeamAction(raw: unknown): TeamAction | undefined {
+	return known(TEAM_VERBS, raw);
 }
 
 /**
@@ -391,4 +467,4 @@ export function isPresentedRun(details: unknown): boolean {
 }
 
 /** Any verb either tool publishes: what a refusal and a result carry, whichever surface asked. */
-export type AnyVerb = BoardAction | CardAction;
+export type AnyVerb = CardAction | TeamAction;

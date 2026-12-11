@@ -102,10 +102,10 @@ describe("a board's register request", () => {
 	});
 });
 
-describe("session-bus extension", () => {
+describe("the round's entry", () => {
 	test("registers a tool and a command", () => {
 		const { tools, commands } = setup(scratchDir(temps, "pi-session-bus-"));
-		expect(tools.has("session")).toBe(true);
+		expect(tools.has("team")).toBe(true);
 		expect(commands.has("mails")).toBe(true);
 	});
 
@@ -243,7 +243,7 @@ describe("session-bus extension", () => {
 		const notice = customMessages[0]?.message;
 		expect(notice?.details.source).toBe("pending");
 		expect(notice?.content).toContain("- session-bus: 1 new message");
-		// The count is what the model reads; the body it named is one `session read` away.
+		// The count is what the model reads; the body it named is one `team read` away.
 		expect(notice?.details.items?.[0]?.detail).toContain("contract v2 merged");
 
 		// The waking run's turn start has no second preview and no standing line.

@@ -101,7 +101,7 @@ describe("the board around it", () => {
 		expect(boardResultText(recontracted)).toContain("approved: the person · the wording changed");
 		// The listing's gate word is `gateOf`'s, so the row a person scans and the count every rollup
 		// inherits agree with the block — and the refusal that follows is the sentence it now agrees with.
-		expect(boardResultText(await lead.call({ action: "read" }))).toContain("needs approval");
+		expect(boardResultText(await lead.call({ action: "list" }))).toContain("needs approval");
 		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
 	});
 });

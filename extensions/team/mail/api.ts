@@ -176,7 +176,7 @@ export interface SessionChannel {
 	 */
 	inboxDepth(): number;
 	/**
-	 * Discard mail by message id — the door the board's `x` opens on a message row, and `session discard`
+	 * Discard mail by message id — the door the board's `x` opens on a message row, and `team discard`
 	 * opens by naming the ids `status` or `read` printed.
 	 *
 	 * It reaches this session's own inbox and the inboxes no record holds, never another session's, and

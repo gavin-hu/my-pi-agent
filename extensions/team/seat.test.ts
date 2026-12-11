@@ -138,7 +138,7 @@ describe("the seat and the offer", () => {
 	async function factory(joined: boolean) {
 		const clock = { now: NOW };
 		const harness = boardHarness({ track: temps.track, clock: () => clock.now });
-		harness.fake.pi.registerTool({ name: "session" });
+		harness.fake.pi.registerTool({ name: "team" });
 		if (joined) {
 			const id = harness.ctx.sessionManager.getSessionId();
 			writeJoinedRecord(await harness.runtime.busDir(harness.ctx.cwd), {
@@ -187,7 +187,7 @@ describe("the seat and the team", () => {
 		const clock = { now: NOW };
 		const harness = boardHarness({ track: temps.track, clock: () => clock.now });
 		// The tool a loaded bus is: `busLoaded` reads the registered names, not the active set.
-		harness.fake.pi.registerTool({ name: "session" });
+		harness.fake.pi.registerTool({ name: "team" });
 		if (options.joined !== false) {
 			// A member the bus holds, with no name: membership is the roster's answer (#1099).
 			const id = harness.ctx.sessionManager.getSessionId();
@@ -329,7 +329,7 @@ describe("a session that starts holding the office", () => {
 			await takeSeatFor(harness);
 			// A lead is a member (#1133): the seat is a role over one, so the record a real `/lead`
 			// writes is what a reloaded process finds waiting for it.
-			harness.fake.pi.registerTool({ name: "session" });
+			harness.fake.pi.registerTool({ name: "team" });
 			writeJoinedRecord(await harness.runtime.busDir(harness.cwd), {
 				id: harness.ctx.sessionManager.getSessionId(),
 				label: "team-lead",

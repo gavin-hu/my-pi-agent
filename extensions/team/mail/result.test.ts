@@ -177,7 +177,7 @@ describe("the mail burst", () => {
 		expect(burst.count).toBe(6);
 		expect(burst.rows).toHaveLength(6);
 		expect(burst.ids).toHaveLength(6);
-		// Peer prose is what `session read` is for, so mail costs no body.
+		// Peer prose is what `team read` is for, so mail costs no body.
 		expect(burst.bodies).toBeUndefined();
 		expect(burst.wake).toBe(false);
 	});

@@ -38,10 +38,10 @@ describe("a listing narrowed to one card", () => {
 		// card `show` does not name a pile: it reads the board and then the archive.
 		const narrowed = await callCard({ action: "show", id: "1", archived: true, mine: true });
 		expect(narrowed.details.error).toBe(
-			"show does not act on archived, mine: board `read` takes archived; board `read` takes mine.",
+			"show does not act on archived, mine: `list` takes archived; `list` takes mine.",
 		);
 		const missing = await callCard({ action: "show", id: "1", archived: true });
-		expect(missing.details.error).toBe("show does not act on archived: board `read` takes it.");
+		expect(missing.details.error).toBe("show does not act on archived: `list` takes it.");
 		// The one read that needs no field at all: the id decides, and both piles are searched.
 		expect((await callCard({ action: "show", id: "1" })).isError).toBeFalsy();
 	});
@@ -108,11 +108,11 @@ describe("claim, release, and advance", () => {
 		await callCard({ action: "take", id: "1" });
 		await callCard({ action: "park", id: "1", why: "legal has to sign" });
 		await seed(board, "2", "done");
-		const listing = boardResultText(await call({ action: "read" }));
+		const listing = boardResultText(await call({ action: "list" }));
 		expect(listing).toContain("blocked: legal has to sign");
 		// A plain listing leaves the finished card out, so its line is read from the lane that
 		// asks for it.
-		const finished = boardResultText(await call({ action: "read", lane: "done" }));
+		const finished = boardResultText(await call({ action: "list", lane: "done" }));
 		expect(finished).toContain(`#2 done · Finished one · ${LEAD}`);
 	});
 
@@ -123,11 +123,11 @@ describe("claim, release, and advance", () => {
 		const blocked = await callCard({ action: "park", id: "1", why: "legal has to sign" });
 		expect(blocked.details.card?.waiting).toMatchObject({ why: "legal has to sign" });
 		expect(boardResultText(blocked)).toContain("blocked: legal has to sign");
-		expect(boardResultText(await call({ action: "read" }))).toContain("blocked: legal has to sign");
+		expect(boardResultText(await call({ action: "list" }))).toContain("blocked: legal has to sign");
 		// Releasing clears it: a park is a fact about an owned card, so a card back in the pool carries
 		// none, and the transition log keeps what the park was.
 		expect((await callCard({ action: "release", id: "1" })).details.card?.waiting).toBeUndefined();
-		expect(boardResultText(await call({ action: "read" }))).not.toContain("blocked: legal has to sign");
+		expect(boardResultText(await call({ action: "list" }))).not.toContain("blocked: legal has to sign");
 	});
 
 	test("every card verb needs the id the schema requires of all fourteen", async () => {

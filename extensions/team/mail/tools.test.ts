@@ -7,7 +7,7 @@ import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { ACTION_FIELDS } from "./protocol.ts";
 import { createBusStore } from "./store.ts";
-import { SESSION_DESCRIPTION } from "./tools.ts";
+import { TEAM_DESCRIPTION } from "./tools.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -93,25 +93,22 @@ describe("session tool", () => {
 		expect(result.content[0]?.text).toContain("unknown action");
 	});
 
-	test("join and claim are not actions: the tool cannot put a session on the bus or take a path", async () => {
-		// The member half is not handed to this surface, so the verb is gone from the schema and the
-		// normalizer refuses it. `/team join` is the door, and the description says so rather than the
-		// error: a parse failure is not the place for an instruction.
+	test("join puts this session on the round, and claim takes a path", async () => {
+		// Since #1607 the round's record and its mail are one surface, so the membership verbs are the
+		// tool's own: `join` writes the name on the session's block, and `claim` takes the path lock.
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
 		await frontend.bus.start(frontend.ctx);
-		const result = await frontend.tool.execute(
+		const joined = await frontend.tool.execute(
 			"call",
-			{ action: "join", label: "billing-lead" },
+			{ action: "join", name: "billing-lead" },
 			undefined,
 			undefined,
 			frontend.ctx,
 		);
-		expect(result.isError).toBe(true);
-		expect(result.content[0]?.text).toContain('unknown action "join"');
-		expect((await frontend.bus.status()).onBus).toBe(false);
+		expect(joined.isError).toBeFalsy();
+		expect((await frontend.bus.status()).onBus).toBe(true);
 
-		// A claim is the card's, not the tool's: the same refusal, and the store keeps nothing.
 		const claim = await frontend.tool.execute(
 			"call",
 			{ action: "claim", paths: ["src/api"] },
@@ -119,9 +116,8 @@ describe("session tool", () => {
 			undefined,
 			frontend.ctx,
 		);
-		expect(claim.isError).toBe(true);
-		expect(claim.content[0]?.text).toContain('unknown action "claim"');
-		expect(await createBusStore({ dir }).claims()).toEqual([]);
+		expect(claim.isError).toBeFalsy();
+		expect((await createBusStore({ dir }).claims()).map((claim) => claim.path)).toEqual(["src/api"]);
 	});
 
 	test("the transcript line neutralizes a peer label", () => {
@@ -142,7 +138,7 @@ describe("session tool", () => {
 			.renderCall({ action: "send", to: "backend" }, fakeTheme, { lastComponent: undefined })
 			.render(80)
 			.join("\n");
-		expect(send).toContain("session send backend");
+		expect(send).toContain("team send backend");
 		// A long call line still gives up columns rather than wrapping.
 		expect(
 			frontend.tool
@@ -349,6 +345,6 @@ describe("session tool", () => {
 	});
 
 	test("the description names every verb the protocol accepts", () => {
-		for (const action of Object.keys(ACTION_FIELDS)) expect(SESSION_DESCRIPTION).toContain(`\`${action}\``);
+		for (const action of Object.keys(ACTION_FIELDS)) expect(TEAM_DESCRIPTION).toContain(`\`${action}\``);
 	});
 });

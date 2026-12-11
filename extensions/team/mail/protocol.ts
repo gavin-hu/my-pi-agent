@@ -18,7 +18,7 @@ import {
 	type MessageKind,
 	type ShownAsk,
 } from "../../../lib/record/session/mail.ts";
-import { SESSION_TOOL } from "../../../lib/host/tool-names.ts";
+import { TEAM_TOOL } from "../../../lib/host/tool-names.ts";
 import type { ClaimRecord } from "./types.ts";
 
 /**
@@ -32,7 +32,7 @@ export { MAX_LABEL, shortId } from "../../../lib/record/session/who.ts";
 import { labelKey } from "../../../lib/record/session/who.ts";
 import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../../../lib/record/session/roster.ts";
 
-export const TOOL_NAME = SESSION_TOOL;
+export const TOOL_NAME = TEAM_TOOL;
 export const COMMAND_NAME = "mails";
 /**
  * The caps and the default this protocol settles for itself — the text cap is not one: it is the
@@ -50,7 +50,7 @@ export const MAX_LIMIT = 50;
 /**
  * The most ids one `discard` may name.
  *
- * `session status` lists six unheld rows per call (`UNACCOUNTED_LINES`) and an inbox page is twenty,
+ * `team status` lists six unheld rows per call (`UNACCOUNTED_LINES`) and an inbox page is twenty,
  * so fifty is several of the first and more than two of the second, and still one array the schema
  * bounds before any file is opened.
  */
@@ -88,7 +88,17 @@ export type { SessionMode };
 /** The refusal every door says when this session has no record on the bus. */
 export const NOT_ON_BUS = "this session is not on the bus — `/team join` puts it on.";
 
-type SessionAction = "status" | "send" | "read" | "withdraw" | "discard";
+type SessionAction =
+	| "join"
+	| "leave"
+	| "name"
+	| "claim"
+	| "unclaim"
+	| "status"
+	| "send"
+	| "read"
+	| "withdraw"
+	| "discard";
 
 /**
  * The mail's kinds, and the field they are written in, are `lib/record/session/mail.ts`'s — the one
@@ -97,7 +107,18 @@ type SessionAction = "status" | "send" | "read" | "withdraw" | "discard";
  */
 export type { MessageKind } from "../../../lib/record/session/mail.ts";
 
-const ACTIONS: readonly SessionAction[] = ["status", "send", "read", "withdraw", "discard"];
+const ACTIONS: readonly SessionAction[] = [
+	"join",
+	"leave",
+	"name",
+	"claim",
+	"unclaim",
+	"status",
+	"send",
+	"read",
+	"withdraw",
+	"discard",
+];
 
 /** The session mode as the record stores it. */
 export function sessionMode(mode: string | undefined): SessionMode {
@@ -122,6 +143,11 @@ export function normalizeAction(raw: unknown): SessionAction | undefined {
  * caller's `key: undefined` is not refused for a field it never sent.
  */
 export const ACTION_FIELDS: Record<SessionAction, readonly string[]> = {
+	join: ["name"],
+	leave: [],
+	name: ["name"],
+	claim: ["paths"],
+	unclaim: ["paths"],
 	status: [],
 	send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
 	read: ["limit", "after", "before"],

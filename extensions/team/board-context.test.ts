@@ -65,7 +65,7 @@ function toolsOf(harness: ReturnType<typeof boardHarness>): {
 		return async (args: Record<string, unknown>) =>
 			(await tool.execute("call-1", args, undefined, undefined, harness.ctx)) as BoardToolResult;
 	};
-	return { call: registered("board"), callCard: registered("card") };
+	return { call: registered("card"), callCard: registered("card") };
 }
 
 /** The bus claims the factory's handler is given: recording, and loading on demand. */
@@ -259,7 +259,7 @@ describe("the factory's turn", () => {
 				teammates: [LEAD],
 				track: temps.track,
 			});
-			harness.fake.pi.registerTool({ name: "session" });
+			harness.fake.pi.registerTool({ name: "team" });
 			// The seat is a lease now, so a seated case writes one: the branch entry alone arms nothing.
 			await takeSeatFor(harness);
 			const session = { ...harness.runtime, serving: () => "team-lead" };
@@ -277,7 +277,7 @@ describe("the factory's turn", () => {
 			const harness = boardHarness({ now: NOW, track: temps.track });
 			// The bus is loaded, as it is in a session that has one; what it is asked for is recorded
 			// here rather than written, because this case is about the transport.
-			harness.fake.pi.registerTool({ name: "session" });
+			harness.fake.pi.registerTool({ name: "team" });
 			// A claim belongs to a session the bus holds, so the record a `/team join` would leave is
 			// written first: this case is about the turn start, not about the gate that keeps a claim
 			// out of a team this session is not on.
@@ -345,7 +345,7 @@ describe("the factory's turn", () => {
 	test("draws the card line once, and never repeats it for a lane that moved", async () => {
 		await withEnv(ENABLED, async () => {
 			const harness = boardHarness({ now: NOW, track: temps.track });
-			harness.fake.pi.registerTool({ name: "session" });
+			harness.fake.pi.registerTool({ name: "team" });
 			writeJoinedRecord(await harness.runtime.busDir(harness.ctx.cwd), {
 				id: harness.ctx.sessionManager.getSessionId(),
 				label: LEAD,

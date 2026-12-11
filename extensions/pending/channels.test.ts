@@ -51,7 +51,7 @@ describe("the collect across sources", () => {
 		fake.pi.events.on(PENDING_COLLECT_CHANNEL, (event: PendingCollectEvent) => event.add([pendingBurst()]));
 		registerPendingChannel(fake.pi, {
 			source: "session-bus",
-			expand: "`session read`",
+			expand: "`team read`",
 			runtime: { load: () => {}, shutdown: async () => {} },
 			pending: () => {
 				throw new Error("this source cannot answer");
@@ -71,7 +71,7 @@ describe("the collect across sources", () => {
 
 		// The source speaks for itself, so the merge loses no line, and a status leads them all.
 		expect(lines.slice(1).map((line) => line.split(":")[0])).toEqual(["- session-bus", "- job"]);
-		expect(lines[1]).toBe("- session-bus: could not report what it owes — `session read`");
+		expect(lines[1]).toBe("- session-bus: could not report what it owes — `team read`");
 	});
 
 	test("an answer that arrives after the notice is built is the next turn's", async () => {

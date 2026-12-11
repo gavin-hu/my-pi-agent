@@ -22,7 +22,7 @@ that signs. They were three extensions and are one, because a join is the precon
 | Read the round | `/team` — one row per member with its name, what it holds, and the state on its row |
 | Join the team | `/team join <label>`, or a bare `/team join` for the first free name in `team.teammates` |
 | Replace a live peer's name | `/team join --take <label>`, which displaces the peer wearing it |
-| Work a card | `board read` for the board, `card show <id>`, `card take <id>`, then the lane's verbs |
+| Work a card | `card list` for the board, `card show <id>`, `card take <id>`, then the lane's verbs |
 | Serve the board as a page | `/board` opens it; `/board open` reopens a tab left behind |
 | Take or hand the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` |
 | Send a peer a message | `session send to <name> text …` — the `session` tool's verbs are the mail's |

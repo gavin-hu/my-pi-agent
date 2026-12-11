@@ -40,18 +40,17 @@
 import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
 import type { EffectClass } from "./effects.ts";
 import {
-	BOARD_VERBS,
 	CARD_VERBS,
 	GIT_VERBS,
 	isReadAction,
 	isWorkAction,
 	normalize,
+	TEAM_VERBS,
 	verbsOf,
 	type Verbs,
 } from "../record/workflow/actions.ts";
 import {
 	BASH_TOOL,
-	BOARD_TOOL,
 	CARD_TOOL,
 	CODE_REVIEW_TOOL,
 	EDIT_TOOL,
@@ -64,9 +63,9 @@ import {
 	QUESTION_TOOL,
 	READ_DOC_TOOL,
 	SEND_WECHAT_TOOL,
-	SESSION_TOOL,
 	SUBAGENT_READ_ONLY_PARAM,
 	SUBAGENT_TOOL,
+	TEAM_TOOL,
 	TODO_TOOL,
 	WATCH_TOOL,
 	WEB_FETCH_TOOL,
@@ -178,18 +177,17 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	[PLAN_TOOL]: { class: "session" },
 	[MEMORY_TOOL]: { class: "session" },
 	[OPEN_PATH_TOOL]: { class: "session" },
-	// The board's and the bus's records, in the agent directory.
-	[BOARD_TOOL]: {
+	// The round's records, in the agent directory.
+	[TEAM_TOOL]: {
 		class: "board",
-		// The board is one tool over four verbs: `read` and `state` read, the rest write it.
-		byAction: (raw) => (isReadAction(BOARD_VERBS, raw) ? "none" : "board"),
+		// One tool over the round's ten verbs: `status` reads it, and the membership and the mail write it.
+		byAction: (raw) => (isReadAction(TEAM_VERBS, raw) ? "none" : "board"),
 	},
 	[CARD_TOOL]: {
 		class: "board",
-		// A card is one tool over sixteen verbs: `show` reads, the rest write it.
+		// A card is one tool over nineteen verbs: the collection's `list` and a card's `show` read.
 		byAction: (raw) => (isReadAction(CARD_VERBS, raw) ? "none" : "board"),
 	},
-	[SESSION_TOOL]: { class: "board" },
 	[CODE_REVIEW_TOOL]: { class: "board" },
 	// A working tree.
 	[WRITE_TOOL]: { class: "tree" },

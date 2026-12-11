@@ -85,9 +85,9 @@ describe("a reclaim's message", () => {
 		});
 		registerTools(board.fake.pi, board.runtime, { defer: stubDeferred(), notify });
 		if (sessionId === LEAD_ID) await takeSeatFor(board);
-		const tool = board.fake.pi.tools.get("board");
+		const tool = board.fake.pi.tools.get("card");
 		const cardTool = board.fake.pi.tools.get("card");
-		if (!tool) throw new Error("the board tool was not registered");
+		if (!tool) throw new Error("the card tool was not registered");
 		if (!cardTool) throw new Error("the card tool was not registered");
 		const caller = (definition: NonNullable<typeof tool>) => async (args: Record<string, unknown>) =>
 			(await definition.execute("call-1", args, undefined, undefined, board.ctx)) as {
@@ -236,9 +236,9 @@ async function executable(claims: Claims): Promise<{
 		details: { team: { name: HOLDER } },
 	});
 	registerTools(board.fake.pi, board.runtime, { defer: stubDeferred() });
-	const tool = board.fake.pi.tools.get("board");
+	const tool = board.fake.pi.tools.get("card");
 	const cardTool = board.fake.pi.tools.get("card");
-	if (!tool) throw new Error("the board tool was not registered");
+	if (!tool) throw new Error("the card tool was not registered");
 	if (!cardTool) throw new Error("the card tool was not registered");
 	const caller =
 		(definition: NonNullable<typeof tool>) =>

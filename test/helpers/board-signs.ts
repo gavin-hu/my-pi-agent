@@ -127,9 +127,9 @@ export function signSession(options: {
 	// A contract names a command, so the tool runs one: this seam answers without starting a
 	// process, and a case about the run passes its own `verify` over it.
 	registerTools(board.fake.pi, runtime, { verify: runner(), ...deps, defer: stubDeferred() });
-	const tool = board.fake.pi.tools.get("board");
+	const tool = board.fake.pi.tools.get("card");
 	const cardTool = board.fake.pi.tools.get("card");
-	if (!tool) throw new Error("the board tool was not registered");
+	if (!tool) throw new Error("the card tool was not registered");
 	if (!cardTool) throw new Error("the card tool was not registered");
 	/** One call against whichever tool's verbs the case names. */
 	const call = (definition: typeof tool) => async (args: Record<string, unknown>) =>

@@ -4,7 +4,7 @@
  * The sign is the same `mutate` the tool makes, written as the session that typed the line, so a card
  * held by the lead is refused like any other. What this suite pins is the line the door prints: the
  * state machine's own refusal, the failure a throwing store becomes, and the half that says who was
- * or was not told — a command context cannot make a nested `session send`, so `announce` asks the
+ * or was not told — a command context cannot make a nested `team send`, so `announce` asks the
  * bus and this harness answers for it.
  */
 

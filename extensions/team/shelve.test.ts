@@ -40,7 +40,7 @@ describe("shelve", () => {
 		});
 		// The card is still on the board, and the reason is on the line a reader gets.
 		expect(boardResultText(result)).toContain(`shelved: waiting on pi 1.7 to publish`);
-		expect(boardResultText(await call({ action: "read" }))).toContain(`shelved: waiting on pi 1.7 to publish`);
+		expect(boardResultText(await call({ action: "list" }))).toContain(`shelved: waiting on pi 1.7 to publish`);
 	});
 
 	test("records the bound a person wrote as a moment, not as a spelling", async () => {
@@ -78,7 +78,7 @@ describe("the shelf in the round", () => {
 		const { call, callCard, id } = await pooled();
 		await call({ action: "add", title: "Retry the gateway" });
 		await callCard({ action: "park", id, why: "waiting on the release" });
-		const listed = await call({ action: "read", round: true });
+		const listed = await call({ action: "list", round: true });
 		expect(listed.details.round?.shelved.map((card) => card.id)).toEqual([id]);
 		expect(listed.details.round?.unassigned.map((card) => card.id)).toEqual(["2"]);
 		const text = boardResultText(listed);

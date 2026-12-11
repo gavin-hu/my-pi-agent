@@ -41,7 +41,7 @@ describe("a listing with a rollup", () => {
 		await call({ action: "add", title: "Open one" });
 		await call({ action: "add", title: "Finished one" });
 		await advance(await board.runtime.store(board.ctx.cwd), "2", "done", { owner: PEER }, NOW);
-		const result = await call({ action: "read", round: true });
+		const result = await call({ action: "list", round: true });
 		expect(result.details.round?.done.map((card) => card.id)).toEqual(["2"]);
 		expect(boardResultText(result)).toContain("2 features");
 	});
@@ -52,7 +52,7 @@ describe("a listing with a rollup", () => {
 		await callCard({ action: "take", id: "1" });
 		await peerCard(board, "Peer one");
 
-		const result = await call({ action: "read", mine: true, round: true });
+		const result = await call({ action: "list", mine: true, round: true });
 		const { listing, rollup } = halves(boardResultText(result));
 		// The listing is the slice that was asked for; the peer's card reaches only the rollup,
 		// which is the whole board's answer and says so.
@@ -70,7 +70,7 @@ describe("a listing with a rollup", () => {
 		await call({ action: "add", title: "One" });
 		await peerCard(board, "Peer one");
 
-		const result = await call({ action: "read", query: "zzz", round: true });
+		const result = await call({ action: "list", query: "zzz", round: true });
 		const { listing, rollup } = halves(boardResultText(result));
 		// The board has two cards, so "The board is empty." would contradict the rollup under it.
 		expect(listing).toBe("No cards match.");
@@ -86,7 +86,7 @@ describe("a listing with a rollup", () => {
 		await call({ action: "add", title: "Finished one" });
 		await advance(await board.runtime.store(board.ctx.cwd), "2", "done", { owner: PEER }, NOW);
 
-		const result = await call({ action: "read", query: "Finished" });
+		const result = await call({ action: "list", query: "Finished" });
 		// A filter answered with nothing by the lane rule is not a filter that matched nothing: the
 		// count under this line names the card it found, and the old wording contradicted it.
 		expect(boardResultText(result)).toBe('No open cards match.\n1 done card hidden; pass lane: "done" to read it.');
@@ -99,7 +99,7 @@ describe("a listing with a rollup", () => {
 		await call({ action: "add", title: "One" });
 		await peerCard(board, "Peer one");
 
-		const result = await call({ action: "read", round: true });
+		const result = await call({ action: "list", round: true });
 		const { listing, rollup } = halves(boardResultText(result));
 		expect(listing).toContain("One");
 		expect(listing).toContain("Peer one");

@@ -124,16 +124,16 @@ describe("lag reminder integration", () => {
 		// one would mask it.
 		const { pi, ctx } = await started([resultEntry([pending("one")])]);
 		pi.allTools = [
-			{ name: "board", annotations: { readOnlyHint: false } },
-			{ name: "session", annotations: { readOnlyHint: false } },
+			{ name: "card", annotations: { readOnlyHint: false } },
+			{ name: "team", annotations: { readOnlyHint: false } },
 		];
 		const call = (toolName: string, action: string, extra: Record<string, unknown> = {}) => ({
 			type: "tool_execution_end",
 			toolName,
 			result: { details: { action, ...extra } },
 		});
-		await emit(pi, "tool_execution_end", call("board", "contract"), ctx);
-		await emit(pi, "tool_execution_end", call("session", "send"), ctx);
+		await emit(pi, "tool_execution_end", call("card", "contract"), ctx);
+		await emit(pi, "tool_execution_end", call("team", "send"), ctx);
 		expect(await emitFirst(pi, "agent_before_settle", settle, ctx)).toBeUndefined();
 
 		await emit(pi, "tool_execution_end", call("card", "present", { sign: "review" }), ctx);

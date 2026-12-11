@@ -33,12 +33,12 @@ describe("pendingText", () => {
 	test("a body is shown only where a source gave one, after every count line", () => {
 		const content = pendingText([
 			burst({ source: "watch", headline: "1 watched line matched", expand: "`watch matches w3`", at: 0 }),
-			burst({ source: "session-bus", headline: "1 handoff", expand: "`session read`", bodies: ["#1176 is yours"] }),
+			burst({ source: "session-bus", headline: "1 handoff", expand: "`team read`", bodies: ["#1176 is yours"] }),
 		]);
 		expect(content?.split("\n")).toEqual([
 			PENDING_CONTEXT_MARKER,
 			"- watch: 1 watched line matched — `watch matches w3`",
-			"- session-bus: 1 handoff — `session read`",
+			"- session-bus: 1 handoff — `team read`",
 			"> #1176 is yours",
 		]);
 	});
@@ -93,7 +93,7 @@ describe("pendingText", () => {
 				source: "session-bus",
 				count: 0,
 				headline: "could not report what it owes",
-				expand: "`session read`",
+				expand: "`team read`",
 				ids: [],
 				rows: [{ label: "reporting failed", severity: "bad" }],
 				at: 9,
@@ -101,7 +101,7 @@ describe("pendingText", () => {
 		]);
 		expect(content?.split("\n")).toEqual([
 			PENDING_CONTEXT_MARKER,
-			"- session-bus: could not report what it owes — `session read`",
+			"- session-bus: could not report what it owes — `team read`",
 			"- job: 3 background jobs finished — `job logs <id>`",
 		]);
 	});
@@ -111,13 +111,13 @@ describe("pendingText", () => {
 			burst({
 				source: "session-bus",
 				headline: "2 new\nmessages\u0007",
-				expand: "`session read`",
+				expand: "`team read`",
 				bodies: ["a handoff\twith\ttabs"],
 			}),
 		]);
 		expect(content?.split("\n")).toEqual([
 			PENDING_CONTEXT_MARKER,
-			"- session-bus: 2 new messages — `session read`",
+			"- session-bus: 2 new messages — `team read`",
 			"> a handoff with tabs",
 		]);
 	});

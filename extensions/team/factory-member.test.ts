@@ -27,7 +27,7 @@ describe("the team extension", () => {
 		await withEnv(ENABLED, () => {
 			const fake = createFakePi();
 			team(fake.pi, { window: stubWindow() });
-			// A handoff is `card hand`, a question is `session send`, and the seat is `board seat`: the
+			// A handoff is `card hand`, a question is `team send`, and the seat is `board seat`: the
 			// round needs no verb of its own, so a second tool over the same cards cannot drift from them.
 			expect(fake.tools.size).toBe(0);
 			// `/team` prints the round; the store and the bus are read when it runs, not now.

@@ -247,7 +247,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 				node.getAttribute("title"),
 			]);
 		});
-		// The heading is the name a person knows, and the address is a hover away: `session send`
+		// The heading is the name a person knows, and the address is a hover away: `team send`
 		// answers the address whatever the team calls the session, so neither word can be dropped.
 		expect(names).toContainEqual(["tom", "Addressed as billing-peer on the bus."]);
 		// A row with no slot keeps the address it was handed, and claims no second spelling of it.

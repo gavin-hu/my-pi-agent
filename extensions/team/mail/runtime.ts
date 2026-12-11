@@ -135,7 +135,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 		watchMs,
 	});
 	/**
-	 * The bus as a reader sees it — `session status`, and the board's snapshot.
+	 * The bus as a reader sees it — `team status`, and the board's snapshot.
 	 *
 	 * The module loads with the read that needs it: registration pays nothing for rows nobody has
 	 * asked for, which is the rule `test/dependencies.test.ts` holds the graph to.

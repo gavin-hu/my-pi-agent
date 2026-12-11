@@ -1,22 +1,22 @@
 /**
- * The `session` tool.
+ * The `team` tool.
  *
- * One action-shaped tool keeps the prompt surface small: status, send, read.
- * The runtime owns file I/O and lifecycle; this
- * module only validates the action, calls the runtime, and hands the result to
- * the shared presentation module — one collapsed line, or the board's rows on
+ * One action-shaped tool keeps the prompt surface small: the round's people, its mail and the seat.
+ * The runtime owns file I/O and lifecycle; this module only validates the action, calls the runtime,
+ * and hands the result to the shared presentation module — one collapsed line, or the board's rows on
  * expand.
  *
- * Membership and claims are not here. The bus's `join`/`leave` live on its member half and its
- * `claim`/`release` on its claims half, neither of which this module is handed — so a tool call
- * cannot name the label peers address, decide whether its own turn is raised, or take a path no
- * card names. `/team join` and `card take` are the doors, and the description says so once.
+ * It was the `session` tool until #1607: the same five mail verbs, and `join`, `leave`, `name`, `claim`
+ * and `unclaim` beside them, because the bus, the cards and the membership are one extension and one
+ * noun now. `card take` still claims a card's paths; `claim` is the path lock a session takes on its own.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "../../../lib/host/tool-schema.ts";
-import { JOIN_LABEL } from "../../../lib/base/round.ts";
+import { ROUND_CLOSED } from "../../../lib/base/round.ts";
+import { verbHelp, TEAM_VERBS } from "../../../lib/record/workflow/actions.ts";
+import { teamPatch } from "../../../lib/record/team/teammate.ts";
 import { notDeliveredLine, sendOutcome } from "../../../lib/record/session/client.ts";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../../lib/record/session/mail.ts";
 import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
@@ -30,7 +30,7 @@ import {
 	TailResult,
 	toolDetails,
 } from "../../../lib/surface/tui/tool.ts";
-import type { SessionChannel } from "./api.ts";
+import type { SessionBus } from "./api.ts";
 import { cursorNote, formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
 import {
 	ACTION_FIELDS,
@@ -65,10 +65,14 @@ export { TOOL_NAME };
  */
 const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
 
-export const SessionParams = Type.Object({
-	action: StringEnum(["status", "send", "read", "withdraw", "discard"] as const, {
-		description: "`read` marks the mail told; `withdraw` and `discard` take ids.",
-	}),
+export const TeamParams = Type.Object({
+	action: StringEnum(
+		["join", "leave", "name", "claim", "unclaim", "status", "send", "read", "withdraw", "discard"] as const,
+		{ description: "One of the verbs the description lists." },
+	),
+	name: Type.Optional(
+		Type.String({ maxLength: MAX_LABEL, description: "`join`/`name`: the word this session answers to." }),
+	),
 	to: Type.Optional(Type.String({ maxLength: MAX_LABEL, description: "`send`: an address/id, or `*`." })),
 	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required." })),
 	kind: Type.Optional(
@@ -88,7 +92,7 @@ export const SessionParams = Type.Object({
 		Type.Array(Type.String(), {
 			minItems: MIN_PATHS,
 			maxItems: MAX_PATHS,
-			description: "`send`: repo-relative paths.",
+			description: "`send`/`claim`/`unclaim`: repo-relative paths.",
 		}),
 	),
 	limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size (20)." })),
@@ -98,18 +102,16 @@ export const SessionParams = Type.Object({
 	ids: Type.Optional(Type.Array(Type.String(), { maxItems: MAX_DISCARD })),
 });
 
-type SessionArgs = Static<typeof SessionParams>;
+type SessionArgs = Static<typeof TeamParams>;
 
-/** What the tool is and what it guarantees: the verbs, and the door it does not open. */
-export const SESSION_DESCRIPTION =
-	"Sessions: `status`, `send`, `read`, `withdraw`, `discard`. Sending needs a joined round; reading does not: " +
-	`${JOIN_LABEL}.`;
+/** What the tool is and what it guarantees: the round's people, its mail, and the door it does not open. */
+export const TEAM_DESCRIPTION = `${ROUND_CLOSED} The round: join it, claim paths, send and read mail, and print your standing. ${verbHelp(TEAM_VERBS)}`;
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
-export const SESSION_SNIPPET = "Coordinate sessions: status, send, read, discard.";
+export const TEAM_SNIPPET = "The round: join, claim, send, read, discard, withdraw, status.";
 
 /** When, in what order, and what never to put on the wire. */
-export const SESSION_GUIDELINES = [
+export const TEAM_GUIDELINES = [
 	"Mail waits for the peer's next turn.",
 	"`event` for a change a peer needs; `ask` when you need an answer.",
 	"Never put credentials or secrets in a session-bus message.",
@@ -167,14 +169,14 @@ function discardLine(result: DiscardResult): string {
 	return `Discarded ${result.discarded.length}${SEPARATORS.item}kept ${result.kept.length}: ${kept.join(", ")}`;
 }
 
-export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
+export function registerTools(pi: ExtensionAPI, bus: SessionBus): void {
 	pi.registerTool({
 		name: TOOL_NAME,
-		label: "Session bus",
-		description: SESSION_DESCRIPTION,
-		promptSnippet: SESSION_SNIPPET,
-		promptGuidelines: SESSION_GUIDELINES,
-		parameters: SessionParams,
+		label: "Team",
+		description: TEAM_DESCRIPTION,
+		promptSnippet: TEAM_SNIPPET,
+		promptGuidelines: TEAM_GUIDELINES,
+		parameters: TeamParams,
 		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
 		executionMode: "sequential",
 
@@ -190,6 +192,60 @@ export function registerTools(pi: ExtensionAPI, bus: SessionChannel): void {
 			try {
 				await bus.start(ctx);
 				switch (action) {
+					case "join": {
+						// A join is the record's: the name goes on the session's own block, and `wake` arms the mail that
+						// makes an idle teammate answer. The command door (`/team join`) adds the take and the clause; this
+						// one is the model's, and it says only what the record now holds.
+						const name = typeof args.name === "string" ? args.name.trim() : "";
+						const record = await bus.register({
+							wake: true,
+							...(name === "" ? {} : { details: teamPatch(name) }),
+						});
+						return textResult(
+							name === ""
+								? `Joined as ${record.label ? `\`${record.label}\`` : `\`${record.id.slice(-6)}\``}${SEPARATORS.item}mail wakes this session.`
+								: `Joined as \`${name}\`${SEPARATORS.item}mail wakes this session.`,
+							{ action },
+						);
+					}
+					case "leave": {
+						const left = await bus.unregister();
+						return textResult(
+							`Left the round${left.released.length === 0 ? "." : `, releasing ${left.released.length} claim(s).`}`,
+							{ action },
+						);
+					}
+					case "name": {
+						const name = typeof args.name === "string" ? args.name.trim() : "";
+						if (name === "") return errorResult(action, "name takes a word: `name` is what peers address.");
+						await bus.register({ listen: true, details: teamPatch(name) });
+						return textResult(`Named \`${name}\`.`, { action });
+					}
+					case "claim": {
+						const claimed = await bus.claim(args.paths ?? []);
+						const held = claimed.conflicts.map((conflict) => `${conflict.path} by ${conflict.ownerLabel}`);
+						return textResult(
+							[
+								claimed.claimed.length === 0 ? "Claimed nothing." : `Claimed ${claimed.claimed.join(", ")}.`,
+								held.length === 0 ? "" : `Held elsewhere: ${held.join("; ")}`,
+							]
+								.filter(Boolean)
+								.join("\n"),
+							{ action },
+						);
+					}
+					case "unclaim": {
+						const released = await bus.release(args.paths ?? []);
+						return textResult(
+							[
+								released.released.length === 0 ? "Released nothing." : `Released ${released.released.join(", ")}.`,
+								released.notOwned.length === 0 ? "" : `Not ours: ${released.notOwned.join(", ")}`,
+							]
+								.filter(Boolean)
+								.join("\n"),
+							{ action },
+						);
+					}
 					case "status": {
 						const status = await bus.status();
 						// The clock the unaccounted ages are read with: passed rather than reached for inside.

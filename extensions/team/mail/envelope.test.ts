@@ -18,7 +18,7 @@ import { scratchDir } from "../../../test/helpers/env.ts";
 import { busToolSession as session, joinBusSession as joins } from "../../../test/helpers/fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { MAX_REFERENCE, normalizeAbout, normalizeKey, normalizeReplyTo } from "./protocol.ts";
-import { SessionParams } from "./tools.ts";
+import { TeamParams } from "./tools.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -172,8 +172,8 @@ describe("a message's references", () => {
 		// TypeBox's wrapper type does not surface the JSON Schema keywords, while the schema the host
 		// validates with does; that published schema is what this pins.
 		const keywords = (schema: unknown) => schema as { pattern?: string; maxLength?: number };
-		const key = keywords(SessionParams.properties.key);
-		const about = keywords(SessionParams.properties.about);
+		const key = keywords(TeamParams.properties.key);
+		const about = keywords(TeamParams.properties.about);
 		const pattern = new RegExp(key.pattern ?? "");
 		// The words a sender writes, and the two forms the alphabet turns away. A schema that drifted
 		// from the guard would be the refusal discovered by failing again, one layer earlier.

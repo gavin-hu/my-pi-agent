@@ -1,7 +1,7 @@
 /**
  * The board result's rollup side: the line a round draws, and the sections it unfolds into.
  *
- * A rollup is what a `read` answers when the board is wide: the line says what a reader is asked
+ * A rollup is what a `list` answers when the board is wide: the line says what a reader is asked
  * to decide, and the sections draw every card once, in the order the model reads them. The row's
  * own grammar — a lane's colour, a gate's word — is `result.test.ts`'s subject.
  */
@@ -39,7 +39,7 @@ describe("the line a rollup draws", () => {
 	};
 
 	test("counts what the rollup asks a reader for, not what the board is made of", () => {
-		const line = collapsedLine(coloringTheme, { action: "read", me: ME, cards: [], round: asking });
+		const line = collapsedLine(coloringTheme, { action: "list", me: ME, cards: [], round: asking });
 		expect(line).toContain("1 awaiting approval");
 		expect(line).toContain("1 awaiting review");
 		expect(line).toContain("1 blocked");
@@ -53,7 +53,7 @@ describe("the line a rollup draws", () => {
 
 	test("falls back to the board's size when the rollup asks nobody for anything", () => {
 		const settled: RoundSummary = { ...asking, unapproved: [], unreviewed: [], blocked: [] };
-		const line = collapsedLine(coloringTheme, { action: "read", me: ME, cards: [], round: settled });
+		const line = collapsedLine(coloringTheme, { action: "list", me: ME, cards: [], round: settled });
 		expect(line).toContain("1 owner");
 		expect(line).not.toContain("awaiting");
 	});
@@ -65,7 +65,7 @@ describe("a rollup under a narrowed listing", () => {
 
 	test("draws the slice first, unlabelled, and marks only its rows", () => {
 		const mine = card({ id: "1", owner: { label: ME.label, id: ME.id } });
-		const input = resultInput({ action: "read", me: ME, mine: true, narrowed: true, cards: [mine], round });
+		const input = resultInput({ action: "list", me: ME, mine: true, narrowed: true, cards: [mine], round });
 		if (input?.kind !== "sections") throw new Error("a rollup is sections");
 		// The listing came first in the text, so it comes first here, and it is a listing rather
 		// than a group of one: no label above it.
@@ -79,7 +79,7 @@ describe("a rollup under a narrowed listing", () => {
 	});
 
 	test("draws the rollup alone when nothing was narrowed", () => {
-		const input = resultInput({ action: "read", me: ME, cards: [card()], round });
+		const input = resultInput({ action: "list", me: ME, cards: [card()], round });
 		if (input?.kind !== "sections") throw new Error("a rollup is sections");
 		// A bare `round` already draws every one of those cards in a group below, so a slice
 		// above it would be the same rows twice.
@@ -115,7 +115,7 @@ describe("the rollup's sections", () => {
 			done: [finished],
 			archivable: [finished],
 		});
-		const input = resultInput({ action: "read", me: ME, round, cards: [] });
+		const input = resultInput({ action: "list", me: ME, round, cards: [] });
 		if (input?.kind !== "sections") throw new Error("a rollup is sections");
 		expect(input.sections.map((entry) => entry.label)).toEqual([
 			"awaiting approval · #3",
@@ -137,7 +137,7 @@ describe("the rollup's sections", () => {
 	test("stops a long section at its rows and names the rest by id", () => {
 		const held = Array.from({ length: 20 }, (_, index) => card({ id: String(index + 1) }));
 		const input = resultInput({
-			action: "read",
+			action: "list",
 			me: ME,
 			round: rollup({ owners: [{ label: PEER.label, cards: held, done: [] }] }),
 			cards: [],
@@ -155,7 +155,7 @@ describe("the rollup's sections", () => {
 		// `done` is every finished card the board has ever held — 361 here — so a remainder that named
 		// all of them would be the unbounded block this shape exists to remove, moved onto one line.
 		const pile = Array.from({ length: 40 }, (_, index) => card({ id: String(index + 1), lane: "done" }));
-		const input = resultInput({ action: "read", me: ME, round: rollup({ done: pile, archivable: pile }), cards: [] });
+		const input = resultInput({ action: "list", me: ME, round: rollup({ done: pile, archivable: pile }), cards: [] });
 		if (input?.kind !== "sections") throw new Error("a rollup is sections");
 		expect(input.sections[0]?.label).toBe("Done · 40");
 		expect(input.sections[1]?.label).toBe("… 32 more: #9 #10 #11 #12 #13 #14 #15 #16 #17 #18 #19 #20 +20");
@@ -173,7 +173,7 @@ describe("the rollup's sections", () => {
 			done: [finished],
 			archivable: [finished],
 		});
-		const input = resultInput({ action: "read", me: ME, round, cards: [] });
+		const input = resultInput({ action: "list", me: ME, round, cards: [] });
 		if (input?.kind !== "sections") throw new Error("a rollup is sections");
 		expect(input.sections.map((entry) => entry.label)).toEqual([`${PEER.label} · 1`, "Done · 1"]);
 		// The finished card is not lost with the heading: it is the `Done` section's row.

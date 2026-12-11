@@ -112,8 +112,8 @@ async function harness(dir: string): Promise<{
 	const { ctx, notices } = fakeCtx({ cwd: "/repo", sessionId: "s-live", sessionName: "frontend", mode: "json" });
 	const command = fake.commands.get("mails");
 	if (!command) throw new Error("sessions command not registered");
-	const tool = fake.tools.get("session");
-	if (!tool) throw new Error("session tool not registered");
+	const tool = fake.tools.get("team");
+	if (!tool) throw new Error("team tool not registered");
 	await bus.start(ctx as ExtensionContext);
 	await bus.register({ details: { team: { name: "frontend" } } });
 	return { bus, ctx: ctx as ExtensionContext, notices, command, tool };

@@ -24,7 +24,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { plainDoor } from "../../lib/base/text.ts";
 import { busLoaded, createDeliver } from "../../lib/record/session/client.ts";
-import { BOARD_TOOL, CARD_TOOL, PLAN_TOOL, SESSION_TOOL } from "../../lib/host/tool-names.ts";
+import { CARD_TOOL, PLAN_TOOL, TEAM_TOOL } from "../../lib/host/tool-names.ts";
 import type { Card } from "../../lib/record/board/card.ts";
 import type { Claims } from "../team/card/claims.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../team/card/session.ts";
@@ -57,7 +57,7 @@ export interface BoardDeps {
  * table refuses none of them — a name that was both would be silently skipped rather than gated, so
  * `enter-gate.test.ts` pins the disjointness rather than leaving it to a comment.
  */
-export const MOVING_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, SESSION_TOOL];
+export const MOVING_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL];
 
 /**
  * Every module this entry defers, behind one `lazy` each: one place, one idiom, and the record is
@@ -90,7 +90,6 @@ export function createDeferred() {
 		seatLease: lazy(() => import("../team/card/seat-text.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
 		staleNote: lazy(() => import("../team/stale-note.ts")),
-		stateRead: lazy(() => import("../team/state-read.ts")),
 		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
 		teammate: lazy(() => import("../../lib/record/team/teammate.ts")),
 		writeGate: lazy(() => import("../team/write-gate.ts")),
