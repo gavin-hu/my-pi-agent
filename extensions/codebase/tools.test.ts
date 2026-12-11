@@ -4,6 +4,7 @@ import type { OpenOutcome, ReviewSession, ReviewStatus } from "./comment/session
 import { comparisonOf } from "../../test/helpers/review-scope.ts";
 
 import { registerReviewTool, statusLine } from "./tools.ts";
+import { reviewRoute } from "../../test/helpers/review-route.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { ACTION_FIELDS, ReviewParams, TOOL_NAME } from "./schema.ts";
@@ -29,6 +30,11 @@ function fakeSession(options: { status?: Partial<ReviewStatus>; open?: OpenOutco
 		},
 		status: async () => status,
 		sent: () => options.sent ?? [],
+		// The tool never mounts a page, so the part is the stub stage's own state.
+		part: () => {
+			const stage = reviewRoute({ scope: undefined });
+			return { store: stage.store, current: stage.current };
+		},
 		close: async () => {
 			calls.push("close");
 		},
