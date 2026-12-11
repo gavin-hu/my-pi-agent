@@ -55,7 +55,13 @@ export const WAIT_CEILING_FACTOR = 4;
  *
  * The clamp is the point: a starved wait has to report itself inside the case budget the spawn
  * watchdog already derives, or the case is taken away before the wait can say what it waited on.
+ *
+ * `ceilingMs` is the caller's own bound, for a case that holds a deadline of its own — two waits
+ * over one spawned shell, say, each handed what the other left. The factor is for a wait whose
+ * caller has no bound to state; where there is one, it *is* the answer, because multiplying it back
+ * up is how a pair of waits spends a 60 s case twice. A cap can only tighten: a caller cannot widen
+ * the factor, and nothing can widen the watchdog.
  */
-export function waitCeilingMs(askMs: number): number {
-	return Math.min(askMs * WAIT_CEILING_FACTOR, SPAWN_WATCHDOG_MS);
+export function waitCeilingMs(askMs: number, ceilingMs: number = SPAWN_WATCHDOG_MS): number {
+	return Math.min(askMs * WAIT_CEILING_FACTOR, ceilingMs, SPAWN_WATCHDOG_MS);
 }

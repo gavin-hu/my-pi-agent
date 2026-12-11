@@ -68,13 +68,26 @@ describe("job status files", () => {
 	 * sequence, so each takes what the other left rather than half the watchdog: the spawn is the half
 	 * starved by `--parallel` (25.6 s and 55.11 s are the measurements in `budget.ts`), and splitting
 	 * the watchdog gave it 42.5 s, which a loaded four-worker gate overran while the landing was never
-	 * the slow half. The sum is still bounded by the watchdog, so a run of both fails inside the case
-	 * budget, and `waitFor`'s own expiry still names the test, its site and the budget it spent.
+	 * the slow half. The sum is bounded by the watchdog because the remainder is handed over as the
+	 * ceiling too (`waitLeft`): a wait asking its last 35 s is answered with 35 s, not the factor's
+	 * 55 s, so the pair cannot outrun the case budget and `waitFor`'s own expiry names the test, its
+	 * site and the budget it spent.
 	 */
 	const shellDeadline = (): number => performance.now() + SPAWN_WATCHDOG_MS;
 
 	/** What one wait may spend of the shell's deadline: never zero, so `waitFor` reports its own expiry. */
 	const left = (deadline: number): number => Math.max(1, deadline - performance.now());
+
+	/**
+	 * Wait on `predicate` for no more than what is left of the shell's deadline.
+	 *
+	 * The remainder is the ask *and* the ceiling: `waitFor` retries a quiet ask to four times itself,
+	 * which over a shared deadline is how the second wait turns its last second into another 55.
+	 */
+	async function waitLeft(predicate: () => boolean, deadline: number): Promise<void> {
+		const remaining = left(deadline);
+		await waitFor(predicate, remaining, { ceilingMs: remaining });
+	}
 
 	/** Spawn `command` through a real shell with the status trap, and wait for exit inside `deadline`. */
 	async function run(command: string, statusPath: string, deadline: number): Promise<void> {
@@ -95,7 +108,7 @@ describe("job status files", () => {
 		try {
 			// `waitFor` is this suite's one clock; a spawn that never closes names itself
 			// here rather than at the runner's own timeout, which says only the test's name.
-			await waitFor(() => closed, left(deadline));
+			await waitLeft(() => closed, deadline);
 		} catch (error) {
 			// The report is `waitFor`'s and already names the test, the site and the budget: the
 			// only thing this half adds is the child it must not leave behind.
@@ -114,7 +127,7 @@ describe("job status files", () => {
 	 * `exec` case asserts on its own.
 	 */
 	async function exitStatusOf(statusPath: string, deadline: number): Promise<number | undefined> {
-		await waitFor(() => readExitStatus(statusPath) !== undefined, left(deadline));
+		await waitLeft(() => readExitStatus(statusPath) !== undefined, deadline);
 		return readExitStatus(statusPath);
 	}
 

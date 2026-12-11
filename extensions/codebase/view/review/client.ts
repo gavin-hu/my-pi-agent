@@ -31,7 +31,7 @@ import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
-import { REVIEW_KEYS_JS } from "./client-keys.ts";
+import { REVIEW_KEYS_CLIENT_JS } from "./client-keys.ts";
 import { REVIEW_LIVE_JS } from "./client-live.ts";
 import { REVIEW_PLACE_JS } from "./client-place.ts";
 import { REVIEW_REVEAL_JS } from "./client-reveal.ts";
@@ -112,7 +112,7 @@ __CODE_WRAP__
     return sections().filter(function (section) { return section.getAttribute("data-path") === path; })[0] || null;
   }
   function railFor(path) {
-    var rows = nodeList(".rv-rail");
+    var rows = nodeList(".cb-rail-row");
     return rows.filter(function (row) { return row.getAttribute("data-path") === path; })[0] || null;
   }
   function rowFor(path, line, side) {
@@ -182,13 +182,13 @@ ${REVIEW_COMMENTS_JS}
 ${REVIEW_REVEAL_JS}
 ${REVIEW_VIEWFILE_JS}
 ${REVIEW_PLACE_JS}
-${REVIEW_KEYS_JS}
+${REVIEW_KEYS_CLIENT_JS}
 ${REVIEW_LIVE_JS}
 
   // The file the reader is in starts as the one the server marked current.
   var startRail =
-    nodeList(".rv-rail").filter(function (row) { return row.getAttribute("aria-current") === "true"; })[0] ||
-    nodeList(".rv-rail")[0];
+    nodeList(".cb-rail-row").filter(function (row) { return row.getAttribute("aria-current") === "true"; })[0] ||
+    nodeList(".cb-rail-row")[0];
   if (startRail) currentFile = startRail.getAttribute("data-path");
   measureHeads();
   observeHeads();

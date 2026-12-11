@@ -33,9 +33,15 @@ const CHROME = findChrome();
 /** How long one case may take: a boot, a load, and one read. */
 const CASE_MS = 30_000;
 
-/** The shell's sidebar collapse, and the 0.02px its warning aims under it (`shell.ts`). */
-const FOLD = 860;
-const UNDER = 859;
+/**
+ * The page's fold: 900, the diff's width, and the 0.02px its queries aim under it.
+ *
+ * The warning is a different number and stays at the shell's 860 — that is the width the page stops
+ * supporting, not the width it stops drawing a rail beside its pane.
+ */
+const FOLD = 900;
+const UNDER = 899;
+const WARNING_MAX = 860;
 
 /** The widths where the shell steps its gutter, and where the pane's width is judged. */
 const WIDE = 1440;
@@ -220,7 +226,7 @@ async function measure(view: "file" | "listing", width: number): Promise<void> {
 }
 
 /** The widths every describe reads, measured once for the whole file. */
-const FILE_WIDTHS = [UNDER, FOLD, FOLD + 1, WIDE, TWO_K, TALLEST] as const;
+const FILE_WIDTHS = [WARNING_MAX - 1, WARNING_MAX, UNDER, FOLD, FOLD + 1, WIDE, TWO_K, TALLEST] as const;
 const LISTING_WIDTHS = [WIDE, TWO_K - 1, TWO_K, TALLEST] as const;
 
 describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
@@ -257,11 +263,11 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 		expect(frame.tracks).not.toBe("");
 	});
 
-	describe("the fold at 860", () => {
+	describe("the fold at 900", () => {
 		test("keeps two tracks above the fold and one below it", () => {
 			// Above the fold the rail is a track of its own; below it the body is one column and the
 			// sidebar is a band stacked above the pane.
-			expect(frameAt("file", FOLD + 1).tracks).toBe("260px 601px");
+			expect(frameAt("file", FOLD + 1).tracks).toBe("260px 641px");
 			expect(frameAt("file", FOLD).tracks).toBe(`${FOLD}px`);
 		});
 
@@ -295,20 +301,20 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 	});
 
 	describe("the width warning", () => {
-		test("shows below 860 and not at it", () => {
+		test("shows below the shell's limit and not at it", () => {
 			// The query is `max-width: 859.98px`, so an integer 859 shows it and 860 does not: the
 			// 0.02px exists to keep a device-width window from straddling both rules.
-			expect(frameAt("file", UNDER).warningDisplay).toBe("block");
-			expect(frameAt("file", FOLD).warningDisplay).toBe("none");
+			expect(frameAt("file", WARNING_MAX - 1).warningDisplay).toBe("block");
+			expect(frameAt("file", WARNING_MAX).warningDisplay).toBe("none");
 		});
 
 		test("names the number its own query fires at", () => {
 			// The sentence is the rule's number now, built from `SIDEBAR_COLLAPSE_MAX` (#1496): the
 			// query fires at 859.98, so a reader at 859 is told the width that would stop it. Read off
 			// the rendered page, so a literal typed back between the constant and the DOM fails here.
-			const frame = frameAt("file", UNDER);
+			const frame = frameAt("file", WARNING_MAX - 1);
 			expect(frame.warningDisplay).toBe("block");
-			expect(frame.warningText).toContain(String(FOLD));
+			expect(frame.warningText).toContain(String(WARNING_MAX));
 			expect(frame.warningText).not.toContain("720");
 		});
 	});

@@ -318,7 +318,7 @@ gated("the review page's writes", () => {
 					await startComment(page, "one");
 					await page.locator(".rv-compose__acts .bf-btn--primary").click();
 					await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
-					const facts = await page.locator("#rv-facts").textContent();
+					const facts = await page.locator("#cb-facts").textContent();
 					expect(facts).toContain("main...HEAD");
 					expect(facts).not.toContain("draft");
 					expect(await page.locator("#rv-send").textContent()).toBe("Send feedback 1");

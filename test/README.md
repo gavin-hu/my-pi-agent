@@ -54,7 +54,10 @@ skips the lease entirely, for a repro that needs its own process — `browser-be
 A browser's Playwright profile is created inside the slot that owns the browser, not in the machine's
 temp root: the boot points the temp directory at `slot-<n>/` for the length of one launch
 (`scripts/capture/profile.ts`), and the release that ends the file sweeps it — the browser is closed
-first, so nothing is deleted under a running one. A slot whose record is judged dead has the profile
+first, so nothing is deleted under a running one. That window moves the *process's* `TMPDIR`, so the
+machine's root is a kept answer (`machineRoot()`) rather than a live read: a boot running while another
+file launches would otherwise resolve a root inside that slot, which is the doubled path #1626 found
+on the machine and the one shape a one-level sweep could not see. A slot whose record is judged dead has the profile
 swept with the record, after the pid the record names is killed. A run killed before it could release
 leaves a record naming its browser, so the next lease kills that pid and sweeps the profile beside it;
 a boot also writes `browsers/browser-<owner>.json`, which the next run collects (`reapBrowsers`), and
@@ -276,7 +279,7 @@ the case's budget runs out, which showed up as a rotating red macOS job and as a
 33-minute park on ubuntu (run 41560292494) — so nothing here runs one.
 
 **A wait that expires on a busy machine is contention until the test says otherwise.**
-The budgets here are deliberately generous — `waitFor` 2 s, a 90 s case budget, a
+The budgets here are deliberately generous — `waitFor` 2 s, a 60 s case budget, a
 55 s spawn watchdog — and the whole suite still passes at load ~52 on an 8-core box
 under eight busy loops (6905 pass, 86 s against 30 s idle), so a wait that expires
 there is much likelier to be contention than a bug. The failure says so itself:
@@ -286,7 +289,11 @@ diagnosis, and a second red on the same test is a card: it is a wait whose budge
 longer fits its work. A wait is therefore retried past its budget rather than failed at
 it — `waitFor`'s ask is the quiet cost, and `waitCeilingMs` (`helpers/budget.ts`) is the
 deadline, four times the ask and never past the 55 s watchdog — so a starved wait
-reports the ceiling it hit and the host's load, and only a real hang reds there.
+reports the ceiling it hit and the host's load, and only a real hang reds there. A
+case that holds a deadline of its own — the job suite's two waits over one spawned
+shell — passes it as `waitFor`'s `ceilingMs`, and that number is the deadline as
+given: a cap tightens the factor and never widens it, so the pair cannot spend the case
+twice.
 `test/helpers/preload.ts` additionally snapshots and restores the tracked env
 vars (`PI_CODING_AGENT_DIR`, `PI_CODING_AGENT_SESSION_DIR`, `PI_WORKTREE_ROOT`,
 `PI_WORKTREE_BRANCH`, `PI_WORKTREE_MAIN`) around every test, and clears them for
@@ -465,8 +472,10 @@ each of clock, spawn and http stops at this paragraph (#1238).
   an attempt count — and times out loudly rather than turning runner load into a
   coin flip. The budget is the wait's quiet cost and the deadline is
   `waitCeilingMs(budget)` (`helpers/budget.ts`), so a busy machine costs a slow case
-  instead of a red one; the clock is a parameter, so a case that asserts the retry
-  drives it rather than sleeping. Reach for it only when the completion point is
+  instead of a red one; the clock is a parameter (`waitFor`'s `{ clock }`), so a case that
+  asserts the retry drives it rather than sleeping. A caller with a bound of its own — two
+  waits over one deadline — states it as `{ ceilingMs }`, and the wait spends exactly that.
+  Reach for it only when the completion point is
   genuinely outside the test; otherwise `settle()` plus an assertion. A timeout names
   the test that waited, its `path:line`, the predicate, the elapsed time against the
   budget, the ceiling, and the host's load (`helpers/wait-site.ts`), so a red is
@@ -480,11 +489,12 @@ each of clock, spawn and http stops at this paragraph (#1238).
 - The one real-process exception is the job exit-trap suite: it runs a POSIX
   shell to exercise shell `EXIT`-trap semantics, with fixed commands and exit
   codes, and is skipped on Windows. A child is the one thing `settle()` cannot
-  drain, so both of its waits are bounded with `waitFor`: the shell's exit at the
-  run's spawn watchdog, which reports "the shell did not exit within 55000ms", and
+  drain, so both of its waits share one `SPAWN_WATCHDOG_MS` deadline and are bounded with
+  `waitFor` — the shell's exit, which reports "the shell did not exit within 55000ms", and
   the status file the trap writes as the shell exits, which lands after the
-  child's `close` (2 s). An unbounded wait there is what a rotating
-  failure looked like — a timeout on the test, with no reason in it.
+  child's `close`. Each takes what the other left, and passes that remainder as its
+  `ceilingMs`, so the two cannot overrun the case between them. An unbounded wait there is
+  what a rotating failure looked like — a timeout on the test, with no reason in it.
 - `PI_CODING_AGENT_DIR` is touched only through `helpers/env.ts`
   (`useAgentDir` / `withAgentDir`).
 

@@ -8,6 +8,7 @@
  */
 
 import { collapsedShell } from "../../../../lib/surface/web/shell.ts";
+import { RAIL_CSS } from "../../shell/rail.ts";
 
 /**
  * The breakpoint the rail folds at, in px.
@@ -17,40 +18,21 @@ import { collapsedShell } from "../../../../lib/surface/web/shell.ts";
  */
 export const REVIEW_NARROW_PX = 900;
 
-export const REVIEW_CSS = `
+export const REVIEW_CSS = `${RAIL_CSS}
 /* The rail's head and list are the shell's; this page owns only what sits inside them: the
    count's alignment, and the list's own padding. */
-.rv-count{align-self:flex-start}
 .rv-side-scroll{min-height:0;padding:var(--space-2)}
 .rv-side__back{margin:0 0 var(--space-2)}
 .rv-side-head{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-2) var(--space-2);color:var(--dim);font:var(--fw-medium) var(--fs-xs) var(--font-ui);text-transform:uppercase;letter-spacing:.06em}
 .rv-side-head span:last-child{margin-left:auto;font-family:var(--font-mono);text-transform:none;letter-spacing:0}
 /* How far the review has got, beside the totals and before them in the row: the same case the
    totals use, because it is a count and not a label. */
-.rv-side-head .rv-progress{font-family:var(--font-mono);text-transform:none;letter-spacing:0}
+/* The head's count and progress are the shell's; the line under it is the review's own. */
+.rv-side-head #rv-totals{font-family:var(--font-mono);text-transform:none;letter-spacing:0}
 .rv-files{display:flex;flex-direction:column;gap:var(--space-1)}
-/* A rail row wears its state's paper: the board's rule, in a list. The paper and the mark's colour
-   are the two marks the state gets — the left rule that used to be the third is gone (#817): one
-   fact, one mark, and the row is a card rather than a tab. */
-.rv-rail{--paper:var(--raised);--role:var(--muted);display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:var(--space-2);align-items:start;padding:var(--space-2) var(--space-3);border:1px solid transparent;border-radius:var(--radius-md);background:var(--paper);color:var(--text);text-decoration:none}
-.rv-rail:hover{border-color:var(--border-strong);text-decoration:none}
-.rv-rail[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
-.rv-rail[data-state="commented"]{--paper:var(--search-soft);--role:var(--warn)}
-.rv-rail[data-state="reviewed"]{--paper:var(--success-soft);--role:var(--success)}
-.rv-rail__mark{font:var(--fw-semibold) var(--fs-xs)/1.7 var(--font-mono);color:var(--role)}
-/* The name and its count share one line: the name takes what is left and ellipsizes, the count never
-   wraps and never shrinks. Before #817 the count had a line of its own, and a row spent three. */
-.rv-rail__line{display:flex;align-items:baseline;gap:var(--space-2);min-width:0}
-.rv-rail__name{flex:1;min-width:0;font:var(--fw-semibold) var(--fs-sm)/1.4 var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* The directory keeps its leaf in view: an rtl line box puts the ellipsis at the start, and
-   the bdi isolates the path as the LTR text it is, so its own slashes stay where they were. */
-.rv-rail__dir{display:block;direction:rtl;text-align:left;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* Font and colour only: a display here would beat the hidden attribute a zero count sets, and the
-   empty box would keep the line the count was supposed to stop costing. */
-.rv-rail__notes{flex:none;white-space:nowrap;font:var(--fs-xs)/1.5 var(--font-ui);color:var(--role)}
-.rv-rail__meta{display:flex;gap:5px;font:var(--fs-xs)/1.5 var(--font-mono);font-variant-numeric:tabular-nums}
-.rv-add{color:var(--success)}
-.rv-del{color:var(--danger)}
+/* The rows are shell/rail.ts's — one shape, two fillings — so their rules travel with RAIL_CSS
+   and this page keeps only what sits beside them. */
+
 /* The file view and a refusal: the pane is one document with the page's own gutter. */
 .rv-document{padding:var(--space-5) var(--space-6)}
 /* The line the address named, in the diff's own picked paper: one visual for "this is the line", so
