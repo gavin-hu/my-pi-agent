@@ -30,6 +30,7 @@ export type KeyAction =
 	| "next-commented"
 	| "previous-commented"
 	| "mark-reviewed"
+	| "whole-file"
 	| "comment"
 	| "wrap"
 	| "copy-ref"
@@ -79,6 +80,7 @@ export const CODEBASE_KEYS: readonly KeyRow[] = [
 	{ key: "p", label: "p", what: "Previous commented hunk", action: "previous-commented", views: ["review"] },
 	{ key: "c", label: "c", what: "Comment on the selected lines", action: "comment", views: ["review"] },
 	{ key: "m", label: "m", what: "Mark this file reviewed", action: "mark-reviewed", views: ["review"] },
+	{ key: "v", label: "v", what: "Read this file whole, or back to its diff", action: "whole-file", views: ["review"] },
 	{ key: "w", label: "w", what: "Wrap the lines", action: "wrap", views: ["review"] },
 	{ key: "u", label: "u", what: "Wrap the lines", action: "wrap", views: ["browse"] },
 	{ key: "Escape", label: "Esc", what: "Close a composer, a dialog, or the sheet", action: "escape" },
@@ -132,10 +134,14 @@ export function keysFor(view: View["id"]): readonly KeyRow[] {
  * One wrap key per drawing, printed under one name: the map lets the tree keep `u` and the diff
  * keep `w` — a reader's hands already know them — while the sheet says the same thing about both.
  */
-export function sheetFor(view: View["id"]): readonly KeyHint[] {
+export function sheetFor(view: View["id"], without: readonly KeyAction[] = []): readonly KeyHint[] {
 	const seen = new Set<string>();
 	const rows: KeyHint[] = [];
 	for (const row of keysFor(view)) {
+		// A row is printed for the drawing it acts on, so a page that draws a mode without the thing a key
+		// needs — a whole file has no diff panels to wrap — leaves that row out rather than printing a press
+		// that does nothing (#1642).
+		if (without.includes(row.action)) continue;
 		if (row.action === "wrap") {
 			if (seen.has("wrap")) continue;
 			seen.add("wrap");

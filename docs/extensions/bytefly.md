@@ -5,7 +5,7 @@ the composer, the nameplate, the turn rule, every tool block's frame, the run li
 
 <img src="../../assets/screens/chrome.png" alt="A session wearing bytefly: the startup nameplate, the user message label and rule, tool blocks with their results on the rail, the goal and todo rails, and a two-line footer naming the session's teammate behind the seat's flag, the directory it works in, the branch two commits ahead of its upstream, the worktree and the port over its mode, gauge, spend, tokens, cache, and model" width="1678" height="1264">
 
-- **One theme for the whole chrome, and it is the brand's** — `bytefly-dark`, `bytefly-light`, or the system's: a cyan glow on a night canvas, gold above it.
+- **One theme for the whole chrome, and it is the brand's** — `bytefly-dark`, `bytefly-light`, or the system's: a periwinkle glow on a night canvas, gold above it.
 - **The control center is the front door**: `/bytefly` lists every extension and skill with a checkbox and, at most, one verdict word.
 - **The footer is two rows with one job each**: the upper names who holds the session and where its work
   is — `⚑ <name>` in the seat, `⋈ <name>` on a team, then the directory itself anchored at `~` under home
