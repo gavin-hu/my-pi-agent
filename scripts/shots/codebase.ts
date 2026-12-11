@@ -23,7 +23,7 @@ import { DEFAULT_REVIEW_CONFIG } from "../../extensions/codebase/config/review.t
 import { fileHref, newHref } from "../../extensions/codebase/transport/review/links.ts";
 import { createReviewCurrent, type ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
-import { openPage } from "../../extensions/codebase/page.ts";
+import { heldReview, openPage } from "../../extensions/codebase/page.ts";
 import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
 import { BROWSE, REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
 import { presetScope } from "../../extensions/codebase/diff/scope.ts";
@@ -307,7 +307,7 @@ export async function capture(options: ShotOptions): Promise<void> {
 		config: DEFAULT_CONFIG,
 		session: "screenshot",
 		mount: testMountSource(),
-		review: () => ({ store, current }),
+		review: heldReview({ store, current }),
 	});
 	if (outcome.kind !== "served") {
 		// The scratch directory, not the project inside it: the project is one of its children.

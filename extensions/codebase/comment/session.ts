@@ -27,7 +27,7 @@ import {
 	scopeLabel,
 } from "../diff/scope.ts";
 import { createPageHolder, type PageHolder } from "../doors/browse.ts";
-import type { Page } from "../page.ts";
+import { heldReview, type Page, type ReviewPart } from "../page.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
 import { createReviewStore, type ReviewComment } from "./store.ts";
@@ -64,6 +64,11 @@ export interface ReviewSession {
 	status(): Promise<ReviewStatus>;
 	/** Every comment a reviewer sent this session, oldest first. */
 	sent(): ReadonlyArray<ReviewComment>;
+	/**
+	 * The page's half of this session: one store and one reader, so a page mounted before anyone ran
+	 * `/review` reads the same review as the `/review` that runs afterwards.
+	 */
+	part(): ReviewPart;
 	/** Release the page; idempotent. */
 	close(): Promise<void>;
 }
@@ -111,10 +116,37 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 		cwd: () => ctx.cwd,
 	});
 
+	/**
+	 * The half a mounted page reads, which this session is whether or not a door asked for it.
+	 *
+	 * The page may have been opened by `/browse` and gain its diff from a request, so this is a
+	 * function rather than a value built where the page is mounted: `sent` moves, and the queue the
+	 * door keeps has to see the send that moved it. One value, though, because the page rebuilds its
+	 * diff's handler when the part it reads changes, and a fresh object per request would rebuild it
+	 * per request.
+	 */
+	let held: ReviewPart | undefined;
+	const part = (): ReviewPart =>
+		(held ??= {
+			store,
+			current,
+			onSent: (comments: ReadonlyArray<ReviewComment>, id: string) => {
+				sent = [...sent, ...comments];
+				deps.onSent?.(comments, id);
+			},
+		});
+	// A session built apart from its door — a suite, a command double — still gives its page its
+	// half. The door's seam can create a session, so it is never replaced by one already created.
+	if (pages.review() === undefined) pages.attachReview(heldReview(part()));
+
 	/** The status of the page, or of a session with none. */
 	const describe = async (): Promise<ReviewStatus> => {
-		const page = running;
-		const held = page?.store.current();
+		// The session's page, whether this door opened it or a browser asked for the diff first; the
+		// diff's half is read off the page when this door holds no handle of its own.
+		const mounted = pages.current();
+		const page = running ?? mounted;
+		const diff = running ?? mounted?.review;
+		const held = diff?.store.current();
 		const base: ReviewStatus = {
 			...(page === undefined ? {} : { url: page.url }),
 			...(held === undefined ? {} : { scope: held.scope }),
@@ -126,8 +158,8 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			sent: sent.length,
 			reviewed: held?.review?.reviewed.length ?? 0,
 		};
-		if (page === undefined) return base;
-		const outcome = await page.snapshot();
+		if (diff === undefined) return base;
+		const outcome = await diff.snapshot();
 		if (outcome.kind !== "snapshot") return { ...base, problem: outcome.message };
 		return {
 			...base,
@@ -200,11 +232,14 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				return { kind: "refused", reason: scope.reason };
 			}
 
-			const held = running?.store.current();
-			if (running !== undefined && held !== undefined) {
+			// The store's page, not this door's handle: a browser that asked `/code/review` itself has
+			// already minted one, and replacing it here would drop whatever it was given.
+			const held = store.current();
+			const address = running?.url ?? pages.current()?.url;
+			if (held !== undefined) {
 				if (sameScope(held.scope, scope.scope)) {
-					ctx.ui.notify(`review: ${running.url} (already open)`, "info");
-					await openTab(running.url);
+					ctx.ui.notify(`review: ${address ?? "open"} (already open)`, "info");
+					if (address !== undefined) await openTab(address);
 					return { kind: "open", status: await describe() };
 				}
 				if (held.review !== undefined) {
@@ -215,13 +250,13 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 					if (work.drafts + work.marks > 0) {
 						// The address is appended here rather than at each door, so a notice, a tool's
 						// failure text and a page's 409 cannot disagree about where the reader still is.
-						const still = running.url === undefined ? "" : ` — still open at ${running.url}`;
+						const still = address === undefined ? "" : ` — still open at ${address}`;
 						const reason = `${scopeRefusal(held.review, scopeLabel(held.scope))}${still}`;
 						ctx.ui.notify(`review: ${reason}`, "error");
 						return { kind: "refused", reason };
 					}
 				}
-				await running.close();
+				await running?.close();
 				running = undefined;
 			}
 
@@ -235,28 +270,23 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				mount: deps.mount ?? ((spec) => requestMount(deps.pi, spec)),
 				// The last tab leaving ends the page, through the same close a person's stop runs.
 				onAbandoned: () => void closePage(),
-				review: () => ({
-					store,
-					current,
-					onSent: (comments: ReadonlyArray<ReviewComment>, id: string) => {
-						sent = [...sent, ...comments];
-						deps.onSent?.(comments, id);
-					},
-				}),
 			});
 			if (outcome.kind === "refused") {
 				ctx.ui.notify(`review: ${outcome.reason}`, "error");
 				return { kind: "refused", reason: outcome.reason };
 			}
-			if (outcome.page.review === undefined) {
-				ctx.ui.notify("review: the page is open for the tree — stop it before opening a review", "error");
-				return { kind: "refused", reason: "the page serves no review" };
-			}
 			const page = outcome.page;
+			// The page reads this session's half off the seam both doors share, so it is here whether
+			// the tree or the diff claimed the address; a page without one is a wiring fault.
+			const diff = page.review;
+			if (diff === undefined) {
+				ctx.ui.notify("review: the page could not be given its diff", "error");
+				return { kind: "refused", reason: "the page could not be given its diff" };
+			}
 			// The address is read from the page, not captured: the comparison this opening names is
 			// minted below, and an address taken before it would name the bare page.
 			running = {
-				...(page.review as ReviewDiff),
+				...diff,
 				get url() {
 					return page.url;
 				},
@@ -279,6 +309,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 		},
 		status: describe,
 		sent: () => sent,
+		part,
 		close: closePage,
 	};
 }

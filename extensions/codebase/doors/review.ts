@@ -28,6 +28,34 @@ export interface CodeReviewDeps {
 }
 
 /**
+ * The two questions a page asks of the diff's owner: what it holds, and make it exist.
+ *
+ * `peek` is the door's own loaded value, so a request that only reads the tree never loads the
+ * review's modules; `load` is the same ensure a `/review` runs, so a page that gains its diff from
+ * a request and the command that names it share one session, one store and one review.
+ */
+export interface ReviewSource {
+	/** The session this process loaded already, or nothing. Synchronous, and never a load. */
+	peek(): ReviewSession | undefined;
+	/** The session, loading it if this one never opened a review. */
+	load(): Promise<ReviewSession>;
+}
+
+/**
+ * Give the session's page its diff's half, before any door can mount it.
+ *
+ * A page mounted by `/browse` used to be the tree alone for the rest of its life, and `/review`
+ * refused rather than replace it; the seam is what makes the address serve both drawings whichever
+ * door claimed it. Installed at registration, so no mount can be made before it is here.
+ */
+export function attachReviewSeam(pages: PageHolder, source: ReviewSource): void {
+	pages.attachReview({
+		read: () => source.peek()?.part(),
+		ready: async () => (await source.load()).part(),
+	});
+}
+
+/**
  * The diff's door.
  *
  * `pages` is the session's one page, shared with the tree's door: `/browse` and `/review` open the
@@ -75,6 +103,10 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 		});
 		return session.slot.get();
 	};
+
+	// The page's diff's half, installed before either door can mount the address: a `/browse` that
+	// took `/code` first is the reason this is not passed with an `ensure` call.
+	attachReviewSeam(pages, { peek: () => session.slot?.peek(), load: () => ensure() });
 
 	registerReviewTool(pi, ensure);
 	registerReviewCommand(pi, ensure);
