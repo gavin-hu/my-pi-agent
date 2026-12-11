@@ -190,6 +190,22 @@ export function entriesOf(tree: Tree): string[] {
 		.sort();
 }
 
+/** The package a tree path belongs to: the deepest root that names it, or nothing for no package. */
+export function packageOfPath(tree: Tree, path: string): PackageManifest | undefined {
+	let found: PackageManifest | undefined;
+	for (const pkg of packagesOf(tree)) {
+		if (pkg.root !== "" && !path.startsWith(`${pkg.root}/`)) continue;
+		if (found === undefined || pkg.root.length > found.root.length) found = pkg;
+	}
+	return found;
+}
+
+/** A tree path as its own package spells it: `lib/base/text.ts`, whichever root holds it. */
+export function insideOf(tree: Tree, path: string): string {
+	const pkg = packageOfPath(tree, path);
+	return pkg === undefined || pkg.root === "" ? path : path.slice(pkg.root.length + 1);
+}
+
 /** Whether a path is a module the runtime loads: a source file under `extensions/` or `lib/`. */
 function isValueSource(path: string): boolean {
 	if (!path.endsWith(".ts") || path.endsWith(".test.ts") || path.endsWith(".d.ts")) return false;

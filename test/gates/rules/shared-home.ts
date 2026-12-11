@@ -14,9 +14,9 @@
  */
 
 import { entryName } from "../../helpers/graph.ts";
-import { entriesOf, reach } from "../graph.ts";
+import { entriesOf, insideOf, reach } from "../graph.ts";
 import type { Law } from "../law.ts";
-import { type Tree, withFiles } from "../tree.ts";
+import { sourceRoots, type Tree, withFiles } from "../tree.ts";
 
 /**
  * The modules that owe a move today: none. A row is a debt, keyed by where the module belongs — an
@@ -53,10 +53,11 @@ function homeOf(reached: Reach | undefined): Verdict {
 	return place === undefined ? { home: "none" } : { home: "gate", place };
 }
 
-/** Where a suite says its subject belongs: `test`, an extension beside it, nothing inside `lib/`. */
-function placeOfSuite(path: string): string | undefined {
+/** Where a suite says its subject belongs: `test`, an extension beside it, nothing inside a package's `lib/`. */
+function placeOfSuite(tree: Tree, path: string): string | undefined {
 	if (path.startsWith("test/")) return "test";
-	if (path.startsWith("extensions/")) return path.split("/")[1];
+	const inside = insideOf(tree, path);
+	if (inside.startsWith("extensions/")) return inside.split("/")[1];
 	return undefined;
 }
 
@@ -90,9 +91,9 @@ function reaches(tree: Tree): Map<string, Reach> {
 	const suites = tree
 		.paths()
 		.filter((path) => path.endsWith(".test.ts"))
-		.filter((path) => ["extensions/", "lib/", "test/"].some((root) => path.startsWith(root)));
+		.filter((path) => [...sourceRoots(tree), "test/"].some((root) => path.startsWith(root)));
 	for (const suite of suites) {
-		const place = placeOfSuite(suite);
+		const place = placeOfSuite(tree, suite);
 		if (place === undefined) continue;
 		for (const path of reach(tree, suite)) {
 			if (!path.startsWith("lib/")) continue;
@@ -106,7 +107,9 @@ function reaches(tree: Tree): Map<string, Reach> {
 function verdicts(tree: Tree, reached: ReadonlyMap<string, Reach>): Map<string, Verdict> {
 	const found = new Map<string, Verdict>();
 	for (const path of tree.paths()) {
-		if (!path.startsWith("lib/") || path.endsWith(".test.ts") || !path.endsWith(".ts")) continue;
+		if (path.endsWith(".test.ts") || !path.endsWith(".ts")) continue;
+		// The library is the `lib/` whichever package roots it, which is what a facet imports by name.
+		if (!insideOf(tree, path).startsWith("lib/")) continue;
 		found.set(path, homeOf(reached.get(path)));
 	}
 	return found;

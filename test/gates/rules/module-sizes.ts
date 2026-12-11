@@ -15,8 +15,7 @@
 
 import { drifted, type Row, over, rowsFrom, stale, total } from "../../helpers/ratchet.ts";
 import type { Law } from "../law.ts";
-import type { Tree } from "../tree.ts";
-import { withFiles } from "../tree.ts";
+import { type Tree, sourcePaths, withFiles } from "../tree.ts";
 
 /** The line bar: one job per module, and no module past this height without a row. */
 const MAX_MODULE_LINES = 600;
@@ -53,13 +52,14 @@ const FAN_OUT: Readonly<Record<string, number>> = {
 	"extensions/plan/web": 26,
 };
 
+/** The kinds the bars measure: every package's own sources, and the workspace's dev tooling beside them. */
+const MEASURED_KINDS: readonly string[] = ["extensions/", "lib/", "scripts/"];
+
 /** Every source module's height, and every directory's module count, from the tree. */
 function heights(tree: Tree): { modules: Map<string, number>; dirs: Map<string, number> } {
 	const modules = new Map<string, number>();
 	const dirs = new Map<string, number>();
-	for (const path of tree.paths()) {
-		if (!path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
-		if (!["extensions/", "lib/", "scripts/"].some((root) => path.startsWith(root))) continue;
+	for (const path of sourcePaths(tree, MEASURED_KINDS)) {
 		// Counted the way a line count does: a trailing newline does not open a line.
 		const text = (tree.text(path) ?? "").replace(/\n$/, "");
 		modules.set(path, text.split("\n").length);
@@ -114,7 +114,7 @@ export const moduleSizes: Law = {
 		}
 		// A walker that stopped resolving would make every check above vacuous.
 		if (measured.dirs.size <= 100)
-			problems.push(`${measured.dirs.size} directories under the three roots; the walk stopped resolving`);
+			problems.push(`${measured.dirs.size} directories under the measured kinds; the walk stopped resolving`);
 		const overDirs = [...measured.dirs.values()].filter((count) => count > MAX_DIR_MODULES).length;
 		if (overDirs !== Object.keys(FAN_OUT).length) {
 			problems.push(

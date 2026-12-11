@@ -1,18 +1,15 @@
 /**
  * The rings: what each `lib/` module may reach, and which side answers a request.
  *
- * `lib/` is four layers — `base/`, `host/`, `record/`, `surface/` — and a module's layer is its path.
- * Inside `record/` the order is a path too, one rung per subject. So the rule is one comparison
- * (`RINGS`, deepest prefix wins): an edge may go to its own rank or any rank below, and `REACHES`
- * names the two upward reads the tree needs. There is no table of allowed pairs, because the path is
- * the table.
+ * `lib/` is four layers — `base/`, `host/`, `record/`, `surface/` — and a module's layer is its path. Inside
+ * `record/` the order is a path too, one rung per subject. So the rule is one comparison (`RINGS`, deepest
+ * prefix wins) over package-relative rungs: an edge may go to its own rank or any rank below, and `REACHES`
+ * names the two upward reads the tree needs. The path is the table.
  *
- * Three rules survive beside it: the bus is the floor, importing no workflow rule and no extension; an
- * extension reaches the domain through its public modules only (`WORKFLOW_PUBLIC`), because a rule
- * loaded onto a tool's path is a gate the surface installed for itself; and the runtime matrix — every
- * `answerOn` lives in the bus, or it is an upward call dressed as a request. Every edge comes from
- * `graph.ts`'s `importEdges`, which parses rather than scans: a specifier in a comment or a string is
- * not an import, and a type-only or deferred one still is.
+ * Three rules survive beside it: the bus is the floor; an extension reaches the domain through its public
+ * modules only (`WORKFLOW_PUBLIC`); and every `answerOn` lives in the bus, or it is an upward call dressed as
+ * a request. Every edge comes from `graph.ts`'s `importEdges`, which parses: a specifier in prose is not an
+ * import, and a type-only or deferred one still is.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -54,28 +51,16 @@ function edgesIn(file: string): Edge[] {
 	});
 }
 
-/** One ring: the directory that is its name inside a package, its height, and the sentence a reader gets. */
+/** One rung of the library: `lib/base/` as a package spells it, its height, and its sentence. */
 interface Ring {
-	/**
-	 * The package-relative directory, `lib/base/` — one rung of one library, whichever package roots it.
-	 * A ring is not a repository path, or the ladder would be written twice, once per package.
-	 */
+	/** Package-relative, so the ladder is written once rather than once per package. */
 	dir: string;
-	/** Its height, low to high. A module may reach its own height and every one below it. */
+	/** Its height, low to high: a module may reach its own height and every one below it. */
 	rank: number;
 	why: string;
 }
 
-/** A ring placed in the checkout: the rung, and the repository prefix it answers for today. */
-interface Placed extends Ring {
-	prefix: string;
-}
-
-/**
- * The rings, low to high, as package-relative directories; a deeper prefix wins. `lib/record/` itself
- * has no row on purpose: every module sits in a rung, so a file left directly in it is in no ring at
- * all — the failure a reader should see, rather than a bar it quietly inherits.
- */
+/** The rings, low to high, as package-relative directories; a deeper prefix wins. `lib/record/` has no row on purpose. */
 const RINGS: readonly Ring[] = [
 	{ dir: "lib/base/", rank: 0, why: "the floor" },
 	{ dir: "lib/host/", rank: 1, why: "the platform" },
@@ -90,24 +75,15 @@ const RINGS: readonly Ring[] = [
 	{ dir: "lib/surface/", rank: 8, why: "the surface" },
 ];
 
-/** One repository prefix, placed under the package that roots it. */
-function prefixOf(dir: string, root: string): string {
-	return root === "" ? dir : `${root}/${dir}`;
-}
-
-/**
- * The ring a repository path sits in: the deepest rung of the package that holds it, and nothing for
- * a stray. The package is resolved first, so `lib/base/` and `packages/pi-bytefly/lib/base/` are the
- * same answer to two layouts rather than one rung written twice.
- */
-function ringOf(path: string): Placed | undefined {
-	const pkg = packageOf(path);
+/** The ring a repository path sits in: the deepest rung of the package that holds it, with its repository prefix. */
+function ringOf(path: string): (Ring & { prefix: string }) | undefined {
+	const root = packageOf(path)?.root ?? "";
 	const inside = packageRelative(path);
-	let found: Placed | undefined;
+	let found: (Ring & { prefix: string }) | undefined;
 	for (const ring of RINGS) {
 		if (!inside.startsWith(ring.dir)) continue;
 		if (found === undefined || ring.dir.length > found.dir.length) {
-			found = { ...ring, prefix: prefixOf(ring.dir, pkg?.root ?? "") };
+			found = { ...ring, prefix: root === "" ? ring.dir : `${root}/${ring.dir}` };
 		}
 	}
 	return found;
@@ -130,17 +106,12 @@ const REACHES: readonly { from: string; to: string; why: string }[] = [
 /** Whether one edge is one the tree keeps by name rather than by height, read inside its package. */
 function reaches(edge: Edge): boolean {
 	const from = packageRelative(edge.file);
-	const to = packageRelative(edge.to);
-	return REACHES.some((row) => from.startsWith(row.from) && to === row.to);
+	return REACHES.some((row) => from.startsWith(row.from) && packageRelative(edge.to) === row.to);
 }
 
 /**
- * Every edge the rings refuse, in the ring's own words: an import that goes up, or a path in no ring
- * at all. A suite is exempt — proving a composition through the thing it composes is what a suite is
- * for, and a suite is in no entry's graph.
- *
- * Pure over a list so a case can hand it the violation this tree does not have: a gate whose tree
- * holds no wrong value has to be shown biting by construction, or it is green because nothing tried.
+ * Every edge the rings refuse: an import that goes up, or a path in no ring at all. A suite is exempt, and a
+ * pure list is the seam a case hands the violation this tree does not have.
  */
 function ringOffenders(edges: readonly Edge[]): string[] {
 	return edges.flatMap((edge) => {
@@ -157,7 +128,9 @@ function ringOffenders(edges: readonly Edge[]): string[] {
 /** The edges the rings read: every ring's own directory, once per package that has it. */
 function ringEdges(): Edge[] {
 	const roots = packageRoots().flatMap((pkg) =>
-		RINGS.map((ring) => join(repo, prefixOf(ring.dir, pkg.root))).filter((dir) => existsSync(dir)),
+		RINGS.map((ring) => join(repo, pkg.root === "" ? ring.dir : `${pkg.root}/${ring.dir}`)).filter((dir) =>
+			existsSync(dir),
+		),
 	);
 	return [...new Set(roots)].flatMap((root) => edgesOf(root));
 }
@@ -227,8 +200,7 @@ function specifiersUnder(dir: string): Specified[] {
 
 describe("the rings", () => {
 	test("every edge stays at its own rank or goes down", () => {
-		// The tree's own edges, read from the three rings' directories. One refusal here is a module
-		// filed in the wrong ring or an import that reaches over the one it belongs to.
+		// One refusal here is a module filed in the wrong ring, or an import that reaches over its own.
 		expect(ringOffenders(ringEdges())).toEqual([]);
 	});
 
