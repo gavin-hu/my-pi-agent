@@ -23,7 +23,7 @@ export const BOARD_DIR_NAME = "board";
 export const CARDS_DIR_NAME = "cards";
 
 /** The subdirectory a dropped card leaves its record in. */
-const ENDED_DIR_NAME = "ended";
+export const ENDED_DIR_NAME = "ended";
 
 /**
  * The subdirectory a finished card is set aside in.
@@ -31,7 +31,7 @@ const ENDED_DIR_NAME = "ended";
  * A second pile, not a second state: the file is moved here unchanged, so its notes and plan
  * stay readable, and the board's own reads stop opening it.
  */
-const ARCHIVE_DIR_NAME = "archive";
+export const ARCHIVE_DIR_NAME = "archive";
 
 /** One board's three piles, joined once so no caller re-spells the layout. */
 export function boardPaths(dir: string): { cards: string; ended: string; archive: string } {

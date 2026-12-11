@@ -68,7 +68,7 @@ and its effort in S, M, or L; the priority order decides, not the label.
 
 - [`refactor`](./refactor.md) — the narrower question of where to refactor; `next`
   hands a scoped request over to it.
-- [`board`](../extensions/board.md) — the shared feature list `next` reads as evidence.
+- [`board`](../extensions/team.md) — the shared feature list `next` reads as evidence.
 - [`plan`](../extensions/plan.md) — approved plans and their remaining steps.
 - [`goal`](../extensions/goal.md) and [`todo`](../extensions/todo.md) — the
   session's own record of what it promised.

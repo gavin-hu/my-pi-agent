@@ -11,15 +11,15 @@
  * bus: a suite that means a leave or a join records it instead.
  */
 
-import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/team/commands.ts";
+import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/team/member/commands.ts";
 import type { Register, Unregister } from "../../lib/record/session/client.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";
 import { stubDeferred } from "./board.ts";
 import { lazy } from "../../lib/host/lazy.ts";
-import type { TeamDeferred, TeamWindow } from "../../extensions/team/window.ts";
-import type { BoardSession } from "../../extensions/board/card/session.ts";
+import type { TeamDeferred, TeamWindow } from "../../extensions/team/member/window.ts";
+import type { BoardSession } from "../../extensions/team/card/session.ts";
 import { stubSession } from "./board.ts";
 
 /** The board's stub record plus the two modules only the round's own doors load. */

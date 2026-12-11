@@ -3,7 +3,7 @@
  *
  * This is what `board read round: true` returns and what the page's Team tab draws, so
  * the two cannot disagree about who holds what. It deliberately reads nothing but
- * the cards: a session's liveness is `session status`'s answer, and the board has
+ * the cards: a session's liveness is `team status`'s answer, and the board has
  * to work when `session-bus` is not loaded. `untouched` therefore means what a card can
  * know — nobody has written its file in half an hour — not that its owner's process is
  * gone, and not that a session is free: a session holding nothing is the roster's `idle`,

@@ -32,6 +32,7 @@ export const SESSION_FIXTURES: ToolFixture[] = [
 	},
 	{
 		name: "session",
+		tool: "team",
 		group: "package",
 		label: "the bus summary, read before this session joins",
 		args: { action: "status" },
@@ -54,7 +55,7 @@ export const SESSION_FIXTURES: ToolFixture[] = [
 	},
 	{
 		name: "session-expanded",
-		tool: "session",
+		tool: "team",
 		group: "package",
 		label: "the parallel-session board, expanded",
 		args: { action: "status" },
@@ -117,7 +118,7 @@ export const SESSION_FIXTURES: ToolFixture[] = [
 	},
 	{
 		name: "session-send",
-		tool: "session",
+		tool: "team",
 		group: "package",
 		label: "an event that reached two peers and not the third",
 		args: { action: "send", to: "*", kind: "event", about: "#673", text: "contract v2 is approved" },
@@ -139,7 +140,7 @@ export const SESSION_FIXTURES: ToolFixture[] = [
 	},
 	{
 		name: "session-read",
-		tool: "session",
+		tool: "team",
 		group: "package",
 		label: "a handoff and a message, with one file this build cannot read",
 		args: { action: "read" },

@@ -22,7 +22,7 @@ import {
 	roundTally,
 	withLiveOwner,
 } from "./round-text.ts";
-import { buildView } from "../../../extensions/board/card/view.ts";
+import { buildView } from "../../../extensions/team/card/view.ts";
 
 const NOW = 1_760_000_000_000;
 const UNTOUCHED_MS = 30 * 60 * 1_000;

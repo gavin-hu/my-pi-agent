@@ -8,7 +8,7 @@
  * fallbacks are each their own suite's business.
  *
  * Rows are built two ways on purpose: `rosterSession` is what the roster reader produces, and `row`
- * is what the `session status` payload spells — the same fields, read from the other place, which is
+ * is what the `team status` payload spells — the same fields, read from the other place, which is
  * why one type describes both.
  */
 
@@ -28,7 +28,7 @@ import {
 
 const NOW = 1_000_000_000;
 
-/** One record as the `session status` payload spells it, which is the other way a row is read. */
+/** One record as the `team status` payload spells it, which is the other way a row is read. */
 function row(id: string, label: string, extra: Partial<PeerRow> = {}): PeerRow {
 	return { id, label, ...extra };
 }

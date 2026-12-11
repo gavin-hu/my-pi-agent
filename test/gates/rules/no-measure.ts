@@ -92,7 +92,7 @@ export const noMeasure: Law = {
 	broken(tree: Tree): Tree {
 		return withFiles(tree, {
 			"lib/surface/web/components/prose.ts": `${tree.text("lib/surface/web/components/prose.ts") ?? ""}\nconst width = new ResizeObserver(() => {});\n`,
-			"extensions/board/view/dialog.ts": `${tree.text("extensions/board/view/dialog.ts") ?? ""}\nconst box = document.querySelector(".bf-md");\n`,
+			"extensions/team/view/dialog.ts": `${tree.text("extensions/team/view/dialog.ts") ?? ""}\nconst box = document.querySelector(".bf-md");\n`,
 			[WALK]: `${tree.text(WALK) ?? ""}\nconst limit = "max-width: 36rem";\n`,
 		});
 	},

@@ -388,7 +388,7 @@ store on the rule rather than in a cell. The strip is [`strip.ts`](./strip.ts)'s
 `TabPlace` in a `PlaceTable` — the keys, the labels and the empty lines — and `placeLabel`,
 `placeEmpty`, `stepPlace` and `tabPlaces(table, count)` are the four readers a screen calls, so the
 count selector is the only part a board writes itself. `tabCells` / `tabRow` draw the row, `nextTab`
-rings the places, and the word the hint row prints is `TAB_HINT` — so `/sessions`, `/jobs`,
+rings the places, and the word the hint row prints is `TAB_HINT` — so `/mails`, `/jobs`,
 `/plans`, `/memory` and `/bytefly` draw one row from one author. It is the design
 system's
 [rule above](#a-tab-strip-is-the-summary-row):

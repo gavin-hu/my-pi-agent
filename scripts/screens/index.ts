@@ -17,7 +17,7 @@ import { ContextComponent } from "../../extensions/context/view/context-report.t
 import { RewindListComponent } from "../../extensions/git/rewind/view/rewind-tui.ts";
 import { TodoListComponent } from "../../extensions/todo/view/todo-screen.ts";
 import { WatchListComponent } from "../../extensions/job/watch/view/watch-screen.ts";
-import { SessionListComponent } from "../../extensions/session-bus/view/session-list.ts";
+import { SessionListComponent } from "../../extensions/team/mail/view/session-list.ts";
 import { WorktreeListComponent } from "../../extensions/git/worktree/screen.ts";
 import { StatusScreenComponent } from "../../extensions/wechat/view/status-screen.ts";
 import { pageColors, setThemeInstance, theme } from "../theme.ts";
@@ -198,7 +198,7 @@ export const SCREENS: Record<string, Screen> = {
 	},
 	session: {
 		asset: "session",
-		title: "π - my-pi-agent · /sessions",
+		title: "π - my-pi-agent · /mails",
 		// One scope at a time: the strip counts all three, four mail rows fill the body, and the ask under
 		// the cursor is the row `Enter` answers. Thirteen rows, so the window is sized to the frame rather
 		// than leaving the poster empty below its closing rule.

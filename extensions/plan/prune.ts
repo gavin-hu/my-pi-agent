@@ -19,8 +19,8 @@
  * passes, never the person asking.
  */
 
-import { readdir } from "node:fs/promises";
-import { join, relative } from "node:path";
+import { readdir, stat } from "node:fs/promises";
+import { dirname, join, relative } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatSize, plural } from "../../lib/base/text.ts";
 import { isContainedPlan, PLANS_DIR_NAME, plansDirFor, resolvePlanArg } from "../../lib/record/plans/paths.ts";
@@ -28,7 +28,7 @@ import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
 import type { PlanDeferred } from "./types.ts";
 import type { LandedPlan } from "../../lib/record/board/live-plans.ts";
-import { type StoreArtefact, type SweepResult, sweepPlanStore } from "./retention.ts";
+import { type HeldAnswer, type StoreArtefact, type SweepResult, sweepPlanStore } from "./retention.ts";
 
 /** Removals one automatic pass may make, so a start pays a bound and a person pays the rest. */
 const QUIET_BATCH = 200;
@@ -45,9 +45,23 @@ const QUIET_BATCH = 200;
  * Both imports are deferred because both are board modules and `ENTRY_BUDGET` counts the static
  * ones: a machine with no plans to sweep should not evaluate a board at all.
  */
-async function heldNames(storeDir: string, reviewPath?: string): Promise<ReadonlySet<string>> {
-	const { boardBesidePlanStore, livePlanPaths } = await import("../../lib/record/board/live-plans.ts");
-	const names = new Set(await livePlanPaths(boardBesidePlanStore(storeDir), storeDir));
+async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAnswer> {
+	const [{ roundDirBesidePlans }, { BOARD_DIR_NAME }] = await Promise.all([
+		import("../../lib/record/team/root.ts"),
+		import("../../lib/record/board/path.ts"),
+	]);
+	const round = roundDirBesidePlans(storeDir);
+	// A round that is not where the arithmetic says is not an empty round: a pane of the build that
+	// filed it at the old spelling would still be naming plans this pass cannot see, and sparing
+	// nothing is every plan in the store. So the old name is looked for, and the pass refuses by name
+	// rather than deleting what it cannot read.
+	const stale = join(dirname(round), BOARD_DIR_NAME);
+	const roundThere = (await stat(round).catch(() => undefined)) !== undefined;
+	if (!roundThere && (await stat(join(stale, "cards")).catch(() => undefined)) !== undefined) {
+		return { refused: `the round is not at ${round} but its cards are at ${stale}` };
+	}
+	const { livePlanPaths } = await import("../../lib/record/board/live-plans.ts");
+	const names = new Set(await livePlanPaths(round, storeDir));
 	if (reviewPath !== undefined) {
 		const settled = resolvePlanArg(storeDir, reviewPath);
 		if (isContainedPlan(storeDir, settled)) names.add(relative(storeDir, settled));
@@ -69,8 +83,11 @@ async function heldNames(storeDir: string, reviewPath?: string): Promise<Readonl
  * half-initialised namespace.
  */
 export async function landedPlans(storeDir: string): Promise<LandedPlan[]> {
-	const { boardBesidePlanStore, landedPlanPaths } = await import("../../lib/record/board/live-plans.ts");
-	return landedPlanPaths(boardBesidePlanStore(storeDir), storeDir);
+	const [{ landedPlanPaths }, { roundDirBesidePlans }] = await Promise.all([
+		import("../../lib/record/board/live-plans.ts"),
+		import("../../lib/record/team/root.ts"),
+	]);
+	return landedPlanPaths(roundDirBesidePlans(storeDir), storeDir);
 }
 
 /** Which stores a person's pass covers: this repository's, or every one on the machine. */
@@ -128,6 +145,11 @@ export interface PruneReport {
 	planBytes: number;
 	/** The files a sweep can never remove, grouped by kind across those stores, largest first. */
 	artefacts: StoreArtefact[];
+	/**
+	 * The stores this pass left untouched because it could not find the round that says what a card
+	 * still names, each with the reason — the one direction a sweep may not guess.
+	 */
+	refused?: string[];
 }
 
 /** A report with nothing counted yet: what a pass folds into, and what "nothing to remove" reads. */
@@ -149,6 +171,7 @@ function foldReport(report: PruneReport, kinds: Map<string, StoreArtefact>, resu
 	report.bytes += result.bytes;
 	report.heldBytes += result.summary.bytes;
 	report.planBytes += result.summary.planBytes;
+	if (result.refused !== undefined) (report.refused ??= []).push(result.refused);
 	for (const artefact of result.summary.artefacts) {
 		const found = kinds.get(artefact.kind);
 		if (found === undefined) kinds.set(artefact.kind, { ...artefact });
@@ -237,15 +260,29 @@ function removalCounts(report: PruneReport, stores: boolean): string {
 	return `${plural(report.removed, "plan")}${from} · ${report.kept} kept`;
 }
 
+/**
+ * The stores a pass could not sweep, or nothing.
+ *
+ * Its own clause rather than a count, because the sentence is the fix: a store whose round is not
+ * where the arithmetic says is a pane of an older build still writing, and a person who reads the
+ * path is the one who can stop it.
+ */
+function refusedText(report: PruneReport): string {
+	const refused = report.refused ?? [];
+	if (refused.length === 0) return "";
+	const first = refused[0] ?? "";
+	return refused.length === 1 ? ` · not swept: ${first}` : ` · not swept: ${first} (+${refused.length - 1} more)`;
+}
+
 /** The sentence a person's pass prints once it is done, or what one would do. */
 export function pruneText(report: PruneReport, dryRun: boolean): string {
 	// Nothing to take is its own sentence: a line reading "would remove 0 plans" makes a person
 	// look twice for the number they misread.
 	if (report.removed === 0)
-		return `plan: nothing to remove · ${report.kept} kept in ${plural(report.stores, "store")} · ${heldText(report)}${sparedText(report)}`;
+		return `plan: nothing to remove · ${report.kept} kept in ${plural(report.stores, "store")} · ${heldText(report)}${sparedText(report)}${refusedText(report)}`;
 	const size = formatSize(report.bytes);
 	const head = `${removalCounts(report, true)} · ${size}`;
-	return `plan: ${dryRun ? "would remove" : "removed"} ${head}${dryRun ? "" : " freed"} · ${heldText(report)}${sparedText(report)}`;
+	return `plan: ${dryRun ? "would remove" : "removed"} ${head}${dryRun ? "" : " freed"} · ${heldText(report)}${sparedText(report)}${refusedText(report)}`;
 }
 
 /**

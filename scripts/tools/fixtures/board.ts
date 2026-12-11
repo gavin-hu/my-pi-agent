@@ -11,11 +11,11 @@ import { join } from "node:path";
 import type { Card } from "../../../lib/record/board/card.ts";
 import { buildRound } from "../../../lib/record/board/round.ts";
 import { formatRound } from "../../../lib/record/team/round-text.ts";
-import { missingSign } from "../../../extensions/board/card/lead.ts";
-import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/board/card/row.ts";
+import { missingSign } from "../../../extensions/team/card/lead.ts";
+import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/team/card/row.ts";
 import { slugify } from "../../../extensions/plan/plans.ts";
 import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
-import type { BoardDetails } from "../../../extensions/board/card/answer.ts";
+import type { BoardDetails } from "../../../extensions/team/card/answer.ts";
 import type { ToolFixture } from "./types.ts";
 
 const NOW = 1_760_000_000_000;
@@ -158,10 +158,10 @@ const CARDS = [UNASSIGNED, AWAITING, PLANNED, UNPLANNED, BLOCKED, DONE];
 const ME = { id: "s-lead", label: "gavin" };
 
 /** A read: the lanes in order, oldest first. */
-const LISTED: BoardDetails = { action: "read", me: ME, cards: CARDS };
+const LISTED: BoardDetails = { action: "list", me: ME, cards: CARDS };
 
 /** The lead's rollup of the same board. */
-const ROUNDED: BoardDetails = { action: "read", me: ME, cards: CARDS, round: buildRound(CARDS, NOW) };
+const ROUNDED: BoardDetails = { action: "list", me: ME, cards: CARDS, round: buildRound(CARDS, NOW) };
 
 /**
  * The result text a read and a rollup carry, which is the shipped formatter's and not a count.
@@ -203,7 +203,7 @@ const PRESENT_NEXT = "presented · a person signs it: `/board sign 6`";
 
 /** One finished card set aside, as the tool reports it. */
 const ARCHIVED: BoardDetails = {
-	action: "archive",
+	action: "sweep",
 	me: ME,
 	archive: { moved: [DONE.id], kept: [], held: [], failed: [] },
 };
@@ -211,10 +211,11 @@ const ARCHIVED: BoardDetails = {
 export const BOARD_FIXTURES: ToolFixture[] = [
 	{
 		name: "board",
+		tool: "card",
 		group: "package",
 		label: "a board in reading order, collapsed to one line",
 		identity: "#1",
-		args: { action: "read" },
+		args: { action: "list" },
 		result: {
 			content: [{ type: "text", text: LISTED_TEXT }],
 			details: LISTED,
@@ -222,11 +223,11 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 	},
 	{
 		name: "board-round-line",
-		tool: "board",
+		tool: "card",
 		group: "package",
 		label: "the lead's rollup, collapsed to the counts a lead acts on",
 		identity: "#2",
-		args: { action: "read", round: true },
+		args: { action: "list", round: true },
 		result: {
 			content: [{ type: "text", text: ROUNDED_TEXT }],
 			details: ROUNDED,
@@ -234,11 +235,11 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 	},
 	{
 		name: "board-round",
-		tool: "board",
+		tool: "card",
 		group: "package",
 		label: "the lead's rollup, ids first and the board drawn once",
 		identity: "#2",
-		args: { action: "read", round: true },
+		args: { action: "list", round: true },
 		options: { expanded: true },
 		result: {
 			content: [{ type: "text", text: ROUNDED_TEXT }],
@@ -283,11 +284,11 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 	},
 	{
 		name: "board-archived",
-		tool: "board",
+		tool: "card",
 		group: "package",
 		label: "a finished card set aside, out of the board and still readable",
 		identity: "#4",
-		args: { action: "archive", olderThan: "30d" },
+		args: { action: "sweep", olderThan: "30d" },
 		result: {
 			content: [
 				{

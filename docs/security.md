@@ -19,7 +19,7 @@ mount, not the socket.
   directory; the diff half is tokenized, and every path answers one envelope — a request with no
   `Host`, or a foreign one, is refused before any route runs, on the tree's paths too. It is the
   page's only address: `/codebase`, `/files` and `/review` are nobody's now and answer `404`.
-- **`/board`** ([`board`](./extensions/board.md)) — a **read view**: `GET` and `HEAD` only,
+- **`/board`** ([`board`](./extensions/team.md)) — a **read view**: `GET` and `HEAD` only,
   so a `POST` is refused before the token is read and no route reaches the board's files. The
   page mints one 128-bit token at start and compares it in constant time; the URL the browser
   opened at is the whole credential, with no cookie and no CORS. Writing a card is a tool's
