@@ -398,7 +398,11 @@ export default function board(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// gates nothing, which is the answer the table has always given.
 		const held = await heldForGate(ctx);
 		if (held === undefined) return undefined;
-		if (toolName === PLAN_TOOL && (input as { action?: unknown } | undefined)?.action === "enter") {
+		// Two doors into plan mode since #1641: `enter`, and `write` before the mode, which answers the
+		// same consent question and the same skeleton. The gate attaches to *entering* — the mode is
+		// known to be off here — rather than to the verb, or the second door walks past a held card.
+		const entering = (input as { action?: unknown } | undefined)?.action;
+		if (toolName === PLAN_TOOL && (entering === "enter" || entering === "write")) {
 			const refused = await enterRefusal(ctx, held);
 			if (refused !== undefined) return refused;
 		}
