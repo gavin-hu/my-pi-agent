@@ -37,8 +37,10 @@ describe("what a signature does not see", () => {
 		expect(digest("- [X] Add the bucket\n- [x] Wire the middleware\n")).toBe(digest(STEPS));
 	});
 
-	test("a `[DONE:n]` marker is progress too", () => {
-		expect(digest("- Add the bucket [DONE:1]\n- Wire the middleware\n")).toBe(
+	test("a `[DONE:n]` in the words is text, and signs like text", () => {
+		// The marker was a tick one build wrote into the line; `## Steps` and `## Verification` say a
+		// tick with a checkbox, so what looks like a marker now is a word a reader reads.
+		expect(digest("- Add the bucket [DONE:1]\n- Wire the middleware\n")).not.toBe(
 			digest("- Add the bucket\n- Wire the middleware\n"),
 		);
 	});

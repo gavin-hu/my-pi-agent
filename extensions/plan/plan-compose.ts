@@ -6,9 +6,9 @@
  * person reads, then a ledger a machine reads — so the rules live here rather than in the tool:
  *
  * - The promise *is* the sections. A caller passing `outcome`, `checks`, `not_doing` or
- *   `alternatives` is refused at the tool boundary, by the sentence `MOVED_FIELDS` states, because a
- *   field and a section holding the same sentence in different words is the drift this format ends.
- *   Nothing here has to say it twice: a composer is reached by a document, never by a field.
+ *   `alternatives` is refused at the tool boundary by one sentence, because a field and a section
+ *   holding the same sentence in different words is the drift this format ends. Nothing here has to
+ *   say it twice: a composer is reached by a document, never by a field.
  * - A plan a review cannot be held without is refused **before** it is written: `## Goal`, `## Context`,
  *   a step under `## Steps`, a claim under `## Verification`.
  * - A v1 plan arrives here refuseable: its promise block is refused where a plan is read, so nobody

@@ -119,8 +119,6 @@ export const MAX_STEP_LENGTH = 200;
 
 /** A step's own checkbox, which an edit replaces rather than reading through the scan. */
 const CHECKBOX = /^\[[ xX]\]\s*(.*)$/;
-/** A completion marker written by a build that ticked steps in the text. */
-const DONE_MARKER = /\[DONE:\d+\]/gi;
 
 /** The first paragraph of a section: the one line a band has room for. */
 function firstParagraph(text: string | undefined): string {
@@ -300,10 +298,7 @@ export function setStepStatuses(plan: string, updates: readonly StepEdit[]): str
 		const target = items[update.step - 1];
 		if (target === undefined) return undefined;
 		const existing = target.raw.match(CHECKBOX);
-		let text = existing === null ? target.raw : existing[1];
-		// A reopened step must lose its done marker too: the marker alone reads as completed, so
-		// keeping it would contradict the checkbox.
-		if (update.status === "pending") text = text.replace(DONE_MARKER, "").trimEnd();
+		const text = existing === null ? target.raw : existing[1];
 		const checkbox = update.status === "completed" ? "[x]" : "[ ]";
 		lines[target.line] = `${" ".repeat(target.indent)}${target.lead}${checkbox} ${text}`;
 	}

@@ -14,7 +14,7 @@ import {
 	declaredFiles,
 	filesDeviation,
 	kindOf,
-	MOVED_FIELDS,
+	PROMISE_FIELDS,
 	REQUIRED_SECTIONS,
 	SECTION_RULES,
 	sectionOrderText,
@@ -152,9 +152,9 @@ describe("the planning prompt", () => {
 		expect(prompt).toContain("## Steps");
 		expect(prompt).not.toContain("## Approach");
 		// Present is not enough: a field named anywhere the prompt is read could be read as a
-		// field to pass. Every line that names one has to forbid it, and `MOVED_FIELDS` says
+		// field to pass. Every line that names one has to forbid it, and `PROMISE_FIELDS` says
 		// which fields those are, so a fifth cannot appear untaught.
-		for (const { name } of MOVED_FIELDS) {
+		for (const name of PROMISE_FIELDS) {
 			const lines = prompt.split("\n").filter((line) => line.includes(`\`${name}\``));
 			expect(lines.length, `the prompt names \`${name}\``).toBeGreaterThan(0);
 			for (const line of lines) expect(line).toContain("never");
@@ -163,8 +163,11 @@ describe("the planning prompt", () => {
 });
 
 describe("the tool's own schema and description", () => {
-	test("names every required section in the `content` field a caller reads", () => {
-		for (const title of REQUIRED_SECTIONS) expect(content).toContain(`## ${title}`);
+	test("points the `content` field at the skeleton instead of listing the sections again", () => {
+		// The list was this table read a second time, in the place a writer reads before the skeleton
+		// exists: `enter` answers the document, so the field names the order it arrives in.
+		expect(content).toContain("skeleton");
+		for (const title of REQUIRED_SECTIONS) expect(content).not.toContain(`## ${title}`);
 	});
 
 	test("names every required and no expected section in the description", () => {
