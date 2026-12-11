@@ -20,10 +20,9 @@ bun test <path>             # one file, at the same case budget as the gate
 ```
 
 The gate picks its own worker count: the machine's cores less one, capped at four, on every test
-command. There is no run it costs — one file is 0.19 s at four workers against 0.20 s at one, and
-the full sweep is 76.9 s against 150.5 s — and a machine with one core to spare keeps the serial
-chain. `--parallel=<n>` overrides it, is clamped to four, and the printed chain names the count
-that ran.
+command. There is no run it costs — one file is 28 ms either way, and the full sweep is 91 s against
+231 s — and a machine with one core to spare keeps the serial chain. `--parallel=<n>` overrides it,
+is clamped to four, and the printed chain names the count that ran.
 
 Selection is Bun's, not ours: a slice is a directory argument and a change is
 `--changed=<ref>`. The one thing a flag cannot say is that a run should include the
@@ -71,90 +70,96 @@ and prints one line when it reclaimed something, so nobody has to remember the c
 
 ### What a change costs
 
-Measured on an 8-core laptop, one file at a time, after a one-line edit — `bun test
+Measured on 2026-12-11, one file at a time, after a one-line comment edit — `bun test
 --changed=<base>` for the suite, `bun run check` for the gate:
 
 | The change | Files | Time |
 |---|---|---|
 | Nothing, already green | 0 | 0.1 s |
-| A leaf module, `extensions/job/watch/format.ts` | 9 | 0.8 s |
-| A mid-size leaf, `lib/record/workflow/verify.ts` | 31 | 4.2 s |
+| A leaf module, `extensions/job/watch/format.ts` | 18 | 7-9 s |
+| A mid-size module, `lib/record/workflow/actions.ts` | 142 | 16 s |
 | A document or an asset | 0 | 0.1 s |
-| A hub, `lib/base/text.ts` | 309 | 77.3 s |
+| A hub, `lib/base/text.ts` | 683 | 134 s |
 
-These rows were measured on a 407-suite tree, before #745 split the landing gate from the full
-sweep. They describe `bun test --changed=main`, which is still what a changed selection runs, so
-they are not wrong — but their file counts and the hub's 77 s move with the tree, and a refresh is
-its own edit-and-run experiment rather than a subtraction from the sweep's time.
+These rows describe `bun test --changed=main`, which is still what a changed selection runs, on the
+788-suite tree of 2026-12-11. The box's load ran from 6 to 47 while they were taken — two other
+panes were gating for the last two rows — so the seconds are the machine's and the file counts are
+the tree's: re-take a row rather than subtracting one from another.
 
 The cost is **fan-out × the cost of one suite**, and the second row against the last is the whole
-story: the same edit is 0.8 s or 77 s depending on how many suites import the file. `lib/base/text.ts`
-is reached by 298 of the 407 suites, 265 of them through `sanitizeLine` alone — and that is the
-design rather than a misplacement, because every surface sanitizes at its own text boundary: the
-heaviest call sites are each surface's own formatter (`session-bus/format.ts` 30,
-`subagent/render.ts` 19), and 281 of those suites reach the
-sanitizer only through the code under test. So a hub change is expensive by nature, and the two things that look
-like fixes are not: splitting the file by concept leaves the worst module at 282 of 407 (measured),
-and a content cache cannot help when every importer's input genuinely changed. The one outlet is
-parallelism, for a change that must touch a hub, and the gate chooses it now: every test command
-carries `--parallel` at the machine's cores less one, capped at four, so a bare `bun run check`
-runs four workers and a serial run is what `--parallel=1` asks for. The flag is the override,
-clamped to the same cap and printed in the chain, and a step that took 30 s or more still says so
-on its way past. Measured on this tree: `test/` is 19.0 s serial against 8.4 s at four workers.
+story: the same edit is 8 s or 134 s depending on how many suites import the file. `lib/base/text.ts`
+is reached by 683 of the 788 suites — and that is the design rather than a misplacement, because
+every surface sanitizes at its own text boundary: the heaviest call sites are each surface's own
+formatter (`session-bus/format.ts` 30, `subagent/render.ts` 19). On the 407-suite tree this file last
+counted, 298 suites reached it, 265 of them through `sanitizeLine` alone, and 281 of those reached
+the sanitizer only through the code under test. So a hub change is expensive by nature, and the two
+things that look like fixes are not: splitting the file by concept leaves the worst module reached by
+most of them (282 of 407 on that tree, measured), and a content cache cannot help when every
+importer's input genuinely changed. The one outlet is parallelism, for a change that must touch a
+hub, and the gate chooses it now: every test command carries `--parallel` at the machine's cores less
+one, capped at four, so a bare `bun run check` runs four workers and a serial run is what
+`--parallel=1` asks for. The flag is the override, clamped to the same cap and printed in the chain,
+and a step that took 30 s or more still says so on its way past. Measured on this tree: `test/` is
+10 s at four workers, and 15 s under a loaded box.
 
 One row is a habit rather than a number. A document or an asset reaches no suite, because nothing
-imports one, so a narrow run says nothing about it: add `bun test test/` (41 files, 19 s serial) for
-the sweeps that read the tree.
+imports one, so a narrow run says nothing about it: add `bun test test/` (43 files) for the sweeps
+that read the tree.
 
 #### Where a run's wall clock goes
 
-That table says what a *change* costs, on a 407-suite tree; this one says where a single *run* goes,
-and the two answer different questions — nothing below supersedes those rows. Measured on the tree of
-2026-12-09, 758 files and 10382 tests, on an 8-core laptop at the worker count the gate chooses for
-itself (`workersFor`: the cores less one, capped at four). The load average was 13-39 throughout,
-because two other panes were gating at once; the last paragraph is what that does to a number, and
-it is the reason this table gives a column of readings rather than one.
+That table says what a *change* costs; this one says where a single *run* goes, and the two answer
+different questions — nothing below supersedes those rows. Measured on 2026-12-11 on the tree of
+788 files and 10832 tests, on an 8-core laptop at the worker count the gate chooses for itself
+(`workersFor`: the cores less one, capped at four). The load average ran 6-47 throughout, because
+other panes were gating at once; the paragraphs after the table are what that does to a number, and
+it is why the slow rows give a range rather than one.
 
-| Step | What runs | Warm | Cold |
-|---|---|---|---|
-| Format | `bun run check:format` | 2.5 s | 2.5 s |
-| Types | `bun run check:types` | 2.5 s | 10.1 s with `.pi/cache/`'s buildinfo cleared; 28.9 s on the first run in a fresh worktree |
-| The profile sweep, before the chain | `bun scripts/sweep-profiles.ts` | 0.7 s | 0.7 s |
-| This branch's suites | `bun test --changed=main` | 0.2 s — no file, because a document reaches no suite | 0.2 s |
-| The package sweep | `bun test test/` | 10.2 s — 42 files, 670 tests | 28.3 s on the first run in a fresh worktree |
-| The narrowed gate | `bun run check` | 13.8 s | 22.5 s with the buildinfo cleared |
-| The widened gate | `bun run check:all` | 113.8 s — 758 files, 10382 tests | not measured |
-| The full sweep alone | `bun test` over the tree | 146.9 s at load 23, 216.9 s at load 39 | — |
+| Step | What runs | Measured |
+|---|---|---|
+| Format | `bun run check:format` | 0.5-0.8 s |
+| Types | `bun run check:types` | 2.7-2.9 s warm; 9.2 s on the first run after the tree moved; 10.5 s with the buildinfo deleted |
+| The profile sweep, before the chain | `bun scripts/sweep-profiles.ts` | 0.03 s, and 2.5 s once a day |
+| This branch's suites | `bun test --changed=main` | 0.1 s — no file, because a document reaches no suite |
+| The package sweep | `bun test test/` | 10 s — 43 files, 688 tests; 15 s under a loaded box |
+| The narrowed gate | `bun run check`, a one-line leaf change | 28.4 s |
+| The widened gate | `bun run check`, or `check:all` | 117 s — 788 files, 10832 tests |
+| The full sweep alone | `bun test` at four workers | 91 s, 106 s, 112 s, 128 s |
 
 Three things follow, and the first is the one a person does not expect.
 
-**The first gate in a fresh worktree is not the gate.** The type check is 2.5 s warm and 28.9 s on a
-worktree's first run, the package sweep 10.2 s against 28.3 s, so the same `bun run check` on the
-same tree is 13.8 s or about 40 s depending on whether it has run before. That is a cache and not a
-change, and both halves of it — `.pi/cache/`'s buildinfo and Bun's own first parse — are what a new
-worktree pays for every other worktree's history.
+**The first gate in a fresh worktree is not the gate.** The type check is 2.7-2.9 s warm and 10.5 s
+with `.pi/cache/`'s buildinfo deleted — 9.2 s was the first run after the tree moved, the same cache
+answering a different question — and the package sweep then pays Bun's own first parse of 43 files.
+That is a cache and not a change, and both halves of it are what a new worktree pays for every other
+worktree's history.
 
 **The static lane hides inside the test lane, until it does not.** Format and types run beside the
-tests (`scripts/check.ts` starts the static lane and joins it after the test lane), so a warm
-narrowed gate is 13.8 s where the tests alone are 10.2 s — the gate pays the slower lane rather than
-the sum. With the buildinfo cleared the type check is 10.1 s and the gate is 22.5 s, and on a fresh
-worktree it is the type check that decides the number.
+tests (`scripts/check.ts` starts the static lane and joins it after the test lane), so a narrowed
+gate is the tests' time — 24 s of test steps against 3.5 s of static work — and the gate pays the
+slower lane rather than the sum. The exception is a fresh worktree, where the type check's cache is
+empty and 28.9 s (measured 2026-12-09) can outlast a narrowed run's tests.
 
-**The widened gate is eight times the narrowed one**, 113.8 s against 13.8 s, and the file counts say
-why: 758 files against 42. It is not the cases but the per-file entry — a `realTree()` walk at 272 ms,
-a browser suite's slot connect and tab at ~270 ms each — which is the same reason that section's
-"structure follows the fixture" rule exists. That cost is `check:all`'s and CI's, not a landing's.
+**The widened gate is four times the narrowed one**, 117 s against 28.4 s, and the file counts say
+why: 788 files against the 18 a leaf reaches plus `test/`'s 43. It is not only the cases: a `bun test`
+on one file pays 25-40 ms of runner and preload before its first case, a suite that builds a tree pays
+a `realTree()` walk at 272 ms, and a browser suite pays its slot connect and a tab, ~270 ms each —
+which is the same reason the next section's "structure follows the fixture" rule exists.
 
-**The box is bigger than any of it.** The same cold narrowed gate measured 22.5 s, 88.1 s and 130.8 s
-within an hour, and the same full sweep 146.9 s and 216.9 s, with nothing in the tree changing
-between any of them. That is the 55 s deadline case read from the other side: a red at 55 s is a
-report about the machine, and a gate that looks slow is usually two panes on one box.
+**The box is bigger than any of it.** The same full sweep measured 91 s, 106 s, 112 s and 128 s within
+an hour, with nothing in the tree changing between any of them, and `bun run check` read 139.2 s
+while `check:all` read 117.3 s on the same tree and the same three commands. That is the 55 s
+deadline case read from the other side: a red at 55 s is a report about the machine, and a gate that
+looks slow is usually two panes on one box.
 
 Avoidable, in one line each: the type check has a knob and it is its cache (`.pi/cache/`'s buildinfo,
-worth 26 s on a fresh worktree); the workers are already at their cap on every test command; and the
-rest is by nature — a suite's fixture is what the 400-line bar exists to keep, a browser suite pays
-its connect before its first case, and a hub's fan-out is what `--changed=main` costs by design. The
-lock and the profile sweep are not on this list because they are not costs: 0.7 s between them.
+worth 8 s here — 10.5 s against 2.7 s — and 26 s on a fresh worktree); the workers are already at
+their cap on every test command; and the profile sweep stopped being a cost — it was 10.8 s of every
+gate, because it read a temp root holding 815,000 entries and opened 57,000 Playwright artifact
+directories to find no profile in any of them, and it is 30 ms now that it opens neither. The rest is
+by nature — a suite's fixture is what the 400-line bar exists to keep, a browser suite pays its
+connect before its first case, and a hub's fan-out is what `--changed=main` costs by design. The lock
+is not on this list because it is not a cost: a file, and a queue.
 
 **Structure follows the fixture, not the line count.** A split is not free: the runner charges per
 file — one `realTree()` walk is 272 ms, and a browser file pays its slot's connect and a tab (~270 ms)

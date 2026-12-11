@@ -25,7 +25,7 @@
  *
  * Workers ride the plan. A caller's `--parallel` is clamped to `WORKER_CAP`, and a plan nobody asked
  * for takes the machine's count, one below its cores and never above four — measured, the full sweep
- * is 150.5 s at one worker and 94.6 s at four, and even a one-file run is no slower for it.
+ * is 231 s at one worker and 91 s at four, and even a one-file run is no slower for it.
  *
  * The chain is printed before a lane starts, and the run's identity is printed again when it ends.
  * Two lines for one plan is deliberate: the first is what a transcript read whole carries, and the
@@ -122,9 +122,8 @@ function parallelFlag(facts: Facts): readonly string[] {
  * the printed chain says so, which is the difference between a cap and a lie.
  *
  * Workers are not gated on the selection's size, because there is no run they cost: measured on this
- * tree, one file is 0.19 s at four against 0.20 s at one, nine files are 0.34 s against 0.68 s, and
- * the full sweep is 94.6 s against 150.5 s. A machine with one core to spare is the only one that
- * keeps the serial chain.
+ * tree, one file is 28 ms at four workers against 28 ms at one, and the full sweep is 91 s against
+ * 231 s. A machine with one core to spare is the only one that keeps the serial chain.
  */
 export function workersFor(facts: Facts): number {
 	if (facts.parallel !== undefined) return clampWorkers(facts.parallel);
