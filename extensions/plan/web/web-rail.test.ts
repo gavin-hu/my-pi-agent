@@ -104,6 +104,15 @@ describe("the rail's markup and rules", () => {
 		expect(REVIEW_CSS).toContain("background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px");
 	});
 
+	test("draws the removed mark in the row's ink, not on the accent wash", () => {
+		// --muted on the accent wash over the raised rail measured 4.20:1 dark; the mark is a quiet
+		// fact like the size number, so it takes that rule: no plane, --muted, --text when current.
+		expect(REVIEW_CSS).toContain(
+			".review-nav__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);",
+		);
+		expect(REVIEW_CSS).toContain('.review-nav a[aria-current="true"] .review-nav__removed{color:var(--text)}');
+	});
+
 	test("labels a block's comment badge in the text colour", () => {
 		// The badge sits on the block's own margin, over the surface a hovered block takes, so the
 		// accent on the wash measured 4.48 at best and 4.27 on the raised rail — #736's pairing, and
