@@ -289,20 +289,33 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 		await page.close();
 	});
 
-	test("keeps the plan above 45% with notes, and gives an empty column its head", async () => {
+	test("gives the plan the height the notes do not need, with a floor under the pane", async () => {
 		// Six notes used to take the whole body: the notes row was an uncapped auto row, so the pane
-		// collapsed to 0px between 641 and 860. The rows are shares now, and an empty column is one row.
+		// collapsed to 0px between 641 and 860. The column is content-sized up to 55% now with 45% as
+		// the pane's floor, so a full column scrolls inside itself and the plan keeps its half — and
+		// one card leaves the plan everything the head and that card do not use, where a flat 55%
+		// share gave a column of air the room the document needed.
 		const notes = Array.from({ length: 6 }, (_, index) => reviewNote(3, `note ${index + 1}`));
 		const many = await mountReview({ ...REVIEW_PAGE, notes });
 		try {
 			const page = await openPlanTab(browser, many.url, { width: 700, height: 700 });
 			const rows = (await page.evaluate(`(function () {
-				var tracks = getComputedStyle(document.querySelector(".bf-app__body")).gridTemplateRows.split(" ").map(parseFloat);
-				return { tracks: tracks, total: tracks.reduce(function (sum, value) { return sum + value; }, 0) };
-			})()`)) as { tracks: number[]; total: number };
-			expect(rows.tracks.length, "three rows: band, pane, notes").toBe(3);
-			expect(rows.tracks[1] ?? 0, "the pane keeps its 45%").toBeGreaterThanOrEqual(0.44 * rows.total);
-			expect(rows.tracks[2] ?? 0, "the notes take at most 55%").toBeLessThanOrEqual(0.56 * rows.total);
+				var body = document.querySelector(".bf-app__body").getBoundingClientRect();
+				var pane = document.querySelector(".bf-app__main").getBoundingClientRect();
+				var aside = document.querySelector(".bf-app__aside").getBoundingClientRect();
+				var list = document.querySelector(".bf-aside__list");
+				return {
+					body: Math.round(body.height),
+					pane: Math.round(pane.height),
+					aside: Math.round(aside.height),
+					scrolls: list.scrollHeight > list.clientHeight + 1
+				};
+			})()`)) as { body: number; pane: number; aside: number; scrolls: boolean };
+			expect(rows.pane, `the pane keeps its floor, at ${rows.pane} of ${rows.body}`).toBeGreaterThanOrEqual(
+				0.44 * rows.body,
+			);
+			expect(rows.aside, `the notes take at most 55%, at ${rows.aside}`).toBeLessThanOrEqual(0.56 * rows.body);
+			expect(rows.scrolls, "a full column scrolls inside itself").toBe(true);
 			await page.close();
 		} finally {
 			await many.close();
@@ -310,10 +323,16 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 		const empty = await mountReview({ ...REVIEW_PAGE, notes: [] });
 		try {
 			const page = await openPlanTab(browser, empty.url, { width: 380, height: 700 });
-			const aside = (await page.evaluate(`(function () {
-				return Math.round(document.getElementById("review-notes").getBoundingClientRect().height);
-			})()`)) as number;
-			expect(aside, "an empty column is its head row").toBeLessThanOrEqual(48);
+			const shape = (await page.evaluate(`(function () {
+				var body = document.querySelector(".bf-app__body").getBoundingClientRect();
+				var pane = document.querySelector(".bf-app__main").getBoundingClientRect();
+				var aside = document.getElementById("review-notes").getBoundingClientRect();
+				return { body: body.height, pane: pane.height, aside: Math.round(aside.height) };
+			})()`)) as { body: number; pane: number; aside: number };
+			expect(shape.aside, "an empty column is its head row").toBeLessThanOrEqual(48);
+			expect(shape.pane / shape.body, "an empty column costs the plan nothing but the band").toBeGreaterThanOrEqual(
+				0.8,
+			);
 			await page.close();
 		} finally {
 			await empty.close();

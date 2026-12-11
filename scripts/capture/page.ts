@@ -21,7 +21,14 @@ export const EXPAND_SHELL_EXPRESSION = `(function () {
 	style.textContent = ".bf-app{height:auto !important;min-height:0 !important;overflow:visible !important}" +
 		".bf-app__body{flex:none !important;height:auto !important}" +
 		".bf-app__main{overflow:visible !important;height:auto !important}" +
-		".bf-app__sidebar{overflow:visible !important;height:auto !important;max-height:none !important}";
+		".bf-app__sidebar{overflow:visible !important;height:auto !important;max-height:none !important}" +
+		// The notes column is a third track, and a small window gives it a row of its own under the pane
+		// with a share of the body: un-constraining the shell alone left that share arithmetic running
+		// over an auto-height body, which photographed a clipped pane above a few thousand pixels of
+		// blank paper. The rows are the content's here, and the column's own box stops scrolling.
+		".bf-app__body--notes{grid-template-rows:auto !important}" +
+		".bf-app__aside{overflow:visible !important;max-height:none !important}" +
+		".bf-aside__list{overflow:visible !important;max-height:none !important}";
 	document.head.appendChild(style);
 	return document.documentElement.scrollHeight;
 })()`;

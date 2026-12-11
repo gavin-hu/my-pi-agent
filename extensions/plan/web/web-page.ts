@@ -116,6 +116,10 @@ ${WEB_LAYER_CSS}
 /* The count of what the view hid, beside the switch that hid it: a filtered plan that reads
    as a short one is the defect, and this is the fact that undoes it. */
 .review-note{margin:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-relaxed)}
+/* The reason a view is off is a sentence of its own, not a suffix: the line under the switch says what
+   the view hid, and this says why a segment cannot be pressed. They sat in one paragraph separated by
+   a space and read "33 hidden No earlier review of this plan to compare against". */
+#review-view-why{display:block;margin-top:2px}
 .review-note[hidden]{display:none}
 /* The rail leaves the switch 208px, and three segments at 12px a side need 260: one row instead of a
    second line for "Comments", at 8px a side. */
