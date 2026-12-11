@@ -24,6 +24,7 @@ import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
 import { heldReview, openPage } from "../../extensions/codebase/page.ts";
 import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
 import { REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
+import { presetHref } from "../../extensions/codebase/transport/review/links.ts";
 import type { ArmTimer } from "../../lib/host/timer.ts";
 import { suiteTab, type TestBrowser } from "./browser.ts";
 import { testMountSource } from "./serve.ts";
@@ -129,6 +130,13 @@ export function reviewSnapshot(fingerprint: string, options: SnapshotOptions = {
 /** One served review page: where it is, how a case moves it, and the close it owns. */
 export interface ReviewPageFixture {
 	url: string;
+	/**
+	 * The same page at the fixture's own comparison plus a query a case adds.
+	 *
+	 * A case that appends `?file=…` to `url` would spell the second `?` by hand, and the address now
+	 * names its comparison (#1640), so the fixture builds the one it means.
+	 */
+	at(query: Record<string, string>): string;
 	/** Move the fingerprint, as a committed edit would; the page's next write sees it. */
 	move(): void;
 	/**
@@ -265,13 +273,21 @@ export async function mountReviewPage(
 		review: heldReview({ store, current }),
 	});
 	if (page.kind === "refused") throw new Error(page.reason);
-	const url = `${page.page.origin}${viewHref(REVIEW)}/new`;
+	// The fixture holds a `branch` page, so its address says `branch`. A bare `/code/review` means the
+	// whole change in every session — an address cannot depend on what a session holds (#1640) — so a
+	// fixture that asked for it would be asserting a comparison it does not hold.
+	const url = `${page.page.origin}${presetHref("branch")}`;
 	const close = async () => {
 		await page.page.close();
 		rmSync(tree, { recursive: true, force: true });
 	};
 	return {
 		url,
+		at: (query) => {
+			const at = new URL(url);
+			for (const [key, value] of Object.entries(query)) at.searchParams.set(key, value);
+			return at.toString();
+		},
 		move: () => {
 			fingerprint = "rev-2";
 		},
