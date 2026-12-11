@@ -63,9 +63,12 @@ a boot also writes `browsers/browser-<owner>.json`, which the next run collects 
 that is the only reach on a browser booted by a run that held no seat — nothing ever revisits a slot
 that was never leased. A reap ends a process only when the pid and its argv both name the directory
 this package created, so a reused pid is inert and a person's own Chrome is never eligible.
-`bun scripts/sweep-profiles.ts` is the backstop for the profile of a machine nobody runs again — by
+`bun scripts/sweep-profiles.ts` is the backstop for the debris of a machine nobody runs again — by
 name and age only, never a process, never a `chrom*` glob, and it reads `outside/` beside the slots
-for the boot a run made when it could not be seated. The gate runs that sweep before every `check`
+for the boot a run made when it could not be seated. It takes the two names Playwright leaves beside
+each other — the profile, and the `playwright-artifacts-*` directory of one launch — without opening
+an artifact directory, and it passes over a slot whose record still names a holder: the lease outranks
+the floor, which is the one case an mtime cannot see. The gate runs that sweep before every `check`
 and prints one line when it reclaimed something, so nobody has to remember the command.
 
 ### What a change costs

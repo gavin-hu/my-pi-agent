@@ -1,5 +1,6 @@
 /**
- * Reclaim the browser profiles earlier runs left in the machine's temp directory.
+ * Reclaim the browser profiles and artifact directories earlier runs left in the machine's temp
+ * directory.
  *
  * Playwright removes a profile for a browser it closed; a SIGKILL, a reaped pool entry or a
  * timed-out hook leaves it, and nothing swept them — 3,111 directories holding 9.3 GB on one
@@ -8,25 +9,29 @@
  * a run before the slot held it, and one inside `<tmpdir>/pi-<uid>-slots-v<n>/slot-<n>/`, left by a
  * run after.
  *
- * A dead slot's profile settles with its record (`slots/lease.ts`), which is a stronger fact than
+ * A dead slot's profile settles with its record (`test/helpers/slots/lease.ts`), which is a stronger fact than
  * an mtime — but a cleanly released slot leaves no record, and the next run boots a fresh browser
  * into that directory without ever judging the old one, so the age is the only evidence left. It is
  * a fair one, and the size of the floor is measured rather than assumed: a headless browser writes
  * its profile as it boots and works, but an idle one wrote nothing for ten seconds of sampling, so
  * a floor in hours would rest on a claim the machine does not support. The floor stays at a day.
  *
- * What it may touch is a name and an age, and nothing else: a directory called
- * `playwright_chromiumdev_profile-*` under the temp root or inside one of the machine's slots, old
- * enough that no live browser is writing it. Never a process and never a `chrom*` glob — a person's
- * own Chrome, and the deliberate `measure-*` instances beside these, are not this script's to end.
+ * What it may touch is a name, an age, and — where a slot still holds one — a record, and nothing
+ * else: a directory called `playwright_chromiumdev_profile-*` or `playwright-artifacts-*` under the
+ * temp root or inside one of the machine's slots, old enough that no live browser is writing it, in a
+ * slot no record claims. Never a process and never a `chrom*` glob — a person's own Chrome, and the
+ * deliberate `measure-*` instances beside these, are not this script's to end.
  *
  * The walk is bounded by what can hold a profile rather than by how much debris the machine holds.
  * Two costs made it unbounded, and both are answered by a fact rather than a bigger cap: Playwright's
- * own `playwright-artifacts-*` directories never hold a profile, so the walk does not open them; and
- * the temp root's readdir — the one cost that grows with everything anything has ever written there —
- * is answered once a day from a record beside the gate's lock. Measured 2026-12-11, on a machine
- * whose temp root held 815,150 entries and whose slots held 57,000 artifact directories: 10.8 s of
- * every gate before, 30 ms after, with that root scan the once-a-day remainder.
+ * own `playwright-artifacts-*` directories never hold a profile, so the walk records one and never
+ * opens it; and the temp root's readdir — the one cost that grows with everything anything has ever
+ * written there — is answered once a day from a record beside the gate's lock. Measured 2026-12-11, on
+ * a machine whose temp root held 815,150 entries and whose slots held 57,000 artifact directories:
+ * 10.8 s of every gate before, 30 ms after, with that root scan the once-a-day remainder. Those
+ * 57,000 were debris nothing collected either — 27 MB, 31,000 of them in one slot, `ls` over a slot
+ * taking seconds — so they are the second name this file reclaims, under the first one's rule
+ * (#1627).
  *
  * Dry run unless `--apply`, because a delete wants to be read first. Run it as
  * `bun scripts/sweep-profiles.ts`: a sweep is not one of the scripts surface's verbs, so it takes
@@ -38,11 +43,12 @@
 import { type Dirent, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SLOT_PREFIX, slotsRoot } from "../test/helpers/slots/dir.ts";
+import { type Budget, RECORD_NAME, SLOT_PREFIX, slotsRoot } from "../test/helpers/slots/dir.ts";
+import { heldRecord, readBudget, readRecord } from "../test/helpers/slots/lease.ts";
 import { PROFILE_PREFIX } from "./capture/profile.ts";
 
 /**
- * The age a profile must reach before it is debris.
+ * The age a directory must reach before it is debris.
  *
  * Measured 2026-12-06: a booting browser wrote its profile within the first seconds, then an idle one
  * wrote nothing for the next ten, so "a live browser touches it every second" is not a fact the
@@ -55,32 +61,57 @@ export const STALE_AFTER_MS = 24 * 60 * 60_000;
  * The prefix of the directory Playwright makes for a browser context's artifacts, beside the profile it
  * was handed.
  *
- * Not this package's to create, and Playwright removes it with the context — but it is the one name the
- * walk must not open. A profile never sits inside one, and the machine of 2026-12-11 held 57,000 of
- * them inside its slots, where opening every one of them cost the gate 8.5 s to find nothing.
+ * Not this package's to create, and Playwright removes it with the context — but a run that is killed
+ * leaves it, and nothing else ever collected it: 57,000 inside the machine's slots on 2026-12-11, one
+ * per launch, 27 MB, which is why `ls` over a slot took seconds (#1627). A profile never sits inside
+ * one, so the walk records the directory and never opens it — the same 8.5 s the skip bought, with the
+ * debris reclaimed rather than only ignored.
  */
 export const ARTIFACT_PREFIX = "playwright-artifacts-";
 
-/** One profile directory the sweep would remove, and the bytes it holds. */
+/** The two names a browser leaves beside each other in a directory, each found by name and never opened. */
+export interface Debris {
+	profiles: string[];
+	artifacts: string[];
+}
+
+/** Which of {@link Debris}'s two names a directory carries. */
+export type DebrisKind = keyof Debris;
+
+/** One directory the sweep would remove, the bytes it holds, and which name it carries. */
 export interface Candidate {
 	path: string;
 	bytes: number;
+	kind: DebrisKind;
 }
 
-/** Every profile directory directly under `root`, by name only. */
-export function profileDirs(root: string): string[] {
+/** An answer holding nothing, freshly made so a caller can push into it. */
+function nothing(): Debris {
+	return { profiles: [], artifacts: [] };
+}
+
+/** Which of the two names a directory carries, or `undefined` when it carries neither. */
+function kindOf(name: string): DebrisKind | undefined {
+	if (name.startsWith(PROFILE_PREFIX)) return "profiles";
+	if (name.startsWith(ARTIFACT_PREFIX)) return "artifacts";
+	return undefined;
+}
+
+/** The debris directly under `root`, by name only: the loose profile a run before #1622 left there. */
+export function debrisAt(root: string): Debris {
 	let names: string[];
 	try {
 		names = readdirSync(root);
 	} catch {
-		return [];
+		return nothing();
 	}
-	const found: string[] = [];
+	const found = nothing();
 	for (const name of names) {
-		if (!name.startsWith(PROFILE_PREFIX)) continue;
+		const kind = kindOf(name);
+		if (kind === undefined) continue;
 		const path = join(root, name);
 		try {
-			if (statSync(path).isDirectory()) found.push(path);
+			if (statSync(path).isDirectory()) found[kind].push(path);
 		} catch {
 			// A directory that went between the read and the stat was somebody else's sweep.
 		}
@@ -98,51 +129,71 @@ export function profileDirs(root: string): string[] {
 const MAX_NESTING = 4;
 
 /**
- * Every profile directory under `dir`, to `depth` levels, found by name and never followed through one.
+ * Every debris directory under `dir`, to `depth` levels, found by name and never followed through one.
  *
- * A profile is a leaf as far as this file is concerned: once one is matched the walk stops there, so a
- * browser's own cache is never mistaken for another profile. Directories only — a symlink is not a
- * profile, and a walk that followed one could leave the root entirely.
+ * Both names are leaves as far as this file is concerned: once one is matched the walk stops there, so a
+ * browser's own cache is never mistaken for a profile and a profile inside an artifact directory is never
+ * seen. Directories only — a symlink is not debris, and a walk that followed one could leave the root
+ * entirely — and a slot `held` answers for is passed over whole, subtree and all.
  */
-export function profilesBelow(dir: string, depth: number = MAX_NESTING): string[] {
-	if (depth <= 0) return [];
+export function debrisBelow(dir: string, options: { depth?: number; held?: (dir: string) => boolean } = {}): Debris {
+	return collect(dir, options.depth ?? MAX_NESTING, options.held ?? (() => false), nothing());
+}
+
+/** One directory's children, collected by name: the walk {@link debrisBelow} starts and never re-enters. */
+function collect(dir: string, depth: number, held: (dir: string) => boolean, found: Debris): Debris {
+	if (depth <= 0) return found;
 	let entries: Dirent[];
 	try {
 		entries = readdirSync(dir, { withFileTypes: true });
 	} catch {
-		return [];
+		return found;
 	}
-	const found: string[] = [];
 	for (const entry of entries) {
 		if (!entry.isDirectory()) continue;
-		if (entry.name.startsWith(ARTIFACT_PREFIX)) continue;
 		const path = join(dir, entry.name);
-		if (entry.name.startsWith(PROFILE_PREFIX)) found.push(path);
-		else found.push(...profilesBelow(path, depth - 1));
+		const kind = kindOf(entry.name);
+		if (kind !== undefined) found[kind].push(path);
+		else if (!(entry.name.startsWith(SLOT_PREFIX) && held(path))) collect(path, depth - 1, held, found);
 	}
 	return found;
 }
 
-/** Every profile directory the machine's slots hold, one `slot-<n>` at a time, at any depth below it. */
-export function slottedProfileDirs(root: string): string[] {
+/**
+ * Every debris directory the machine's slots hold, one `slot-<n>` at a time, at any depth below it.
+ *
+ * The record outranks the clock, which is the order the module already states for a profile: a slot whose
+ * record names a holder still working is skipped whole — its files belong to a run that is writing them,
+ * and a held slot past the floor is exactly the case an mtime cannot see — while a slot with no record is
+ * left to the age, because a cleanly released slot leaves none and the next run writes into that directory
+ * without ever judging the last one.
+ */
+export function slottedDebris(root: string, options: { now: number; budget?: Budget }): Debris {
 	const slots = slotsRoot(root);
+	const budget = options.budget ?? readBudget(slots);
+	const held = (dir: string): boolean => {
+		const record = readRecord(join(dir, RECORD_NAME));
+		return record !== undefined && heldRecord(record, { now: options.now, budget });
+	};
 	let names: string[];
 	try {
 		names = readdirSync(slots);
 	} catch {
-		return [];
+		return nothing();
 	}
-	const found: string[] = [];
+	const found = nothing();
 	for (const name of names) {
 		if (!name.startsWith(SLOT_PREFIX)) continue;
+		const dir = join(slots, name);
+		if (held(dir)) continue;
 		// Descended rather than read one level: a boot that resolved the root inside a slot wrote its profile
 		// under `slot-<n>/<root>/slot-<m>/`, and a one-level walk is exactly what let it outlive every gate.
-		found.push(...profilesBelow(join(slots, name)));
+		collect(dir, MAX_NESTING, held, found);
 	}
 	// A run that never got a seat boots outside the slot indices, into a directory of the machine's
-	// own (`browser.ts`'s `profileDirOf`). Its profile is as much debris as a slotted one, so the same
+	// own (`browser.ts`'s `profileDirOf`). Its debris is as much debris as a slotted one, so the same
 	// floor governs it — the difference is only which directory holds it.
-	found.push(...profilesBelow(join(slots, "outside")));
+	collect(join(slots, "outside"), MAX_NESTING, held, found);
 	return found;
 }
 
@@ -234,8 +285,15 @@ function rootOwed(options: SweepOptions): boolean {
  * directories, and the bytes are read before anything goes.
  */
 export function sweep(options: SweepOptions): Candidate[] {
-	const dirs = [...(rootOwed(options) ? profileDirs(options.root) : []), ...slottedProfileDirs(options.root)];
-	const candidates = stale(dirs, options).map((path) => ({ path, bytes: sizeOf(path) }));
+	const debris = slottedDebris(options.root, { now: options.now });
+	if (rootOwed(options)) {
+		const loose = debrisAt(options.root);
+		debris.profiles.push(...loose.profiles);
+		debris.artifacts.push(...loose.artifacts);
+	}
+	const candidates: Candidate[] = (["profiles", "artifacts"] as const).flatMap((kind) =>
+		stale(debris[kind], options).map((path) => ({ path, bytes: sizeOf(path), kind })),
+	);
 	if (options.apply !== true) return candidates;
 	const removed: Candidate[] = [];
 	for (const candidate of candidates) {
@@ -263,7 +321,20 @@ export function megabytes(bytes: number): string {
 export function reclaimLine(found: readonly Candidate[]): string | undefined {
 	if (found.length === 0) return undefined;
 	const bytes = found.reduce((sum, candidate) => sum + candidate.bytes, 0);
-	return `reclaimed ${found.length} browser profile(s), ${megabytes(bytes)}`;
+	return `reclaimed ${counts(found)}, ${megabytes(bytes)}`;
+}
+
+/** What a sweep reclaimed, in the words both the gate's line and the CLI's summary state it. */
+function counts(found: readonly Candidate[]): string {
+	const parts = [counted(found, "profiles", "browser profile(s)"), counted(found, "artifacts", "artifact dir(s)")];
+	const joined = parts.filter((part): part is string => part !== undefined).join(" and ");
+	return joined === "" ? "nothing" : joined;
+}
+
+/** One kind's count in the words a person reads, or `undefined` when the sweep reclaimed none of it. */
+function counted(found: readonly Candidate[], kind: DebrisKind, noun: string): string | undefined {
+	const count = found.filter((candidate) => candidate.kind === kind).length;
+	return count === 0 ? undefined : `${count} ${noun}`;
 }
 
 /** The command: a dry run by default, `--apply` to delete, `--root` to sweep a directory of one's own. */
@@ -275,8 +346,9 @@ function main(argv: readonly string[]): void {
 	const bytes = found.reduce((sum, candidate) => sum + candidate.bytes, 0);
 	const verb = apply ? "removed" : "would remove";
 	const lines = found.map((candidate) => `  ${candidate.path} (${megabytes(candidate.bytes)})`);
+	const amounts = found.length === 0 ? "nothing" : `${counts(found)}, ${megabytes(bytes)}`;
 	process.stdout.write(
-		[`${root}: ${verb} ${found.length} browser profile(s), ${megabytes(bytes)}`, ...lines].join("\n") +
+		[`${root}: ${verb} ${amounts}`, ...lines].join("\n") +
 			(apply ? "\n" : "\nnothing was removed: pass --apply to reclaim it\n"),
 	);
 }
