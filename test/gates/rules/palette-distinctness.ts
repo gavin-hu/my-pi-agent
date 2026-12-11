@@ -74,41 +74,28 @@ export const CVD_STEP = 8;
 /**
  * The pairs a non-colour mark separates instead of a colour, and the mark that does the work.
  *
- * Warm inks converge under a deuteranope projection — orange and coral are one hue there — so the pair is
- * held apart by form: the tone set prints a glyph beside every state (`!` for caution, `✕` for refusal) and
- * a notice's rail carries its own. A row here is a claim that the glyph is enough; the entry is written
- * with the mark, never with a reason that says "accepted".
+ * Warm inks converge under a deuteranope projection — amber and red are one hue there — so the pair is
+ * held apart by form: the tone set prints a glyph beside every state (`!` for caution, `✕` for refusal)
+ * and a notice's rail carries its own. The brand's two hues collapse the same way, and are held apart by
+ * what each is: a filled block against a run of text. A row here is a claim that the mark is enough, and
+ * only a pair that actually collapses earns one — the distance is measured, never inherited; the entry is
+ * written with the mark, never with a reason that says "accepted".
  */
 export const MARKED: ReadonlyArray<{ pair: readonly [string, string]; mark: string; why: string }> = [
 	{
-		pair: ["fly", "ok"],
-		mark: "the mark's blocks against ✓",
-		why: "6.1 apart to a protanope in dark and 6.4 to a deuteranope in light: the gold is a filled mark and done prints its glyph",
-	},
-	{
-		pair: ["fly", "warn"],
-		mark: "the mark's blocks against !",
-		why: "1.3 apart to a deuteranope in light, where both are dark inks on white: the gold is never text and caution always prints its glyph",
-	},
-	{
-		pair: ["fly", "stop"],
-		mark: "the mark's blocks against ✕",
-		why: "3.4 apart to a deuteranope in light: the gold is a filled mark, a refusal prints its glyph",
+		pair: ["brand", "fly"],
+		mark: "the mark's filled blocks against links and headings",
+		why: "0.5 apart to a deuteranope and 2.7 to a protanope in light, where the palette's blue and its violet are one ink at two saturations: the brand is always text or a rule, the fly is always a filled shape",
 	},
 	{
 		pair: ["ok", "warn"],
 		mark: "✓ against !",
-		why: "6.4 apart to a deuteranope in light, where the two inks sit at nearly one luminance: both states print their glyph",
-	},
-	{
-		pair: ["ok", "stop"],
-		mark: "✓ against ✕",
-		why: "4.4 apart to a deuteranope in light: the classic red-green collapse, carried by two different glyphs",
+		why: "7.4 apart to a protanope in light, where the two inks sit at nearly one luminance: both states print their glyph",
 	},
 	{
 		pair: ["warn", "stop"],
 		mark: "! against ✕",
-		why: "5.3 apart to a deuteranope in dark (4.3 in light), where orange and coral are one warm: every state in the tone set prints its glyph",
+		why: "2.5 apart to a deuteranope in light, where amber and red are one warm: every state in the tone set prints its glyph",
 	},
 ];
 
@@ -332,11 +319,12 @@ export const paletteDistinctness: Law = {
 		return problems;
 	},
 	broken(tree: Tree): Tree {
-		// The collision this law was written for, put back: the warning returns to the brand's own yellow,
-		// so the fly and the caution are one colour at two lightnesses again.
+		// The collision this law was written for, put back: the mark returns to the brand's own ink, so the
+		// fly and the identity are one colour under two names — no hue between them and no luminance step.
 		const name = "bytefly-dark";
 		const theme = JSON.parse(tree.text(`themes/${name}.json`) ?? "{}") as Theme;
-		theme.vars.warning = "#e3b341";
+		const brand = theme.vars.accent;
+		if (brand !== undefined) theme.vars.accentAlt = brand;
 		return withFiles(tree, { [`themes/${name}.json`]: JSON.stringify(theme) });
 	},
 };

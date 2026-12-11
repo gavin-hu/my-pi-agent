@@ -272,6 +272,10 @@ export const BOARD_CARD_JS = String.raw`(function () {
     // whose key did not move, and with the node the reader keeps their selection, hover and focus.
     item.setAttribute("data-key", faceSig(board.view, card, peers));
     item.setAttribute("data-lane", card.lane);
+    // The design page's plan card wears a 2px brand rule above it, and a plan card is the one card
+    // here whose own sheet is a contract being written: it takes the record's opt-in attribute, so
+    // the stripe over a note is one card's statement and never the lane's default.
+    if (card.lane === "plan") item.setAttribute("data-rule", "brand");
     item.setAttribute("data-rev", String(card.rev));
     // A note draws no mark of its own: the column says the lane, the paper says it again, and
     // the glyph a row used to lead with was a third copy of the same fact. The Team tab's rows

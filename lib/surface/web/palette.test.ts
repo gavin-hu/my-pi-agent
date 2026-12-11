@@ -30,10 +30,14 @@ const MAPPED: ReadonlyArray<readonly [token: string, variable: string]> = [
 	["--surface", "canvasSubtle"],
 	["--text", "text"],
 	["--muted", "muted"],
+	["--dim", "dim"],
 	["--accent", "accent"],
 	["--accent-alt", "accentAlt"],
 	["--accent-2", "code"],
+	["--success", "success"],
+	["--warn", "warning"],
 	["--danger", "danger"],
+	["--search-soft", "searchBg"],
 	["--success-soft", "successBg"],
 	["--danger-soft", "errorBg"],
 ];
@@ -85,75 +89,43 @@ describe("web tokens", () => {
 		}
 	});
 
-	test("derives the faint tier off the theme's muted, not the theme's dim", () => {
-		// A terminal asks 3:1 of `dim`; the kit asks 4.5 on a raised plane, where the theme's own
-		// value reaches 4.08:1 (dark) and 4.05:1 (light). So the row is a step off `muted`, and the
-		// step is held to its inputs rather than to the hex it produces: dark clears the floor by
-		// 0.14 and the 0.94 ceiling by 0.002, so a hex-only pin would let the next `muted` change
-		// drift the palette with nothing red.
-		const STEPS = { dark: 0.04, light: 0.08 } as const;
+	test("reads the theme's faint tier, and keeps it quiet under the next one", () => {
+		// Both media now state one faint tier: a terminal asks 3:1 of `dim` on a selected row, and the
+		// theme's value reaches 6.05:1 (light) and 6.08:1 (dark) on a page's raised plane, so there is
+		// nothing for the kit to step. `QUIET` is what the pair of tiers still owes — the row below holds
+		// it here, by asserting the token is the theme's own value.
 		for (const appearance of ["dark", "light"] as const) {
 			const vars = THEMES[appearance].vars;
-			expect(WEB_THEME_TOKENS[appearance]["--dim"]).toBe(mix(vars.muted ?? "", vars.canvas ?? "", STEPS[appearance]));
-			expect(WEB_THEME_TOKENS[appearance]["--dim"]).not.toBe(vars.dim);
+			expect(WEB_THEME_TOKENS[appearance]["--dim"]).toBe(vars.dim);
 		}
 	});
 
-	test("steps the search highlight toward the canvas, so small text on it clears AA", () => {
-		// The theme states a search highlight for a terminal: a background behind the terminal's own
-		// foreground. A page sets 12px `--muted` on it — the board's plan-lane paper — where the theme's
-		// value reaches 4.05:1, so the paper takes a step toward the canvas. Light needs none, and the
-		// step is held to its inputs rather than to the hex it produces, like `--dim` and the border pair.
-		const STEPS = { dark: 0.4, light: 0 } as const;
+	test("reads the theme's status inks and search paper without a second step", () => {
+		// Both media ask the same thing of a status: 4.5 against the plane a page prints it on. The themes
+		// state inks that a terminal's own floors hold to 4.5 on the canvas, so a page maps them and steps
+		// none — light's `success` `#0E7553`, `warning` `#8E5D0B` and `danger` `#C81E1E` are the page's
+		// #10B981/#F59E0B/#EF4444 moved inside their own hue until they cleared the floor. The rows below
+		// are the floors a second step used to carry.
 		for (const appearance of ["dark", "light"] as const) {
 			const vars = THEMES[appearance].vars;
 			const tokens = WEB_THEME_TOKENS[appearance];
-			const paper = tokens["--search-soft"] as string;
-			expect(paper).toBe(mix(vars.searchBg ?? "", vars.canvas ?? "", STEPS[appearance]));
-			// The two tiers a card prints on it: the meta line, and the id and kind.
+			expect(tokens["--warn"]).toBe(vars.warning);
+			expect(tokens["--success"]).toBe(vars.success);
+			expect(tokens["--danger"]).toBe(vars.danger);
+			// The raised plane it was failing, and the canvas.
+			for (const surface of ["--raised", "--canvas"] as const) {
+				for (const token of ["--warn", "--success"] as const) {
+					expect(
+						ratio(tokens[token] as string, tokens[surface] as string),
+						`${appearance} ${token} on ${surface}`,
+					).toBeGreaterThanOrEqual(AA);
+				}
+			}
+			// The board's plan-lane paper: 12px `--muted` and the id and kind in `--dim` sit on it.
 			for (const tier of ["--muted", "--dim"] as const) {
 				expect(
-					ratio(tokens[tier] as string, paper),
+					ratio(tokens[tier] as string, tokens["--search-soft"] as string),
 					`${appearance} ${tier} on the search paper`,
-				).toBeGreaterThanOrEqual(AA);
-			}
-		}
-	});
-
-	test("steps the warn colour toward the text, so small warn text clears AA on a raised plane", () => {
-		// A terminal wears its yellow as foreground on a dark canvas. A page sets 13px warn text on the
-		// raised plane — the card face's priority word, a warn reason line, the dialog's approval — where
-		// the theme's own value reaches 4.34:1 (light) and 6.03:1 (dark). So the colour is a step from
-		// the yellow toward the text, held to its inputs rather than to the hex it produces, the way
-		// `--dim`, the border pair and the search paper are.
-		const STEPS = { dark: 0, light: 0.1 } as const;
-		for (const appearance of ["dark", "light"] as const) {
-			const vars = THEMES[appearance].vars;
-			const tokens = WEB_THEME_TOKENS[appearance];
-			expect(tokens["--warn"]).toBe(mix(vars.warning ?? "", vars.text ?? "", STEPS[appearance]));
-			// The two surfaces a page draws it on: the raised plane it was failing, and the canvas.
-			for (const surface of ["--raised", "--canvas"] as const) {
-				expect(
-					ratio(tokens["--warn"] as string, tokens[surface] as string),
-					`${appearance} warn on ${surface}`,
-				).toBeGreaterThanOrEqual(AA);
-			}
-		}
-	});
-
-	test("steps the success colour toward the text, so small success text clears AA on a raised plane", () => {
-		// The theme's green reaches 4.48:1 on the raised plane (light) where the review sets its 12px
-		// "applied" and "settled" words; dark's reaches 8.74:1 and keeps the theme's value. Eight
-		// hundredths of the way toward the text is 4.89:1 — a step, held to its inputs.
-		const STEPS = { dark: 0, light: 0.08 } as const;
-		for (const appearance of ["dark", "light"] as const) {
-			const vars = THEMES[appearance].vars;
-			const tokens = WEB_THEME_TOKENS[appearance];
-			expect(tokens["--success"]).toBe(mix(vars.success ?? "", vars.text ?? "", STEPS[appearance]));
-			for (const surface of ["--raised", "--canvas"] as const) {
-				expect(
-					ratio(tokens["--success"] as string, tokens[surface] as string),
-					`${appearance} success on ${surface}`,
 				).toBeGreaterThanOrEqual(AA);
 			}
 		}
@@ -348,8 +320,8 @@ describe("web tokens", () => {
 		expect(offenders, "a status colour is painted as a background with no ink or glyph of its own").toEqual([]);
 	});
 
-	test("gives the mark the gold, and no status colour", () => {
-		// The brand's second hue is the fly on the byte: the mark's two rows are the accent and the gold,
+	test("gives the mark the violet, and no status colour", () => {
+		// The brand's second hue is the fly on the byte: the mark's two rows are the accent and the violet,
 		// which is why `--accent-alt` is painted at all in the kit.
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-mark__bottom{fill:var(--accent-alt)}");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-mark__bottom{fill:var(--warn)}");
