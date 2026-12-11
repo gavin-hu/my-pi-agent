@@ -23,7 +23,14 @@ import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
 import { landMessage, writeBusRecord } from "../../../test/helpers/bus.ts";
-import { BOARD_CHROME as CHROME, type BoardBrowser, openBoardBrowser } from "../../../test/helpers/board-browser.ts";
+import {
+	awaitFrame,
+	BOARD_CHROME as CHROME,
+	BOARD_PAINT_MS as PAINT_MS,
+	type BoardBrowser,
+	frames,
+	openBoardBrowser,
+} from "../../../test/helpers/board-browser.ts";
 import type { BusMessage } from "../../../lib/record/session/mail.ts";
 import { storedName } from "../../../lib/record/session/layout.ts";
 
@@ -231,6 +238,42 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			);
 			const after = await board.reuse();
 			expect(Number(await headCount(after, "#board-team [data-pane=waiting] .bf-section__cap"))).toBe(Number(head) - 1);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"a row a reader presses opens its message where they are, and a frame leaves it open",
+		async () => {
+			const page = await board.reuse();
+			// The tab the rows live on: the queue is drawn in the Mail pane, and a press needs it visible.
+			await page.click("#board-view-mail");
+			await page.waitForSelector("#board-team [data-pane=waiting] .board-mail", { timeout: PAINT_MS });
+			const id = await page.getAttribute("#board-team [data-pane=waiting] .board-mail", "data-mail");
+			expect(id).toBeTruthy();
+			const row = `#board-team [data-mail="${String(id)}"]`;
+			// The row the reader pressed is the row that opens: the whole body lands under it, not in a dialog.
+			await page.click(row);
+			await page.waitForSelector(`${row} .board-mail__open`, { timeout: PAINT_MS });
+			expect(await page.getAttribute(row, "aria-expanded")).toBe("true");
+			// A frame that rebuilds the pane re-opens it: the open id is the board's, not a class the paint eats.
+			await landMessage(
+				bus,
+				message({ id: "m-while-open", to: idOf(CORE), toLabel: CORE.label, kind: "handoff" }),
+				clock.now() - 1_000,
+			);
+			await awaitFrame(page, { after: (await frames(page)) - 1 });
+			await page.waitForSelector(`${row} .board-mail__open`, { timeout: PAINT_MS });
+			// And a second press folds it.
+			await page.click(row);
+			await page.waitForFunction(
+				(selector) =>
+					(globalThis as unknown as { document: { querySelector(s: string): unknown } }).document.querySelector(
+						selector,
+					) === null,
+				`${row} .board-mail__open`,
+				{ timeout: PAINT_MS },
+			);
 		},
 		CASE_MS,
 	);

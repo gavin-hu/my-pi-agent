@@ -432,6 +432,9 @@ ${DECISION_WHY_CSS}
 .board-team__pane-body > .bf-section__cap{margin-bottom:var(--space-1)}
 .board-team__waiting,.board-team__recent{display:flex;flex-direction:column;gap:var(--space-2);margin:0;padding:0;list-style:none}
 .board-mail__body{min-width:0}
+/* A pressed row opens the message under itself: whole, wrapped, and at the row's own size, so the
+   reader stays where they pressed and a narrow window reads it in place rather than in a dialog. */
+.board-mail__open{margin:var(--space-1) 0 0;color:var(--text);font:var(--fs-xs)/var(--lh-relaxed) var(--font-ui);white-space:pre-wrap;overflow-wrap:anywhere;flex:1 0 100%}
 .board-mail,.board-event{flex-wrap:nowrap;align-items:baseline;min-height:var(--team-row-h);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
 .board-mail{--paper:var(--accent-soft)}
 .board-event{--paper:var(--raised)}

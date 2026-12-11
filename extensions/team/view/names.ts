@@ -143,6 +143,8 @@ export const BOARD_CLASS = {
 	waiting: "board-team__waiting",
 	mail: "board-mail",
 	mailBody: "board-mail__body",
+	/** The body a pressed row expands: the whole message, where the reader is. */
+	mailOpen: "board-mail__open",
 	mailFrom: "board-mail__from",
 	mailArrow: "board-mail__arrow",
 	mailTo: "board-mail__to",
