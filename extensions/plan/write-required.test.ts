@@ -44,6 +44,8 @@ const BODY = [
 	"",
 	"## Done",
 	"",
+	"— keeps: ten pass → ten still pass",
+	"",
 	"- [ ] Ten pass, the eleventh is refused — run: `bun test test/limit.test.ts`",
 	"",
 	"## Steps",

@@ -44,6 +44,8 @@ const BODY = [
 	"",
 	"## Done",
 	"",
+	"— keeps: ten pass → ten still pass",
+	"",
 	"- [ ] Ten pass — run: `bun test test/limit.test.ts`",
 	"",
 	"## Approach",
@@ -67,9 +69,12 @@ function screenOf(content: string, rows = 80): string {
 }
 
 describe("a schema-2 plan in the review", () => {
-	test("draws no bands, so its own sections are not repeated above it", () => {
+	test("draws the delta above the document, and repeats no section", () => {
+		// The one band a schema-2 plan draws is the pair its opener declares; the sections below it are
+		// the document's own, so no group restates a claim or an exclusion.
 		const screen = screenOf(schemaTwo());
-		expect(screen).not.toContain("PROMISE");
+		expect(screen).toContain("PROMISE");
+		expect(screen).toContain("keeps: ten pass → ten still pass");
 		expect(screen).not.toContain("CHECKS");
 		expect(screen).not.toContain("CONSIDERED");
 	});

@@ -15,7 +15,7 @@
  * Value-only: no host, no filesystem, no terminal.
  */
 
-import { bands, gapBands, type BandLine } from "../doc/contract.ts";
+import { bands, bandRows, type BandLine } from "../doc/contract.ts";
 import { blockChangeMarks, changedSections, reviewText, type SectionDigest } from "../doc/digest.ts";
 import { extractPlanSteps, readPlanDocument, type PlanStep } from "../doc/projections.ts";
 import { scanDoc } from "../doc/scan.ts";
@@ -62,8 +62,8 @@ export interface ReviewModel {
 	title: string;
 	/** The text a review sends and draws: the display body when the caller gave one, else the file. */
 	body: string;
-	/** The sections a review expects and the plan lacks, as the rows it draws. */
-	gaps: BandLine[];
+	/** The rows a review draws above the body: the plan's declared delta, then every gap it leaves. */
+	bands: BandLine[];
 	/** The promise's rows, for the surface that draws them (#1301's page today). */
 	promise: BandLine[];
 	/** The notes filed against the sections, each with the line a surface may draw it under. */
@@ -118,7 +118,7 @@ export function reviewModel(input: ReviewInput): ReviewModel {
 	return {
 		title,
 		body: input.display ?? input.content,
-		gaps: read.ok ? gapBands(read.document) : [],
+		bands: read.ok ? bandRows(read.document) : [],
 		promise: read.ok ? bands(read.document.promise) : [],
 		notes,
 		sections: shown.map((section, at) => {

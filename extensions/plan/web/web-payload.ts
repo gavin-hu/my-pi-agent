@@ -99,7 +99,7 @@ export interface ReviewPageData {
 	outline: ReviewOutlineItem[];
 	/**
 	 * The gaps a reader meets before the work — the same lines the terminal review draws, from
-	 * `gapBands()`. Empty when the plan is whole.
+	 * `bandRows()`. Empty when the plan is whole and declares nothing.
 	 */
 	promise: BandLine[];
 	/**
@@ -264,7 +264,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		// The plan's own notes, placed: a page opened after one was written draws it where it belongs.
 		notes: model.notes,
 		outline,
-		promise: model.gaps,
+		promise: model.bands,
 		steps: { done: model.counts.done, total: model.counts.steps },
 		code,
 		limits: { notes: MAX_NOTES, note: MAX_NOTE_LENGTH, quote: MAX_QUOTE_LENGTH },

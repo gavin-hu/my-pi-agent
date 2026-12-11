@@ -18,11 +18,13 @@
  * refusal cost, the review draws the fragment as one gap row.
  */
 
-import { clipText } from "../../../lib/base/text.ts";
 import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
-import { extractChecks, extractPlanSteps } from "./projections.ts";
-import { FENCE, type ItemAttribute, itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
+import { extractPlanSteps } from "./projections.ts";
+import { FENCE, itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
 import { type SectionId, sectionTitle } from "./sections.ts";
+import { scanDone } from "./done.ts";
+
+export { KIND_KEYS, type PlanKind, type Readings, readingsOf } from "./done.ts";
 
 /** Which reader asks the rows: `write`'s refusal, or the review's gap row above the document. */
 export type ShapeReader = "review" | "write";
@@ -34,6 +36,14 @@ export interface ShapeRule {
 	/** The one line a teaching surface prints: what this section's body owes, in the writer's words. */
 	teaches: string;
 	/**
+	 * The minimal body this section accepts, so the teaching is executable.
+	 *
+	 * The eight are assembled into one plan by `shape.test.ts` and written through `composeSchemaTwo`:
+	 * a prompt, a description or a page that teaches a shape the gate refuses is then a red run rather
+	 * than a refusal a writer meets at 00:16.
+	 */
+	specimen?: string;
+	/**
 	 * Every fault this section's body has, each naming the thing to fix.
 	 *
 	 * A row with no check is a shape nothing can be wrong about — `## Context` is prose, and any
@@ -43,38 +53,7 @@ export interface ShapeRule {
 	check?(body: string, reader: ShapeReader): string[];
 }
 
-/** The keys a `## Verification` first line may open with, and what each declares. */
-export const KIND_KEYS = ["keeps", "reproduces"] as const;
-
-/** The work a plan declares, or undefined for a plan that declares nothing — a feature. */
-export type PlanKind = (typeof KIND_KEYS)[number];
-
-/** A claimed reading and the reading it must become: the pair a reviewer compares. */
-export interface Readings {
-	/** What the command or the case shows now. */
-	before: string;
-	/** What it must show once the plan has landed. */
-	after: string;
-}
-
-/**
- * The two readings a kind line carries, split on the arrow a person types.
- *
- * `→` is the frame's, and `->` is what a keyboard produces when the habit wins; both are read, and
- * a side that is blank is not a reading. This is the whole of what is checked in a kind line's
- * value: whether the reading is honest is the reviewer's question, never a parser's.
- */
-export function readingsOf(value: string | undefined): Readings | undefined {
-	if (value === undefined) return undefined;
-	const at = value.search(/→|->/);
-	if (at < 0) return undefined;
-	const before = value.slice(0, at).trim();
-	const after = value
-		.slice(at)
-		.replace(/^(→|->)/, "")
-		.trim();
-	return before === "" || after === "" ? undefined : { before, after };
-}
+/** The keys a plan's opener may carry, the kind it declares, and the pair it compares. See `./done.ts`. */
 
 /**
  * Whether a text holds something a reviewer can compare: a list, a fenced block, a capture, or the
@@ -169,41 +148,16 @@ function risksProblems(body: string): string[] {
 }
 
 /**
- * The refusal a kind line earns when it names one reading: the specimen to copy, the value this body
- * carried, and — for `keeps` alone — the reading a plan that moves nothing writes twice.
+ * `## Verification`: every line the one scanner accepts or refuses, from `./done.ts`.
  *
- * The specimen is the row's grammar printed back at the writer, because a refusal that named the
- * arrow and never a line sent every writer to read it twice (#1584). The value is clipped so a
- * paragraph pasted after the colon stays one line.
- */
-function kindRefusal(declared: ItemAttribute): string {
-	const said = declared.value === undefined ? "" : `; this line reads \`${clipText(declared.value, 60)}\``;
-	const same = declared.key === "keeps" ? ", and a plan that changes nothing writes the same reading twice" : "";
-	return `\`— ${declared.key}:\` names both readings, \`— ${declared.key}: <what it shows now> → <what it must show after>\`${said}${same}`;
-}
-
-/**
- * The two things `## Verification` can owe: a kind line that names both readings, and — on the write
- * path — at least one claim to prove.
- *
- * A key with no pair is the one refusal the first line earns: the readings are what a reviewer
- * compares, and an empty side is a comparison against nothing. The claim count moved here from the
- * composer because it is this section's shape, and a review has nothing to say about a stored plan's
- * count while `write` does.
+ * The section had two parsers and a count; the scanner answers all three questions in one pass — the
+ * opener, the claims, and every other line with its number. The count stays the write path's: a
+ * stored plan's claim list is not re-litigated by a review that cannot add to it.
  */
 function verificationProblems(body: string, reader: ShapeReader): string[] {
-	const problems: string[] = [];
-	const first = firstLineOf(body, "verification");
-	const declared = first === undefined ? undefined : lineAttributeOf(first);
-	if (declared !== undefined && (KIND_KEYS as readonly string[]).includes(declared.key)) {
-		if (readingsOf(declared.value) === undefined) problems.push(kindRefusal(declared));
-	}
-	if (reader === "write" && extractChecks(body).length === 0) {
-		problems.push(
-			`\`## ${sectionTitle("verification")}\` holds no claim: each top-level item is a claim, ending \`— run: \`command\`\` or \`— judged\``,
-		);
-	}
-	return [...problems, ...tableProblem(body, "verification")];
+	return scanDone(body)
+		.faults.filter((fault) => fault.reader === undefined || fault.reader === reader)
+		.map((fault) => fault.why);
 }
 
 /** `## Steps` owes a step on the write path, and no table on either: a stored plan's list is the writer's. */
@@ -282,21 +236,25 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
 	{
 		id: "outcome",
 		teaches: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
+		specimen: "It lands, and it says what it leaves out.\n\n— not-doing: nothing else moves",
 		check: (body) => outcomeProblems(body),
 	},
 	{
 		id: "context",
 		teaches: "why now, what exists, what to mirror; files as `— files: ~ a.ts`",
+		specimen: "Why now, what exists, and what to mirror.\n\n— files: ~ `a.ts`",
 	},
 	{
 		// The optional row: a plan with no invariants says so in one line, and a plan with them
 		// says which — `INV-*`, `A -> B`, the role that may trigger it, the key a retry reuses.
 		id: "rules",
 		teaches: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
+		specimen: "— none: no rule moves",
 	},
 	{
 		id: "contracts",
 		teaches: "a bullet each: type, payload, event or schema; or `— none: why`",
+		specimen: "— none: no interface moves",
 		check: (body) => contractsProblems(body),
 	},
 	{
@@ -304,22 +262,26 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
 		// The guard is taught now and refused with the rename that brings the section's own name:
 		// every stored fixture predates the mark, so the check lands with the sweep, not before it.
 		teaches: "each with `— guard:`, or `— none: why`",
+		specimen: "— none: nothing to break",
 		check: (body) => risksProblems(body),
 	},
 	{
 		id: "verification",
 		teaches:
-			"`— keeps:`/`— reproduces:` first, as `now → after`, then a claim each, `— run: <the area's command>` or `— judged`",
+			"`— keeps:`/`— reproduces:` first as `now → after`, then a `- [ ]` claim each, `— run: <the area's command>` or `— judged`",
+		specimen: "— keeps: a → a\n\n- [ ] It shows — run: `bun test`\n- [ ] The page reads — judged",
 		check: verificationProblems,
 	},
 	{
 		id: "steps",
 		teaches: "one outcome each, `— gate:` each",
+		specimen: "- One move — gate: judged",
 		check: stepsProblems,
 	},
 	{
 		id: "files",
 		teaches: "the marks' union; or `- ~ path`",
+		specimen: "- ~ `a.ts`",
 		check: (body) => fileChangesProblems(body),
 	},
 ];

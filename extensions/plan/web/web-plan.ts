@@ -131,7 +131,8 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 			band.appendChild(sub);
 			continue;
 		}
-		const group = groups.find((entry) => entry.kind === line.kind);
+		const groupKind = line.kind === "readings" ? "outcome" : line.kind;
+		const group = groups.find((entry) => entry.kind === groupKind);
 		if (group !== undefined && group.kind !== shown) {
 			const label = el("div", "bf-promise__label");
 			label.textContent = group.label;
