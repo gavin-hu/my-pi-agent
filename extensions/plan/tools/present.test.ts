@@ -76,7 +76,8 @@ describe("plan present", () => {
 		const result = await callTool(present, { file: planPath }, again);
 
 		expect(result.isError).toBeUndefined();
-		expect(result.details).toMatchObject({ action: "present", approved: false });
+		expect(result.details).toMatchObject({ action: "present" });
+		expect(result.details.signed).toBeUndefined();
 		// It asked the review once more: no close confirm, no todo write, no restamp.
 		expect(selects).toHaveLength(1);
 		expect(confirms).toEqual([]);
@@ -116,7 +117,7 @@ describe("plan present", () => {
 		const { ctx } = planCtx({ hasUI: false, cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.isError).toBe(true);
-		expect(result.details.unavailable).toBe(true);
+		expect(result.details.refusal?.reason).toBe("no-ui");
 		expect(runtime.isEnabled()).toBe(true);
 		// No approval can be recorded from a session without a UI, so the result names the exit that
 		// is legal here instead of promising a signature `approve` would refuse.
@@ -142,7 +143,7 @@ describe("plan present", () => {
 		const result = await callTool(present, { file: planPath }, ctx);
 
 		expect(result.isError).toBe(true);
-		expect(result.details.approved).toBe(false);
+		expect(result.details.signed).toBeUndefined();
 		expect(result.content[0].text).toContain(`${MAX_STEPS + 1} top-level steps`);
 		expect(result.content[0].text).toContain("`plan` action `write`");
 		// Nothing was approved: the session is still planning.
@@ -156,7 +157,7 @@ describe("plan present", () => {
 
 		const { ctx } = planCtx({ select: "keep", cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details.approved).toBe(false);
+		expect(result.details.signed).toBeUndefined();
 		expect(result.isError).toBeUndefined();
 		expect(runtime.isEnabled()).toBe(true);
 	});
@@ -169,8 +170,8 @@ describe("plan present", () => {
 
 		const { ctx } = planCtx({ select: undefined, cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details).toMatchObject({ approved: false });
-		expect(result.details.cancelled).toBeUndefined();
+		expect(result.details.signed).toBeUndefined();
+		expect(result.details.answer).not.toBe("cancelled");
 		expect(result.content[0].text).toContain("Stay in plan mode");
 		expect(runtime.isEnabled()).toBe(true);
 	});
@@ -182,7 +183,7 @@ describe("plan present", () => {
 
 		const { ctx, notices } = planCtx({ select: "cancel", cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details.cancelled).toBe(true);
+		expect(result.details.answer).toBe("cancelled");
 		expect(runtime.isEnabled()).toBe(false);
 		expect(notices).toEqual([]);
 		expect(result.content[0].text).toContain("The plan was not approved");
@@ -196,7 +197,7 @@ describe("plan present", () => {
 
 		const { ctx } = planCtx({ select: "approve", cwd: root });
 		const result = await callTool(present, { file: basename(planPath) }, ctx);
-		expect(result.details.approved).toBe(true);
+		expect(result.details.signed).toBe(true);
 	});
 
 	test("accepts a file spelled the way the tool displays it", async () => {
@@ -206,7 +207,7 @@ describe("plan present", () => {
 
 		const { ctx } = planCtx({ select: "approve", cwd: root });
 		const result = await callTool(present, { file: shortenPath(planPath) }, ctx);
-		expect(result.details.approved).toBe(true);
+		expect(result.details.signed).toBe(true);
 	});
 
 	test("writes the approval into the plan, and a refinement that only ticks a step keeps it", async () => {
@@ -256,7 +257,7 @@ describe("plan present", () => {
 		});
 		const result = await callTool(present, { file: planPath }, ctx);
 
-		expect(result.details.approved).toBe(false);
+		expect(result.details.signed).toBeUndefined();
 		// The screen was handed the plan with the list's tick laid over it, and the file itself
 		// still has none: the tick exists only on the todo row.
 		expect(handedBody(customCalls[0])).toContain("1. [x] One");
@@ -304,7 +305,7 @@ describe("plan present", () => {
 		const planPath = await savePlanThroughTool(write, ctx, planStepsFixture("- [ ] One"));
 
 		const shown = await callTool(world.present, { file: planPath }, planCtx({ select: "approve", cwd: root }).ctx);
-		expect(shown.details).toMatchObject({ action: "present", approved: true, signOwed: true });
+		expect(shown.details).toMatchObject({ action: "present", answer: "approved", signed: true });
 
 		// The words move between the ask and the sign, so the signature would cover a promise
 		// nobody read: `approve` refuses and the file keeps no stamp.

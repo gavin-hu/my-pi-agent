@@ -221,7 +221,7 @@ describe("the facts present hands the screen", () => {
 
 		// Approving the plan sets the goal, so the clause is offered whatever the branch holds.
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 1, setsGoal: true });
-		expect(result.details.approved).toBe(false);
+		expect(result.details.answer).toBe("kept");
 	});
 
 	test("refuses a blank plan before any screen opens", async () => {
