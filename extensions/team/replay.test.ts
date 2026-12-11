@@ -11,7 +11,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BOARD_TOOL, CARD_TOOL } from "../../lib/host/tool-names.ts";
+import { CARD_TOOL } from "../../lib/host/tool-names.ts";
 import { shortId } from "../../lib/record/session/who.ts";
 import { signAsPerson, stubDeferred } from "../../test/helpers/board.ts";
 import { tempDir } from "../../test/helpers/env.ts";
@@ -58,7 +58,7 @@ function sessionOf(live: Session): {
 		if (!live.tools.has(name)) throw new Error(`the ${name} tool was not registered`);
 		return (await live.call(name, args)) as unknown as Called;
 	};
-	return { live, call: (args) => invoke(CARD_TOOL, args), callBoard: (args) => invoke(BOARD_TOOL, args) };
+	return { live, call: (args) => invoke(CARD_TOOL, args), callBoard: (args) => invoke(CARD_TOOL, args) };
 }
 
 describe("a released card's re-claim", () => {

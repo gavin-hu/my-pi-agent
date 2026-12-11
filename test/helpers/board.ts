@@ -190,7 +190,8 @@ export interface BoardToolResult {
 }
 
 /**
- * The `board` tool, registered on a board of its own, and the call a suite makes.
+ * The `card` tool, registered on a board of its own, and the call a suite makes. Since #1607 its
+ * verbs are the collection's and a card's together.
  *
  * One owner for the wiring, because two suites that each registered the tool would be two
  * fixtures that drift — the rule `test/shared-helpers.test.ts` enforces over test files.
@@ -198,10 +199,8 @@ export interface BoardToolResult {
 export function boardTool(options: BoardHarnessOptions = {}) {
 	const board = boardHarness(options);
 	registerTools(board.fake.pi, board.runtime, { verify: options.verify ?? passingRun, defer: stubDeferred() });
-	const tool = board.fake.pi.tools.get("board");
-	const cardTool = board.fake.pi.tools.get("card");
-	if (!tool) throw new Error("the board tool was not registered");
-	if (!cardTool) throw new Error("the card tool was not registered");
+	const tool = board.fake.pi.tools.get("card");
+	if (!tool) throw new Error("the card tool was not registered");
 	/** One call, against whichever tool's verbs the case names. */
 	const call =
 		(definition: unknown): BoardCaller =>
@@ -215,10 +214,10 @@ export function boardTool(options: BoardHarnessOptions = {}) {
 			)) as BoardToolResult;
 	return {
 		board,
-		/** `board`'s five verbs: read, state, add, seat, archive. */
+		/** The collection's verbs: `list`, `add`, `sweep`, which name no id. */
 		call: call(tool),
-		/** `card`'s sixteen, every one of which names an `id`. */
-		callCard: call(cardTool),
+		/** A card's verbs, every one of which names an `id`. */
+		callCard: call(tool),
 	};
 }
 
@@ -280,7 +279,7 @@ export async function guardedBoard(
 		);
 		if (options.claim !== false) await store.mutate(card.id, { kind: "claim" }, me, harness.now);
 		board(harness.fake.pi, { session: harness.runtime });
-		if (options.bus === true) harness.fake.pi.tools.set("session", { name: "session" });
+		if (options.bus === true) harness.fake.pi.tools.set("team", { name: "team" });
 		const [guard] = harness.fake.pi.handlers.get("tool_call") ?? [];
 		if (guard === undefined) throw new Error("the factory registered no tool_call handler");
 		return {
@@ -467,7 +466,6 @@ export function stubDeferred(): BoardDeferred {
 		seatLease: lazy(() => import("../../extensions/team/card/seat-text.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
 		staleNote: lazy(() => import("../../extensions/team/stale-note.ts")),
-		stateRead: lazy(() => import("../../extensions/team/state-read.ts")),
 		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
 		teammate: lazy(() => import("../../lib/record/team/teammate.ts")),
 		writeGate: lazy(() => import("../../extensions/team/write-gate.ts")),

@@ -46,7 +46,6 @@ import { speaks } from "../../lib/record/board/sign.ts";
 import { laneFacts } from "./card/view.ts";
 import {
 	BASH_TOOL,
-	BOARD_TOOL,
 	CARD_TOOL,
 	EDIT_TOOL,
 	GIT_TOOL,
@@ -55,8 +54,8 @@ import {
 	PLAN_TOOL,
 	QUESTION_TOOL,
 	READ_DOC_TOOL,
-	SESSION_TOOL,
 	SUBAGENT_TOOL,
+	TEAM_TOOL,
 	TODO_TOOL,
 	WATCH_TOOL,
 	WEB_FETCH_TOOL,
@@ -154,9 +153,8 @@ export const TOOL_LANES: Record<string, Verdict> = {
 	[JOB_TOOL]: { judge: "action", action: ACTION_JUDGED[JOB_TOOL] },
 	[WATCH_TOOL]: { judge: "action", action: ACTION_JUDGED[WATCH_TOOL] },
 
-	[BOARD_TOOL]: { exempt: CARD_DOOR },
 	[CARD_TOOL]: { exempt: CARD_DOOR },
-	[SESSION_TOOL]: { exempt: CARD_DOOR },
+	[TEAM_TOOL]: { exempt: CARD_DOOR },
 	[PLAN_TOOL]: { exempt: CARD_DOOR },
 	[TODO_TOOL]: { exempt: CARD_DOOR },
 	[GOAL_TOOL]: { exempt: CARD_DOOR },

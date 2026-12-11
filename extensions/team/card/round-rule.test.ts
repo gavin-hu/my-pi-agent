@@ -18,7 +18,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { JOIN_LABEL, ROUND_CLOSED } from "../../../lib/base/round.ts";
 import { JOIN_DOORS, notOnTeam } from "../../../lib/record/team/join.ts";
 import {
-	BOARD_VERB_NAMES,
 	CARD_VERB_NAMES,
 	joinBus,
 	LEAD,
@@ -28,7 +27,7 @@ import {
 } from "../../../test/helpers/board-tools.ts";
 import { boardResultText } from "../../../test/helpers/fixtures/board-cards.ts";
 import { doorContext } from "../board-context.ts";
-import { BOARD_DESCRIPTION, CARD_DESCRIPTION } from "../tools.ts";
+import { CARD_DESCRIPTION } from "../tools.ts";
 
 const temps = tempTracker();
 afterAll(() => temps.flush());
@@ -40,7 +39,6 @@ describe("the round's rule", () => {
 	test("the description, the turn line and the refusal are one sentence, so they cannot drift", () => {
 		// One constant, three readers: the text a model plans against, the line a closed session reads
 		// every turn, and the refusal below.
-		expect(BOARD_DESCRIPTION.startsWith(ROUND_CLOSED)).toBe(true);
 		expect(CARD_DESCRIPTION.startsWith(ROUND_CLOSED)).toBe(true);
 		expect(ROUND_CLOSED.startsWith("Needs a joined round")).toBe(true);
 		expect(ROUND_CLOSED).toContain(JOIN_LABEL);
@@ -49,17 +47,14 @@ describe("the round's rule", () => {
 
 	test("refuses every verb of both tools on no team, and names the door", async () => {
 		const { call, callCard } = harness({ bus: true });
-		const opening = await call({ action: "read" });
+		const opening = await call({ action: "list" });
 		// `notOnTeam` verbatim — the cause first, then the two doors, from the constant — inside the failure's
 		// own frame, which is the transcript's.
 		expect(boardResultText(opening)).toContain(notOnTeam({ kind: "absent" }));
 		expect(boardResultText(opening)).toContain(JOIN_DOORS);
-		// Every verb, not the writes alone: `card` names an id and `board` never does, and both answer
-		// before the id is looked for, so a closed surface is closed to a read too.
-		const refused = [
-			...BOARD_VERB_NAMES.map((action) => call({ action })),
-			...CARD_VERB_NAMES.map((action) => callCard({ action, id: "1" })),
-		];
+		// Every verb of this tool, not the writes alone: the collection names no id and a card does, and both
+		// answer before the id is looked for, so a closed surface is closed to a read too.
+		const refused = CARD_VERB_NAMES.map((action) => callCard({ action, id: "1" }));
 		for (const result of await Promise.all(refused)) {
 			expect(boardResultText(result)).toContain(notOnTeam({ kind: "absent" }));
 		}

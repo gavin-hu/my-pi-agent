@@ -1,5 +1,5 @@
 /**
- * The bus as a reader sees it: the rows a page or `session status` draws, and the numbers on them.
+ * The bus as a reader sees it: the rows a page or `team status` draws, and the numbers on them.
  *
  * One rule needs to live in one place: the number is the mail a session has not been told about,
  * so the row for the reading session comes from memory — its record on disk is the copy a peer

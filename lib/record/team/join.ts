@@ -210,7 +210,7 @@ export async function joinTeam(session: JoinSession, team: Register, ctx: Extens
 		// extension off, `/team join` refuses in the very same words, so the advice is the switch.
 		const refusal: TeamState = {
 			error: joined.error,
-			...(joined.error === NO_BUS_ERROR ? { fix: "Turn the `session-bus` extension on in `/bytefly`." } : {}),
+			...(joined.error === NO_BUS_ERROR ? { fix: "Turn the `team` extension on in `/bytefly`." } : {}),
 		};
 		session.team.record(refusal);
 		return refusal;

@@ -163,7 +163,7 @@ export const UNACCOUNTED_PREVIEW = 60;
  *
  * The id is printed whole because it is the message's identity on every surface — `replyTo` answers
  * one, a row is keyed by one — and an id clipped to its tail names no message a reader can follow.
- * The body is clipped, because this is a status listing and not a read — `session read` never does
+ * The body is clipped, because this is a status listing and not a read — `team read` never does
  * the same, and cannot here either: there is no record whose inbox this mail is.
  *
  * The headline's number is the page's, which counts files: a file this build cannot parse is kept
@@ -173,7 +173,7 @@ export const UNACCOUNTED_PREVIEW = 60;
 export function unaccountedLines(page: UnaccountedPage, now: number): string[] {
 	if (page.count === 0) return [];
 	const lines = [
-		`Unaccounted (${page.count}): mail for a record the bus no longer holds \u2014 \`session discard <ids>\` or the board's tab ends one`,
+		`Unaccounted (${page.count}): mail for a record the bus no longer holds \u2014 \`team discard <ids>\` or the board's tab ends one`,
 	];
 	for (const { message, at } of page.messages.slice(0, UNACCOUNTED_LINES)) {
 		const preview = clipText(sanitizeLine(message.text), UNACCOUNTED_PREVIEW);

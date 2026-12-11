@@ -100,7 +100,7 @@ describe("the board extension", () => {
 			const fake = createFakePi();
 			const calls: string[] = [];
 			board(fake.pi, { session: stubSession(), page: stubPage(calls) });
-			expect([...fake.tools.keys()]).toEqual(["board", "card"]);
+			expect([...fake.tools.keys()]).toEqual(["card"]);
 			// Two doors onto one record: the page and the mode. The round over it is `extensions/team/` (#1553).
 			expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
 			expect(calls).toEqual([]);
@@ -129,7 +129,7 @@ describe("the board extension", () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
-			fake.pi.registerTool({ name: "session" });
+			fake.pi.registerTool({ name: "team" });
 			const session = seatSession();
 			board(fake.pi, { session, page: stubPage([]) });
 			const [guard] = fake.handlers.get("tool_call") ?? [];
@@ -152,7 +152,7 @@ describe("the board extension", () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
-			fake.pi.registerTool({ name: "session" });
+			fake.pi.registerTool({ name: "team" });
 			const session = seatSession();
 			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
@@ -178,7 +178,7 @@ describe("the board extension", () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
-			fake.pi.registerTool({ name: "session" });
+			fake.pi.registerTool({ name: "team" });
 			const session = seatSession();
 			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
@@ -200,7 +200,7 @@ describe("the board extension", () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
-			fake.pi.registerTool({ name: "session" });
+			fake.pi.registerTool({ name: "team" });
 			const session = seatSession();
 			await session.seat();
 			board(fake.pi, { session, page: stubPage([]) });
@@ -224,7 +224,7 @@ describe("the board extension", () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
-			fake.pi.registerTool({ name: "session" });
+			fake.pi.registerTool({ name: "team" });
 			const session = seatSession();
 			await session.seat();
 			const calls: string[] = [];
@@ -247,7 +247,7 @@ describe("the board extension", () => {
 		await withEnv(ENABLED, async () => {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
-			fake.pi.registerTool({ name: "session" });
+			fake.pi.registerTool({ name: "team" });
 			const session = seatSession();
 			await session.seat();
 			board(fake.pi, {
@@ -307,12 +307,12 @@ describe("the board extension", () => {
 			return message;
 		}
 
-		/** A board whose bus is loaded: the `session` tool is the one way `busLoaded` knows. */
+		/** A board whose bus is loaded: the `team` tool is the one way `busLoaded` knows. */
 		function busBoard(session: BoardSession) {
 			const fake = createFakePi();
 			// A loaded bus, so the membership the seat stands on can answer.
-			fake.pi.registerTool({ name: "session" });
-			fake.pi.registerTool({ name: "session" });
+			fake.pi.registerTool({ name: "team" });
+			fake.pi.registerTool({ name: "team" });
 			board(fake.pi, { session, page: stubPage([]) });
 			return fake;
 		}
@@ -351,7 +351,7 @@ describe("the board extension", () => {
 		function offTeam(records: Array<{ id: string; label: string; lastSeen: number }> = []) {
 			const fake = createFakePi();
 			// A loaded bus, so the gate's first question has an answer.
-			fake.pi.registerTool({ name: "session" });
+			fake.pi.registerTool({ name: "team" });
 			const session: BoardSession = {
 				...stubSession({ now: NOW }),
 				now: () => NOW,

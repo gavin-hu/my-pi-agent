@@ -382,7 +382,7 @@ describe("the handler the model meets", () => {
 			relane(next);
 			// The board call is what tells the gate the set moved: one scan per turn, cleared by a
 			// call that writes cards — including this read, which costs one scan rather than a stale lane.
-			expect(await next.call("board", { action: "list" })).toBeUndefined();
+			expect(await next.call("card", { action: "list" })).toBeUndefined();
 			expect(await next.call("write", { path: "extensions/team/write-gate.ts" })).toBeUndefined();
 			expect((await next.call("write", { path: "lib/policy.ts" }))?.block).toBe(true);
 		});

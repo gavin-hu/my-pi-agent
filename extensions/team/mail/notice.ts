@@ -16,7 +16,7 @@ import type { BusMessage } from "./types.ts";
 const MAX_PREVIEW = 200;
 
 /** The command that expands the mail, on the count line and on a failure's line alike. */
-export const MAIL_EXPAND = "`session read`";
+export const MAIL_EXPAND = "`team read`";
 
 /**
  * What a handoff's turn is told: work it, not acknowledge it. A body rather than a
@@ -25,7 +25,7 @@ export const MAIL_EXPAND = "`session read`";
  * changes what the model does next while this sentence only explains it.
  */
 const HANDOFF_HINT =
-	"A handoff is work you now own: read it with `session read`, record the plan, and start it — do not just acknowledge it.";
+	"A handoff is work you now own: read it with `team read`, record the plan, and start it — do not just acknowledge it.";
 
 /** `1 handoff`, `2 new messages` — a burst of handoffs is named as the work it is. */
 function headlineOf(messages: readonly BusMessage[]): string {
@@ -48,7 +48,7 @@ function previewOf(message: BusMessage): string {
  *
  * A `handoff` is the one kind that assigns work, so it is the one kind whose text the
  * model reads: the headline counts handoffs, and each handoff's preview is a body, kept
- * long enough to be actionable. Every other message is one command away — `session read`
+ * long enough to be actionable. Every other message is one command away — `team read`
  * — and its text is peer prose, which is the last thing to spend a turn's context on.
  * A handoff still does not block or wait for a reply.
  */

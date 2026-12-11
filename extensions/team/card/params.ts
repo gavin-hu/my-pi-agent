@@ -1,10 +1,14 @@
 /**
- * The two tools' parameters.
+ * The `card` tool's parameters.
  *
- * One action-shaped tool each, so every field is optional except the action — and, on the card, the id
- * every one of its verbs names. Each verb reads only its own fields, which is what `actions.ts`'s field
- * table states and `strayField` holds a caller to: a field published to a verb that never reads it is
- * refused rather than dropped in silence.
+ * One action-shaped tool, so every field is optional except the action — and the id, which only the
+ * verbs that name one require (the schema cannot say "required for sixteen of nineteen", so the call
+ * does, in one sentence). Each verb reads only its own fields, which is what `actions.ts`'s field table
+ * states and `strayField` holds a caller to: a field published to a verb that never reads it is refused
+ * rather than dropped in silence.
+ *
+ * The collection's three verbs — `list`, `add`, `sweep` — were the `board` tool's until #1607, so their
+ * fields live here beside the card's: one noun, one schema, and a model learns one shape.
  *
  * `id` takes `4` or `#4`: the schema stays a string because `#` is how a person writes it and the
  * boundary (`card.ts`) is where that is normalized.
@@ -18,76 +22,48 @@ import { CARD_TYPES, PRIORITIES } from "../../../lib/record/board/mark.ts";
 import { MAX_CONTRACT } from "../../../lib/record/board/contract.ts";
 import { MAX_LABEL } from "../../../lib/record/session/who.ts";
 import { StringEnum } from "../../../lib/host/tool-schema.ts";
-import { BOARD_ACTIONS, CARD_ACTIONS } from "../../../lib/record/workflow/actions.ts";
+import { CARD_ACTIONS } from "../../../lib/record/workflow/actions.ts";
 
-/** The `board` parameters: the collection. */
-export const BoardParams = Type.Object({
-	action: StringEnum(BOARD_ACTIONS, {
-		// The field publishes the choice; the meanings are the description's, once. The same list in both
-		// places is a copy paid on every request, and this one offered `seat` for a while (#1315). `card`
-		// has always read this way, and `tool-caps.test.ts` still fails if a verb leaves the description.
+/** The parameters: the collection's filters, a card's id, and every field the verbs read. */
+export const CardParams = Type.Object({
+	action: StringEnum(CARD_ACTIONS, {
+		// The field publishes the choice and the description publishes the meanings: the id rule has its
+		// own two homes, the description and the call, so a third copy here is paid on every request for
+		// nothing (#1426).
 		description: "One of the verbs the description lists.",
 	}),
-	lane: Type.Optional(
-		StringEnum(LANES, {
-			description: "`read`: only this lane, and not skip the `done` cards.",
+	id: Type.Optional(
+		Type.String({
+			description: 'The card id every verb after `list`, `add` and `sweep` names, e.g. "4" or "#4".',
 		}),
 	),
-	mine: Type.Optional(Type.Boolean({ description: "`read`: only the cards this session holds." })),
+	lane: Type.Optional(
+		StringEnum(LANES, {
+			description: "`list`: only this lane, and not skip the `done` cards.",
+		}),
+	),
+	mine: Type.Optional(Type.Boolean({ description: "`list`: only the cards this session holds." })),
 	query: Type.Optional(
 		Type.String({
-			description: "`read`: only the cards whose id, title, holder, or text matches this.",
+			description: "`list`: only the cards whose id, title, holder, or text matches this.",
 		}),
 	),
 	round: Type.Optional(
 		Type.Boolean({
-			description: "`read`: also print the lead's rollup over the whole board, after the listing.",
+			description: "`list`: also print the lead's rollup over the whole board, after the listing.",
 		}),
 	),
 	archived: Type.Optional(
 		Type.Boolean({
 			description:
-				"`read`: read the archive — the finished cards `archive` set aside; `query` and `mine` narrow it, `lane` and `round` do not.",
+				"`list`: read the archive — the finished cards `archive` set aside; `query` and `mine` narrow it, `lane` and `round` do not.",
 		}),
 	),
-	title: Type.Optional(
-		Type.String({ maxLength: MAX_TITLE, description: "`add`, required: the feature's outcome, one line." }),
-	),
-	paths: Type.Optional(
-		Type.Array(Type.String({ maxLength: MAX_PATH }), {
-			maxItems: MAX_PATHS,
-			description: "`add`: repository-relative hints (prefixes), replacing the list; in `execute` the write boundary.",
-		}),
-	),
-	note: Type.Optional(Type.String({ maxLength: MAX_NOTE, description: "`add`: a first note." })),
-	priority: Type.Optional(
-		StringEnum(PRIORITIES, { description: "`add`: how urgent the feature is; `normal` is the default." }),
-	),
-	type: Type.Optional(
-		StringEnum(CARD_TYPES, { description: "`add`: what the card changes about the package; absent draws nothing." }),
-	),
-	breaking: Type.Optional(Type.Boolean({ description: "`add`: an existing user must change something." })),
 	olderThan: Type.Optional(
 		Type.String({
-			description: "`archive`: only cards finished at least this long ago (`30d`, `12h`, `90m`); absent sweeps all.",
+			description: "`sweep`: only cards finished at least this long ago (`30d`, `12h`, `90m`); absent sweeps all.",
 		}),
 	),
-});
-
-/** The parameters as the schema validates them. */
-export type BoardArgs = Static<typeof BoardParams>;
-
-/** The `card` parameters: one card, by the id every verb names. */
-export const CardParams = Type.Object({
-	action: StringEnum(CARD_ACTIONS, {
-		// The field publishes the choice and the description publishes the meanings, as the board's does: the
-		// id rule has its own two homes, the description and the required `id`, so a third copy here is paid
-		// on every request for nothing (#1426).
-		description: "One of the verbs the description lists.",
-	}),
-	id: Type.String({
-		description: 'The card id, e.g. "4" or "#4".',
-	}),
 	from: Type.Optional(
 		Type.String({
 			maxLength: MAX_LABEL,
@@ -115,7 +91,7 @@ export const CardParams = Type.Object({
 	note: Type.Optional(
 		Type.String({
 			maxLength: MAX_NOTE,
-			description: "`note`: the note to append; `sign`, `present` and `hand`: a line to include.",
+			description: "`note`: the note to append; `add`: a first one; `sign`, `present` and `hand`: a line to include.",
 		}),
 	),
 	path: Type.Optional(
@@ -146,19 +122,33 @@ export const CardParams = Type.Object({
 			description: "`contract`, required: what this deliberately does not do, one line.",
 		}),
 	),
-	title: Type.Optional(Type.String({ maxLength: MAX_TITLE, description: "`edit`: the feature's outcome, one line." })),
+	title: Type.Optional(
+		Type.String({
+			maxLength: MAX_TITLE,
+			description: "`add`, required: the feature's outcome, one line; `edit`: the same, replacing it.",
+		}),
+	),
 	paths: Type.Optional(
 		Type.Array(Type.String({ maxLength: MAX_PATH }), {
 			maxItems: MAX_PATHS,
-			description: "`edit`: repository-relative hints (prefixes), replacing the list; in `execute` the write boundary.",
+			description:
+				"`add`/`edit`: repository-relative hints (prefixes), replacing the list; in `execute` the write boundary.",
 		}),
 	),
 	priority: Type.Optional(
-		StringEnum(PRIORITIES, { description: "`edit`: how urgent the feature is; `normal` is the default." }),
+		StringEnum(PRIORITIES, {
+			description: "`add`/`edit`: how urgent the feature is; `normal` is the default.",
+		}),
 	),
-	type: Type.Optional(StringEnum(CARD_TYPES, { description: "`edit`: what the card changes about the package." })),
+	type: Type.Optional(
+		StringEnum(CARD_TYPES, {
+			description: "`add`/`edit`: what the card changes about the package; absent draws nothing.",
+		}),
+	),
 	breaking: Type.Optional(
-		Type.Boolean({ description: "`edit`: an existing user must change something; `false` clears it." }),
+		Type.Boolean({
+			description: "`add`/`edit`: an existing user must change something; `false` clears it.",
+		}),
 	),
 	dependsOn: Type.Optional(
 		Type.Array(Type.String(), {

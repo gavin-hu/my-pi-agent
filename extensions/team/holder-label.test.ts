@@ -34,9 +34,9 @@ function harness() {
 		defer: stubDeferred(),
 		verify: async () => ({ exit: 0, output: "", killed: false }),
 	});
-	const tool = board.fake.pi.tools.get("board");
+	const tool = board.fake.pi.tools.get("card");
 	const cardTool = board.fake.pi.tools.get("card");
-	if (!tool) throw new Error("the board tool was not registered");
+	if (!tool) throw new Error("the card tool was not registered");
 	if (!cardTool) throw new Error("the card tool was not registered");
 	/** One call, against whichever tool's verbs the case names. */
 	const caller = (definition: typeof tool) => async (args: Record<string, unknown>) =>

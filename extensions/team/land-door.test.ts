@@ -77,7 +77,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 
 	/**
 	 * The store the close cases need: it applies the two landing shapes the way the real store does,
-	 * so `read` answers the card after the write. The rules are `lib/record/workflow/steps.test.ts`'s; this
+	 * so `list` answers the card after the write. The rules are `lib/record/workflow/steps.test.ts`'s; this
 	 * double only records what the door asked for.
 	 */
 	function recording(start: Card): LandStore & { card(): Card; ops: Array<Parameters<LandStore["mutate"]>[1]> } {

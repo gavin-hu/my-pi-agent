@@ -211,7 +211,7 @@ describe("/board prints the board", () => {
 		const tools = boardTool({ now: NOW });
 		const store = await tools.board.runtime.store(tools.board.cwd);
 		await store.create({ title: "Billing webhook accepts orders", paths: [] }, { id: "s-lead", label: "sam" }, NOW);
-		const read = await tools.call({ action: "read" });
+		const read = await tools.call({ action: "list" });
 		const text = read.content.map((part) => part.text).join("\n");
 		// The screen is the command's, not the verb's: `board read` still names the lane on every card, so
 		// a model deciding from this text loses nothing it had before.

@@ -111,16 +111,16 @@ export interface ToolsOptions extends FakeCtxOptions {
 export function boardTools(options: ToolsOptions = {}): ToolsHarness {
 	const { agentDir, exec, active, teammates = [REVIEWER.label], bus, track, ...ctxOptions } = options;
 	const board = boardHarness({ agentDir, exec, active, teammates, now: NOW, track, ...ctxOptions });
-	if (bus === true) board.fake.pi.allTools = [{ name: "session" }];
+	if (bus === true) board.fake.pi.allTools = [{ name: "team" }];
 	// A contract names a command, so `present` at the review gate runs one: this answers without
 	// starting a process, and a case about the run passes its own.
 	registerTools(board.fake.pi, board.runtime, {
 		defer: stubDeferred(),
 		verify: async () => ({ exit: 0, output: "", killed: false }),
 	});
-	const boardTool = board.fake.pi.tools.get("board");
+	// One tool since #1607: the collection's verbs and a card's are the same noun, so `call` and
+	// `callCard` are two names for it and a case says which half of the surface it means.
 	const cardTool = board.fake.pi.tools.get("card");
-	if (!boardTool) throw new Error("the board tool was not registered");
 	if (!cardTool) throw new Error("the card tool was not registered");
 	// The host hands a tool `(id, args, signal, onUpdate, ctx)`; a suite needs the first two and the
 	// context, so the shape is named once here and every case reads one typing.
@@ -132,10 +132,10 @@ export function boardTools(options: ToolsOptions = {}): ToolsHarness {
 		runtime: board.runtime,
 		ctx: board.ctx,
 		fake: board.fake,
-		call: call(boardTool),
+		call: call(cardTool),
 		callCard: call(cardTool),
 		sign: signWith(board.runtime, board.ctx),
-		tool: boardTool as ToolSurface,
+		tool: cardTool as ToolSurface,
 		cardTool: cardTool as ToolSurface,
 	};
 }
@@ -201,7 +201,4 @@ export async function joinBus(
 }
 
 /** The two tables, re-exported so a suite that walks a verb list imports one place. */
-export {
-	BOARD_ACTIONS as BOARD_VERB_NAMES,
-	CARD_ACTIONS as CARD_VERB_NAMES,
-} from "../../lib/record/workflow/actions.ts";
+export { CARD_ACTIONS as CARD_VERB_NAMES, TEAM_ACTIONS as TEAM_VERB_NAMES } from "../../lib/record/workflow/actions.ts";

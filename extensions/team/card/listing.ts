@@ -25,8 +25,8 @@ import type { BoardStore } from "./door.ts";
 import type { TeammateRow } from "../../../lib/record/team/tab.ts";
 import { formatArchive, formatBoard, formatBoardScreen, formatCard } from "./row.ts";
 import { refusal } from "./answer.ts";
-import type { BoardArgs } from "./params.ts";
-import type { AnyVerb, BoardAction } from "../../../lib/record/workflow/actions.ts";
+import type { CardArgs } from "./params.ts";
+import type { AnyVerb, CardAction } from "../../../lib/record/workflow/actions.ts";
 import type { BoardDetails } from "./answer.ts";
 
 /**
@@ -48,9 +48,9 @@ async function named(
 /** `board read`: the board, the lead's rollup, or the archive. */
 export async function read(
 	store: BoardStore,
-	action: BoardAction,
+	action: CardAction,
 	me: BoardDetails["me"],
-	args: BoardArgs,
+	args: CardArgs,
 	roster: () => Promise<readonly RosterSession[] | undefined>,
 	defer: BoardDeferred,
 	// The one surface difference on this verb: the board's own command prints a screen a person scans,
@@ -119,9 +119,9 @@ export async function read(
  */
 async function readArchive(
 	store: BoardStore,
-	action: BoardAction,
+	action: CardAction,
 	me: BoardDetails["me"],
-	args: BoardArgs,
+	args: CardArgs,
 	roster: readonly RosterSession[] | undefined,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	const wrong = (["lane", "round"] as const).filter((field) => args[field] !== undefined);

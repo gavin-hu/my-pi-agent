@@ -34,10 +34,11 @@ export const SUBAGENT_TOOL = "subagent";
 export const QUESTION_TOOL = "question";
 
 /**
- * The `session` tool. `session-bus` registers it, and `team` calls it through
- * `ctx.executeTool` to send a handoff, so a rename breaks both sides.
+ * The `team` tool. The round's own surface: who is here, the mail between sessions, the claims a card
+ * takes and the seat that signs. It was `session` (the bus's) and the `/team` entry's sentences until
+ * #1607 made the three one extension.
  */
-export const SESSION_TOOL = "session";
+export const TEAM_TOOL = "team";
 
 /**
  * Parameter on the `subagent` tool that forces every spawned agent to a
@@ -96,11 +97,11 @@ export const POWERSHELL_TOOL = "powershell";
 
 /**
  * The `git` tool. The `git` extension registers it, `lib/host/policy.ts` classifies it per verb, and two
- * policies admit it — the board's envelope beside `board` and `card`, and plan mode, which admits the ten
+ * policies admit it — the round's envelope beside `team` and `card`, and plan mode, which admits the ten
  * readers only — so the name lives here rather than in the extension alone.
  *
  * The verbs are not here: they are `GIT_VERBS` in `lib/record/workflow/actions.ts`, beside the board's two
- * tables, because the prompts, the effect table, plan mode's judge and the board's gate all read them.
+ * tables, because the prompts, the effect table, plan mode's judge and the round's gate all read them.
  */
 export const GIT_TOOL = "git";
 
@@ -115,30 +116,22 @@ export const JOB_TOOL = "job";
 export const WATCH_TOOL = "watch";
 
 /**
- * The `board` tool: the shared feature list, read as a collection. Plan mode keeps it active because
- * its `read` verb reads the repository's cards, so the name is shared while the write verbs stay the
- * board's to refuse.
- */
-export const BOARD_TOOL = "board";
-
-/**
- * The `card` tool: one card, by the id every one of its verbs names.
+ * The `card` tool: the collection and one card by id.
  *
- * A second name rather than a second half of {@link BOARD_TOOL}, because the two answer two questions —
- * "what is on the board" and "what is this card" — and an id is the difference a model can see. Plan
- * mode keeps it active for `show` alone, as it does the board for `read`.
+ * One noun since #1607: the `board` tool's four verbs folded into it, because the old split was by
+ * "did you type an id" and that is mechanical rather than a difference a model has to learn.
  */
 export const CARD_TOOL = "card";
 
 /**
- * The four tools the round offers, as a fact about the build rather than about a session.
+ * The three tools the round offers, as a fact about the build rather than about a session.
  *
  * They are registered and active in every session (`PI_DISABLED_EXTENSIONS` is the only switch), so
  * this list is not a set anyone writes: it is what a page must name and what a proof reads when it
- * asks whether the documentation covers the round. `session` and `git` are in it because a joined
- * session gets them, and the two board tools because they are the round's own work surface.
+ * asks whether the documentation covers the round. `git` is in it because a joined session gets it, and
+ * the round's two tools because they are its own work surface.
  */
-export const ROUND_TOOLS: readonly string[] = [BOARD_TOOL, CARD_TOOL, GIT_TOOL, SESSION_TOOL];
+export const ROUND_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL, GIT_TOOL];
 
 /**
  * The `read_doc` tool. `file-read` registers it, and the plan, rewind, and

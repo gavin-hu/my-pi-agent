@@ -12,7 +12,7 @@ import { scratchDir } from "../../../test/helpers/env.ts";
 import { busToolSession as session } from "../../../test/helpers/fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { ACTION_FIELDS } from "./protocol.ts";
-import { SessionParams } from "./tools.ts";
+import { TeamParams } from "./tools.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -35,7 +35,7 @@ describe("session tool: a stray field", () => {
 	});
 
 	test("publishes no field that no action acts on, and invents none", () => {
-		const published = Object.keys(SessionParams.properties).filter((field) => field !== "action");
+		const published = Object.keys(TeamParams.properties).filter((field) => field !== "action");
 		const claimed = new Set(Object.values(ACTION_FIELDS).flat());
 		expect(published.filter((field) => !claimed.has(field))).toEqual([]);
 		expect([...claimed].filter((field) => !published.includes(field))).toEqual([]);

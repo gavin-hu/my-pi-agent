@@ -17,7 +17,6 @@
 export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	team: [
 		"archive",
-		"board",
 		"board-context",
 		"card",
 		"card-gates",
@@ -175,7 +174,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"signs",
 		"snapshot",
 		"stale-note",
-		"state",
 		"switch",
 		"transport/router",
 		"transport/server",

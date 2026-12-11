@@ -38,8 +38,7 @@ built-in tools are not repeated here.
 
 | Tool | Extension | What it does |
 |---|---|---|
-| `board` | [team](./team.md) | The shared feature board as a collection: read it, add a card, take the seat, sweep. |
-| `card` | [team](./team.md) | One card by its id — see [`card`](./card.md): take it, contract it, present it, move it, close it. |
+| `card` | [team](./team.md) | The board and one card by its id — see [`card`](./card.md): list it, add a card, take it, contract it, present it, move it, close it. |
 | `code_review` | [codebase](./codebase.md) | Serve a diff as a review page, read what the reviewer sent, and close it. |
 | `git` | [git](./git.md) | Git without a shell: the ten readers and the six writers, admitted by the session's mode. |
 | `goal` | [goal](./goal.md) | The session's one objective, kept in view and restated before each turn. |
@@ -50,8 +49,8 @@ built-in tools are not repeated here.
 | `question` | [question](./question.md) | Ask you a question with labelled options and wait for the answer. |
 | `read_doc` | [file-read](./file-read.md) | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX. |
 | `send_wechat` | [wechat](./wechat.md) | Send a text, an image, or a file to the WeChat account owner. |
-| `session` | [team](./team.md) | Who is here, the mail between sessions, and the claims a card takes. |
 | `subagent` | [subagent](./subagent.md) | Delegate a task to a specialist Pi process, alone, in parallel, or in a chain. |
+| `team` | [team](./team.md) | Who is here, the mail between sessions, the claims a session takes, and its own standing. |
 | `todo` | [todo](./todo.md) | The task list, with one item in progress at a time. |
 | `watch` | [job](./job.md) | Tail a file or a command and match each new line against patterns. |
 | `web_fetch` | [web-access](./web-access.md) | Fetch a URL as readable text, with paging and passage finding. |

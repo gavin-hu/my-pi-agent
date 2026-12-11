@@ -31,7 +31,7 @@ export type { UnaccountedMessage, UnaccountedPage } from "../../../lib/record/se
 /**
  * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.
  *
- * `ClaimConflict` goes out on `session claim` and `DeliveryFailure` on `session send`, and both are
+ * `ClaimConflict` goes out on `team claim` and `DeliveryFailure` on `team send`, and both are
  * read by a surface that only ever sees the answer — `team`'s result lines, `lib/record/workflow/claims.ts`'
  * conflict sentence. A second declaration here would typecheck on both sides and disagree only where
  * a caller reads a field, so this re-exports, as the two blocks above do for a record and a message.
@@ -148,7 +148,7 @@ export interface LapsedClaims {
 	refused: string[];
 }
 
-/** What `session status` returns. */
+/** What `team status` returns. */
 export interface SessionStatus {
 	me: { id: string; label: string };
 	/** False while this session has only read the bus: it joins by naming itself. */

@@ -95,7 +95,7 @@ and command surface, opening with its capabilities.
 | [`pending`](./docs/extensions/pending.md) | — | A count per source for pending work, and how to expand it. |
 | [`capability`](./docs/extensions/capability.md) | `/capability` | The roster in front of the model, and a refusal instead of a script. |
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |
-| [`team`](./docs/extensions/team.md) | `board`, `card`, `session`, `/board`, `/lead`, `/team`, `/mails` (screen) | The round: who is here, what is on the board, and what it says to its peers. |
+| [`team`](./docs/extensions/team.md) | `team`, `card`, `/board`, `/lead`, `/team`, `/mails` (screen) | The round: who is here, what is on the board, and what it says to its peers. |
 | [`git`](./docs/extensions/git.md) | `git`, `worktree`, `/worktree` (screen, `enter\|exit\|prune`), `--worktree`, `/rewind`, `↺ N` chip | The repository as one surface: sixteen verbs, an isolated checkout, and the undo. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 

@@ -40,7 +40,7 @@ describe("the Unheld section", () => {
 	});
 
 	test("reads the files nothing holds, never this session's own inbox", () => {
-		// The inbox is a record's, and `session read` is its door; a section of the board that listed it
+		// The inbox is a record's, and `team read` is its door; a section of the board that listed it
 		// would draw the same message twice and offer to end one no record could read again for the
 		// wrong reason.
 		const ids = unheldMessages(bus()).map((message) => message.id);

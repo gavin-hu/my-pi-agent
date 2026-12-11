@@ -29,7 +29,7 @@ import { walkFiles } from "./helpers/files.ts";
 import { posixPath } from "../lib/base/path.ts";
 import { sectionOf, tablesOf } from "./helpers/docs.ts";
 import { extensionsDir, filesIn, libDir, relative, repo, textOf } from "./helpers/scan.ts";
-import { BOARD_VERBS, CARD_VERBS } from "../lib/record/workflow/actions.ts";
+import { CARD_VERBS } from "../lib/record/workflow/actions.ts";
 
 /** A written door: the front of a backticked span, its word, then the span's end or the space its arguments follow. */
 const DOOR = /^\/([a-z][a-z0-9-]*)(?=$| )/;
@@ -110,7 +110,7 @@ const NOT_A_DOOR: ReadonlyMap<string, string> = new Map([
  * one spelling that actually misled a reader.
  */
 function verbTables(): ReadonlyMap<string, ReadonlySet<string>> {
-	const board: ReadonlySet<string> = new Set(BOARD_VERBS.actions);
+	const board: ReadonlySet<string> = new Set(CARD_VERBS.actions);
 	const card: ReadonlySet<string> = new Set(CARD_VERBS.actions);
 	return new Map([
 		["board", board],
@@ -232,13 +232,13 @@ describe("a door we print is one that a person can type", () => {
 	});
 
 	test("reads a tool verb by its noun, and leaves prose alone", () => {
-		expect(toolWordsOf("a landing is `card land <id>` and a read is `board read round: true`")).toEqual([
+		expect(toolWordsOf("a landing is `card land <id>` and a read is `card list round: true`")).toEqual([
 			["card", "land"],
-			["board", "read"],
+			["card", "list"],
 		]);
-		expect(toolWordsOf("the `board` tool, `card's` id, and `/board lead` as a door")).toEqual([]);
-		expect(verbTables().get("board")?.has("land")).toBe(false);
+		expect(toolWordsOf("the `card` tool, `card's` id, and `/board lead` as a door")).toEqual([]);
 		expect(verbTables().get("card")?.has("land")).toBe(true);
+		expect(verbTables().get("card")?.has("list")).toBe(true);
 	});
 
 	test("finds a real door, and leaves a mount, a path and a flag alone", () => {

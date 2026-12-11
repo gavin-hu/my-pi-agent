@@ -182,7 +182,7 @@ export function landedText(card: Card, merged: string | undefined, closed: boole
 export function reclaimText(card: Card, by: string): string {
 	return [
 		`Taken back: ${cardRef(card.id)} "${card.title}" was reclaimed by ${by}, and is back in the pool.`,
-		`It is nobody's now: say so with \`session send\` if you had work in it that the seat should see.`,
+		`It is nobody's now: say so with \`team send\` if you had work in it that the seat should see.`,
 	].join("\n");
 }
 

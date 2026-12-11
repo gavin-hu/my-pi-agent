@@ -27,7 +27,7 @@ export type ActionFields = Readonly<Record<string, readonly string[]>>;
  * A tool's table, for the field its own verbs do not read but another tool's do.
  *
  * Since the surface became two tools, a field can be a stranger to the one called and still be
- * somebody's: `board`'s `add` has no `goal`, and `card`'s `contract` writes one. A sentence saying
+ * somebody's: `card`'s `add` has no `goal`, and its `contract` writes one. A sentence saying
  * "belongs to no action" would be false, and the caller would have no retry — so the sibling table is
  * asked before the refusal gives up.
  */

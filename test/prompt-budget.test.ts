@@ -162,7 +162,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// 3,136 → 2,588 for #1418: the `action` field stopped printing the verb list a second time — the
 	// description carries it, as `card`'s always has — and three field sentences gained the fact the
 	// boundary enforces, which cost less than the copy did. Guidelines 262 → 228, the longest 102 → 91.
-	{ tool: "board", max: 2_529, guidelines: 146, longest: 67 },
+	// `board` and `session` became `card` and `team` (#1607), and the rows merge with them: the
+	// collection's three verbs and the fields they read are inside `card`'s surface now, and the round's
+	// five membership verbs are inside `team`'s — one tool each, so one row each to hold. Both numbers
+	// are the measurement at the merge and may only fall from here.
 	// A new row, and the whole of what a card costs: sixteen verbs, one required id, and the workflow
 	// order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
@@ -180,7 +183,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// nothing" — `add`'s fact, and wrong on `edit`, where absent keeps the kind the card already has.
 	// 4,510 → 4,508 for #1426: the five fields a verb refuses when absent say so, paid by `action`'s third
 	// copy of the id rule and by `hand`'s duplicate of `to` — a marker costs less than a restatement.
-	{ tool: "card", max: 4_508, guidelines: 242, longest: 106 },
+	{ tool: "card", max: 5_895, guidelines: 322, longest: 106 },
 	// 2,095 was the reader alone: ten verbs, one path field, and a description that listed them by hand.
 	// The write half measures 3,229, and the raise is what it buys: six verbs with the doc sentence each
 	// one publishes, four bounded fields, and a description generated from the table instead of written
@@ -206,7 +209,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// 1,688 to 1,687 at the one-tool-per-noun landing: `inbox` left the verb list and the `ask` kind
 	// arrived, and the description, the `action` doc and the second bullet were rewritten to pay for
 	// the exchange, so the surface fell by a character rather than keeping the old number.
-	{ tool: "session", max: 1_642, guidelines: 202, longest: 65 },
+	{ tool: "team", max: 2_604, guidelines: 202, longest: 65 },
 	// 5,575 -> 5,132 when the promise became four schema fields and the 39-line example left the
 	// description for the context injected while planning: the shape is read where it is written.
 	// 5,132 -> 3,576 at #1303: `exit` became the ask and the sign, so the paragraph describing its
@@ -303,14 +306,12 @@ describe("the card tool surface", () => {
 		for (const verb of CARD_VERBS.actions) expect(tool.description).toContain("`" + verb + "`");
 	});
 
-	test("requires the id every one of its verbs names, and the board requires none", async () => {
-		// The one rule that tells the surfaces apart: an id picks the card, and the board has no such
-		// field at all, so a call cannot half-name a card.
+	test("names an id for the verbs that take one, and lets the collection name none", async () => {
+		// One tool and two shapes: `list`, `add` and `sweep` are the board, and every other verb picks a
+		// card by id — so the id is published once, optional, and each half refuses its own absence.
 		const card = await toolNamed("card");
-		const board = await toolNamed("board");
-		expect(card.parameters?.required).toEqual(["action", "id"]);
-		expect(board.parameters?.properties?.id).toBeUndefined();
-		expect(board.parameters?.properties?.card).toBeUndefined();
+		expect(card.parameters?.required).toEqual(["action"]);
+		expect(card.parameters?.properties?.id).toBeDefined();
 	});
 
 	test("states the order once, in the tool a card is worked with", async () => {
@@ -322,37 +323,30 @@ describe("the card tool surface", () => {
 	});
 });
 
-describe("the session tool surface", () => {
+describe("the team tool surface", () => {
 	test("names every action in its description", async () => {
 		// The prose and the schema cannot drift apart: every verb a caller can pass is one the
 		// description tells it about.
-		const tool = await toolNamed("session");
-		for (const action of ["status", "send", "read"]) {
+		const tool = await toolNamed("team");
+		for (const action of ["status", "send", "read", "join", "claim"]) {
 			expect(tool.description).toContain(`\`${action}\``);
 		}
-		// Neither membership nor a path claim is one of them: the description names the door instead,
-		// once and from the round's own constant, so a model reads where it lives rather than discovering
-		// it from a refusal.
+		// The membership is the tool's own verb since #1607, and the description still names the door from
+		// the round's own constant, so a model reads where it lives rather than discovering it from a refusal.
 		expect(tool.description).toContain(JOIN_LABEL);
 	});
 
-	test("says what the one read does, in the field the verb is chosen in", async () => {
-		// `read` marks what it showed as told and keeps every file, which is the difference between
-		// losing mail and keeping it. The sentence lives in the `action` description, where the choice
-		// is made, because the description's own copy of it is what a model read as a blur.
-		const tool = await toolNamed("session");
-		expect(tool.parameters?.properties?.action?.description).toContain("`read` marks the mail told");
+	test("says what the one read does, in the sentence the verb list carries", async () => {
+		// `read` marks what it showed as told and keeps every file, which is the difference between losing
+		// mail and keeping it. Since #1607 the sentence is the verb table's, which the description prints
+		// whole, so the `action` field says only that the choice is the description's to explain.
+		const tool = await toolNamed("team");
+		expect(tool.description).toContain("marks what it showed");
+		expect(tool.parameters?.properties?.action?.description).toContain("description lists");
 	});
 });
 
-describe("the board tool surface", () => {
-	test("keeps three guidelines, and leaves every other fact to the field or action that owns it", async () => {
-		// The price is `CEILINGS`' row; what this case holds is the shape, not the price: three bullets,
-		// one idea each, and none of them a fact a field or a verb doc already states.
-		const tool = await toolNamed("board");
-		expect(tool.promptGuidelines).toHaveLength(3);
-	});
-
+describe("the round's lines", () => {
 	test("the seat's line stays inside its own ceiling, every turn", () => {
 		// Paid on every turn while the seat is held, so the ceiling is the price of the mode: the
 		// literals are here as well as in the constant, so lowering the constant cannot lower the

@@ -35,7 +35,8 @@ export interface CardInput {
 	pi: ExtensionAPI;
 	runtime: BoardSession;
 	ctx: ExtensionContext;
-	deps: CallSeams;
+	/** `dispatch` is the collection's half of this tool, loaded through the entry's one record. */
+	deps: CallSeams & { dispatch: () => Promise<typeof import("./dispatch.ts")> };
 	args: CardArgs;
 }
 
@@ -44,6 +45,15 @@ type CardCall = Opened<CardAction, CardArgs>;
 
 /** One action, dispatched: the result the transcript prints, or the refusal that wrote nothing. */
 export async function runCard(input: CardInput): Promise<CallResult> {
+	// The collection's three verbs name no card, so they are the other dispatch's; a call that names one
+	// of them here is routed before `openCall` reads an id it does not have.
+	const verb = (input.args as { action?: unknown }).action;
+	if (verb === "list" || verb === "add" || verb === "sweep") {
+		// The entry's record is the one site that loads it: a second `import()` here would be the pair
+		// #1193 refuses, and the two halves of one noun are one call's worth of code either way.
+		const { runAction } = await input.deps.dispatch();
+		return runAction(input);
+	}
 	const opening = await openCall(CARD_VERBS, input, (args: CardArgs) => args.id);
 	if (!opening.ok) return opening.result;
 	const call = opening.call;
@@ -185,6 +195,10 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 					? textResult(landed.text, { action: call.action, me: call.me, card: landed.card })
 					: refusal(call.action, call.me, landed.error, landed.card);
 			}
+			default:
+				// The collection's three verbs are routed to their own dispatch above; anything else reaching
+				// here is a routing bug, and a sentence is a better answer than a crash.
+				return refusal(call.action, call.me, `\`${call.action}\` names a card: pass \`id\`.`);
 		}
 	} catch (error) {
 		return refusal(call.action, call.me, messageOf(error));

@@ -37,7 +37,7 @@ import type { SessionRecord } from "./types.ts";
 /**
  * The words the board draws for a step a start skipped.
  *
- * A sentence, not a flag: the summary row and `session status` print this same string, and two words
+ * A sentence, not a flag: the summary row and `team status` print this same string, and two words
  * for one state is how a footer and a transcript come to disagree. `token` is a read that was *refused*
  * — a host with no `ps` at all answers nothing, and that is `rosterStateOf`'s `quiet`, not this.
  */
@@ -76,7 +76,7 @@ export interface SessionBusConfig {
 	 */
 	unheldGraceMinutes: number;
 	/**
-	 * Whether a `session read` ends the notes it marked told: a `message` and an `event`, in the reader's
+	 * Whether a `team read` ends the notes it marked told: a `message` and an `event`, in the reader's
 	 * own inbox. An `ask` is a debt a peer still expects an answer to and a `handoff` is work, so both
 	 * outlive the read either way. Off, which is what keeps "mail is kept, not consumed" the shipped
 	 * behaviour and the default the page states.

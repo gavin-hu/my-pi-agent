@@ -95,7 +95,7 @@ describe("readRoster", () => {
 		});
 		writeMail(dir, storedName("s-1"), "1");
 		writeMail(dir, storedName("s-1"), "2");
-		// The number the Team tab draws is the one `session status` draws: a told id is not counted,
+		// The number the Team tab draws is the one `team status` draws: a told id is not counted,
 		// and a stale id names no file, so it takes nothing off the count.
 		expect((await readRoster(dir))?.[0]?.mail).toBe(1);
 	});

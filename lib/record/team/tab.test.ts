@@ -40,7 +40,7 @@ describe("the name a session's row carries", () => {
 	test("draws the team's word and keeps the address beside it", () => {
 		const view = viewOf([{ ...record(), name: "sam" }]);
 		// Both, because they answer different questions: the row is read by the name, and the address
-		// is what a peer copies into `session send` and what a card owner joins on.
+		// is what a peer copies into `team send` and what a card owner joins on.
 		expect(view.teammates?.map((mate) => [mate.name, mate.label])).toEqual([["sam", "my-pi-agent-51d173"]]);
 	});
 
