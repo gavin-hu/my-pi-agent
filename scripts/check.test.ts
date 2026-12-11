@@ -29,6 +29,7 @@ import {
 	display,
 	type Facts,
 	hintFor,
+	isRunner,
 	lanesOf,
 	PARALLEL_HINT_MS,
 	parseParallel,
@@ -82,8 +83,7 @@ describe("the ordinary gate", () => {
 	});
 
 	test("the sweeps, which no import graph can select", () => {
-		// The tree contracts read files rather than import them, so `--changed` cannot see them. Dropping
-		// this command would leave a docs change gated by nothing at all.
+		// The tree contracts read files rather than import them, so `--changed` cannot see them at all.
 		expect(testLines(LEAF).filter((line) => line.endsWith(" test/"))).toHaveLength(1);
 	});
 });
@@ -157,6 +157,12 @@ describe("what widens the gate", () => {
 		const logic = RUNNER_FILES.filter((path) => !SELECTION_FILES.includes(path));
 		for (const path of logic)
 			expect(testLines({ changed: [path] })).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
+		// A package lands its own manifest, and the gate it configures is the root's: the same answer by shape.
+		expect(isRunner("packages/pi-bytefly/package.json")).toBe(true);
+		expect(testLines({ changed: ["packages/pi-bytefly/package.json"] })).toEqual([
+			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
+		]);
+		expect(isRunner("packages/pi-bytefly/extensions/plan/index.ts")).toBe(false);
 	});
 });
 
@@ -200,8 +206,7 @@ describe("a declaration change", () => {
 	});
 
 	test("the law registry is logic, not selection", () => {
-		// A law row added to the registry is run by `test/gates/laws.test.ts`, and a law that never ran
-		// is worse than a slow sweep — so the registry keeps the full sweep.
+		// A law row added to the registry is run by `test/gates/laws.test.ts`, so it keeps the full sweep.
 		expect(SELECTION_FILES).not.toContain("test/gates/registry.ts");
 		expect(testLines({ changed: ["test/gates/registry.ts"] })).toEqual([
 			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
@@ -244,8 +249,7 @@ describe("a worker count a caller asks for", () => {
 	});
 
 	test("is on every test command, because no run is slower for it", () => {
-		// Measured: one file is 28 ms at four workers against 28 ms at one, and the full sweep is 91 s
-		// against 231 s. So the count rides the plan rather than a guess about the selection's size.
+		// Measured: one file is 28 ms at four workers against 28 ms at one; the full sweep is 91 s against 231 s.
 		for (const facts of [LEAF, { changed: [LEAF_SUITE] }, { all: true }, { changed: [] }]) {
 			for (const line of testLines(facts)) expect(line).toContain("--parallel=4");
 		}
@@ -301,8 +305,7 @@ describe("the flag as the wrapper reads it", () => {
 	});
 
 	test("refuses a bare flag or a count that is not a positive number, rather than dropping it", () => {
-		// A silent drop is a gate that ignores what it was asked; filling in a number is a gate guessing
-		// the cores of a machine it has not met.
+		// A silent drop is a gate that ignores what it was asked; filling one in guesses a machine's cores.
 		for (const argv of [["--parallel"], ["--parallel=0"], ["--parallel=four"], ["--parallel="]]) {
 			expect(parseParallel(argv).refusal).toContain("--parallel=4");
 			expect(parseParallel(argv).parallel).toBeUndefined();
@@ -329,11 +332,8 @@ describe("the advice a slow step gets", () => {
 
 describe("the runner's own answer", () => {
 	test("accepts the flag this gate forwards, and runs the suite it names", () => {
-		// The one case here that starts a second process, and the reason is the card: a flag the runner
-		// ignored would make every `verify` in the repository a no-op, and one it rejected would break
-		// them all at once. Neither is visible from a green run, so the flag is spent here — once, over a
-		// leaf suite. `PI_NO_LEASE` because a nested run that booted a browser would wait on a seat this
-		// suite's pane may already be holding, and the flag under test has nothing to do with capacity.
+		// The one case here that starts a second process: a flag the runner ignored would make every
+		// `verify` a no-op, and one it rejected would break them all at once. Neither shows on a green run.
 		const run = spawnSync(process.execPath, ["test", "--timeout", String(CASE_BUDGET_MS), "--parallel=4", LEAF_SUITE], {
 			cwd: join(import.meta.dir, ".."),
 			env: { ...process.env, PI_NO_LEASE: "1" },
