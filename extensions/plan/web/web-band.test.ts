@@ -200,13 +200,13 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 	test("leaves the desk's rail exactly as it was, at 1280", async () => {
 		// The desk keeps the row's own markup hidden and the fold open, so #731's rail — the state,
 		// the captioned switch, the help, the seam, then the outline — is what a desk draws, and its
-		// rows keep the 26px rhythm no thumb needs.
+		// rows keep the list's own rhythm no thumb needs.
 		const page = await open(1280);
 		const shape = await band(page);
 		expect(shape.sectionsOpen, "a desk keeps the outline open").toBe(true);
 		expect(shape.summaryHeight, "the band's row is the kit's hidden element").toBe(0);
 		expect(shape.headVisible, "the head panel is the rail's first block").toBe(true);
 		expect(shape.planTop, "the document sits beside the rail").toBeLessThan(200);
-		expect(shape.linkHeights[0], `a desk row keeps its rhythm, at ${shape.linkHeights[0]}`).toBeLessThan(30);
+		expect(shape.linkHeights[0], `a desk row keeps its 32px rhythm, at ${shape.linkHeights[0]}`).toBe(32);
 	});
 });

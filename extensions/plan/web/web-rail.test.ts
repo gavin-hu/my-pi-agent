@@ -114,15 +114,13 @@ describe("the rail's markup and rules", () => {
 		expect(badge, "never the accent").not.toContain("color:var(--accent)");
 	});
 
-	test("draws a section's size as its row's height, over a 24px floor", () => {
-		// The floor is the judgement this card owes: 24px is the row's own 4px padding either side of a 16px
-		// line box, and a lower one leaves the smallest section's label touching its neighbour — the ratio
-		// drawn at the text's expense. The ceiling keeps one long section off the rest of the rail.
-		// One declaration each, read as text: the sheet is the only place the floor and the ceiling exist.
-		expect(REVIEW_CSS).toContain(".review-nav{--spine-floor:24px;--spine-ceiling:120px;--size:0}");
-		expect(REVIEW_CSS).toContain(
-			".review-nav li[data-size]{height:clamp(var(--spine-floor),calc(6px + var(--size) * 6px),var(--spine-ceiling))}",
-		);
+	test("draws one row height, not a spine", () => {
+		// Card 1631 reverses 1515: the outline is a list to navigate, and a section's size is the number
+		// beside its name. Every row keeps one rhythm, and the caption is the list's first row.
+		expect(REVIEW_CSS).not.toContain("--spine-floor");
+		expect(REVIEW_CSS).not.toContain("li[data-size]");
+		expect(REVIEW_CSS).toContain(".review-nav a{display:flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 8px");
+		expect(REVIEW_CSS).toContain(".review-nav__title{display:flex;align-items:center;min-height:32px;");
 	});
 
 	test("closes the head with air, not a rule under the finish block", () => {
@@ -311,7 +309,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 	});
 });
 
-/** Two sections of different length, so a height can be compared with a height. */
+/** Two sections of different length, so the size printed can be compared. */
 const SPINE_PLAN = ["# Plan", "", "## Short", "", "One.", "", "## Long", "", "One.", "", "Two.", "", "Three.", ""].join(
 	"\n",
 );
@@ -334,7 +332,7 @@ function spineRows(): Array<{ height: number; size: string; current: boolean }> 
 		if (node === undefined) continue;
 		const link = node.querySelector("a");
 		out.push({
-			// The box, not the declared height: the floor is only real if the row is drawn that tall.
+			// The box, not a class: the height is whatever the sheet draws, read from the browser.
 			height: Math.round(node.getBoundingClientRect().height),
 			size: link?.querySelector(".review-nav__size")?.textContent ?? "",
 			current: link?.getAttribute("aria-current") === "true",
@@ -343,7 +341,7 @@ function spineRows(): Array<{ height: number; size: string; current: boolean }> 
 	return out;
 }
 
-describe.skipIf(REVIEW_CHROME === undefined)("the rail's spine", () => {
+describe.skipIf(REVIEW_CHROME === undefined)("the rail's rows", () => {
 	let spineBrowser: TestBrowser;
 	let spine: Awaited<ReturnType<typeof mountReview>>;
 
@@ -366,25 +364,25 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's spine", () => {
 		await spine?.close();
 	}, 30_000);
 
-	test("draws each row as tall as its section, never under the floor", async () => {
+	test("draws every row at one height at the desk and keeps the size printed", async () => {
 		const page = await openPlanTab(spineBrowser, spine.url, { width: 1440, height: 900 });
 		const drawn = await page.evaluate(spineRows);
-		// The island counts the heading and the body: Short 2 blocks, Long 4.
+		// The island counts the heading and the body: Short 2 blocks, Long 4 — the number stays the fact.
 		expect(drawn.map((row) => row.size)).toEqual(["2", "4"]);
-		for (const row of drawn) expect(row.height, "a row is never under the floor").toBeGreaterThanOrEqual(24);
-		expect(drawn[1]?.height ?? 0, "the longer section draws taller").toBeGreaterThan(drawn[0]?.height ?? 0);
+		expect(new Set(drawn.map((row) => row.height)).size, "one rhythm, not a spine").toBe(1);
+		expect(drawn[0]?.height, "the desk's row is 32").toBe(32);
 		expect(drawn.filter((row) => row.current)).toHaveLength(1);
 		await page.close();
 	});
 
-	test("drops the heights in the folded band, and keeps the number", async () => {
-		// 1180 is where the rail becomes a band: proportional rows there would be a 50vh fold of geometry, so
-		// the reading keeps its other half — the size, printed — and the rows go back to one height.
+	test("draws the same one height in the folded band", async () => {
+		// The band keeps its 44px touch rows: one height there too, and the number is still printed.
 		const page = await openPlanTab(spineBrowser, spine.url, { width: 1100, height: 900 });
 		await page.locator("#review-sections > summary").click();
 		const drawn = await page.evaluate(spineRows);
 		expect(drawn.map((row) => row.size)).toEqual(["2", "4"]);
 		expect(drawn[0]?.height).toBe(drawn[1]?.height);
+		expect(drawn[0]?.height, "the band's row is a touch target").toBeGreaterThanOrEqual(44);
 		await page.close();
 	});
 });
