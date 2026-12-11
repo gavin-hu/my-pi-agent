@@ -333,6 +333,13 @@ ${collapsedShell(
 .review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}
 .review-hints{display:none}`,
 )}
+/* The notes drawer begins under the band's row and steps aside while the fold is open: in the
+   861–1180 band the summary, the switch and the outline are the only way into the rail, and a drawer
+   over them hid the chips and cut the Comments segment to its last 34px (card 1631). */
+@media (min-width:${SIDEBAR_COLLAPSE_MAX + 1}px) and (max-width:${PLAN_COLLAPSE_MAX}px){
+.bf-app__body--notes>.bf-app__aside{top:44px}
+.bf-app__body:has(> .bf-app__sidebar[open])>.bf-app__aside{display:none}
+}
 /* A tablet in landscape keeps the column at 1024 but not the mouse: the rows are the target a
    thumb needs whether the shell has collapsed or not. One rule, written where the desk's 26px
    rhythm is not — the base link row sets no min-height, so this only raises. */

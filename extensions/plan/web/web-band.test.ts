@@ -232,4 +232,43 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 			await page.close();
 		}
 	});
+
+	test("puts the band above the drawer, so its chips and switch are reachable", async () => {
+		// At 1000 the drawer painted from the body's top over the band's row, so the chips were hidden
+		// and untappable; with the fold open it cut the Comments segment to its last 34px.
+		const page = await open(1000);
+		const shut = (await page.evaluate(`(function () {
+			var chip = document.getElementById("band-view");
+			var rect = chip.getBoundingClientRect();
+			var hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+			var aside = document.getElementById("review-notes").getBoundingClientRect();
+			var summary = document.querySelector("#review-sections > summary").getBoundingClientRect();
+			return { hit: hit.id, asideTop: Math.round(aside.top), summaryBottom: Math.round(summary.bottom) };
+		})()`)) as { hit: string; asideTop: number; summaryBottom: number };
+		expect(shut.hit, "the chip is the reader's").toBe("band-view");
+		expect(shut.asideTop, "the drawer starts under the band's row").toBeGreaterThanOrEqual(shut.summaryBottom);
+		await page.click("#review-sections > summary");
+		const unfolded = (await page.evaluate(`(function () {
+			var item = document.querySelector('#review-view [data-value="comments"]');
+			var rect = item.getBoundingClientRect();
+			var hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+			return { hit: hit.getAttribute("data-value"), drawer: getComputedStyle(document.getElementById("review-notes")).display };
+		})()`)) as { hit: string | null; drawer: string };
+		expect(unfolded.drawer, "the drawer steps aside while the fold is open").toBe("none");
+		expect(unfolded.hit, "the Comments segment is reachable").toBe("comments");
+		await page.close();
+	});
+
+	test("puts the header above the band, so More reaches Back to Pi on a phone", async () => {
+		// The band's summary is a later sibling at the same z-index, so it painted over the menu.
+		const page = await open(600, 500);
+		await page.click("#review-more > summary");
+		const hit = (await page.evaluate(`(function () {
+			var rect = document.getElementById("cancel").getBoundingClientRect();
+			var node = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+			return node.id || node.className;
+		})()`)) as string;
+		expect(hit).toBe("cancel");
+		await page.close();
+	});
 });

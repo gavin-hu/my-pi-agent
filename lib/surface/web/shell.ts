@@ -160,7 +160,10 @@ export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:
    page's plane needs no elevation to sit above it, and a shadow here was a second edge under a
    rule the reader already has. The rule between the rows stays, at the same weight, so the two
    rows read as one bar rather than as a stripe. */
-.bf-app__head{flex:0 0 auto;background:var(--canvas);border-bottom:1px solid var(--border);position:relative;z-index:1}
+/* The header is above the body's own overlays: a page's menu can open past the head's edge — the
+   review's More on a phone — and the band's sticky row is a later sibling at z-index 1, a tie the
+   band would otherwise win. The header and the band never overlap in the flow. */
+.bf-app__head{flex:0 0 auto;background:var(--canvas);border-bottom:1px solid var(--border);position:relative;z-index:2}
 /* The identity row is 52px rather than the 44 the chrome alone measures: the bar is where a
    reader's eye lands, and the icon's target wants air above and below it. */
 .bf-app__id{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;min-height:52px;padding:var(--space-2) var(--space-6)}
