@@ -88,11 +88,11 @@ export function railRow(row: RailRow): Html {
 			? ""
 			: `<span class="cb-rail-row__meta"><span class="cb-rail-row__add">+${row.meta.add}</span><span class="cb-rail-row__del">−${row.meta.del}</span></span>`;
 	const open = row.kind === "dir" ? ` data-open="${row.open === true ? "true" : "false"}"` : "";
-	// Two lines at most, and the name owns the first: a directory takes the totals to a line of its own,
-	// while a top-level entry keeps them beside the name, so no row is taller for having less to say.
-	const sub = dir === "" ? "" : `<span class="cb-rail-row__sub">${dir}${meta}</span>`;
+	// Two lines at most, and the name owns the first: the directory and the totals take the second, so no
+	// name is squeezed between a count and a pair of figures in a rail 260px wide (#1640).
+	const sub = dir === "" && meta === "" ? "" : `<span class="cb-rail-row__sub">${dir}${meta}</span>`;
 	return raw(
-		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${current}${expanded}${title}><span class="cb-rail-row__mark" aria-hidden="true">${mark}</span><span class="cb-rail-row__text"><span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${notes}${sub === "" ? meta : ""}</span>${sub}</a>`,
+		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${current}${expanded}${title}><span class="cb-rail-row__mark" aria-hidden="true">${mark}</span><span class="cb-rail-row__text"><span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${notes}</span>${sub}</a>`,
 	);
 }
 
@@ -117,9 +117,9 @@ export const RAIL_CSS = `.cb-rail-list{display:flex;flex-direction:column;gap:va
 .cb-rail-row[data-state="commented"]{--paper:var(--search-soft);--role:var(--warn)}
 .cb-rail-row[data-state="reviewed"]{--paper:var(--success-soft);--role:var(--success)}
 .cb-rail-row__mark{font:var(--fw-semibold) var(--fs-xs)/1.7 var(--font-mono);color:var(--role)}
-/* The name, its notes and its totals share the middle column: the name takes what is left and
-   ellipsizes, the notes never wrap and never shrink, and the totals ride the name's line only while
-   they have it to themselves. */
+/* The name, its notes and the second line share the middle column: the name takes what is left and
+   ellipsizes, the notes never wrap and never shrink, and the directory and the totals sit below them
+   rather than competing with the name. */
 .cb-rail-row__text{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);min-width:0}
 .cb-rail-row__name{flex:1;min-width:0;font:var(--fw-semibold) var(--fs-sm)/1.4 var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cb-rail-row__notes{flex:none;white-space:nowrap;font:var(--fs-xs)/1.5 var(--font-ui);color:var(--role)}

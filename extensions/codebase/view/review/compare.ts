@@ -54,7 +54,7 @@ export function compareControl(current: CompareControl): Html {
 		}>${escapeHtml(NAMES[preset])}<span class="rv-compare__word">${escapeHtml(preset)}</span></a>`;
 	}).join("\n");
 	return raw(`<details class="rv-compare" id="rv-compare">
-<summary class="bf-btn rv-compare__trigger" id="rv-compare-trigger" title="What the diff compares"><span class="rv-compare__label">compare</span>${escapeHtml(compareName(current.scope, current.preset))}</summary>
+<summary class="bf-btn rv-compare__trigger" id="rv-compare-trigger" title="What the diff compares"><span class="rv-compare__label">compare</span> <span class="rv-compare__name">${escapeHtml(compareName(current.scope, current.preset))}</span> <span class="rv-compare__caret" aria-hidden="true">▾</span></summary>
 <div class="rv-compare__list">${items}</div>
 </details>`);
 }
