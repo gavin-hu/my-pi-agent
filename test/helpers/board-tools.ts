@@ -15,16 +15,16 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { actorOf } from "../../extensions/board/card/session.ts";
-import type { BoardDetails } from "../../extensions/board/card/answer.ts";
-import type { MutateResult } from "../../extensions/board/card/door.ts";
+import { actorOf } from "../../extensions/team/card/session.ts";
+import type { BoardDetails } from "../../extensions/team/card/answer.ts";
+import type { MutateResult } from "../../extensions/team/card/door.ts";
 import { advance } from "./board-flow.ts";
 import { boardHarness, signAsPerson } from "./board.ts";
 import { writeJoinedRecord } from "./bus.ts";
 import { type FakeCtxOptions } from "./context.ts";
 import type { FakePiOptions } from "./fakes.ts";
 import { makeTempTracker } from "./git.ts";
-import { registerTools } from "../../extensions/board/tools.ts";
+import { registerTools } from "../../extensions/team/tools.ts";
 import { stubDeferred } from "./board.ts";
 
 /** The clock every case in these suites reads, so a stamp is comparable across them. */

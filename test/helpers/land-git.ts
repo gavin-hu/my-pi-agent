@@ -14,10 +14,10 @@
 
 import { boardCard } from "./fixtures/board-cards.ts";
 import type { Card } from "../../lib/record/board/card.ts";
-import { landCard } from "../../extensions/board/card/land.ts";
-import { landScopeProblem, landSubject } from "../../extensions/board/card/land-subject.ts";
-import { declaredSuites, suiteFileOf } from "../../extensions/board/card/suite-declarations.ts";
-import type { LandingVerb } from "../../extensions/board/card/verb.ts";
+import { landCard } from "../../extensions/team/card/land.ts";
+import { landScopeProblem, landSubject } from "../../extensions/team/card/land-subject.ts";
+import { declaredSuites, suiteFileOf } from "../../extensions/team/card/suite-declarations.ts";
+import type { LandingVerb } from "../../extensions/team/card/verb.ts";
 import type { RunGit } from "../../lib/host/git/runner.ts";
 
 export const BASE = "1111111111111111111111111111111111111111";
@@ -79,7 +79,7 @@ export function cleanLanding(overrides: Record<string, Answer | Answer[]> = {}) 
 		[`rev-parse ${REVIEWED}^{tree}`]: { stdout: `${TREE}\n` },
 		merge: { stdout: "" },
 		"merge-base --is-ancestor": { stdout: "" },
-		"diff --numstat": { stdout: "59\t0\textensions/board/lead-gate.test.ts\n" },
+		"diff --numstat": { stdout: "59\t0\textensions/team/lead-gate.test.ts\n" },
 		push: { stdout: "" },
 		// After the push: the branch the merge landed, deleted. A case that needs git to refuse it
 		// scripts its own answer, because the refusal is the reason the clause exists.
@@ -89,12 +89,12 @@ export function cleanLanding(overrides: Record<string, Answer | Answer[]> = {}) 
 }
 
 export const CARD: Card = boardCard("856", {
-	title: "board: land is a reviewed card's verb, not a mode exit",
-	paths: ["extensions/board/actions.ts", "lib/record/workflow/land.ts"],
+	title: "team: land is a reviewed card's verb, not a mode exit",
+	paths: ["extensions/team/actions.ts", "lib/record/workflow/land.ts"],
 });
 
 /** The words {@link CARD} earns from its title: `board:` is the scope, and no path outvotes it. */
-export const SUBJECT = "merge(board): land is a reviewed card's verb, not a mode exit (#856)";
+export const SUBJECT = "merge(team): land is a reviewed card's verb, not a mode exit (#856)";
 
 /** A card whose work is all shared helpers and whose title names no surface: the one shape the door refuses. */
 export const LIB_CARD: Card = boardCard("857", {

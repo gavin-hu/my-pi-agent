@@ -247,13 +247,6 @@ const STORES: readonly StoreRow[] = [
 	},
 	{ location: "<agent-dir>/memory.md", page: "memory.md", module: "extensions/memory/store.ts", names: "memory.md" },
 	{
-		location: "<agent-dir>/repos/<repo-id>/session-bus/",
-		page: "session-bus.md",
-		module: "extensions/session-bus/runtime.ts",
-		constantsIn: "lib/record/session/roster.ts",
-		names: "session-bus",
-	},
-	{
 		location: "<agent-dir>/wechat/",
 		page: "wechat.md",
 		module: "extensions/wechat/state/credentials.ts",
@@ -273,10 +266,11 @@ const STORES: readonly StoreRow[] = [
 		names: "update.json",
 	},
 	{
-		location: "<agent-dir>/repos/<repo-id>/board/",
-		page: "",
-		module: "extensions/board/card/door.ts",
-		names: "board",
+		location: "<agent-dir>/repos/<repo-id>/team/",
+		page: "team.md",
+		module: "extensions/team/card/door.ts",
+		constantsIn: "lib/record/team/root.ts",
+		names: "team",
 	},
 	{ location: "<agent-dir>/bytefly.json", page: "", module: "lib/host/config.ts", names: "bytefly.json" },
 ];
@@ -298,7 +292,7 @@ const READS_AGENT_DIR = new Map<string, string>([
 	["extensions/bytefly/footer/register.ts", "hands the agent directory to the label follower"],
 	["extensions/bytefly/update/check.ts", "asks the package manager what is installed"],
 	["extensions/bytefly/update/register.ts", "wires the update check to the cache"],
-	["extensions/session-bus/open.ts", "reads this machine's identity file at the start, which a read may skip"],
+	["extensions/team/mail/open.ts", "reads this machine's identity file at the start, which a read may skip"],
 	["extensions/subagent/agents.ts", "reads the agent definitions Pi ships"],
 	["extensions/subagent/index.ts", "hands the agent directory to the log sweep at session start"],
 	["extensions/subagent/run.ts", "opens one run's log under the agent directory"],
@@ -307,12 +301,12 @@ const READS_AGENT_DIR = new Map<string, string>([
 	["extensions/plan/prune.ts", "derives the plans directory a sweep reads and the board that protects it"],
 	["extensions/git/worktree/config.ts", "owns a location in the checkout, not one under the agent directory"],
 	[
-		"extensions/board/card/session.ts",
+		"extensions/team/card/session.ts",
 		"derives the bus directory a card's owner is read from, and the plan store a plan is proved against",
 	],
 	[
-		"extensions/team/window.ts",
-		"derives the board directory the round reads, and the bus directory its roster comes from",
+		"extensions/team/member/window.ts",
+		"derives the round's root for the window's reads, and the bus directory its roster comes from",
 	],
 ]);
 

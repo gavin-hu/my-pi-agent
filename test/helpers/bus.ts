@@ -14,9 +14,9 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { readdir, utimes } from "node:fs/promises";
 import { join } from "node:path";
-import { createBusStore } from "../../extensions/session-bus/store.ts";
-import type { SessionBusOptions } from "../../extensions/session-bus/api.ts";
-import type { BusMessage, SessionRecord } from "../../extensions/session-bus/types.ts";
+import { createBusStore } from "../../extensions/team/mail/store.ts";
+import type { SessionBusOptions } from "../../extensions/team/mail/api.ts";
+import type { BusMessage, SessionRecord } from "../../extensions/team/mail/types.ts";
 import { MAIL_DIR_NAME, MEMBERS_DIR_NAME, storedName } from "../../lib/record/session/layout.ts";
 import { readMailLedger, untoldIn } from "../../lib/record/session/ledger.ts";
 import { tempDir } from "./env.ts";

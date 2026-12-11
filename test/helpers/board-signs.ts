@@ -9,13 +9,13 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { registerTools } from "../../extensions/board/tools.ts";
-import type { BoardDetails } from "../../extensions/board/card/answer.ts";
+import { registerTools } from "../../extensions/team/tools.ts";
+import type { BoardDetails } from "../../extensions/team/card/answer.ts";
 import { shortId } from "../../lib/record/session/who.ts";
 import type { Deliver, SendInput } from "../../lib/record/session/client.ts";
 import type { Card } from "../../lib/record/board/card.ts";
-import type { BoardStore } from "../../extensions/board/card/door.ts";
-import type { VerifyOutcome, VerifyRun } from "../../extensions/board/card/answer.ts";
+import type { BoardStore } from "../../extensions/team/card/door.ts";
+import type { VerifyOutcome, VerifyRun } from "../../extensions/team/card/answer.ts";
 import { boardHarness } from "./board.ts";
 import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";

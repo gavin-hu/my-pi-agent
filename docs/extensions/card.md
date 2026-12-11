@@ -3,7 +3,7 @@
 A card is one feature on the board: its lane, its owner, what it waits on, the contract it promises,
 and the notes that explain it. `board` is the list and never names a card; `card` is one card, and
 every one of its sixteen verbs takes an `id` — `4` or `#4`. That is the one rule the two tools share,
-so a call with an id is this page and a call without one is [`board`](board.md)'s.
+so a call with an id is this page and a call without one is [`board`](team.md)'s.
 
 
 - **One card, one file**, and one lane at a time — `backlog`, `plan`, `execute`, `blocked`, `done` — with one
@@ -131,8 +131,8 @@ Toggle `board` in `/bytefly` to switch both tools off for a build — the only s
 ## Learn more
 
 - [Work a board](../tutorials/first-board.md) — one card through both signatures.
-- [`board`](board.md) — the collection, the round, and the page.
-- [`board`](board.md) — the `/team` round that names a stopped owner's card.
-- [`session-bus`](session-bus.md) — the bus the offers and claims travel on.
+- [`board`](team.md) — the collection, the round, and the page.
+- [`board`](team.md) — the `/team` round that names a stopped owner's card.
+- [`session-bus`](team.md) — the bus the offers and claims travel on.
 - [`plan`](plan.md) — the plan a contract points at.
 - [Troubleshooting](../troubleshooting.md) — when a gate refuses the session that holds the card.

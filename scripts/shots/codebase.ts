@@ -70,7 +70,7 @@ export function parseArgs(argv: string[]): ShotOptions {
 }
 
 /** The base every capture starts from: one file, committed. */
-const GATEWAY = `import { serve } from "./server.ts";
+const GATEWAY = `import { serve } from "../../extensions/team/transport/server.ts";
 
 /** Start the gateway on the configured port. */
 export function start(port: number): void {
@@ -79,8 +79,8 @@ export function start(port: number): void {
 `;
 
 /** The branch the review reads: a guard added to `start`, and a new module. */
-const GATEWAY_AFTER = `import { serve } from "./server.ts";
-import { limitOf } from "./limits.ts";
+const GATEWAY_AFTER = `import { serve } from "../../extensions/team/transport/server.ts";
+import { limitOf } from "../../extensions/team/card/limits.ts";
 
 /** Start the gateway on the configured port. */
 export function start(port: number): void {

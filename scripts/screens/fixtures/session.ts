@@ -12,7 +12,7 @@
  * kind of notice a sender can write is on the picture the page shows.
  */
 
-import type { BoardSnapshot } from "../../../extensions/session-bus/types.ts";
+import type { BoardSnapshot } from "../../../extensions/team/mail/types.ts";
 import { now } from "./shared.ts";
 
 /** The board one frame of `/sessions` draws. */

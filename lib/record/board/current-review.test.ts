@@ -16,8 +16,8 @@ import type { Contract } from "./contract.ts";
 import { promiseEvidence, speaks } from "./sign.ts";
 import { laneOf } from "./lane.ts";
 import { gateOf } from "./round.ts";
-import { reasonFor } from "../../../extensions/board/card/reason.ts";
-import { droppedLine, presentGate } from "../../../extensions/board/card/signs.ts";
+import { reasonFor } from "../../../extensions/team/card/reason.ts";
+import { droppedLine, presentGate } from "../../../extensions/team/card/signs.ts";
 
 /** The contract every case signs, so a changed line is a changed promise. */
 const CONTRACT = {
@@ -156,7 +156,7 @@ describe("the review sign under the same rule", () => {
 		expect(presentGate(retitled, "review", CORE)).toBeUndefined();
 		expect(droppedLine(signed, retitled)).toContain("merge subject moved");
 		// The paths half of the derivation moves the subject just as a title does.
-		const rescoped = stepOf(signed, { kind: "edit", paths: ["extensions/board/card/"] }, CORE);
+		const rescoped = stepOf(signed, { kind: "edit", paths: ["extensions/team/card/"] }, CORE);
 		expect(speaks(rescoped, "review")).toBeUndefined();
 		// A parked card is named the door its lane opens: `present` refuses until the park is answered.
 		const parked = stepOf(signed, { kind: "move", lane: "blocked", why: "waiting on the owner" }, CORE);

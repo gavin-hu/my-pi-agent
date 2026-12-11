@@ -18,7 +18,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { BOARD_CLIENT_JS, boardFragments } from "../../../extensions/board/view/client.ts";
+import { BOARD_CLIENT_JS, boardFragments } from "../../../extensions/team/view/client.ts";
 import { FILE_CLIENT_JS, fileFragments } from "../../../extensions/codebase/view/review/file-client.ts";
 import { REVIEW_CLIENT_JS, reviewFragments } from "../../../extensions/codebase/view/review/client.ts";
 import { CLIENT_JS as BROWSE_CLIENT_JS, browseFragments } from "../../../extensions/codebase/view/browse/client.ts";

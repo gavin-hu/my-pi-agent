@@ -1,12 +1,17 @@
-# team — the round: who is here, and who is on the team
+# team — the round: who is here, what is on the board, what it says
 
-Every session on a repository works the same board, so the first question before a card is *who else is
-holding one*. This tool is that answer: `/team` prints the round, `join` puts this session on the team
-under a name, `leave` takes it off, and `/team <name>` answers for one member. The cards themselves —
-and the seat that signs them — are [`board`](board.md)'s.
+Every session on a repository works the same round, so the first question before a card is *who else is
+holding one*, and the second is *what did somebody just say*. This extension is both: `/team` prints
+who is here, `board` and `card` work the cards, `session` carries the mail, and `/lead` moves the seat
+that signs. They were three extensions and are one, because a join is the precondition all three obey.
 
-- **One round per repository**, read from the same files the board writes: nothing here is cached.
-- **A name is a record**: it lives on the session's own bus record, so a `/resume` and a rename cannot
+![the board page on its Board tab](../../assets/screens/board.png)
+![the Team tab of the same page](../../assets/screens/team.png)
+![the /sessions board in a terminal](../../assets/screens/session.png)
+
+- **One round per repository**: membership, cards, mail, claims and the seat live in one directory, so
+  the mail count, the ringed card and the footer chip cannot disagree.
+- **A name is a record**: it lives on the session's own member file, so a `/resume` and a rename cannot
   make two answers to "what is this session called".
 - **The round is a read**: a peer's work moves through `card`'s verbs, never through `/team`.
 
@@ -15,12 +20,14 @@ and the seat that signs them — are [`board`](board.md)'s.
 | What you want | What to do |
 |---|---|
 | Read the round | `/team` — one row per member with its name, what it holds, and the state on its row |
-| Answer for one member | `/team kate` — that member's line alone |
 | Join the team | `/team join <label>`, or a bare `/team join` for the first free name in `team.teammates` |
-| Replace a live peer's name | `/team join --take <label>` — the older start keeps a name, so this displaces one |
+| Replace a live peer's name | `/team join --take <label>`, which displaces the peer wearing it |
+| Work a card | `board read` for the board, `card show <id>`, `card take <id>`, then the lane's verbs |
+| Serve the board as a page | `/board` opens it; `/board open` reopens a tab left behind |
+| Take or hand the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` |
+| Send a peer a message | `session send to <name> text …` — the `session` tool's verbs are the mail's |
+| Read your mail | `session read`, or `/sessions` for the terminal board |
 | Leave the team | `/team leave` — refused while a card or the seat is yours, naming the door that frees it |
-| See who a lapsed session was | `/team` draws a stopped process as `gone 1h`, and a quiet one as `quiet 20m` |
-| Read it in the transcript | the footer's chip, or `board read round: true` on the board's tool |
 
 ## Try it
 
@@ -28,7 +35,7 @@ and the seat that signs them — are [`board`](board.md)'s.
 Join the team as billing, then tell me who else is here.
 ```
 
-The model asks the bus for the name and answers with the join clause — `teammate · free: gavin, tom,
+The model asks the round for the name and answers with the join clause — `teammate · free: gavin, tom,
 jack, mike, sam · 0 unread · /team leave to leave.` — and a second `/team` draws every member it can
 see.
 
@@ -38,45 +45,45 @@ see.
 `quiet 20m` after ten minutes and for how long, `gone 1h` once its process stopped, `not listening` for
 a live peer whose mail waits, `not on the bus` for an owner no record answers — then one blank row, and
 one line per queue: `unplanned`, `unapproved`, `unreviewed`, `blocked`, `untold`, `requested`,
-`untouched`, `done`, ids capped at eight with `+N more`, the history as one count with one capped
-dropped-history line, and one line per owner whose record has stopped, naming the cards and the verb
-that takes them back (`card release 1, 2 from kate`), folded at thirteen with `… N lines more`. No
-headline: a reader asked for the round, so it does not restate itself. `/team <label>` answers for one
-member. The Team tab is that same round as a page: three columns that scroll as one.
+`untouched`, `done`, ids capped at eight with `+N more`, the history as one count, and one line per owner
+whose record has stopped, naming the cards and the verb that takes them back (`card release 1, 2 from
+kate`). `/team <label>` answers for one member.
 
-**The Team tab.** ACTIVITY · WAITING draws only mail in an inbox a session record holds — a stopped
-session's row waits for the resume that can read it — and a copy whose record the bus pruned is one grey
-line under the queue naming `/sessions · Unheld`, where `x` ends it. The AGENTS column pins the lead
-first, draws a monogram per member with its state and how long it has been so, its mail and its missions,
-and **draws the office even when it is empty**: with no lease it carries `no one holds the seat` and
-`unheld 12m` where the lead's card would be. A card ringed in the accent is a turn in progress, held for
-the whole turn rather than for the breath that one lasts.
+**The page.** One window, three tabs: **Board** is the lanes and the card dialog, **Team** is the roster
+with the activity feed and the seat — pinned first, drawn even when empty as `no one holds the seat` —
+and a card ringed in the accent is a turn in progress. `/board` serves it on the session's own port and
+a second session attaches to the tab already open; `/board close` ends it.
 
-**Joining.** `/team join <label>` names this session; a bare join draws the first free
-`team.teammates` name, and `--take` replaces a live peer wearing one. One live record keeps a name — the
-older start wins — so a session nobody named is drawn by the tail of its id and addresses nothing. A
-join asks for `wake`, so a message, an ask or a sign starts an idle teammate's turn. A join is what
-opens `board`, `card`, `git` and `session` to this session: the tools are registered in every session
-(the build's, not the roster's), and until the join lands every one of their calls answers with the door.
+**The mail.** `session send` reaches one session by name, or `*` for every live one; `read` pages the
+inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a
+message the caller holds. `/sessions` is the terminal board over the same files: Mail, Here and Unheld,
+with `x`, `Enter` and `w` for the acts. A message names the card it is about (`about #1607`) and the one
+it answers (`replyTo`), which is how a debt is settled without a store of its own.
 
-**Leaving.** `/team leave` drops the record, its name and its claims, refusing while a card or the seat
-is yours and naming the door that frees it (`card release 4`, `/lead drop`). A leave closes those four
-surfaces again — the tools stay, and each call is refused with the reason. A name an earlier release retired stays retired in `<board>/team.json`,
-so a leave frees a name without freeing a decision.
+**The seat.** One session at a time holds the pen: `/lead take` takes or renews it, `drop` gives it back,
+`steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `board.authority: lead`
+board the seat also holds the pen for signs and landings; on `any` it is a licence, not a filter.
 
-**A debt that waits.** An ask nobody answers is a debt once an hour has passed (`ASK_BOUND_MS`), and the
-round counts it — `1 overdue (2h)` — in place of the mail it arrived in; a `replyTo` naming its id or
-the key its asker minted settles it, and nothing is stored.
+**Joining and leaving.** A join asks for `wake`, so a message, an ask or a sign starts an idle teammate's
+turn, and it is what opens `board`, `card`, `git` and `session` to this session — the tools are
+registered in every session (the build's, not the roster's), and until the join lands every call answers
+with the door. A leave drops the record, its name and its claims, refusing while a card or the seat is
+yours.
+
+**One store.** The round keeps `~/.pi/agent/repos/<repo-id>/team/` — `cards/` and its two piles, the
+id counter, `seat.json`, `members/`, `mail/`, `claims/`, `hosts/` — with one write lock in
+`~/.pi/agent/presence/<repo-id>/`. A store an older release filed at `board/`, `session-bus/` or the
+flat spelling is carried in on the first read, once, without a manual step.
 
 ## Limits
 
-- The round reads the board and nothing else: it cannot move a card, take the seat, or land anything.
+- The round reads the cards and nothing more: `/team` cannot move one, take the seat, or land anything.
 - A name belongs to a live record. Nothing renames a peer, and no session can take a name another live
   record holds without `--take`.
 - `/team leave` refuses while a card in your hand is open or the seat is yours — a leave that stranded
   either would be two refusals away from a session nobody can reach.
-- The bus must be loaded for a join to mean anything: with `session-bus` off, `/team` still prints the
-  board's round and a join answers with the bus's refusal.
+- The switch is the whole round: `PI_DISABLED_EXTENSIONS=team` takes the cards and the mail with it. A
+  build that names an older switch still closes the half it always closed.
 
 ## Settings
 
@@ -90,7 +97,5 @@ The names live in `bytefly.json`'s `team` section, edited by `/bytefly settings`
 
 ## Learn more
 
-- [`board`](board.md) — the cards this round is drawn over, and the seat that signs them.
-- [`session-bus`](session-bus.md) — the bus a join writes to, and the mail a row counts.
 - [`card`](card.md) — the verbs a member's line names, and how a card is released.
-- [Several sessions](../multi-session.md) — the round the cards, the bus, and the lead make together.
+- [Several sessions](../multi-session.md) — the round the cards, the mail, and the seat make together.

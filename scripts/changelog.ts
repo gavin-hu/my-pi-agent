@@ -32,8 +32,8 @@ import { scanPile } from "../lib/record/board/pile.ts";
 import { boardPaths } from "../lib/record/board/path.ts";
 import { teamDirFor } from "../lib/record/team/root.ts";
 import { repoIdOf, repoKeyOf, rootCommitIdOf, storeIdOf } from "../lib/record/store/repo-key.ts";
-import { declaredCard } from "../extensions/board/card/landing.ts";
-import { landScope, landTitle } from "../extensions/board/card/land-subject.ts";
+import { declaredCard } from "../extensions/team/card/landing.ts";
+import { landScope, landTitle } from "../extensions/team/card/land-subject.ts";
 
 /** The repository root this script runs in, as git spells it. */
 const ROOT = join(import.meta.dir, "..");

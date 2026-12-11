@@ -21,7 +21,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BOARD_CLIENT_JS } from "../extensions/board/view/client.ts";
+import { BOARD_CLIENT_JS } from "../extensions/team/view/client.ts";
 import { REVIEW_CLIENT_JS as CODE_REVIEW_CLIENT_JS } from "../extensions/codebase/view/review/client.ts";
 import { CLIENT_JS as BROWSE_CLIENT_JS } from "../extensions/codebase/view/browse/client.ts";
 import { REVIEW_CLIENT_JS } from "../extensions/plan/web/web-client.ts";

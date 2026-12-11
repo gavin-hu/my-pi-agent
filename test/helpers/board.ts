@@ -14,20 +14,20 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import board, { type BoardDeferred } from "../../extensions/board/index.ts";
-import { registerTools } from "../../extensions/board/tools.ts";
-import type { BoardDetails } from "../../extensions/board/card/answer.ts";
+import { type BoardDeferred, registerRound as board } from "../../extensions/team/round.ts";
+import { registerTools } from "../../extensions/team/tools.ts";
+import type { BoardDetails } from "../../extensions/team/card/answer.ts";
 import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { shortId } from "../../lib/record/session/who.ts";
-import type { Claims } from "../../extensions/board/card/claims.ts";
-import { DEFAULT_BOARD_CONFIG } from "../../extensions/board/card/config.ts";
+import type { Claims } from "../../extensions/team/card/claims.ts";
+import { DEFAULT_BOARD_CONFIG } from "../../extensions/team/card/config.ts";
 import { MAX_WIP } from "../../lib/record/board/settings.ts";
-import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../extensions/board/card/seat-text.ts";
-import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../extensions/board/card/session.ts";
+import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../extensions/team/card/seat-text.ts";
+import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../extensions/team/card/session.ts";
 import { personActor } from "../../lib/record/board/sign.ts";
-import type { BoardStore } from "../../extensions/board/card/door.ts";
-import type { VerifyRun } from "../../extensions/board/card/answer.ts";
+import type { BoardStore } from "../../extensions/team/card/door.ts";
+import type { VerifyRun } from "../../extensions/team/card/answer.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir, withEnv } from "./env.ts";
 import { writeJoinedRecord } from "./bus.ts";
@@ -274,7 +274,7 @@ export async function guardedBoard(
 		const me = actorOf(await harness.runtime.who(harness.ctx, harness.cwd));
 		const store = await harness.runtime.store(harness.cwd);
 		const card = await store.create(
-			{ title: "A card in flight", paths: ["extensions/board/write-gate.ts"] },
+			{ title: "A card in flight", paths: ["extensions/team/write-gate.ts"] },
 			me,
 			harness.now,
 		);
@@ -447,31 +447,31 @@ export function stubSession(options: { board?: { dir: string; lockDir: string };
  */
 export function stubDeferred(): BoardDeferred {
 	return {
-		archive: lazy(() => import("../../extensions/board/card/archive.ts")),
-		boardContext: lazy(() => import("../../extensions/board/board-context.ts")),
-		claims: lazy(() => import("../../extensions/board/card/claims.ts")),
-		dispatch: lazy(() => import("../../extensions/board/card/dispatch.ts")),
-		ended: lazy(() => import("../../extensions/board/ended.ts")),
-		enterGate: lazy(() => import("../../extensions/board/enter-gate.ts")),
+		archive: lazy(() => import("../../extensions/team/card/archive.ts")),
+		boardContext: lazy(() => import("../../extensions/team/board-context.ts")),
+		claims: lazy(() => import("../../extensions/team/card/claims.ts")),
+		dispatch: lazy(() => import("../../extensions/team/card/dispatch.ts")),
+		ended: lazy(() => import("../../extensions/team/ended.ts")),
+		enterGate: lazy(() => import("../../extensions/team/enter-gate.ts")),
 		join: lazy(() => import("../../lib/record/team/join.ts")),
-		landing: lazy(() => import("../../extensions/board/card/landing.ts")),
-		leadContext: lazy(() => import("../../extensions/board/lead-context.ts")),
-		listing: lazy(() => import("../../extensions/board/card/listing.ts")),
+		landing: lazy(() => import("../../extensions/team/card/landing.ts")),
+		leadContext: lazy(() => import("../../extensions/team/lead-context.ts")),
+		listing: lazy(() => import("../../extensions/team/card/listing.ts")),
 		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
 		name: lazy(() => import("../../lib/record/team/name.ts")),
 		notice: lazy(() => import("../../lib/host/notice.ts")),
-		notices: lazy(() => import("../../extensions/board/card/notices.ts")),
+		notices: lazy(() => import("../../extensions/team/card/notices.ts")),
 		policy: lazy(() => import("../../lib/host/policy.ts")),
-		proof: lazy(() => import("../../extensions/board/card/proof.ts")),
-		runtime: lazy(() => import("../../extensions/board/runtime.ts")),
-		seatLease: lazy(() => import("../../extensions/board/card/seat-text.ts")),
+		proof: lazy(() => import("../../extensions/team/card/proof.ts")),
+		runtime: lazy(() => import("../../extensions/team/runtime.ts")),
+		seatLease: lazy(() => import("../../extensions/team/card/seat-text.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
-		staleNote: lazy(() => import("../../extensions/board/stale-note.ts")),
-		stateRead: lazy(() => import("../../extensions/board/state-read.ts")),
+		staleNote: lazy(() => import("../../extensions/team/stale-note.ts")),
+		stateRead: lazy(() => import("../../extensions/team/state-read.ts")),
 		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
 		teammate: lazy(() => import("../../lib/record/team/teammate.ts")),
-		writeGate: lazy(() => import("../../extensions/board/write-gate.ts")),
-		writes: lazy(() => import("../../extensions/board/card/writes.ts")),
+		writeGate: lazy(() => import("../../extensions/team/write-gate.ts")),
+		writes: lazy(() => import("../../extensions/team/card/writes.ts")),
 	};
 }
 
