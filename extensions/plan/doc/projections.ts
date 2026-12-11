@@ -14,17 +14,17 @@
 import type { LedgerError, PlanLedger, PlanNote } from "../ledger.ts";
 import { readPlanFile } from "../plan-file.ts";
 import { claimDigest } from "./sum.ts";
+import { kindOf, scanDone, type PlanKind, type Readings } from "./done.ts";
 import {
-	attributeOf,
 	lineAttributeOf,
 	consideredOf,
-	itemsOf,
 	normalizeHeadingText,
-	scanDoc,
 	sectionBodyOf,
 	sectionRange,
 	sectionText,
+	scanDoc,
 	topLevel,
+	itemsOf,
 	type DocItem,
 } from "./scan.ts";
 import { sectionHeadings, sectionTitle } from "./sections.ts";
@@ -81,6 +81,8 @@ export interface PlanAlternative {
 /** The four things a review judges, projected from the sections a plan writes. */
 export interface PlanPromise {
 	outcome: string;
+	/** The delta the plan declares, from its `## Done` opener: `keeps` or `reproduces`, and the pair. */
+	kind?: { key: PlanKind; readings: Readings };
 	checks: PromiseCheck[];
 	not_doing: string[];
 	alternatives: PlanAlternative[];
@@ -172,25 +174,22 @@ function alternativeOf(line: string): PlanAlternative {
  * ledger's `unproven` names.
  */
 export function extractChecks(body: string): PlanCheck[] {
-	return itemsOf(sectionBodyOf(body, "verification") ?? "").map((item, at) => {
-		const attribute = attributeOf(item.text);
-		const suffix =
-			attribute !== undefined && (attribute.key === "run" || attribute.key === "judged") ? attribute : undefined;
-		return {
-			claim: suffix === undefined ? item.text : suffix.text,
-			...(suffix?.key === "run" && suffix.value !== undefined ? { run: suffix.value } : {}),
-			proven: item.status === "completed",
-			index: at + 1,
-		};
-	});
+	return scanDone(body).claims.map((claim) => ({
+		claim: claim.claim,
+		...(claim.run === undefined ? {} : { run: claim.run }),
+		proven: claim.item.status === "completed",
+		index: claim.index,
+	}));
 }
 
 /** A schema-2 body's promise, derived from its sections. */
 function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[] } {
 	const checks = extractChecks(body);
+	const kind = kindOf(body);
 	return {
 		promise: {
 			outcome: firstParagraph(sectionBodyOf(body, "outcome")),
+			...(kind === undefined ? {} : { kind }),
 			checks: checks.map((check) =>
 				check.run === undefined ? { claim: check.claim } : { claim: check.claim, run: check.run },
 			),

@@ -26,6 +26,8 @@ const V2_BODY = [
 	"",
 	"## Done",
 	"",
+	"— keeps: ten pass → ten still pass",
+	"",
 	"- [ ] Ten pass — run: `bun test test/limit.test.ts`",
 	"",
 	"## Contracts",
@@ -98,6 +100,7 @@ describe("a schema-2 plan as a document", () => {
 		if (!read.ok) return;
 		expect(read.document.promise).toEqual({
 			outcome: "The API answers 429.",
+			kind: { key: "keeps", readings: { before: "ten pass", after: "ten still pass" } },
 			checks: [{ claim: "Ten pass", run: "bun test test/limit.test.ts" }],
 			not_doing: ["Not renaming a header"],
 			alternatives: [{ chose: "a per-key bucket", over: "a per-ip one", because: "the abuse is per key" }],

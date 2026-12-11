@@ -62,16 +62,16 @@ review filed — each naming the section it is about, so the body stays the plan
 # <title>                        composed from the title you give `write`; the body never types it
 ## Goal              the claim; becomes the session goal — then `— not-doing:` a line each
 ## Context  why now, what exists, what to mirror, and `— files: ~ a.ts · + b.ts`
-## Domain Rules & State…         optional: invariant, `A -> B`, role, idempotency key
+## Rules             optional: invariant, `A -> B`, role, idempotency key
 ## Contracts           type, payload, event, schema — or `— none: why`
 ## Risks               a bullet each, ending `— guard: <what stops it>`, or `— none: why`
-## Done                `— keeps:`/`— reproduces:` as `now → after`, then claims
+## Done                `— keeps:`/`— reproduces:` as `now → after`, then a `- [ ]` claim each
 ## Steps               one outcome per top-level item, each ending `— gate: cmd | judged`
 ## Files               composed from the `— files:` marks: + added, ~ changed, − removed
 ```
 
-The two readings on `## Done` are the before-and-after a reviewer compares, signed with their section like
-every other word. `## Rules` is the one a plan may leave out; any other heading is yours.
+The two readings on `## Done` are the before-and-after a reviewer compares, signed with their section; the
+claims are checkboxes, and a plain bullet, prose or a fence is refused by number. `## Rules` is optional; any other heading is yours.
 
 Approval signs every section: one digest each, computed from the parser's words. A checkbox state, a
 `[DONE:n]` marker and a paragraph's soft wrap are not words, so a tick or a re-wrap keeps the signature while

@@ -12,6 +12,8 @@ import { describe, expect, test } from "bun:test";
 import { contractBullets, shapeProblems } from "./contract.ts";
 import { SECTION_RULES } from "./contract.ts";
 import { SHAPE_RULES } from "./shape.ts";
+import { sectionTitle } from "./sections.ts";
+import { readPlanDocument } from "./projections.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
 import { DESCRIPTION } from "../tools.ts";
 
@@ -44,7 +46,9 @@ const BODY = [
 	"- A bucket per host could leak — the suite shows it",
 	"",
 	"## Done",
-	"- It still shows — run: `bun test`.",
+	"— keeps: it shows → it still shows",
+	"",
+	"- [ ] It still shows — run: `bun test`.",
 	"",
 	"## Steps",
 	"- One move.",
@@ -61,7 +65,7 @@ function refusalOf(content: string): string {
 function threeFaults(): string {
 	return BODY.replace("## Goal\nIt still works.\n\n— not-doing: Nothing else.", "## Goal")
 		.replace("- A bucket per host could leak — the suite shows it", "Nothing much.")
-		.replace("- It still shows — run: `bun test`.", "| a | b |");
+		.replace("- [ ] It still shows — run: `bun test`.", "| a | b |");
 }
 
 describe("the shape table", () => {
@@ -87,6 +91,31 @@ describe("the shape table", () => {
 	});
 });
 
+describe("the specimens a teaching surface prints", () => {
+	test("compose into one plan and read back, so the prompt cannot teach a refused shape", () => {
+		// The falsifier for every doc, description and prompt line that teaches a section: the specimen
+		// is a body this build's own gate writes, and the read-back proves the sections it names are the
+		// sections the projections find.
+		const body = [
+			"# A specimen plan",
+			"",
+			...SHAPE_RULES.map((rule) => `## ${sectionTitle(rule.id)}\n\n${rule.specimen ?? ""}\n`),
+		].join("\n");
+		const composed = composeSchemaTwo({ content: body });
+		expect(composed.ok).toBe(true);
+		if (!composed.ok) return;
+		const read = readPlanDocument(composed.text);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.promise.checks.length).toBeGreaterThan(0);
+		expect(read.document.promise.kind?.key).toBe("keeps");
+	});
+
+	test("every row carries one", () => {
+		for (const rule of SHAPE_RULES) expect(rule.specimen, rule.id).toBeTruthy();
+	});
+});
+
 describe("every fault, not the first", () => {
 	test("names three faults in one refusal, and counts them", () => {
 		const message = refusalOf(threeFaults());
@@ -106,13 +135,13 @@ describe("every fault, not the first", () => {
 });
 
 describe("the kind line's refusal", () => {
-	/** The body above, with a kind line as `## Done`'s first line. */
+	/** The body above, with the kind line it opens on replaced. */
 	function withKind(first: string): string {
-		// The heading is looked up rather than typed twice: a rename that reached the fixture but not this
+		// The line is looked up rather than typed twice: a rename that reached the fixture but not this
 		// line would leave every case below composing cleanly, and the suite would pass on nothing.
-		const headed = "## Done\n";
-		if (!BODY.includes(headed)) throw new Error("the fixture lost its `## Done` heading");
-		return BODY.replace(headed, `${headed}\n${first}\n`);
+		const opener = "— keeps: it shows → it still shows";
+		if (!BODY.includes(opener)) throw new Error("the fixture lost its opener");
+		return BODY.replace(opener, first);
 	}
 
 	test("prints the specimen to copy, and the value it refused", () => {
@@ -149,10 +178,19 @@ describe("the kind line's refusal", () => {
 });
 
 describe("the two readers", () => {
+	test("keeps a stored plan's line classes out of the review", () => {
+		// A signed plan is a document: the review reports the two classes it always did, and the line
+		// grammar this build writes is the write path's. The asymmetry is deliberate — a fault class
+		// added to the shared reader would red every plan already on disk.
+		const stored = BODY.replace("- [ ] It still shows — run: `bun test`.", "It still shows — run: `bun test`.");
+		expect(shapeProblems(stored, "write").join("\n")).toContain("is prose");
+		expect(shapeProblems(stored).join("\n")).not.toContain("is prose");
+	});
+
 	test("asks the write path for a claim, and asks a stored plan nothing about its count", () => {
 		// A plan being saved owes a claim; a stored one is a document a person approved, and the review
 		// does not re-litigate a count it cannot add to.
-		const noClaim = BODY.replace("- It still shows — run: `bun test`.\n", "");
+		const noClaim = BODY.replace("- [ ] It still shows — run: `bun test`.\n", "");
 		expect(shapeProblems(noClaim, "write").join("\n")).toContain("holds no claim");
 		expect(shapeProblems(noClaim).join("\n")).not.toContain("holds no claim");
 	});
