@@ -56,7 +56,7 @@ import { NoteComposer, type NoteComposerResult, type NoteDraft } from "./note-co
 import { markdownLines, rowRuleFor, sectionLines } from "./rows.ts";
 
 /** What the user chose from the read/review screen. */
-export type PlanViewAction = "approve" | "refine" | "keep" | "browser" | "cancel" | "interrupt";
+export type PlanViewAction = "approve" | "refine" | "send" | "keep" | "browser" | "cancel" | "interrupt";
 
 /** A plan section's rendered start line, for navigation and the current-section label. */
 interface SectionOffset {
@@ -84,7 +84,7 @@ export interface PlanViewOptions {
 	 * Called once when the screen closes. `refinement` carries the typed text
 	 * when the action is `refine` and the inline editor was used.
 	 */
-	onClose: (action: PlanViewAction, refinement?: string) => void;
+	onClose: (action: PlanViewAction, refinement?: string, place?: string) => void;
 	requestRender: () => void;
 	viewportRows?: ViewportRowsSource;
 	/** TUI handle for the inline refine editor; without it, `r` closes with `refine`. */
@@ -541,7 +541,15 @@ export class PlanViewComponent implements Component {
 		if (!text) return;
 		this.editing = false;
 		if (this.editor) this.editor.focused = false;
-		this.options.onClose("refine", text);
+		// A direction is filed where it was written: the section the reader was reading when they typed
+		// it is the one it is about, and the round reports it as a `[refine · plan]` line.
+		this.options.onClose("refine", text, this.currentPlace());
+	}
+
+	/** The section the viewport is in, as the ledger keys one; undefined when the plan names none. */
+	private currentPlace(): string | undefined {
+		const title = this.currentSection(this.cache?.sections ?? [])?.title ?? "";
+		return sectionIdOf(title);
 	}
 
 	handleInput(data: string): void {
@@ -594,6 +602,7 @@ export class PlanViewComponent implements Component {
 			this.options.requestRender();
 		} else if (!this.viewing && data === "r") this.startRefine();
 		else if (!this.viewing && data === "c") this.startNote();
+		else if (!this.viewing && data === "s" && this.drafts.size > 0) this.options.onClose("send");
 		else if (data === "w") this.options.onClose("browser");
 		else if (!this.viewing && data === "x") this.options.onClose("cancel");
 	}
@@ -676,7 +685,7 @@ export class PlanViewComponent implements Component {
 			// Rated, not appended: the jump sits above the actions and the scroll keys,
 			// because a key that opens nothing else has no way to be found.
 			const jump: ScreenHint[] = sections.length > 1 ? SECTION_HINTS : [];
-			const ending = endingHints(this.mode);
+			const ending = endingHints(this.mode, this.drafts.size);
 			const action = actionHints(this.mode);
 			const hints: ScreenHint[] =
 				this.maxOffset > 0 ? [...ending, ...jump, ...action, ...SCROLL_HINTS] : [...ending, ...action];

@@ -84,6 +84,22 @@ describe("the plan screen at a reader's width", () => {
 
 		expect(scrollRow(component)).toContain("Files");
 	});
+
+	test("the footer names the note key, and the send only once something is queued", () => {
+		const { component } = planReview(undefined, { rows: 20 });
+		renderReview(component, 200);
+
+		expect(hintRow(component, 200)).toContain("c note");
+		// Sending is a fourth ending, so it takes its place among them — and only when there is a note
+		// for it to carry: a key drawn over nothing to send is a key that answers nothing.
+		expect(hintRow(component, 200)).not.toContain("s send");
+
+		component.handleInput("c");
+		for (const key of "make it concrete") component.handleInput(key);
+		component.handleInput("\r");
+
+		expect(hintRow(component, 200)).toContain("s send 1");
+	});
 });
 
 describe("the store's read", () => {
@@ -96,6 +112,7 @@ describe("the store's read", () => {
 		// Absent, not disabled: a key that is drawn and signs nothing is worse than a missing one.
 		expect(hints).not.toContain("approve");
 		expect(hints).not.toContain("refine");
+		expect(hints).not.toContain("c note");
 		expect(hints).not.toContain("exit plan");
 	});
 

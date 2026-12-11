@@ -18,8 +18,8 @@ import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
 export type PlanViewMode = "review" | "view";
 
 /**
- * The review's first tier: the three ways it ends. At 60 columns a reader still sees how to approve
- * and how to leave the mode.
+ * The review's first tier: the three ways it ends, plus the send that appears once there is something
+ * to send. At 60 columns a reader still sees how to approve and how to leave the mode.
  */
 const REVIEW_ENDING: ScreenHint[] = [
 	"Esc keep plan",
@@ -36,6 +36,7 @@ const VIEW_ENDING: ScreenHint[] = ["Esc back", { text: "w browser", color: "acce
 /** Second tier: what opens another surface, kept while the ends and the jump fit. */
 const ACTION_HINTS: ScreenHint[] = [
 	{ text: "r refine", color: "accent" },
+	{ text: "c note", color: "accent" },
 	{ text: "w browser", color: "accent" },
 ];
 
@@ -45,9 +46,21 @@ export const SECTION_HINTS: ScreenHint[] = ["n/p section"];
 /** Last tier: while the plan overflows, before the keys a reader tries anyway. */
 export const SCROLL_HINTS: ScreenHint[] = ["j/k scroll", "space page", "g/G ends"];
 
-/** The tier a screen leads with: the ways it ends, in the order a reader's safety wants them. */
-export function endingHints(mode: PlanViewMode): readonly ScreenHint[] {
-	return mode === "view" ? VIEW_ENDING : REVIEW_ENDING;
+/**
+ * The tier a screen leads with: the ways it ends, in the order a reader's safety wants them.
+ *
+ * `s send` joins the endings only when drafts exist: sending is the fourth way a review ends a round,
+ * and a key drawn over nothing to send would be a key that answers nothing.
+ */
+export function endingHints(mode: PlanViewMode, drafts = 0): readonly ScreenHint[] {
+	if (mode === "view") return VIEW_ENDING;
+	if (drafts < 1) return REVIEW_ENDING;
+	return [
+		REVIEW_ENDING[0] ?? "Esc keep plan",
+		REVIEW_ENDING[1] ?? { text: "a approve", color: "ok" },
+		{ text: `s send ${drafts}`, color: "accent" },
+		REVIEW_ENDING[2] ?? { text: "x exit plan", color: "warn" },
+	];
 }
 
 /**
