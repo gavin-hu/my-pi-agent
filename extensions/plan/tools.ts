@@ -35,7 +35,7 @@ import {
 	reuseText,
 	toolDetails,
 } from "../../lib/surface/tui/tool.ts";
-import { contractSentence, movedFieldRefusal } from "./doc/contract.ts";
+import { contractSentence, promiseFieldRefusal } from "./doc/contract.ts";
 import { NOTE_OUTCOMES } from "./doc/notes.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
@@ -138,7 +138,7 @@ export function registerTools(
 			const stray = strayField(action, params, PLAN_FIELDS);
 			// A schema-1 promise field is a stray now, and the sentence naming the section that holds it
 			// is the retry — the plan does hold the promise, just not in a field.
-			if (stray !== undefined) return planRefusal(action, movedFieldRefusal(Object.keys(params)) ?? stray);
+			if (stray !== undefined) return planRefusal(action, promiseFieldRefusal(Object.keys(params)) ?? stray);
 			switch (action) {
 				case "enter":
 					return await executeEnter(runtime, ctx);

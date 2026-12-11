@@ -68,8 +68,8 @@ export type PlanAction = (typeof PLAN_ACTIONS)[number];
  * holds the other direction, so a published field cannot go unclaimed.
  *
  * The four promise fields schema 1 published are absent, not refused here: the schema does not
- * offer them, and `movedFieldRefusal` answers a caller that sends one anyway with the section
- * that holds it now.
+ * offer them, and `promiseFieldRefusal` answers a caller that sends one anyway with one sentence for
+ * all four — the body is the retry, and no field is translated to a section.
  *
  * `enter` and `cancel` read none: their executors are handed no params.
  */

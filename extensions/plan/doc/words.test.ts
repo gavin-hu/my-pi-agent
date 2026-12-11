@@ -16,8 +16,8 @@ describe("sectionWords", () => {
 		);
 	});
 
-	test("drops a [DONE:n] marker, the state an older build wrote in the text", () => {
-		expect(sectionWords("- Add the bucket [DONE:1]\n")).toBe("- Add the bucket");
+	test("keeps a `[DONE:n]`, which is a word now rather than a tick", () => {
+		expect(sectionWords("- Add the bucket [DONE:1]\n")).toBe("- Add the bucket [DONE:1]");
 	});
 
 	test("folds a wrapped list item into one run of words", () => {

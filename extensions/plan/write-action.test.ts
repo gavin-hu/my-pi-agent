@@ -187,26 +187,25 @@ describe("plan write", () => {
 		expect(read.document.ledger?.revision).toBe(1);
 	});
 
-	test("refuses each promise field, naming the section that replaced it", async () => {
+	test("refuses each promise field with one sentence, and names no section", async () => {
 		const { plan, runtime } = harness();
 		await planEnter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
 		const content = planBody("- [ ] one");
-		const refused: Array<[Record<string, unknown>, string]> = [
-			[{ outcome: "A store past its bound is reaped in one pass." }, "`outcome` is `## Goal` now"],
-			[{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] }, "`## Verification`"],
-			[{ not_doing: ["not changing the default"] }, "`## Goal`"],
-			[
-				{ alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }] },
-				"`## Context`",
-			],
+		const refused: Array<Record<string, unknown>> = [
+			{ outcome: "A store past its bound is reaped in one pass." },
+			{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] },
+			{ not_doing: ["not changing the default"] },
+			{ alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }] },
 		];
 
-		for (const [fields, named] of refused) {
+		for (const fields of refused) {
 			const result = await planAct(plan, "write", { title: "Fields", content, ...fields }, ctx);
 			expect(result.isError).toBe(true);
-			expect(result.content[0].text).toContain(named);
+			expect(result.content[0].text).toContain("schema 1 published");
 			expect(result.content[0].text).toContain("write it in `content` and pass no promise field");
+			// A heading here was the translation table; the body is the retry now.
+			expect(result.content[0].text).not.toContain("## ");
 		}
 		// A refusal writes nothing: the first write that lands is the one below.
 		expect(runtime.lastPlanPath()).toBeUndefined();

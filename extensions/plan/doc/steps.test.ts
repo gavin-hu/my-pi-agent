@@ -43,9 +43,10 @@ describe("step extraction", () => {
 		]);
 	});
 
-	test("strips emphasis, code, and done markers", () => {
+	test("strips emphasis and code, and leaves the words a marker made", () => {
+		// A tick is the checkbox's: a `[DONE:n]` in the line is text, so it reads as the words it is.
 		const plan = stepsOf("1. **Bold** step with `code` [DONE:1]", "2. _Italic_ one");
-		expect(extractPlanSteps(plan)).toEqual([completed("Bold step with code"), pending("Italic one")]);
+		expect(extractPlanSteps(plan)).toEqual([pending("Bold step with code [DONE:1]"), pending("Italic one")]);
 	});
 
 	test("keeps underscores inside identifiers", () => {
@@ -255,10 +256,10 @@ describe("step status edits", () => {
 		expect(result).toBe(stepsOf("1. [x] One", "2. Two", "3. [x] Three"));
 	});
 
-	test("reopening drops a DONE marker; completing keeps it", () => {
+	test("a `[DONE:n]` in the line is text, so neither status rewrites it", () => {
 		const reopened = setStepStatuses(stepsOf("- First [DONE:1]", "- Second"), [{ step: 1, status: "pending" }]);
-		expect(reopened).toBe(stepsOf("- [ ] First", "- Second"));
-		expect(extractPlanSteps(reopened as string)).toEqual([pending("First"), pending("Second")]);
+		expect(reopened).toBe(stepsOf("- [ ] First [DONE:1]", "- Second"));
+		expect(extractPlanSteps(reopened as string)).toEqual([pending("First [DONE:1]"), pending("Second")]);
 		expect(setStepStatuses(stepsOf("- First [DONE:1]"), [{ step: 1, status: "completed" }])).toBe(
 			stepsOf("- [x] First [DONE:1]"),
 		);

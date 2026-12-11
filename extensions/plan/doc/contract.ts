@@ -66,35 +66,21 @@ export {
 export const SECTION_RULES = PLAN_SECTIONS;
 
 /**
- * A promise field schema 1 published, and the section a plan spells it in now.
+ * The four fields schema 1 published, as names and nothing else.
  *
- * `write` takes the document, so a promise field is a stray the tool refuses by name — and the
- * section is the retry, one call away. `alternatives` names `## Context` rather than the retired
- * `## Considered`: this is the sentence a writer acts on, so it never points at a heading this
- * build reads but refuses to teach.
+ * A caller may still send one, and the tool refuses it by name. What each field *became* used to be
+ * a table — `checks` → `## Verification`, `not_doing` → `## Goal` — and that table is the translation
+ * this grammar deleted: the four are one refusal, the body is the retry, and the sections say it in
+ * the one spelling a review reads.
  */
-export interface MovedField {
-	name: string;
-	section: string;
-}
+export const PROMISE_FIELDS: readonly string[] = ["outcome", "checks", "not_doing", "alternatives"];
 
-export const MOVED_FIELDS: readonly MovedField[] = [
-	{ name: "outcome", section: `## ${sectionTitle("outcome")}` },
-	{ name: "checks", section: `## ${sectionTitle("verification")}` },
-	{ name: "not_doing", section: `## ${sectionTitle("outcome")}` },
-	{ name: "alternatives", section: `## ${sectionTitle("context")}` },
-];
-
-/**
- * The refusal a schema-1 promise field earns, naming the one section that holds it now.
- *
- * A message that listed every heading would name nothing to do next, so this one names the field's
- * own section and no other.
- */
-export function movedFieldRefusal(fields: readonly string[]): string | undefined {
-	const moved = MOVED_FIELDS.find((field) => fields.includes(field.name));
-	if (moved === undefined) return undefined;
-	return `\`${moved.name}\` is \`${moved.section}\` now: a plan's promise is its sections, so write it in \`content\` and pass no promise field.`;
+/** The refusal a schema-1 promise field earns: one sentence for all four, whatever one was sent. */
+export function promiseFieldRefusal(fields: readonly string[]): string | undefined {
+	const sent = PROMISE_FIELDS.filter((name) => fields.includes(name));
+	if (sent.length === 0) return undefined;
+	const named = sent.map((name) => `\`${name}\``).join(", ");
+	return `${named} ${sent.length === 1 ? "is a field" : "are fields"} schema 1 published: a plan's promise is its sections, so write it in \`content\` and pass no promise field.`;
 }
 
 /**
@@ -106,7 +92,7 @@ export function movedFieldRefusal(fields: readonly string[]): string | undefined
  */
 export function contractBullets(): string[] {
 	return [
-		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused and names the section to write instead.",
+		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused, and the body is the retry.",
 		"- `content` owes, in this order, refused by name when missing:",
 		...SHAPE_RULES.map((rule) => `- \`## ${sectionTitle(rule.id)}\` — ${rule.teaches}`),
 	];
