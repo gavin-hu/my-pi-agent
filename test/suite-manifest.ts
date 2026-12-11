@@ -809,6 +809,7 @@ export const ROOT_SUITES: readonly string[] = [
 	"lifecycle",
 	"naming",
 	"pending-seam",
+	"pictures",
 	"prompt-budget",
 	"property/paths",
 	"property/text",
