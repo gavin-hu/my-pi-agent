@@ -12,13 +12,14 @@
  * the site, the page, the seat and the lane gate — are `round.ts`'s, beside this file.
  *
  * `PI_DISABLED_EXTENSIONS=team` closes the whole round. `board` and `session-bus` are one-release
- * aliases that close the half they always closed, through `isExtensionAreaEnabled`.
+ * aliases: each half still reads its own old name, so a build that switches one off closes exactly the
+ * half it always closed, and the entry itself reads only `team`.
  *
  * Load with:  pi --extension ./extensions/team
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionAreaEnabled, isExtensionEnabled } from "../../lib/host/env.ts";
+import { isExtensionEnabled } from "../../lib/host/env.ts";
 import { registerMail, type SessionBusDeps } from "./mail/register.ts";
 import { registerMember, type TeamDeps } from "./member/register.ts";
 import { type BoardDeps, registerRound } from "./round.ts";
@@ -39,9 +40,11 @@ export interface TeamEntryDeps {
 }
 
 export default function team(pi: ExtensionAPI, deps: TeamEntryDeps = {}): void {
-	// One switch for the round, and the two aliases keep closing what they closed (one release).
+	// One switch for the round. Each half reads its own old name beside this one, so `board` and
+	// `session-bus` keep closing what they closed for one release — and a session that switches the
+	// whole round off pays for none of them.
 	if (!isExtensionEnabled("team")) return;
-	if (isExtensionAreaEnabled("board", "team")) registerRound(pi, deps.board ?? {});
-	if (isExtensionAreaEnabled("session-bus", "team")) registerMail(pi, deps.mail ?? {});
+	registerRound(pi, deps.board ?? {});
+	registerMail(pi, deps.mail ?? {});
 	registerMember(pi, deps.member ?? {});
 }

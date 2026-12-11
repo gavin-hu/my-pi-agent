@@ -1,36 +1,59 @@
 /**
- * The cards' entry, and the switch that is its own.
+ * The round's switch, and the two aliases it keeps for one release.
  *
- * The round was this entry's second half until #1553; it is `extensions/team/` now, so what is left to
- * pin here is that the cards never reach for it — no `/team`, whatever the environment says — and that
- * the cards' own switch still turns them off. The round's switch is `extensions/team/extension.test.ts`.
+ * Three entries became one (#1607), so the names people already have in their environment have to keep
+ * doing what they did: `team` closes the whole round, `board` closes the cards and their page, and
+ * `session-bus` closes the mail and the terminal board. The matrix is the point — a switch that closed
+ * too much would take a surface a person still uses, and one that closed too little would leave a half
+ * registered under a name that says it is off.
+ *
+ * Each half reads its own old name beside the entry's, which is why this suite drives the factory
+ * rather than a half: the entry is the only place the three answers meet.
  */
 
 import { describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
 import { stubSession } from "../../test/helpers/board.ts";
-import { withEnv } from "../../test/helpers/env.ts";
+import { useEnv } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { registerRound as board } from "./round.ts";
+import { stubWindow } from "../../test/helpers/team.ts";
+import team from "./index.ts";
 
-describe("the cards' entry and its switch", () => {
-	test("registers no round, whichever extension name is switched off", () => {
-		for (const disabled of ["", "team"]) {
-			withEnv({ [ENV_DISABLED_EXTENSIONS]: disabled }, () => {
-				const fake = createFakePi();
-				board(fake.pi, { session: stubSession() });
-				expect([...fake.tools.keys()]).toEqual(["board", "card"]);
-				expect([...fake.commands.keys()]).toEqual(["board", "lead"]);
-			});
-		}
+/** Everything one run of the factory puts in front of the model and the person. */
+function register(disabled: string): { tools: string[]; commands: string[] } {
+	const { restore } = useEnv({ [ENV_DISABLED_EXTENSIONS]: disabled });
+	try {
+		const fake = createFakePi();
+		team(fake.pi, { board: { session: stubSession() }, member: { window: stubWindow() } });
+		return { tools: [...fake.tools.keys()].sort(), commands: [...fake.commands.keys()].sort() };
+	} finally {
+		restore();
+	}
+}
+
+describe("the round's switch", () => {
+	test("registers the whole round when nothing is switched off", () => {
+		expect(register("")).toEqual({
+			tools: ["board", "card", "session"],
+			commands: ["board", "lead", "sessions", "team"],
+		});
 	});
 
-	test("registers nothing at all when its own switch is off", () => {
-		withEnv({ [ENV_DISABLED_EXTENSIONS]: "board" }, () => {
-			const fake = createFakePi();
-			board(fake.pi, { session: stubSession() });
-			expect(fake.tools.size).toBe(0);
-			expect(fake.commands.size).toBe(0);
-		});
+	test("nothing at all when the entry's own name is off", () => {
+		expect(register("team")).toEqual({ tools: [], commands: [] });
+	});
+
+	test("the cards' half alone, when the alias an older build documented is off", () => {
+		// `PI_DISABLED_EXTENSIONS=board` is what the docs told a person to type to stop the cards, and it
+		// must not take the round or the mail with it — the two halves it never owned.
+		expect(register("board")).toEqual({ tools: ["session"], commands: ["sessions", "team"] });
+	});
+
+	test("the mail's half alone, when its old name is off", () => {
+		expect(register("session-bus")).toEqual({ tools: ["board", "card"], commands: ["board", "lead", "team"] });
+	});
+
+	test("both aliases together leave exactly the membership", () => {
+		expect(register("board,session-bus")).toEqual({ tools: [], commands: ["team"] });
 	});
 });
