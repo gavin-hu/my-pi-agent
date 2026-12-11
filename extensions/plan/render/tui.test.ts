@@ -431,3 +431,86 @@ describe("plan review inline refine", () => {
 		expect(actions).toEqual(["refine"]);
 	});
 });
+
+describe("plan review notes", () => {
+	/** Type one note into the composer and add it. */
+	function write(component: ReturnType<typeof planReview>["component"], text: string): void {
+		component.handleInput("c");
+		for (const key of text) component.handleInput(key);
+		component.handleInput("\r");
+	}
+
+	test("c opens the composer at the section the viewport is in, and Enter finishes the note", () => {
+		const { component, actions, notes } = planReview();
+		renderReview(component, 80);
+
+		component.handleInput("c");
+		expect(renderReview(component, 80).join("\n")).toContain("Enter add");
+
+		for (const key of "tighten the goal") component.handleInput(key);
+		component.handleInput("\r");
+
+		expect(notes()).toEqual([{ place: "steps", kind: "note", body: "tighten the goal" }]);
+		// Adding a note is not a decision: the review stays open.
+		expect(actions).toEqual([]);
+		expect(renderReview(component, 80).join("\n")).not.toContain("Enter add");
+	});
+
+	test("Esc puts the pen down and keeps the words, and c reopens them", () => {
+		const { component, actions, notes } = planReview();
+		renderReview(component, 80);
+		component.handleInput("c");
+		for (const key of "half written") component.handleInput(key);
+		component.handleInput(ESCAPE);
+
+		expect(actions).toEqual([]);
+		expect(notes()).toEqual([{ place: "steps", kind: "note", body: "half written" }]);
+
+		component.handleInput("c");
+		expect(renderReview(component, 80).join("\n")).toContain("half written");
+	});
+
+	test("an empty Enter takes the draft back, because a note with no words is nothing", () => {
+		const { component, notes } = planReview();
+		renderReview(component, 80);
+		write(component, "and this");
+		expect(notes()).toHaveLength(1);
+
+		component.handleInput("c");
+		for (let back = 0; back < "and this".length; back += 1) component.handleInput("\u007f");
+		component.handleInput("\r");
+
+		expect(notes()).toEqual([]);
+	});
+
+	test("Ctrl+C in the composer ends the turn, as it does on every other layer", () => {
+		const { component, actions } = planReview();
+		renderReview(component, 80);
+		component.handleInput("c");
+		component.handleInput("\u0003");
+
+		expect(actions).toEqual(["interrupt"]);
+	});
+
+	test("the store's read draws no composer: no key that signs, and none that writes", () => {
+		const { component, actions, notes } = planReview(undefined, { mode: "view" });
+		renderReview(component, 80);
+		component.handleInput("c");
+
+		expect(actions).toEqual([]);
+		expect(notes()).toEqual([]);
+	});
+
+	test("the composer stays within the terminal width", () => {
+		const { component } = planReview();
+		renderReview(component, 80);
+		component.handleInput("c");
+		for (const key of "a note long enough to wrap at a narrow width") component.handleInput(key);
+
+		for (const width of [120, 80, 40, 20, 9]) {
+			for (const line of renderReview(component, width)) {
+				expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+			}
+		}
+	});
+});
