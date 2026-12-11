@@ -7,15 +7,16 @@
  * first one: the ask stays the quiet cost a case states, and the deadline becomes
  * `waitCeilingMs(ask)`, so a slow machine costs a slow case and a real hang still reds.
  *
- * The contract has two halves, and this suite holds both. The ceiling is a factor of the ask,
- * clamped below the case budget so a starved wait reports itself before the case is taken away;
- * and the report says which of the two numbers it hit, on what machine, so a red reads as a
- * budget instead of a timeout. Every case here drives the wall clock, because a case that waits
- * the real four seconds is a case that asserts this machine was fast enough.
+ * The contract has two halves, and this suite holds both. The ceiling is a factor of the ask — or the
+ * caller's own bound where it holds one — clamped below the case budget so a starved wait reports
+ * itself before the case is taken away; and the report says which of the two numbers it hit, on what
+ * machine, so a red reads as a budget instead of a timeout. Every case here drives the wall clock,
+ * because a case that waits the real four seconds is a case that asserts this machine was fast enough.
  */
 
 import { describe, expect, test } from "bun:test";
 import { CASE_BUDGET_MS, SPAWN_WATCHDOG_MS, WAIT_CEILING_FACTOR, waitCeilingMs } from "./helpers/budget.ts";
+import { makeClock } from "./helpers/clock.ts";
 import { waitFor } from "./helpers/process.ts";
 import { CONTENTION_HINT, type WaitTimeout, waitTimeoutMessage } from "./helpers/wait-site.ts";
 
@@ -58,7 +59,7 @@ function expired(extra: Partial<WaitTimeout> = {}): WaitTimeout {
 describe("a starved wait", () => {
 	test("a ceiling is a factor of its budget, and never past the case's watchdog", () => {
 		expect(waitCeilingMs(QUIET_MS)).toBe(QUIET_MS * WAIT_CEILING_FACTOR);
-		// The clamp is the point: the case budget is 90 s and a wait that reds at 360 s has nothing
+		// The clamp is the point: the case budget is 60 s and a wait that reds at 360 s has nothing
 		// left to report in, because the case around it is already gone.
 		expect(waitCeilingMs(SPAWN_WATCHDOG_MS)).toBe(SPAWN_WATCHDOG_MS);
 		expect(waitCeilingMs(CASE_BUDGET_MS)).toBe(SPAWN_WATCHDOG_MS);
@@ -66,11 +67,62 @@ describe("a starved wait", () => {
 		expect(SPAWN_WATCHDOG_MS).toBeLessThan(CASE_BUDGET_MS);
 	});
 
+	test("a ceiling the caller states is honoured, and can only tighten", () => {
+		// A caller holding a deadline of its own states the number: it is the deadline, not a seed for
+		// the factor. The job suite's second wait asks its last 35 s and is answered with 35 s.
+		expect(waitCeilingMs(QUIET_MS, QUIET_MS)).toBe(QUIET_MS);
+		expect(waitCeilingMs(QUIET_MS, 35_000)).toBe(35_000);
+		// And tightening is all it can do: the ask's factor and the watchdog still bound the result.
+		expect(waitCeilingMs(1, CASE_BUDGET_MS)).toBe(WAIT_CEILING_FACTOR);
+		expect(waitCeilingMs(QUIET_MS, CASE_BUDGET_MS * 10)).toBe(QUIET_MS * WAIT_CEILING_FACTOR);
+	});
+
+	test("a wait with a ceiling of its own reds there rather than at the factor", async () => {
+		const clock = drivenClock();
+		// Well under the factor's 8000: the cap is what this wait may spend.
+		const ceilingMs = TICK_MS * 2;
+		const message = await waitFor(() => false, QUIET_MS, { clock: clock.clock, ceilingMs }).then(
+			() => "the wait resolved",
+			(error: unknown) => (error instanceof Error ? error.message : String(error)),
+		);
+		expect(message).toContain(`retried to ${ceilingMs}ms`);
+		expect(message).not.toContain(`retried to ${QUIET_MS * WAIT_CEILING_FACTOR}ms`);
+	});
+
+	test("two waits on one deadline spend it once: the second is capped by what the first left", async () => {
+		// Nothing sleeps: each predicate moves the clock, so the pair's spend is exact.
+		const clock = makeClock();
+		const deadline = clock.now() + QUIET_MS;
+		const waitLeft = (predicate: () => boolean): Promise<void> => {
+			const remaining = Math.max(1, deadline - clock.now());
+			return waitFor(predicate, remaining, { clock: clock.now, ceilingMs: remaining });
+		};
+		// The first wait holds after a fifth of the deadline, which is what it spends of it.
+		await waitLeft(() => {
+			clock.advance(QUIET_MS / 5);
+			return clock.now() >= QUIET_MS / 5;
+		});
+		expect(clock.now()).toBe(QUIET_MS / 5);
+		// The second never holds: its judgement names what was left — four fifths — and not four times it.
+		const message = await waitLeft(() => {
+			clock.advance(TICK_MS);
+			return false;
+		}).then(
+			() => "the wait resolved",
+			(error: unknown) => (error instanceof Error ? error.message : String(error)),
+		);
+		const remainder = QUIET_MS - QUIET_MS / 5;
+		expect(message).toContain(`retried to ${remainder}ms`);
+		expect(message).not.toContain(`retried to ${remainder * WAIT_CEILING_FACTOR}ms`);
+		// The pair is bounded by the one deadline, which is the whole point of stating a ceiling.
+		expect(clock.now()).toBeLessThan(deadline + TICK_MS);
+	});
+
 	test("a predicate that holds past its quiet budget resolves instead of reddening", async () => {
 		const clock = drivenClock();
 		// One tick past the ask, and well under the ceiling: the busy machine's own case.
 		const holdsAt = QUIET_MS / TICK_MS + 1;
-		await waitFor(() => clock.polls() >= holdsAt, QUIET_MS, clock.clock);
+		await waitFor(() => clock.polls() >= holdsAt, QUIET_MS, { clock: clock.clock });
 		// It really did hold past the budget the card used to fail at, and under the ceiling.
 		expect(clock.polls() * TICK_MS).toBeGreaterThan(QUIET_MS);
 		expect(clock.polls() * TICK_MS).toBeLessThan(waitCeilingMs(QUIET_MS));
@@ -78,7 +130,7 @@ describe("a starved wait", () => {
 
 	test("a predicate that never holds reds at the ceiling, and the report names it", async () => {
 		const clock = drivenClock();
-		const message = await waitFor(() => false, QUIET_MS, clock.clock).then(
+		const message = await waitFor(() => false, QUIET_MS, { clock: clock.clock }).then(
 			() => "the wait resolved",
 			(error: unknown) => (error instanceof Error ? error.message : String(error)),
 		);
