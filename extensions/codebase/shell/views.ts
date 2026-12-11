@@ -21,6 +21,14 @@ export const CODEBASE = {
 	prefix: "/codebase",
 } as const;
 
+/**
+ * The one script the frame loads before paint: the landing decision.
+ *
+ * A path rather than a drawing, so it lives here with the page's other literals — the frame writes
+ * the tag and the router serves the file, and neither has to know the other's module.
+ */
+export const LANDING_PATH = "/landing.js";
+
 /** One view of the codebase page. */
 export interface View {
 	/** The id a tab title and a script's name are built from. */
