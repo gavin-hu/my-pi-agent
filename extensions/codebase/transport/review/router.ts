@@ -31,6 +31,7 @@ import { tokenMatches } from "../../../../lib/surface/http/token.ts";
 import { isInsideReal } from "../../../../lib/host/real-path.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../../lib/surface/page/theme.ts";
 import type { StreamRegistry } from "../../../../lib/surface/stream/server.ts";
+import type { DiffSide } from "../../../../lib/surface/diff/modes.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { ReviewCurrent } from "./current.ts";
 import { scopeRefusal, scopeWork } from "../../diff/scope-work.ts";
@@ -46,11 +47,18 @@ import {
 	type ReviewScope,
 	sameScope,
 	scopeLabel,
+	wireSide,
 } from "../../diff/scope.ts";
 import { REVIEW_CLIENT_JS } from "../../view/review/client.ts";
 import { renderReviewFile, type ReviewBack } from "../../view/review/file.ts";
 import { FILE_CLIENT_JS, FILE_CLIENT_JS_PATH } from "../../view/review/file-client.ts";
-import { renderReviewPage, renderReviewProblem, comparisonLine, type ReviewNotice } from "../../view/review/page.ts";
+import {
+	renderReviewPage,
+	renderReviewProblem,
+	comparisonLine,
+	type ReviewNotice,
+	type WholeBody,
+} from "../../view/review/page.ts";
 import { REVIEW } from "../../shell/views.ts";
 
 /** The page's script, beside the shared theme. */
@@ -199,18 +207,54 @@ function namedBack(asked: string | null, files: number): ReviewBack {
 	return asked === "focus" ? { to: "focus" } : { to: "section", index: 0 };
 }
 
+/**
+ * What an address adds to a comparison: the file it selects, and the mode the pane draws it in.
+ *
+ * A mode is a property of a selection, so `whole` without `file` is absent rather than a mode over
+ * nothing; and the side is only ever one the comparison names, because a page that drew a version the
+ * diff was not talking about would be answering a question nobody asked.
+ */
+interface PageMode {
+	file?: string;
+	/** The pane's third mode, on the file this address selected. */
+	whole?: boolean;
+	/** The side to draw it on: one the comparison names, resolved against the comparison's own sides. */
+	side?: DiffSide;
+}
+
+/**
+ * What an address adds to a comparison: its file, its mode, and the side it asks for.
+ *
+ * A side is resolved to the comparison's own object rather than kept as the word that named it, so the
+ * pane draws a side the snapshot holds and the head can offer the other one. A word the comparison does
+ * not carry is a refusal with both ends in it, which is the one sentence that says what was asked for.
+ */
+function modeOf(search: URLSearchParams, scope: ReviewScope): PageMode | { reason: string } {
+	const file = search.get("file") ?? undefined;
+	const whole = file !== undefined && search.get("whole") !== null;
+	const mode: PageMode = { ...(file === undefined ? {} : { file }), ...(whole ? { whole } : {}) };
+	const word = search.get("side");
+	if (word === null) return mode;
+	const side = [scope.from, scope.to].find((entry) => wireSide(entry) === word);
+	if (side === undefined) {
+		const ends = [...new Set([wireSide(scope.from), wireSide(scope.to)])];
+		return { reason: `this comparison has no "${word}" side — it compares ${ends.join(" with ")}` };
+	}
+	return { ...mode, side };
+}
+
 /** The handler for one mounted review page. */
 export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 	const { store, current, base } = deps;
 
 	/**
-	 * The page's shell for a comparison, minting a token when the comparison changed. `file`
-	 * narrows what is drawn, never what is read: the snapshot is the whole comparison, so its
-	 * fingerprint — and every write's `rev` — is the same whether the page shows one file or all.
+	 * The page's shell for a comparison, minting a token when the comparison changed. The mode narrows
+	 * what is drawn, never what is read: the snapshot is the whole comparison, so its fingerprint — and
+	 * every write's `rev` — is the same whether the page shows one file, whole, or all of them.
 	 */
 	const pageFor = async (
 		asked: { scope: ReviewScope; preset?: ReviewPreset },
-		file: string | undefined,
+		mode: PageMode,
 		/** The 409 the held page answers with, when the address asked for a comparison it cannot have. */
 		notice?: ReviewNotice,
 	): Promise<ServeResponse> => {
@@ -226,7 +270,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 				// send — the review they are on, so a crossing that asked for another comparison is one hop
 				// back rather than a dead end whose only link asks for the same refused comparison (#1640).
 				const heldPage = { scope: held.scope, ...(held.preset === undefined ? {} : { preset: held.preset }) };
-				return pageFor(heldPage, file, {
+				return pageFor(heldPage, mode, {
 					status: 409,
 					title: "This review has work on this scope",
 					message: scopeRefusal(held.review, scopeLabel(held.scope)),
@@ -250,6 +294,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		// The page prints the progress and the marks it can show, so it keeps the marks this snapshot
 		// holds before it draws either.
 		store.keep(outcome.snapshot.files.map((file) => file.rel));
+		const whole = mode.whole === true ? await wholeBody(outcome.snapshot, mode) : undefined;
 		return {
 			status: notice === undefined ? 200 : notice.status,
 			headers: pageHeaders(),
@@ -260,7 +305,8 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 				token: page.token,
 				snapshot: outcome.snapshot,
 				...(page.preset === undefined ? {} : { preset: page.preset }),
-				...(file === undefined ? {} : { file }),
+				...(mode.file === undefined ? {} : { file: mode.file }),
+				...(whole === undefined ? {} : { whole }),
 				...(page.review === undefined ? {} : { review: page.review }),
 				...(notice === undefined ? {} : { notice }),
 			}),
@@ -364,6 +410,40 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 				...(text.totalLines === undefined ? {} : { totalLines: text.totalLines }),
 				...(line === undefined ? {} : { line }),
 			}),
+		};
+	};
+
+	/**
+	 * The pane's whole-file body: the selected file's text on the side the address asked for.
+	 *
+	 * Absent when the comparison does not list the file, or when the tree side would leave the checkout
+	 * the review reads — the page then draws the diff it was already on, which is the reading that file
+	 * already had. A side with no text to give is not absent: it carries the sentence, because the other
+	 * side is still a page a reader can read and comment on, which is what a deleted file's `from` side
+	 * is for.
+	 */
+	const wholeBody = async (snapshot: ReviewSnapshot, mode: PageMode): Promise<WholeBody | undefined> => {
+		if (mode.file === undefined) return undefined;
+		if (!snapshot.files.some((entry) => entry.rel === mode.file)) return undefined;
+		const side = mode.side ?? snapshot.scope.to;
+		const { root } = current.place();
+		if (side.kind === "tree" && !isInsideReal(root, join(root, mode.file))) {
+			return {
+				side,
+				lines: [],
+				binary: false,
+				truncated: false,
+				refusal: "That path resolves outside the checkout this review reads.",
+			};
+		}
+		const text = await current.reader().text(mode.file, side);
+		if (text.kind === "failed") return { side, lines: [], binary: false, truncated: false, refusal: text.message };
+		return {
+			side,
+			lines: text.lines,
+			binary: text.binary,
+			truncated: text.truncated,
+			...(text.totalLines === undefined ? {} : { totalLines: text.totalLines }),
 		};
 	};
 
@@ -492,11 +572,13 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		if (method === "POST") return { result: jsonError(404, "That route does not exist.") };
 
 		const asked = await requestedScope(search);
-		// A focused view is a view: it names a file to draw, and never changes the comparison.
-		const file = search.get("file") ?? undefined;
+		// A focused view is a view: it names a file to draw — and the mode to draw it in — and never
+		// changes the comparison.
 		if (pathname === "/" || pathname === "/new" || pathname === "/new/" || pathname === "/index.html") {
 			if ("reason" in asked) return { result: problem(400, "No comparison to show", asked.reason) };
-			return { result: await pageFor(asked, file) };
+			const mode = modeOf(search, asked.scope);
+			if ("reason" in mode) return { result: problem(400, "No such side", mode.reason) };
+			return { result: await pageFor(asked, mode) };
 		}
 		if (pathname === "/file") return { result: await filePage(search) };
 		const id = pathname.replace(/^\//, "").replace(/\/$/, "");
@@ -514,6 +596,11 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 			};
 		}
 		const { repo, root } = current.place();
+		// The id page is the same page read again, so it takes the same mode — resolved against the
+		// comparison this page holds, which is the one its sides and its snapshot are drawn from.
+		const heldMode = modeOf(search, held.scope);
+		if ("reason" in heldMode) return { result: problem(400, "No such side", heldMode.reason) };
+		const heldWhole = heldMode.whole === true ? await wholeBody(outcome.snapshot, heldMode) : undefined;
 		return {
 			result: {
 				status: 200,
@@ -525,7 +612,8 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 					token: held.token,
 					snapshot: outcome.snapshot,
 					...(held.preset === undefined ? {} : { preset: held.preset }),
-					...(file === undefined ? {} : { file }),
+					...(heldMode.file === undefined ? {} : { file: heldMode.file }),
+					...(heldWhole === undefined ? {} : { whole: heldWhole }),
 					...(held.review === undefined ? {} : { review: held.review }),
 				}),
 			},

@@ -11,7 +11,8 @@ import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
-import { request, reply, reviewRoute } from "../../../../test/helpers/review-route.ts";
+import { request, reply, reviewRoute, stubFile } from "../../../../test/helpers/review-route.ts";
+import { notOnSide } from "../../diff/read.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -108,5 +109,60 @@ describe("the whole-file route", () => {
 	test("answers a session with no page open before it reads anything", async () => {
 		const { handler } = reviewRoute({ scope: undefined });
 		expect((await reply(handler, request("GET", "/file?path=a.ts"))).status).toBe(409);
+	});
+});
+
+/**
+ * The whole file as the page's third mode: one page, one selection, one mode.
+ *
+ * The mode is an address on the page the reader is already on, so the cases here drive the page's
+ * route and read the pane it drew — the rail still there, one section in it, and the side named.
+ */
+describe("the pane's whole-file mode", () => {
+	const root = temps.track(mkdtempSync(join(tmpdir(), "pi-review-whole-")));
+
+	test("draws the file in the page's own pane, with the head naming the side and offering the other", async () => {
+		const { handler } = stage(root);
+		const response = await reply(handler, request("GET", "/new?scope=branch&file=a.ts&whole=1"));
+		expect(response.status).toBe(200);
+		const html = String(response.body);
+		const body = html.slice(html.indexOf("<body"));
+		// One page, one selection, one mode: the rail the page always draws, and this file's one section.
+		expect(body).toContain('<div class="rv-side-scroll">');
+		expect(body.match(/class="rv-file"/g)).toHaveLength(1);
+		// The body is the kit's counted panel — what the browse page reads a file in — and not the diff.
+		expect(body).toContain('<pre class="bf-code bf-code--numbered bf-code--wrap" data-path="a.ts"');
+		expect(body).not.toContain("browse-diff-sign");
+		// The head names the mode and the side the comparison ends on, and offers the other beside it.
+		expect(body).toContain("whole · HEAD");
+		expect(body).toContain("side=main");
+	});
+
+	test("draws the side the address asks for, and refuses one the comparison does not name", async () => {
+		const { handler } = stage(root);
+		const other = await reply(handler, request("GET", "/new?scope=branch&file=a.ts&whole=1&side=main"));
+		expect(other.status).toBe(200);
+		expect(String(other.body)).toContain("whole · main");
+		// A word neither end carries is refused with the ends it does have, rather than answered with a
+		// version the diff was not talking about.
+		const none = await reply(handler, request("GET", "/new?scope=branch&file=a.ts&whole=1&side=nosuch"));
+		expect(none.status).toBe(400);
+		// The sentence is the page's, so its quotes are escaped: what matters is the word refused and the
+		// ends that do exist.
+		expect(String(none.body)).toContain("this comparison has no");
+		expect(String(none.body)).toContain("main with HEAD");
+	});
+
+	test("draws a side with no text as its sentence, and still draws the page", async () => {
+		const { handler } = reviewRoute({
+			place: { root, repo: "repo" },
+			files: [stubFile("a.ts", 1)],
+			text: async (_rel, side) => ({ kind: "failed", message: notOnSide(side) }),
+		});
+		const response = await reply(handler, request("GET", "/new?scope=branch&file=a.ts&whole=1&side=main"));
+		expect(response.status).toBe(200);
+		// A deleted file is a side and not an error: the sentence sits where the body would be, and the
+		// reader can still comment on the other side of the same file.
+		expect(String(response.body)).toContain("that file is not in main");
 	});
 });
