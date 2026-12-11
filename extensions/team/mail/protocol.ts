@@ -95,6 +95,7 @@ type SessionAction =
 	| "claim"
 	| "unclaim"
 	| "status"
+	| "state"
 	| "send"
 	| "read"
 	| "withdraw"
@@ -114,6 +115,7 @@ const ACTIONS: readonly SessionAction[] = [
 	"claim",
 	"unclaim",
 	"status",
+	"state",
 	"send",
 	"read",
 	"withdraw",
@@ -149,6 +151,7 @@ export const ACTION_FIELDS: Record<SessionAction, readonly string[]> = {
 	claim: ["paths"],
 	unclaim: ["paths"],
 	status: [],
+	state: [],
 	send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
 	read: ["limit", "after", "before"],
 	withdraw: ["id"],

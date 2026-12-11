@@ -314,7 +314,7 @@ export function leadState(facts: LeadFacts): string {
  * A presented card is one keystroke, an approval is a contract to read, a spot-check is a command to
  * run, and an untold notice is a sign to take again — so that is the order. The mail count leads
  * because it is news, until there is a debt, which is the one thing here the seat can end. A group
- * past its cap counts the rest: `+2` is a reader's reason to run `board state`, and nothing is.
+ * past its cap counts the rest: `+2` is a reader's reason to run `team state`, and nothing is.
  */
 function owedLine(facts: LeadFacts): string {
 	const owed: string[] = [];
@@ -372,7 +372,7 @@ function handOf(authority: BoardAuthority): string {
 }
 
 /**
- * The `DECIDE:` heading, fitted for the line and unfitted for `board state`.
+ * The `DECIDE:` heading, fitted for the line and unfitted for `team state`.
  *
  * Two shapes because the two readers act differently: the turn's line is capped and clips a long
  * decision, while the state read prints the whole one. Both open with the same clause, so a reader who
@@ -408,7 +408,7 @@ function moreLine(facts: LeadFacts): string {
 		facts.peers.length === 0 ? "peers none" : `peers ${facts.peers.length}${mail > 0 ? ` (${mail} mail)` : ""}`,
 	);
 	parts.push(`pool ${facts.pool.length}${readyClause(facts)}`);
-	return `MORE: ${parts.join(" · ")} · \`board state\` · \`/lead drop\` gives it back.`;
+	return `MORE: ${parts.join(" · ")} · \`team state\` · \`/lead drop\` gives it back.`;
 }
 
 /**

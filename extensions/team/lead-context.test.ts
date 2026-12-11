@@ -140,7 +140,7 @@ describe("buildLeadContext", () => {
 		expect(text).toContain("DECIDE: nothing is parked on the pen.");
 		// The counts line still says how empty, and still names both doors.
 		expect(text).toContain("MORE: peers none · pool 0");
-		expect(text).toContain("`board state`");
+		expect(text).toContain("`team state`");
 		// An empty inbox says nothing at all.
 		expect(text).not.toContain("unread");
 	});
@@ -221,7 +221,7 @@ describe("buildLeadContext", () => {
 		// The ready half rides inside the pool's count, which is what the ceiling was measured with.
 		expect(text).toContain("pool 40 (40 ready)");
 		const last = text.split("\n")[3] ?? "";
-		expect(last).toContain("`board state`");
+		expect(last).toContain("`team state`");
 		expect(last).toContain("/lead");
 	});
 });

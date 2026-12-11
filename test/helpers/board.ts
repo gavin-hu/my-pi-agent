@@ -466,6 +466,7 @@ export function stubDeferred(): BoardDeferred {
 		seatLease: lazy(() => import("../../extensions/team/card/seat-text.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
 		staleNote: lazy(() => import("../../extensions/team/stale-note.ts")),
+		stateRead: lazy(() => import("../../extensions/team/state-read.ts")),
 		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
 		teammate: lazy(() => import("../../lib/record/team/teammate.ts")),
 		writeGate: lazy(() => import("../../extensions/team/write-gate.ts")),

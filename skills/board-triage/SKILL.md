@@ -82,7 +82,7 @@ string or test they name:
 
 - **Duplicate** — one root cause, not one file: the same reproduction, error, or function cluster.
 - **Stale** — a landed commit or a file that shows the card no longer describes the tree.
-- **Decision** — an answer only a person can give; `/lead`'s `decide` line usually carries it.
+- **Decision** — an answer only a person can give; `team state`'s `decide` line usually carries it.
   An unowned card cannot enter `blocked`, so a decision is named rather than queued.
 
 A class that neither a tally nor a read supports is "read first", not a guess.
@@ -161,7 +161,7 @@ instead of folding it into this session's sequence.
 ## Stop conditions
 
 - No board, or no open cards: say so and hand to `next`; there is no wave to plan.
-- `board` or `card` is not loaded: say so; this skill reads `card list`, `/lead` and `card show`.
+- `board` or `card` is not loaded: say so; this skill reads `card list`, `team state` and `card show`.
 - The request is one card: answer for that card and skip the wave plan.
 - The request is code structure — what to refactor, where the code is tangled: hand to `refactor`.
 - Every open card is either in flight or waiting on a person: say so, name the gate each holds

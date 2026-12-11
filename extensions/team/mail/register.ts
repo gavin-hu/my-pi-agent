@@ -23,12 +23,20 @@ import { registerPendingChannel } from "../../../lib/host/pending-source.ts";
 import { registerCommands } from "./commands.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { registerRequests } from "./requests.ts";
-import { registerTools } from "./tools.ts";
+import { registerTools, type TeamDoors } from "./tools.ts";
 import { MAIL_EXPAND, mailBurst } from "./notice.ts";
 
 export interface SessionBusDeps {
 	/** Test seam: a runtime with a temp dir and fixed clock. */
 	bus?: SessionBus;
+	/**
+	 * The round's doors the bus cannot answer: the seat's read, handed in by the entry (#1607).
+	 *
+	 * A function rather than a module: the cards half owns the store, the roster and the lease, so the
+	 * only way to answer `team state` without the mail area importing a sibling is for the wiring to
+	 * pass it. Absent, a build with the cards off, and the tool says so in its own sentence.
+	 */
+	doors?: TeamDoors;
 }
 
 export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void {
@@ -46,7 +54,7 @@ export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void 
 		void bus.turnSettled().catch(() => {});
 	});
 
-	registerTools(pi, bus);
+	registerTools(pi, bus, deps.doors);
 	registerCommands(pi, bus);
 	// `board` and `team` reach the bus only through these channels: their commands cannot call a
 	// tool, and the user's surface for the team is theirs, not this extension's. Joining, leaving,
