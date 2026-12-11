@@ -87,6 +87,18 @@ export function viewHref(view: View, rest = ""): string {
 }
 
 /**
+ * The address the switch leads a reader to: the view by its own id, under the page.
+ *
+ * Not {@link viewHref}: the tree's route is the page's root, and the root is the *landing* — the one
+ * address that re-applies the view a reader last chose, so a Browse button pointed at it can be
+ * undone by the very page it lands on. `/code/browse` is the tree's own door, answers the same page,
+ * and never redirects; `/code/review` is the diff's, so both views are named one way.
+ */
+export function switchHref(view: View): string {
+	return `${CODEBASE.prefix}/${view.id}`;
+}
+
+/**
  * The address of a file's diff: the crossing from the tree to the drawing that reads it.
  *
  * It names the file in the query rather than in the path, because a review's page is one page for

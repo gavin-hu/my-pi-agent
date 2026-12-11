@@ -19,7 +19,7 @@ import { raw, type Html } from "../../../lib/base/html.ts";
 import { escapeHtml } from "../../../lib/base/escape.ts";
 import { keysSheet, tabStrip, type KeyHint } from "../../../lib/surface/page/atoms.ts";
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
-import { CODEBASE, LANDING_PATH, VIEWS, viewHref, type View } from "./views.ts";
+import { CODEBASE, LANDING_PATH, switchHref, VIEWS, type View } from "./views.ts";
 
 /** What a view names itself by, in the identity row. */
 export interface PageSubject {
@@ -122,7 +122,7 @@ function switchStrip(input: PageFrameInput, current: View["id"]): Html {
 		items: VIEWS.map((view) => ({
 			label: view.label,
 			value: view.id,
-			href: viewHref(view),
+			href: switchHref(view),
 			...(view.id === "review" && input.changed !== undefined && input.changed > 0
 				? { count: String(input.changed) }
 				: {}),
