@@ -21,6 +21,7 @@
 
 import { pageSource } from "../../../lib/base/text.ts";
 import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
+import type { KeyHint } from "../../../lib/surface/page/atoms.ts";
 import type { ReviewRole } from "../types.ts";
 
 /** What a key may do: one callback per action the page owns. */
@@ -282,6 +283,28 @@ export function rememberSelection(target: unknown, deps: QuoteDeps): void {
 	const wrap = node && typeof node.closest === "function" ? node.closest(".bf-block") : null;
 	const quote = wrap && !wrap.querySelector(".bf-composer") ? deps.selectionIn(wrap) : "";
 	deps.setPending(wrap && quote ? { wrap, quote } : null);
+}
+
+/**
+ * The sidebar's one-line keyboard reminder. It names the keys a reader reaches for
+ * first and defers to the shortcut sheet (`?`) for the rest, so the line does not
+ * have to grow every time a binding is added. It lives beside the table it reads, so the
+ * reminder, the sheet and the handler cannot name three different keys.
+ */
+export function reviewHints(role: ReviewRole, canApprove: boolean): string {
+	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };
+	const parts = keyRows(surface)
+		.filter((row) => row.hint !== undefined)
+		.map(
+			(row) => `${row.keys.map((key) => `<kbd class="bf-kbd">${key}</kbd>`).join("/")} ${row.hint?.(surface) ?? ""}`,
+		);
+	return `<p class="review-hints">Press ${parts.join(", ")}.</p>`;
+}
+
+/** The shortcut sheet's rows: the same table the handler dispatches through. */
+export function reviewKeys(role: ReviewRole, canApprove: boolean): KeyHint[] {
+	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };
+	return keyRows(surface).map((row) => ({ keys: [...row.keys], label: row.label(surface) }));
 }
 
 /**
