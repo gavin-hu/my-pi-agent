@@ -98,7 +98,7 @@ export const REVIEW_CSS = `${RAIL_CSS}
 /* A thread is the page's width, not the diff's: it ends the row it follows. It names its own face
    because it sits inside that row's <code>, whose browser rule is a generic monospace — prose in a
    thread has to read like the composer it was typed in. */
-.rv-thread{display:block;margin:0 var(--space-4) var(--space-1) 132px;max-width:820px;background:var(--raised);border-left:2px solid var(--accent);border-radius:var(--radius-md);font-family:var(--font-ui)}
+.rv-thread{display:block;margin:0 var(--space-4) var(--space-1) 132px;max-width:820px;background:var(--raised);border-left:2px solid var(--accent);border-radius:var(--radius-md);font-family:var(--font-ui);white-space:normal}
 .rv-thread .bf-comment{display:block;border:0;background:none;padding:var(--space-2) var(--space-3)}
 .rv-thread .bf-comment__label{display:block;margin-bottom:2px}
 .rv-thread .bf-comment__quote,.rv-thread .bf-comment__body{display:block}
