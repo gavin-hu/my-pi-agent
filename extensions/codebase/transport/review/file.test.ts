@@ -81,9 +81,7 @@ describe("the whole-file route", () => {
 		expect(await at("&back=abc")).toContain('href="/code/review/new?scope=branch#rv-file-0"');
 
 		// The focused page is one section, so its way back names it rather than a section of the full one.
-		expect(await at("&back=focus&line=1")).toContain(
-			'href="/code/review/new?scope=branch&amp;file=a.ts#rv-file-0:1"',
-		);
+		expect(await at("&back=focus&line=1")).toContain('href="/code/review/new?scope=branch&amp;file=a.ts#rv-file-0:1"');
 	});
 
 	test("serves the file view's own script, and loads it from the page", async () => {
