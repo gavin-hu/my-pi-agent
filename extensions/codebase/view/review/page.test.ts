@@ -165,7 +165,8 @@ describe("the review page", () => {
 		// The search is the shell's head field, which is the control row's variant: the kit scopes that
 		// variant's auto margin to `.bf-app__ctl`, so a field in the rail is not pushed and the rule that
 		// used to shove it right cannot reach here.
-		const side = html.slice(html.indexOf('<details class="bf-app__sidebar'), html.indexOf("</details>"));
+		const rail = html.indexOf('<details class="bf-app__sidebar');
+		const side = html.slice(rail, html.indexOf("</details>", rail));
 		expect(side).toContain('<label class="bf-field bf-field--filter"><span class="bf-field__prompt"');
 		// The narrowing is the shell's strip, named from its own id, and the diff offers the two
 		// segments it can answer — every file in it is changed, so Changed would be a control that
@@ -177,12 +178,14 @@ describe("the review page", () => {
 		expect(html).not.toContain("rv-only-commented");
 	});
 
-	test("pushes the page's actions to the control row's right end", () => {
+	test("splits the control row: the comparison left, the page's actions right", () => {
 		const html = renderReviewPage(input());
 		expect(html).toContain('<div class="bf-app__actions">');
 		expect(html).toContain('id="rv-wrap"');
 		expect(html).toContain('id="rv-copy"');
 		expect(html).toContain('id="rv-send"');
+		// One control names the comparison, and the list holds the routes to the others.
+		expect(html).toContain('<span class="rv-compare__label">compare</span>commits only');
 	});
 
 	test("says a binary change has no text, and that a cap cut a file short", () => {
@@ -225,18 +228,17 @@ describe("the review page", () => {
 		expect(html).not.toContain('class="rv-file"');
 	});
 
-	test("offers every preset as a link, with the page's own selected and its title saying what it compares", () => {
+	test("offers every preset as a link, with the page's own current and its title saying what it compares", () => {
 		const html = renderReviewPage(input());
 		for (const preset of REVIEW_PRESETS) {
 			expect(html).toContain(`/review/new?scope=${preset}`);
 		}
-		// The segment says the word the URL, the command and the tool say, and the one being read
-		// says so with aria-current: a preset is a route this page serves, not a tab.
-		expect(html).toContain('data-value="branch" title="the branch against its base"');
-		expect(html).toContain('aria-current="page">branch</a>');
-		expect(html).toContain('data-value="change" title="the whole change — the branch and everything uncommitted"');
-		expect(html).toContain('data-value="last" title="HEAD^...HEAD — the last commit, its first parent on a merge"');
-		expect(html).not.toContain('aria-current="page">change</a>');
+		// A preset is a route this page serves, so the list is links and the one being read says so with
+		// aria-current; the row names that comparison in words rather than in the preset's own spelling.
+		expect(html).toContain('title="the branch against its base" aria-current="page">commits only');
+		expect(html).toContain('<span class="rv-compare__label">compare</span>commits only</summary>');
+		expect(html).toContain('title="HEAD^...HEAD — the last commit, its first parent on a merge">last commit');
+		expect(html).not.toContain('aria-current="page">whole change');
 	});
 
 	test("names what the footer holds, and never a sha it does not have", () => {
