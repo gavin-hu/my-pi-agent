@@ -36,10 +36,11 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, stripTerminalSequences } from "@earendil-works/pi-tui";
+import { type Component, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { displayPath, sanitizeLine } from "../../../lib/base/text.ts";
-import { BODY_INDENT, indentBlockLines, isBlank } from "../../../lib/surface/tui/fit.ts";
+import { BODY_INDENT, clip, indentBlockLines, isBlank } from "../../../lib/surface/tui/fit.ts";
 import { bodyLines } from "../../../lib/surface/tui/frame.ts";
+import { expandHint } from "../../../lib/surface/tui/glyphs.ts";
 import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
 import { boldClose, paint, paintPrefix, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import { BLOCK_CONFIG } from "./config.ts";
@@ -74,6 +75,12 @@ export interface ToolBlockOptions {
 	 * drew it.
 	 */
 	theme?: Theme;
+	/**
+	 * Cap the body at this many rows and name the rest in a note. `register.ts` sets it
+	 * for the three search and listing tools, and `expanded` is the caller's business:
+	 * the frame only does what it is told.
+	 */
+	maxLines?: number;
 	/**
 	 * The path the call names, when it names one. It is drawn the short way — relative
 	 * to `cwd`, `~`-shortened under home — because the row already sits in that
@@ -259,6 +266,33 @@ function shortSpelling(options: ToolBlockOptions): string | undefined {
 	return shown === options.path ? undefined : shown;
 }
 
+/** The note a capped body ends in: how much it hid, and the key that shows it. */
+function moreNote(hidden: number, width: number, theme: Theme | undefined): string {
+	const count = `\u2026 ${hidden} ${hidden === 1 ? "more line" : "more lines"}`;
+	if (!theme) return clip(count, width);
+	const hinted = `${paint(theme, "faint", count)} ${expandHint(theme)}`;
+	return visibleWidth(hinted) <= Math.max(1, width) ? hinted : clip(count, width);
+}
+
+/**
+ * `body` cut to `maxLines` rows and ending in a counted note.
+ *
+ * The number is the rows the expand key would add, so a reader can check it by pressing the
+ * key: a trailing blank line draws nothing and is not counted, while an interior blank — a
+ * group's spacer — does draw and is. Leading blanks cost no budget because the frame trims
+ * them anyway, and a body that hid nothing comes back whole rather than ending in
+ * "… 0 more lines".
+ */
+function capBody(body: readonly string[], maxLines: number, width: number, theme: Theme | undefined): string[] {
+	const start = body.findIndex((line) => !isBlank(line));
+	if (start === -1) return [...body];
+	const hidden = body.slice(start + maxLines);
+	let drawn = hidden.length;
+	while (drawn > 0 && isBlank(hidden[drawn - 1] ?? "")) drawn--;
+	if (drawn === 0) return [...body];
+	return [...body.slice(0, start + maxLines), moreNote(drawn, width, theme)];
+}
+
 /**
  * Frame body lines that are already rendered at the indent's width: retype the call
  * run, then indent it and clip the headline. Split from `toolBlockLines` so
@@ -272,17 +306,20 @@ function frameLines(
 ): string[] {
 	const w = Math.max(1, width);
 	const indent = outputPad + BODY_INDENT;
+	// The cap runs first, on what the base drew: a hidden row costs the retype nothing, and
+	// the note is a body row like any other, so it is retyped, spelled and railed with them.
+	const shown = options.maxLines === undefined ? body : capBody(body, options.maxLines, w - indent, options.theme);
 	// The call is retyped before it is placed, so the frame edits the base's own
 	// strings and the indent, the rail, and the clip are applied to a line whose
 	// escapes are already final. The call's own wrapped tail goes with the headline:
 	// a subject Pi broke onto the body, or a shell command's continuation, is still
 	// the call and still must not spend the accent.
-	const start = options.headline ? body.findIndex((line) => !isBlank(line)) : -1;
-	const tail = start === -1 ? 0 : callTailCount(body);
-	const retyped = [...body];
+	const start = options.headline ? shown.findIndex((line) => !isBlank(line)) : -1;
+	const tail = start === -1 ? 0 : callTailCount(shown);
+	const retyped = [...shown];
 	if (start >= 0) {
 		const run = retypeCall(
-			[(body[start] ?? "").trimEnd(), ...body.slice(start + 1, start + 1 + tail)],
+			[(shown[start] ?? "").trimEnd(), ...shown.slice(start + 1, start + 1 + tail)],
 			options.toolName,
 			options.theme,
 		);
@@ -300,7 +337,7 @@ function frameLines(
 		trimLeading: options.trimLeading,
 		// A railed call body starts at the result, never at the tail of a wrapped
 		// call line.
-		railAfterCall: options.rail !== undefined && isBareHeadline(body, options.toolName),
+		railAfterCall: options.rail !== undefined && isBareHeadline(shown, options.toolName),
 	});
 }
 
