@@ -60,7 +60,7 @@ describe("the whole-file route", () => {
 		expect(response.status).toBe(200);
 		// The way back names the comparison the page is on, not the one a stale link carried — and the
 		// section a link with no provenance falls back to.
-		expect(String(response.body)).toContain('href="/review/new?scope=branch#rv-file-0"');
+		expect(String(response.body)).toContain('href="/codebase/review/new?scope=branch#rv-file-0"');
 	});
 
 	test("lands where the address says, and returns to the page it came from", async () => {
@@ -70,18 +70,20 @@ describe("the whole-file route", () => {
 		// `a.ts` is listed with no lines, so a line is only real up to what the file drew: the reader's
 		// row is kept when the route drew it, and dropped — not clamped to the last row — when it did not.
 		expect(await at("&line=1")).toContain("#rv-file-0:1");
-		expect(await at("&line=99")).toContain('href="/review/new?scope=branch#rv-file-0"');
-		expect(await at("&line=abc")).toContain('href="/review/new?scope=branch#rv-file-0"');
-		expect(await at("&line=0")).toContain('href="/review/new?scope=branch#rv-file-0"');
+		expect(await at("&line=99")).toContain('href="/codebase/review/new?scope=branch#rv-file-0"');
+		expect(await at("&line=abc")).toContain('href="/codebase/review/new?scope=branch#rv-file-0"');
+		expect(await at("&line=0")).toContain('href="/codebase/review/new?scope=branch#rv-file-0"');
 
 		// A section index the review still draws is kept; a stale one falls back to the first section,
 		// which is where the view returned before it carried a way back at all.
-		expect(await at("&back=1")).toContain('href="/review/new?scope=branch#rv-file-1"');
-		expect(await at("&back=99")).toContain('href="/review/new?scope=branch#rv-file-0"');
-		expect(await at("&back=abc")).toContain('href="/review/new?scope=branch#rv-file-0"');
+		expect(await at("&back=1")).toContain('href="/codebase/review/new?scope=branch#rv-file-1"');
+		expect(await at("&back=99")).toContain('href="/codebase/review/new?scope=branch#rv-file-0"');
+		expect(await at("&back=abc")).toContain('href="/codebase/review/new?scope=branch#rv-file-0"');
 
 		// The focused page is one section, so its way back names it rather than a section of the full one.
-		expect(await at("&back=focus&line=1")).toContain('href="/review/new?scope=branch&amp;file=a.ts#rv-file-0:1"');
+		expect(await at("&back=focus&line=1")).toContain(
+			'href="/codebase/review/new?scope=branch&amp;file=a.ts#rv-file-0:1"',
+		);
 	});
 
 	test("serves the file view's own script, and loads it from the page", async () => {
@@ -91,7 +93,7 @@ describe("the whole-file route", () => {
 		expect(String(script.body)).toContain("rv-wrap");
 
 		const page = await reply(handler, request("GET", "/file?path=a.ts"));
-		expect(String(page.body)).toContain('src="/review/file.js"');
+		expect(String(page.body)).toContain('src="/codebase/review/file.js"');
 		// The page serves no key sheet, so it draws no trigger for one.
 		expect(String(page.body)).not.toContain('id="keys-open"');
 	});
@@ -99,9 +101,10 @@ describe("the whole-file route", () => {
 	test("names the repository it read and the comparison the page is on", async () => {
 		const { handler } = stage(root);
 		const response = await reply(handler, request("GET", "/file?path=a.ts"));
-		// The header's facts carry the repo, the footer the comparison — the diff page's split.
+		// The header's facts carry the repo, the footer the comparison — the diff page's split, with the
+		// frame's one footer id on it now.
 		expect(String(response.body)).toContain('<div class="bf-app__facts">repo</div>');
-		expect(String(response.body)).toContain('<span class="bf-footer__facts">main...HEAD</span>');
+		expect(String(response.body)).toContain('<span class="bf-footer__facts" id="cb-facts">main...HEAD</span>');
 	});
 
 	test("answers a session with no page open before it reads anything", async () => {

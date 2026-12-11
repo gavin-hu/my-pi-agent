@@ -66,8 +66,6 @@ function source(rel: string): string {
  */
 const PAGES: Readonly<Record<string, () => string>> = {
 	"scripts/shots/board.ts": () => [boardDocument("board"), boardDocument("team"), BOARD_CLIENT_JS].join("\n"),
-	"scripts/shots/file-browse.ts": () =>
-		[source("extensions/codebase/view/browse/html.ts"), BROWSE_CLIENT_JS].join("\n"),
 	"scripts/shots/plan-review.ts": () =>
 		[
 			source("extensions/plan/web/web-page.ts"),
@@ -75,8 +73,16 @@ const PAGES: Readonly<Record<string, () => string>> = {
 			source("lib/surface/page/frame.ts"),
 			REVIEW_CLIENT_JS,
 		].join("\n"),
-	"scripts/shots/code-review.ts": () =>
-		[source("extensions/codebase/view/review/page.ts"), CODE_REVIEW_CLIENT_JS].join("\n"),
+	// The one page's shot: three drawings, so its rows are read off both of them and the frame
+	// they share — a selector that named only the diff would pass a tree that stopped drawing.
+	"scripts/shots/codebase.ts": () =>
+		[
+			source("extensions/codebase/view/browse/html.ts"),
+			source("extensions/codebase/view/review/page.ts"),
+			source("lib/surface/page/frame.ts"),
+			BROWSE_CLIENT_JS,
+			CODE_REVIEW_CLIENT_JS,
+		].join("\n"),
 };
 
 describe("the shot scripts' selectors", () => {

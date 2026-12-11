@@ -13,7 +13,7 @@ function text(...lines: string[]): DiffLine[] {
 }
 
 const input = (over: Partial<Parameters<typeof renderReviewFile>[0]> = {}) => ({
-	base: "/review",
+	base: "/codebase/review",
 	scope: comparisonOf("branch", "origin/main"),
 	preset: "branch" as const,
 	rel: "lib/surface/http/mount.ts",
@@ -38,7 +38,7 @@ describe("the file view", () => {
 		expect(html).toContain("mount(prefix, grace);");
 		// The way back names the comparison, and the section the fuller page would draw: a link with no
 		// provenance still falls back to the review's first section.
-		expect(html).toContain('id="rv-back" href="/review/new?scope=branch#rv-file-0"');
+		expect(html).toContain('id="rv-back" href="/codebase/review/new?scope=branch#rv-file-0"');
 		// The review's own page: no address into another page's prefix.
 		expect(html).not.toContain('href="/files');
 	});
@@ -47,14 +47,14 @@ describe("the file view", () => {
 		// A section index on the full review, and the focused page's single section: the hash is what the
 		// review page already parses, so the way back needs no new code on the page it returns to.
 		expect(renderReviewFile(input({ back: { to: "section", index: 3 }, line: 42 }))).toContain(
-			'id="rv-back" href="/review/new?scope=branch#rv-file-3:42"',
+			'id="rv-back" href="/codebase/review/new?scope=branch#rv-file-3:42"',
 		);
 		expect(renderReviewFile(input({ back: { to: "focus" }, line: 42 }))).toContain(
-			'id="rv-back" href="/review/new?scope=branch&amp;file=lib%2Fsurface%2Fhttp%2Fmount.ts#rv-file-0:42"',
+			'id="rv-back" href="/codebase/review/new?scope=branch&amp;file=lib%2Fsurface%2Fhttp%2Fmount.ts#rv-file-0:42"',
 		);
 		// No line named: the file's section, with no cursor to place.
 		expect(renderReviewFile(input({ back: { to: "section", index: 3 } }))).toContain(
-			'id="rv-back" href="/review/new?scope=branch#rv-file-3"',
+			'id="rv-back" href="/codebase/review/new?scope=branch#rv-file-3"',
 		);
 	});
 
@@ -67,7 +67,7 @@ describe("the file view", () => {
 		expect(pre).not.toContain("bf-code--nowrap");
 		expect(html).toContain('id="rv-wrap"');
 		expect(html).toContain('aria-pressed="true"');
-		expect(html).toContain('src="/review/file.js"');
+		expect(html).toContain('src="/codebase/review/file.js"');
 		// The script starts from the panel's own class: this page keeps no stored choice, and no
 		// fragment reads the window to decide what the server already drew.
 		expect(FILE_CLIENT_JS).toContain('classList.contains("bf-code--wrap")');

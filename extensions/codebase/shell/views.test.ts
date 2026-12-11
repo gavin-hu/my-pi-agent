@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { BROWSE, CODEBASE, REVIEW, VIEWS, viewHref } from "./views.ts";
+import { BROWSE, CODEBASE, CODEBASE_NARROW_PX, diffHref, REVIEW, VIEWS, viewHref } from "./views.ts";
 
 describe("the codebase page and its views", () => {
 	test("names one page and two views, each with its own path and its own script", () => {
@@ -33,5 +33,19 @@ describe("the codebase page and its views", () => {
 		// A caller may hand in a leading slash; the rule is the join, not the caller's spelling.
 		expect(viewHref(REVIEW, "/7")).toBe("/codebase/review/7");
 		expect(viewHref(REVIEW, "")).toBe("/codebase/review");
+	});
+
+	test("answers a file's diff at the review page, narrowed to that file", () => {
+		// The crossing from the tree to the drawing that reads it: a query, because a review's page is
+		// one page for the comparison and `file=` is how it narrows without minting a second review.
+		expect(diffHref("src/a b.ts")).toBe("/codebase/review/new?file=src%2Fa+b.ts");
+		expect(diffHref("src/a b.ts", 12)).toBe("/codebase/review/new?file=src%2Fa+b.ts&line=12");
+		// A line that is not a line is dropped rather than sent as zero.
+		expect(diffHref("a.ts", 0)).toBe("/codebase/review/new?file=a.ts");
+	});
+
+	test("folds the rail at one width, the wider of the two the drawings had", () => {
+		// A diff is read across, so the review's 900 wins over the tree's 860: the rail folds once.
+		expect(CODEBASE_NARROW_PX).toBe(900);
 	});
 });

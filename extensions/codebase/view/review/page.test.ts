@@ -70,7 +70,7 @@ function review(overrides: Partial<Review> = {}): Review {
 }
 
 const input = (over: { review?: Review; snapshot?: ReviewSnapshot } = {}) => ({
-	base: "/review",
+	base: "/codebase/review",
 	repo: "my-pi-agent",
 	root: "/Users/someone/my-pi-agent",
 	token: "tok-123",
@@ -84,7 +84,7 @@ describe("the review page", () => {
 		const html = renderReviewPage(input());
 		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
 		expect(html).toContain('data-path="docs/serve.md"');
-		expect(html).toContain('class="rv-rail" href="#rv-file-0"');
+		expect(html).toContain('class="cb-rail-row" href="#rv-file-0"');
 		expect(html).toContain("bf-diff-line--del");
 		expect(html).toContain("mount(prefix, grace);");
 		expect(html).toContain("origin/main...HEAD");
@@ -162,18 +162,18 @@ describe("the review page", () => {
 		expect(html).toContain('<aside class="bf-panel bf-rail" aria-label="Changed files">');
 		expect(html).not.toContain("rv-sidebar");
 		expect(html).not.toContain('class="bf-panel rv-side"');
-		// The search is the kit's plain field: `bf-field--filter` is the control row's variant, and
-		// its auto margin is what pushed the field right and left the blank space beside it. The
-		// sheet still ships that rule (the kit's), so the read is the sidebar's markup alone.
+		// The search is the shell's head field, which is the control row's variant: the kit scopes that
+		// variant's auto margin to `.bf-app__ctl`, so a field in the rail is not pushed and the rule that
+		// used to shove it right cannot reach here.
 		const side = html.slice(html.indexOf('<details class="bf-app__sidebar'), html.indexOf("</details>"));
-		expect(side).toContain('<label class="bf-field"><span class="bf-field__prompt"');
-		expect(side).not.toContain("bf-field--filter");
-		// The narrowing is one switch with two segments, captioned the way the plan page's is, and the
-		// caption names the group it sits above rather than a sentence drawn nowhere on the page.
-		expect(html).toContain('<p class="bf-tabs__label" id="rv-view-label">Show</p>');
-		expect(html).toContain('id="rv-view" role="group" aria-labelledby="rv-view-label"');
-		expect(html).toContain('id="rv-view-all" data-value="all" aria-pressed="true"');
-		expect(html).toContain('id="rv-view-commented" data-value="commented" aria-pressed="false"');
+		expect(side).toContain('<label class="bf-field bf-field--filter"><span class="bf-field__prompt"');
+		// The narrowing is the shell's strip, named from its own id, and the diff offers the two
+		// segments it can answer — every file in it is changed, so Changed would be a control that
+		// does nothing.
+		expect(html).toContain('id="cb-filter-mode" role="group" aria-label="Filter"');
+		expect(html).toContain('id="cb-filter-mode-all" data-value="all" aria-pressed="true"');
+		expect(html).toContain('id="cb-filter-mode-commented" data-value="commented" aria-pressed="false"');
+		expect(html).not.toContain('id="cb-filter-mode-changed"');
 		expect(html).not.toContain("rv-only-commented");
 	});
 
@@ -263,12 +263,12 @@ describe("the review page", () => {
 			expect(html).toContain('id="rv-live"');
 		}
 		// One line of the rail's head, one fact each: shown/total, the progress, the totals.
-		expect(withWork).toContain('id="rv-file-count" aria-live="polite">2 of 2 files');
-		expect(withWork).toContain('id="rv-progress" aria-live="polite">1 of 2 reviewed');
+		expect(withWork).toContain('id="cb-count" aria-live="polite">2 of 2 files');
+		expect(withWork).toContain('id="cb-progress" aria-live="polite">1 of 2 reviewed');
 		expect(withWork).toContain('id="rv-totals"');
 		// The footer keeps the comparison and nothing that belongs to a file.
 		const footer = withWork.slice(withWork.indexOf("<footer"), withWork.indexOf("</footer>"));
-		expect(footer).toContain('id="rv-facts"');
+		expect(footer).toContain('id="cb-facts"');
 		expect(footer).not.toContain("reviewed");
 		expect(footer).not.toContain("files");
 		expect(footer).not.toContain("draft");
@@ -286,8 +286,8 @@ describe("the review page", () => {
 		// The title carries what the row's own line no longer spends a line on: the whole path, then
 		// the state. It is also the hover a reader gets for a name the rail had to shorten.
 		expect(html).toContain('title="lib/surface/http/mount.ts — no comment"');
-		expect(html).toContain('<span class="rv-rail__dir" dir="rtl"><bdi>lib/surface/http</bdi></span>');
-		expect(html).toContain('id="rv-file-count" aria-live="polite"');
+		expect(html).toContain('<span class="cb-rail-row__dir" dir="rtl"><bdi>lib/surface/http</bdi></span>');
+		expect(html).toContain('id="cb-count" aria-live="polite"');
 		expect(html).toContain('aria-label="Mark lib/surface/http/mount.ts reviewed"');
 		expect(html).toContain('id="rv-rail-empty" hidden');
 		expect(html).toContain('id="rv-filter-note" hidden');
@@ -298,10 +298,10 @@ describe("the review page", () => {
 		// The lines a row spends are the path's: name, then directory. The state word is what made
 		// a third one, in a rail that is capped and scrolls (#817) — so it moves into the title,
 		// where it is a sentence the row's own line does not carry.
-		const notes = [...html.matchAll(/<span class="rv-rail__notes">([^<]*)<\/span>/g)].map((match) => match[1]);
+		const notes = [...html.matchAll(/<span class="cb-rail-row__notes">([^<]*)<\/span>/g)].map((match) => match[1]);
 		expect(notes).toEqual(["1 comment"]);
 		// The count stayed: it is a count, and the paper cannot say how many.
-		expect(html).not.toMatch(/rv-rail__notes">(no comment|marked reviewed)/);
+		expect(html).not.toMatch(/cb-rail-row__notes">(no comment|marked reviewed)/);
 		// Each row's title is the whole path and the state a screen reader would otherwise miss: the
 		// count here, and the state where the count leaves it unsaid (the fixture marks serve.md
 		// reviewed, which is the row that used to spend a line saying so).
@@ -312,12 +312,12 @@ describe("the review page", () => {
 	test("draws one file when the address names it, with one rail row and the way back", () => {
 		const html = renderReviewPage({ ...input(), file: "lib/surface/http/mount.ts" });
 		expect(html.match(/class="rv-file"/g)).toHaveLength(1);
-		expect(html.match(/class="rv-rail"/g)).toHaveLength(1);
+		expect(html.match(/class="cb-rail-row"/g)).toHaveLength(1);
 		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
 		expect(html).not.toContain("docs/serve.md");
 		// The way back is the comparison alone: the file is what is being left behind.
 		expect(html).toContain('id="rv-all-files"');
-		expect(html).toContain('href="/review/new?scope=branch"');
+		expect(html).toContain('href="/codebase/review/new?scope=branch"');
 		expect(html).not.toContain("file=lib/surface/http/mount.ts");
 		// The count still names the scope, not the one file drawn from it.
 		expect(html).toContain("1 of 2 files");
@@ -350,7 +350,7 @@ describe("the review page", () => {
 		// The round trip is the contract: the router reads these two keys back as the path and
 		// the comparison, so the encoding belongs to `fileHref` and not to the caller.
 		const url = new URL(href, "http://127.0.0.1");
-		expect(url.pathname).toBe("/review/file");
+		expect(url.pathname).toBe("/codebase/review/file");
 		expect(url.searchParams.get("path")).toBe("lib/surface/http/mount.ts");
 		expect(url.searchParams.get("scope")).toBe("branch");
 		// The page's own token rides along, so the view it opens can hold the page's stream.
@@ -384,10 +384,10 @@ describe("the review page", () => {
 	});
 
 	test("a problem page names the reason and offers the way back, in the kit's empty block", () => {
-		const html = renderReviewProblem("/review", "No diff to review", 'no base branch found — set "base"');
+		const html = renderReviewProblem("/codebase/review", "No diff to review", 'no base branch found — set "base"');
 		expect(html).toContain("No diff to review");
 		expect(html).toContain("no base branch found");
-		expect(html).toContain('href="/review/new"');
+		expect(html).toContain('href="/codebase/review/new"');
 		// The kit's empty block, not a page-local family no sheet draws — the same block the empty scope
 		// above uses, and the names `test/web-classes.test.ts` reads against the kit and the page's sheet.
 		expect(html).toContain('class="bf-empty"');

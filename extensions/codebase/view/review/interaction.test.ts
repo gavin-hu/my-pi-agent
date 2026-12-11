@@ -51,10 +51,10 @@ gated("the review page's reading", () => {
 		async () => {
 			await withPage(
 				async (page) => {
-					await page.locator(".rv-rail").nth(1).click();
+					await page.locator(".cb-rail-row").nth(1).click();
 					expect(await page.locator("[data-picked='true']").count()).toBe(0);
 					expect(await page.locator("#rv-selbar").getAttribute("data-open")).toBe("false");
-					expect(await page.locator(".rv-rail").nth(1).getAttribute("aria-current")).toBe("true");
+					expect(await page.locator(".cb-rail-row").nth(1).getAttribute("aria-current")).toBe("true");
 					expect((await page.evaluate("location.hash")) as string).toBe("#rv-file-1");
 				},
 				{ second: true },
@@ -92,7 +92,7 @@ gated("the review page's reading", () => {
 					expect(await page.locator("#rv-selbar-ref").textContent()).toBe("a.ts:19");
 					await page.keyboard.press("j");
 					expect(await page.locator("#rv-selbar-ref").textContent()).toBe("b.ts:40");
-					expect(await page.locator(".rv-rail").nth(1).getAttribute("aria-current")).toBe("true");
+					expect(await page.locator(".cb-rail-row").nth(1).getAttribute("aria-current")).toBe("true");
 				},
 				{ start: 17, second: true },
 			);
@@ -126,7 +126,7 @@ gated("the review page's reading", () => {
 				async (page) => {
 					await page.keyboard.press("j");
 					await page.keyboard.press("m");
-					await page.waitForSelector('.rv-rail[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
+					await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
 					expect(await page.locator("[data-reviewed='a.ts']").isChecked()).toBe(true);
 					expect(await page.locator("[data-reviewed='a.ts']").getAttribute("aria-label")).toBe("Mark a.ts reviewed");
 				},
@@ -145,14 +145,14 @@ gated("the review page's reading", () => {
 					// The spy repaints on a frame, and the mark it moves is the state this case reads.
 					await page.waitForFunction(
 						() => {
-							const rail = (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-rail");
+							const rail = (globalThis as unknown as ReviewDom).document.querySelectorAll(".cb-rail-row");
 							return rail[1]?.getAttribute("aria-current") === "true";
 						},
 						undefined,
 						{ timeout: REVIEW_PAINT_MS },
 					);
-					expect(await page.locator(".rv-rail").nth(1).getAttribute("aria-current")).toBe("true");
-					expect(await page.locator(".rv-rail").nth(0).getAttribute("aria-current")).toBe("false");
+					expect(await page.locator(".cb-rail-row").nth(1).getAttribute("aria-current")).toBe("true");
+					expect(await page.locator(".cb-rail-row").nth(0).getAttribute("aria-current")).toBe("false");
 				},
 				{ second: true, lines: 60 },
 			);
@@ -176,7 +176,7 @@ gated("the review page's reading", () => {
 					await page.waitForFunction(
 						() =>
 							(globalThis as unknown as ReviewDom).document
-								.querySelector('.rv-rail[aria-current="true"]')
+								.querySelector('.cb-rail-row[aria-current="true"]')
 								?.getAttribute("data-path") === "f23.ts",
 						undefined,
 						{ timeout: REVIEW_PAINT_MS },
@@ -185,7 +185,7 @@ gated("the review page's reading", () => {
 					// spans the whole list, so a row is "inside" it at any scroll. `.bf-rail__list` is the
 					// shell's scroll box, and its rect is the band a reader can actually see.
 					const row = (await page.evaluate(`(function () {
-						var rail = Array.prototype.filter.call(document.querySelectorAll(".rv-rail"), function (r) {
+						var rail = Array.prototype.filter.call(document.querySelectorAll(".cb-rail-row"), function (r) {
 							return r.getAttribute("aria-current") === "true";
 						})[0];
 						var box = document.querySelector(".bf-rail__list");
@@ -239,7 +239,7 @@ gated("the review page's reading", () => {
 						{ timeout: REVIEW_PAINT_MS },
 					);
 					expect((await page.evaluate("location.hash")) as string).toBe("#rv-file-0");
-					expect(await page.locator(".rv-rail").first().getAttribute("aria-current")).toBe("true");
+					expect(await page.locator(".cb-rail-row").first().getAttribute("aria-current")).toBe("true");
 				},
 				{ start: 17 },
 			);

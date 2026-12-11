@@ -66,12 +66,16 @@ export function renderLiveChrome(live: LivePage | undefined): string {
 }
 
 /**
- * The header's changes chip: the uncommitted change count and its totals. It is a count, not a
- * way into the diff — the review page is its own entry — and with live status on a hidden shell
- * is always rendered, so the chip can appear and disappear as the working tree changes without
- * the client inserting elements into the header.
+ * The header's changes chip: the uncommitted change count and its totals, and the crossing into the
+ * diff that counts them.
+ *
+ * The chip was a count and not a way anywhere, because the review page had its own address. It is
+ * one page now, and the chip is the tree's own crossing to the drawing that reads the same change —
+ * drawn only where there is a change to read: a count of zero renders no address, which is the
+ * page's rule for every crossing. With live status on, a hidden shell is always rendered so the chip
+ * can appear and disappear as the working tree changes without the client inserting elements.
  */
-export function renderChanges(summary: ChangeIndex | undefined, live: LivePage | undefined): string {
+export function renderChanges(summary: ChangeIndex | undefined, live: LivePage | undefined, diff: string): string {
 	const count = summary?.count ?? 0;
 	if (count <= 0) {
 		return live ? `<span class="bf-tag browse-changes" id="browse-changes" hidden></span>` : "";
@@ -84,5 +88,5 @@ export function renderChanges(summary: ChangeIndex | undefined, live: LivePage |
 			? ` <span class="browse-changes__totals"><span class="browse-diff-add">+${insertions}</span> <span class="browse-diff-del">−${deletions}</span></span>`
 			: "";
 	const aria = `${label} against HEAD${insertions + deletions > 0 ? `, ${insertions} insertions and ${deletions} deletions` : ""}`;
-	return `<span class="bf-tag browse-changes" id="browse-changes" aria-label="${escapeHtml(aria)}"><span class="browse-changes__dot" aria-hidden="true">●</span>${escapeHtml(label)}${totals}</span>`;
+	return `<a class="bf-tag browse-changes" id="browse-changes" href="${escapeHtml(diff)}" aria-label="${escapeHtml(aria)}"><span class="browse-changes__dot" aria-hidden="true">●</span>${escapeHtml(label)}${totals}</a>`;
 }

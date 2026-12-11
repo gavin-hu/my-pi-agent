@@ -1,12 +1,12 @@
-# codebase — your checkout in a browser: the tree at `/browse`, the diff at `/review`
+# codebase — your checkout in a browser: one page, two drawings
 
-<img src="../../assets/screens/file-browse.png" alt="The tree beside a rendered Markdown file: a collapsible rail, the document's path, kind, size and date above its card, and the quick open in the header" width="1280" height="1099">
+<img src="../../assets/screens/codebase-browse.png" alt="The tree drawing: the switch with Browse current and Review counting 3, the quick open beside it, the file tree in the rail with fold all at its foot, and the listing — .git, docs, src and the three files — with the footer naming the root" width="1280" height="446">
 
-Two views of one working directory on the session's one port: **Browse** reads the tree and its
-files, **Review** reads a branch, the index or the worktree as a diff you comment on line by line.
-Neither writes to your tree — a comment is a draft until you send it, and a send is a transcript
-line. `/browse` serves the tree, `/review` the diff, and `code_review` is the model's side of the
-review: open, read, and close.
+**Browse** and **Review** are two drawings of one working directory on the session's one port: the
+first reads the tree and its files, the second a branch, the index or the worktree as a diff you
+comment on line by line. Neither writes to your tree — a comment is a draft until you send it, and a
+send is a transcript line. Both answer at `/codebase`, with a switch in the control row between
+them, and `/files` and `/review` still land on it.
 
 ## What you can do
 
@@ -15,10 +15,9 @@ review: open, read, and close.
 | Open the tree at the working directory | `/browse`; `/browse @<file>` for one file; `/browse <path>` for a subdirectory |
 | Jump to a file | `Ctrl+K` (`Cmd+K`), then type part of the path |
 | Read Markdown as a page | click the file; the head's strip switches to the raw view |
-| See what a file is | the row above it: its path, kind, size and date |
-| See how much is uncommitted | the **changes** tag in the header |
+| Open a changed file's diff | the `⋯` menu's **view diff** — drawn only for a file the change index names |
+| See how much is uncommitted | the **changes** tag in the header, which the review's end of the switch counts too |
 | Copy a line reference | select lines, then the `⋯` menu's copy reference |
-| Sort a folder | the Name / Size / Modified headers |
 | Review everything uncommitted, branch included | `/review`, or `code_review` with `action: "open"` |
 | Review one comparison by name, or any two ends | `/review branch`, `/review last`, `/review staged`, `/review worktree`; any pair with `from`/`to` |
 | Comment on a line or a range | click a gutter number, then **comment** — or `c`; Shift-click for a range |
@@ -76,7 +75,6 @@ search, **All** / **Commented**, one row each — beside the diff's column. A co
 until **Send feedback** sends it, which also writes the one you are typing; **reply** keeps a
 comment under its comment, one level deep. It follows its own stream, so a write in one tab
 repaints the others, and the last tab leaving ends it 1.5 s later so a reload fits.
-
 **One file at a time.** `?file=<path>` narrows the review page to one file; the head's **view
 file** serves the whole file at `/codebase/review/file?…&line=<n>` — only a listed path, under the reviewed
 checkout, in the kit's counted code panel, the same body the browse page draws. A truncated,
@@ -86,7 +84,8 @@ review's.
 **The browse page.** Under `/codebase/`: a listing and the tree, a file page (`?raw=1` for source),
 raw bytes, the page's JSON calls, and `/codebase/events` for live status — one stream for both
 drawings. `/files/…` and `/review/…` still land: they answer `302` to the page, keeping the query
-(and so a review's token). Markdown renders with raw
+(and so a review's token). A changed file's `⋯` menu crosses to its diff, and only a file the
+change index names gets that link. Markdown renders with raw
 HTML allowlisted; code is tokenized for JavaScript/TypeScript, JSON, CSS, HTML, shell, Python,
 Java, YAML and SQL, in the one counted panel the review's file view draws too. An open page
 patches its tags and row markers from the stream — branch, change markers, the reload hint.
@@ -95,9 +94,9 @@ patches its tags and row markers from the stream — branch, change markers, the
 the rows it quotes — checked against the snapshot and refused once the tree moves; a send, a
 delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
 
-<img src="../../assets/screens/code-review.png" alt="The review page: the changed-file rail with its search, All/Commented switch and progress, the diff's full column, two draft comments under the lines they name, the scope switch and Send feedback at the control row's right end" width="1280" height="910">
+<img src="../../assets/screens/codebase-review.png" alt="The diff drawing: one filter head over the shared rail — filter, All/Commented, the review's progress and the file count — the three changed files as rows with their totals, the diff's full column with two draft comments under the lines they name, the scope strip and Send feedback at the control row's right end" width="1280" height="910">
 
-<img src="../../assets/screens/code-review-file.png" alt="The file view: the header names the file's path as the page's subject, one control row holding the wrap button, the file's whole text in the kit's counted panel with the sixth line carrying the accent bar, and the footer's comparison" width="1280" height="414">
+<img src="../../assets/screens/codebase-file.png" alt="The file view: the header names the file's path as the page's subject, the switch marks Review, one control row holding the wrap button, the file's whole text in the kit's counted panel with the sixth line carrying the accent bar, and the footer's comparison" width="1280" height="414">
 
 ## Limits
 
@@ -115,7 +114,7 @@ delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
 - Loopback only. The browse page carries no token: any process running as you can read what it
   serves, as it could from the filesystem, and what bounds it is the root, a server answering only
   `GET` and `HEAD`, and the `Host` allowlist, with no CORS headers.
-- **One switch for both pages.** `/bytefly` toggles `codebase`; with it off neither `/browse` nor
+- **One switch for both drawings.** `/bytefly` toggles `codebase`; with it off neither `/browse` nor
   `/review` is registered.
 
 ## Settings
