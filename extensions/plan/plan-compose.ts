@@ -19,7 +19,7 @@ import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./l
 import { opensPromiseBlock, readPlanFile } from "./plan-file.ts";
 import { HEADING, normalizeHeadingText, sectionBodyOf } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
-import { sectionProblems, sectionRule } from "./doc/contract.ts";
+import { sectionProblems } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 import { sectionTitle } from "./doc/sections.ts";
 

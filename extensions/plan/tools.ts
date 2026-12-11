@@ -35,7 +35,7 @@ import {
 	reuseText,
 	toolDetails,
 } from "../../lib/surface/tui/tool.ts";
-import { contractSentence, movedFieldRefusal, REQUIRED_SECTIONS } from "./doc/contract.ts";
+import { contractSentence, movedFieldRefusal } from "./doc/contract.ts";
 import { NOTE_OUTCOMES } from "./doc/notes.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
@@ -61,9 +61,10 @@ export const PlanParams = Type.Object({
 	),
 	content: Type.Optional(
 		Type.String({
-			// The `plan_path` field's own description already says that naming it refines that file,
-			// so this field states the body it takes and nothing about the write it feeds.
-			description: `\`write\`: the plan's body — ${REQUIRED_SECTIONS.map((title) => `\`## ${title}\``).join(", ")}.`,
+			// The sections themselves are the skeleton's: `enter` (and `write` before the mode) answers them,
+			// so the field names the order they arrive in and nothing else — the list was this table read
+			// a second time, in a place a writer reads before the skeleton exists.
+			description: "`write`: the plan's body, section by section in the order `enter`'s skeleton lays out.",
 		}),
 	),
 	plan_path: Type.Optional(

@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { planSkeleton, SKELETON_TITLE } from "./skeleton.ts";
+import { planSkeleton, SKELETON_TITLE } from "./sections.ts";
 import { SECTION_TABLE } from "./sections.ts";
 
 const SKELETON = planSkeleton();
@@ -22,8 +22,8 @@ describe("the skeleton", () => {
 		for (const row of SECTION_TABLE) expect(SKELETON).toContain(row.specimen);
 	});
 
-	test("is a plan a writer may fill: it holds no legacy spelling of a heading", () => {
-		for (const row of SECTION_TABLE) for (const old of row.legacy ?? []) expect(SKELETON).not.toContain(`## ${old}`);
+	test("is a plan a writer may fill: every heading is one this build writes", () => {
+		for (const row of SECTION_TABLE) expect(SKELETON).toContain(`## ${row.title}`);
 	});
 
 	test("is derived rather than stored: two calls answer the same document", () => {

@@ -11,7 +11,7 @@ import { planConsent, planEnterOptions, READ_ONLY_SUMMARY } from "../../../lib/h
 import { failedResult, type ToolFailure } from "../../../lib/host/tool-result.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
-import { planSkeleton } from "../doc/skeleton.ts";
+import { planSkeleton } from "../doc/sections.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { EnterPlanModeDetails } from "../types.ts";
 
