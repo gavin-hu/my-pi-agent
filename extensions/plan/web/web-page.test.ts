@@ -3,12 +3,12 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
 import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
-import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
+import { WEB_SHELL_CSS, NOTES_DRAWER_MAX } from "../../../lib/surface/web/shell.ts";
 import { WEB_THEME_CSS } from "../../../lib/surface/web/tokens.ts";
 import { argumentlessCalls, declaredFunctions, missingBundleBodies } from "../../../test/helpers/bundle.ts";
 import { islandOf, reviewPage } from "../../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
-import { REVIEW_CSS } from "./web-page.ts";
+import { REVIEW_CSS, PLAN_COLLAPSE_MAX } from "./web-page.ts";
 import { kitNamesIn } from "../../../test/helpers/web-classes.ts";
 describe("the review's tab", () => {
 	test("names the plan in the document head, before a script runs", () => {
@@ -309,6 +309,12 @@ describe("the page's own design rules", () => {
 			if (!name.startsWith("bf-") && !name.startsWith("review-")) continue;
 			expect(REVIEW_CSS, name).toContain(`.${name}`);
 		}
+	});
+
+	test("names the review's band width for the notes drawer, one number", () => {
+		// The drawer starts under the band's row, so the shell's notes module has to know where the
+		// review's collapse begins: the review's own constant and the drawer's boundary are one number.
+		expect(NOTES_DRAWER_MAX).toBe(PLAN_COLLAPSE_MAX);
 	});
 
 	test("names only tokens that exist, for its radius and its elevation", () => {

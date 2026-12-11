@@ -94,9 +94,7 @@ describe("the rail's markup and rules", () => {
 	test("draws the removed mark in the row's ink, not on the accent wash", () => {
 		// --muted on the accent wash over the raised rail measured 4.20:1 dark; the mark is a quiet
 		// fact like the size number, so it takes that rule: no plane, --muted, --text when current.
-		expect(REVIEW_CSS).toContain(
-			".review-nav__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);",
-		);
+		expect(REVIEW_CSS).toContain(".review-nav__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);");
 		expect(REVIEW_CSS).toContain('.review-nav a[aria-current="true"] .review-nav__removed{color:var(--text)}');
 	});
 
@@ -115,7 +113,9 @@ describe("the rail's markup and rules", () => {
 		// beside its name. Every row keeps one rhythm, and the caption is the list's first row.
 		expect(REVIEW_CSS).not.toContain("--spine-floor");
 		expect(REVIEW_CSS).not.toContain("li[data-size]");
-		expect(REVIEW_CSS).toContain(".review-nav a{display:flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 8px");
+		expect(REVIEW_CSS).toContain(
+			".review-nav a{display:flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 8px",
+		);
 		expect(REVIEW_CSS).toContain(".review-nav__title{display:flex;align-items:center;min-height:32px;");
 	});
 

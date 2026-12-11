@@ -38,6 +38,14 @@
 export const SIDEBAR_COLLAPSE_MAX = 860;
 
 /**
+ * Viewport width, in px, at and below which the plan review's rail folds to a band.
+ *
+ * The review names the same number as its own collapse; the notes drawer has to know where the
+ * band's row ends, because a drawer from the body's top covered it (card 1631).
+ */
+export const NOTES_DRAWER_MAX = 1180;
+
+/**
  * The sidebar's collapse, at the width the page asks for: the body stacks, the sidebar becomes a
  * bounded band, and its disclosure gets the chrome that makes it one.
  *
@@ -100,6 +108,13 @@ function notesColumn(): string {
 .bf-app__body--notes>.bf-pane{padding-right:330px}
 .bf-app__body--notes>.bf-app__aside{position:absolute;top:0;right:0;bottom:0;width:330px;z-index:2;box-shadow:var(--shadow-2)}
 }
+/* The band's 44px row is the review's, and the drawer starts under it: from the body's top it covered
+   the rail's summary and, with the fold open, all but 34px of the switch's third segment (card 1631).
+   While the fold is open the band owns the width, so the drawer steps aside. */
+@media (min-width:${SIDEBAR_COLLAPSE_MAX + 1}px) and (max-width:${NOTES_DRAWER_MAX}px){
+.bf-app__body--notes>.bf-app__aside{top:44px}
+.bf-app__body:has(> .bf-app__sidebar[open])>.bf-app__aside{display:none}
+}
 /* A thread beside its block, not under it: the spacer the page measures once per frame, and the arm
    that says which block the cards belong to. The arm reaches the column's own edge, so a reader meets
    the leader before the card rather than after it. */
@@ -113,8 +128,8 @@ function notesColumn(): string {
 /* 44px is the summary's own touch target: a shut fold is exactly that row. */
 .bf-app__body--notes .bf-app__sidebar:not([open]){max-height:44px;overflow:hidden}
 /* A window below the shell's collapse puts the notes under the plan: one column, a row each, the
-   head sticky so the count never scrolls away from the cards it counts. The three rows' shares are
-   the page's (the review's), because only it has a notes column. */
+   head sticky so the count never scrolls away from the cards it counts. The shares are
+   WEB_NOTES_ROWS_CSS, laid down after the page's collapse. */
 @media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 /* The notes are the third row, after the band. */
 .bf-app__body--notes>.bf-pane{padding-right:0}
@@ -210,9 +225,11 @@ export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:
 /* The rail: head, list, optional foot. The head is the only chrome above the fold, so a filter that
    lives there survives the sidebar becoming a band; the list is the box that scrolls; the foot sits
    under it and never scrolls away. It is the kit's panel, pinned in the sidebar. */
-.bf-rail{position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;border:0;border-radius:0;background:var(--raised)}
+.bf-rail{--rail-inset:var(--space-2);position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:0;border:0;border-radius:0;background:var(--raised)}
+/* The list's inset is the rail's own variable (8 by default, the review's 12), so a page can put its
+   rows on the same edge as the head and the foot without a rule for the shell's list. */
 .bf-rail__head{flex:0 0 auto;display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2) var(--space-3);min-height:var(--chrome-row);justify-content:center;border-bottom:1px solid var(--border)}
-.bf-rail__list{flex:1 1 auto;min-height:0;overflow:auto;padding:var(--space-2)}
+.bf-rail__list{flex:1 1 auto;min-height:0;overflow:auto;padding:var(--space-2) var(--rail-inset)}
 .bf-rail__foot{flex:0 0 auto;max-height:40vh;overflow:auto;padding:var(--space-2) var(--space-3);border-top:1px solid var(--border)}
 /* The pane: one optional row above the document, then the document's box. The scroller stays the
    app main, as it was: a page's client reads its own id for the scroll, so this changes no client. */
@@ -244,6 +261,18 @@ ${narrowWarning(SIDEBAR_COLLAPSE_MAX)}
 
 /** The notes column's rules, in the layer that beats the collapses. */
 export const WEB_NOTES_CSS = notesColumn();
+
+/**
+ * The notes column's rows on a small window.
+ *
+ * The page's collapse states two rows at its own width, and it is laid down after this sheet, so the
+ * shares are a later word rather than a rule the collapse would overwrite: the pane keeps 45% of the
+ * body, the notes at most 55% and scroll inside, and an empty column is only its head row.
+ */
+export const WEB_NOTES_ROWS_CSS = `@media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
+.bf-app__body--notes{grid-template-rows:auto minmax(45%,1fr) minmax(0,55%)}
+.bf-app__body--notes:has(> .bf-app__aside .bf-aside__list:empty){grid-template-rows:auto minmax(0,1fr) auto}
+}`;
 
 /**
  * The layer a page floats over its pane.

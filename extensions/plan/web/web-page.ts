@@ -20,7 +20,13 @@ import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } fro
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
-import { collapsedShell, SIDEBAR_COLLAPSE_MAX, WEB_LAYER_CSS, WEB_NOTES_CSS } from "../../../lib/surface/web/shell.ts";
+import {
+	collapsedShell,
+	SIDEBAR_COLLAPSE_MAX,
+	WEB_LAYER_CSS,
+	WEB_NOTES_CSS,
+	WEB_NOTES_ROWS_CSS,
+} from "../../../lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
 import { type KeySurface, keyRows } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
@@ -91,10 +97,9 @@ ${WEB_LAYER_CSS}
 /* The shell closes a rail's head with a rule; here the finish block is a card of its own, and a rule
    under it read as that card's second edge. The air parts the rail's two parts instead (card 1515). */
 .bf-rail__head:has(.review-panel--head){border-bottom:0}
-/* One inset for the rail's three parts: the shell's 12 is the whole inset, so the head panel carries
-   no inline padding of its own (it would be a second 16 inside the head's 12), and the list joins the
-   head and the foot on that same edge. */
-#review-sections .bf-rail__list{padding:var(--space-2) var(--space-3)}
+/* One 12px inset for the rail's three parts: the page sets it on its own rail, and the shell's
+   head, list, foot and band summary read it. */
+#review-sections{--rail-inset:var(--space-3)}
 /* The kit's open glyph reads the sidebar's own open attribute; here the disclosure is the nested
    list, and above the collapse the summary is hidden either way. */
 /* The facts are the rail's state, so they lead it: the progress a reader is here to read is the
@@ -143,9 +148,9 @@ ${WEB_LAYER_CSS}
 .review-hints{margin:auto 0 0;padding-top:var(--space-3);color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-relaxed)}
 .review-hints .bf-kbd{margin:0 1px}
 /* The notes column's head is a row, not a paragraph: the band's 44px, the cards' 12px edge, a label
-   like the rail's caption, the live count in the accent badge, and the door at its end. */
-#review-notes .bf-aside__head{display:flex;align-items:center;min-height:44px;padding:0 var(--space-3)}
-.review-notes__title{display:flex;align-items:center;gap:var(--space-2);width:100%;margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
+   like the rail's caption, the live count in the accent badge, and the door at its end. The row is
+   the page's own title: the shell's head has no padding, so this is the whole inset. */
+.review-notes__title{display:flex;align-items:center;gap:var(--space-2);width:100%;min-height:44px;padding:0 var(--space-3);margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
 .review-notes__title #note-add{margin-left:auto}
 #notes-count{min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
 /* A thread's cards take the head's edge, not the shell's 16: one axis for the column. */
@@ -304,11 +309,9 @@ ${collapsedShell(
 /* The view is the one chip that is a state rather than a count, so it wears the selected row's
    own paper: --text on --accent-soft, the pairing #731 moved the rail's labels onto. */
 .review-band__chip--view{background:var(--accent-soft);font-weight:var(--fw-semibold)}
-.review-panel{padding:var(--space-2) 0 var(--space-3)}
-/* The band's head sits on the summary's own 12px edge; the summary is the shell's 16 by default. */
-#review-sections>.bf-panel__summary{padding-left:var(--space-3);padding-right:var(--space-3)}
-/* The foot holds only the key line, and the fold hides it: an empty ruled strip is what is left. */
-#review-sections .bf-rail__foot{display:none}
+.review-panel{padding:var(--space-2) var(--space-1) var(--space-3)}
+/* The band's summary is the shell's 16, so the head's panel takes 4 inside the head's 12: the two
+   parts of the band share one edge. */
 /* The band's head is a picker, not a page: the switch keeps a rail's width instead of stretching. */
 .review-panel--head #review-view{max-width:26rem}
 .review-facts{flex-direction:row;flex-wrap:wrap;gap:var(--space-3) var(--space-5)}
@@ -323,19 +326,9 @@ ${collapsedShell(
 .review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}
 .review-hints{display:none}`,
 )}
-/* The notes drawer begins under the band's row and steps aside while the fold is open: in the
-   861–1180 band the summary, the switch and the outline are the only way into the rail, and a drawer
-   over them hid the chips and cut the Comments segment to its last 34px (card 1631). */
-@media (min-width:${SIDEBAR_COLLAPSE_MAX + 1}px) and (max-width:${PLAN_COLLAPSE_MAX}px){
-.bf-app__body--notes>.bf-app__aside{top:44px}
-.bf-app__body:has(> .bf-app__sidebar[open])>.bf-app__aside{display:none}
-}
-/* The notes are a row under the plan on a small window: the pane keeps 45% of the body, the notes at
-   most 55% and scroll inside, and an empty column is only its head row. */
-@media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
-.bf-app__body--notes{grid-template-rows:auto minmax(45%,1fr) minmax(0,55%)}
-.bf-app__body--notes:has(> .bf-app__aside .bf-aside__list:empty){grid-template-rows:auto minmax(0,1fr) auto}
-}
+/* The notes' rows come after the collapse, which states two of them at its own width: a later word
+   is what gives the pane its 45% and the notes their 55%. */
+${WEB_NOTES_ROWS_CSS}
 /* A tablet in landscape keeps the column at 1024 but not the mouse: the rows are the target a
    thumb needs whether the shell has collapsed or not. One rule, outside the desk's own rhythm —
    the base row is 32, so this only raises it to 44. */
