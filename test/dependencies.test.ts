@@ -262,11 +262,11 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"extensions/plan/web.ts": "the browser page loads on /plan list's Enter or the plan tool's exit action",
 	"extensions/plan/review.ts": "the review gate and its TUI screen load on the first plan exit",
 	"extensions/plan/plan-note.ts": "a note loads inside the save that carries one, never at registration",
-	"extensions/board/page.ts": "the board page loads on the first /board",
+	"extensions/team/page.ts": "the board page loads on the first /board",
 	"extensions/subagent/log.ts": "the run log is opened by the spawn, not at registration",
 	"extensions/subagent/prune.ts": "the log sweep loads on the first session start",
-	"extensions/session-bus/record.ts": "the record's one writer loads when the bus starts, never at registration",
-	"extensions/session-bus/status.ts": "the rows load on the first status, board, or snapshot read",
+	"extensions/team/mail/record.ts": "the record's one writer loads when the bus starts, never at registration",
+	"extensions/team/mail/status.ts": "the rows load on the first status, board, or snapshot read",
 	"extensions/codebase/config/browse.ts": "the browse config loads when /browse opens a page",
 	"extensions/codebase/tree/paths.ts": "the browse path guard loads when /browse resolves or serves a path",
 	"extensions/codebase/diff/repo.ts": "the browse status and diff load when /browse opens a page",
@@ -478,21 +478,21 @@ describe("registration module budget", () => {
 		expect(missing, "the notice's own loaders are what make the zero-raise shape work").toEqual([]);
 	});
 
-	test("the bus's file layer reaches only the entry that owns it", () => {
-		// The rows above say `board`, `team` and `job` no longer pay `lib/record/session/layout.ts`; this
-		// says why that is a property rather than a number. Every read of the bus happens inside
-		// an async body, so the layer loads where a read needs it — a graph that still reaches it
-		// is a static import somebody put back. `session-bus` is the exception and owns the writer:
-		// its store and mail stores are synchronous factories whose methods close over `busPaths`,
-		// so an async factory would be the price of its row falling.
-		const carriers = ENTRIES.filter((entry) => !["session-bus"].includes(entryName(entry)));
+	test("the bus's file layer is owned by one entry, and no other pays it", () => {
+		// The rows above say the other entries no longer pay `lib/record/session/layout.ts`; this says
+		// why that is a property rather than a number. Every read of the bus happens inside an async
+		// body, so the layer loads where a read needs it — a graph that still reaches it is a static
+		// import somebody put back. `team` is the exception and owns the writer: the mail's store and
+		// mail stores are synchronous factories whose methods close over `busPaths`, so an async
+		// factory would be the price of its row falling.
+		const carriers = ENTRIES.filter((entry) => entryName(entry) !== "team");
 		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib/record/session/layout.ts")));
 		expect(reached.map(entryName), "load the layer inside the read that spells a path").toEqual([]);
-		const owner = ENTRIES.find((entry) => entryName(entry) === "session-bus");
-		expect(owner, "the bus's own entry is the layer's owner").toBeDefined();
+		const owner = ENTRIES.find((entry) => entryName(entry) === "team");
+		expect(owner, "the merged entry is the layer's owner").toBeDefined();
 		expect(
 			staticGraph(owner as string).has(join(REPO, "lib/record/session/layout.ts")),
-			"session-bus keeps the layer: its factories are synchronous",
+			"team keeps the layer: its mail factories are synchronous",
 		).toBe(true);
 	});
 });

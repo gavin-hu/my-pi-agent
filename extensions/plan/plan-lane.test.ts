@@ -32,7 +32,7 @@ function file(over: Partial<PlanLedger> = {}): string {
 }
 
 const APPROVAL = { at: "2026-12-05T11:14:00.000Z", by: "gavin", sections: { outcome: "3f9a1c2" } };
-const CLOSED = { at: "2026-12-05T12:00:00.000Z", unproven: [2] };
+const CLOSED = { at: "2026-12-05T12:00:00.000Z", unproven: ["a1b2c3d"] };
 
 /** A schema-1 file: the promise block a previous build wrote, which this one refuses. */
 const SCHEMA_ONE = [

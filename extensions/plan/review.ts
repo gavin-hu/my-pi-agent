@@ -76,7 +76,7 @@ export type ReviewDecision =
 	  }
 	| { action: "keep"; plan: StoredPlan }
 	/** Leave plan mode without approving; the plan file stays for a later review. */
-	| { action: "cancel"; plan: StoredPlan }
+	| { action: "exit"; plan: StoredPlan }
 	/** The reader interrupted the turn, so the review settled nothing. */
 	| { action: "interrupt"; plan: StoredPlan };
 
@@ -402,7 +402,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		if (choice.action === "approve")
 			return leave({ action: "approve", plan, notes: [...carried(model), ...drafted(choice.drafts)] });
 		if (choice.action === "keep") return leave({ action: "keep", plan });
-		if (choice.action === "cancel") return leave({ action: "cancel", plan });
+		if (choice.action === "exit") return leave({ action: "exit", plan });
 		// An interrupt ends the turn, so it settles nothing: plan mode stays on and
 		// the plan is neither approved nor rewritten.
 		if (choice.action === "interrupt") return leave({ action: "interrupt", plan });

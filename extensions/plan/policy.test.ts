@@ -38,9 +38,9 @@ describe("plan mode's tiers", () => {
 		expect(policy.verdict("git", { action: "fetch" }).tier).toBe("ask");
 		expect(policy.verdict("git", { action: "commit" }).tier).toBe("deny");
 		// The board and the card were refused whole by their class until this: their reads are reads.
-		expect(policy.verdict("board", { action: "read" }).tier).toBe("allow");
-		expect(policy.verdict("board", { action: "state" }).tier).toBe("allow");
-		expect(policy.verdict("board", { action: "add" }).tier).toBe("ask");
+		expect(policy.verdict("card", { action: "list" }).tier).toBe("allow");
+		expect(policy.verdict("team", { action: "status" }).tier).toBe("allow");
+		expect(policy.verdict("card", { action: "add" }).tier).toBe("ask");
 		expect(policy.verdict("card", { action: "show", id: "1" }).tier).toBe("allow");
 		expect(policy.verdict("card", { action: "take", id: "1" }).tier).toBe("ask");
 	});
@@ -61,7 +61,7 @@ describe("plan mode's tiers", () => {
 	});
 
 	test("keeps the plan's own verbs, so saving and signing the plan never asks", () => {
-		for (const action of ["write", "present", "approve", "cancel", "enter"]) {
+		for (const action of ["write", "present", "approve", "exit", "enter"]) {
 			expect(plan().verdict("plan", { action }).tier, action).toBe("allow");
 		}
 	});
@@ -151,7 +151,7 @@ describe("the refusals, to the byte", () => {
 	test("a class refusal is one sentence, and the hatch names the exit that is legal", () => {
 		expect(plan().verdict("bash", { command: "git log" }).why).toBe(`"bash" is not read-only. ${BLOCKED_GUIDANCE}`);
 		const reason = plan().verdict("write").why;
-		expect(reason).toContain("action `cancel`");
+		expect(reason).toContain("action `exit`");
 		// No forward door: the plan's own verbs are not a way out of a refusal.
 		for (const verb of ["enter", "write", "present", "approve"]) expect(reason).not.toContain(`action \`${verb}\``);
 	});

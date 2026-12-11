@@ -335,7 +335,8 @@ describe("fixed sleeps", () => {
 			fixedSleepOffence("example.test.ts", 3),
 		]);
 		// `settle` is also exported by a dozen modules that take a body, a link or an answer.
-		const other = 'import { settle } from "./compress.ts";\nconst seen = settle(buffered(body), "gzip", "GET");';
+		const other =
+			'import { settle } from "../lib/surface/http/compress.ts";\nconst seen = settle(buffered(body), "gzip", "GET");';
 		expect(fixedSleepProblems({ path: "example.test.ts", text: other })).toEqual([]);
 	});
 });
@@ -365,9 +366,8 @@ function readPageSuite(path: string): string {
 	return PAGE_SUITE;
 }
 
-const pageTestFile = join(repo, "extensions", "board", "page.test.ts");
+const pageTestFile = join(repo, "extensions", "team", "page.test.ts");
 const pageHelper = join(repo, "test", "helpers", "board-page.ts");
-
 describe("the run's clocks", () => {
 	test("one case budget, and a spawn watchdog that leaves it room to report", () => {
 		expect(SPAWN_WATCHDOG_MS).toBeLessThan(CASE_BUDGET_MS);
@@ -428,13 +428,13 @@ describe("a wait that ran out", () => {
 			what: "names the suite and test that waited, with the line it waited on",
 			timeout: expired(stackOf(`${pageTestFile}:3:9`)),
 			read: readPageSuite,
-			contains: '"a board page > closes on its grace" (extensions/board/page.test.ts:3)',
+			contains: '"a board page > closes on its grace" (extensions/team/page.test.ts:3)',
 		},
 		{
 			what: "keeps walking to the test when a helper issued the wait",
 			timeout: expired(stackOf(`${pageHelper}:88:5`, `${pageTestFile}:3:9`)),
 			read: readPageSuite,
-			contains: '"a board page > closes on its grace" (extensions/board/page.test.ts:3)',
+			contains: '"a board page > closes on its grace" (extensions/team/page.test.ts:3)',
 		},
 		{
 			what: "falls back to the site when no test frame appears",
@@ -445,7 +445,7 @@ describe("a wait that ran out", () => {
 			what: "says so when a test file line sits outside every title",
 			timeout: expired(stackOf(`${pageTestFile}:1:1`)),
 			read: () => 'import { test } from "bun:test";\n',
-			contains: "extensions/board/page.test.ts:1 (no enclosing test found), predicate:",
+			contains: "extensions/team/page.test.ts:1 (no enclosing test found), predicate:",
 		},
 		{
 			what: "names no site at all when the stack carries none",

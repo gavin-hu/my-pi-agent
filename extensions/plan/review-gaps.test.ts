@@ -42,13 +42,13 @@ const BODY = [
 	"",
 	"- A burst from one key is refused — the suite names the boundary",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: ten pass → ten still pass",
 	"",
 	"- [ ] Ten pass — run: `bun test test/limit.test.ts`",
 	"",
-	"## Approach",
+	"## Steps",
 	"",
 	"- [ ] Add the bucket",
 	"",
@@ -89,7 +89,7 @@ describe("a schema-2 plan in the review", () => {
 			"## Risks\n\n- A burst from one key is refused — the suite names the boundary\n\n",
 			"",
 		);
-		expect(screenOf(edited)).toContain("`## Risks` is required and missing");
+		expect(screenOf(edited)).toContain("`## Risks` how it could go wrong and what would show it");
 	});
 
 	test("draws no gaps block when the plan holds every section", () => {

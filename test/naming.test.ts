@@ -37,7 +37,6 @@ const NOUN_FIRST_CARVE_OUTS = new Set(["web_search", "web_fetch", "code_review"]
 
 const LEADING_VERBS = new Set([
 	"ask",
-	"cancel",
 	"enter",
 	"exit",
 	"open",
@@ -116,7 +115,6 @@ describe("extension tool naming", () => {
 
 	test("the full registered set matches the reviewed snapshot", () => {
 		expect([...names].sort()).toEqual([
-			"board",
 			"card",
 			"code_review",
 			"git",
@@ -128,8 +126,8 @@ describe("extension tool naming", () => {
 			"question",
 			"read_doc",
 			"send_wechat",
-			"session",
 			"subagent",
+			"team",
 			"todo",
 			"watch",
 			"web_fetch",

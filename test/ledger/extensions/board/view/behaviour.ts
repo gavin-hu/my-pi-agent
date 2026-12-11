@@ -1,6 +1,6 @@
 /**
- * `extensions/board/view/behaviour.test.ts`: 693 lines, 1 setup.
+ * `extensions/team/view/behaviour.test.ts`: 693 lines, 1 setup.
  */
 
 /** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
-export const row = { file: "extensions/board/view/behaviour.test.ts", lines: 693, setups: 1 } as const;
+export const row = { file: "extensions/team/view/behaviour.test.ts", lines: 693, setups: 1 } as const;

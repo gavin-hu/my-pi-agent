@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { ACTION_JUDGED, POWERSHELL_TOOL, TOOL_LANES } from "../extensions/board/write-gate.ts";
+import { ACTION_JUDGED, POWERSHELL_TOOL, TOOL_LANES } from "../extensions/team/write-gate.ts";
 import { JOB_ACTIONS } from "../extensions/job/types.ts";
 import { WATCH_ACTIONS } from "../extensions/job/watch/types.ts";
 import { ROOT_TOOL_NAMES } from "../extensions/git/worktree/root-tools.ts";

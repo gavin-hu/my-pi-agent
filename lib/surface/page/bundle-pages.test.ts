@@ -1,5 +1,5 @@
 /**
- * The four served scripts that are built from a fragment list, run in `bun`.
+ * The three served scripts that are built from a fragment list, run in `bun`.
  *
  * `bundle.test.ts` holds the instrument's refusals on fragments written for the case; this holds
  * the pages. Each served script is run against an empty document — the page as a browser has it
@@ -18,8 +18,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { BOARD_CLIENT_JS, boardFragments } from "../../../extensions/board/view/client.ts";
-import { FILE_CLIENT_JS, fileFragments } from "../../../extensions/codebase/view/review/file-client.ts";
+import { BOARD_CLIENT_JS, boardFragments } from "../../../extensions/team/view/client.ts";
 import { REVIEW_CLIENT_JS, reviewFragments } from "../../../extensions/codebase/view/review/client.ts";
 import { CLIENT_JS as BROWSE_CLIENT_JS, browseFragments } from "../../../extensions/codebase/view/browse/client.ts";
 import { bundle, type Fragment } from "./bundle.ts";
@@ -46,12 +45,6 @@ const PAGES: Page[] = [
 		script: REVIEW_CLIENT_JS,
 		fragments: reviewFragments(),
 		missing: { fragment: "runtime", need: "el" },
-	},
-	{
-		name: "file view",
-		script: FILE_CLIENT_JS,
-		fragments: fileFragments(),
-		missing: { fragment: "liveStream", need: "liveStream" },
 	},
 ];
 

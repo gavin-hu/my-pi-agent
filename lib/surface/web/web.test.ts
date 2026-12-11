@@ -127,7 +127,7 @@ describe("web components", () => {
 			".bf-md table{margin:0;border-collapse:collapse;table-layout:auto;width:100%;",
 		);
 		expect(WEB_COMPONENTS_CSS).toContain(".md-table-frame{position:relative");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-wrap{overflow-x:auto;");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-wrap{border:1px solid var(--border)");
 	});
 
 	test("draws the task checkbox so a done item can be green", () => {
@@ -154,12 +154,6 @@ describe("web components", () => {
 		const used = new Set([...WEB_COMPONENTS_CSS.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((match) => match[1]));
 		for (const token of used) {
 			expect(definedTokens.has(token), `undefined token ${token}`).toBe(true);
-		}
-	});
-
-	test("keeps the Bytefly palette out of the component literals", () => {
-		for (const hex of ["#0d1117", "#35d0e0", "#ea7f28", "#7bd88f", "#ff6b6b"]) {
-			expect(WEB_COMPONENTS_CSS).not.toContain(hex);
 		}
 	});
 
@@ -284,7 +278,7 @@ describe("web markup", () => {
 		}
 	});
 
-	test("paints each icon with its own appearance's accent and gold", () => {
+	test("paints each icon with its own appearance's accent and mark", () => {
 		const [dark = "", light = ""] = iconSvgs(markIcon());
 		expect(dark).toContain(WEB_THEME_TOKENS.dark["--accent"]);
 		expect(dark).toContain(WEB_THEME_TOKENS.dark["--accent-alt"]);

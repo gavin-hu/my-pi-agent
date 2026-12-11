@@ -253,7 +253,7 @@ describe("the line contract", () => {
 	});
 
 	test("the fence's box folds the row at its spaces, and scrolls one with none", () => {
-		const pre = rule(WEB_COMPONENTS_CSS, ".bf-md pre{border:0");
+		const pre = rule(WEB_COMPONENTS_CSS, ".bf-md pre{border:1px solid var(--border)");
 		expect(pre).toContain("white-space:pre-wrap");
 		// A run with no space in it has nowhere to fold: the box scrolls it instead of cutting it, and
 		// the document's inherited `anywhere` is switched off so it cannot break mid-token.

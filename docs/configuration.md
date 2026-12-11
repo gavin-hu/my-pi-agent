@@ -169,11 +169,11 @@ Each section is named for its owner or the concept it holds.
 
 | Extension | Section | Covers |
 |---|---|---|
-| [`board`](extensions/board.md) | `board` | WIP limits for `plan` and `execute`. |
-| [`board`](extensions/board.md) | `team` | The team a project names: the names a bare join draws from. |
+| [`board`](extensions/team.md) | `board` | WIP limits for `plan` and `execute`. |
+| [`board`](extensions/team.md) | `team` | The team a project names: the names a bare join draws from. |
 | [`bytefly`](extensions/bytefly.md) | `price`, `notify`, `chrome` | Cost rates/currency/peak schedule, OS notifications, and the transcript rail glyph. |
 | [`serve`](extensions/serve.md) | `serve` | The port every page of a session shares. |
-| [`session-bus`](extensions/session-bus.md) | `session-bus` | Mail retention: the message TTL, the grace after a record dies, and whether a read ends a note. |
+| [`session-bus`](extensions/team.md) | `session-bus` | Mail retention: the message TTL, the grace after a record dies, and whether a read ends a note. |
 | [`file-read`](extensions/file-read.md) | `file-read` | Read limits, enabled formats. |
 | [`codebase`](extensions/codebase.md) | `codebase` | The tree's page limits and the diff a review reads (`browse` and `review` groups). |
 | [`job`](extensions/job.md) | `job` | Log-tail size and other job limits. |
@@ -601,8 +601,8 @@ migration: an older `0755` store narrows on its next write.
 | `bytefly.json` | the global document, one section per extension | `bytefly`'s settings screen | `—` |
 | `memory.md` | global notes, injected into every run | [`memory`](./extensions/memory.md) | `0600` |
 | `agents/` | agent definitions a subagent may run | you | `—` |
-| `presence/` | this machine's own state, which a sync client must not replicate: one board's write lock per repository identity, and the host identity its bus records name | [`board`](./extensions/board.md), [`session-bus`](./extensions/session-bus.md) | `0700` |
-| `repos/` | one directory per repository: its board, plans, session-bus, jobs, memory store and worktree registry | [`board`](./extensions/board.md), [`plan`](./extensions/plan.md), [`session-bus`](./extensions/session-bus.md), [`job`](./extensions/job.md), [`memory`](./extensions/memory.md), [`git`](./extensions/git.md) | `0700` |
+| `presence/` | this machine's own state, which a sync client must not replicate: the round's write lock per repository identity, and the host identity its member records name | [`team`](./extensions/team.md) | `0700` |
+| `repos/` | one directory per repository: its round, plans, jobs, memory store and worktree registry | [`team`](./extensions/team.md), [`plan`](./extensions/plan.md), [`job`](./extensions/job.md), [`memory`](./extensions/memory.md), [`git`](./extensions/git.md) | `0700` |
 | `wechat/` | the bridge's credentials, cursor and media | [`wechat`](./extensions/wechat.md) | `0700` |
 | `bytefly/` | the update check's cached answer | [`bytefly`](./extensions/bytefly.md) | `—` |
 

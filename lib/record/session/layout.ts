@@ -30,12 +30,17 @@ export const BUS_DIR_NAME = "session-bus";
 export function legacyBusDir(agentDir: string): (repo: { key: string }) => string {
 	return (repo) => join(agentDir, BUS_DIR_NAME, repo.key);
 }
-/** One file per session inside it. */
-export const SESSIONS_DIR_NAME = "sessions";
-/** One directory per session, holding its mail. */
-export const INBOX_DIR_NAME = "inbox";
+/**
+ * One file per session inside it: `members/`.
+ *
+ * The name is the round's, not the bus's: a session's record is what makes it a member of a
+ * repository's round, and the directory sits beside the cards and the mail it shares a root with.
+ */
+export const MEMBERS_DIR_NAME = "members";
+/** One directory per session, holding its mail: `mail/`. */
+export const MAIL_DIR_NAME = "mail";
 /** One file per claimed path. */
-const CLAIMS_DIR_NAME = "claims";
+export const CLAIMS_DIR_NAME = "claims";
 /** One file per machine that has written to the bus: the heartbeat a foreign claim lapses on. */
 export const HOSTS_DIR_NAME = "hosts";
 /**
@@ -75,10 +80,10 @@ export function storedName(value: string): string {
 export interface BusPaths {
 	/** The repository's bus directory. */
 	dir: string;
-	/** `sessions/`, where one record per session lives. */
-	sessions: string;
-	/** `inbox/`, one directory per session inside it. */
-	inbox: string;
+	/** `members/`, where one record per session lives. */
+	members: string;
+	/** `mail/`, one inbox directory per session inside it. */
+	mail: string;
 	/** `claims/`, one file per claimed path. */
 	claims: string;
 	/** `hosts/`, one file per machine that has written here. */
@@ -112,21 +117,21 @@ export interface BusPaths {
 
 /** The layout of one bus directory. */
 export function busPaths(dir: string): BusPaths {
-	const sessions = join(dir, SESSIONS_DIR_NAME);
-	const inbox = join(dir, INBOX_DIR_NAME);
+	const members = join(dir, MEMBERS_DIR_NAME);
+	const mail = join(dir, MAIL_DIR_NAME);
 	const claims = join(dir, CLAIMS_DIR_NAME);
 	const hosts = join(dir, HOSTS_DIR_NAME);
 	return {
 		dir,
-		sessions,
-		inbox,
+		members,
+		mail,
 		claims,
 		hosts,
-		recordOf: (id) => join(sessions, `${storedName(id)}${JSON_SUFFIX}`),
-		inboxOf: (id) => join(inbox, storedName(id)),
+		recordOf: (id) => join(members, `${storedName(id)}${JSON_SUFFIX}`),
+		inboxOf: (id) => join(mail, storedName(id)),
 		unheldOf: (inbox) => join(inbox, UNHELD_MARKER_NAME),
 		claimOf: (path) => join(claims, `${storedName(path)}.json`),
-		messageOf: (to, id) => join(inbox, storedName(to), `${id}${JSON_SUFFIX}`),
+		messageOf: (to, id) => join(mail, storedName(to), `${id}${JSON_SUFFIX}`),
 		hostOf: (host) => join(hosts, `${host}${JSON_SUFFIX}`),
 	};
 }

@@ -178,7 +178,7 @@ export function reach(tree: Tree, entry: string, staticOnly = false): Set<string
 /**
  * Every entry the tree's manifests declare, sorted — `pi.extensions` is the authority, not a directory.
  *
- * Each declaration is resolved against the package root that wrote it, so `./extensions/board/index.ts`
+ * Each declaration is resolved against the package root that wrote it, so `./extensions/team/index.ts`
  * at the root and at `packages/bytefly` are the same answer to two layouts. A directory holding an
  * `index.ts` that no manifest declares is not an entry: the manifest is a claim, and this reads the
  * claim. An entry's name is the directory holding it (`entryName`, in `test/helpers/graph.ts`), which is

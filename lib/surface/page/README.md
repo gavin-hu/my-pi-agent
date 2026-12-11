@@ -5,7 +5,7 @@ fragment graph that builds a page's script: the assembly, and nothing that decid
 The look is [`../web/`](../web/); the wire is [`../stream/`](../stream/); the document is
 [`../markdown/`](../../base/markdown/). Both loopback pages are assembled here —
 [`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts) and
-[`../../extensions/board/page.ts`](../../../extensions/board/page.ts) — and the module-by-module
+[`../../extensions/team/page.ts`](../../../extensions/team/page.ts) — and the module-by-module
 inventory is the `page/` row of [`../README.md`](../../README.md).
 
 ## One body, one builder, one published name

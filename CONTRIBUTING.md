@@ -39,9 +39,8 @@ modules a directory; [`scripts/README.md`](./scripts/README.md) owns the surface
 
 ## Branch flow
 
-`main` is treated as protected. Do all work on a branch in its own worktree, one
-worktree per task, and enter it before you plan: plan mode is read-only, so it will
-not create one.
+`main` is treated as protected. Do all work on a branch in its own worktree, and enter
+it before you plan: plan mode is read-only.
 
 ```bash
 # Under Pi with this package loaded, call the worktree tool's enter action:
@@ -51,7 +50,7 @@ not create one.
 git worktree add .pi/worktrees/<name> -b worktree-<name>
 ```
 
-Cut the branch from `origin/main`, which lags the local `main`; leave it there.
+Cut the branch from `origin/main`; leave it there.
 
 `main` moves while you work. Commit as each step finishes; when it is time to land, merge
 `main` into the branch (or the branch on the `main` checkout), resolve the divergence
@@ -61,10 +60,13 @@ it pays a conflict per commit for a history the `--no-ff` merge gives up anyway.
 With the work committed and the merge checked, reconcile before `worktree` exits:
 `remove: true, keepBranch: true` drops the clean worktree, keeps the branch, and prints
 the merge command. Merge on the main checkout with `git merge --no-ff <branch>`, push,
-then delete the branch: `card land` does all three — `branch: deleted the branch
-\`worktree-<name>\` it landed`, or `branch: left … alone (…)` in git's words. It asks with
-`-d`, and a branch goes when its worktree does: until then git refuses, so the debt is the
-ref left after; `-D` stays single.
+then delete the branch: `card land` does all three. Do not replay the branch with `git rebase`:
+the `--no-ff` merge gives up that history anyway.
+
+`card land` refuses a title that names no surface when an extension directory is in the paths,
+and refuses any lib-only card outright ("scope would be `lib`"); land that one by hand as
+above, and the holder runs `advance <id> landed: <sha>`.
+
 Stage explicit paths; never `git add -A`,
 `git add .`, `git reset --hard`, `git checkout .`, `git clean -fd`, `git stash`, or a
 force-push of `main`.

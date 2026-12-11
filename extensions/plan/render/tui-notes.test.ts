@@ -102,7 +102,7 @@ describe("plan review notes", () => {
 
 		// The record survives the section: the row names the section it was filed under, and is still a
 		// note the model can be asked about.
-		expect(text).toContain("§ Done");
+		expect(text).toContain("§ Verification");
 		expect(text).toContain("Ten pass");
 	});
 

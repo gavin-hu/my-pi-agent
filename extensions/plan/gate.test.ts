@@ -89,21 +89,21 @@ describe("plan-mode tool guard", () => {
 		expect(input.readOnly).toBe(true);
 	});
 
-	test("keeps the board and the card active, and answers them call by call", async () => {
+	test("keeps the collection and the card active, and answers them call by call", async () => {
 		// A session that had the board before it started planning: the filter keeps the tools it may
 		// expose, so this is the set the model actually sees. The two tools were removed whole while the
 		// record answered by class; per call, their reads are reads and their writes are the board's.
-		const fakePi = makePlanPi({ active: ["read", "board", "card", "write"] });
+		const fakePi = makePlanPi({ active: ["read", "card", "team", "write"] });
 		planMode(fakePi.pi);
 		const { ctx } = planCtx({ branch: [stateEntry(true)] });
 		await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
 
-		expect(fakePi.activeTools()).toContain("board");
 		expect(fakePi.activeTools()).toContain("card");
+		expect(fakePi.activeTools()).toContain("team");
 		expect(fakePi.activeTools()).not.toContain("write");
 
 		// A read runs, and says nothing.
-		const [read] = await emit(fakePi.pi, "tool_call", { toolName: "board", input: { action: "read" } }, ctx);
+		const [read] = await emit(fakePi.pi, "tool_call", { toolName: "card", input: { action: "list" } }, ctx);
 		expect(read).toBeUndefined();
 
 		// A write asks. This fake context's dialog is dismissed, and a dismissed dialog is a no: the

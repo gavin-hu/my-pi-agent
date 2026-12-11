@@ -1,5 +1,5 @@
 /**
- * The `## Done` list: what the close asks, and what it can prove itself.
+ * The `## Verification` list: what the close asks, and what it can prove itself.
  *
  * The case worth keeping is the bare item: a claim with no command and no `judged` reads as
  * judged, because the close asks a person either way — and a claim nobody could run must not
@@ -10,9 +10,9 @@ import { describe, expect, test } from "bun:test";
 import { sectionProblems } from "./contract.ts";
 import { checkMarks, extractChecks } from "./projections.ts";
 
-/** A plan body holding one `## Done` section. */
+/** A plan body holding one `## Verification` section. */
 function body(list: string): string {
-	return `# A plan\n\n## Done\n\n${list}\n\n## Context\nwhy\n`;
+	return `# A plan\n\n## Verification\n\n${list}\n\n## Context\nwhy\n`;
 }
 
 describe("the checks a plan lists", () => {
@@ -69,26 +69,26 @@ describe("what is not a check", () => {
 		expect(checks).toEqual([]);
 	});
 
-	test("a plan with no `## Done` section has no checks", () => {
+	test("a plan with no `## Verification` section has no checks", () => {
 		expect(extractChecks("# A plan\n\n## Context\nwhy\n")).toEqual([]);
 	});
 
 	test("the section is matched by its heading, not by its position", () => {
-		const checks = extractChecks("## Done\n\n- [ ] One — judged\n\n## Risks\n\n- not a check\n");
+		const checks = extractChecks("## Verification\n\n- [ ] One — judged\n\n## Risks\n\n- not a check\n");
 		expect(checks.map((check) => check.claim)).toEqual(["One"]);
 	});
 
 	test("a heading after the list ends it", () => {
 		const checks = extractChecks(
-			"## Done\n\n- [ ] One — judged\n## Contracts\n\n— none: no interface moves in this plan\n\n## Not doing\n\n- [ ] not this\n",
+			"## Verification\n\n- [ ] One — judged\n## Contracts\n\n— none: no interface moves in this plan\n\n## Not doing\n\n- [ ] not this\n",
 		);
 		expect(checks.length).toBe(1);
 	});
 });
 
 describe("the command a claim names", () => {
-	/** A body whose `## Done` holds `list`. */
-	const body = (list: string): string => `# A plan\n\n## Done\n\n${list}\n`;
+	/** A body whose `## Verification` holds `list`. */
+	const body = (list: string): string => `# A plan\n\n## Verification\n\n${list}\n`;
 
 	test("matches a claim's own command, after trimming and backtick-stripping", () => {
 		const plan = body("- [ ] The area is green — run: `bun test extensions/plan/`\n- [ ] A person reads it — judged\n");
@@ -119,19 +119,22 @@ describe("the shape a table cannot take", () => {
 		// The renderers draw a GFM table; no projection sees one — `extractChecks`, `extractPlanSteps`
 		// and `writtenFiles` all read `itemsOf` — so a table closes as "every check proven" over rows
 		// nobody read. That asymmetry is the whole reason this rule exists.
-		for (const title of ["Done", "Steps", "Files"]) {
+		for (const title of ["Verification", "Steps", "Files"]) {
 			const problems = sectionProblems(withSection(title, "| one | two |\n| --- | --- |\n| claim | proof |"));
-			expect(problems.join("\n")).toContain(`\`## ${title}\` holds a table`);
+			// The section is named, and the fault's own words follow — a fault that knows its line puts
+			// one between them, so the two claims are separate rather than one prefix spelled two ways.
+			expect(problems.join("\n")).toContain(`\`## ${title}\``);
+			expect(problems.join("\n")).toContain("holds a table");
 		}
 	});
 
 	test("a fenced row is a sketch, not a table", () => {
-		const problems = sectionProblems(withSection("Done", "- one — judged\n\n```text\n| a | b |\n```"));
+		const problems = sectionProblems(withSection("Verification", "- one — judged\n\n```text\n| a | b |\n```"));
 		expect(problems.join("\n")).not.toContain("holds a table");
 	});
 
 	test("a bullet list is untouched", () => {
-		const problems = sectionProblems(withSection("Done", "- the area is green — run: `bun run check`"));
+		const problems = sectionProblems(withSection("Verification", "- the area is green — run: `bun run check`"));
 		expect(problems.join("\n")).not.toContain("holds a table");
 	});
 });

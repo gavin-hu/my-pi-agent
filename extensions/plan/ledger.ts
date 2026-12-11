@@ -13,7 +13,7 @@
  * emits only what `readLedger` reads: the round trip is a test, not a hope.
  *
  * This is not a dialect reader. A schema-1 promise block and a ledger of any schema but the one below
- * are refused by name (`plan-file.ts` and this module's schema check): this build writes schema 4 and
+ * are refused by name (`plan-file.ts` and this module's schema check): this build writes schema 5 and
  * reads it.
  *
  * The frame has two openers for one record: the sentinel this build writes, and the one a previous
@@ -28,14 +28,15 @@ import { PLAN_SECTIONS, type SectionId, sectionById } from "./doc/sections.ts";
 /**
  * The one schema whose plan file this build writes.
  *
- * 4 holds a note as the person's own words — `{ at, section, quote?, text, resolved? }` — where 3 keyed
- * one by a promise row (`field`, `index`) and 2 by `"<occurrence>\u0000<Title>"`, and 4 signs the body
- * as it reads where 3 signed it with the reviewer's marker lines stripped out. Nothing reads 3 or
- * below: a signature taken over text somebody else's comments were removed from cannot be re-derived
- * once a note lives in this block, so a stored plan is written again by `plan write` and the refusal
- * says so.
+ * 5 closes a plan with digests and only digests — 4 read a count written before them, and a count is a
+ * position a reorder re-points. 4 holds a note as the person's own words — `{ at, section, quote?,
+ * text, resolved? }` — where 3 keyed one by a promise row (`field`, `index`) and 2 by
+ * `"<occurrence>\u0000<Title>"`, and 4 signs the body as it reads where 3 signed it with the reviewer's
+ * marker lines stripped out. Nothing reads 4 or below: a signature taken over text somebody else's
+ * comments were removed from cannot be re-derived once a note lives in this block, and a count is not
+ * a claim, so a stored plan is written again by `plan write` and the refusal says so.
  */
-export const LEDGER_SCHEMA = 4;
+export const LEDGER_SCHEMA = 5;
 /** Hex characters a section digest keeps: enough to name a revision's change, small enough to read. */
 export const DIGEST_LENGTH = 7;
 /**
@@ -114,13 +115,10 @@ export interface LedgerClose {
 	 *
 	 * A digest and not a number: renumbering the list — reordering it, or inserting a claim above
 	 * one — would re-point a number at another check, where a digest that matches nothing simply
-	 * names a claim the plan no longer holds.
-	 *
-	 * A positive integer is still read and carried through untouched, because a close written
-	 * before this format named positions and a plan holding one must stay readable; nothing writes
-	 * one any more.
+	 * names a claim the plan no longer holds. A number is not read: the count a close written before
+	 * digests carried was a position, and schema 5 keeps digests only.
 	 */
-	unproven: Array<string | number>;
+	unproven: string[];
 	/** The merge the close was stamped by, when a card's landing stamped it. */
 	merge?: string;
 }
@@ -305,17 +303,14 @@ function closeOf(value: unknown): LedgerClose | string | undefined {
 	if (typeof fields.at !== "string" || fields.at.trim() === "") return "`closed.at` must be an ISO instant";
 	const unproven = fields.unproven;
 	if (!Array.isArray(unproven)) return "`closed.unproven` must be a list";
-	const entries: Array<string | number> = [];
+	const entries: string[] = [];
 	for (const [at, item] of unproven.entries()) {
-		// A digest names a claim by its words; a count is what a close written before digests holds.
-		if (typeof item === "string") {
-			if (!DIGEST.test(item)) return `\`closed.unproven[${at}]\` is not a ${DIGEST_LENGTH}-hex digest`;
-			entries.push(item);
-			continue;
+		// A digest names a claim by its words. A count named a position, which a reorder re-points, so
+		// schema 5 does not read one: the refusal says what the entry has to be.
+		if (typeof item !== "string" || !DIGEST.test(item)) {
+			return `\`closed.unproven[${at}]\` is not a ${DIGEST_LENGTH}-hex digest: a claim is named by the digest of its words`;
 		}
-		const counted = countAt(item, `closed.unproven[${at}]`);
-		if (typeof counted === "string") return counted;
-		entries.push(counted);
+		entries.push(item);
 	}
 	const by = nameAt(fields.by, "closed.by");
 	const merge = nameAt(fields.merge, "closed.merge");

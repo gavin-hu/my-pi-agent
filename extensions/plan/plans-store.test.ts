@@ -265,7 +265,7 @@ describe("the close a row states", () => {
 			"## Goal",
 			"It landed.",
 			"",
-			"## Done",
+			"## Verification",
 			"— keeps: one claim → one claim",
 			"",
 			"- [ ] One claim — judged",

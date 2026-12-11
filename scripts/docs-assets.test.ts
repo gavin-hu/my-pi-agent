@@ -40,7 +40,7 @@ const copyOf = (root: string): string => join(root, "docs", "assets", "screens",
 
 describe("siteImages", () => {
 	test("reads a page's image through its URL, not its file", () => {
-		// `../../` climbs out of `/extensions/board/` on the site; the same path from
+		// `../../` climbs out of `/extensions/team/` on the site; the same path from
 		// `docs/extensions/board.md` would climb out of the site instead.
 		const root = fixture();
 		expect(siteImages(join(root, "docs"))).toEqual([{ path: "assets/screens/board.png", page: "extensions/board.md" }]);

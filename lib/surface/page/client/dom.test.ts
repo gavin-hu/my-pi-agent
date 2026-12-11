@@ -10,7 +10,7 @@
  * A fake list, because the loop's contract is those six members — `children`, `insertBefore`,
  * `getAttribute`, `remove`, `contains`, and the document's one focused node — and a browser would
  * cost a second to prove arithmetics that a bare object proves in a millisecond. The browser's half
- * is `extensions/board/view/hold.test.ts`, where the same decisions are read on the shipped page.
+ * is `extensions/team/view/hold.test.ts`, where the same decisions are read on the shipped page.
  */
 
 import { describe, expect, test } from "bun:test";

@@ -1,9 +1,10 @@
-# card — one card, by the id every verb names
+# card — the board, and one card by the id most verbs name
 
-A card is one feature on the board: its lane, its owner, what it waits on, the contract it promises,
-and the notes that explain it. `board` is the list and never names a card; `card` is one card, and
-every one of its sixteen verbs takes an `id` — `4` or `#4`. That is the one rule the two tools share,
-so a call with an id is this page and a call without one is [`board`](board.md)'s.
+A card is one feature on the round: its lane, its owner, what it waits on, the contract it promises,
+and the notes that explain it. `card` is both tools the work needs since #1607: three verbs name no
+card — `list` reads the board, `add` opens one, `sweep` sets finished cards aside — and the other
+sixteen each take an `id`, `4` or `#4`. A call with an id is a card's verb; a call without one is the
+collection's, and the tool tells them apart by the verb rather than by the fields.
 
 
 - **One card, one file**, and one lane at a time — `backlog`, `plan`, `execute`, `blocked`, `done` — with one
@@ -41,7 +42,7 @@ so a call with an id is this page and a call without one is [`board`](board.md)'
 Put the billing webhook's order acceptance on the board, under src/billing.
 ```
 
-The model calls `board({ action: "add", … })` — the list's verb, because there is no id yet — and the
+The model calls `card({ action: "add", … })` — the collection's verb, because there is no id yet — and the
 result carries `#1`. Then:
 
 ```text
@@ -100,7 +101,7 @@ write that drops one. `archive` is one finished card, refused while another open
 dependency. `drop` is the delete: a `backlog` or a `done` card, or one this session holds, refused while another
 card waits on it — and it is also the only way to remove an archived card, since nothing un-archives.
 
-**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff` in an arena of its own — cut from the fetched `origin/main` and named by the attempt, so two landings in one repository never delete each other's tree — proves the merge carries the signed tree, publishes it under the lease it holds (`git push --force-with-lease=main:<the fetched tip> origin HEAD:main`), and only then closes the card. It runs from any tree — a worktree or the checkout — because the merge never touches the session's checkout; a remote that moved or rewound rejects the push and leaves the branch and the remote as they were. The merge subject is part of the review: `present` prints it, the sign records it, and `land` refuses a subject the card has outgrown. So is the tree: the sign records the commit's tree as well as its sha, and `land` refuses a sign whose tree is not the tree of the commit it carries, naming both (#1320). Before the push it records the tree and the words it was handed on the card — `landing`, the reviewed commit, the branch it was read on, and the subject — so a refusal anywhere before that shared mutation writes nothing at all, and a crash after the push is closed by a retry that finds the merge the chain declares, with no arena, no second merge and no second push; a card that would merge nothing is refused rather than closed on the base. Its subject is derived, never supplied — the extension the paths name (a hint that is that extension's own directory is the surface, not one vote among them), else the title's `scope:` prefix, else the first path's area, else `board`; a card whose paths name more than one extension and whose title names no `scope:` is refused, since its subject would be whichever path came first — and it writes no changelog: a release derives `[Unreleased]` from the cards the range landed, joining `landing`'s sha to the merge that carried it.
+**Landing.** `card land` is the seat's verb and refuses any other caller: it fetches, merges the reviewed branch with `--no-ff` in an arena of its own — cut from the fetched `origin/main` and named by the attempt, so two landings in one repository never delete each other's tree — refuses a branch that does not contain that fetched tip, since the merge it would make joins two trees and only the branch's was read (#1658: the sentence names the merge to make, `bun run check` on it, and `card resign` with `card present` so the seat signs the merged tree) — proves the merge carries the signed tree, publishes it under the lease it holds (`git push --force-with-lease=main:<the fetched tip> origin HEAD:main`), and only then closes the card. It runs from any tree — a worktree or the checkout — because the merge never touches the session's checkout; a remote that moved or rewound rejects the push and leaves the branch and the remote as they were. The merge subject is part of the review: `present` prints it, the sign records it, and `land` refuses a subject the card has outgrown. So is the tree: the sign records the commit's tree as well as its sha, and `land` refuses a sign whose tree is not the tree of the commit it carries, naming both (#1320). Before the push it records the tree and the words it was handed on the card — `landing`, the reviewed commit, the branch it was read on, and the subject — so a refusal anywhere before that shared mutation writes nothing at all, and a crash after the push is closed by a retry that finds the merge the chain declares, with no arena, no second merge and no second push; a card that would merge nothing is refused rather than closed on the base. Its subject is derived, never supplied — the extension the paths name (a hint that is that extension's own directory is the surface, not one vote among them), else the title's `scope:` prefix, else the first path's area, else `board`; a card whose paths name more than one extension and whose title names no `scope:` is refused, since its subject would be whichever path came first — and it writes no changelog: a release derives `[Unreleased]` from the cards the range landed, joining `landing`'s sha to the merge that carried it.
 **Where it lives.** `~/.pi/agent/repos/<repo-id>/board/cards/<id>.json`, with `archive/` beside it. A card records
 its plan by the **name** it holds in this repository's plan store, not this host's path, so two machines sharing a
 store resolve it on either; a card holding an older absolute path still executes. A shared store is compared on
@@ -117,7 +118,8 @@ every write, so it converges rather than serializing ([two machines, one store](
   after that card's session presented it.
 - A contract is one card's: a plan file another card already records is refused, naming that card, because a
   re-plan elsewhere would rewrite what a sign covers.
-- `card land` refuses a branch whose tip moved past the spot-check, a merge subject the card has outgrown, a sign whose
+- `card land` refuses a branch whose tip moved past the spot-check, a branch that does not contain the fetched trunk's tip,
+  a merge subject the card has outgrown, a sign whose
   tree the commit does not carry, a seat that moved before the push, and a merge that carries nothing; a second
   presentation, a re-take of the seat and a close are the repairs. The verb is read from disk per call, so a merged
   landing file needs no restart.
@@ -126,13 +128,11 @@ every write, so it converges rather than serializing ([two machines, one store](
 
 `board.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — and `board.gate`, the command a red check is diagnosed against, live in `bytefly.json`
 ([configuration](../configuration.md#board--the-shared-feature-board)).
-Toggle `board` in `/bytefly` to switch both tools off for a build — the only switch there is, since they are registered and active in every session. With no `session-bus` loaded the board is the solo work list it has always been; with the bus loaded and no team, every call is refused with the join door (`/team join <label>`).
+Toggle `team` in `/bytefly` to close the round — the cards, the mail and the page are one entry since #1607, so `board` and `session-bus` are one-release aliases that still close the half each one owned. With no bus loaded the cards are the solo work list they have always been; with the bus loaded and no team, every call is refused with the join door (`/team join <label>`).
 
 ## Learn more
 
 - [Work a board](../tutorials/first-board.md) — one card through both signatures.
-- [`board`](board.md) — the collection, the round, and the page.
-- [`board`](board.md) — the `/team` round that names a stopped owner's card.
-- [`session-bus`](session-bus.md) — the bus the offers and claims travel on.
+- [`team`](team.md) — the round, its window and its mail.
 - [`plan`](plan.md) — the plan a contract points at.
 - [Troubleshooting](../troubleshooting.md) — when a gate refuses the session that holds the card.

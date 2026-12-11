@@ -17,7 +17,7 @@ import { promiseEvidence } from "../../../lib/record/board/sign.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
 import { TUI_TOKENS, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
 import type { RoundSummary } from "../../../lib/record/board/round.ts";
-import type { BoardView } from "../../../extensions/board/card/view.ts";
+import type { BoardView } from "../../../extensions/team/card/view.ts";
 
 /** A card, complete, in the backlog: every field the store writes, at a neutral value. */
 export function boardCard(id = "4", overrides: Partial<Card> = {}): Card {
@@ -46,7 +46,7 @@ export function boardCard(id = "4", overrides: Partial<Card> = {}): Card {
 export function verifyCard(id: string, title: string, verify: string | undefined): Card {
 	return boardCard(id, {
 		title,
-		paths: ["extensions/board/card/verify.ts"],
+		paths: ["extensions/team/card/verify.ts"],
 		contract: { goal: "G", acceptance: "A", scopeOut: "S", ...(verify === undefined ? {} : { verify }) },
 	});
 }

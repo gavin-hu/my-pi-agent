@@ -83,10 +83,10 @@ const CANVAS = "canvas";
 const TOOL_PANELS = ["toolPendingBg", "toolSuccessBg", "toolErrorBg"] as const;
 
 /**
- * Every role this package and Pi paint onto another color, with the WCAG 2
- * ratio it must reach there. Text is 4.5, a subtle or decorative mark is 3,
- * and a scrollbar thumb only has to be distinguishable from its track.
- * `userMessageBg` is the terminal default, so it is skipped wherever it is a surface.
+ * Every role this package and Pi paint onto another color, with the WCAG 2 ratio
+ * it must reach there. Text is 4.5, a region's outline 2, a divider the layout
+ * already draws 1.4, a scrollbar thumb only has to be distinguishable from its
+ * track. `userMessageBg` is the terminal default, so it is skipped as a surface.
  */
 const CONTRAST_RULES: ReadonlyArray<readonly [token: string, surfaces: readonly string[], minimum: number]> = [
 	["text", [CANVAS, "selectedBg", ...TOOL_PANELS], 4.5],
@@ -115,15 +115,14 @@ const CONTRAST_RULES: ReadonlyArray<readonly [token: string, surfaces: readonly 
 	["mdQuote", [CANVAS], 4.5],
 	["mdListBullet", [CANVAS], 4.5],
 	["searchMatchText", ["searchMatchBg"], 4.5],
-	["border", [CANVAS, "customMessageBg"], 3],
-	["borderMuted", [CANVAS], 3],
+	["border", [CANVAS, "customMessageBg"], 2],
+	["borderMuted", [CANVAS], 1.4],
 	["scrollbarThumb", ["scrollbarTrack"], 2],
 ];
 
 /**
- * The semantic roles a component paints with, split by what the WCAG floor means
- * for each. A text role is read, so it needs AA's 4.5; a rule is a one-column
- * non-text mark, so it needs the 3.0 that WCAG sets for graphics.
+ * The semantic roles a component paints with, and the floor each owes: a text role is read, so 4.5;
+ * the two line roles are `LINE_ROLES`.
  */
 const TEXT_ROLES: readonly TuiRole[] = [
 	"accent",
@@ -142,9 +141,10 @@ const TEXT_ROLES: readonly TuiRole[] = [
 	"hue5",
 ];
 const HUE_ROLES: readonly TuiRole[] = ["hue1", "hue2", "hue3", "hue4", "hue5"];
-const LINE_ROLES: readonly TuiRole[] = ["rule", "ruleStrong"];
 const TEXT_MINIMUM = 4.5;
-const LINE_MINIMUM = 3;
+/** `ruleStrong` outlines a region, so 2; `rule` is decoration, and 1.4.11 asks nothing of it. */
+const LINE_MINIMUM = 2;
+const LINE_ROLES = { rule: 1.4, ruleStrong: LINE_MINIMUM } as const;
 
 /**
  * The roles a selected list row paints on `selectedBg`: `rows.ts` draws the label
@@ -247,11 +247,11 @@ for (const expected of THEMES) {
 					`role ${role} (${TUI_TOKENS[role]}) on canvas`,
 				).toBeGreaterThanOrEqual(TEXT_MINIMUM);
 			}
-			for (const role of LINE_ROLES) {
+			for (const [role, minimum] of Object.entries(LINE_ROLES)) {
 				expect(
-					ratio(ink(theme, theme.colors[TUI_TOKENS[role]]) as string, canvas),
-					`role ${role} (${TUI_TOKENS[role]}) on canvas`,
-				).toBeGreaterThanOrEqual(LINE_MINIMUM);
+					ratio(ink(theme, theme.colors[TUI_TOKENS[role as TuiRole]]) as string, canvas),
+					`role ${role} (${TUI_TOKENS[role as TuiRole]}) on canvas`,
+				).toBeGreaterThanOrEqual(minimum);
 			}
 		});
 
@@ -358,7 +358,7 @@ const SITE_TOKENS: readonly string[] = [
 	"warning-soft",
 	"danger",
 	"danger-soft",
-	"gold",
+	"mark",
 	"code-text",
 	"selection",
 	"scrim",

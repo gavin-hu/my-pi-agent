@@ -24,7 +24,7 @@ import { createPlanWebReview } from "../../extensions/plan/web.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { sectionDigests } from "../../extensions/plan/doc/digest.ts";
-import { captureStore, draftSeed, storedPlan } from "./plan-review-capture.ts";
+import { captureStore, draftSeed, samplePlan, storedPlan } from "./plan-review-capture.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 /** Which role's page to capture. */
 export type ShotRole = "owner" | "viewer";
@@ -193,7 +193,9 @@ function initScripts(options: ShotOptions): string[] {
 
 /** Render one plan and capture it. */
 async function capture(options: ShotOptions): Promise<void> {
-	const plan = storedPlan(readFileSync(options.plan, "utf-8"), options.plan);
+	// The sample is a document a person reads; its ledger is the writer's, its notes are records, and
+	// both are added here rather than spelled into the sample. See `samplePlan`.
+	const plan = samplePlan(readFileSync(options.plan, "utf-8"), options.plan);
 	const capture = captureStore(plan);
 	// The clock starts at the first read, not at process start: the page must always load the
 	// first plan, or the revision would be there before there was anything to revise.

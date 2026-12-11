@@ -16,7 +16,7 @@ import {
 	type ReviewComment,
 	type ReviewStore,
 } from "../../extensions/codebase/comment/store.ts";
-import type { ReviewScope } from "../../extensions/codebase/diff/scope.ts";
+import { type ReviewScope, scopeLabel } from "../../extensions/codebase/diff/scope.ts";
 import { REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
 import { comparisonOf } from "./review-scope.ts";
 import { createReviewHandler } from "../../extensions/codebase/transport/review/router.ts";
@@ -63,6 +63,13 @@ export interface ReviewRouteOptions {
 	place?: { root: string; repo: string };
 	/** The page opened before the case runs; `branch` by default, `undefined` for none. */
 	scope?: ReviewScope | undefined;
+	/**
+	 * The scope the stub snapshot reports, when it is not the `branch` this stage usually draws.
+	 *
+	 * The scope is what the page reads a side off — `whole` defaults to the comparison's `to` — so a case
+	 * that needs a tree-ended comparison has to say so here rather than hope the address is enough.
+	 */
+	snapshotScope?: ReviewScope;
 }
 
 /** A handler, its store, and the snapshot a case can move. */
@@ -84,8 +91,8 @@ export function reviewRoute(options: ReviewRouteOptions = {}) {
 		},
 	];
 	const snapshot = (): ReviewSnapshot => ({
-		scope: comparisonOf("branch"),
-		label: "main...HEAD",
+		scope: options.snapshotScope ?? comparisonOf("branch"),
+		label: scopeLabel(options.snapshotScope ?? comparisonOf("branch")),
 		files,
 		omitted: 0,
 		insertions: 1,

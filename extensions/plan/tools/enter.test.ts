@@ -1,8 +1,8 @@
 /**
- * The `enter` and `cancel` actions: the mode's two doors.
+ * The `enter` and `exit` actions: the mode's two doors.
  *
  * Both are the plan tool's own vocabulary, and both change the session rather than a plan file — a
- * `cancel` restores write access and touches neither a todo list nor the goal. The cases moved out of
+ * `exit` restores write access and touches neither a todo list nor the goal. The cases moved out of
  * `tools.test.ts` when that suite was split one tool per file (#1241).
  */
 
@@ -37,7 +37,7 @@ function recordQuestions(ctx: ReturnType<typeof planCtx>["ctx"]): string[] {
 	return titles;
 }
 
-describe("plan enter and its cancel", () => {
+describe("plan enter and its exit", () => {
 	test("enables plan mode, keeps the plan tool, and names the folded calls", async () => {
 		const { enter, plan, runtime, activeTools, root } = planToolWorld();
 		const { ctx } = planCtx({ select: PLAN_ENTER_ONCE, cwd: root });
@@ -158,13 +158,13 @@ describe("plan enter and its cancel", () => {
 		expect(runtime.isEnabled()).toBe(false);
 	});
 
-	test("plan cancel restores write access without touching todos or goals, reporting it once", async () => {
-		const { enter, cancel, runtime, activeTools, root } = planToolWorld();
+	test("plan exit restores write access without touching todos or goals, reporting it once", async () => {
+		const { enter, exit, runtime, activeTools, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 
 		const { ctx, notices, toolCalls } = planCtx({ cwd: root });
-		const result = await callTool(cancel, {}, ctx);
-		expect(result.details.cancelled).toBe(true);
+		const result = await callTool(exit, {}, ctx);
+		expect(result.details.exited).toBe(true);
 		expect(runtime.isEnabled()).toBe(false);
 		expect(activeTools()).toContain("write");
 		expect(toolCalls).toEqual([]);
@@ -185,11 +185,11 @@ describe("plan enter and its cancel", () => {
 	});
 
 	test("refuses outside plan mode", async () => {
-		const { cancel } = planToolWorld();
+		const { exit } = planToolWorld();
 		const { ctx } = planCtx();
-		const result = await callTool(cancel, {}, ctx);
+		const result = await callTool(exit, {}, ctx);
 		expect(result.isError).toBe(true);
-		expect(result.details.refused).toBe("cancel");
-		expect(result.content[0].text).toContain("nothing to cancel");
+		expect(result.details.refused).toBe("exit");
+		expect(result.content[0].text).toContain("nothing to exit");
 	});
 });

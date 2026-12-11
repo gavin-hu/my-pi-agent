@@ -59,7 +59,7 @@ Fields first: `lane`, `owner`, `priority`, `type`, `dependsOn` and `paths` are t
 words, and `priority` is the order the board already draws the lane in. A title is not evidence.
 
 Take the class from the tally the card is counted in. The words below are the ones the round
-prints; the field name is in brackets where `board read`'s details carry it.
+prints; the field name is in brackets where `card list`'s details carry it.
 
 | tally | class | what it decides |
 |---|---|---|
@@ -73,7 +73,7 @@ prints; the field name is in brackets where `board read`'s details carry it.
 | `untold` | In flight | a signature recorded and never announced: the signer signs again |
 | `blocked` | Decision or Later | the `why` says which; `card resume` clears it |
 | `shelved` | out | a pool card set aside: not a wave member |
-| `done`, `archivable` | out | finished; `board archive` sweeps |
+| `done`, `archivable` | out | finished; `card sweep` sets aside |
 | no tally | In flight | an owner's card in `plan` or `execute` with nothing outstanding: it is held, and the report leaves it |
 | `owners`, `features` | not classes | counts of people and of open cards |
 
@@ -82,7 +82,7 @@ string or test they name:
 
 - **Duplicate** — one root cause, not one file: the same reproduction, error, or function cluster.
 - **Stale** — a landed commit or a file that shows the card no longer describes the tree.
-- **Decision** — an answer only a person can give; `board state`'s `decide` line usually carries it.
+- **Decision** — an answer only a person can give; `team state`'s `decide` line usually carries it.
   An unowned card cannot enter `blocked`, so a decision is named rather than queued.
 
 A class that neither a tally nor a read supports is "read first", not a guess.
@@ -161,7 +161,7 @@ instead of folding it into this session's sequence.
 ## Stop conditions
 
 - No board, or no open cards: say so and hand to `next`; there is no wave to plan.
-- `board` or `card` is not loaded: say so; this skill reads `board read`, `board state` and `card show`.
+- `board` or `card` is not loaded: say so; this skill reads `card list`, `team state` and `card show`.
 - The request is one card: answer for that card and skip the wave plan.
 - The request is code structure — what to refactor, where the code is tangled: hand to `refactor`.
 - Every open card is either in flight or waiting on a person: say so, name the gate each holds

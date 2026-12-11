@@ -1,7 +1,7 @@
 {
   "name": "@gavin-hu/my-pi-agent",
   "version": "0.34.0",
-  "description": "Personal Pi customizations, packaged as a Pi package: worktree isolation and rewind snapshots, question, todo, goal, plan, serve, subagent, job, watch, pending, web-access, codebase, file-open, file-read, git, memory, context, capability, session-bus, board, team, wechat, and bytefly.",
+  "description": "Personal Pi customizations, packaged as a Pi package: worktree isolation and rewind snapshots, question, todo, goal, plan, serve, subagent, job, watch, pending, web-access, codebase, file-open, file-read, git, memory, context, capability, team, wechat, and bytefly.",
   "keywords": [
     "pi-package",
     "pi",
@@ -86,6 +86,7 @@
     "assets/screens/codebase-file.png",
     "assets/screens/codebase-review.png",
     "assets/screens/job.png",
+    "assets/screens/mail.png",
     "assets/screens/memory.png",
     "assets/screens/plan.png",
     "assets/screens/plans.png",
@@ -121,9 +122,7 @@
       "./extensions/memory/index.ts",
       "./extensions/context/index.ts",
       "./extensions/capability/index.ts",
-      "./extensions/board/index.ts",
       "./extensions/team/index.ts",
-      "./extensions/session-bus/index.ts",
       "./extensions/wechat/index.ts",
       "./extensions/bytefly/index.ts"
     ],

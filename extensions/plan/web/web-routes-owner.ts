@@ -49,7 +49,7 @@ export const OWNER_ROUTES: readonly ReviewRoute[] = [
 
 /** Ending the review is the owner's decision. */
 async function cancelReview({ ctx }: RouteRequest): Promise<ServeResponse> {
-	ctx.onCancel();
+	ctx.onAnswer("exit", []);
 	return jsonResponse(200, { ok: true });
 }
 
@@ -70,7 +70,7 @@ async function storeDraft({ draft }: RouteRequest): Promise<ServeResponse> {
 async function saveFeedback({ ctx, settle }: RouteRequest): Promise<ServeResponse> {
 	const settled = await settle();
 	if ("response" in settled) return settled.response;
-	ctx.onSaved(settled.notes);
+	ctx.onAnswer("saved", settled.notes);
 	return jsonResponse(200, { ok: true, rev: settled.result.rev });
 }
 
@@ -82,6 +82,6 @@ async function approvePlan({ ctx, settle }: RouteRequest): Promise<ServeResponse
 	if (!ctx.canApprove) return jsonError(403, "This review cannot be approved from the browser.");
 	const settled = await settle();
 	if ("response" in settled) return settled.response;
-	ctx.onApprove(settled.notes);
+	ctx.onAnswer("approved", settled.notes);
 	return jsonResponse(200, { ok: true });
 }

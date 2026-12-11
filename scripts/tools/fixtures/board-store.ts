@@ -20,17 +20,17 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Card } from "../../../lib/record/board/card.ts";
-import { planForContract } from "../../../extensions/board/card/artifact.ts";
-import { provedPlan } from "../../../extensions/board/card/proof.ts";
-import { boardConfig, type BoardConfig } from "../../../extensions/board/card/config.ts";
+import { planForContract } from "../../../extensions/team/card/artifact.ts";
+import { provedPlan } from "../../../extensions/team/card/proof.ts";
+import { boardConfig, type BoardConfig } from "../../../extensions/team/card/config.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../../lib/record/board/settings.ts";
 import { personActor } from "../../../lib/record/board/sign.ts";
-import type { CardOp } from "../../../extensions/board/card/answer.ts";
+import type { CardOp } from "../../../extensions/team/card/answer.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
 import type { CardType, Priority } from "../../../lib/record/board/mark.ts";
 import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import type { WaitingMail } from "../../../lib/record/session/ledger.ts";
-import { type BoardStore, createStore } from "../../../extensions/board/card/door.ts";
+import { type BoardStore, createStore } from "../../../extensions/team/card/door.ts";
 import { resolvePlanArg } from "../../../lib/record/plans/paths.ts";
 import { fixturePlanName, fixturePlanPath } from "./board.ts";
 
@@ -189,8 +189,8 @@ export const FIXTURE_CARDS: readonly CardSpec[] = [
 			"lib/record/session/roster.ts",
 			"lib/record/session/roster.test.ts",
 			"lib/record/session/roster-read.ts",
-			"extensions/board/lead-context.ts",
-			"extensions/board/lead-context.test.ts",
+			"extensions/team/lead-context.ts",
+			"extensions/team/lead-context.test.ts",
 			"docs/extensions/session-bus.md",
 		],
 		owner: MIKE,
@@ -217,8 +217,8 @@ export const FIXTURE_CARDS: readonly CardSpec[] = [
 			"test/ledger",
 			"scripts/check.ts",
 			"AGENTS.md",
-			"extensions/board/card/verify.ts",
-			"extensions/board/card/verify.test.ts",
+			"extensions/team/card/verify.ts",
+			"extensions/team/card/verify.test.ts",
 		],
 		owner: SAM,
 		lane: "done",
@@ -230,7 +230,7 @@ export const FIXTURE_CARDS: readonly CardSpec[] = [
 			scopeOut:
 				"No conversion of the contracts needing the runtime, git, the TypeScript AST or a browser (each named in `test/gates/migration.ts` with its reason); no bar raised; no revert of #1247's per-file ledger rows; no change to what `scripts/check.ts` runs for an ordinary edit; no release.",
 			verify:
-				"bun test test/gates/ test/helpers/ratchet.test.ts test/dependencies.test.ts extensions/board/card/verify.test.ts && bun run check:all",
+				"bun test test/gates/ test/helpers/ratchet.test.ts test/dependencies.test.ts extensions/team/card/verify.test.ts && bun run check:all",
 		},
 	},
 ];
