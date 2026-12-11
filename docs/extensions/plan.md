@@ -59,14 +59,14 @@ renderer draws and no person edits. It holds the digest, the approval, the close
 ## Rules             optional: invariant, `A -> B`, role, idempotency key
 ## Contracts           type, payload, event, schema — or `— none: why`
 ## Risks               a bullet each, ending `— guard: <what stops it>`, or `— none: why`
-## Done                `— keeps:`/`— reproduces:` as `now → after`, then a `- [ ]` claim each
+## Verification      `— keeps:`/`— reproduces:` as `now → after`, then a `- [ ]` claim each
 ## Steps               one outcome per top-level item, each ending `— gate: cmd | judged`
 ## Files               composed from the `— files:` marks: + added, ~ changed, − removed
 ```
 
-The two readings on `## Done` are the before-and-after a reviewer compares, signed with their section; the claims are checkboxes, and a plain bullet, prose or a fence is refused by number. `## Rules` is optional; any other heading is yours.
+The two readings on `## Verification` are the before-and-after a reviewer compares, signed with their section; the claims are checkboxes, and a plain bullet, prose or a fence is refused by line and words. `## Rules` is optional; any other heading is yours. `## Verification` was `## Done`, and `## Definition of Done` before that: a stored file that still says either is refused by the heading it is missing, never read as the section.
 
-Approval signs every section: one digest each, from the parser's words. A tick, a `[DONE:n]` marker or a re-wrap
+Approval signs every section: one digest each, from the parser's words. A tick or a re-wrap
 keeps the signature; one edited sentence names the section that moved. The ledger also records `closed`: the
 checks a landing left unproven, each by digest, and the merge that answered them — your card's landing writes it,
 and a session that starts without having heard the merge stamps the same close from that record. Where the plan
@@ -105,11 +105,11 @@ the readers (`read`, `grep`, `find`, `ls`, `read_doc`), the trackers, `git`'s te
 ## Limits
 
 - Read-only is a guard rail against accidents, not a sandbox — extensions share Pi's permissions.
-- A plan holds at most 50 steps and 256 KiB. Steps are the list under `## Steps`, or the `## Approach` a
-  stored plan kept — read as one section, never rewritten. A missing or out-of-order section is refused before
-  writing, as is a schema-1 promise field (`outcome`, `checks`, `not_doing`, `alternatives`), naming the section that
-  holds it — and a body spelling the ledger's opener, naming its line. Every shape fault is named at once and
-  counted, never one per write. `— none:` names its reason, on the sections that take it. A `## Done`
+- A plan holds at most 50 steps and 256 KiB. Steps are the list under `## Steps`, and one spelling reads it.
+  A missing or out-of-order section is refused before
+  writing, as is a schema-1 promise field (`outcome`, `checks`, `not_doing`, `alternatives`) — one sentence for all
+  four — and a body spelling the ledger's opener, naming its line. Every shape fault is named at once and
+  counted, never one per write. `— none:` names its reason, on the sections that take it. A `## Verification`
   claim ending `— run:` ticks itself when that command runs, and names the area's command —
   `bun test extensions/plan/`, not a file's, since a moved case strands it. A card's `verify` is one of those
   claims, named at the present. An empty `## Goal` is refused too: the goal is read from it. The

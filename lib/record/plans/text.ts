@@ -38,9 +38,9 @@ function sanitized(content: string): string {
 	return stripControlChars(content.replace(/\t/g, " ".repeat(TAB_WIDTH))).replace(/\r\n?/g, "\n");
 }
 
-/** One run of words: every run of whitespace one space, trimmed. */
+/** One run of words: control characters off, every run of whitespace one space, trimmed. */
 function collapsed(text: string): string {
-	return text.replace(/\s+/g, " ").trim();
+	return stripControlChars(text).replace(/\s+/g, " ").trim();
 }
 
 /** A heading or an item's inline markup removed, the way a reader sees it. */
