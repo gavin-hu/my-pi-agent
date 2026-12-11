@@ -228,6 +228,7 @@ describe("a spot-check whose contract names a command", () => {
 			at: NOW,
 			root: worktree,
 			sha: WORKTREE_SHA,
+			tree: WORKTREE_TREE,
 			branch: "worktree-gate",
 			subject: SUBJECT,
 		});
@@ -251,6 +252,7 @@ describe("a spot-check whose contract names a command", () => {
 			at: NOW,
 			root: main,
 			sha: CHECKOUT_SHA,
+			tree: CHECKOUT_TREE,
 			branch: "main",
 			checkout: true,
 			subject: SUBJECT,
@@ -286,6 +288,14 @@ function worktreeBench(): {
 		// The repository's first commit, not the tree's head: a worktree shares its history, so the
 		// identity the store is filed under is the repository's and both roots resolve one store.
 		if (args.includes("--max-parents=0")) return { stdout: `${ROOT_SHA}\n`, stderr: "", code: 0 };
+		// The commit and its tree in one answer (`rev-parse HEAD HEAD^{tree}`, #1623), so the pair a sign
+		// records comes from one instant: two lines, in the order the reader asked.
+		if (args.includes("HEAD^{tree}"))
+			return {
+				stdout: `${cwd === worktree ? WORKTREE_SHA : CHECKOUT_SHA}\n${cwd === worktree ? WORKTREE_TREE : CHECKOUT_TREE}\n`,
+				stderr: "",
+				code: 0,
+			};
 		if (args.includes("HEAD"))
 			return { stdout: `${cwd === worktree ? WORKTREE_SHA : CHECKOUT_SHA}\n`, stderr: "", code: 0 };
 		if (args.includes("--show-toplevel")) return { stdout: `${cwd}\n`, stderr: "", code: 0 };
@@ -297,5 +307,8 @@ function worktreeBench(): {
 /** The two commits the fake git answers with, so a case can tell one tree from the other. */
 const CHECKOUT_SHA = "b59cf427";
 const WORKTREE_SHA = "6c1e9a02";
+/** Each commit's own tree, as one `rev-parse HEAD HEAD^{tree}` names both halves (#1623). */
+const CHECKOUT_TREE = "b0a1c2d3";
+const WORKTREE_TREE = "c9d8e7f6";
 /** The repository's first commit, which every tree of it shares. */
 const ROOT_SHA = "3f1a0c55";

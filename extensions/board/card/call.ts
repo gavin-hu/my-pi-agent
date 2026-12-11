@@ -268,6 +268,9 @@ async function verifiedFor(
 	const listed = await call.store.list().catch(() => []);
 	const recorded = (await import("../../../lib/record/workflow/evidence.ts")).recordedRuns(listed);
 	const gate = call.store.config().gate;
+	// The tree the review names, or the session's own: `root` is the card's worktree (or a checkout at its
+	// commit) when the signer is not in it.
+	const cwd = root === undefined ? resolveEffectiveCwd(call.ctx.cwd) : resolve(resolveEffectiveCwd(call.ctx.cwd), root);
 	return module.spotCheck({
 		card,
 		actor: call.me,
@@ -278,10 +281,13 @@ async function verifiedFor(
 		// at its commit) when the signer is not in it. It is read now rather than taken from the store: a
 		// store opened before `worktree enter` keeps the checkout it was opened on, so its root is the
 		// wrong answer exactly when the reviewer has moved — `ctx.cwd` never moves at all.
-		cwd: root === undefined ? resolveEffectiveCwd(call.ctx.cwd) : resolve(resolveEffectiveCwd(call.ctx.cwd), root),
+		cwd,
 		run: call.deps.verify ?? module.defaultVerifyRun(),
 		now: () => call.runtime.now(),
 		tree: module.treeOf(call.pi),
+		// The pair rule's second question, asked in the same tree the run was made in, so a commit's own tree
+		// is read from the slice the sign names rather than from whatever the session was opened on.
+		treeOfSha: module.treeOfSha(call.pi, cwd),
 		...(gate === undefined ? {} : { gate }),
 		recorded,
 	});
