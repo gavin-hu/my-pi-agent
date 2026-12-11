@@ -83,11 +83,19 @@ checkout, in the kit's counted code panel, the same body the browse page draws. 
 binary or unhighlightable file says so. `n` and `p` step this file's hunks, `[` and `]` the
 review's.
 
+**One comparison, named.** The row's control says which comparison the diff draws — `whole change`,
+`commits only`, `last commit`, `not committed`, `staged only`, `not staged` — and lists the others;
+each is an address, so a bookmark or a second tab lands on it. Bare `/review` opens the whole change,
+uncommitted work included. **The switch keeps your place:** leaving the diff for the tree and pressing
+**Review** again returns to the same comparison and the same file, and **Browse** returns to the folder
+that file is in. A crossing back to a review that holds drafts or marks keeps that review, with a line
+saying why the other comparison was not drawn, rather than refusing the page.
+
 **The browse page.** Under `/code/`: a listing and the tree, a file page (`?raw=1` for source),
 raw bytes, the page's JSON calls, and `/code/events` for live status — one stream for both
 drawings, which a tab without the diff's token still follows for the tree's frames, so a view
-switch leaves a holder. A changed file's `⋯` menu crosses to its diff, and only a file the change
-index names gets that link. Markdown renders with raw HTML allowlisted; code is tokenized for
+switch leaves a holder. A changed file's `⋯` menu crosses to its diff, landing on the line you had
+selected, and only a file the change index names gets that link. Markdown renders with raw HTML allowlisted; code is tokenized for
 JavaScript/TypeScript, JSON, CSS, HTML, shell, Python, Java, YAML and SQL, in the one counted panel
 the review's file view draws too — and an open page patches its tags and rows from the stream.
 
@@ -95,7 +103,7 @@ the review's file view draws too — and an open page patches its tags and rows 
 the rows it quotes — checked against the snapshot and refused once the tree moves; a send, a
 delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
 
-<img src="../../assets/screens/codebase-review.png" alt="The diff drawing: one filter head over the shared rail — filter, All/Commented, the review's progress and the file count — the three changed files as rows with their totals, the diff's full column with two draft comments under the lines they name, the scope strip and Send feedback at the control row's right end" width="1280" height="910">
+<img src="../../assets/screens/codebase-review.png" alt="The diff drawing: one filter head over the shared rail — filter, All/Commented, the review's progress and the file count — the three changed files as rows with their totals, the diff's full column with two draft comments under the lines they name, the comparison control naming the whole change and Send feedback at the control row's right end" width="1280" height="910">
 
 <img src="../../assets/screens/codebase-file.png" alt="The file view: the header names the file's path as the page's subject, the switch marks Review, one control row holding the wrap button, the file's whole text in the kit's counted panel with the sixth line carrying the accent bar, and the footer's comparison" width="1280" height="414">
 
