@@ -37,6 +37,7 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { availableParallelism, tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { BROWSER_SUITES } from "../test/helpers/browser-suites.ts";
 import { acquireGate } from "./gate-lock.ts";
 import { reclaimLine, sweep } from "./sweep-profiles.ts";
@@ -64,6 +65,14 @@ export const PARALLEL_HINT_MS = 30_000;
 
 /** The most workers any plan may ask for, whatever the machine has. */
 export const WORKER_CAP = 4;
+
+/**
+ * The gate's record of its last read of the temp root, beside the lock it already keeps in that cache.
+ *
+ * One file for one fact, so the sweep can answer "is the root owed a read?" without reading 815,000
+ * names to find out; `sweep-profiles.ts` owns what the record means.
+ */
+const ROOT_SCAN_RECORD = "profile-root-scan.json";
 
 /** What `--parallel=<n>` asked for, or the one sentence that refuses the spelling. */
 export function parseParallel(argv: readonly string[]): { parallel?: number; refusal?: string } {
@@ -358,8 +367,16 @@ export async function run(plan: Plan, now: () => number = (): number => performa
 	try {
 		// Inside the lock, so two panes cannot sweep at once; the wall clock is the sweep's, not the
 		// step timer's. A reclaim that throws would be the sweep's own bug, and it has none to throw:
-		// every read there swallows a directory that went, and the wrapper only prints.
-		const reclaimed = reclaimLine(sweep({ root: tmpdir(), now: Date.now(), apply: true }));
+		// every read there swallows a directory that went, and the wrapper only prints. The record sits
+		// beside the lock, so both panes of a machine read the temp root once a day rather than once a run.
+		const reclaimed = reclaimLine(
+			sweep({
+				root: tmpdir(),
+				now: Date.now(),
+				apply: true,
+				...(lock === undefined ? {} : { seenPath: join(dirname(lock.path), ROOT_SCAN_RECORD) }),
+			}),
+		);
 		if (reclaimed !== undefined) console.error(`check: ${reclaimed}`);
 		const lanes = lanesOf(plan.commands);
 		for (const command of plan.commands) console.error(`check: ${display(command)}`);
