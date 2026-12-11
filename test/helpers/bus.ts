@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { createBusStore } from "../../extensions/session-bus/store.ts";
 import type { SessionBusOptions } from "../../extensions/session-bus/api.ts";
 import type { BusMessage, SessionRecord } from "../../extensions/session-bus/types.ts";
-import { INBOX_DIR_NAME, SESSIONS_DIR_NAME, storedName } from "../../lib/record/session/layout.ts";
+import { MAIL_DIR_NAME, MEMBERS_DIR_NAME, storedName } from "../../lib/record/session/layout.ts";
 import { readMailLedger, untoldIn } from "../../lib/record/session/ledger.ts";
 import { tempDir } from "./env.ts";
 import type { TempTracker } from "./git.ts";
@@ -52,7 +52,7 @@ const DEFAULTS = { mode: "tui", pid: 0, cwd: "", repoRoot: "", startedAt: 50, la
  * writer can produce and would test a refusal rather than the thing it is about.
  */
 export function writeBusRecord(busDir: string, record: BusRecord): string {
-	const dir = join(busDir, SESSIONS_DIR_NAME);
+	const dir = join(busDir, MEMBERS_DIR_NAME);
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${record.id}.json`);
 	const full = { ...DEFAULTS, cwd: busDir, repoRoot: busDir, ...record };
@@ -107,8 +107,8 @@ export function removeBusRecord(file: string): void {
  * case blocks the very inbox `send` will write.
  */
 export function blockInbox(busDir: string, id: string): void {
-	mkdirSync(join(busDir, INBOX_DIR_NAME), { recursive: true });
-	writeFileSync(join(busDir, INBOX_DIR_NAME, storedName(id)), "");
+	mkdirSync(join(busDir, MAIL_DIR_NAME), { recursive: true });
+	writeFileSync(join(busDir, MAIL_DIR_NAME, storedName(id)), "");
 }
 
 /** A store over a temp bus directory the suite cleans up, for the cases that write through it. */
@@ -165,14 +165,14 @@ export const busMessage = (id: string, to: string, at = 100): BusMessage => ({
 export async function landMessage(busDir: string, message: BusMessage, at: number): Promise<void> {
 	const store = createBusStore({ dir: busDir });
 	await store.writeMessage(message.to, message);
-	await utimes(join(busDir, INBOX_DIR_NAME, storedName(message.to), `${message.id}.json`), at / 1000, at / 1000);
+	await utimes(join(busDir, MAIL_DIR_NAME, storedName(message.to), `${message.id}.json`), at / 1000, at / 1000);
 }
 
 /** Name a message file's arrival instead of racing the wall clock: the seam the TTL cases use. */
 export async function stampArrival(dir: string, id: string, at: number): Promise<void> {
-	const [inbox] = await readdir(join(dir, "inbox"));
+	const [inbox] = await readdir(join(dir, "mail"));
 	if (!inbox) throw new Error("the inbox directory was not written");
-	await utimes(join(dir, "inbox", inbox, `${id}.json`), at, at);
+	await utimes(join(dir, "mail", inbox, `${id}.json`), at, at);
 }
 
 /**

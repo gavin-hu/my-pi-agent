@@ -58,7 +58,7 @@ export function createClaimsStore(dir: string, host: string | undefined, recordT
 	async function liveConflicts(conflicts: readonly ClaimConflict[]): Promise<ClaimConflict[]> {
 		if (conflicts.length === 0) return [];
 		const { claimsWithLiveLabels, parseSessionRecord } = await recordTypes();
-		const { records } = await readDocuments(paths.sessions, parseSessionRecord);
+		const { records } = await readDocuments(paths.members, parseSessionRecord);
 		return claimsWithLiveLabels(conflicts, records);
 	}
 

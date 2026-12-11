@@ -92,7 +92,7 @@ export type TempSweep = () => Promise<typeof import("../../lib/record/session/te
 /** Create the mail family over one repository's bus directory. */
 export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 	const paths = busPaths(dir);
-	const inboxRoot = paths.inbox;
+	const inboxRoot = paths.mail;
 	const inboxDir = paths.inboxOf;
 	const unheldOf = paths.unheldOf;
 

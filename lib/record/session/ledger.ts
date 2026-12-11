@@ -445,12 +445,12 @@ export function unaccountedOf(ledger: MailLedger): UnaccountedPage {
 /** The inbox directories under one repository's bus, hashed as the bus names them. */
 async function inboxDirs(busDir: string): Promise<string[]> {
 	try {
-		const entries = await readdir(busPaths(busDir).inbox, { withFileTypes: true });
+		const entries = await readdir(busPaths(busDir).mail, { withFileTypes: true });
 		return entries
 			.filter((entry) => entry.isDirectory())
 			.map((entry) => entry.name)
 			.sort()
-			.map((name) => join(busPaths(busDir).inbox, name));
+			.map((name) => join(busPaths(busDir).mail, name));
 	} catch {
 		// No bus here, or no mail ever addressed: both are "nothing is waiting".
 		return [];

@@ -14,7 +14,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BUS_DIR_NAME, INBOX_DIR_NAME, SESSIONS_DIR_NAME } from "../../lib/record/session/layout.ts";
+import { BUS_DIR_NAME, MAIL_DIR_NAME, MEMBERS_DIR_NAME } from "../../lib/record/session/layout.ts";
 import type { RosterSession } from "../../lib/record/session/roster.ts";
 import { UNTOUCHED_MS } from "../../lib/record/board/round.ts";
 import type { BoardStore } from "./card/door.ts";
@@ -229,14 +229,14 @@ describe("the page's snapshot", () => {
 /** A bus directory under the suite's temp root, with the `sessions/` a record lands in. */
 function busDir(): string {
 	const dir = temps.track(tempDir("pi-bus-stamp-"));
-	mkdirSync(join(dir, SESSIONS_DIR_NAME), { recursive: true });
+	mkdirSync(join(dir, MEMBERS_DIR_NAME), { recursive: true });
 	return dir;
 }
 
 /** One message file in an inbox the case names, so a landing moves the inbox's own entries. */
 function mailIn(dir: string, inbox: string, id: string): void {
-	mkdirSync(join(dir, INBOX_DIR_NAME, inbox), { recursive: true });
-	writeFileSync(join(dir, INBOX_DIR_NAME, inbox, `${id}.json`), JSON.stringify({ id }), "utf-8");
+	mkdirSync(join(dir, MAIL_DIR_NAME, inbox), { recursive: true });
+	writeFileSync(join(dir, MAIL_DIR_NAME, inbox, `${id}.json`), JSON.stringify({ id }), "utf-8");
 }
 
 describe("stampBus", () => {
@@ -244,7 +244,7 @@ describe("stampBus", () => {
 		const dir = join(temps.track(tempDir("pi-bus-stamp-absent-")), BUS_DIR_NAME);
 		// Every path an absent bus lacks reads `-`, so the answer is a value a later stamp moves.
 		expect(await stampBus(dir)).toBe("-|-|-|-");
-		mkdirSync(join(dir, SESSIONS_DIR_NAME), { recursive: true });
+		mkdirSync(join(dir, MEMBERS_DIR_NAME), { recursive: true });
 		expect(await stampBus(dir)).not.toBe("-|-|-|-");
 	});
 
@@ -292,7 +292,7 @@ describe("stampBus", () => {
 		// millisecond, which is that state on any platform — the entry name is the fact that moved.
 		const dir = busDir();
 		writeBusRecord(dir, { id: "s-1", label: "billing-core", lastSeen: NOW });
-		const sessions = join(dir, SESSIONS_DIR_NAME);
+		const sessions = join(dir, MEMBERS_DIR_NAME);
 		utimesSync(sessions, 1_000, 1_000);
 		const before = await stampBus(dir);
 		writeBusRecord(dir, { id: "s-2", label: "billing-web", lastSeen: NOW });
@@ -303,7 +303,7 @@ describe("stampBus", () => {
 		// The same trust ran through the inbox parts: `inbox/<id>` was stamped by its own clock too, so
 		// a message landing in an inbox that already existed had the same exposure.
 		mailIn(dir, "one", "1");
-		const inbox = join(dir, INBOX_DIR_NAME, "one");
+		const inbox = join(dir, MAIL_DIR_NAME, "one");
 		utimesSync(inbox, 1_000, 1_000);
 		const one = await stampBus(dir);
 		mailIn(dir, "one", "2");

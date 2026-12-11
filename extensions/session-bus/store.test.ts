@@ -62,7 +62,7 @@ describe("sessions", () => {
 		await store.writeSession(sessionRecord("s1"));
 		await store.removeSession("s1");
 		expect(await store.sessions()).toEqual([]);
-		expect(await readdir(join(dir, "inbox"))).toEqual([]);
+		expect(await readdir(join(dir, "mail"))).toEqual([]);
 	});
 
 	test("keeps a removed session's inbox while the mail may still be read", async () => {
@@ -70,7 +70,7 @@ describe("sessions", () => {
 		await store.writeSession(sessionRecord("s1"));
 		await store.writeMessage("s1", busMessage("100-a", "s1"));
 		await store.removeSession("s1");
-		expect(await readdir(join(dir, "inbox"))).toHaveLength(1);
+		expect(await readdir(join(dir, "mail"))).toHaveLength(1);
 		expect((await store.peek("s1", { limit: 10 })).mail.map((entry) => entry.id)).toEqual(["100-a"]);
 	});
 });
@@ -181,11 +181,11 @@ describe("inbox", () => {
 	test("names a message it cannot parse and leaves it for the TTL", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.writeMessage("s2", busMessage("100-a", "s2"));
-		const [inbox] = await readdir(join(dir, "inbox"));
+		const [inbox] = await readdir(join(dir, "mail"));
 		if (!inbox) throw new Error("the inbox directory was not written");
-		const [file] = await readdir(join(dir, "inbox", inbox));
+		const [file] = await readdir(join(dir, "mail", inbox));
 		if (!file) throw new Error("the message file was not written");
-		await writeFile(join(dir, "inbox", inbox, file), "{");
+		await writeFile(join(dir, "mail", inbox, file), "{");
 
 		// Both reads name it: a board polling every second would otherwise pass it off as
 		// empty inbox space, and the id it holds stays in the peek's set while its file is here.
@@ -202,25 +202,25 @@ describe("inbox", () => {
 
 		// A read does not destroy it: it may be mail a newer build can read, so the file stays
 		// where it is and the next read names it again.
-		expect(await readdir(join(dir, "inbox", inbox))).toEqual([file]);
+		expect(await readdir(join(dir, "mail", inbox))).toEqual([file]);
 		expect((await store.peek("s2", { limit: 10 })).unread.size).toBe(1);
 		// The row's number is the mail its reader can open, so this file is named and not counted.
 		expect(await untoldOf(store.dir, "s2")).toBe(0);
 
 		// The TTL is what ends it, on the only clock a file with no readable `at` has.
 		await store.pruneMail({ now: 1_700_000_000_000, ttl: { messageTtlMs: 1e9 }, own: "s2" });
-		expect(await readdir(join(dir, "inbox", inbox))).toEqual([file]);
+		expect(await readdir(join(dir, "mail", inbox))).toEqual([file]);
 	});
 
 	test("names a refusal behind a full page once the caller pages past the front", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		for (const id of ["100-a", "101-b", "102-c"]) await store.writeMessage("s2", busMessage(id, "s2"));
-		const [inbox] = await readdir(join(dir, "inbox"));
+		const [inbox] = await readdir(join(dir, "mail"));
 		if (!inbox) throw new Error("the inbox directory was not written");
 		// The oldest message is the one this build cannot read; its arrival is stamped, because
 		// rewriting a file is how it would become the newest.
 		const broken = "100-a.json";
-		await writeFile(join(dir, "inbox", inbox, broken), "{");
+		await writeFile(join(dir, "mail", inbox, broken), "{");
 		await stampArrival(dir, "100-a", 1_000);
 
 		// The walk stops at the page, so the refusal is behind it and not yet named — the read
@@ -239,11 +239,11 @@ describe("inbox", () => {
 	test("keeps an unparseable file inside the TTL and prunes it past it by its mtime", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.writeMessage("s2", busMessage("100-a", "s2"));
-		const [inbox] = await readdir(join(dir, "inbox"));
+		const [inbox] = await readdir(join(dir, "mail"));
 		if (!inbox) throw new Error("the inbox directory was not written");
-		const [file] = await readdir(join(dir, "inbox", inbox));
+		const [file] = await readdir(join(dir, "mail", inbox));
 		if (!file) throw new Error("the message file was not written");
-		const path = join(dir, "inbox", inbox, file);
+		const path = join(dir, "mail", inbox, file);
 		await writeFile(path, "{");
 
 		// A fixed instant far ahead of the file it just wrote, so no case reads the wall clock.
@@ -252,13 +252,13 @@ describe("inbox", () => {
 		const at = (ms: number) => ({ now: ms, ttl: { messageTtlMs: ttl }, own: "s2" });
 
 		await store.pruneMail(at(now));
-		expect(await readdir(join(dir, "inbox", inbox))).toEqual([file]);
+		expect(await readdir(join(dir, "mail", inbox))).toEqual([file]);
 
 		// The file's own mtime is its age, and the only clock a message with no readable `at` has.
 		const old = 1_700_000_000;
 		await utimes(path, old, old);
 		await store.pruneMail(at(old * 1000 + ttl + 1));
-		expect(await readdir(join(dir, "inbox", inbox)).catch(() => [])).toEqual([]);
+		expect(await readdir(join(dir, "mail", inbox)).catch(() => [])).toEqual([]);
 	});
 	test("a publish that cannot land leaves what is there and takes its temp with it", async () => {
 		const { dir, store } = busStoreFixture(temps);
@@ -266,8 +266,8 @@ describe("inbox", () => {
 		// A directory where the record's file belongs: both renames are refused, so nothing at the
 		// path is touched and no temp file is left behind.
 		const name = `${storedName("s1")}.json`;
-		await mkdir(join(dir, "sessions", name), { recursive: true });
+		await mkdir(join(dir, "members", name), { recursive: true });
 		await expect(store.writeSession(sessionRecord("s1"))).rejects.toThrow();
-		expect(await readdir(join(dir, "sessions"))).toEqual([name]);
+		expect(await readdir(join(dir, "members"))).toEqual([name]);
 	});
 });

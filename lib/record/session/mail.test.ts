@@ -10,7 +10,7 @@ import { statSync } from "node:fs";
 import { join } from "node:path";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { landMessage, mailBusDir } from "../../../test/helpers/session-mail.ts";
-import { INBOX_DIR_NAME } from "./layout.ts";
+import { MAIL_DIR_NAME } from "./layout.ts";
 import {
 	inboxAsk,
 	type BusMessage,
@@ -128,19 +128,19 @@ describe("the inbox's own order", () => {
 		const dir = busDir();
 		landMessage(dir, "hash-a", { id: "m-2" }, NOW + 2_000);
 		landMessage(dir, "hash-a", { id: "m-1" }, NOW + 1_000);
-		expect(await listMessages(join(dir, INBOX_DIR_NAME, "hash-a"))).toEqual(["m-1.json", "m-2.json"]);
-		expect(await listMessages(join(dir, INBOX_DIR_NAME, "nobody"))).toEqual([]);
+		expect(await listMessages(join(dir, MAIL_DIR_NAME, "hash-a"))).toEqual(["m-1.json", "m-2.json"]);
+		expect(await listMessages(join(dir, MAIL_DIR_NAME, "nobody"))).toEqual([]);
 	});
 
 	test("hands out the arrival beside the name, as the file's own clock", async () => {
 		const dir = busDir();
 		landMessage(dir, "hash-b", { id: "m-2" }, NOW + 2_000);
 		landMessage(dir, "hash-b", { id: "m-1" }, NOW + 1_000);
-		const arrivals = await listArrivals(join(dir, INBOX_DIR_NAME, "hash-b"));
+		const arrivals = await listArrivals(join(dir, MAIL_DIR_NAME, "hash-b"));
 		// The stamp is the file's mtime rather than the sender's `at`, which is the whole reason the
 		// queue is ordered by arrival: `waitingMail` draws that age, and it must not stat for it again.
 		expect(arrivals.map((arrival) => arrival.name)).toEqual(["m-1.json", "m-2.json"]);
-		expect(arrivals[0]?.at).toBe(statSync(join(dir, INBOX_DIR_NAME, "hash-b", "m-1.json")).mtimeMs);
-		expect(await listArrivals(join(dir, INBOX_DIR_NAME, "nobody"))).toEqual([]);
+		expect(arrivals[0]?.at).toBe(statSync(join(dir, MAIL_DIR_NAME, "hash-b", "m-1.json")).mtimeMs);
+		expect(await listArrivals(join(dir, MAIL_DIR_NAME, "nobody"))).toEqual([]);
 	});
 });

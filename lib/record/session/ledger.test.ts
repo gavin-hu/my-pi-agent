@@ -11,7 +11,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { join } from "node:path";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { landMessage, mailBusDir } from "../../../test/helpers/session-mail.ts";
-import { INBOX_DIR_NAME, storedName } from "./layout.ts";
+import { MAIL_DIR_NAME, storedName } from "./layout.ts";
 import { MAX_MESSAGE_TEXT } from "./mail.ts";
 import {
 	type MailRecord,
@@ -125,7 +125,7 @@ describe("the waiting queue", () => {
 	test("is empty where no bus has ever written, and where only records exist", async () => {
 		const dir = busDir();
 		expect((await busPage(dir)).messages).toEqual([]);
-		mkdirSync(join(dir, INBOX_DIR_NAME), { recursive: true });
+		mkdirSync(join(dir, MAIL_DIR_NAME), { recursive: true });
 		expect((await busPage(dir)).messages).toEqual([]);
 	});
 
@@ -193,7 +193,7 @@ describe("the waiting queue", () => {
 
 	test("skips a file that will not parse or is not a message, and keeps the queue behind it", async () => {
 		const dir = busDir();
-		const inbox = join(dir, INBOX_DIR_NAME, "hash-a");
+		const inbox = join(dir, MAIL_DIR_NAME, "hash-a");
 		mkdirSync(inbox, { recursive: true });
 		writeFileSync(join(inbox, "broken.json"), "{ not json\n", "utf-8");
 		writeFileSync(join(inbox, "half.json"), JSON.stringify({ id: "m-half", from: "s-1" }), "utf-8");
@@ -241,7 +241,7 @@ describe("the mail no record accounts for", () => {
 		expect(found.count).toBe(1);
 		// The arrival travels with it: a message that sat for hours is the fact a reader judges by.
 		expect(found.messages[0]?.at).toBe(
-			statSync(join(dir, INBOX_DIR_NAME, storedName("s-gone"), "m-orphan.json")).mtimeMs,
+			statSync(join(dir, MAIL_DIR_NAME, storedName("s-gone"), "m-orphan.json")).mtimeMs,
 		);
 		expect(found.messages[0]?.message.toLabel).toBe("billing-core");
 		expect(await unaccountedMail(dir, new Set(["s-live", "s-gone"]))).toEqual({ messages: [], count: 0 });
@@ -278,8 +278,8 @@ describe("the mail no record accounts for", () => {
 
 	test("skips a file this build cannot parse, as the queue does", async () => {
 		const dir = busDir();
-		mkdirSync(join(dir, INBOX_DIR_NAME, storedName("s-broken")), { recursive: true });
-		writeFileSync(join(dir, INBOX_DIR_NAME, storedName("s-broken"), "broken.json"), "{", "utf-8");
+		mkdirSync(join(dir, MAIL_DIR_NAME, storedName("s-broken")), { recursive: true });
+		writeFileSync(join(dir, MAIL_DIR_NAME, storedName("s-broken"), "broken.json"), "{", "utf-8");
 		landMessage(dir, storedName("s-gone"), { id: "m-orphan", to: "s-gone" }, NOW);
 		// A file with no readable `to` cannot be named or dropped, so the TTL stays its only end. It is
 		// still counted: the page's number is the files nobody holds, which is what a drop addresses.
@@ -291,8 +291,8 @@ describe("the mail no record accounts for", () => {
 	test("counts a file it cannot read and names only the ones it can", async () => {
 		const dir = busDir();
 		landMessage(dir, storedName("s-gone"), { id: "m-orphan", to: "s-gone" }, NOW);
-		mkdirSync(join(dir, INBOX_DIR_NAME, storedName("s-broken")), { recursive: true });
-		writeFileSync(join(dir, INBOX_DIR_NAME, storedName("s-broken"), "broken.json"), "{", "utf-8");
+		mkdirSync(join(dir, MAIL_DIR_NAME, storedName("s-broken")), { recursive: true });
+		writeFileSync(join(dir, MAIL_DIR_NAME, storedName("s-broken"), "broken.json"), "{", "utf-8");
 		// A file no build can parse counts: it is a file nobody's record holds, and a drop addresses
 		// it by the id in its name — while the page names only the ones it can read.
 		const page = await unaccountedMail(dir, new Set());
@@ -308,7 +308,7 @@ describe("the mail no record accounts for", () => {
 /** Every file under the inboxes, with its bytes and its mtime: what a read must not change. */
 function inboxSnapshot(dir: string): Record<string, string> {
 	const out: Record<string, string> = {};
-	const root = join(dir, INBOX_DIR_NAME);
+	const root = join(dir, MAIL_DIR_NAME);
 	for (const inbox of readdirSync(root)) {
 		for (const name of readdirSync(join(root, inbox)).sort()) {
 			const path = join(root, inbox, name);
@@ -336,7 +336,7 @@ describe("the mail ledger", () => {
 
 	test("names a file it cannot read instead of counting it as a message", async () => {
 		const dir = busDir();
-		const inbox = join(dir, INBOX_DIR_NAME, storedName("s-1"));
+		const inbox = join(dir, MAIL_DIR_NAME, storedName("s-1"));
 		mkdirSync(inbox, { recursive: true });
 		writeFileSync(join(inbox, "m-bad.json"), "{ not json");
 		landMessage(dir, storedName("s-1"), { id: "m-1", to: "s-1" }, NOW);

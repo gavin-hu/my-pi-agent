@@ -15,7 +15,6 @@ import { makeTempTracker } from "../../../test/helpers/git.ts";
 import {
 	clearPointer,
 	createPointer,
-	PAGE_FILE,
 	type PagePointer,
 	type PollSleep,
 	probePage,
@@ -23,6 +22,7 @@ import {
 	settlePointer,
 	urlOf,
 } from "./page-pointer.ts";
+import { PAGE_FILE } from "../../../lib/record/team/root.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

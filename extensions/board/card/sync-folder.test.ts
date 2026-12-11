@@ -19,6 +19,7 @@ import { makeTempTracker } from "../../../test/helpers/git.ts";
 import type { Card } from "../../../lib/record/board/card.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
 import { NEXT_ID_FILE } from "../../../lib/record/board/id.ts";
+import { RECORD_LOCK_NAME } from "../../../lib/record/board/lock.ts";
 import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();
@@ -135,8 +136,8 @@ describe("the write lock's home", () => {
 			lockDir,
 			afterWrite: () => {
 				// The seam runs while the pass holds the lock, which is the only moment it exists.
-				insideBoard = existsSync(join(dir, ".lock-board"));
-				insideLockDir = existsSync(join(lockDir, ".lock-board"));
+				insideBoard = existsSync(join(dir, RECORD_LOCK_NAME));
+				insideLockDir = existsSync(join(lockDir, RECORD_LOCK_NAME));
 			},
 		});
 		const card = await store.create({ title: "mine", paths: [] }, LEAD, NOW);
@@ -145,7 +146,7 @@ describe("the write lock's home", () => {
 		expect(insideBoard).toBe(false);
 		expect(insideLockDir).toBe(true);
 		// And it is given back: a lock is a record of a process, not a file the board keeps.
-		expect(existsSync(join(lockDir, ".lock-board"))).toBe(false);
+		expect(existsSync(join(lockDir, RECORD_LOCK_NAME))).toBe(false);
 	});
 
 	test("ignores a lock file a client replicated into the board", async () => {
@@ -154,7 +155,7 @@ describe("the write lock's home", () => {
 		const card = await store.create({ title: "mine", paths: [] }, LEAD, NOW);
 		// Another machine's lock, delivered with the cards: fresh, and naming a process here that
 		// does not exist. It must not be respected, and it must not be taken over either.
-		const replicated = join(dir, ".lock-board");
+		const replicated = join(dir, RECORD_LOCK_NAME);
 		writeFileSync(replicated, JSON.stringify({ pid: process.pid, token: "another-machine" }));
 		const claimed = await store.mutate(card.id, { kind: "claim" }, LEAD, NOW + 1);
 		expect(claimed.ok).toBe(true);

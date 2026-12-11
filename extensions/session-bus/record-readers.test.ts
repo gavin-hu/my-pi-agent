@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { readRoster } from "../../lib/record/session/roster-read.ts";
 import { MAX_DETAIL_CHARS, withDetails } from "../../lib/record/session/details.ts";
 import { MAX_DETAIL_KEYS } from "../../lib/record/session/details.ts";
-import { SESSIONS_DIR_NAME } from "../../lib/record/session/layout.ts";
+import { MEMBERS_DIR_NAME } from "../../lib/record/session/layout.ts";
 import { busStoreFixture, sessionRecord } from "../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { SessionRecord } from "./types.ts";
@@ -60,7 +60,7 @@ describe("one record, read by the bus and the page", () => {
 	test("names a record it could not read, and leaves the file where it is", async () => {
 		const { dir, store } = busStoreFixture(temps);
 		await store.ensure();
-		const broken = join(dir, SESSIONS_DIR_NAME, "broken.json");
+		const broken = join(dir, MEMBERS_DIR_NAME, "broken.json");
 		writeFileSync(broken, "{ not a record\n", "utf-8");
 
 		const pruned = await store.pruneRecords({ now: 1_000, activeIds: new Set(), sessionTtlMs: 600_000 });
