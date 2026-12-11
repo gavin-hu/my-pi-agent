@@ -78,7 +78,7 @@ Then, from inside Pi:
 
 ## What you get
 
-21 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
+19 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
 Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
@@ -94,10 +94,8 @@ and command surface, opening with its capabilities.
 | [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | Run long commands in the background and tail a file or command; a job's outcome reaches its session. |
 | [`pending`](./docs/extensions/pending.md) | — | A count per source for pending work, and how to expand it. |
 | [`capability`](./docs/extensions/capability.md) | `/capability` | The roster in front of the model, and a refusal instead of a script. |
-| [`session-bus`](./docs/extensions/session-bus.md) | `session`, `/sessions` (screen) | Coordinate parallel sessions on one repository: peers, mail, claims. |
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |
-| [`board`](./docs/extensions/board.md) | `board`, `card`, `/board`, `/lead` | One board per repository: cards by id and a lead who signs. |
-| [`team`](./docs/extensions/team.md) | `/team` | The round: who is here and what each holds. |
+| [`team`](./docs/extensions/team.md) | `board`, `card`, `session`, `/board`, `/lead`, `/team`, `/sessions` (screen) | The round: who is here, what is on the board, and what it says to its peers. |
 | [`git`](./docs/extensions/git.md) | `git`, `worktree`, `/worktree` (screen, `enter\|exit\|prune`), `--worktree`, `/rewind`, `↺ N` chip | The repository as one surface: sixteen verbs, an isolated checkout, and the undo. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 

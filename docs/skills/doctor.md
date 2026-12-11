@@ -70,6 +70,6 @@ structure, `plan` approves a change. `doctor` only reports what is wrong.
 
 - [Troubleshooting](../troubleshooting.md) — start from the sentence the terminal printed.
 - [`bytefly`](../extensions/bytefly.md) — the control center, the switches, and the update notice.
-- [`board`](../extensions/board.md) — the cards, the seat, and the two signatures.
+- [`board`](../extensions/team.md) — the cards, the seat, and the two signatures.
 - [`worktree`](../extensions/git.md) — the isolation the repo half reads.
 - [`next`](./next.md) — what to do next, once the report is clean.

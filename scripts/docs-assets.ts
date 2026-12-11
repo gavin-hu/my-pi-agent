@@ -4,7 +4,7 @@
  * The site is served from `docs/`, so a page written for GitHub —
  * `../../assets/screens/board.png` in `docs/extensions/board.md` — lands on
  * `docs/assets/screens/board.png` once Pages serves that page at
- * `/extensions/board/`. The copy is therefore required, and no command performed it: a
+ * `/extensions/team/`. The copy is therefore required, and no command performed it: a
  * recapture left the site on the old frame until someone remembered to copy it again.
  *
  * So the set is read from the pages, never typed here: an image a page references is

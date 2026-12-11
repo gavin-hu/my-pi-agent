@@ -10,12 +10,12 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BOARD_COMMAND, registerCommands } from "../../extensions/board/commands.ts";
+import { BOARD_COMMAND, registerCommands } from "../../extensions/team/commands.ts";
 import type { RosterSession } from "../../lib/record/session/roster.ts";
 import type { Deliver, Register, Registered, RegisterInput } from "../../lib/record/session/client.ts";
-import type { BoardSession, TeamState } from "../../extensions/board/card/session.ts";
+import type { BoardSession, TeamState } from "../../extensions/team/card/session.ts";
 import { personActor } from "../../lib/record/board/sign.ts";
-import type { BoardStore } from "../../extensions/board/card/door.ts";
+import type { BoardStore } from "../../extensions/team/card/door.ts";
 import { boardHarness } from "./board.ts";
 import { runner } from "./board-signs.ts";
 import { registeredRecord } from "./bus.ts";
@@ -26,8 +26,8 @@ import { makeTempTracker } from "./git.ts";
 /** The person at the keyboard: the one actor a sign is taken from. */
 const PERSON = personActor();
 
-import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/board/page.ts";
-import type { VerifyRun } from "../../extensions/board/card/answer.ts";
+import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/team/page.ts";
+import type { VerifyRun } from "../../extensions/team/card/answer.ts";
 import { stubDeferred } from "./board.ts";
 
 /** A page that records every call and answers with a fixed status. */

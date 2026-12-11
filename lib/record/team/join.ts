@@ -11,7 +11,7 @@
  *
  * What membership no longer decides is which tools exist (#1621). It is a fact about *reach* — mail,
  * claims, the seat, a card's owner — and a tool a session may not use is registered anyway and closed
- * by a sentence (`lib/base/round.ts`), answered at the call (`extensions/board/card/call.ts`). The
+ * by a sentence (`lib/base/round.ts`), answered at the call (`extensions/team/card/call.ts`). The
  * list this module used to write every turn is the build's, so a reload, a resume and a crash cannot
  * disagree about what the model was told it had.
  *

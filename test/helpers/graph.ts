@@ -247,7 +247,7 @@ export function manifestEntries(packageRoot: string): string[] {
 /**
  * An entry's name: the directory that holds it.
  *
- * `extensions/board/index.ts` and `packages/bytefly/extensions/board/index.ts` are both `board` — the name
+ * `extensions/team/index.ts` and `packages/bytefly/extensions/team/index.ts` are both `board` — the name
  * a budget row or a home verdict is keyed by, whichever package root the entry sits under. Derived from the
  * path rather than from a layout, so the two graph readers and the bench agree on what an entry is called.
  */

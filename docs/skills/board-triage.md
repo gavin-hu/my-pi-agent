@@ -83,6 +83,6 @@ moves while it waits.
 
 - [`next`](./next.md) — what to do next from the conversation, or from the tree.
 - [`refactor`](./refactor.md) — the code-structure audit a triage can hand a card to.
-- [`board`](../extensions/board.md) — the collection, the lanes, and the two gates.
+- [`board`](../extensions/team.md) — the collection, the lanes, and the two gates.
 - [`card`](../extensions/card.md) — one card's verbs, its contract, and its signatures.
 - [`plan`](../extensions/plan.md) — the plan a contract names.

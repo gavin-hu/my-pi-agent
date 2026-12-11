@@ -18,11 +18,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
-import type { BoardPeriods } from "../../extensions/board/view/client.ts";
-import { boardConfig } from "../../extensions/board/card/config.ts";
+import type { BoardPeriods } from "../../extensions/team/view/client.ts";
+import { boardConfig } from "../../extensions/team/card/config.ts";
 import { MAX_WIP } from "../../lib/record/board/settings.ts";
 import type { RosterSession } from "../../lib/record/session/roster.ts";
-import { type BoardStore, createStore } from "../../extensions/board/card/door.ts";
+import { type BoardStore, createStore } from "../../extensions/team/card/door.ts";
 import { guarded, launchBrowser, SUITE_VIEWPORT } from "./browser.ts";
 import { type PageDisplay, serveBoardPage } from "./board-page.ts";
 

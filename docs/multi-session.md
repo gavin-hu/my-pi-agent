@@ -8,8 +8,8 @@ order, and what none of them promises. Each surface's own page has its commands 
 
 | Surface | What it is for |
 |---|---|
-| [`session-bus`](./extensions/session-bus.md) | discovery, mail, and path claims between sessions on one machine |
-| [`board`](./extensions/board.md) | the collection: one card per feature, and the round's rollup |
+| [`session-bus`](./extensions/team.md) | discovery, mail, and path claims between sessions on one machine |
+| [`board`](./extensions/team.md) | the collection: one card per feature, and the round's rollup |
 | [`card`](./extensions/card.md) | one card by id: take it, contract it, present it, hand it on, close it |
 
 Nothing in them starts a process. A message lands in an inbox, so a session that is not
@@ -106,7 +106,7 @@ run, is [Install](./install.md#what-a-part-costs).
 ## Learn more
 
 - [Work a board](./tutorials/first-board.md) — one card through both signs.
-- [`board`](./extensions/board.md) — the collection, the lanes, and the store.
+- [`board`](./extensions/team.md) — the collection, the lanes, and the store.
 - [`card`](./extensions/card.md) — one card's verbs, and the write boundary.
-- [`session-bus`](./extensions/session-bus.md) — labels, mail, claims, and TTLs.
+- [`session-bus`](./extensions/team.md) — labels, mail, claims, and TTLs.
 - [Security](./security.md) — the trust boundary the bus sits behind.

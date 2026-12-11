@@ -6,8 +6,8 @@
  */
 
 import type { Card } from "../../lib/record/board/card.ts";
-import type { Claims } from "../../extensions/board/card/claims.ts";
-import type { MutateResult } from "../../extensions/board/card/door.ts";
+import type { Claims } from "../../extensions/team/card/claims.ts";
+import type { MutateResult } from "../../extensions/team/card/door.ts";
 import type { ClaimPathsResult, ReleasePathsResult } from "../../lib/record/session/client.ts";
 
 /** The context a seam call takes, and none of the cases reads. */

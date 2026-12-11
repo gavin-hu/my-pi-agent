@@ -1,0 +1,354 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { visibleWidth } from "@earendil-works/pi-tui";
+import { scratchDir } from "../../../test/helpers/env.ts";
+import { busMessage } from "../../../test/helpers/bus.ts";
+import { busToolSession as session, joinBusSession as joins } from "../../../test/helpers/fixtures/session-bus-tool.ts";
+import { fakeTheme } from "../../../test/helpers/fakes.ts";
+import { makeTempTracker } from "../../../test/helpers/git.ts";
+import { ACTION_FIELDS } from "./protocol.ts";
+import { createBusStore } from "./store.ts";
+import { SESSION_DESCRIPTION } from "./tools.ts";
+
+const temps = makeTempTracker();
+afterAll(() => temps.flush());
+
+describe("session tool", () => {
+	test("status lists both terminal sessions", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+
+		const result = await frontend.tool.execute("call", { action: "status" }, undefined, undefined, frontend.ctx);
+		expect(result.details.status.sessions.map((item: { label: string }) => item.label).sort()).toEqual([
+			"backend",
+			"frontend",
+		]);
+		// A message for an id the bus holds no record of: the one state the roster cannot count, because
+		// it counts mail per record. Written through the store, since `send` resolves a label to a record,
+		// and stamped rather than clocked, so the case reads no wall clock.
+		await createBusStore({ dir }).writeMessage("gone-session", {
+			id: "900-orphan",
+			from: "s9",
+			fromLabel: "amy",
+			to: "gone-session",
+			toLabel: "amy",
+			kind: "message",
+			text: "still here",
+			at: 1_760_000_000_000,
+		});
+		const withOrphan = await frontend.tool.execute("call", { action: "status" }, undefined, undefined, frontend.ctx);
+		expect(withOrphan.details.status.unaccounted?.count).toBe(1);
+		expect(withOrphan.content[0]?.text).toContain("Unaccounted (1)");
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("an inbox heads the mail it could not read, and never reads it as empty", () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		const details = {
+			action: "read",
+			messages: [
+				{
+					id: "1-a",
+					from: "s2",
+					fromLabel: "backend",
+					to: "s1",
+					toLabel: "frontend",
+					kind: "message",
+					text: "is checkout.ts free?",
+					at: 9_500,
+				},
+			],
+			unreadable: ["0001-verify-billing.json"],
+		};
+		const collapsed = frontend.tool
+			.renderResult({ content: [], details }, { expanded: false }, fakeTheme)
+			.render(80)
+			.join("\n");
+		expect(collapsed).toContain("1 unreadable file");
+		const expanded = frontend.tool
+			.renderResult({ content: [], details }, { expanded: true }, fakeTheme)
+			.render(80)
+			.join("\n");
+		expect(expanded).toContain("Unreadable mail");
+		expect(expanded).toContain("0001-verify-billing.json");
+		const empty = frontend.tool
+			.renderResult(
+				{ content: [], details: { action: "read", messages: [], unreadable: ["0001-verify-billing.json"] } },
+				{ expanded: false },
+				fakeTheme,
+			)
+			.render(80)
+			.join("\n");
+		expect(empty).not.toContain("Inbox empty");
+	});
+
+	test("an invalid action returns a model-readable error", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const result = await frontend.tool.execute("call", { action: "explode" }, undefined, undefined, frontend.ctx);
+		expect(result.isError).toBe(true);
+		expect(result.content[0]?.text).toContain("unknown action");
+	});
+
+	test("join and claim are not actions: the tool cannot put a session on the bus or take a path", async () => {
+		// The member half is not handed to this surface, so the verb is gone from the schema and the
+		// normalizer refuses it. `/team join` is the door, and the description says so rather than the
+		// error: a parse failure is not the place for an instruction.
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		await frontend.bus.start(frontend.ctx);
+		const result = await frontend.tool.execute(
+			"call",
+			{ action: "join", label: "billing-lead" },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.content[0]?.text).toContain('unknown action "join"');
+		expect((await frontend.bus.status()).onBus).toBe(false);
+
+		// A claim is the card's, not the tool's: the same refusal, and the store keeps nothing.
+		const claim = await frontend.tool.execute(
+			"call",
+			{ action: "claim", paths: ["src/api"] },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		expect(claim.isError).toBe(true);
+		expect(claim.content[0]?.text).toContain('unknown action "claim"');
+		expect(await createBusStore({ dir }).claims()).toEqual([]);
+	});
+
+	test("the transcript line neutralizes a peer label", () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		const rendered = frontend.tool.renderResult(
+			{ content: [], details: { action: "send", delivered: ["back\u001b[31m\nend"] } },
+			{ expanded: false },
+			fakeTheme,
+		);
+		const out = rendered.render(80).join("\n");
+		expect(out).not.toContain("\u001b");
+		expect(out).toContain("Delivered to back [31m end");
+	});
+
+	test("the call line names the verb and what it acts on", () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		const send = frontend.tool
+			.renderCall({ action: "send", to: "backend" }, fakeTheme, { lastComponent: undefined })
+			.render(80)
+			.join("\n");
+		expect(send).toContain("session send backend");
+		// A long call line still gives up columns rather than wrapping.
+		expect(
+			frontend.tool
+				.renderCall({ action: "send", to: "backend", text: "x".repeat(200) }, fakeTheme, {
+					lastComponent: undefined,
+				})
+				.render(20),
+		).toHaveLength(1);
+	});
+
+	test("expanded status draws the sessions and the claims", () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		const rendered = frontend.tool.renderResult(
+			{
+				content: [],
+				details: {
+					action: "status",
+					status: {
+						me: { id: "s1", label: "frontend" },
+						sessions: [
+							{
+								id: "s1",
+								label: "frontend",
+								cwd: "/repo/frontend",
+								mode: "tui",
+								unread: 0,
+								pid: 1,
+								repoRoot: "/repo",
+								startedAt: 1,
+								lastSeen: 2,
+							},
+							{
+								id: "s2",
+								label: "backend",
+								cwd: "/repo/backend",
+								mode: "tui",
+								unread: 2,
+								pid: 2,
+								repoRoot: "/repo",
+								startedAt: 1,
+								lastSeen: 2,
+							},
+						],
+						claims: [{ path: "src/api", owner: "s2", ownerLabel: "backend", at: 1 }],
+						watching: { armed: true, wake: false },
+					},
+				},
+			},
+			{ expanded: true },
+			fakeTheme,
+		);
+		const text = rendered.render(80).join("\n");
+		expect(text).toContain("frontend · you");
+		// The row no longer counts the claims: the block prints them as their own rows below it, so a
+		// count in the trailing cell would say the same thing twice.
+		expect(text).toContain("2 unread");
+		expect(text).toContain("Claims");
+		expect(text).toContain("src/api");
+		for (const width of [40, 80]) {
+			for (const line of rendered.render(width)) expect(visibleWidth(line)).toBeLessThanOrEqual(width);
+		}
+	});
+
+	test("collapsed status counts in the plural and names the watch", () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		const rendered = frontend.tool.renderResult(
+			{
+				content: [],
+				details: {
+					action: "status",
+					status: {
+						me: { id: "s1", label: "frontend" },
+						sessions: [
+							{
+								id: "s1",
+								label: "frontend",
+								cwd: "/r",
+								mode: "tui",
+								unread: 0,
+								pid: 1,
+								repoRoot: "/r",
+								startedAt: 1,
+								lastSeen: 2,
+							},
+						],
+						claims: [],
+						watching: { armed: true, wake: true },
+					},
+				},
+			},
+			{ expanded: false },
+			fakeTheme,
+		);
+		expect(rendered.render(80).join("\n")).toContain("1 session · you: watch wake");
+	});
+
+	test("the collapsed status is one line at 80, gone and not-on-bus included", () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		const status = {
+			me: { id: "s1", label: "frontend" },
+			onBus: false,
+			sessions: [
+				{ id: "s1", label: "frontend", unread: 0, state: "live" },
+				{ id: "s2", label: "verify-billing", unread: 1, state: "gone" },
+			],
+			claims: [{ path: "src/api", owner: "s1", ownerLabel: "frontend", at: 1 }],
+			watching: { armed: true, wake: false },
+		};
+		const rendered = frontend.tool.renderResult(
+			{ content: [], details: { action: "status", status } },
+			{ expanded: false },
+			fakeTheme,
+		);
+		const lines = rendered.render(80);
+		expect(lines).toHaveLength(1);
+		expect(lines[0]).toContain("1 gone");
+		expect(lines[0]).toContain("not on the bus");
+	});
+
+	test("empty results never print a bare success", () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		const line = (details: unknown): string =>
+			frontend.tool.renderResult({ content: [], details }, { expanded: false }, fakeTheme).render(80).join("\n");
+		expect(line({ action: "send", delivered: [] })).toContain("Delivered to nobody");
+	});
+
+	test("discard ends mail no record holds and counts what went", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		await joins(frontend);
+		const store = createBusStore({ dir });
+		await store.writeMessage("gone", busMessage("900-orphan", "gone"));
+
+		const result = await frontend.tool.execute(
+			"call",
+			{ action: "discard", ids: ["900-orphan"] },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		expect(result.content[0]?.text).toContain("Discarded 1.");
+		expect(result.details.discarded).toEqual(["900-orphan"]);
+		expect((await store.peek("gone", { limit: 10 })).mail).toEqual([]);
+		await frontend.bus.stop();
+	});
+
+	test("discard leaves a copy a live peer holds, and names the peer", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const backend = session(dir, "/repo/backend", "s2", "backend");
+		await joins(frontend);
+		await joins(backend);
+		const store = createBusStore({ dir });
+		await store.writeMessage("s2", busMessage("900-held", "s2"));
+
+		const result = await frontend.tool.execute(
+			"call",
+			{ action: "discard", ids: ["900-held"] },
+			undefined,
+			undefined,
+			frontend.ctx,
+		);
+		const said = result.content[0]?.text ?? "";
+		expect(said).toContain("Discarded 0");
+		expect(said).toContain("900-held held by backend (live)");
+		expect((await store.peek("s2", { limit: 10 })).mail).toHaveLength(1);
+		await frontend.bus.stop();
+		await backend.bus.stop();
+	});
+
+	test("a stale id is its own sentence, and a pane that never joined may still clear one", async () => {
+		const dir = scratchDir(temps, "pi-session-bus-");
+		// No join: a reader's door, which is what a `-p` run's status call leaves it as.
+		const reader = session(dir, "/repo/frontend", "s1", "frontend");
+		const store = createBusStore({ dir });
+		await store.writeMessage("gone", busMessage("900-orphan", "gone"));
+
+		const gone = await reader.tool.execute(
+			"call",
+			{ action: "discard", ids: ["900-orphan"] },
+			undefined,
+			undefined,
+			reader.ctx,
+		);
+		expect(gone.content[0]?.text).toContain("Discarded 1.");
+
+		const stale = await reader.tool.execute(
+			"call",
+			{ action: "discard", ids: ["900-orphan"] },
+			undefined,
+			undefined,
+			reader.ctx,
+		);
+		expect(stale.content[0]?.text).toContain("900-orphan not on this bus");
+		await reader.bus.stop();
+	});
+
+	test("discard without an id is refused before anything is opened", async () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		const result = await frontend.tool.execute("call", { action: "discard" }, undefined, undefined, frontend.ctx);
+		expect(result.isError).toBe(true);
+		expect(result.content[0]?.text).toContain("discard names the ids");
+		await frontend.bus.stop();
+	});
+
+	test("the description names every verb the protocol accepts", () => {
+		for (const action of Object.keys(ACTION_FIELDS)) expect(SESSION_DESCRIPTION).toContain(`\`${action}\``);
+	});
+});

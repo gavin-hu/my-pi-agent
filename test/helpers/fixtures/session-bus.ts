@@ -7,9 +7,9 @@
  */
 
 import type { RosterState } from "../../../lib/record/session/roster.ts";
-import type { BusMessage, ClaimRecord, SessionRecord, SessionStatus } from "../../../extensions/session-bus/types.ts";
+import type { BusMessage, ClaimRecord, SessionRecord, SessionStatus } from "../../../extensions/team/mail/types.ts";
 import type { Verb } from "../../../lib/surface/tui/verbs.ts";
-import { BOARD_VERBS, type BoardRow, type VerbContext } from "../../../extensions/session-bus/view/verbs.ts";
+import { BOARD_VERBS, type BoardRow, type VerbContext } from "../../../extensions/team/mail/view/verbs.ts";
 
 /** A listed session, as the roster hands it over. */
 /** One `SessionStatus.sessions` row: the record, the mail it is owed, and the answers it owes. */

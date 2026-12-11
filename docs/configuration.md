@@ -169,11 +169,11 @@ Each section is named for its owner or the concept it holds.
 
 | Extension | Section | Covers |
 |---|---|---|
-| [`board`](extensions/board.md) | `board` | WIP limits for `plan` and `execute`. |
-| [`board`](extensions/board.md) | `team` | The team a project names: the names a bare join draws from. |
+| [`board`](extensions/team.md) | `board` | WIP limits for `plan` and `execute`. |
+| [`board`](extensions/team.md) | `team` | The team a project names: the names a bare join draws from. |
 | [`bytefly`](extensions/bytefly.md) | `price`, `notify`, `chrome` | Cost rates/currency/peak schedule, OS notifications, and the transcript rail glyph. |
 | [`serve`](extensions/serve.md) | `serve` | The port every page of a session shares. |
-| [`session-bus`](extensions/session-bus.md) | `session-bus` | Mail retention: the message TTL, the grace after a record dies, and whether a read ends a note. |
+| [`session-bus`](extensions/team.md) | `session-bus` | Mail retention: the message TTL, the grace after a record dies, and whether a read ends a note. |
 | [`file-read`](extensions/file-read.md) | `file-read` | Read limits, enabled formats. |
 | [`codebase`](extensions/codebase.md) | `codebase` | The tree's page limits and the diff a review reads (`browse` and `review` groups). |
 | [`job`](extensions/job.md) | `job` | Log-tail size and other job limits. |

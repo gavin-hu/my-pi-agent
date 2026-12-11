@@ -17,7 +17,7 @@ import { ContextComponent } from "../../extensions/context/view/context-report.t
 import { RewindListComponent } from "../../extensions/git/rewind/view/rewind-tui.ts";
 import { TodoListComponent } from "../../extensions/todo/view/todo-screen.ts";
 import { WatchListComponent } from "../../extensions/job/watch/view/watch-screen.ts";
-import { SessionListComponent } from "../../extensions/session-bus/view/session-list.ts";
+import { SessionListComponent } from "../../extensions/team/mail/view/session-list.ts";
 import { WorktreeListComponent } from "../../extensions/git/worktree/screen.ts";
 import { StatusScreenComponent } from "../../extensions/wechat/view/status-screen.ts";
 import { pageColors, setThemeInstance, theme } from "../theme.ts";

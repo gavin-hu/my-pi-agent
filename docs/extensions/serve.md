@@ -96,7 +96,7 @@ instead of opening.
 ## Learn more
 
 - [`codebase`](../extensions/codebase.md) — the page on `/code/`.
-- [`board`](../extensions/board.md) — the page on `/board/`.
+- [`board`](./team.md) — the page on `/board/`.
 - [`plan`](../extensions/plan.md) — the review page.
 - [Security](../security.md) — what each page's token guards.
 - [Troubleshooting](../troubleshooting.md) — when a page does not open at all.
