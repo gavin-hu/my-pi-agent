@@ -348,7 +348,7 @@ describe("the review page", () => {
 		const html = renderReviewPage(input());
 		// The attribute is HTML-escaped for the document; a browser decodes it back before the route
 		// reads it, so the round trip is asserted on the decoded form.
-		const href = (/class="bf-btn" href="([^"]*whole=1[^"]*)"/.exec(html)?.[1] ?? "").replaceAll("&amp;", "&");
+		const href = (/class="bf-btn" data-mode="whole" href="([^"]*)"/.exec(html)?.[1] ?? "").replaceAll("&amp;", "&");
 		// The round trip is the contract: the router reads the selection and the mode back off the page's
 		// own address, so the encoding belongs to `wholeHref` and not to the caller — and the mode is a
 		// query on this page rather than a document beside it, which is what keeps one page.
