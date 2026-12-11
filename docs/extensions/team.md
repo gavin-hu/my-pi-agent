@@ -55,9 +55,13 @@ kate`). `/team <label>` answers for one member.
 **The window.** One window, three tabs. **Cards** is the lanes and the card dialog; **Roster** is who is
 here and what they are on — the seat pinned first, drawn even when empty as `no one holds the seat`, and
 a card ringed in the accent is a turn in progress; **Mail** is what arrived: the queue waiting on this
-session and the history behind it. The tabs filter one root, so a switch rebuilds nothing and costs no
-request. `/board open` serves it at `/team` on the session's own port, and a second session attaches to
-the tab already open; `/board close` ends it. `/board` is not an address.
+session and the history behind it, each row opening its message under the row — whole, wrapped, and in
+the reader's place rather than in a dialog — with `GET /api/mail?id=<id>` as the address one message can
+be read at, and `that message is gone` for one the list no longer holds. The tab lists and never writes:
+the page answers `GET` and `HEAD`, and a post is refused before the token is read. The tabs filter one
+root, so a switch rebuilds nothing and costs no request. `/board open` serves it at `/team` on the
+session's own port, and a second session attaches to the tab already open; `/board close` ends it.
+`/board` is not an address.
 
 **The mail.** `team send` reaches one session by name, or `*` for every live one; `read` pages the
 inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a
