@@ -8,9 +8,9 @@
  * world exactly as it found it — there is no `reset --keep`, and no peer edit can be eaten by an
  * undo because the arena is private and disposable.
  *
- * The order is the safety argument: fetch, the arena at the fetched tip, the signed commit's
- * ancestry, the merge, the proof, the seat fence, the card's record, the push. The merge's tree is the
- * signed tree's, so the proof is that the merge carries it and that the numstat says nothing else moved.
+ * The order is the safety argument: fetch, the arena at the fetched tip, the signed commit's ancestry,
+ * the trunk's tip inside the sign, the merge, the proof, the seat fence, the card's record, the push —
+ * the merge's tree is the signed tree's because a trunk past the sign is refused before anything merges.
  * The record is the last thing before the push because the push is the first mutation anybody shares:
  * everything that can refuse before it writes nothing at all, and a process that dies after it leaves
  * a merge the card can resolve.
@@ -32,6 +32,7 @@ import type { RunGit } from "../../../lib/host/git/runner.ts";
 import { short } from "../../../lib/host/git/read.ts";
 import { askGit, gitTranscript } from "../../../lib/host/git/runner.ts";
 import { type Call, firstLine } from "./git-call.ts";
+import { baseMovedPast } from "./landing.ts";
 import type { DeclaredSuite } from "./suite-declarations.ts";
 import type { LandingVerb } from "./verb.ts";
 
@@ -212,6 +213,11 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 			return {
 				error: `\`${reviewed.branch}\` is at ${short(branchTip.out)}, not ${short(reviewed.sha)}: the branch moved past the sign, so the run no longer covers the tree this would land. \`card resign ${card.id}\` drops the spot-check and keeps the contract and its approval; \`card present ${card.id}\` then runs the contract's command at the new tip, and \`/board sign ${card.id}\` signs that run.`,
 			};
+		}
+		// The sign covers only the branch: a trunk past it makes a merge nobody read — the tree #1655 shipped.
+		const parted = await at(["merge-base", arena.base, reviewed.sha]);
+		if (firstLine(parted.out) !== arena.base) {
+			return { error: baseMovedPast(`${remote}/${branch}`, reviewed.branch, reviewed.sha, card.id) };
 		}
 		const recordedTree = reviewed.tree;
 		// The sign's tree is the tree this commit carries: a record written against another tree is evidence
