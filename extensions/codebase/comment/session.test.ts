@@ -20,7 +20,9 @@ import { TOOL_NAME } from "../schema.ts";
 import { registerReviewTool } from "../tools.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
 import { CODEBASE } from "../shell/views.ts";
-import { createReviewSession } from "./session.ts";
+import { createPageHolder } from "../doors/browse.ts";
+import { attachReviewSeam } from "../doors/review.ts";
+import { createReviewSession, type ReviewSession } from "./session.ts";
 
 import { scopeRefusal } from "../diff/scope-work.ts";
 import { SNAPSHOT_MOVED, type Review } from "./store.ts";
@@ -116,6 +118,48 @@ describe("opening the page", () => {
 		expect(mounted.state.released).toBe(1);
 		await session.close();
 		expect(mounted.state.released).toBe(1);
+	});
+
+	test("gives a page the tree mounted its diff, and `/review` joins it instead of refusing", async () => {
+		const repo = await featureRepo();
+		const mounted = fakeMount();
+		const ctx = fakeCtx({ cwd: repo }).ctx;
+		const pages = createPageHolder();
+		// The seam the review door installs at registration: nothing loads until a page asks.
+		let created: ReviewSession | undefined;
+		attachReviewSeam(pages, {
+			peek: () => created,
+			load: async () =>
+				(created ??= createReviewSession({
+					pi: host,
+					ctx,
+					page: pages,
+					mount: mounted.mount,
+					open: () => {},
+				})),
+		});
+		// `/browse` first: the tree's door asks for no diff at all, and this is the page it mounts.
+		const tree = await pages.ensure({ root: repo, cwd: repo, session: "s1", mount: mounted.mount });
+		if (tree.kind !== "served") throw new Error(tree.reason);
+		const handler = mounted.state.specs[0].handler;
+
+		expect(created, "a tree-first page loads no review module").toBeUndefined();
+		expect((await ask(handler, "GET", "/browse")).status).toBe(200);
+
+		// The address the user pasted: a page the tree mounted answers the diff it gains.
+		const review = await ask(handler, "GET", "/review");
+		expect(review.status).toBe(200);
+		expect(String(review.body)).toContain('id="rv-data"');
+
+		const session = created;
+		if (session === undefined) throw new Error("the review request created no session");
+		// `/review` finds that page and joins it: one mount, and no "stop it before" refusal.
+		const joined = await session.open({}, ctx);
+		expect(joined.kind).toBe("open");
+		expect(mounted.state.specs.map((spec) => spec.prefix)).toEqual(["/code"]);
+		// Both drawings, one page: the tree still answers beside the diff it now serves.
+		expect((await ask(handler, "GET", "/browse")).status).toBe(200);
+		await session.close();
 	});
 
 	test("reports an address naming its comparison, so a tab opened from it lands on this page", async () => {

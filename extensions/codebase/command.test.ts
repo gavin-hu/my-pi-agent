@@ -3,6 +3,7 @@ import { createFakePi } from "../../test/helpers/fakes.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { registerReviewCommand, REVIEW_USAGE, REVIEW_WORDS } from "./command.ts";
 import type { OpenOutcome, ReviewSession, ReviewStatus } from "./comment/session.ts";
+import { reviewRoute } from "../../test/helpers/review-route.ts";
 import { comparisonOf } from "../../test/helpers/review-scope.ts";
 
 /** A session the command drives, recording what it was asked. */
@@ -26,6 +27,11 @@ function fakeSession(options: { opened?: OpenOutcome; status?: Partial<ReviewSta
 		},
 		status: async () => status,
 		sent: () => [],
+		// The command never mounts a page, so the part is the stub stage's own state.
+		part: () => {
+			const stage = reviewRoute({ scope: undefined });
+			return { store: stage.store, current: stage.current };
+		},
 		close: async () => {
 			calls.push({ kind: "close" });
 		},

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createFakePi } from "../../../test/helpers/fakes.ts";
+import { createPageHolder } from "./browse.ts";
 import { reviewDoor } from "./review.ts";
 import { TOOL_NAME } from "../schema.ts";
 
@@ -19,5 +20,16 @@ describe("the review door", () => {
 		expect(start.length).toBeGreaterThan(0);
 		expect(shutdown.length).toBeGreaterThan(0);
 		for (const handler of shutdown) await handler(undefined, undefined);
+	});
+
+	test("installs the page's diff seam at registration, without loading a review", () => {
+		const { pi } = createFakePi();
+		const pages = createPageHolder();
+		reviewDoor(pi, {}, pages);
+		const seam = pages.review();
+		expect(seam).toBeDefined();
+		// Reading is what a request for the tree pays, and it is nothing: the session is not loaded
+		// until a page asks for the diff, which is `ready`'s job and no mount's.
+		expect(seam?.read()).toBeUndefined();
 	});
 });

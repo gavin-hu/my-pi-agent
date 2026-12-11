@@ -21,7 +21,7 @@ import type { ReviewSnapshot } from "../../extensions/codebase/diff/read.ts";
 import type { ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import { comparisonOf } from "./review-scope.ts";
 import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
-import { openPage } from "../../extensions/codebase/page.ts";
+import { heldReview, openPage } from "../../extensions/codebase/page.ts";
 import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
 import { REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
 import type { ArmTimer } from "../../lib/host/timer.ts";
@@ -262,7 +262,7 @@ export async function mountReviewPage(
 		onAbandoned: () => {
 			abandoned += 1;
 		},
-		review: () => ({ store, current }),
+		review: heldReview({ store, current }),
 	});
 	if (page.kind === "refused") throw new Error(page.reason);
 	const url = `${page.page.origin}${viewHref(REVIEW)}/new`;

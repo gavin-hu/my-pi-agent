@@ -116,7 +116,7 @@ export function reviewRoute(options: ReviewRouteOptions = {}) {
 	});
 	const scope = "scope" in options ? options.scope : comparisonOf("branch");
 	if (scope !== undefined) store.open(scope, "branch");
-	return { state, store, handler, sent, snapshot, reader };
+	return { state, store, current, handler, sent, snapshot, reader };
 }
 
 /** The seam the handler reads, over the stub reader and the real store. */

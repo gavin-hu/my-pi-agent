@@ -24,7 +24,7 @@ import { createReviewStore, type ReviewComment, type ReviewStore } from "../../c
 import type { ReviewCurrent } from "./current.ts";
 import type { ReviewReader } from "../../diff/read.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
-import { openPage, type Page } from "../../page.ts";
+import { heldReview, openPage, type Page } from "../../page.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { request } from "../../../../test/helpers/review-route.ts";
 
@@ -165,7 +165,7 @@ async function harness(options: { schedule?: ArmTimer; onAbandoned?: () => void 
 		config: { ...DEFAULT_CONFIG, live: false },
 		session: "s1",
 		mount: mount.source,
-		review: () => ({
+		review: heldReview({
 			store,
 			current,
 			onSent: (comments) => sent.push(comments),

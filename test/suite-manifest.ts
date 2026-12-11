@@ -263,6 +263,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"diff/scope",
 		"doors/browse",
 		"doors/browse-command",
+		"doors/follow",
 		"doors/review",
 		"extension",
 		"opening",
