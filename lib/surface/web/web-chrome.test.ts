@@ -27,11 +27,19 @@ describe("the chrome's atoms", () => {
 		const mark = rule(WEB_COMPONENTS_CSS, ".bf-brand__rule{");
 		expect(mark).toContain("position:absolute");
 		expect(mark).toContain("width:18px;height:2px");
-		// The rule wears the brand gradient, and that token is the two ink families (plus the teal) the
-		// rule used to draw as hard stops — stated once, in `tokens.ts`.
+		// The rule wears the brand's fixed trio — the page's own constants, stated once in `tokens.ts` —
+		// because a drawn line carries no words. Text clips to `--gradient-ink` instead, since the brand's
+		// cyan is 1.66:1 on a light canvas.
 		expect(mark).toContain("var(--gradient-brand)");
 		expect(WEB_THEME_CSS).toContain(
-			"--gradient-brand:linear-gradient(135deg,var(--accent),var(--accent-alt) 60%,var(--accent-2))",
+			"--gradient-brand:linear-gradient(135deg,var(--brand-blue),var(--brand-violet) 60%,var(--brand-cyan))",
+		);
+		expect(WEB_THEME_CSS).toContain(
+			"--gradient-ink:linear-gradient(135deg,var(--accent),var(--accent-alt) 60%,var(--accent-2))",
+		);
+		// The core is the page's four values, in the scale block where a theme cannot move them.
+		expect(WEB_THEME_CSS).toContain(
+			"--brand-blue:#3B6FE0;--brand-violet:#8A5CF6;--brand-cyan:#2DD4BF;--brand-glow:#A78BFA;",
 		);
 	});
 
@@ -343,10 +351,12 @@ describe("the kit's grammar", () => {
 		// read louder than the block holding it. One wash, translucent so it contrasts against
 		// whichever plane a page chose, stated once beside `--md-plane`.
 		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--md-code)",
+			".bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--text);background:var(--md-code)",
 		);
 		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono)");
 		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-xs)/1.6 var(--font-mono)");
-		expect(WEB_THEME_CSS).toContain("--md-code:rgba(");
+		// The wash is derived from the palette now, not a literal: a neutral mid-grey at a share, which
+		// lands on the design page's `#EEF2F6`/`#1A1A1A` over the canvas and still steps off a record.
+		expect(WEB_THEME_CSS).toMatch(/--md-code:rgba\(\d+,\d+,\d+,0\.1\)/);
 	});
 });

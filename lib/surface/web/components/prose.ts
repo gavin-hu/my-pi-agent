@@ -44,7 +44,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md p>code:first-child{padding-left:0}
 .bf-md li{margin:.25em 0}
 .bf-md li>ul,.bf-md li>ol{margin:.25em 0 0}
-.bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--md-code);border:1px solid var(--border);border-radius:var(--radius-pill);padding:.1em .4em}
+.bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--text);background:var(--md-code);border:1px solid var(--border);border-radius:var(--radius-pill);padding:.1em .4em}
 /* A fence's row folds at its spaces: a long command, a path, or a table drawn in a fence reads to
    the card's edge and continues on the next line, where before it left the reader scrolling a box
    with no visible end. The overflow stays for the row that has no space in it at all — it has
