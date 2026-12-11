@@ -220,7 +220,7 @@ function paletteOf(appearance: Appearance): Record<string, string> {
 	tokens["--accent-soft"] = withAlpha(theme.vars.accent ?? "", steps.accentAlpha);
 	tokens["--search-soft"] = mix(theme.vars.searchBg ?? "", theme.vars.canvas ?? "", steps.searchStep);
 	// A label on the accent fill is the canvas colour: the light theme's deep cyan takes white,
-	// and the dark theme's pale cyan takes the canvas it sits on.
+	// and the dark theme's pale periwinkle takes the canvas it sits on.
 	tokens["--on-accent"] = theme.vars.canvas ?? "";
 	// The one token whose value is an image: a drawn control's tick, stroked in the canvas above.
 	tokens["--tick"] = tickOf(appearance);

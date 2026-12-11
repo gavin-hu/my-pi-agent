@@ -80,13 +80,16 @@ What a theme cannot state, the kit derives, so no appearance can hand-pick it an
   because the print block re-declares every light token, and forced colours drop it with the
   `background` shorthand.
 - `--dim` — `--muted` mixed 4% (dark) or 8% (light) toward `--canvas`. The theme's own `dim` is a
-  terminal's 3:1 grey and reaches 4.08:1 on a raised plane, so this row is a step rather than a
-  copy; the test holds the step to its inputs, because dark clears the floor by 0.14:1.
+  terminal's quiet grey and reaches 4.08:1 on a raised plane, so this row is a step rather than a
+  copy; the test holds the step to its inputs, because dark clears the floor by a margin the shipped
+  palette sets rather than by the derivation.
 - `--border`/`--border-strong` — `--canvas` mixed 16%/26% (dark) or 11%/20% (light) toward
-  `--text`. A terminal draws its borders on a cell grid at 3:1, which a page reads as a frame: every
-  separator, record and footer took that weight, and the chrome read heavier than the content it
-  held. The pair is a hairline and a step above it, so a separator and a border that means something
-  can still be told apart; the case pins each step to its inputs and the ratio band it produces.
+  `--text`. A terminal draws two line weights on a cell grid — a panel outline at 2:1 and a row
+  divider at 1.4:1 — because a cell's line is a glyph rather than a hairline. A page reads the old
+  single weight as a frame: every separator, record and footer took it, and the chrome read heavier
+  than the content it held. The pair is a hairline and a step above it, so a separator and a border
+  that means something can still be told apart; the case pins each step to its inputs and the ratio
+  band it produces.
 
 `--on-accent` (the canvas colour, because a label on the accent fill is a label on the page's own
 paper), `--scrim` and `--shadow-1`/`--shadow-2` (elevation) are stated per appearance. No component

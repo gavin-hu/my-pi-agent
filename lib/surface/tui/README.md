@@ -145,7 +145,7 @@ token inline. The roles are:
 | `bad` | `error` | Error. |
 | `info` | `muted` | A neutral notice. |
 | `wait` | `mdListBullet` | Someone is waiting on you: a reply owed, a question asked. |
-| `hue1` | `accent` | A category: cyan. |
+| `hue1` | `accent` | A category: periwinkle. |
 | `hue2` | `mdListBullet` | A category: gold. |
 | `hue3` | `mdCode` | A category: pink. |
 | `hue4` | `success` | A category: mint. |
@@ -154,8 +154,8 @@ token inline. The roles are:
 | `toolOutput` | `toolOutput` | A tool result's body. |
 
 A role is not a token: several of these paint a color another one already paints, which
-is the point of naming a role. Five of the six hues are the Bytefly brand's: the cyan accent
-is the glow the pack is named for, the gold is its second tone, and pink, mint and amber
+is the point of naming a role. Five of the six hues are the Bytefly brand's: the periwinkle accent
+is the wing the pack is named for, the gold is its second tone, and pink, mint and amber
 carry the code, the diffs and the warnings. The `Paints` column is what the kit maps to, never
 something a surface writes — a surface names the role.
 
