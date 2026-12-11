@@ -139,7 +139,43 @@ export function captureComposer(planEl: ClientNode | null): ComposerCapture | un
 	return anchor === undefined ? rest : { anchor, ...rest };
 }
 
+/** What storing a draft reads of the page: who may write, and where the write goes. */
+export interface DraftStoreDeps {
+	/** Whether this page may write at all: a viewer writes nothing, and a settled review writes nothing. */
+	writable(): boolean;
+	/** The review's mount on the session's server, e.g. `/plan/3f9c21aa`. */
+	base(): string;
+	/** The page's own credential, which every write echoes. */
+	token(): string;
+	setStatus(text: string, kind?: string): void;
+	post(url: string, body: unknown): Promise<{ ok: boolean; body: unknown }>;
+}
+
+/**
+ * Store one draft note on the server, so the plan carries it before any round does.
+ *
+ * A draft is written when the reader makes it rather than when they send it: the other surface reads
+ * the same plan, a reload restores what this tab has not sent, and the round's save is what promotes
+ * it. One write per add — never per keystroke — and a refusal is not a loss: the note is still in this
+ * tab's list and rides the round when the reader sends it, so the status says what is true rather than
+ * taking the note away.
+ */
+export function storeDraft(deps: DraftStoreDeps, note: Record<string, unknown>): void {
+	if (!deps.writable()) return;
+	deps
+		.post(`${deps.base()}/api/draft?token=${encodeURIComponent(deps.token())}`, { note })
+		.then((result) => {
+			if (result.ok) return;
+			const body = result.body as { error?: unknown } | null;
+			const why = body && typeof body.error === "string" ? body.error : "the review server refused it";
+			deps.setStatus(`The note is in this tab only: ${why}`, "error");
+		})
+		.catch(() => {
+			deps.setStatus("The note is in this tab only: the review server did not answer.", "error");
+		});
+}
+
 /** The draft's rules as source, for the client bundle. */
-export const WEB_DRAFT_JS = [draftTextarea, guardDraft, editingCard, chosenOf, offsetOf, captureComposer]
+export const WEB_DRAFT_JS = [draftTextarea, guardDraft, editingCard, chosenOf, offsetOf, captureComposer, storeDraft]
 	.map(pageSource)
 	.join("\n\n");
