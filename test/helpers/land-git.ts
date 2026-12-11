@@ -75,6 +75,9 @@ export function cleanLanding(overrides: Record<string, Answer | Answer[]> = {}) 
 		"worktree add": { stdout: "" },
 		"rev-parse HEAD": [{ stdout: `${BASE}\n` }, { stdout: `${MERGE}\n` }],
 		"rev-parse worktree-one": { stdout: `${REVIEWED}\n` },
+		// Where `origin/main` and the signed branch part: the trunk's own tip, so the merge these two make
+		// adds nothing but the tree the gate read (#1658). A case that moves the base answers an older one.
+		[`merge-base ${BASE}`]: { stdout: `${BASE}\n` },
 		// The tree the reviewed commit carries, which a sign that recorded one is compared with (#1320).
 		[`rev-parse ${REVIEWED}^{tree}`]: { stdout: `${TREE}\n` },
 		merge: { stdout: "" },

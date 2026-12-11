@@ -50,6 +50,9 @@ describe("the landing's order and its argv", () => {
 			"worktree",
 			"rev-parse",
 			"rev-parse",
+			// The trunk the sign was cut from, asked before anything is merged: equal to the tip here, so the
+			// merge changes nothing but the signed tree — and a base that moved refuses instead (#1658).
+			"merge-base",
 			"merge",
 			"rev-parse",
 			"merge-base",
@@ -59,6 +62,12 @@ describe("the landing's order and its argv", () => {
 			"branch",
 			"worktree",
 			"worktree",
+		]);
+		// The first `merge-base` is the trunk against the sign, the second is the merge against the sign:
+		// two questions about one commit, asked about different trees.
+		expect(git.argv("merge-base")).toEqual([
+			["merge-base", BASE, REVIEWED],
+			["merge-base", "--is-ancestor", REVIEWED, MERGE],
 		]);
 		// The arena is a detached worktree at the fetched trunk, and it is removed on the way out.
 		expect(git.argv("worktree")).toContainEqual(["worktree", "add", "--detach", ARENA, "origin/main"]);
@@ -80,6 +89,48 @@ describe("the landing's order and its argv", () => {
 		// sentence about the tree they cannot change.
 		const moved = await landingWith(cleanLanding({ "rev-parse worktree-one": { stdout: `${BRANCH}\n` } })).answer;
 		expect(errorOf(moved)).toContain("the branch moved past the sign");
+	});
+});
+
+describe("the trunk a merge lands onto", () => {
+	/** A trunk that moved past the sign: the two lines part below the trunk's tip. */
+	const PARTED = "6666666666666666666666666666666666666666";
+
+	test("refuses a trunk that moved past the sign, and merges and publishes nothing", async () => {
+		// jack's find on #1655: the arena is cut at the fetched trunk, so a branch two commits behind merged
+		// to a tree no spot-check had read, and the door published it with proof rows and no reading (#1658).
+		const { git, answer } = landingWith(cleanLanding({ [`merge-base ${BASE}`]: { stdout: `${PARTED}\n` } }));
+		const error = errorOf(await answer);
+		expect(error).toContain(`\`origin/main\` holds commits \`worktree-one\` does not`);
+		expect(error).toContain(`only \`${REVIEWED.slice(0, 7)}\` was read`);
+		// The sentence is the only instruction the seat gets, so it is the ceremony, in order and runnable.
+		expect(error).toContain("merge `origin/main` into `worktree-one`, run `bun run check` on that merge");
+		expect(error).toContain(`\`card resign 856\` and \`card present 856\``);
+		expect(error).toContain("nothing was merged and nothing was pushed");
+		// Nothing is merged onto an unread trunk, and nothing shared changes: the arena is the only tree.
+		expect(git.argv("merge")).toEqual([]);
+		expect(git.argv("diff")).toEqual([]);
+		expect(git.argv("push")).toEqual([]);
+		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
+	});
+
+	test("a trunk git will not place refuses too, because this is a gate and silence is not a pass", async () => {
+		// The read that answers nothing is the one case a gate cannot treat as evidence: a landing whose
+		// trunk cannot be placed might be publishing a merge nobody read, so it refuses in the same words.
+		const { git, answer } = landingWith(
+			cleanLanding({ [`merge-base ${BASE}`]: { code: 128, stderr: `bad object ${BASE}` } }),
+		);
+		expect(errorOf(await answer)).toContain("holds commits `worktree-one` does not");
+		expect(git.argv("merge")).toEqual([]);
+		expect(git.argv("push")).toEqual([]);
+	});
+
+	test("lands a sign whose trunk is the tip it was cut from", async () => {
+		// The ordinary landing: the trunk is an ancestor of the sign, so the merge adds nothing but the
+		// tree the gate read, and the whole argv is the one the landing always ran.
+		const { git, answer } = landingWith(cleanLanding());
+		expect(await answer).toMatchObject({ merge: MERGE });
+		expect(git.argv("merge-base")[0]).toEqual(["merge-base", BASE, REVIEWED]);
 	});
 });
 
