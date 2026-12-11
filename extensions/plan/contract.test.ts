@@ -91,8 +91,12 @@ function ascending(positions: readonly number[]): boolean {
 
 describe("the contract table", () => {
 	test("derives the required list from its own rows, in the order a reviewer reads", () => {
-		expect(REQUIRED_SECTIONS).toEqual(SECTION_RULES.filter((rule) => rule.optional !== true).map((rule) => rule.title));
-		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Contracts", "Risks", "Done", "Steps", "Files"]);
+		// `## Files` is composed from the surfaces' `— files:` marks, so nobody writes it and nobody is
+		// asked to: a required list that named it would refuse a plan the composer was about to finish.
+		expect(REQUIRED_SECTIONS).toEqual(
+			SECTION_RULES.filter((rule) => rule.optional !== true && rule.composed !== true).map((rule) => rule.title),
+		);
+		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Contracts", "Risks", "Done", "Steps"]);
 	});
 
 	test("gives every row the refusal a missing section earns", () => {

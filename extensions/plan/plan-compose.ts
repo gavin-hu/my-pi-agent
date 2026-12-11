@@ -20,7 +20,7 @@ import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./l
 import { opensPromiseBlock, readPlanFile } from "./plan-file.ts";
 import { HEADING, normalizeHeadingText, sectionBodyOf } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
-import { sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
+import { sectionProblems, sectionRule } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 import { sectionTitle } from "./doc/sections.ts";
 
@@ -47,21 +47,15 @@ function refusalOf(message: string): ComposeResult {
 }
 
 /**
- * The refusal a body earns before it is written: a missing required section, then every fault its
- * shape has.
+ * The refusal a body earns before it is written: every fault it has, a missing section among them,
+ * each named and the count stated.
  *
- * Both name the section and say what it is for. Every fault is named and the count is stated: `write`
- * used to stop at the first one the walk reached, which is how one plan cost four writes — and `— list:`
- * with nothing under it used to pass one rule and fail the next.
+ * `write` used to stop at the first one the walk reached, which is how one plan cost four writes — and
+ * `— list:` with nothing under it used to pass one rule and fail the next. A missing section is not a
+ * separate branch: `sectionProblems` renders the table's own sentence for it beside every shape fault,
+ * so one path answers both.
  */
 function gapsOf(body: string): string | undefined {
-	const gaps = sectionGaps(body);
-	const missing = gaps.required.map((title) => `\`## ${title}\` — ${sectionRule(title)?.refusal ?? "required"}`);
-	if (missing.length > 0) {
-		return `a plan a review can be held to needs ${missing.join("; ")}. Nothing was written; add the section${missing.length === 1 ? "" : "s"} to \`content\` and call \`plan\` action \`write\` again.`;
-	}
-	// One fault reads as it always has; several are counted and then named, because a refusal that
-	// hides a second fault is the second write.
 	const problems = sectionProblems(body, "write");
 	if (problems.length === 1) return `${problems[0]}. Nothing was written.`;
 	if (problems.length > 1) {

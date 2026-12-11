@@ -156,9 +156,9 @@ export const PLAN_SECTIONS: readonly SectionRule[] = SECTION_TABLE;
  * The day a comparison asks this list where a section goes, the optional row answers `-1` and the
  * documented order is refused; that is #1572, and this sentence is why the list stays a filter.
  */
-export const REQUIRED_SECTIONS: readonly string[] = SECTION_TABLE.filter((row) => row.optional !== true).map(
-	(row) => row.title,
-);
+export const REQUIRED_SECTIONS: readonly string[] = SECTION_TABLE.filter(
+	(row) => row.optional !== true && row.composed !== true,
+).map((row) => row.title);
 
 /** One section's row, by title, in the spelling this build writes or one a stored plan kept. */
 export function sectionRule(title: string): SectionRule | undefined {
