@@ -163,12 +163,17 @@ const CEILINGS: readonly Ceiling[] = [
 	// description carries it, as `card`'s always has — and three field sentences gained the fact the
 	// boundary enforces, which cost less than the copy did. Guidelines 262 → 228, the longest 102 → 91.
 	// `board` and `session` became `card` and `team` (#1607), and the rows merge with them: the
-	// collection's three verbs and the fields they read are inside `card`'s surface now, and the round's
-	// membership verbs are inside `team`'s — one tool each, so one row each to hold. `team` then took
-	// `state` from `board`'s deleted row, which is the second half of a rise: the pair's surface fell
-	// from 8,679 to 8,663 as the verb moved, so what is left is a verb paid for and no copy of it.
-	// A new row, and the whole of what a card costs: sixteen verbs, one required id, and the workflow
-	// order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
+	// collection's three verbs and the fields they read are inside `card`'s surface now (4,508 + 2,529
+	// + 1,642 = 8,679 before, 5,895 + 2,689 = 8,584 after), and the round's membership verbs are
+	// inside `team`'s — one tool each, so one row each to hold. The 95 the pair gave back is three
+	// restatements the merge deleted: a second and third description intro, a second and third
+	// `action` doc, and the round's closed-round sentence printed twice instead of three times.
+	// `team` then took `state` from `board`'s deleted row (+85), which is why its own row rose while
+	// the pair's total fell: what is left is a verb paid for and no copy of it.
+	// The plan also gave `team` `seat` and `round` (#1133 and a copy of `card list round: true`), and
+	// the card's acceptance records both as refused, so this is the surface it costs.
+	// A new row, and the whole of what a card costs: nineteen verbs, a collection that names no id and a
+	// card that must, and the workflow order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
 	// field's own sentence about a stopped owner and the lead.
 	// 4,896 → 4,862 for `decide`: the verb, its `why`, and the `move` doc's "still stored" tail — paid by
