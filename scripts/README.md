@@ -41,6 +41,27 @@ surface has, and the rule a value follows.
 | `bun run sync:palette` | Write the palette the three stylesheets copy — `assets/cards/cards.css`, `assets/covers/covers.css` and `docs/assets/css/site.css` — from the kit's own derivation of `themes/bytefly-*.json`. Each value is replaced in place inside its own block, so the site's two `color-mix` tokens, the posters' line alphas and every layout token are left byte for byte: a run on a synced tree writes nothing, and a copy whose declaration a sheet lost is named while the run exits non-zero and writes no file. A recolour in a theme file is carried into all three by that one command; re-drawing the pictures from it is a person's capture. |
 | `bun run migrate:config [--project <dir>]` | Move each per-extension `<name>.json` into the shared `bytefly.json`, once per machine and repository; `--dry-run` previews and `--keep` leaves the old files. How it behaves is in [`docs/configuration.md`](../docs/configuration.md#migrating-from-older-versions). |
 
+### What the gate can say about a picture
+
+A picture's *content* is the one thing no suite here can read: nothing distinguishes a dark PNG shot on
+an old canvas from one shot on the current palette, which is how 124 images went stale under a recolour
+(#1653) while every test stayed green. So the gate holds what a file can be held to —
+`test/pictures.test.ts`, in `bun run check`:
+
+- **the recorded size** — `test/helpers/picture-sizes.json` is the header size of every committed
+  picture under `assets/tools`, `assets/cards`, `assets/covers`, `assets/screens` and the site's copies.
+  It is a record, not a generator: a recapture that lands at another size reddens, and re-recording is
+  the same deliberate act as moving a ratchet;
+- **the orphan** — an image in those groups that no record names, and a screen record `verify:screens`
+  cannot match to a registered screen or a PNG;
+- **the declared pair** — every sized `<img>` in `docs/` and both entry READMEs states its picture's
+  size at the scale the capture shoots it (1× for the screens and posters, 2× for the codebase page);
+- **the site's copies** — a dry run of `sync:docs` says it would copy and remove nothing.
+
+The recapture is the half nothing stands in for: after a palette change, run each group's command
+(`capture:tool-pngs`, `capture:cards`, `capture:covers`, `capture:screens`, `capture:codebase`,
+`capture:plan`, `capture:board`), then `sync:docs`, then re-record the sizes.
+
 ## Layout
 
 | Path | What it is |
