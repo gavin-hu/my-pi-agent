@@ -59,6 +59,26 @@ export function slotsRoot(base?: string): string {
 	return join(base ?? tmpdir(), `pi-${uid}-slots-v${SLOT_SCHEMA}`);
 }
 
+/**
+ * The machine's slot directory, asked once and kept: the root a run reads without naming a base.
+ *
+ * The root is a fact about the machine — the temp directory, the uid and the schema — and never about the
+ * moment it is asked, which is what makes it safe to keep. `slotsRoot()` cannot say that, because it reads
+ * `os.tmpdir()` live and a browser launch moves `TMPDIR` for the length of one profile (Playwright creates
+ * it in this process, so pointing that variable at a slot is the only way to put a profile in one). A call
+ * made inside that window — another file booting while this one launches — would answer a root *inside* a
+ * slot, and measured 2026-12-11 it did: `slot-1/pi-501-slots-v1/slot-0/playwright_chromiumdev_profile-…`,
+ * a profile nothing sweeps (#1626). So production asks this, and only a caller driving a machine of its own
+ * asks `slotsRoot(base)`.
+ */
+export function machineRoot(): string {
+	kept ??= slotsRoot();
+	return kept;
+}
+
+/** The machine's root, once answered. A string only, because the fact cannot change. */
+let kept: string | undefined;
+
 /** The directory one slot owns: the record and, when it boots one, the browser's own files. */
 /** The name a slot's own directory takes: one seat per index, beside its record. */
 export const SLOT_PREFIX = "slot-";

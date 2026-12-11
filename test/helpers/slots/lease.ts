@@ -28,7 +28,7 @@ import { linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, wri
 import { dirname, join } from "node:path";
 import { PROFILE_PREFIX } from "../../../scripts/capture/profile.ts";
 import { reapBrowsers } from "./browsers.ts";
-import { type Budget, DEFAULT_BUDGET, recordPath, readBudget, slotsRoot } from "./dir.ts";
+import { type Budget, DEFAULT_BUDGET, machineRoot, recordPath, readBudget, slotsRoot } from "./dir.ts";
 import { droppedLine, joinedLine, outsideLine, reclaimedLine, runLine, waitingLine } from "./lines.ts";
 
 /** What a lease is being taken for: a browser, or a file whose suite spawns children. */
@@ -413,7 +413,7 @@ function claimRun(path: string, record: RunRecord): boolean {
  * way: 22 files announced 22 times.
  */
 export function beginRun(options: RunOptions = {}): RunNotice {
-	const root = options.root ?? slotsRoot();
+	const root = options.root ?? machineRoot();
 	const now = (options.now ?? Date.now)();
 	const alive = options.alive ?? processAlive;
 	const log = options.log ?? ((line: string) => console.error(line));
@@ -459,7 +459,7 @@ export function beginRun(options: RunOptions = {}): RunNotice {
  * runs into contention it was told about.
  */
 export async function leaseSlot(purpose: Purpose, options: LeaseOptions = {}): Promise<Slot> {
-	const root = options.root ?? slotsRoot();
+	const root = options.root ?? machineRoot();
 	const budget = options.budget ?? readBudget(root);
 	const now = options.now ?? Date.now;
 	const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
