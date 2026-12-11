@@ -60,7 +60,7 @@ interface HintItem extends ElementLike {
 async function hintsOf(page: Page, id: string): Promise<DrawnHint[]> {
 	const row = `#board-lanes .bf-row[data-card="${id}"]`;
 	await page.waitForSelector(`${row} .board-row__paths .bf-tag`, { timeout: PAINT_MS });
-	return page.$$eval(`${row} .board-row__paths li`, (items) =>
+	const hints = await page.$$eval(`${row} .board-row__paths li`, (items) =>
 		Array.from(items as unknown as ArrayLike<HintItem>, (item) => {
 			const chip = item.querySelector(".bf-tag");
 			return {
@@ -70,7 +70,9 @@ async function hintsOf(page: Page, id: string): Promise<DrawnHint[]> {
 				note: item.querySelector(".sr-only")?.textContent ?? "",
 			};
 		}),
-	).then((hints) => hints.filter((hint) => hint.className !== ""));
+	);
+	// The list's own text items carry no chip: a hint is what this reads, not the +N count.
+	return hints.filter((hint) => hint.className !== "");
 }
 
 /** One card, held by `actor`: a card nobody holds never wears a mark, so every case claims its own. */
