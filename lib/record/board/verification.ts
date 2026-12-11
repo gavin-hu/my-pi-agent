@@ -34,8 +34,11 @@ export interface Verification {
 	 *
 	 * A commit id already names a tree, so the pair is what lets a landing prove that the commit it
 	 * carries is the tree the gate ran on, without asking whether anything was wrong beside it (card
-	 * #1320). Absent on signs written before the board recorded one, and a record without it refuses
-	 * nothing.
+	 * #1320). A present asks git whether the commit really names this tree before it records the pair
+	 * (#1623): reading the two facts in one `rev-parse`, and refusing a pair that disagrees — a commit
+	 * and a tree that contradict each other name no commit at all, and this shape check cannot compute
+	 * that any more than it can trust a hand-edited file. Absent on signs written before the board
+	 * recorded one, and a record without it refuses nothing.
 	 */
 	tree?: string;
 	/**
