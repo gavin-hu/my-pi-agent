@@ -19,7 +19,7 @@ import type { ServeResponse } from "../../../../lib/surface/http/index.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { makeClock } from "../../../../test/helpers/clock.ts";
 import { useEnv } from "../../../../test/helpers/env.ts";
-import { makeFixture, servePage, type Fixture } from "../../../../test/helpers/fixtures/file-browse.ts";
+import { makeFixture, servePage, treeBase, type Fixture } from "../../../../test/helpers/fixtures/file-browse.ts";
 
 const env = useEnv({ PI_WORKTREE_ROOT: undefined });
 afterAll(() => env.restore());
@@ -581,8 +581,8 @@ describe("loopback server", () => {
 		// the Markdown destinations, so the mount and the document agree. This case is that
 		// claim, and it is meant to fail when the prefix moves.
 		server = await servePage(fixture.root, DEFAULT_CONFIG);
-		expect(new URL(server.url).pathname).toBe("/code/");
-		expect(await (await fetch(server.url)).text()).toContain(`<script src="/code${BROWSE.client}"`);
+		expect(new URL(server.url).pathname).toBe("/code/browse");
+		expect(await (await fetch(treeBase(server))).text()).toContain(`<script src="/code${BROWSE.client}"`);
 	});
 
 	test("leaves the origin's root to the other pages, and redirects a bare prefix", async () => {
@@ -609,11 +609,11 @@ describe("loopback server", () => {
 		expect(home.status).toBe(200);
 		expect(await home.text()).toContain('id="live-state"');
 
-		const file = await fetch(`${server.url}view/a.txt`);
+		const file = await fetch(`${treeBase(server)}view/a.txt`);
 		expect(file.status).toBe(200);
 		expect(await file.text()).toContain("hello");
 
-		const tree = await fetch(`${server.url}api/tree?path=sub`);
+		const tree = await fetch(`${treeBase(server)}api/tree?path=sub`);
 		expect(tree.status).toBe(200);
 		expect((await tree.json()) as { path: string }).toMatchObject({ path: "sub" });
 	});
@@ -625,7 +625,7 @@ describe("loopback server", () => {
 		expect(response.status).toBe(200);
 		expect(await response.text()).toBe("");
 		// The status stream owes a HEAD its head alone: no sink, and no 500 for the missing one.
-		const events = await fetch(`${server.url}events`, { method: "HEAD" });
+		const events = await fetch(`${treeBase(server)}events`, { method: "HEAD" });
 		expect(events.status).toBe(200);
 		expect(events.headers.get("content-type")).toContain("text/event-stream");
 	});
@@ -636,7 +636,7 @@ describe("loopback server", () => {
 			git: async () => ({ branch: "main" }),
 		});
 		server = started;
-		const reply = await fetch(`${started.url}events`);
+		const reply = await fetch(`${treeBase(started)}events`);
 		expect(reply.status).toBe(200);
 		expect(reply.headers.get("content-type")).toContain("text/event-stream");
 		const reader = reply.body?.getReader();
@@ -662,7 +662,7 @@ describe("loopback server", () => {
 	test("answers /events with 404 when live status is off", async () => {
 		fixture = makeFixture();
 		server = await servePage(fixture.root, { ...DEFAULT_CONFIG, live: false });
-		const reply = await fetch(`${server.url}events`);
+		const reply = await fetch(`${treeBase(server)}events`);
 		expect(reply.status).toBe(404);
 		expect(await reply.text()).toContain("Live status is not available");
 	});
@@ -679,7 +679,7 @@ describe("loopback server", () => {
 		// freeing the slot it counted — the `--parallel` race the forced collection below replays.
 		const held: unknown[] = [];
 		for (let page = 0; page < LIVE_MAX_CLIENTS; page++) {
-			const reply = await fetch(`${server.url}events`);
+			const reply = await fetch(`${treeBase(server)}events`);
 			expect(reply.status).toBe(200);
 			const reader = reply.body?.getReader();
 			expect(reader).toBeDefined();
@@ -689,7 +689,7 @@ describe("loopback server", () => {
 			await reader.read();
 		}
 		Bun.gc(true);
-		const refused = await fetch(`${server.url}events`);
+		const refused = await fetch(`${treeBase(server)}events`);
 		expect(refused.status).toBe(204);
 		expect(await refused.text()).toBe("");
 	});

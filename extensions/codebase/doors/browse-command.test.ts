@@ -99,7 +99,7 @@ describe("browse command", () => {
 		await runCommand(pi, "browse", "", ctx);
 
 		// A second `/browse` shows the page it already serves instead of only naming it.
-		expect(opened).toEqual(["http://127.0.0.1:4321/code/", "http://127.0.0.1:4321/code/"]);
+		expect(opened).toEqual(["http://127.0.0.1:4321/code/browse", "http://127.0.0.1:4321/code/browse"]);
 		expect(notifications.at(-1)?.message).toContain("already running");
 		expect(creates).toBe(1);
 		expect(closes).toBe(0);
@@ -124,10 +124,10 @@ describe("browse command", () => {
 		const { ctx, notifications } = fileBrowseCtx(fixture.root);
 
 		await runCommand(pi, "browse", "", ctx);
-		expect(opened).toEqual(["http://127.0.0.1:4321/code/"]);
+		expect(opened).toEqual(["http://127.0.0.1:4321/code/browse"]);
 		// The status line names the same address, so a person reading it pastes the tree's.
 		await runCommand(pi, "browse", "status", ctx);
-		expect(notifications.at(-1)?.message).toContain("at http://127.0.0.1:4321/code/");
+		expect(notifications.at(-1)?.message).toContain("at http://127.0.0.1:4321/code/browse");
 		await runCommand(pi, "browse", "stop", ctx);
 	});
 
@@ -148,7 +148,7 @@ describe("browse command", () => {
 		const { ctx, notifications } = fileBrowseCtx(fixture.root);
 
 		await runCommand(pi, "browse", "", ctx);
-		expect(opened).toEqual(["http://127.0.0.1:4321/code/"]);
+		expect(opened).toEqual(["http://127.0.0.1:4321/code/browse"]);
 		expect(notifications.at(-1)?.message).toContain("4321");
 
 		await runCommand(pi, "browse", "status", ctx);
@@ -172,7 +172,7 @@ describe("browse command", () => {
 		// The page is served and its URL was already printed; what was missing is why no tab came.
 		expect(notifications.at(-1)).toEqual({
 			message:
-				'browse: could not open the browser (Executable not found in $PATH: "xdg-open") — open http://127.0.0.1:4321/code/',
+				'browse: could not open the browser (Executable not found in $PATH: "xdg-open") — open http://127.0.0.1:4321/code/browse',
 			level: "warning",
 		});
 		await runCommand(pi, "browse", "stop", ctx);
@@ -191,7 +191,7 @@ describe("browse command", () => {
 
 		expect(calls).toEqual([]);
 		expect(notifications.map((note) => note.message)).toContain(
-			`browse: ${realpathSync(fixture.root)} at http://127.0.0.1:4321/code/`,
+			`browse: ${realpathSync(fixture.root)} at http://127.0.0.1:4321/code/browse`,
 		);
 		await runCommand(pi, "browse", "stop", ctx);
 	});
@@ -261,7 +261,7 @@ describe("browse command", () => {
 		// A file in that same tree is a page to show, not a reason to restart the server.
 		await runCommand(pi, "browse", "@a.txt", ctx);
 
-		expect(opened).toEqual(["http://127.0.0.1:4321/code/", "http://127.0.0.1:4321/code/view/a.txt"]);
+		expect(opened).toEqual(["http://127.0.0.1:4321/code/browse", "http://127.0.0.1:4321/code/view/a.txt"]);
 		await runCommand(pi, "browse", "stop", ctx);
 	});
 

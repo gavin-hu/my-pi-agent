@@ -122,23 +122,30 @@ export function browseDoor(
 	};
 
 	/**
-	 * The address `/browse` opens: the tree's own root, whatever the page is also serving.
+	 * The address `/browse` hands a reader: the tree's own door, the one the page's switch draws.
 	 *
-	 * `Page.url` is the diff's comparison once one is open — the address `/review` prints — so a
-	 * door that took it would open the other drawing and report it as this one's. The page's one
-	 * literal module is deferred, because registration must not pay for a command's address.
+	 * Not the page's root: `/code` is the *landing*, which re-applies the view a reader last chose, so
+	 * a URL a person pastes could open the other drawing. `Page.url` is the diff's comparison once
+	 * one is open — the address `/review` prints — so a door that took it would do the same in
+	 * reverse. The page's one literal module is deferred, because registration must not pay for a
+	 * command's address.
 	 */
-	const treeAddress = async (page: Page): Promise<string> => {
+	const doorAddress = async (page: Page): Promise<string> => {
+		const { BROWSE, switchHref } = await import("../shell/views.ts");
+		return `${page.origin}${switchHref(BROWSE)}`;
+	};
+
+	/** The tree's root, which is the base a file's page hangs off: `/code/view/<path>`. */
+	const rootAddress = async (page: Page): Promise<string> => {
 		const { BROWSE, viewHref } = await import("../shell/views.ts");
 		return `${page.origin}${viewHref(BROWSE)}/`;
 	};
 
-	/** The page a `/browse` opens: a named file's own view, or the root's listing. */
+	/** The page a `/browse` opens: a named file's own view, or the tree's door. */
 	const pageUrlOf = async (page: Page, file: string | undefined): Promise<string> => {
-		const url = await treeAddress(page);
-		if (file === undefined) return url;
+		if (file === undefined) return await doorAddress(page);
 		const { encodePath } = await import("../../../lib/base/path.ts");
-		return `${url}view/${encodePath(file)}`;
+		return `${await rootAddress(page)}view/${encodePath(file)}`;
 	};
 
 	/**
@@ -203,7 +210,7 @@ export function browseDoor(
 			return;
 		}
 		current.base = nextBase;
-		current.ctx.ui.notify(`browse: followed to ${current.server.root} at ${await treeAddress(current.server)}`, "info");
+		current.ctx.ui.notify(`browse: followed to ${current.server.root} at ${await doorAddress(current.server)}`, "info");
 	};
 
 	/** Open the page's server; the server, git, HTTP, and browser modules live here. */
@@ -242,7 +249,7 @@ export function browseDoor(
 		const target = args.trim();
 		if (target === "status") {
 			ctx.ui.notify(
-				running ? `browse: ${running.server.root} at ${await treeAddress(running.server)}` : "browse: not running",
+				running ? `browse: ${running.server.root} at ${await doorAddress(running.server)}` : "browse: not running",
 				"info",
 			);
 			return;

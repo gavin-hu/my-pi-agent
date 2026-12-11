@@ -221,6 +221,16 @@ describe("the codebase page's mount", () => {
 		await outcome.page.close();
 	});
 
+	test("hands a reader the tree's door, never the landing, until a review names its comparison", async () => {
+		const spy = mountSpy();
+		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1" });
+		if (outcome.kind !== "served") throw new Error(outcome.reason);
+		// `/code` is the landing, which re-applies the view a reader last chose: handing it out is how a
+		// pasted URL opens the other drawing.
+		expect(outcome.page.url).toBe("http://127.0.0.1:4780/code/browse");
+		await outcome.page.close();
+	});
+
 	test("ends itself when its last tab has gone for the grace, which is the tree's only ending", async () => {
 		const spy = mountSpy();
 		const timer = graceTimer();
