@@ -37,12 +37,11 @@ import { scopeRefusal, scopeWork } from "../../diff/scope-work.ts";
 import { NO_PAGE, SNAPSHOT_MOVED, type ReviewComment, type ReviewStore, type WriteOp } from "../../comment/store.ts";
 import { NO_BASE } from "../../diff/read.ts";
 import {
-	comparesNothing,
 	MAX_BASE_LENGTH,
 	NO_COMPARISON,
 	parsePreset,
 	parseSide,
-	presetScope,
+	resolveComparison,
 	type ReviewPreset,
 	type ReviewScope,
 	sameScope,
@@ -295,16 +294,22 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 			if (answered.kind === "failed") return { reason: answered.message };
 			defaultRef = answered.ref;
 		}
-		const scope =
-			preset === undefined
-				? {
-						from: from ?? { kind: "rev" as const, ref: defaultRef ?? "" },
-						to: to ?? { kind: "rev" as const, ref: "HEAD" },
-					}
-				: presetScope(preset, defaultRef);
-		if (scope === undefined) return { reason: NO_BASE };
-		if (comparesNothing(scope)) return { reason: NO_COMPARISON };
-		return { scope, ...(preset === undefined ? {} : { preset }) };
+		// The same rule the session's own open runs, so the address and the command cannot ask for two
+		// different comparisons: a bare address is the whole change, a pair is honoured as typed (#1640).
+		const asked = resolveComparison(
+			{
+				...(preset === undefined ? {} : { preset }),
+				...(from === undefined ? {} : { from }),
+				...(to === undefined ? {} : { to }),
+			},
+			defaultRef,
+		);
+		if (asked.kind === "no-base") return { reason: NO_BASE };
+		if (asked.kind === "compares-nothing") return { reason: NO_COMPARISON };
+		return {
+			scope: asked.scope,
+			...(asked.preset === undefined ? {} : { preset: asked.preset }),
+		};
 	};
 
 	/**

@@ -16,11 +16,10 @@ import { loadServeConfig } from "../../../lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
 import { NO_BASE } from "../diff/read.ts";
 import {
-	comparesNothing,
 	NO_COMPARISON,
 	parsePreset,
 	parseSide,
-	presetScope,
+	resolveComparison,
 	type ReviewPreset,
 	type ReviewScope,
 	sameScope,
@@ -210,16 +209,23 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 			if (answered.kind === "failed") return { kind: "refused", reason: answered.message };
 			defaultRef = answered.ref;
 		}
-		const scope =
-			preset === undefined
-				? {
-						from: from ?? { kind: "rev" as const, ref: defaultRef ?? "" },
-						to: to ?? { kind: "rev" as const, ref: "HEAD" },
-					}
-				: presetScope(preset, defaultRef);
-		if (scope === undefined) return { kind: "refused", reason: NO_BASE };
-		if (comparesNothing(scope)) return { kind: "refused", reason: NO_COMPARISON };
-		return { kind: "scope", scope, ...(preset === undefined ? {} : { preset }) };
+		// One rule for both doors, in `resolveComparison`: a bare open is the whole change and says so,
+		// and a pair a reader typed is honoured as typed and named when it equals a preset (#1640).
+		const asked = resolveComparison(
+			{
+				...(preset === undefined ? {} : { preset }),
+				...(from === undefined ? {} : { from }),
+				...(to === undefined ? {} : { to }),
+			},
+			defaultRef,
+		);
+		if (asked.kind === "no-base") return { kind: "refused", reason: NO_BASE };
+		if (asked.kind === "compares-nothing") return { kind: "refused", reason: NO_COMPARISON };
+		return {
+			kind: "scope",
+			scope: asked.scope,
+			...(asked.preset === undefined ? {} : { preset: asked.preset }),
+		};
 	};
 
 	return {

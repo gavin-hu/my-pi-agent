@@ -104,10 +104,13 @@ describe("opening the page", () => {
 		const first = await session.open({}, ctx);
 		expect(first.kind).toBe("open");
 		if (first.kind !== "open") return;
-		expect(first.status.url).toBe("http://127.0.0.1:4781/code/review/new?from=main&to=HEAD");
-		expect(first.status.label).toBe("main...HEAD");
+		// A bare open is the whole change: `change`'s own sides and its own name, so the page a reader is
+		// handed draws the uncommitted work the tree's own chip counted (#1640).
+		expect(first.status.url).toBe("http://127.0.0.1:4781/code/review/new?scope=change");
+		expect(first.status.label).toBe("main → working tree");
+		expect(first.status.preset).toBe("change");
 		expect(first.status.files).toBe(1);
-		expect(opened).toEqual(["http://127.0.0.1:4781/code/review/new?from=main&to=HEAD"]);
+		expect(opened).toEqual(["http://127.0.0.1:4781/code/review/new?scope=change"]);
 
 		const second = await session.open({}, ctx);
 		expect(second.kind === "open" && second.status.url).toBe(first.status.url);
@@ -274,7 +277,7 @@ describe("opening the page", () => {
 		expect(written.status).toBe(200);
 		const refused = await session.open({ scope: "staged" }, ctx);
 		if (refused.kind !== "refused") throw new Error("the scope change was allowed");
-		expect(refused.reason).toContain("1 draft comment on main...HEAD");
+		expect(refused.reason).toContain("1 draft comment on main → working tree");
 		expect(refused.reason).toContain("Send the drafts before switching scope");
 		// The page is still the reader's, so the refusal names where it still is.
 		expect(refused.reason).toContain(`still open at ${first.status.url}`);
