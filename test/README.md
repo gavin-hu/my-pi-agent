@@ -397,7 +397,7 @@ Shared doubles live in `test/helpers/` and are value-only. Extension fixtures
 wrap them; tests must not re-declare a theme double, a `makeFakePi` wrapper, or
 `PI_CODING_AGENT_DIR` save/restore.
 
-Half of that list is a machine's and half is a reader's. `test/fixtures.test.ts` holds the
+Half of that list is a machine's and half is a reader's. The `fixtures` law holds the
 mechanical half: every fixture module is reached from a suite, every export of one is read
 somewhere outside it, no fixture is named after a shared helper or declares a function the
 helper already owns, a fixture keeps no module-level state, and the directory holds capability
@@ -671,7 +671,6 @@ test/
   test/effects.test.ts                 # the effect table against the tools that exist, and each mode against the list it replaced
   test/extension-docs.test.ts          # docs/extensions/: the template's order, its cap, and the surface on the page
   test/extension-load.test.ts          # the `pi` manifest and every extension loading through the fake runtime
-  test/fixtures.test.ts                # the fixture directory: reached, read, unshadowed by name, value-only
   test/gates/graph.test.ts             # the graph seam's own cases: imports, resolution and reach
   test/gates/laws.test.ts              # the two loops every law answers, and the three facts that keep the list honest
   test/gates/markdown.test.ts          # the link rule: what a link points at, and the anchors a page answers
