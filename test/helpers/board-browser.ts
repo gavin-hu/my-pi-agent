@@ -32,12 +32,24 @@ export const BOARD_CHROME = findChrome();
 /**
  * How long a page gets to show what its fixture holds.
  *
- * Twenty-five seconds, up from ten: this budget detects a page that never painted, and the gate runs
- * four browsers at once, so ten reported the machine's load as a defect — `view/hold.test.ts`'s focus
- * case spent the whole of it waiting for a frame while three other Chrome instances painted. A case
- * that never paints still fails, and it fails with the sentence this number is in.
+ * Ten seconds, and its reason is narrow: it detects a page that never painted at all. It is not a
+ * budget for a slow machine, and it cannot be: the case that spent twenty-five seconds of this
+ * (#1607's raise) was not short of time — it waited for a note count the fixture already seeds, which
+ * no write could reach (`1b06d6f0e`). A wait that means *the frame landed* says so through
+ * {@link awaitFrame} and reds in two seconds naming the count it wanted; this number is left for the
+ * paints that must simply happen.
  */
-export const BOARD_PAINT_MS = 25_000;
+export const BOARD_PAINT_MS = 10_000;
+
+/**
+ * How long a frame takes to arrive, when a case is waiting for the frame itself.
+ *
+ * A frame lands in a couple of hundred milliseconds — the whole rail suite draws five cases in 1.4 s —
+ * so two seconds detects a frame that never came without budgeting a loaded machine. That is the
+ * distinction {@link BOARD_PAINT_MS} cannot make: this one measures the page, the paint budget measures
+ * a failure.
+ */
+export const FRAME_MS = 2_000;
 
 /**
  * The periods a fixture drives the page on: a mark that clears in half a second, and a tick ten
@@ -96,6 +108,44 @@ async function ticked(page: Page): Promise<void> {
 		before,
 		{ timeout: BOARD_PAINT_MS },
 	);
+}
+
+/**
+ * Wait until the page has painted a frame after the count a case read.
+ *
+ * The page counts its applied frames (`board.frames`, beside `board.ticks`) for exactly this: a case that
+ * means *a frame landed* can say so instead of waiting for some content it hopes the frame will change,
+ * which reports a missing frame as a content miss at the end of a budget. Read the count before the write
+ * and pass it as `after` — the wait then ends on the next frame, and a frame that never comes fails in
+ * {@link FRAME_MS} with the count it last saw rather than "timed out".
+ *
+ * It waits for *a* frame and not for a particular write's: a 5 s sweep also counts. A case that must know
+ * its own write landed reads the fact first and waits for it to move (`hold.test.ts`, `1b06d6f0e`) — the
+ * frame wait is the weaker question, and saying it out loud is the point.
+ */
+export async function awaitFrame(page: Page, options: { after?: number; timeoutMs?: number } = {}): Promise<number> {
+	const budget = options.timeoutMs ?? FRAME_MS;
+	const before = options.after ?? (await frames(page));
+	try {
+		await page.waitForFunction(
+			(was) => ((globalThis as unknown as { bfBoard?: { frames?: number } }).bfBoard?.frames ?? 0) > was,
+			before,
+			{ timeout: budget, polling: 16 },
+		);
+	} catch {
+		// A frame that never came is the one failure this helper exists to name: say which count it waited
+		// for and what it last saw, rather than the runtime's "timed out".
+		const seen = await frames(page).catch(() => before);
+		throw new Error(
+			`no frame in ${String(budget)} ms: waited past ${String(before)}, the page last painted ${String(seen)}`,
+		);
+	}
+	return await frames(page);
+}
+
+/** The page's own count of the frames it has applied, or 0 before the client defines the board. */
+export async function frames(page: Page): Promise<number> {
+	return await page.evaluate(() => (globalThis as unknown as { bfBoard?: { frames?: number } }).bfBoard?.frames ?? 0);
 }
 
 /** The window every tab opens at: wide enough for the five lanes, tall enough for the board. */

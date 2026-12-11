@@ -42,6 +42,9 @@ export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
 	"extensions/team/view/fields-behaviour.test.ts": 1.7,
 	"extensions/team/view/filter-behaviour.test.ts": 3.4,
 	"extensions/team/view/header-behaviour.test.ts": 1.8,
+	// #1651: six cases over one tab — the frame count case and the rail case that waits a note count rather
+	// than a wall clock. 5.75 s alone on this machine, so the ceiling is that at 1.5x.
+	"extensions/team/view/hold.test.ts": 8.6,
 	"extensions/team/view/kind.test.ts": 1.8,
 	"extensions/team/view/lane-heads.test.ts": 1.5,
 	"extensions/team/view/machines.test.ts": 1.5,
