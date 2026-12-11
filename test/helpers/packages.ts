@@ -99,8 +99,13 @@ export function packageDirs(): string[] {
 /**
  * Every package the checkout publishes: the root's manifest first, then each `packages/*` that has
  * one. A directory under `packages/` with no manifest is not a package yet, and answers nothing.
+ *
+ * Read once: a law asks this per path it classifies, and the checkout does not change under a run.
  */
+let known: PackageManifest[] | undefined;
+
 export function packageRoots(): PackageManifest[] {
+	if (known !== undefined) return known;
 	const roots: PackageManifest[] = [];
 	const root = manifestAt("", readMaybe("package.json"));
 	if (root !== undefined) roots.push(root);
@@ -109,7 +114,8 @@ export function packageRoots(): PackageManifest[] {
 		const manifest = manifestAt(at, readMaybe(`${at}/package.json`));
 		if (manifest !== undefined) roots.push(manifest);
 	}
-	return roots;
+	known = roots;
+	return known;
 }
 
 /** The package a repository-relative path belongs to: the deepest root that names it. */
@@ -123,4 +129,10 @@ export function packageOf(
 		if (found === undefined || root.root.length > found.root.length) found = root;
 	}
 	return found;
+}
+
+/** A repository-relative path as its own package spells it: `lib/base/text.ts`, whichever root holds it. */
+export function packageRelative(path: string, roots: readonly PackageManifest[] = packageRoots()): string {
+	const pkg = packageOf(path, roots);
+	return pkg === undefined || pkg.root === "" ? path : path.slice(pkg.root.length + 1);
 }
