@@ -29,7 +29,7 @@ import type { PlanDocument, PlanPromise } from "./projections.ts";
 import { hasSection, scanDoc } from "./scan.ts";
 import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule, sectionTitle } from "./sections.ts";
 import type { SectionRule } from "./sections.ts";
-import { faultText, shapeFaults, SHAPE_RULES, type ShapeFault, type ShapeReader, shapeProblems } from "./shape.ts";
+import { faultText, shapeFaults, SHAPE_RULES, type ShapeFault, type ShapeReader } from "./shape.ts";
 
 export { kindOf } from "./done.ts";
 export type { MarkedFile } from "./files.ts";

@@ -205,3 +205,18 @@ export function sectionOrderText(): string {
 		.map((title) => `## ${title}`)
 		.join(", ");
 }
+
+/** The one line a writer replaces with the plan's own short title. */
+export const SKELETON_TITLE = "# <short title>";
+
+/**
+ * The document a writer fills: the table, rendered as headings over their specimens.
+ *
+ * It lives here, beside the rows it reads, because it is the table and nothing else — a second module
+ * for it would hold one order and cost the entry a module, and that budget only shrinks. `enter`
+ * answers it, and `write` before the mode answers it too: it is a request's answer, never an ambient
+ * hint, so nothing shows it to a writer who did not ask.
+ */
+export function planSkeleton(): string {
+	return [SKELETON_TITLE, ...SECTION_TABLE.map((row) => `## ${row.title}\n${row.specimen}`)].join("\n\n");
+}
