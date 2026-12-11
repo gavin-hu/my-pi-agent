@@ -21,6 +21,7 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openPlanTab,
+	reviewNote,
 	REVIEW_CHROME,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
@@ -270,5 +271,52 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 		})()`)) as string;
 		expect(hit).toBe("cancel");
 		await page.close();
+	});
+
+	test("puts the band's head on the summary's edge", async () => {
+		// The summary is the shell's 16px row and the head panel added its own 16 inside the shell's
+		// 12; both are the rail's 12 now, so the head starts on the summary's content edge — where its
+		// caret sits, and where the rows below start.
+		const page = await open(1000);
+		await page.click("#review-sections > summary");
+		const shape = (await page.evaluate(`(function () {
+			var summary = document.querySelector("#review-sections > summary");
+			var pad = parseFloat(getComputedStyle(summary).paddingLeft);
+			var facts = document.getElementById("review-facts").getBoundingClientRect();
+			return { edge: Math.round(summary.getBoundingClientRect().left + pad), facts: Math.round(facts.left) };
+		})()`)) as { edge: number; facts: number };
+		expect(shape.facts).toBe(shape.edge);
+		await page.close();
+	});
+
+	test("keeps the plan above 45% with notes, and gives an empty column its head", async () => {
+		// Six notes used to take the whole body: the notes row was an uncapped auto row, so the pane
+		// collapsed to 0px between 641 and 860. The rows are shares now, and an empty column is one row.
+		const notes = Array.from({ length: 6 }, (_, index) => reviewNote(3, `note ${index + 1}`));
+		const many = await mountReview({ ...REVIEW_PAGE, notes });
+		try {
+			const page = await openPlanTab(browser, many.url, { width: 700, height: 700 });
+			const rows = (await page.evaluate(`(function () {
+				var tracks = getComputedStyle(document.querySelector(".bf-app__body")).gridTemplateRows.split(" ").map(parseFloat);
+				return { tracks: tracks, total: tracks.reduce(function (sum, value) { return sum + value; }, 0) };
+			})()`)) as { tracks: number[]; total: number };
+			expect(rows.tracks.length, "three rows: band, pane, notes").toBe(3);
+			expect(rows.tracks[1] ?? 0, "the pane keeps its 45%").toBeGreaterThanOrEqual(0.44 * rows.total);
+			expect(rows.tracks[2] ?? 0, "the notes take at most 55%").toBeLessThanOrEqual(0.56 * rows.total);
+			await page.close();
+		} finally {
+			await many.close();
+		}
+		const empty = await mountReview({ ...REVIEW_PAGE, notes: [] });
+		try {
+			const page = await openPlanTab(browser, empty.url, { width: 380, height: 700 });
+			const aside = (await page.evaluate(`(function () {
+				return Math.round(document.getElementById("review-notes").getBoundingClientRect().height);
+			})()`)) as number;
+			expect(aside, "an empty column is its head row").toBeLessThanOrEqual(48);
+			await page.close();
+		} finally {
+			await empty.close();
+		}
 	});
 });

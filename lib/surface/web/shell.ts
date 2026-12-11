@@ -112,12 +112,13 @@ function notesColumn(): string {
 .bf-app__body--notes .bf-app__sidebar:not([open]) .bf-rail{display:none!important}
 /* 44px is the summary's own touch target: a shut fold is exactly that row. */
 .bf-app__body--notes .bf-app__sidebar:not([open]){max-height:44px;overflow:hidden}
-/* A phone puts the notes under the plan: one column, a row each, and the head sticky so the count
-   never scrolls away from the cards it counts. */
-@media (max-width:640px){
-/* The rows are the page's at this width: the notes are the third one, after the band. */
+/* A window below the shell's collapse puts the notes under the plan: one column, a row each, the
+   head sticky so the count never scrolls away from the cards it counts. The three rows' shares are
+   the page's (the review's), because only it has a notes column. */
+@media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
+/* The notes are the third row, after the band. */
 .bf-app__body--notes>.bf-pane{padding-right:0}
-.bf-app__body--notes>.bf-app__aside{position:static;width:auto;max-height:62vh;border-left:0;border-top:1px solid var(--border);box-shadow:none}
+.bf-app__body--notes>.bf-app__aside{position:static;width:auto;border-left:0;border-top:1px solid var(--border);box-shadow:none}
 .bf-app__body--notes>.bf-app__aside .bf-aside__head{position:sticky;top:0;z-index:1;background:var(--raised)}
 }
 /* On paper the notes are the blocks they belong to, not a column beside them. */
