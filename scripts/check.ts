@@ -175,6 +175,25 @@ export const RUNNER_LOGIC: readonly string[] = [
 ];
 
 /**
+ * The runner's shapes rather than its paths: a manifest that arrives with a package.
+ *
+ * A package lands its own `package.json`, and the gate it configures is the same one the root's
+ * configures, so a change to it must widen the sweep the way a root manifest change does. The shape is
+ * matched rather than listed because the package does not exist yet on the branch that writes the rule.
+ */
+export const RUNNER_SHAPES: readonly string[] = ["packages/*/package.json", "packages/*/tsconfig.json"];
+
+/** Whether a changed path is the runner, by name or by the shape a package manifest arrives in. */
+export function isRunner(path: string): boolean {
+	if (RUNNER_LOGIC.includes(path)) return true;
+	return RUNNER_SHAPES.some((shape) => {
+		const [head, tail] = shape.split("*");
+		if (head === undefined || tail === undefined) return false;
+		return path.startsWith(head) && path.endsWith(tail) && path.length > head.length + tail.length;
+	});
+}
+
+/**
  * The one list whose rows are *data*: the browser layer's declaration.
  *
  * A row added for a suite the branch's own diff names costs the gate nothing — `--changed=main`
@@ -185,7 +204,6 @@ export const SELECTION_FILES: readonly string[] = ["test/helpers/browser-suites.
 
 /** The runner's paths, the selection list included, for a caller that only asks "is this the runner". */
 export const RUNNER_FILES: readonly string[] = [...RUNNER_LOGIC, ...SELECTION_FILES];
-
 /** What the gate knows before it starts. */
 export interface Facts {
 	/** `--all` was asked for: `check:all`'s full sweep, whatever the branch says. */
@@ -240,7 +258,7 @@ export function planFor(facts: Facts): Plan {
 	if (facts.changed.length === 0) return full("there is no branch to narrow against, so the full sweep runs");
 	// Any runner-logic file wins over a selection list, in either order the diff hands them over: a
 	// branch that adds a suite row and edits the runner must run everything.
-	const logic = facts.changed.find((path) => RUNNER_LOGIC.includes(path));
+	const logic = facts.changed.find((path) => isRunner(path));
 	if (logic !== undefined) return full(`\`${logic}\` is the runner, so the full sweep runs`);
 	const selection = facts.changed.find((path) => SELECTION_FILES.includes(path));
 	if (selection !== undefined) {
