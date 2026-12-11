@@ -305,8 +305,6 @@ describe("plan write", () => {
 
 		const reviewed = await planAct(plan, "present", { file: planPath }, planCtx({ select: "approve", cwd: root }).ctx);
 		expect(reviewed.details).toMatchObject({ action: "present", answer: "approved", signed: true });
-		const approved = await planAct(plan, "approve", { file: planPath }, planCtx({ cwd: root }).ctx);
-		expect(approved.details).toMatchObject({ approved: true });
 		expect(runtime.isEnabled()).toBe(false);
 	});
 

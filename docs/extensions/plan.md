@@ -26,21 +26,20 @@ The model reads the code and the git history. When it is done it saves a plan un
 
 ```text
 plan present 2026-10-09-1809-add-rate-limiting
-plan approve 2026-10-09-1809-add-rate-limiting
 ✓ Plan approved
 ```
 
-`present` asks and writes nothing; `approve` signs the only answer. Approving ends plan mode, hands write
-access back, and puts the plan's steps into `/todos`, after any items already there.
+`present` is the ask and the signature: the person's approve stamps the ledger, ends plan mode, hands write
+access back, and puts the plan's steps into `/todos`, after any items already there. There is no second
+call — an answer already given is not re-described by another verb.
 ## Reference
 
 | Action | What it does |
 |---|---|
 | `enter` | take write access away, asking once per session unless `plan.enter` is `auto` |
 | `write` | save the plan as sections; pass the file it returned to refine it, and `answers` to record what became of each note the review carried |
-| `present` | show the plan for review and take the answer; it writes nothing |
-| `approve` | sign the plan the person approved: stamp the ledger, seed the steps, end plan mode |
-| `cancel` | leave plan mode, keeping any saved plan |
+| `present` | show the plan for review, and sign an approval: stamp the ledger, seed the steps, end plan mode |
+| `exit` | leave plan mode, keeping any saved plan |
 
 **The store.** `~/.pi/agent/repos/<repo-id>/plans/<YYYY-MM-DD-HHmm>-<slug>.md` — one store per repository,
 shared by its worktrees, each replaced revision kept beside it, five deep. `/plans` shows it in four lanes,

@@ -66,7 +66,7 @@ describe("what an approval leaves behind", () => {
 		const { ctx, toolCalls } = planCtx({ select: "approve", confirm: true, cwd: root });
 		const result = await signPlan(world, planPath, ctx);
 
-		expect(result.details).toMatchObject({ approved: true });
+		expect(result.details).toMatchObject({ signed: true });
 		expect(result.details).toMatchObject({ planPath });
 		expect(runtime.isEnabled()).toBe(false);
 		expect(activeTools()).toContain("write");
@@ -209,7 +209,7 @@ describe("what an approval leaves behind", () => {
 		const { ctx, setExecuteError } = planCtx({ select: "approve", cwd: root });
 		setExecuteError(true);
 		const result = await signPlan(world, planPath, ctx);
-		expect(result.details).toMatchObject({ approved: true });
+		expect(result.details).toMatchObject({ signed: true });
 	});
 
 	test("reports why the todo seed failed instead of calling the tool unavailable", async () => {
@@ -230,7 +230,7 @@ describe("what an approval leaves behind", () => {
 			},
 		});
 		const result = await signPlan(world, planPath, ctx);
-		expect(result.details).toMatchObject({ approved: true });
+		expect(result.details).toMatchObject({ signed: true });
 		expect(resultText(result)).toContain('Validation failed for tool "todo"');
 		expect(resultText(result)).not.toContain("unavailable");
 	});
@@ -299,7 +299,7 @@ describe("what an approval leaves behind", () => {
 		const { ctx, toolCalls } = planCtx({ select: "approve", cwd: root });
 		const result = await signPlan(world, planPath, ctx);
 
-		expect(result.details).toMatchObject({ approved: true });
+		expect(result.details).toMatchObject({ signed: true });
 		expect(toolCalls.some((entry) => entry.name === "goal")).toBe(false);
 		expect(resultText(result)).not.toContain("session goal");
 	});

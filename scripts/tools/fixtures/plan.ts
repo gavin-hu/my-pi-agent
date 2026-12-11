@@ -7,9 +7,9 @@
  */
 
 import type {
-	ApproveDetails,
 	EnterPlanModeDetails,
 	ExitPlanModeDetails,
+	PresentDetails,
 	WritePlanDetails,
 } from "../../../extensions/plan/types.ts";
 import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
@@ -38,9 +38,10 @@ const WRITTEN: WritePlanDetails = {
 	bytes: 2140,
 };
 
-const APPROVED: ApproveDetails = {
-	action: "approve",
-	approved: true,
+const APPROVED: PresentDetails = {
+	action: "present",
+	answer: "approved",
+	signed: true,
 	planPath: PLAN_PATH,
 	relativePath: shown(PLAN_PATH),
 	plan: [
@@ -87,7 +88,7 @@ export const PLAN_FIXTURES: ToolFixture[] = [
 		group: "package",
 		label: "an approved plan",
 		identity: "rate-limiting.md",
-		args: { action: "approve", file: PLAN_PATH },
+		args: { action: "present", file: PLAN_PATH },
 		result: {
 			content: [{ type: "text", text: "Plan approved. Plan mode is off and write access is restored." }],
 			details: APPROVED,

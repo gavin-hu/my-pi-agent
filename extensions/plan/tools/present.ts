@@ -20,7 +20,6 @@
 
 import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
 import { failedResult, textResult } from "../../../lib/host/tool-result.ts";
 import { expandHint, GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
 import { briefNotes } from "../doc/notes.ts";
@@ -29,11 +28,10 @@ import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText, type WidthLine } from "../../../lib/surface/tui/tool.ts";
 import { sanitizePlanText, taskMarker } from "../doc/digest.ts";
 import { extractPlanSteps, MAX_STEPS, planStepSummary, setStepStatuses } from "../doc/projections.ts";
-import { overCap } from "../format.ts";
+import { overCap, setsGoal } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
-import type { ApproveDetails, PlanDetails, PresentDetails } from "../types.ts";
+import type { PlanDetails, PresentDetails } from "../types.ts";
 import type { PlanWebReview } from "../web.ts";
-import type { ApprovePlanArgs } from "./approve.ts";
 import { planRefusal } from "./refusal.ts";
 import { completedSteps, seededCount } from "./todo-seed.ts";
 
@@ -43,7 +41,7 @@ export interface PresentPlanArgs {
 }
 
 /** One of the two verbs' results: one block, drawn for whichever verb answered. */
-export type VerdictDetails = PresentDetails | ApproveDetails;
+export type VerdictDetails = PresentDetails;
 
 /**
  * Show the saved plan and take the person's answer.
@@ -233,40 +231,34 @@ export async function executePresent(
 		};
 	}
 
-	// The person approved, and that answer *is* the fact this verb records: the words they read, by
-	// section digest, on this branch. `approve` refuses without it, so a session that never showed
-	// the plan cannot sign one — and a plan edited after the answer no longer matches it.
-	runtime.markPresented(decision.plan.path, decision.plan.content);
+	// The person approved, and that answer *is* the fact this verb signs: there is no second call,
+	// because a signature that needed one would describe an answer already given, and a plan could
+	// move between the two. The words shown are the words stamped.
+	// The sign is loaded here rather than at registration: a signed review is the one path that
+	// seeds a todo list and sets a goal, and the module a session that only plans never pays for.
+	const { signApproved } = await import("./sign.ts");
+	const signed = await signApproved(pi, runtime, ctx, decision.plan);
 	const browserNote = decision.notes.length
 		? `\n\nThe user approved the plan with these notes:\n${briefNotes(decision.notes)}`
 		: "";
-	return textResult(
-		`The user approved the plan ${decision.plan.relativePath}. Nothing is written yet: that approval is a fact this session recorded, and \`approve\` is the verb that signs the file, ends plan mode, records the steps and sets the goal. Call \`plan\` action \`approve\` with the same file. If the plan changes first, present it again — a signature covers only the words it was shown.${browserNote}`,
-		{
-			action: "present",
-			answer: "approved",
-			signed: true,
-			plan: decision.plan.content,
-			planPath: decision.plan.path,
-			relativePath: decision.plan.relativePath,
-			notes: decision.notes.length > 0 ? decision.notes : undefined,
-			...(decision.published === undefined ? {} : { published: decision.published }),
-		} satisfies PresentDetails,
-	);
-}
-
-/** Whether an approval sets the session goal at all: the goal extension is loaded; the sign owns the write. */
-export function setsGoal(pi: ExtensionAPI): boolean {
-	return pi.getAllTools().some((tool) => tool.name === GOAL_TOOL);
+	return textResult(`${signed.summary}${browserNote}`, {
+		action: "present",
+		answer: "approved",
+		signed: true,
+		plan: signed.plan.content,
+		planPath: signed.plan.path,
+		relativePath: signed.plan.relativePath,
+		notes: decision.notes.length > 0 ? decision.notes : undefined,
+		...(decision.published === undefined ? {} : { published: decision.published }),
+	} satisfies PresentDetails);
 }
 
 /** The verdict block's heading, one per state a call can report. */
 export function headingOf(details: VerdictDetails, theme: Theme): string {
-	if (details.action === "approve") return paint(theme, "ok", `${GLYPHS.check} Plan approved`);
+	if (details.signed === true) return paint(theme, "ok", `${GLYPHS.check} Plan approved`);
 	if (details.refusal?.reason === "no-ui") return paint(theme, "warn", "No UI to present the plan");
 	if (details.answer === "interrupted") return paint(theme, "warn", "Plan review interrupted");
 	if (details.answer === "cancelled") return paint(theme, "warn", "Plan mode off — plan not approved");
-	if (details.signed === true) return paint(theme, "ok", `${GLYPHS.check} Approved — the sign is owed`);
 	if (details.refusal?.reason === "over-cap") return paint(theme, "warn", "Plan over the step cap");
 	if (details.answer === "refined") return paint(theme, "accent", "Refining the plan");
 	return paint(theme, "warn", "Plan not approved");
@@ -285,7 +277,9 @@ export interface VerdictText {
  * which is what a body should do.
  */
 export function verdictText(details: VerdictDetails, expanded: boolean, theme: Theme): VerdictText {
-	const counts = details.action === "approve" ? countsOf(details.plan) : undefined;
+	// The steps are counted for the signature's block, which is the one state that reports a plan the
+	// person is about to run: an ask that was refused or refined has no list to count.
+	const counts = details.signed === true ? countsOf(details.plan) : undefined;
 	const summary =
 		counts === undefined
 			? ""
@@ -297,10 +291,8 @@ export function verdictText(details: VerdictDetails, expanded: boolean, theme: T
 	const planText = sanitizePlanText(details.plan);
 	const hint = planText !== "" && !expanded ? `${paint(theme, "faint", SEPARATORS.item)}${expandHint(theme)}` : "";
 	const lines: WidthLine[] = [{ text: `${headingOf(details, theme)}${summary}${hint}` }];
-	if (details.action === "present" && details.signed === true) {
-		const name = basename(details.relativePath ?? details.planPath ?? "");
-		lines.push({ text: paint(theme, "meta", `${GLYPHS.delegation} plan approve ${name}`) });
-	}
+	// There is no "call approve next" row any more: the answer the person gave here *is* the
+	// signature, so a hint naming a second verb would be an instruction to do what already happened.
 	if (details.action === "present" && details.published !== undefined) {
 		lines.push({
 			text: paint(theme, "meta", `rev ${details.published.rev} published to ${details.published.url}`),
@@ -350,14 +342,4 @@ function planBody(theme: Theme, body: string): string {
 export function callPresent(args: PresentPlanArgs, theme: Theme, last: unknown): ToolCallText {
 	const path = args.file?.trim() ?? "";
 	return callLine(theme, last, PLAN_TOOL, path === "" ? "present" : `present ${basename(path)}`);
-}
-
-/**
- * The sign's call line, drawn here with the ask's: both verbs answer about the same file, and one
- * module's drawing is what keeps a verb registered without loading the work it does.
- */
-export function callApprove(args: ApprovePlanArgs, theme: Theme, last: unknown): ToolCallText {
-	const path = args.file?.trim() ?? "";
-	const name = path === "" ? "" : ` ${basename(path)}`;
-	return callLine(theme, last, PLAN_TOOL, `approve${name}`);
 }

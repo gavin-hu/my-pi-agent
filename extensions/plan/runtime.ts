@@ -8,8 +8,7 @@
  * enabled flag is persisted as a custom session entry so `/resume` and `/tree`
  * follow the branch, and it is also mirrored into the footer status. The review
  * baseline travels the same way, as one digest per heading section, so the
- * changed-section markers survive a resume too — and so does the approving
- * answer `approve` signs.
+ * changed-section markers survive a resume too.
  *
  * The `plan` tool's `write` action is the one sanctioned write while planning. The
  * read-only guard in `index.ts` permits that tool only when the registered one is
@@ -38,7 +37,6 @@ import type {
 	PlanDeferred,
 	PlanEnterConsentEntry,
 	PlanModeEntry,
-	PresentedEntry,
 	ReviewBaselineEntry,
 	SeededStepsEntry,
 } from "./types.ts";
@@ -50,10 +48,11 @@ export const PLAN_TOOL = PLAN_TOOL_NAME;
  * The verbs of the one `plan` tool, in the order the schema offers them.
  *
  * One action tool rather than five tools, so every verb shares a name and a
- * registration; the order is the one the description walks them in. `present` asks and writes
- * nothing; `approve` is the signature it owes.
+ * registration; the order is the one the description walks them in. `present` asks, and signs the
+ * answer the person gives — one verb, because a second call to record an answer already given is a
+ * window in which the plan can move.
  */
-export const PLAN_ACTIONS = ["enter", "write", "present", "approve", "exit"] as const;
+export const PLAN_ACTIONS = ["enter", "write", "present", "exit"] as const;
 
 /** One verb of the `plan` tool. */
 export type PlanAction = (typeof PLAN_ACTIONS)[number];
@@ -77,7 +76,6 @@ export const PLAN_FIELDS: Record<PlanAction, readonly string[]> = {
 	enter: [],
 	write: ["title", "body", "file", "answers"],
 	present: ["file"],
-	approve: ["file"],
 	exit: [],
 };
 /** Custom-entry type used for plan-mode state. */
@@ -94,8 +92,6 @@ export const BASELINE_TYPE = "plan-baseline";
  * no diff rather than a wrong one.
  */
 export const MAX_BASELINE_TEXT = 64 * 1024;
-/** Custom-entry type used for the approving answer one plan is owed a signature over. */
-export const PRESENTED_TYPE = "plan-presented";
 /** Custom-entry type used for the steps one approval seeded, so a re-approval can replace them. */
 export const SEEDED_TYPE = "plan-seeded";
 /** Custom-entry type used for the person's once-per-session grant to the model's `enter`. */
@@ -142,7 +138,7 @@ export interface PlanRuntime {
 	toggle(ctx: ExtensionContext): boolean;
 	/** Restore state from the branch and the `--plan` flag. */
 	restore(ctx: ExtensionContext): void;
-	/** Plan-file storage for the `write`, `present` and `approve` actions. */
+	/** Plan-file storage for the `write` and `present` actions. */
 	plans: PlanStore;
 	/**
 	 * The four modules a call needs and registration does not: one loader each, so a target has
@@ -161,17 +157,6 @@ export interface PlanRuntime {
 	shownText(path: string): string | undefined;
 	/** Remember what a review just showed, as a session entry on this branch. */
 	markReviewed(path: string, content: string): void;
-	/**
-	 * The approving answer this branch holds for `path`, as the sections it covered.
-	 *
-	 * Undefined when nothing was approved, or when a signature already spent it — `approve` is the
-	 * one caller, and it refuses without this.
-	 */
-	presented(path: string): SectionDigest[] | undefined;
-	/** Record the person's approving answer over `content`, as a session entry on this branch. */
-	markPresented(path: string, content: string): void;
-	/** Spend the answer: a second signature needs a second presentation. */
-	clearPresented(path: string): void;
 	/** The todo items this plan's approvals seeded and still own, or undefined. */
 	seeded(path: string): string[] | undefined;
 	/** Record the items those approvals own now, so a re-approval can replace them. */
@@ -268,14 +253,6 @@ function readBranchState(ctx: ExtensionContext): BranchState {
 			);
 			continue;
 		}
-		if (entry.customType === PRESENTED_TYPE) {
-			const data = entry.data as { path?: unknown; sections?: unknown } | null | undefined;
-			if (typeof data?.path !== "string") continue;
-			// Last entry per path wins, the same rule the baseline follows: an empty list is the
-			// signature being spent, which is a fact this branch records rather than deletes.
-			presented.set(resolve(data.path), readSections(data.sections) ?? []);
-			continue;
-		}
 		if (entry.customType !== BASELINE_TYPE) continue;
 		const data = entry.data as { path?: unknown; sections?: unknown } | null | undefined;
 		if (typeof data?.path !== "string") continue;
@@ -334,8 +311,6 @@ export function createPlanRuntime(
 	const reviewedPlans = new Map<string, SectionDigest[]>();
 	/** The words those digests were read from, so a review can draw what a block replaced. */
 	const shownTexts = new Map<string, string>();
-	/** The approving answer each plan path is owed a signature over, spent by that signature. */
-	const presentedPlans = new Map<string, SectionDigest[]>();
 	/** The steps each approval appended, so the next approval can replace its own leftovers. */
 	const seededPlans = new Map<string, string[]>();
 	const deferred = planDeferred();
@@ -438,8 +413,6 @@ export function createPlanRuntime(
 			for (const [path, sections] of branch.baselines) reviewedPlans.set(path, sections);
 			shownTexts.clear();
 			for (const [path, text] of branch.shown) shownTexts.set(path, text);
-			presentedPlans.clear();
-			for (const [path, sections] of branch.presented) presentedPlans.set(path, sections);
 			seededPlans.clear();
 			for (const [path, steps] of branch.seeded) seededPlans.set(path, steps);
 			const persisted = branch.mode;
@@ -465,26 +438,6 @@ export function createPlanRuntime(
 		},
 		reviewed: (path) => reviewedPlans.get(resolve(path)),
 		shownText: (path) => shownTexts.get(resolve(path)),
-		presented: (path) => {
-			const sections = presentedPlans.get(resolve(path));
-			return sections === undefined || sections.length === 0 ? undefined : sections;
-		},
-		markPresented: (path, content) => {
-			const key = resolve(path);
-			const sections = sectionDigests(content);
-			const previous = presentedPlans.get(key);
-			// The same answer over the same words must not grow the branch.
-			if (previous !== undefined && sameSections(previous, sections)) return;
-			presentedPlans.set(key, sections);
-			pi.appendEntry(PRESENTED_TYPE, { path: key, sections } satisfies PresentedEntry);
-		},
-		clearPresented: (path) => {
-			const key = resolve(path);
-			const previous = presentedPlans.get(key);
-			if (previous === undefined || previous.length === 0) return;
-			presentedPlans.set(key, []);
-			pi.appendEntry(PRESENTED_TYPE, { path: key, sections: [] } satisfies PresentedEntry);
-		},
 		seeded: (path) => seededPlans.get(resolve(path)),
 		markSeeded: (path, steps) => {
 			const key = resolve(path);

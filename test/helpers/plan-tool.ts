@@ -167,27 +167,26 @@ export function planToolWorld(web?: PlanWebReview, options: { allTools?: unknown
 		plan,
 		enter: boundPlanAction(plan, "enter"),
 		present: boundPlanAction(plan, "present"),
-		approve: boundPlanAction(plan, "approve"),
 		exit: boundPlanAction(plan, "exit"),
 		write: boundPlanAction(plan, "write"),
 	};
 }
 
 /**
- * The two calls an approval takes now: show the plan, then sign the answer.
+ * The one call an approval takes: show the plan, and the answer the person gives is the signature.
  *
- * A suite that once drove one `exit` drives this instead, and reads the second call's result — the
- * ask writes nothing, so the stamp, the seeded steps and the goal are all `approve`'s.
+ * A suite that once drove `present` then `approve` drives this once — the ask writes nothing, and the
+ * person's yes stamps the ledger, ends the mode, seeds the steps and sets the goal. `signCtx` is kept
+ * for the suites that gave the sign its own context; the review is where the person answers, so a
+ * separate context can no longer read the plan the review showed.
  */
 export async function signPlan(
-	world: Pick<ReturnType<typeof planToolWorld>, "present" | "approve">,
+	world: Pick<ReturnType<typeof planToolWorld>, "present">,
 	planPath: string,
 	reviewCtx: ExtensionToolContext,
-	signCtx: ExtensionToolContext = reviewCtx,
+	_signCtx: ExtensionToolContext = reviewCtx,
 ): Promise<AgentToolResult<PlanDetails>> {
-	const shown = await callTool(world.present, { file: planPath }, reviewCtx);
-	if (shown.isError === true) return shown;
-	return await callTool(world.approve, { file: planPath }, signCtx);
+	return await callTool(world.present, { file: planPath }, reviewCtx);
 }
 
 /**
