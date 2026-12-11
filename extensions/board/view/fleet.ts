@@ -396,14 +396,9 @@ const fleetTemplate = String.raw`(function () {
         // The vacancy takes the lead's pinned place: the eye starts top-left, and that is where the
         // office a reader is looking for would have been.
         if (vacant) list.appendChild(seatRow(view));
-        // The sessions the column stands for, as the clash rule asks it: a label or an id, so a card
-        // whose holder renamed is still the one that row is holding.
-        var live = {};
-        for (var s = 0; s < agents.length; s++) {
-          live[agents[s].label] = true;
-          if (agents[s].id !== undefined) live[agents[s].id] = true;
-        }
-        var clashes = board.pathClashes(view, live);
+        // The clash rule reads the roster for itself: a mark is between sessions that are here now, and
+        // the page states that once rather than once per surface (vocabulary.ts's pathPairs).
+        var clashes = board.pathClashes(view);
         for (var k = 0; k < agents.length; k++) list.appendChild(agentCard(agents[k], view, needs, clashes));
         // One team: a session is a member and a machine is where it is. A machine whose session has a
         // row is already named by that row's chip, so only a machine nobody here stands on earns a

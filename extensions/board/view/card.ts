@@ -134,13 +134,25 @@ export const BOARD_CARD_JS = String.raw`(function () {
    * The age is deliberately absent: the meta line prints one and refreshAges rewrites it in place
    * every tick, so a key that covered the drawn text would rebuild every card a minute. The rule
    * for any fact added below is the same — name the input, never the sentence.
+   *
+   * The collision is an input of that kind: a peer going live, quiet, or naming this path in an
+   * edit moves no card of this one, and the mark on the hint is a fact the frame decided.
    */
-  function faceSig(view, card) {
+  function faceSig(view, card, peers) {
     var holder =
       card.owner === undefined
         ? ""
         : board.nameOf(view, card.owner) + "\u0000" + board.addressOf(view, card.owner);
-    return card.id + ":" + card.rev + "|" + (card.waits || "") + "|" + (card.dependents || "") + "|" + holder;
+    return card.id + ":" + card.rev + "|" + (card.waits || "") + "|" + (card.dependents || "") + "|" + holder + "|clash:" + clashSig(peers);
+  }
+
+  /** The collision half of a face's key: each hint a peer names, and which cards name it. */
+  function clashSig(peers) {
+    if (peers === undefined) return "";
+    var hints = Object.keys(peers).sort();
+    var said = [];
+    for (var i = 0; i < hints.length; i++) said.push(hints[i] + "=" + peers[hints[i]].slice().sort().join("+"));
+    return said.join(",");
   }
 
   /** The one line under a card's meta: why it sits where it does. */
@@ -157,38 +169,91 @@ export const BOARD_CARD_JS = String.raw`(function () {
   }
 
   /**
+   * The sentence a hint wears when another live session's card names it too.
+   *
+   * The verb is *names*, never *holds*: the page draws the cards, so what it knows is that a peer's
+   * card points at this path — the claim a board door refuses over is that door's own sentence, and
+   * it stays there. The lane rides along because a hint in plan is intent and one in execute is
+   * work in progress, and the reader is deciding between the two.
+   *
+   * One body for the two surfaces that draw a path list — the face and the opened record — so the
+   * sentence a reader hovers cannot differ from the one a screen reader hears.
+   */
+  function hintNote(view, ids) {
+    var said = [];
+    for (var i = 0; i < ids.length; i++) {
+      var card = board.findCard(view, ids[i]);
+      if (card === undefined) continue;
+      var who = card.owner === undefined ? "" : board.nameOf(view, card.owner);
+      var lane = board.laneOf(view, card.lane);
+      var word = lane === undefined ? card.lane : lane.label;
+      var why = who === "" ? word : who + ", " + word;
+      said.push("#" + ids[i] + " (" + why + ")");
+    }
+    return said.length === 0 ? "" : "also named by " + said.join(", ");
+  }
+  board.hintNote = hintNote;
+
+  /**
    * A path hint, or the +N chip that points at the rest.
    *
    * The hints past the third are the ones a reader needs before opening anything, so they
    * are not dropped: the chip carries them on its hover one per line, and the list holds
    * them again as text a screen reader reads, which is the whole of what the chip counts.
+   *
+   * The peers map is the frame's collision map for this card, hint by hint: a hint another live session's
+   * card names too wears the warn tone, and the sentence saying which is on its hover and in the list
+   * after it, because the mark is a colour and a keyboard reader never hovers one.
    */
-  function paths(card, limit) {
+  function paths(card, limit, peers) {
     var list = el("ul", N.rowPaths);
     list.id = "card-paths-" + card.id;
+    // Once per list: a card names a handful of paths, and the note is the same sentence for both
+    // halves below — the hints drawn and the ones the count hides.
+    var notes = {};
+    for (var n = 0; n < card.paths.length; n++) {
+      if (peers === undefined || peers[card.paths[n]] === undefined) continue;
+      notes[card.paths[n]] = hintNote(board.view, peers[card.paths[n]]);
+    }
     var shown = card.paths.slice(0, limit);
     for (var i = 0; i < shown.length; i++) {
       var item = el("li", "");
-      var hint = chipNode({ label: shown[i] });
-      // A path longer than the card elides, and the whole of it is on the hover title: the
-      // card is often the only place its hints are read before opening the record.
+      var clash = notes[shown[i]] === undefined ? "" : notes[shown[i]];
+      var hint = clash === "" ? chipNode({ label: shown[i] }) : chipNode({ label: shown[i], tone: "warn" });
+      // A path longer than the card elides, and the whole of it is on the hover title: the card is
+      // often the only place its hints are read before opening the record. A collision follows the
+      // path rather than replacing it, because the path is what was hovered.
       hint.title = shown[i];
+      if (clash !== "") hint.title = shown[i] + " \u2014 " + clash;
       item.appendChild(hint);
+      if (clash !== "") item.appendChild(el("span", "sr-only", clash));
       list.appendChild(item);
     }
     if (card.paths.length > limit) {
       var beyond = card.paths.slice(limit);
+      var said = [];
+      for (var b = 0; b < beyond.length; b++) {
+        if (notes[beyond[b]] !== undefined) said.push(beyond[b] + " \u2014 " + notes[beyond[b]]);
+      }
+      // A collision behind the count is still a collision, so the marker wears the tone too and its
+      // hover names what it is hiding: a card of five hints whose fourth collides read as clean.
       // The marker trails the row: with the hints before it on the line, it sits at the end of
       // what they left, and it is not a chip a wrap can leave alone on a line of its own.
       var rest = el("li", N.rowMore);
-      var more = chipNode({ label: "+" + beyond.length });
+      var more = said.length === 0 ? chipNode({ label: "+" + beyond.length }) : chipNode({ label: "+" + beyond.length, tone: "warn" });
       more.title = beyond.join("\n");
+      if (said.length > 0) more.title += "\n" + said.join("\n");
       // The count is a shape, not a word: what it counts is in the list below it, and a
       // reader is owed the hints rather than "+3".
       more.setAttribute("aria-hidden", "true");
       rest.appendChild(more);
       list.appendChild(rest);
-      for (var j = 0; j < beyond.length; j++) list.appendChild(el("li", "sr-only", beyond[j]));
+      for (var j = 0; j < beyond.length; j++) {
+        // The hint is the line, and a collision joins it rather than replacing it: a reader who hears
+        // the list hears the same sentence the hover carries.
+        var listed = notes[beyond[j]] === undefined ? beyond[j] : beyond[j] + " \u2014 " + notes[beyond[j]];
+        list.appendChild(el("li", "sr-only", listed));
+      }
     }
     return list;
   }
@@ -199,13 +264,13 @@ export const BOARD_CARD_JS = String.raw`(function () {
     return selection !== null && String(selection) !== "";
   }
 
-  /** One card in its lane. */
-  function cardNode(card) {
+  /** One card in its lane, with the frame's collision map for it. */
+  function cardNode(card, peers) {
     var item = el("li", "bf-row " + N.row);
     item.setAttribute("data-card", card.id);
     // The key this face was drawn from, read by board.drawFaces: the node a frame keeps is the one
     // whose key did not move, and with the node the reader keeps their selection, hover and focus.
-    item.setAttribute("data-key", faceSig(board.view, card));
+    item.setAttribute("data-key", faceSig(board.view, card, peers));
     item.setAttribute("data-lane", card.lane);
     item.setAttribute("data-rev", String(card.rev));
     // A note draws no mark of its own: the column says the lane, the paper says it again, and
@@ -293,7 +358,7 @@ export const BOARD_CARD_JS = String.raw`(function () {
     // whose it is and when. A note reads top-down — what it is, what it says, where it is, what
     // it still owes, whose it is — in the order a reader reaches for those facts.
     if (card.paths.length > 0) {
-      body.appendChild(paths(card, PATH_CHIPS));
+      body.appendChild(paths(card, PATH_CHIPS, peers));
       // Only a truncated list is described: the hints a reader can already see are read in
       // order with the card, and the ones behind the chip have nowhere else to be read.
       if (card.paths.length > PATH_CHIPS) described.push("card-paths-" + card.id);
@@ -348,12 +413,22 @@ export const BOARD_CARD_JS = String.raw`(function () {
    * changes the shown set, so it moves the signature too.
    */
   board.drawFaces = function (list, cards) {
+    // One walk for the whole column: the collision map is a fact about the frame, and asking it per
+    // card would be the quadratic pair rule run once per face.
+    var byHint = board.hintPeers(board.view);
     var keys = [];
-    for (var i = 0; i < cards.length; i++) keys.push(faceSig(board.view, cards[i]));
+    for (var i = 0; i < cards.length; i++) keys.push(faceSig(board.view, cards[i], byHint[cards[i].id]));
     var sig = keys.join(",");
     if (list.getAttribute("data-sig") === sig) return;
     list.setAttribute("data-sig", sig);
-    board.drawKeyed(list, cards, cardNode, { refocus: focusFace, focusKey: "data-card" });
+    board.drawKeyed(
+      list,
+      cards,
+      function (card) {
+        return cardNode(card, byHint[card.id]);
+      },
+      { refocus: focusFace, focusKey: "data-card" }
+    );
   };
 
   /** Put the keyboard back where a replaced face left it: the title is the card's one control. */
