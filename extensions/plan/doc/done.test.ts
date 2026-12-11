@@ -15,7 +15,16 @@ import { kindOf, scanDone } from "./done.ts";
 const section = (lines: readonly string[]): string => ["## Done", ...lines].join("\n");
 
 /** Every fault the body earns, in the words the refusal prints. */
-const faults = (markdown: string): string[] => scanDone(markdown).faults.map((fault) => fault.why);
+import { faultText } from "./shape.ts";
+
+const faults = (markdown: string): string[] =>
+	scanDone(markdown).faults.map((fault) =>
+		faultText({
+			section: "verification",
+			words: fault.words,
+			...(fault.line === undefined ? {} : { line: fault.line + 1 }),
+		}),
+	);
 
 describe("what the section reads", () => {
 	test("the opener and its claims, each with its proof and its place", () => {
@@ -65,21 +74,21 @@ describe("what the section reads", () => {
 
 describe("every line that is not the opener or a claim", () => {
 	test("a plan with no opener is told where line 1 is", () => {
-		faults(section(["- [ ] One — judged"])).forEach((why) => {
-			expect(why).toContain("line 2 is not the opener");
-			expect(why).toContain("<what it shows now> → <what it must show after>");
+		faults(section(["- [ ] One — judged"])).forEach((said) => {
+			expect(said).toContain("line 2: is not the opener");
+			expect(said).toContain("<what it shows now> → <what it must show after>");
 		});
 	});
 
 	test("an opener below prose is named twice, once per line", () => {
 		const said = faults(section(["The wait stops double-waiting.", "— keeps: a → b", "- [ ] One — judged"]));
-		expect(said.join(" ")).toContain("`## Done` line 2 is not the opener");
-		expect(said.join(" ")).toContain("`## Done` line 3 is a second `— keeps:`");
+		expect(said.join(" ")).toContain("`## Done` line 2: is not the opener");
+		expect(said.join(" ")).toContain("`## Done` line 3: is a second `— keeps:`");
 	});
 
 	test("a second opener is a fault, not a line a reader keeps", () => {
 		const said = faults(section(["— keeps: a → b", "— keeps: c → d", "- [ ] One — judged"]));
-		expect(said.some((why) => why.includes("line 3 is a second `— keeps:`"))).toBe(true);
+		expect(said.some((said) => said.includes("line 3: is a second `— keeps:`"))).toBe(true);
 	});
 
 	test("an opener with one reading prints the specimen it owes", () => {
@@ -166,11 +175,11 @@ describe("the two readers", () => {
 
 	test("the two classes a plan written before the grammar could earn are shared", () => {
 		const table = scanDone(section(["— keeps: a → b", "| a | b |", "- [ ] One — judged"])).faults.find((fault) =>
-			fault.why.includes("holds a table"),
+			fault.words.includes("holds a table"),
 		);
 		expect(table?.reader).toBeUndefined();
 		const opener = scanDone(section(["— keeps: one reading", "- [ ] One — judged"])).faults.find((fault) =>
-			fault.why.includes("names both readings"),
+			fault.words.includes("names both readings"),
 		);
 		expect(opener?.reader).toBeUndefined();
 	});

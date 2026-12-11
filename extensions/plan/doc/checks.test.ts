@@ -121,7 +121,10 @@ describe("the shape a table cannot take", () => {
 		// nobody read. That asymmetry is the whole reason this rule exists.
 		for (const title of ["Done", "Steps", "Files"]) {
 			const problems = sectionProblems(withSection(title, "| one | two |\n| --- | --- |\n| claim | proof |"));
-			expect(problems.join("\n")).toContain(`\`## ${title}\` holds a table`);
+			// The section is named, and the fault's own words follow — a fault that knows its line puts
+			// one between them, so the two claims are separate rather than one prefix spelled two ways.
+			expect(problems.join("\n")).toContain(`\`## ${title}\``);
+			expect(problems.join("\n")).toContain("holds a table");
 		}
 	});
 

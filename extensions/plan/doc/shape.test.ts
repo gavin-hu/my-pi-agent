@@ -122,7 +122,8 @@ describe("every fault, not the first", () => {
 		expect(message).toContain("4 shape faults");
 		expect(message).toContain("`## Goal` is empty");
 		expect(message).toContain("`## Risks` states no risk");
-		expect(message).toContain("`## Done` holds a table");
+		expect(message).toContain("`## Done`");
+		expect(message).toContain("holds a table");
 		expect(message).toContain("`## Done` holds no claim");
 	});
 
