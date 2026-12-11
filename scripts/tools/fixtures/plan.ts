@@ -8,8 +8,8 @@
 
 import type {
 	ApproveDetails,
-	CancelPlanModeDetails,
 	EnterPlanModeDetails,
+	ExitPlanModeDetails,
 	WritePlanDetails,
 } from "../../../extensions/plan/types.ts";
 import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
@@ -56,7 +56,7 @@ const APPROVED: ApproveDetails = {
 	].join("\n"),
 };
 
-const CANCELLED: CancelPlanModeDetails = { action: "cancel", cancelled: true };
+const EXITED: ExitPlanModeDetails = { action: "exit", exited: true };
 
 /** One entry per action of the `plan` tool, in gallery order. */
 export const PLAN_FIXTURES: ToolFixture[] = [
@@ -101,7 +101,7 @@ export const PLAN_FIXTURES: ToolFixture[] = [
 		args: { action: "cancel" },
 		result: {
 			content: [{ type: "text", text: "Plan mode is off and write access is restored." }],
-			details: CANCELLED,
+			details: EXITED,
 		},
 	},
 ];

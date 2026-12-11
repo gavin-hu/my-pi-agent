@@ -268,7 +268,7 @@ describe("plan present through a review surface", () => {
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
-		const { ctx, posted } = remoteCtx({ cwd: root, select: "cancel" });
+		const { ctx, posted } = remoteCtx({ cwd: root, select: "exit" });
 		await callTool(present, { file: planPath }, ctx);
 		expect(posted[0]).toContain("Plan: Test plan (1 step)");
 	});

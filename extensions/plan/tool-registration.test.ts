@@ -85,7 +85,7 @@ describe("plan tool registration", () => {
 		// holds that case, and holds that nothing lands on disk.
 		const cases: Array<[string, Record<string, unknown>, string]> = [
 			["present", { file: "/x/p.md" }, "no plan to present"],
-			["cancel", {}, "there is nothing to cancel"],
+			["exit", {}, "there is nothing to exit"],
 		];
 		for (const [action, params, reason] of cases) {
 			const result = await plan.execute("call-1", { ...params, action }, undefined, undefined, ctx);

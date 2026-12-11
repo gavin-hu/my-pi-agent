@@ -3,7 +3,7 @@
  *
  * It reads the saved plan back and shows it — the review screen in the TUI, a dialog or the browser
  * page elsewhere. Four answers leave the session as they found it or end the mode: refine, keep,
- * interrupt, cancel. The fifth, approve, is the person's answer that the sign is
+ * interrupt, exit. The fifth, approve, is the person's answer that the sign is
  * owed, and this action only *records* that answer — `approve` is the verb that stamps it.
  *
  * Two facts, two verbs. An approval used to be one call that asked, stamped, seeded and set the
@@ -85,7 +85,7 @@ export async function executePresent(
 		// Refused here rather than on the review screen, so no surface ever offers `a` for it.
 		return planRefusal(
 			"present",
-			`The plan file ${file.relativePath} is empty, so there is nothing to present. Write it with \`plan\` action \`write\` (pass file to reuse that file), or leave plan mode with \`plan\` action \`cancel\`.`,
+			`The plan file ${file.relativePath} is empty, so there is nothing to present. Write it with \`plan\` action \`write\` (pass file to reuse that file), or leave plan mode with \`plan\` action \`exit\`.`,
 		);
 	}
 
@@ -107,7 +107,7 @@ export async function executePresent(
 
 	if (!ctx.hasUI) {
 		return failedResult(
-			`Error: No interactive UI is available to review the plan. It is saved at ${file.relativePath}. No approval can be recorded from this session: ask the user what they want, then leave plan mode with \`plan\` action \`cancel\` — the file stays — or present it from a session with a UI.`,
+			`Error: No interactive UI is available to review the plan. It is saved at ${file.relativePath}. No approval can be recorded from this session: ask the user what they want, then leave plan mode with \`plan\` action \`exit\` — the file stays — or present it from a session with a UI.`,
 			{
 				action: "present",
 				refusal: {
@@ -211,7 +211,7 @@ export async function executePresent(
 			} satisfies PresentDetails,
 		};
 	}
-	if (decision.action === "cancel") {
+	if (decision.action === "exit") {
 		runtime.disable(ctx);
 		const shown = decision.plan.relativePath;
 		return {

@@ -226,12 +226,12 @@ export interface ApproveDetails {
 	notes?: PlanNote[];
 }
 
-/** Structured result carried in the `plan` tool's `details` for `action: "cancel"`. */
-export interface CancelPlanModeDetails {
+/** Structured result carried in the `plan` tool's `details` for `action: "exit"`. */
+export interface ExitPlanModeDetails {
 	/** The verb this result answers. */
-	action: "cancel";
+	action: "exit";
 	/** True when plan mode was on and has now been turned off. */
-	cancelled: boolean;
+	exited: boolean;
 }
 
 /**
@@ -261,5 +261,5 @@ export type PlanDetails =
 	| WritePlanDetails
 	| PresentDetails
 	| ApproveDetails
-	| CancelPlanModeDetails
+	| ExitPlanModeDetails
 	| RefusedPlanDetails;
