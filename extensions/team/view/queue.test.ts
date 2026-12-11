@@ -154,7 +154,7 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 
 	test("draws each open card once, under one caption and one list", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
 		const cards = await board.store.list();
@@ -186,7 +186,7 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 
 	test("files only the moves the seat can finish, and says each in a pill", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		const filed = await askRows(page);
 		// The fixture's two asks: a complete contract nobody has read, and a card left in a session
@@ -215,7 +215,7 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 
 	test("asks for a silent execution, and not for one being written to", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		// The fixture's executing card was written to a moment ago, so the seat owes it nothing — and
 		// the set it is excluded from has to have a member, or the exclusion proves nothing.
@@ -245,7 +245,7 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 
 	test("keeps a pool past its limit to one line, and still reaches a card by filter", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector('#board-team [data-lane="backlog"]', { timeout: PAINT_MS });
 		// The fixture's pool is small enough to draw, so a card of it is on the page.
 		const small = await column(page);
@@ -275,7 +275,7 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 
 	test("folds the list at five rows, and says how many are behind the control", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		// Counted before the writes: the board is the suite's, and an earlier case may have left an
 		// ask of its own.
@@ -328,7 +328,7 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		});
 		try {
 			const page = await quiet.reuse();
-			await page.click("#board-view-mail");
+			await page.click("#board-view-roster");
 			await page.waitForSelector("#board-team .board-team__board", { timeout: PAINT_MS });
 			await drawn(page);
 			const seen = await column(page);
