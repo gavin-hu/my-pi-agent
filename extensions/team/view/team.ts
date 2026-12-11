@@ -64,7 +64,16 @@ const teamTemplate = String.raw`(function () {
     grid.appendChild(active);
     grid.appendChild(activity);
     root.appendChild(grid);
-    board.teamPanels = { root: root, grid: grid, agents: agents, active: active, caption: caption, waiting: waiting, recent: recent };
+    board.teamPanels = {
+      root: root,
+      grid: grid,
+      agents: agents,
+      active: active,
+      activity: activity,
+      caption: caption,
+      waiting: waiting,
+      recent: recent,
+    };
     return board.teamPanels;
   }
 
@@ -134,5 +143,12 @@ const teamTemplate = String.raw`(function () {
     fillCaption(shell.caption, feed.waiting.total, feed.recent.total);
     fill(shell.waiting, feed.waiting);
     fill(shell.recent, feed.recent);
+    // The tab is a filter over one root (#1607): Roster draws who is here and what is moving, Mail draws
+    // what arrived. Nothing is rebuilt, so a column keeps its element, its signature and the reader's place
+    // -- and a hidden column is still filled, because the frame that fills it is the one already running.
+    var view = board.viewName();
+    shell.agents.hidden = view === "mail";
+    shell.active.hidden = view === "mail";
+    shell.activity.hidden = view === "roster";
   };
 })();`;
