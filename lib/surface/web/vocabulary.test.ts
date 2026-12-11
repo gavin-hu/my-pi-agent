@@ -45,6 +45,7 @@ const TERMS: readonly Term[] = [
 	{ root: "bf-badge", word: "badge" },
 	{ root: "bf-brand", word: "brand" },
 	{ root: "bf-btn", word: "buttons" },
+	{ root: "bf-theme-toggle", word: "theme toggle" },
 	{ root: "bf-code", word: "code" },
 	{ root: "bf-comment", word: "comment" },
 	{ root: "bf-composer", word: "composer" },
@@ -246,13 +247,13 @@ describe("the document's rules", () => {
 	});
 
 	test("draws a fence's plane on the card's padding, with no gutter bleed", () => {
-		// Card 1511 retired the -18px hang: the frame's 2px rule and 16px of padding sit inside the
-		// plane, the plane sits on the card's own padding like every other block, and nothing is
-		// pulled outside it. The proof that the box lands there is measured on a served page
-		// (`extensions/codebase/view/browse/breakpoints.test.ts`), because a string cannot say where a
-		// box landed; what a string can say is that the bleeding rule is gone and the frame's own
-		// declarations are untouched.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:0;border-left:2px solid var(--border)");
+		// Card 1511 retired the -18px hang: the frame sits inside the plane, the plane sits on the
+		// card's own padding like every other block, and nothing is pulled outside it. This branch
+		// replaces the one-sided rail with the design page's framed block, at the same edge and with
+		// the same fold — the shape moved, the geometry did not. The proof that the box lands there is
+		// measured on a served page (`extensions/codebase/view/browse/breakpoints.test.ts`), because a
+		// string cannot say where a box landed.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:1px solid var(--border);border-radius:var(--radius-sm)");
 		expect(WEB_COMPONENTS_CSS).not.toContain("margin-left:calc(-2px - var(--space-4))");
 		expect(WEB_COMPONENTS_CSS).toContain("white-space:pre-wrap");
 	});

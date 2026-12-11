@@ -80,6 +80,9 @@ const DERIVED: Record<
 		scrim: string;
 		shadow1: string;
 		shadow2: string;
+		// The brand's own light: the design page draws every glow in the violet, at a strength the
+		// appearance can carry — a pale halo on a night canvas, a breath of it on paper.
+		shadowGlow: string;
 	}
 > = {
 	dark: {
@@ -93,6 +96,7 @@ const DERIVED: Record<
 		scrim: "rgba(3,6,12,.62)",
 		shadow1: "0 1px 2px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35)",
 		shadow2: "0 8px 24px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)",
+		shadowGlow: "0 0 0 1px rgba(167,139,250,.18),0 0 10px rgba(167,139,250,.35)",
 	},
 	light: {
 		// A smaller step: at the dark one, a label on the raised plane drops under AA. The hairline
@@ -107,8 +111,19 @@ const DERIVED: Record<
 		scrim: "rgba(15,23,42,.32)",
 		shadow1: "0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.08)",
 		shadow2: "0 8px 24px rgba(16,24,40,.12),0 1px 3px rgba(16,24,40,.08)",
+		shadowGlow: "0 0 0 1px rgba(109,40,217,.14),0 0 8px rgba(109,40,217,.16)",
 	},
 };
+
+/**
+ * The brand's gradient, in the design page's own order and stops.
+ *
+ * Three `var()` stops and no literal: it is the accent, the violet and the teal, which is why those
+ * three inks are the ones the palette calls brand, mark and code. A component that wants a gradient —
+ * the wordmark's clip, a rule above a card, the document's `hr` — takes this token, so the ornament is
+ * stated once and a theme that moves an ink moves every one of them.
+ */
+const BRAND_GRADIENT = "linear-gradient(135deg,var(--accent),var(--accent-alt) 60%,var(--accent-2))";
 
 /** Theme-independent scales: fonts, sizes, spacing, radius, motion, focus. */
 const SCALES =
@@ -122,7 +137,10 @@ const SCALES =
 	// lands on one y and reads as one rule across the window instead of two at two heights. It is the
 	// rail's head at its own padding, which is why the rows below do not give theirs up.
 	"--chrome-row:48px;" +
-	"--radius-sm:4px;--radius-md:6px;--radius-lg:8px;--radius-badge:4px;" +
+	// The design page's three steps, kept by name: a small box, a card, and the sheet a page opens in.
+	// Two shapes sit outside the ladder — a pill, whose ends are a half of its own height, and the
+	// badge, which is the pill at its smallest. A page reads the step, never a pixel count.
+	"--radius-sm:8px;--radius-md:12px;--radius-lg:20px;--radius-badge:4px;--radius-pill:999px;" +
 	// Two numbers a page may take for its own column: a reading measure and a wide one, so a page
 	// that wants a measure does not hard-code it. The measure is a length and not a `ch` count: `ch`
 	// is the advance of the font's zero, and it re-resolves against every element's own font and
@@ -204,6 +222,11 @@ function paletteOf(appearance: Appearance): Record<string, string> {
 	tokens["--scrim"] = steps.scrim;
 	tokens["--shadow-1"] = steps.shadow1;
 	tokens["--shadow-2"] = steps.shadow2;
+	tokens["--shadow-glow"] = steps.shadowGlow;
+	// The brand gradient is stated once, in the design page's own order and stops, and every
+	// ornament that needs one takes this token rather than spelling a second gradient: three `var()`
+	// stops and no literal, so a theme that moves a brand ink moves the gradient with it.
+	tokens["--gradient-brand"] = BRAND_GRADIENT;
 	for (const [token, name] of SYNTAX_ALIASES) tokens[`--tok-${token}`] = resolve(theme, theme.colors[name] ?? "");
 	return tokens;
 }

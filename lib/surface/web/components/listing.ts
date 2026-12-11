@@ -40,8 +40,12 @@ th[aria-sort] .bf-sort{color:var(--text);font-weight:var(--fw-semibold)}
 th[aria-sort="ascending"] .bf-sort::after{content:" \\25B2";font-size:9px;color:var(--accent)}
 th[aria-sort="descending"] .bf-sort::after{content:" \\25BC";font-size:9px;color:var(--accent)}
 /* A record is a sheet on the page's plane: a hairline and a tint, no elevation, because nothing
-   floats under it. */
+   floats under it. The design page draws its card with a 2px brand rule above it, and a rule above
+   a record reads as a state rather than as a brand — so the rule is opt-in, one attribute, and a
+   dense list of records keeps the flush default it was written for. */
 .bf-record{display:flex;flex-direction:column;min-width:0;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface)}
+.bf-record[data-rule="brand"]{position:relative;overflow:hidden}
+.bf-record[data-rule="brand"]::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--gradient-brand)}
 .bf-record__head{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border);flex-wrap:wrap}
 .bf-record__title{margin:0;font:var(--fw-semibold) var(--fs-lg) var(--font-ui);letter-spacing:-.01em}
 .bf-record__meta{color:var(--muted);font:var(--fs-sm) var(--font-ui)}

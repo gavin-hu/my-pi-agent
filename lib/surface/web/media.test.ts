@@ -24,6 +24,21 @@ describe("the media every page inherits", () => {
 		expect(WEB_MEDIA_CSS).toContain(".bf-md .md-check:checked{forced-color-adjust:none;background:Highlight");
 		expect(WEB_MEDIA_CSS).toContain("outline-color:CanvasText");
 	});
+
+	test("drops the brand's ornaments where the medium cannot draw them", () => {
+		// A gradient is not a colour a forced-colours mode or a printer can restate, and a clipped one
+		// prints as a ghost. So the wordmark falls back to the page's ink, the three rules that wear the
+		// gradient draw a hairline instead, and the glow goes — a fallback that ships is the proof the
+		// ornament was never the only way to read the thing.
+		expect(WEB_MEDIA_CSS).toContain(".bf-wordmark{background:none!important;-webkit-text-fill-color:currentColor");
+		expect(WEB_MEDIA_CSS).toContain('.bf-brand__rule,.bf-md hr,.bf-record[data-rule="brand"]::before{background:var(--border)!important}');
+		expect(WEB_MEDIA_CSS).toContain(".bf-dialog__panel{box-shadow:var(--shadow-2)!important}");
+		expect(WEB_MEDIA_CSS).toContain(".bf-wordmark{background:none;-webkit-text-fill-color:CanvasText");
+		expect(WEB_MEDIA_CSS).toContain('.bf-brand__rule,.bf-md hr,.bf-record[data-rule="brand"]::before{background:CanvasText}');
+		expect(WEB_MEDIA_CSS).toContain(".bf-dialog__panel{box-shadow:none}");
+		// The ornament answers a pointer only where the reader has not asked for less motion.
+		expect(WEB_MEDIA_CSS).toContain("@media (prefers-reduced-motion:reduce){\n.bf-dialog__panel{box-shadow:var(--shadow-2)}\n}");
+	});
 });
 
 describe("the answers a page asks for", () => {
