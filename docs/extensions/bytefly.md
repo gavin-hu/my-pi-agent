@@ -87,8 +87,9 @@ alone when it did not — with a zero side never printed, no count on a detached
 counts giving up their columns before the branch does. `⋈` marks a teammate and `⚑` the seat, each beside the exact
 name of the session holding it: the name is never cut, the seat is stated once, and a session on no team draws neither
 that cell nor a mail count. The branch's counts and the inbox count are reads taken where a run settles — an install,
-a turn's start and its end, a branch change, a two-second tick — never on a frame. The name is the label a join
-settled for this session, read from its own record, so a `/new` or a `/reload` draws it again; Pi's own session name
+a turn's start and its end, a branch change, a two-second tick — never on a frame. Every count is one badge — glyph, space
+and the number at rest, the space gone together when the line tightens, an extension's chip too. The name is the label a
+join settled for this session, read from its own record, so a `/new` or a `/reload` draws it again; Pi's own session name
 never stands in, and a record whose process ended stops naming a teammate within two seconds while one whose heartbeat
 merely aged does not, because a paused pane still runs. A project states its team in `bytefly.json`'s `team` section
 (the **Teammates** row); one that states none gets five names, and an empty list draws no cell. Each turn closes with
