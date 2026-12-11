@@ -330,8 +330,9 @@ describe("directory page", () => {
 });
 
 describe("a page served under a prefix", () => {
-	// The mount names the page's namespace (`/files`), and every URL it emits has to carry
-	// it: a renderer that assumes the origin's root works alone and 404s beside `/board`.
+	// The base is whatever prefix the page is mounted on, and every URL it emits has to carry it:
+	// a renderer that assumes the origin's root works alone and 404s beside `/board`. These cases
+	// use `/files` as a stand-in, so a base that is not the shipped `/code` is covered too.
 
 	test("writes the base on the document, its theme, and its script", () => {
 		const html = filePage("sub/b.md", textView(["x"]), { base: "/files" });

@@ -78,7 +78,7 @@ export function hrefFor(entry: { rel: string; isDir: boolean }, base: string): s
 }
 
 interface Layout {
-	/** The mount prefix this page answers under, e.g. `/files`; `""` for the origin's root. */
+	/** The prefix this page answers under, `/code` for the shipped page; `""` for the origin's root. */
 	base: string;
 	title: string;
 	rootLabel: string;
