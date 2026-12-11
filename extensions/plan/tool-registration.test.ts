@@ -47,8 +47,8 @@ describe("plan tool registration", () => {
 	test("registers one sequential, closed-world tool with the strictest annotations", () => {
 		const { plan } = setup();
 		expect(plan.executionMode).toBe("sequential");
-		// One annotation set for five verbs, so it takes the strictest of them: `write`
-		// overwrites a plan file with plan_path. The actions that only change the mode
+		// One annotation set for four verbs, so it takes the strictest of them: `write`
+		// overwrites a plan file and `present` signs one. The two that only change the mode
 		// are exempted by the guard in `index.ts`, the one place still able to tell them
 		// apart.
 		expect(plan.annotations).toEqual({
@@ -66,11 +66,11 @@ describe("plan tool registration", () => {
 		const action = schemas.action as { enum: string[] };
 		expect(action.enum).toEqual([...PLAN_ACTIONS]);
 		// Every other field is optional and says which action reads it, so one schema
-		// covers five verbs without an `anyOf` a provider would have to cope with.
+		// covers four verbs without an `anyOf` a provider would have to cope with.
 		// Four of them, because the plan *is* the body: a promise field schema 1 published
-		// is refused by name, never offered as an input. `outcomes` is `present`'s only: the one
-		// answer a re-presentation carries, written into the ledger before the plan is shown.
-		expect(Object.keys(schemas)).toEqual(["action", "title", "content", "plan_path", "outcomes"]);
+		// is refused by name, never offered as an input. `answers` is `write`'s only: the one
+		// thing a revision carries besides the text, written into the ledger by that write.
+		expect(Object.keys(schemas)).toEqual(["action", "title", "body", "file", "answers"]);
 	});
 
 	test("is active in both modes: the plan-mode verbs live inside it", () => {
@@ -80,10 +80,12 @@ describe("plan tool registration", () => {
 
 	test("each action refuses on its own terms, naming the verb it refused", async () => {
 		const { plan, ctx } = setup();
+		// `write` is not here: a verb that needs the mode is a door into it, so out of plan mode it
+		// asks the consent question and answers the skeleton rather than refusing — `write-action`
+		// holds that case, and holds that nothing lands on disk.
 		const cases: Array<[string, Record<string, unknown>, string]> = [
-			["write", { title: "T", content: "# T" }, "Not in plan mode"],
-			["present", { plan_path: "/x/p.md" }, "no plan to present"],
-			["cancel", {}, "there is nothing to cancel"],
+			["present", { file: "/x/p.md" }, "no plan to present"],
+			["exit", {}, "there is nothing to exit"],
 		];
 		for (const [action, params, reason] of cases) {
 			const result = await plan.execute("call-1", { ...params, action }, undefined, undefined, ctx);
@@ -99,17 +101,17 @@ describe("plan tool registration", () => {
 	test("a verb that needs a field says which one, and writes nothing", async () => {
 		const { plan, ctx } = setup();
 		await plan.execute("call-1", { action: "enter" }, undefined, undefined, ctx);
-		const noTitle = await plan.execute("call-1", { action: "write", content: "# T" }, undefined, undefined, ctx);
+		const noTitle = await plan.execute("call-1", { action: "write", body: "# T" }, undefined, undefined, ctx);
 		expect(noTitle.isError).toBe(true);
 		expect(noTitle.content[0].text).toContain("`write` needs a title");
 		const noContent = await plan.execute(
 			"call-1",
-			{ action: "write", title: "T", content: "  " },
+			{ action: "write", title: "T", body: "  " },
 			undefined,
 			undefined,
 			ctx,
 		);
 		expect(noContent.isError).toBe(true);
-		expect(noContent.content[0].text).toContain("`write` needs content");
+		expect(noContent.content[0].text).toContain("`write` needs a body");
 	});
 });

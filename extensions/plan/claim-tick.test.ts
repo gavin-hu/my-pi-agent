@@ -55,11 +55,11 @@ const BODY = [
 	"- One handler on a successful run",
 	"## Risks",
 	"- A command that passes while proving nothing still ticks",
-	"## Done",
+	"## Verification",
 	"— keeps: the area is green → still green",
 	"",
 	"- [ ] The area is green — run: `bun test extensions/plan/`",
-	"## Approach",
+	"## Steps",
 	"",
 	"- Wire the handler",
 	"## Files",
@@ -75,7 +75,7 @@ async function claimPlan(root: string) {
 	await emit(fakePi.pi, "session_start", { reason: "startup" }, ctx);
 	const tool = fakePi.tools.get(PLAN_TOOL);
 	if (tool === undefined) throw new Error("plan tool not registered");
-	const written = await planAct(tool, "write", { title: "Tick a claim", content: BODY }, ctx);
+	const written = await planAct(tool, "write", { title: "Tick a claim", body: BODY }, ctx);
 	const path = (written.details as { path?: string } | undefined)?.path;
 	if (path === undefined) throw new Error(`write refused: ${JSON.stringify(written)}`);
 	// The runtime reads "the plan this branch last wrote" from the branch, so the write result has to

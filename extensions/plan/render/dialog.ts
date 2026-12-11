@@ -11,7 +11,7 @@ import type { InteractionLanguage } from "../../../lib/host/interaction.ts";
 import type { ReviewModel } from "../review/model.ts";
 
 /** The four outcomes a review offers, in the order the options are numbered. */
-export type PlanReviewOption = "approve" | "keep" | "cancel" | "revise";
+export type PlanReviewOption = "approve" | "keep" | "exit" | "revise";
 
 /** One option: what the human reads, in both languages, and what it decides. */
 interface ReviewOption {
@@ -23,7 +23,7 @@ interface ReviewOption {
 const REVIEW_OPTIONS: readonly ReviewOption[] = [
 	{ outcome: "approve", zh: "批准", en: "Approve" },
 	{ outcome: "keep", zh: "继续规划", en: "Keep planning" },
-	{ outcome: "cancel", zh: "退出", en: "Exit plan mode" },
+	{ outcome: "exit", zh: "退出", en: "Exit plan mode" },
 	{ outcome: "revise", zh: "修改意见", en: "Revise" },
 ];
 

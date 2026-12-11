@@ -241,7 +241,7 @@ describe("the cell: planning beside a second record", () => {
 
 	test("ends a refusal with plan's hatch, and keeps its bytes", () => {
 		expect(both.verdict(BASH_TOOL, { command: "git log" }).why).toBe(
-			'"bash" is not read-only. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.',
+			'"bash" is not read-only. Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `exit`.',
 		);
 	});
 

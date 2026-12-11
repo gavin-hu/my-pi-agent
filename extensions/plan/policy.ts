@@ -36,7 +36,7 @@ import {
  * refusal test compares.
  */
 export const BLOCKED_GUIDANCE =
-	"Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `cancel`.";
+	"Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `exit`.";
 
 /** What a plan-mode `ask` reads in the dialog: the tool, and the verb when the call names one. */
 export function planAskSubject(toolName: string, input: unknown): string {

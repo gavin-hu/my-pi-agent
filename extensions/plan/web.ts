@@ -347,7 +347,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			text: plan.content,
 		});
 		let savedPlan: StoredPlan | undefined;
-		// Set by `onSaved`/`onCancel`; resolved once the HTTP response has flushed,
+		// Set by `onAnswer`; resolved once the HTTP response has flushed,
 		// so the caller cannot close the socket before the browser sees the reply.
 		let pendingResult: PlanReviewResult | undefined;
 
@@ -433,14 +433,14 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			page,
 			save,
 			draft,
-			onSaved: (notes) => {
-				pendingResult = savedPlan ? { status: "saved", plan: savedPlan, notes } : { status: "cancelled" };
-			},
-			onApprove: (notes) => {
-				pendingResult = savedPlan ? { status: "approved", plan: savedPlan, notes } : { status: "cancelled" };
-			},
-			onCancel: () => {
-				pendingResult = { status: "cancelled" };
+			onAnswer: (answer, notes) => {
+				// One answer, three doors: the page settles the round the same way whichever route carried
+				// it, and the session resolves on that answer rather than on the route's callback.
+				if (answer === "exit" || savedPlan === undefined) {
+					pendingResult = { status: "cancelled" };
+					return;
+				}
+				pendingResult = { status: answer, plan: savedPlan, notes };
 			},
 		};
 

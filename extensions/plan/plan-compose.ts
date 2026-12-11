@@ -6,21 +6,20 @@
  * person reads, then a ledger a machine reads — so the rules live here rather than in the tool:
  *
  * - The promise *is* the sections. A caller passing `outcome`, `checks`, `not_doing` or
- *   `alternatives` is refused at the tool boundary, by the sentence `MOVED_FIELDS` states, because a
- *   field and a section holding the same sentence in different words is the drift this format ends.
- *   Nothing here has to say it twice: a composer is reached by a document, never by a field.
- * - A plan a review cannot be held without is refused **before** it is written: `## Outcome`,
- *   `## Context`, a step under `## Approach`, a claim under `## Verification`, `## Not doing`.
- * - A v1 plan arrives here already migrated: `readPlanFile` transposes its promise block into the
- *   sections it names and its `## Steps` into `## Approach`, so nobody re-types a promise and the
- *   file that was signed as four fields does not keep that signature as a document.
+ *   `alternatives` is refused at the tool boundary by one sentence, because a field and a section
+ *   holding the same sentence in different words is the drift this format ends. Nothing here has to
+ *   say it twice: a composer is reached by a document, never by a field.
+ * - A plan a review cannot be held without is refused **before** it is written: `## Goal`, `## Context`,
+ *   a step under `## Steps`, a claim under `## Verification`.
+ * - A v1 plan arrives here refuseable: its promise block is refused where a plan is read, so nobody
+ *   re-types a promise into a body, and a file signed as four fields keeps no signature as a document.
  */
 
 import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./ledger.ts";
 import { opensPromiseBlock, readPlanFile } from "./plan-file.ts";
 import { HEADING, normalizeHeadingText, sectionBodyOf } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
-import { sectionGaps, sectionProblems, sectionRule } from "./doc/contract.ts";
+import { sectionProblems } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
 import { sectionTitle } from "./doc/sections.ts";
 
@@ -47,21 +46,15 @@ function refusalOf(message: string): ComposeResult {
 }
 
 /**
- * The refusal a body earns before it is written: a missing required section, then every fault its
- * shape has.
+ * The refusal a body earns before it is written: every fault it has, a missing section among them,
+ * each named and the count stated.
  *
- * Both name the section and say what it is for. Every fault is named and the count is stated: `write`
- * used to stop at the first one the walk reached, which is how one plan cost four writes — and `— list:`
- * with nothing under it used to pass one rule and fail the next.
+ * `write` used to stop at the first one the walk reached, which is how one plan cost four writes — and
+ * `— list:` with nothing under it used to pass one rule and fail the next. A missing section is not a
+ * separate branch: `sectionProblems` renders the table's own sentence for it beside every shape fault,
+ * so one path answers both.
  */
 function gapsOf(body: string): string | undefined {
-	const gaps = sectionGaps(body);
-	const missing = gaps.required.map((title) => `\`## ${title}\` — ${sectionRule(title)?.refusal ?? "required"}`);
-	if (missing.length > 0) {
-		return `a plan a review can be held to needs ${missing.join("; ")}. Nothing was written; add the section${missing.length === 1 ? "" : "s"} to \`content\` and call \`plan\` action \`write\` again.`;
-	}
-	// One fault reads as it always has; several are counted and then named, because a refusal that
-	// hides a second fault is the second write.
 	const problems = sectionProblems(body, "write");
 	if (problems.length === 1) return `${problems[0]}. Nothing was written.`;
 	if (problems.length > 1) {
@@ -117,7 +110,7 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
 	if (input.content.trim() === "") {
 		if (previousBody === undefined) {
 			return {
-				message: `\`write\` needs content: the plan's body, \`## ${sectionTitle("outcome")}\` through \`## ${sectionTitle("files")}\`.`,
+				message: `\`write\` needs a body: the plan's sections, \`## ${sectionTitle("outcome")}\` through \`## ${sectionTitle("files")}\`.`,
 			};
 		}
 		return { body: previousBody };

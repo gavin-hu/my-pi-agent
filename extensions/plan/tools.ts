@@ -4,12 +4,12 @@
  * One tool with five actions, like `board` and `memory`: `enter` asks the user to
  * plan before touching code, `write` saves the plan artifact in the plans
  * directory and returns its path, `present` reads that file back and shows it for
- * review, `approve` signs the plan the person approved, and `cancel` leaves planning
+ * review, and `present` signs the plan the person approved — there is no second verb for it — and `exit` leaves planning
  * without approving, so a phone user is never trapped in read-only mode.
  *
  * `present` shows the plan through `review.ts` (a scrollable review screen in the
- * TUI, a select dialog elsewhere) and writes nothing but the outcomes it is handed — what
- * became of the notes the last review carried; the person's approving answer is
+ * TUI, a select dialog elsewhere) and writes nothing: what became of the notes the last review
+ * carried is `write`'s to record. The person's approving answer is
  * recorded on the branch, and `approve` is the only verb that signs it — stamping the
  * ledger, seeding the `todo` tool through `ctx.executeTool` and setting the goal. The
  * file is the source of truth: the model executes from it.
@@ -35,13 +35,13 @@ import {
 	reuseText,
 	toolDetails,
 } from "../../lib/surface/tui/tool.ts";
-import { contractSentence, movedFieldRefusal, REQUIRED_SECTIONS } from "./doc/contract.ts";
+import { contractSentence, promiseFieldRefusal } from "./doc/contract.ts";
 import { NOTE_OUTCOMES } from "./doc/notes.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
-import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
+import { callExit, executeExit, textExit } from "./tools/exit.ts";
 import { callEnter, executeEnter, textEnter } from "./tools/enter.ts";
-import { callApprove, callPresent, executePresent, verdictText } from "./tools/present.ts";
+import { callPresent, executePresent, verdictText } from "./tools/present.ts";
 import { planRefusal } from "./tools/refusal.ts";
 import { callWrite, executeWrite, textWrite } from "./tools/write.ts";
 import type { PlanDetails } from "./types.ts";
@@ -51,43 +51,45 @@ import type { PlanWebReview } from "./web.ts";
 
 export const PlanParams = Type.Object({
 	action: StringEnum(PLAN_ACTIONS, {
+		// Everything a verb requires is said here, once: a field's own description says what it is,
+		// and `PLAN_FIELDS` is the data a stray field's refusal reads its owner from.
 		description:
-			"`enter` asks to plan, `write` saves the plan file, `present` shows it for review, `approve` signs it, `cancel` leaves without approving.",
+			"`enter` asks to plan, `write` saves it (needs `title` and `body`; a refinement may pass `file` alone), `present` shows it (needs `file`) and signs the approval the person gives, `exit` leaves without approving.",
 	}),
 	title: Type.Optional(
 		Type.String({
-			description: '`write`: required. Short title for the plan, used as the file-name slug, e.g. "Add rate limiting".',
+			description: '`write`: a short title for the plan, used as the file-name slug, e.g. "Add rate limiting".',
 		}),
 	),
-	content: Type.Optional(
+	body: Type.Optional(
 		Type.String({
-			// The `plan_path` field's own description already says that naming it refines that file,
-			// so this field states the body it takes and nothing about the write it feeds.
-			description: `\`write\`: the plan's body — ${REQUIRED_SECTIONS.map((title) => `\`## ${title}\``).join(", ")}.`,
+			// The sections themselves are the skeleton's: `enter` (and `write` before the mode) answers them,
+			// so the field names the order they arrive in and nothing else — the list was this table read
+			// a second time, in a place a writer reads before the skeleton exists.
+			description: "`write`: the plan's body, section by section in the order `enter`'s skeleton lays out.",
 		}),
 	),
-	plan_path: Type.Optional(
+	file: Type.Optional(
 		Type.String({
-			description:
-				"The plan file, as `write` returned it. `write`: refine that file instead of creating a new one. `present` and `approve`: required.",
+			description: "The plan file, as `write` returned it: `write` refines it.",
 		}),
 	),
-	outcomes: Type.Optional(
+	answers: Type.Optional(
 		Type.Array(
 			Type.Object({
 				at: Type.String(),
 				state: StringEnum(NOTE_OUTCOMES),
 				reason: Type.Optional(Type.String()),
 			}),
-			{ description: "`present`: what became of each carried note, by its `at`." },
+			{ description: "`write`: what became of each note the review carried, by its printed instant." },
 		),
 	),
 });
 
 export const DESCRIPTION =
-	// The five verbs are the `action` field's own description and the guidelines' subject: this
-	// surface states what the file is and the one authoring rule a reader cannot infer, and spends
-	// the rest on the shape a body owes.
+	// Four verbs, and the `action` field's own description names each: this surface states what the
+	// file is and the one authoring rule a reader cannot infer — the promise is the document — and
+	// stops there, because the grammar is the skeleton's and the shape rows'.
 	"Plan mode and the plan file it is built around, in one tool. One fact per line; a fence where a " +
 	"claim belongs is not read.\n\n" +
 	`${contractSentence()} Past ${MAX_STEPS} top-level steps a plan is refused, so approval drops no untracked step.`;
@@ -109,18 +111,17 @@ export function registerTools(
 		promptSnippet: "Enter read-only plan mode, save the plan, present it for approval, or leave it.",
 		promptGuidelines: [
 			"Call plan with action enter for non-trivial work, once its worktree and card exist; skip small changes.",
-			"While plan mode is active, write the full plan with action write, show it with action present, and sign the answer the person gave with action approve.",
-			"When refining with plan_path, keep every section heading as it was: the review marks changed sections by heading, " +
-				"so a rename reads as an edit.",
+			"While planning, write the plan with action write, then show it with action present: the person's approve is the signature.",
+			"When refining with file, keep every section heading as it was: the review marks changed sections by heading.",
 			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it.",
-			"Call action cancel when the user asks to leave without approving a plan.",
+			"Call action exit when the user asks to leave without approving a plan.",
 		],
 		parameters: PlanParams,
 		executionMode: "sequential",
-		// One annotation set for five verbs, so it takes the strictest of them: `write`
-		// overwrites a plan file with plan_path. The actions that only change the mode
-		// are exempted by the guard in `index.ts`, which is the only place that can
-		// still tell them apart.
+		// One annotation set for four verbs, so it takes the strictest of them: `write` overwrites a plan
+		// file and `present` signs one. The two that only change the mode — `enter` and `exit` — are
+		// exempted by the guard in `index.ts`, which is the only place that can still tell them apart;
+		// with five verbs it exempted three, and the exemption is the one claim this set cannot make.
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
 
 		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
@@ -137,7 +138,7 @@ export function registerTools(
 			const stray = strayField(action, params, PLAN_FIELDS);
 			// A schema-1 promise field is a stray now, and the sentence naming the section that holds it
 			// is the retry — the plan does hold the promise, just not in a field.
-			if (stray !== undefined) return planRefusal(action, movedFieldRefusal(Object.keys(params)) ?? stray);
+			if (stray !== undefined) return planRefusal(action, promiseFieldRefusal(Object.keys(params)) ?? stray);
 			switch (action) {
 				case "enter":
 					return await executeEnter(runtime, ctx);
@@ -145,15 +146,8 @@ export function registerTools(
 					return await executeWrite(pi, runtime, params, ctx);
 				case "present":
 					return await executePresent(pi, runtime, web, params, ctx, signal);
-				case "approve": {
-					// The sign is loaded here rather than at registration: the render hooks are what Pi
-					// reads before any call, and they live with the ask's, so this module is the only one
-					// a start would pay for a verb it has not been asked yet.
-					const { executeApprove } = await import("./tools/approve.ts");
-					return await executeApprove(pi, runtime, params, ctx);
-				}
-				case "cancel":
-					return await executeCancel(runtime, ctx);
+				case "exit":
+					return await executeExit(runtime, ctx);
 			}
 		},
 
@@ -166,10 +160,8 @@ export function registerTools(
 					return callWrite(args, theme, last);
 				case "present":
 					return callPresent(args, theme, last);
-				case "approve":
-					return callApprove(args, theme, last);
-				case "cancel":
-					return callCancel(theme, last);
+				case "exit":
+					return callExit(theme, last);
 				case undefined:
 					return callLine(theme, last, PLAN_TOOL, "");
 			}
@@ -198,8 +190,7 @@ export function registerTools(
 					// The saved path is an identity: one token whose tail names the file, so the line
 					// takes the middle clip at the width instead of breaking mid-segment.
 					return reuseLines(context?.lastComponent, [{ text: textWrite(found, theme), clip: "middle" }]);
-				case "present":
-				case "approve": {
+				case "present": {
 					const block = verdictText(found, options.expanded, theme);
 					return reuseLines(
 						context?.lastComponent,
@@ -207,8 +198,8 @@ export function registerTools(
 						block.body === undefined ? undefined : new Text(block.body),
 					);
 				}
-				case "cancel":
-					text.setText(textCancel(found, theme));
+				case "exit":
+					text.setText(textExit(found, theme));
 					break;
 			}
 			return text;

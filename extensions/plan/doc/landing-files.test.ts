@@ -59,7 +59,7 @@ function markedBody(marked: string): string {
 		"",
 		"## Risks",
 		"- A bucket per host could leak — the suite shows it",
-		"## Done",
+		"## Verification",
 		"— keeps: it shows → it still shows",
 		"",
 		"- [ ] It still shows — run: `bun test`.",

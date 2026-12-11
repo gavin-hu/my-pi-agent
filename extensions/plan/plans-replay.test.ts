@@ -98,7 +98,7 @@ describe("plan store — the revision a refinement replaced", () => {
 		expect(readdirSync(dir).sort()).toEqual([basename(first.path)]);
 	});
 
-	test("a revision is not a plan: no scan lists it, and no plan_path opens it", async () => {
+	test("a revision is not a plan: no scan lists it, and no file opens it", async () => {
 		const root = planTempRoot();
 		const store = planStoreFor(root);
 		const first = await store.write(root, { title: "Hidden", content: "v1" });
@@ -246,9 +246,9 @@ describe("plan text — changed sections", () => {
 	test("flags a renamed heading even when its body is unchanged", () => {
 		// The baseline is keyed by heading text, which is why `write` asks a
 		// refinement to keep its headings: a rename has no digest to compare against.
-		expect(flags(sectionDigests(["## Approach", "Ship it."].join("\n")), ["## Design", "Ship it."].join("\n"))).toEqual(
-			[true],
-		);
+		expect(flags(sectionDigests(["## Steps", "Ship it."].join("\n")), ["## Design", "Ship it."].join("\n"))).toEqual([
+			true,
+		]);
 	});
 
 	test("flags nothing on a first review", () => {

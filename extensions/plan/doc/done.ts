@@ -1,5 +1,5 @@
 /**
- * `## Done` as one grammar: the opener, the claims, and every other line named as a fault.
+ * `## Verification` as one grammar: the opener, the claims, and every other line named as a fault.
  *
  * The section has two readers and three questions — what the plan preserves (the opener's
  * `now → after`), what proves it (the claims), and what else the body says — and one pass answers
@@ -25,7 +25,7 @@
 
 import { clipText } from "../../../lib/base/text.ts";
 import { attributeOf, FENCE, type DocItem, lineAttributeOf, scanDoc, sectionRange, topLevel } from "./scan.ts";
-import { sectionHeadings, sectionTitle } from "./sections.ts";
+import { sectionHeadings } from "./sections.ts";
 import type { ShapeReader } from "./shape.ts";
 
 /** The keys a plan's opener may carry, and what each declares. */
@@ -92,23 +92,21 @@ export interface DoneClaim {
  * absent reader means both — the two classes a plan written before this grammar could earn.
  */
 export interface DoneFault {
-	line: number;
+	/** The body's 0-based source line, absent on a fault about the section rather than a line. */
+	line?: number;
 	/** The typed words, clipped, so the writer finds the line without counting. */
 	text: string;
-	/** One sentence naming the shape the line owes. */
-	why: string;
+	/** One sentence naming the shape the line owes — never its section or number: the renderer names those. */
+	words: string;
 	reader?: ShapeReader;
 }
 
-/** Everything one pass over `## Done` yields. */
+/** Everything one pass over `## Verification` yields. */
 export interface DoneScan {
 	opener?: DoneOpener;
 	claims: DoneClaim[];
 	faults: DoneFault[];
 }
-
-/** The title every fault names, so one section is spelled one way. */
-const TITLE = sectionTitle("verification");
 
 /** The claim a fault asks for, printed once so the faults that ask for it agree. */
 const CLAIM_SHAPE = "`- [ ] <words> — run: `command`` or `— judged`";
@@ -116,7 +114,7 @@ const CLAIM_SHAPE = "`- [ ] <words> — run: `command`` or `— judged`";
 /** The specimen an absent or malformed opener is told to copy. */
 const OPENER_SHAPE = "`— keeps: <what it shows now> → <what it must show after>`, or `— reproduces:`";
 
-/** Where a body's `## Done` sits, and how far each reader may look. */
+/** Where a body's `## Verification` sits, and how far each reader may look. */
 interface DoneRange {
 	/** The heading's own line. */
 	start: number;
@@ -150,7 +148,7 @@ function kindRefusal(key: PlanKind, value: string | undefined): string {
 	return `\`— ${key}:\` names both readings, \`— ${key}: <what it shows now> → <what it must show after>\`${said}${same}`;
 }
 
-/** The claim a body's `## Done` lists, in order, with the proof each names. */
+/** The claim a body's `## Verification` lists, in order, with the proof each names. */
 function claimsOf(items: readonly DocItem[]): DoneClaim[] {
 	return topLevel(items).map((item, at) => {
 		const attribute = attributeOf(item.text);
@@ -179,14 +177,13 @@ function hasCheckbox(item: DocItem): boolean {
  */
 function claimFaults(claim: DoneClaim): DoneFault[] {
 	const faults: DoneFault[] = [];
-	const where = `\`## ${TITLE}\` line ${String(claim.item.line + 1)}`;
 	const text = clipText(claim.item.raw, 60);
 	if (!hasCheckbox(claim.item)) {
 		faults.push({
 			line: claim.item.line,
 			text,
 			reader: "write",
-			why: `${where}: a claim is a checkbox, ${CLAIM_SHAPE}`,
+			words: `a claim is a checkbox, ${CLAIM_SHAPE}`,
 		});
 	}
 	if (claim.run === undefined && claim.judged === undefined) {
@@ -194,14 +191,14 @@ function claimFaults(claim: DoneClaim): DoneFault[] {
 			line: claim.item.line,
 			text,
 			reader: "write",
-			why: `${where}: a claim names its proof, \`— run: \`command\`\` or \`— judged\``,
+			words: "a claim names its proof, `— run: `command`` or `— judged`",
 		});
 	}
 	return faults;
 }
 
 /**
- * Every fault a `## Done` body has, in the order a reader meets them, and the opener it holds.
+ * Every fault a `## Verification` body has, in the order a reader meets them, and the opener it holds.
  *
  * The opener is the section's first content line, so one below prose is a fault rather than the line
  * a reader silently keeps. The walk stops at the first `###`, because that heading already says the
@@ -228,7 +225,7 @@ export function scanDone(body: string): DoneScan {
 		line: at,
 		text: clipText(text, 60),
 		reader: "write",
-		why: `\`## ${TITLE}\` line ${String(at + 1)} ${detail}`,
+		words: detail,
 	});
 	/** The kind a line declares, when it is the opener's own shape and not a claim's trailing attribute. */
 	const kindOfLine = (
@@ -279,7 +276,7 @@ export function scanDone(body: string): DoneScan {
 				faults.push({
 					line: at,
 					text: clipText(trimmed, 60),
-					why: kindRefusal(openerShape.kind, openerShape.declared.value),
+					words: kindRefusal(openerShape.kind, openerShape.declared.value),
 				});
 			} else {
 				opener = { key: openerShape.kind, readings, line: at };
@@ -305,7 +302,8 @@ export function scanDone(body: string): DoneScan {
 				faults.push({
 					line: at,
 					text: clipText(trimmed, 60),
-					why: `\`## ${TITLE}\` holds a table at line ${String(at + 1)}: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands`,
+					words:
+						"holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands",
 				});
 			}
 			tableNamed = true;
@@ -320,22 +318,20 @@ export function scanDone(body: string): DoneScan {
 
 	if (firstAt === undefined) {
 		faults.push({
-			line: range.start + 1,
 			text: "",
 			reader: "write",
-			why: `\`## ${TITLE}\` is empty: line 1 is ${OPENER_SHAPE}`,
+			words: `is empty: line 1 is ${OPENER_SHAPE}`,
 		});
 	}
 	for (const claim of claims) faults.push(...claimFaults(claim));
 	if (claims.length === 0) {
 		faults.push({
-			line: range.start + 1,
 			text: "",
 			reader: "write",
-			why: `\`## ${TITLE}\` holds no claim: the opener is not a claim — write at least one ${CLAIM_SHAPE} line`,
+			words: `holds no claim: the opener is not a claim — write at least one ${CLAIM_SHAPE} line`,
 		});
 	}
-	faults.sort((a, b) => a.line - b.line);
+	faults.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
 	return { ...(opener === undefined ? {} : { opener }), claims, faults };
 }
 

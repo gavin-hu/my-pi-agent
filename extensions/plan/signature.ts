@@ -5,15 +5,15 @@
  * refinement could rewrite every step and the file still read as approved. Signing each section
  * instead makes "this is not the plan I approved" a diff with names attached — and forces one
  * decision, stated here because everything else follows from it: **the signature covers the
- * author's words, never the progress.** A ticked box, a `[DONE:n]` marker and a reviewer's
- * annotation are excluded, so executing a plan cannot un-approve it; a re-wrapped paragraph is
- * excluded, so editing a plan in a different editor cannot either.
+ * author's words, never the progress.** A ticked box and a reviewer's annotation are excluded, so
+ * executing a plan cannot un-approve it; a re-wrapped paragraph is excluded, so editing a plan in a
+ * different editor cannot either.
  *
  * The normalizations are the parser's now, not a second grammar kept here: `doc/words.ts`
  * reads a section's blocks and keeps its words, so a checkbox is the parser's `task`, a
- * `[DONE:n]` marker is the same state, a paragraph's soft wraps are joined, and a code fence
- * is kept verbatim down to its indentation. A paragraph break and a fenced block's inner
- * whitespace therefore mean something, and a re-wrap does not.
+ * paragraph's soft wraps are joined, and a code fence is kept verbatim down to its indentation. A
+ * paragraph break and a fenced block's inner whitespace therefore mean something, and a re-wrap
+ * does not.
  */
 
 import { createHash } from "node:crypto";
