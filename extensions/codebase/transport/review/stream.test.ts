@@ -113,8 +113,8 @@ function fakeMount() {
 	let handler: LoopbackHandler | undefined;
 	let releases = 0;
 	const source = async (spec: MountSpec): Promise<MountOutcome> => {
-		// The page's own mount is the one a case drives; the two old prefixes beside it answer `302`.
-		if (spec.prefix === "/codebase") handler = spec.handler;
+		// The page's own mount is the one a case drives; there is no prefix beside it.
+		if (spec.prefix === "/code") handler = spec.handler;
 		const mount: HttpMount = {
 			base: spec.prefix,
 			origin: "http://127.0.0.1:9",
@@ -307,8 +307,8 @@ describe("the page's stream", () => {
 
 		// The reader is told why the page stopped updating, rather than finding the socket gone.
 		expect(opened.tab.closed).toEqual(["data: closed\n\n"]);
-		// One close gives back every prefix the page holds: its address and the two aliases.
-		expect(page.mount.releases()).toBe(3);
+		// One close gives back the one prefix the page holds.
+		expect(page.mount.releases()).toBe(1);
 		// A page already closing settles, so clearing its streams arms no grace and ends no review.
 		expect(clock.armed).toEqual([]);
 	});

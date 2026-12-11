@@ -41,7 +41,7 @@ function text(response: ServeResponse): string {
 function context(overrides: Partial<ServeConfig> = {}): ServeContext {
 	if (!fixture) fixture = makeFixture();
 	// Route names are relative to the prefix the mount chose, so routing cases read them
-	// at the origin's root; the loopback cases below prove the shipped `/files` prefix.
+	// at the origin's root; the loopback cases below prove the shipped `/code` prefix.
 	return { root: realpathSync(fixture.root), base: "", config: { ...DEFAULT_CONFIG, ...overrides } };
 }
 
@@ -394,14 +394,14 @@ describe("the diff address", () => {
 		const written = await pageFor("?? a.txt\0", false);
 		expect(written.mode).toBe("worktree");
 		expect(written.chip).toContain("1 change");
-		expect(written.chip).toContain('href="/codebase/review"');
+		expect(written.chip).toContain('href="/code/review"');
 		expect(written.diffs.every((line) => !line.includes("--cached") && !line.includes("HEAD"))).toBe(true);
 
 		// No commit, one file added: the index.
 		const staged = await pageFor("A  a.txt\0", false);
 		expect(staged.mode).toBe("staged");
 		expect(staged.chip).toContain("1 change");
-		expect(staged.chip).toContain('href="/codebase/review"');
+		expect(staged.chip).toContain('href="/code/review"');
 		expect(staged.diffs.every((line) => line.includes("--cached"))).toBe(true);
 
 		// A commit exists: the comparison asked for.
@@ -581,8 +581,8 @@ describe("loopback server", () => {
 		// the Markdown destinations, so the mount and the document agree. This case is that
 		// claim, and it is meant to fail when the prefix moves.
 		server = await servePage(fixture.root, DEFAULT_CONFIG);
-		expect(new URL(server.url).pathname).toBe("/codebase/");
-		expect(await (await fetch(server.url)).text()).toContain(`<script src="/codebase${BROWSE.client}"`);
+		expect(new URL(server.url).pathname).toBe("/code/");
+		expect(await (await fetch(server.url)).text()).toContain(`<script src="/code${BROWSE.client}"`);
 	});
 
 	test("leaves the origin's root to the other pages, and redirects a bare prefix", async () => {
@@ -592,11 +592,11 @@ describe("loopback server", () => {
 		// The origin's root is unclaimed by decision: `board` and a plan review leave it free.
 		const root = await fetch(`${origin}/`);
 		expect(root.status).toBe(404);
-		// `/files` without its slash is redirected, so the page's relative URLs resolve under
+		// `/code` without its slash is redirected, so the page's relative URLs resolve under
 		// the prefix rather than beside it.
-		const bare = await fetch(`${origin}/files`, { redirect: "manual" });
+		const bare = await fetch(`${origin}/code`, { redirect: "manual" });
 		expect(bare.status).toBe(301);
-		expect(bare.headers.get("Location")).toBe("/files/");
+		expect(bare.headers.get("Location")).toBe("/code/");
 	});
 
 	test("serves listings, files, and the tree API over HTTP", async () => {

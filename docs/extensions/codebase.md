@@ -5,8 +5,9 @@
 **Browse** and **Review** are two drawings of one working directory on the session's one port: the
 first reads the tree and its files, the second a branch, the index or the worktree as a diff you
 comment on line by line. Neither writes to your tree — a comment is a draft until you send it, and a
-send is a transcript line. Both answer at `/codebase`, with a switch in the control row between
-them, and `/files` and `/review` still land on it.
+send is a transcript line. Both answer at `/code`, with a switch in the control row between
+them. It is the page's only address: an older `/codebase`, `/files` or `/review` URL is not
+served any more.
 
 ## What you can do
 
@@ -69,22 +70,21 @@ compare from the line they share. The base ref is the `base` key, else the defau
 `origin/HEAD`'s, else local `main` or `master` through its `origin/` ref — and a ref that does not
 resolve, one over 200 characters, or no default branch is refused by name.
 
-**The review page.** One page per session, under `/codebase/review/`: its id is minted by the first write, so
+**The review page.** One page per session, under `/code/review/`: its id is minted by the first write, so
 looking costs nothing, and the token rides the query. The files are the shell's sidebar — a
 search, **All** / **Commented**, one row each — beside the diff's column. A comment is a draft
 until **Send feedback** sends it, which also writes the one you are typing; **reply** keeps a
 comment under its comment, one level deep. It follows its own stream, so a write in one tab
 repaints the others, and the last tab leaving ends it 1.5 s later so a reload fits.
 **One file at a time.** `?file=<path>` narrows the review page to one file; the head's **view
-file** serves the whole file at `/codebase/review/file?…&line=<n>` — only a listed path, under the reviewed
+file** serves the whole file at `/code/review/file?…&line=<n>` — only a listed path, under the reviewed
 checkout, in the kit's counted code panel, the same body the browse page draws. A truncated,
 binary or unhighlightable file says so. `n` and `p` step this file's hunks, `[` and `]` the
 review's.
 
-**The browse page.** Under `/codebase/`: a listing and the tree, a file page (`?raw=1` for source),
-raw bytes, the page's JSON calls, and `/codebase/events` for live status — one stream for both
-drawings. `/files/…` and `/review/…` still land: they answer `302` to the page, keeping the query
-(and so a review's token). A changed file's `⋯` menu crosses to its diff, and only a file the
+**The browse page.** Under `/code/`: a listing and the tree, a file page (`?raw=1` for source),
+raw bytes, the page's JSON calls, and `/code/events` for live status — one stream for both
+drawings. A changed file's `⋯` menu crosses to its diff, and only a file the
 change index names gets that link. Markdown renders with raw
 HTML allowlisted; code is tokenized for JavaScript/TypeScript, JSON, CSS, HTML, shell, Python,
 Java, YAML and SQL, in the one counted panel the review's file view draws too. An open page

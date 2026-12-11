@@ -2,7 +2,7 @@
  * Screenshot the codebase page — the tree, the diff, or one file's text — with headless Chrome.
  *
  * One page, three drawings, one fixture: a throwaway repository built in a temporary directory and
- * served through the shipped page — the same mount, routes, bundle and stylesheet a `/codebase`
+ * served through the shipped page — the same mount, routes, bundle and stylesheet a `/code`
  * serves. The diff and the file view post two comments through the real write route, so the images
  * show a review rather than an empty page, and the tree is the same repository read as files. The
  * fixture's names are invented, so no image describes a real checkout.
