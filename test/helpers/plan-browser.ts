@@ -88,6 +88,7 @@ function context(page: () => ReviewPageData): ReviewContext {
 		canApprove: true,
 		page: async () => page(),
 		save: async (): Promise<SaveResult> => ({ ok: true, rev: "rev-1" }),
+		draft: async (): Promise<SaveResult> => ({ ok: true, rev: "rev-1" }),
 		onSaved: () => {},
 		onApprove: () => {},
 		onCancel: () => {},

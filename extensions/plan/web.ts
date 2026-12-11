@@ -27,6 +27,8 @@ import { createTeardown } from "../../lib/host/teardown.ts";
 import type { PlanNote } from "./ledger.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
+import { readPlanDocument } from "./doc/projections.ts";
+import { withDraftNote } from "./plan-note.ts";
 import { ReviewCaller, ReviewFrame } from "./types.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
 import { frameText } from "./web/web-payload.ts";
@@ -402,6 +404,29 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			return { ok: true, rev: pageRevision(saved.plan.content) };
 		};
 
+		/**
+		 * Store one draft note: the plan's list edited, and no round settled.
+		 *
+		 * The merge is `withDraftNote`'s — one draft per place, the later instant wins — and the write is
+		 * the same one a save takes, so the revision guard and the byte cap answer a draft exactly as
+		 * they answer a list. What it does not do is decide: no `onSaved`, and a comment frame instead, so
+		 * the other surface sees the note while this page is still the reader's.
+		 */
+		const draft = async (note: PlanNote): Promise<SaveResult> => {
+			const current = await store.read(cwd, plan.path);
+			if (!current) return { ok: false, status: 404, message: "The plan file is gone." };
+			const merged = readPlanDocument(withDraftNote(current.content, note));
+			if (!merged.ok) return { ok: false, status: 400, message: merged.error.message };
+			const saved = await savePlanNotes(
+				{ store, cwd, path: plan.path, rev: pageRevision(current.content) },
+				merged.document.notes,
+			);
+			if (!saved.ok) return saved;
+			savedPlan = saved.plan;
+			announce({ kind: "comment", count: merged.document.notes.length });
+			return { ok: true, rev: pageRevision(saved.plan.content) };
+		};
+
 		// One review, one prefix on the session's server: the id is the review's, so two
 		// reviews of two plans (or one plan twice) never share a namespace, and the origin
 		// is the session's single port.
@@ -435,6 +460,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			canApprove,
 			page,
 			save,
+			draft,
 			onSaved: (notes) => {
 				pendingResult = savedPlan ? { status: "saved", plan: savedPlan, notes } : { status: "cancelled" };
 			},

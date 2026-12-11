@@ -207,4 +207,47 @@ describe("review router", () => {
 		);
 		expect(own.status).toBe(200);
 	});
+
+	test("stores a draft without settling the round", async () => {
+		const { ctx, drafted, saved, ownerSaves, cancelled } = router();
+		const note = postedNote("steps", "half written");
+
+		const response = await post(ctx, "/api/draft?token=tok", JSON.stringify({ note }));
+
+		expect(response.status).toBe(200);
+		expect(drafted).toEqual([{ ...note, at: expect.any(String) }]);
+		// Nothing that ends a round fired: a draft is written while the review is still the reader's.
+		expect({ saved, ownerSaves, cancelled }).toEqual({ saved: [], ownerSaves: [], cancelled: [] });
+	});
+
+	test("a draft is the owner's, and a viewer is refused it", async () => {
+		const response = await handleReviewRequest(
+			router().ctx,
+			"POST",
+			"/api/draft?token=nope",
+			{ ...HOST, "content-type": "application/json" },
+			JSON.stringify({ note: postedNote("steps", "half written") }),
+		);
+
+		expect(response.status).toBe(403);
+	});
+
+	test("refuses a draft the record cannot hold, and a plan that moved under it", async () => {
+		const { ctx, setSave } = router();
+		const malformed = await post(
+			ctx,
+			"/api/draft?token=tok",
+			JSON.stringify({ note: { at: "2026-12-09T10:00:00.000Z" } }),
+		);
+		expect(malformed.status).toBe(400);
+
+		setSave({ ok: false, status: 409, message: "The plan changed while you were reading it." });
+		const moved = await post(
+			ctx,
+			"/api/draft?token=tok",
+			JSON.stringify({ note: postedNote("steps", "half written") }),
+		);
+		expect(moved.status).toBe(409);
+		expect(moved.body).toContain("The plan changed");
+	});
 });
