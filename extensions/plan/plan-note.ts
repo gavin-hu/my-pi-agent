@@ -156,7 +156,7 @@ export function answerNotes(content: string, claims: readonly NoteOutcomeClaim[]
 		if (named.length !== 1) {
 			throw new NoteRefused(
 				named.length === 0
-					? `no note was made at ${claim.at}: an outcome names the note it answers`
+					? `no note was made at ${claim.at}: an outcome names the note it answers, and this plan holds ${held(notes)}`
 					: `two notes were made at ${claim.at}: an outcome cannot say which it answers`,
 			);
 		}
@@ -180,4 +180,14 @@ export function answerNotes(content: string, claims: readonly NoteOutcomeClaim[]
 		};
 	});
 	return `${file.file.body}\n\n${renderLedger({ ...file.file.ledger, notes: answered })}`;
+}
+
+/**
+ * The instants a plan holds, in one clause — the list a refused claim is answered with.
+ *
+ * A retry that has to ask for the notes again costs a round, and the round it already holds is the
+ * answer: `briefNotes` prints these same instants, so the refusal names the shape of what it wanted.
+ */
+function held(notes: readonly PlanNote[]): string {
+	return notes.length === 0 ? "no notes at all" : `notes at ${notes.map((note) => note.at).join(", ")}`;
 }
