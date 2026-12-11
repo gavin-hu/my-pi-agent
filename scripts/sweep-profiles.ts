@@ -20,6 +20,14 @@
  * enough that no live browser is writing it. Never a process and never a `chrom*` glob — a person's
  * own Chrome, and the deliberate `measure-*` instances beside these, are not this script's to end.
  *
+ * The walk is bounded by what can hold a profile rather than by how much debris the machine holds.
+ * Two costs made it unbounded, and both are answered by a fact rather than a bigger cap: Playwright's
+ * own `playwright-artifacts-*` directories never hold a profile, so the walk does not open them; and
+ * the temp root's readdir — the one cost that grows with everything anything has ever written there —
+ * is answered once a day from a record beside the gate's lock. Measured 2026-12-11, on a machine
+ * whose temp root held 815,150 entries and whose slots held 57,000 artifact directories: 10.8 s of
+ * every gate before, 30 ms after, with that root scan the once-a-day remainder.
+ *
  * Dry run unless `--apply`, because a delete wants to be read first. Run it as
  * `bun scripts/sweep-profiles.ts`: a sweep is not one of the scripts surface's verbs, so it takes
  * a Layout row rather than a `bun run` name. The gate calls {@link sweep} directly before every
@@ -27,7 +35,7 @@
  * {@link reclaimLine} is the one line it prints, and a quiet run prints nothing.
  */
 
-import { type Dirent, readdirSync, rmSync, statSync } from "node:fs";
+import { type Dirent, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SLOT_PREFIX, slotsRoot } from "../test/helpers/slots/dir.ts";
@@ -42,6 +50,16 @@ import { PROFILE_PREFIX } from "./capture/profile.ts";
  * keeps a live browser's files out of reach while still bounding a machine that stopped gating.
  */
 export const STALE_AFTER_MS = 24 * 60 * 60_000;
+
+/**
+ * The prefix of the directory Playwright makes for a browser context's artifacts, beside the profile it
+ * was handed.
+ *
+ * Not this package's to create, and Playwright removes it with the context — but it is the one name the
+ * walk must not open. A profile never sits inside one, and the machine of 2026-12-11 held 57,000 of
+ * them inside its slots, where opening every one of them cost the gate 8.5 s to find nothing.
+ */
+export const ARTIFACT_PREFIX = "playwright-artifacts-";
 
 /** One profile directory the sweep would remove, and the bytes it holds. */
 export interface Candidate {
@@ -97,6 +115,7 @@ export function profilesBelow(dir: string, depth: number = MAX_NESTING): string[
 	const found: string[] = [];
 	for (const entry of entries) {
 		if (!entry.isDirectory()) continue;
+		if (entry.name.startsWith(ARTIFACT_PREFIX)) continue;
 		const path = join(dir, entry.name);
 		if (entry.name.startsWith(PROFILE_PREFIX)) found.push(path);
 		else found.push(...profilesBelow(path, depth - 1));
@@ -166,14 +185,56 @@ export function sizeOf(path: string): number {
 	return bytes;
 }
 
+/** What a sweep is asked, and the one record a caller may keep between two of them. */
+export interface SweepOptions {
+	root: string;
+	now: number;
+	olderThanMs?: number;
+	apply?: boolean;
+	/**
+	 * Where the caller records when it last read the temp root itself, or `undefined` to read it every time.
+	 *
+	 * The root's own readdir is the sweep's one unbounded cost — 815,150 entries and 2.4 s on the machine
+	 * measured 2026-12-11, because a temp directory collects everything, not only browsers — and what it
+	 * buys is the profile a run before #1622 left loose in it, which by now is older than the floor. A scan
+	 * that found nothing cannot be owed another before the floor passes: a profile that was not stale at
+	 * `T` is not stale at `T + 24 h - 1`, so a caller with a record reads the root once a day instead of
+	 * once a run. Absent, every sweep reads it — the CLI, and a case that wants the whole answer.
+	 */
+	seenPath?: string;
+}
+
+/**
+ * Whether the root is owed a read now, recording the answer when it is.
+ *
+ * The record is the caller's, so a dry run and a real one agree about it; a record that cannot be read
+ * or written costs the next run a read and nothing else, which is the safe direction — the other one
+ * would be a gate that stopped collecting on the day its cache became unwritable.
+ */
+function rootOwed(options: SweepOptions): boolean {
+	const seen = options.seenPath;
+	if (seen === undefined) return true;
+	try {
+		if (options.now - Number(readFileSync(seen, "utf8")) < STALE_AFTER_MS) return false;
+	} catch {
+		// No record yet, or one a person edited: a read is the answer that cannot be wrong.
+	}
+	try {
+		writeFileSync(seen, String(options.now));
+	} catch {
+		// Written before the walk, so a run that dies mid-scan still leaves the record behind it.
+	}
+	return true;
+}
+
 /**
  * What a sweep would remove, and — with `apply` — what it did.
  *
  * One answer for both audiences: the caller prints it, so a dry run and a real one name the same
  * directories, and the bytes are read before anything goes.
  */
-export function sweep(options: { root: string; now: number; olderThanMs?: number; apply?: boolean }): Candidate[] {
-	const dirs = [...profileDirs(options.root), ...slottedProfileDirs(options.root)];
+export function sweep(options: SweepOptions): Candidate[] {
+	const dirs = [...(rootOwed(options) ? profileDirs(options.root) : []), ...slottedProfileDirs(options.root)];
 	const candidates = stale(dirs, options).map((path) => ({ path, bytes: sizeOf(path) }));
 	if (options.apply !== true) return candidates;
 	const removed: Candidate[] = [];

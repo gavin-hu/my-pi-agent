@@ -6,13 +6,13 @@
  * nothing else — a person's Chrome and a `measure-*` experiment beside these survive it.
  */
 
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
 import { slotDir, slotsRoot } from "../test/helpers/slots/dir.ts";
 import { PROFILE_PREFIX, withTempDir } from "./capture/profile.ts";
-import { STALE_AFTER_MS, reclaimLine, sweep } from "./sweep-profiles.ts";
+import { ARTIFACT_PREFIX, STALE_AFTER_MS, reclaimLine, sweep } from "./sweep-profiles.ts";
 
 const dirs: string[] = [];
 afterAll(() => {
@@ -148,6 +148,38 @@ describe("the sweep", () => {
 			[basename(slots), "chromium-profile", "measure-run", `${PROFILE_PREFIX}fresh`].sort(),
 		);
 		for (const path of fresh) expect(readdirSync(path)).toContain("file");
+	});
+
+	test("does not open Playwright's own artifact directories, which hold no profile", () => {
+		// The name and the age still govern what goes; this is about what the walk pays to look. The
+		// machine of 2026-12-11 held 57,000 of these inside its slots, and opening each to find nothing
+		// was 8.5 s of every gate — so a profile-named directory inside one is deliberately not seen.
+		const root = scratch("sweep-artifacts");
+		const inside = join(root, `${ARTIFACT_PREFIX}abc123`, `${PROFILE_PREFIX}old`);
+		mkdirSync(inside, { recursive: true });
+		const at = new Date(Date.now() - STALE_AFTER_MS - 60_000);
+		utimesSync(inside, at, at);
+
+		expect(sweep({ root, now: Date.now() })).toEqual([]);
+	});
+
+	test("reads the temp root once a day rather than once a run, and the record says when", () => {
+		// The walk below a slot is bounded; the read of the root itself is not, because a temp directory
+		// collects everything. What that read buys is the profile a run before #1622 left loose, which by
+		// definition is older than the floor — so a read that found nothing is not owed another until the
+		// floor passes, and the caller's record is what makes the next run skip it.
+		const { root } = machine();
+		const record = join(scratch("sweep-record"), "root-scan.json");
+		const now = Date.now();
+
+		expect(sweep({ root, now, seenPath: record })).toHaveLength(3);
+		expect(readFileSync(record, "utf8")).toBe(String(now));
+		// An hour later the record answers, so only the slotted and `outside/` profiles are found: the
+		// loose one sits at the root, and that read is the one skipped.
+		expect(sweep({ root, now: now + 60_000, seenPath: record })).toHaveLength(2);
+		// Once the floor since that read has passed, the root is owed another and the loose profile is back.
+		writeFileSync(record, String(now - STALE_AFTER_MS - 1));
+		expect(sweep({ root, now, seenPath: record })).toHaveLength(3);
 	});
 });
 
