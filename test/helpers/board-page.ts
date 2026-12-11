@@ -15,6 +15,7 @@
 import { join } from "node:path";
 import type { PageStart } from "../../extensions/board/page.ts";
 import { type BoardServer, createBoardServer } from "../../extensions/board/transport/server.ts";
+import { type WatchDirs, defaultWatchDirs } from "../../extensions/board/transport/watch.ts";
 import { type BoardPeriods, boardClientJs } from "../../extensions/board/view/client.ts";
 import { renderBoardPage } from "../../extensions/board/view/page.ts";
 import type { WaitingMail } from "../../lib/record/session/ledger.ts";
@@ -32,6 +33,33 @@ export function servedPage(start: PageStart): { port: number; url: string } {
 	if (start.kind !== "served") throw new Error(`the page was not served here: ${start.kind}`);
 	return start;
 }
+
+/**
+ * The watch a served page runs: the product's own `fs.watch`, armed to fire on the next turn of the
+ * event loop instead of after the coalescing window.
+ *
+ * A case that writes a card waits for the frame that write pushes, and the window is most of that
+ * wait: measured 2026-12-11, a write reached the page in 123-132 ms behind the window and in 14 ms
+ * once the page already had one — over 176 cases' worth of writes in the browser layer, which is the
+ * one cost of a page case that is not the page. A suite reads the same frame either way, and the one
+ * thing it no longer proves is the product's cadence for a burst: that is
+ * `extensions/board/transport/watch.test.ts`'s, asserted against this seam directly rather than
+ * through a page. A caller that means to assert the window passes `watch`.
+ */
+const PUSH_NEXT_TURN: WatchDirs = (dirs, onChange) =>
+	defaultWatchDirs(dirs, onChange, {
+		timer: (_ms, fire) => {
+			// Not a timer: the window's floor is the event loop's own turn, and nothing here is waiting
+			// on a clock the test would then be betting on.
+			let live = true;
+			queueMicrotask(() => {
+				if (live) fire();
+			});
+			return () => {
+				live = false;
+			};
+		},
+	});
 
 /** The note a page leaves beside this board's cards. */
 export async function noteOf(runtime: BoardSession, cwd: string): Promise<PagePointer | undefined> {
@@ -120,6 +148,13 @@ export interface ServedBoardPageOptions {
 	 * timer, one layer out.
 	 */
 	retryMs?: number;
+	/**
+	 * The watch the page reads its cards through, or `undefined` for {@link PUSH_NEXT_TURN}.
+	 *
+	 * The product's window is the reason a written card takes a beat to reach the tab; a suite that
+	 * asserts that beat passes the product's watch here rather than reading it by accident.
+	 */
+	watch?: WatchDirs;
 }
 
 /** One served page: the URL `/board` would open, the listener, and its close. */
@@ -134,7 +169,7 @@ export interface ServedBoardPage {
 
 /** Serve the shipped page over `store`, with a snapshot re-read for every frame. */
 export async function serveBoardPage(options: ServedBoardPageOptions): Promise<ServedBoardPage> {
-	const { store, now, display = {}, roster, waiting, bus, host, retryMs, periods, names } = options;
+	const { store, now, display = {}, roster, waiting, bus, host, retryMs, periods, names, watch } = options;
 	// What the page prints for its repository, resolved once so the document and every frame
 	// name the same board: the toolbar is named before the first frame rather than after it.
 	const repo = display.repo ?? store.name();
@@ -195,6 +230,7 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 			renderBoardPage({ view: tab, base: BOARD_BASE, repo, root, where: display.where ?? store.where() }),
 		script: boardClientJs(periods),
 		...(retryMs === undefined ? {} : { retryMs }),
+		watch: watch ?? PUSH_NEXT_TURN,
 		view,
 	});
 	if (started.kind === "refused") throw new Error(started.reason);
