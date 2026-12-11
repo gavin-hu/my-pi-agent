@@ -20,11 +20,18 @@
 /** The identity of a plan's section, which outlives its heading. */
 export type SectionId = "outcome" | "context" | "rules" | "contracts" | "risks" | "verification" | "steps" | "files";
 
-/** One section a plan owes, and what a missing one earns from the writer. */
+/**
+ * One section a plan owes: who it is, how it reads, what its body owes, and what a missing one earns.
+ *
+ * Everything a section is, in one row — identity, heading, the sentence a body owes (with a specimen a
+ * writer can copy rather than reconstruct), the words a plan that omits it is refused with, and the two
+ * facts a reader needs to compose or draw one: whether it may answer with a declared absence, and
+ * whether it is derived from the surfaces' marks rather than written by hand.
+ */
 export interface SectionRule {
 	/** The identity: the ledger's key, the renderer's key, the projection's key. */
 	id: SectionId;
-	/** The heading a plan writes, without its hashes: `## Outcome`. */
+	/** The heading a plan writes, without its hashes: `## Goal`. */
 	title: string;
 	/**
 	 * Another spelling a plan this build did not write may hold, read as this section.
@@ -36,8 +43,14 @@ export interface SectionRule {
 	legacy?: readonly string[];
 	/** Whether a plan may answer this section with a declared absence, `— none: why`. */
 	optional?: true;
+	/** Whether the section is derived from the surfaces' marks rather than written by the writer. */
+	composed?: true;
 	/** What the section is for, in the words the refusal a missing one names. */
 	refusal: string;
+	/** What its body owes, in one sentence: the words `write` teaches and a fault quotes. */
+	rule: string;
+	/** One line a writer can copy, so the shape arrives as a document rather than as a clause. */
+	specimen: string;
 }
 
 /**
@@ -56,22 +69,28 @@ export interface SectionRule {
  * `legacy`, and never written again; the ids are the keys, and a key that reads as prose is a key
  * someone renames.
  */
-export const PLAN_SECTIONS: readonly SectionRule[] = [
+export const SECTION_TABLE: readonly SectionRule[] = [
 	{
 		id: "outcome",
 		title: "Goal",
+		rule: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
+		specimen: "It lands, and it says what it leaves out.\n\n— not-doing: nothing else moves",
 		legacy: ["Goal & Non-Goals"],
 		refusal: "one paragraph: what lands, and what this deliberately does not",
 	},
 	{
 		id: "context",
 		title: "Context",
+		rule: "why now, what exists, what to mirror; files as `— files: ~ a.ts`",
+		specimen: "Why now, what exists, and what to mirror.\n\n— files: ~ `a.ts`",
 		legacy: ["Context & Reference Patterns"],
 		refusal: "why now, what exists, and what else was on the table",
 	},
 	{
 		id: "rules",
 		title: "Rules",
+		rule: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
+		specimen: "— none: no rule moves",
 		legacy: ["Domain Rules & State Invariants"],
 		optional: true,
 		refusal:
@@ -80,6 +99,8 @@ export const PLAN_SECTIONS: readonly SectionRule[] = [
 	{
 		id: "contracts",
 		title: "Contracts",
+		rule: "a bullet each: type, payload, event or schema; or `— none: why`",
+		specimen: "— none: no interface moves",
 		legacy: ["Data & Interface Contracts"],
 		refusal:
 			"the types, payloads, events or schema this change settles, one bullet each — or `— none: why` nothing at the boundary moves",
@@ -87,28 +108,45 @@ export const PLAN_SECTIONS: readonly SectionRule[] = [
 	{
 		id: "risks",
 		title: "Risks",
+		rule: "each with `— guard:`, or `— none: why`",
+		specimen: "— none: nothing to break",
 		legacy: ["Edge Cases & Failure Modes"],
 		refusal: "how it could go wrong and what would show it, or `— none: why`",
 	},
 	{
 		id: "verification",
 		title: "Done",
+		rule: "`— keeps:`/`— reproduces:` first as `now → after`, then a `- [ ]` claim each, `— run: <the area's command>` or `— judged`",
+		specimen: "— keeps: a → a\n\n- [ ] It shows — run: `bun test`\n- [ ] The page reads — judged",
 		legacy: ["Definition of Done"],
 		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
 	},
 	{
 		id: "steps",
 		title: "Steps",
+		rule: "one outcome each, `— gate:` each",
+		specimen: "- One move — gate: judged",
 		legacy: ["Execution Steps", "Approach"],
 		refusal: "the steps, one outcome per top-level item",
 	},
 	{
 		id: "files",
 		title: "Files",
+		composed: true,
+		rule: "the marks' union; or `- ~ path`",
+		specimen: "- ~ `a.ts`",
 		legacy: ["File Changes"],
 		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
 	},
 ];
+
+/**
+ * The table, by the name every reader already asks for: one list, two names.
+ *
+ * A section's identity, heading and shape were three exports in two files before this; a reader that
+ * asks for `PLAN_SECTIONS` and a reader that asks for a specimen were reading the same rows apart.
+ */
+export const PLAN_SECTIONS: readonly SectionRule[] = SECTION_TABLE;
 
 /**
  * The sections a review cannot be held without: `write` refuses a plan missing one.
@@ -118,7 +156,7 @@ export const PLAN_SECTIONS: readonly SectionRule[] = [
  * The day a comparison asks this list where a section goes, the optional row answers `-1` and the
  * documented order is refused; that is #1572, and this sentence is why the list stays a filter.
  */
-export const REQUIRED_SECTIONS: readonly string[] = PLAN_SECTIONS.filter((row) => row.optional !== true).map(
+export const REQUIRED_SECTIONS: readonly string[] = SECTION_TABLE.filter((row) => row.optional !== true).map(
 	(row) => row.title,
 );
 
