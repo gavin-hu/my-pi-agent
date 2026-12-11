@@ -143,6 +143,17 @@ describe("the notes a review files", () => {
 		]);
 	});
 
+	test("a draft round trips, and a sent note writes no key at all", () => {
+		const written = renderLedger({ ...LEDGER, notes: [{ ...NOTE, draft: true }] });
+		expect(written).toContain('"draft": true');
+		const read = readLedger(written);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.ledger.notes).toEqual([{ ...NOTE, draft: true }]);
+		// The compatibility bar: a sent note's bytes are the bytes they always were.
+		expect(renderLedger({ ...LEDGER, notes: [NOTE] })).not.toContain('"draft"');
+	});
+
 	test("a plan with no notes writes no key, so a build without the key still opens it", () => {
 		expect(renderLedger(LEDGER)).not.toContain('"notes"');
 		expect(renderLedger({ ...LEDGER, notes: [] })).not.toContain('"notes"');
