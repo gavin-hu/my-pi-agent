@@ -62,6 +62,8 @@ export const REVIEW_CSS = `${RAIL_CSS}
 .rv-file:last-child{padding-bottom:var(--rv-bar-inset,0)}
 .rv-banner{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-3) var(--space-5) 0;padding:var(--space-2) var(--space-3);border-left:2px solid var(--warn);background:var(--search-soft);border-radius:var(--radius-sm);color:var(--muted);font-size:var(--fs-sm)}
 .rv-banner b{color:var(--text)}
+/* A refused switch keeps the page it refused to leave: the band is the refusal's, not a warning's. */
+.rv-banner--refused{border-left-color:var(--danger)}
 /* A comment this render has no row for: the diff moved under the line it named, so its thread
    cannot be drawn. The list is the only way to read it and the only way to delete it — and an
    undeletable draft is what keeps the page from closing. */

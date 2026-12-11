@@ -139,6 +139,10 @@ describe("the page's GETs", () => {
 		const result = await reply(harnessed.handler, request("GET", "/new?scope=staged"));
 		expect(result.status).toBe(409);
 		expect(result.body).toContain("1 draft comment");
+		// The refusal is the held page with a sentence on it: the review the reader is on still draws, so
+		// a crossing that asked for another comparison is one hop back rather than a dead end (#1640).
+		expect(result.body).toContain("rv-banner--refused");
+		expect(result.body).toContain('class="rv-file"');
 		expect(harnessed.store.current()?.preset).toBe("change");
 	});
 
