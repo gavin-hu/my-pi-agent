@@ -422,6 +422,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"tool-identity",
 		"tool-registration",
 		"review-lazy",
+		"review-decision",
 		"review-mount",
 		"review-publish",
 		"review/model",
