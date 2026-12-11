@@ -16,9 +16,11 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { posixPath } from "./helpers/files.ts";
 import { importEdges, resolveFile } from "./helpers/graph.ts";
+import { packageOf, packageRelative, packageRoots } from "./helpers/packages.ts";
 import { dirsOf, extensionsDir, filesIn, libDir, relative, repo, sourceFiles, textOf } from "./helpers/scan.ts";
 import { ioOffenders } from "./gates/graph.ts";
 
@@ -52,44 +54,66 @@ function edgesIn(file: string): Edge[] {
 	});
 }
 
-/** One ring: the directory that is its name, its height, and the sentence a reader gets. */
+/** One ring: the directory that is its name inside a package, its height, and the sentence a reader gets. */
 interface Ring {
-	prefix: string;
+	/**
+	 * The package-relative directory, `lib/base/` — one rung of one library, whichever package roots it.
+	 * A ring is not a repository path, or the ladder would be written twice, once per package.
+	 */
+	dir: string;
 	/** Its height, low to high. A module may reach its own height and every one below it. */
 	rank: number;
 	why: string;
 }
 
+/** A ring placed in the checkout: the rung, and the repository prefix it answers for today. */
+interface Placed extends Ring {
+	prefix: string;
+}
+
 /**
- * The rings, low to high, as paths; a deeper prefix wins. `lib/record/` itself has no row on purpose:
- * every module sits in a rung, so a file left directly in it is in no ring at all — the failure a
- * reader should see, rather than a bar it quietly inherits.
+ * The rings, low to high, as package-relative directories; a deeper prefix wins. `lib/record/` itself
+ * has no row on purpose: every module sits in a rung, so a file left directly in it is in no ring at
+ * all — the failure a reader should see, rather than a bar it quietly inherits.
  */
 const RINGS: readonly Ring[] = [
-	{ prefix: "lib/base/", rank: 0, why: "the floor" },
-	{ prefix: "lib/host/", rank: 1, why: "the platform" },
-	{ prefix: "lib/record/session/", rank: 2, why: "the bus's floor" },
-	{ prefix: "lib/record/store/", rank: 3, why: "the bus's disk" },
-	{ prefix: "lib/record/goal/", rank: 4, why: "the goal" },
-	{ prefix: "lib/record/todo/", rank: 4, why: "the list" },
-	{ prefix: "lib/record/plans/", rank: 4, why: "the plan store" },
-	{ prefix: "lib/record/board/", rank: 5, why: "the record" },
-	{ prefix: "lib/record/team/", rank: 6, why: "the vocabulary" },
-	{ prefix: "lib/record/workflow/", rank: 7, why: "the domain" },
-	{ prefix: "lib/surface/", rank: 8, why: "the surface" },
+	{ dir: "lib/base/", rank: 0, why: "the floor" },
+	{ dir: "lib/host/", rank: 1, why: "the platform" },
+	{ dir: "lib/record/session/", rank: 2, why: "the bus's floor" },
+	{ dir: "lib/record/store/", rank: 3, why: "the bus's disk" },
+	{ dir: "lib/record/goal/", rank: 4, why: "the goal" },
+	{ dir: "lib/record/todo/", rank: 4, why: "the list" },
+	{ dir: "lib/record/plans/", rank: 4, why: "the plan store" },
+	{ dir: "lib/record/board/", rank: 5, why: "the record" },
+	{ dir: "lib/record/team/", rank: 6, why: "the vocabulary" },
+	{ dir: "lib/record/workflow/", rank: 7, why: "the domain" },
+	{ dir: "lib/surface/", rank: 8, why: "the surface" },
 ];
 
-/** The ring a repository path sits in: the deepest prefix that names it, and nothing for a stray. */
-function ringOf(path: string): Ring | undefined {
-	let found: Ring | undefined;
+/** One repository prefix, placed under the package that roots it. */
+function prefixOf(dir: string, root: string): string {
+	return root === "" ? dir : `${root}/${dir}`;
+}
+
+/**
+ * The ring a repository path sits in: the deepest rung of the package that holds it, and nothing for
+ * a stray. The package is resolved first, so `lib/base/` and `packages/pi-bytefly/lib/base/` are the
+ * same answer to two layouts rather than one rung written twice.
+ */
+function ringOf(path: string): Placed | undefined {
+	const pkg = packageOf(path);
+	const inside = packageRelative(path);
+	let found: Placed | undefined;
 	for (const ring of RINGS) {
-		if (!path.startsWith(ring.prefix)) continue;
-		if (found === undefined || ring.prefix.length > found.prefix.length) found = ring;
+		if (!inside.startsWith(ring.dir)) continue;
+		if (found === undefined || ring.dir.length > found.dir.length) {
+			found = { ...ring, prefix: prefixOf(ring.dir, pkg?.root ?? "") };
+		}
 	}
 	return found;
 }
 
-/** The only upward reads: the platform's one data table, and the record's one floor module. A named path, not a prefix, so a third fails. */
+/** The only upward reads: the platform's one data table, and the record's one floor module. A named rung-relative path, not a prefix, so a third fails. */
 const REACHES: readonly { from: string; to: string; why: string }[] = [
 	{
 		from: "lib/host/",
@@ -103,9 +127,11 @@ const REACHES: readonly { from: string; to: string; why: string }[] = [
 	},
 ];
 
-/** Whether one edge is one the tree keeps by name rather than by height. */
+/** Whether one edge is one the tree keeps by name rather than by height, read inside its package. */
 function reaches(edge: Edge): boolean {
-	return REACHES.some((row) => edge.file.startsWith(row.from) && edge.to === row.to);
+	const from = packageRelative(edge.file);
+	const to = packageRelative(edge.to);
+	return REACHES.some((row) => from.startsWith(row.from) && to === row.to);
 }
 
 /**
@@ -128,10 +154,12 @@ function ringOffenders(edges: readonly Edge[]): string[] {
 	});
 }
 
-/** The edges the rings read: every ring's own directory, once each. */
+/** The edges the rings read: every ring's own directory, once per package that has it. */
 function ringEdges(): Edge[] {
-	const roots = [...new Set(RINGS.map((ring) => join(repo, ring.prefix)))];
-	return roots.flatMap((root) => edgesOf(root));
+	const roots = packageRoots().flatMap((pkg) =>
+		RINGS.map((ring) => join(repo, prefixOf(ring.dir, pkg.root))).filter((dir) => existsSync(dir)),
+	);
+	return [...new Set(roots)].flatMap((root) => edgesOf(root));
 }
 
 /**
@@ -245,7 +273,7 @@ describe("the rings", () => {
 
 	test("every named read still names the edge it is for", () => {
 		// An exception nobody takes is a path that moved, so the list is read against the tree.
-		const reached = new Set(ringEdges().map((edge) => edge.to));
+		const reached = new Set(ringEdges().map((edge) => packageRelative(edge.to)));
 		expect(REACHES.filter((row) => !reached.has(row.to)).map((row) => row.to)).toEqual([]);
 	});
 
