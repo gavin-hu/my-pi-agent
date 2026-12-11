@@ -5,6 +5,7 @@
  * `store.ts` and the lifecycle in `runtime.ts`.
  */
 
+import type { Actor } from "../../../lib/record/board/contract.ts";
 import type { ClaimRecord, SessionRecord } from "../../../lib/record/session/record.ts";
 /**
  * The mail shape is the bus's, and two readers outside the bus need it: the message's
@@ -226,9 +227,38 @@ export interface BoardSnapshot {
 	messages: BusMessage[];
 }
 
-/** Structured result carried in the `session` tool's details. */
+/**
+ * Structured result carried in the `session` tool's details.
+ *
+ * Every verb {@link ACTION_FIELDS} names is in the union, because the collapsed line switches on
+ * `action`: a verb the type forgot is a verb no case answers, and `state` answered `undefined`
+ * there until 2026-12-11, when the frame clipped it into a crash.
+ */
 export interface SessionDetails {
-	action: "status" | "send" | "read" | "withdraw" | "discard";
+	action:
+		| "join"
+		| "leave"
+		| "name"
+		| "claim"
+		| "unclaim"
+		| "status"
+		| "state"
+		| "send"
+		| "read"
+		| "withdraw"
+		| "discard";
+	/** The serving session, with `join` and `state`: the word a line prints, and the seat it holds. */
+	me?: Actor;
+	/** With join and name: the word the record holds after the call. */
+	name?: string;
+	/** With claim: the paths the bus gave this session. */
+	claimed?: string[];
+	/** With claim: the paths held elsewhere, each spelled `path by owner`. */
+	held?: string[];
+	/** With leave and unclaim: the paths given back. */
+	released?: string[];
+	/** With unclaim: the paths a release found not ours. */
+	notOwned?: string[];
 	status?: SessionStatus;
 	delivered?: string[];
 	/** With send: the recipients no message file could be written for. */
