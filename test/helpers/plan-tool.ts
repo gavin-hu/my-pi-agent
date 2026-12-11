@@ -168,7 +168,7 @@ export function planToolWorld(web?: PlanWebReview, options: { allTools?: unknown
 		enter: boundPlanAction(plan, "enter"),
 		present: boundPlanAction(plan, "present"),
 		approve: boundPlanAction(plan, "approve"),
-		cancel: boundPlanAction(plan, "cancel"),
+		exit: boundPlanAction(plan, "exit"),
 		write: boundPlanAction(plan, "write"),
 	};
 }

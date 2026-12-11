@@ -122,7 +122,7 @@ describe("plan present", () => {
 		// No approval can be recorded from a session without a UI, so the result names the exit that
 		// is legal here instead of promising a signature `approve` would refuse.
 		const text = resultText(result);
-		expect(text).toContain("action `cancel`");
+		expect(text).toContain("action `exit`");
 		expect(text).not.toContain("action `approve`");
 		expect(text).not.toContain("ask the user to approve it in their reply");
 	});
@@ -176,12 +176,12 @@ describe("plan present", () => {
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
-	test("leaves plan mode through the cancel review option, reporting it once", async () => {
+	test("leaves plan mode through the exit review option, reporting it once", async () => {
 		const { enter, present, write, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
-		const { ctx, notices } = planCtx({ select: "cancel", cwd: root });
+		const { ctx, notices } = planCtx({ select: "exit", cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details.answer).toBe("cancelled");
 		expect(runtime.isEnabled()).toBe(false);

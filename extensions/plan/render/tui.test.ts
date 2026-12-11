@@ -90,7 +90,7 @@ describe("plan review render", () => {
 	test("x exits plan mode without approving", () => {
 		const { component, actions } = planReview();
 		component.handleInput("x");
-		expect(actions).toEqual(["cancel"]);
+		expect(actions).toEqual(["exit"]);
 	});
 
 	test("strips terminal control characters", () => {

@@ -4,7 +4,7 @@
  * One tool with five actions, like `board` and `memory`: `enter` asks the user to
  * plan before touching code, `write` saves the plan artifact in the plans
  * directory and returns its path, `present` reads that file back and shows it for
- * review, `approve` signs the plan the person approved, and `cancel` leaves planning
+ * review, `approve` signs the plan the person approved, and `exit` leaves planning
  * without approving, so a phone user is never trapped in read-only mode.
  *
  * `present` shows the plan through `review.ts` (a scrollable review screen in the
@@ -39,7 +39,7 @@ import { contractSentence, promiseFieldRefusal } from "./doc/contract.ts";
 import { NOTE_OUTCOMES } from "./doc/notes.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
-import { callCancel, executeCancel, textCancel } from "./tools/cancel.ts";
+import { callExit, executeExit, textExit } from "./tools/exit.ts";
 import { callEnter, executeEnter, textEnter } from "./tools/enter.ts";
 import { callApprove, callPresent, executePresent, verdictText } from "./tools/present.ts";
 import { planRefusal } from "./tools/refusal.ts";
@@ -54,7 +54,7 @@ export const PlanParams = Type.Object({
 		// Everything a verb requires is said here, once: a field's own description says what it is,
 		// and `PLAN_FIELDS` is the data a stray field's refusal reads its owner from.
 		description:
-			"`enter` asks to plan, `write` saves it (needs `title` and `body`; a refinement may pass `file` alone), `present` shows it (needs `file`), `approve` signs it (needs `file`), `cancel` leaves without approving.",
+			"`enter` asks to plan, `write` saves it (needs `title` and `body`; a refinement may pass `file` alone), `present` shows it (needs `file`), `approve` signs it (needs `file`), `exit` leaves without approving.",
 	}),
 	title: Type.Optional(
 		Type.String({
@@ -115,7 +115,7 @@ export function registerTools(
 			"When refining with file, keep every section heading as it was: the review marks changed sections by heading, " +
 				"so a rename reads as an edit.",
 			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it.",
-			"Call action cancel when the user asks to leave without approving a plan.",
+			"Call action exit when the user asks to leave without approving a plan.",
 		],
 		parameters: PlanParams,
 		executionMode: "sequential",
@@ -154,8 +154,8 @@ export function registerTools(
 					const { executeApprove } = await import("./tools/approve.ts");
 					return await executeApprove(pi, runtime, params, ctx);
 				}
-				case "cancel":
-					return await executeCancel(runtime, ctx);
+				case "exit":
+					return await executeExit(runtime, ctx);
 			}
 		},
 
@@ -170,8 +170,8 @@ export function registerTools(
 					return callPresent(args, theme, last);
 				case "approve":
 					return callApprove(args, theme, last);
-				case "cancel":
-					return callCancel(theme, last);
+				case "exit":
+					return callExit(theme, last);
 				case undefined:
 					return callLine(theme, last, PLAN_TOOL, "");
 			}
@@ -209,8 +209,8 @@ export function registerTools(
 						block.body === undefined ? undefined : new Text(block.body),
 					);
 				}
-				case "cancel":
-					text.setText(textCancel(found, theme));
+				case "exit":
+					text.setText(textExit(found, theme));
 					break;
 			}
 			return text;

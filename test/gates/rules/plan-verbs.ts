@@ -78,10 +78,11 @@ export const planVerbs: Law = {
 			);
 	},
 	broken(tree) {
-		// One sentence that teaches a renamed verb: the exact shape #1303 left behind.
+		// One sentence that teaches a verb the tool does not have: the exact shape #1303 left behind,
+		// under the name that card retired — `cancel` — so the fixture cannot go stale by staying true.
 		const file = `${DIR}format.ts`;
 		return withFiles(tree, {
-			[file]: `${tree.text(file) ?? ""}\nexport const stale = "Call \`plan\` action \`exit\` with file.";\n`,
+			[file]: `${tree.text(file) ?? ""}\nexport const stale = "Call \`plan\` action \`cancel\` with file.";\n`,
 		});
 	},
 };

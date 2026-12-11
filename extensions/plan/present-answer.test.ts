@@ -238,7 +238,7 @@ describe("the facts present hands the screen", () => {
 		expect(result.isError).toBe(true);
 		expect(result.details.refused).toBe("present");
 		expect(result.content[0].text).toContain("is empty");
-		expect(result.content[0].text).toContain("`cancel`");
+		expect(result.content[0].text).toContain("`exit`");
 		expect(customCalls).toEqual([]);
 		expect(runtime.isEnabled()).toBe(true);
 	});

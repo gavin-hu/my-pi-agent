@@ -53,7 +53,7 @@ export const PLAN_TOOL = PLAN_TOOL_NAME;
  * registration; the order is the one the description walks them in. `present` asks and writes
  * nothing; `approve` is the signature it owes.
  */
-export const PLAN_ACTIONS = ["enter", "write", "present", "approve", "cancel"] as const;
+export const PLAN_ACTIONS = ["enter", "write", "present", "approve", "exit"] as const;
 
 /** One verb of the `plan` tool. */
 export type PlanAction = (typeof PLAN_ACTIONS)[number];
@@ -63,7 +63,7 @@ export type PlanAction = (typeof PLAN_ACTIONS)[number];
  *
  * The parameters are one flat object, so every field is published to every action at once and
  * only this table stops one reaching an action that would drop it — a `title` on `enter`, a
- * `file` on `cancel`. It lives beside the action list so a new verb adds its row where the
+ * `file` on `exit`. It lives beside the action list so a new verb adds its row where the
  * verb is declared; `lib/host/stray-fields.ts` words the refusal, and `stray-field.test.ts`
  * holds the other direction, so a published field cannot go unclaimed.
  *
@@ -71,14 +71,14 @@ export type PlanAction = (typeof PLAN_ACTIONS)[number];
  * offer them, and `promiseFieldRefusal` answers a caller that sends one anyway with one sentence for
  * all four — the body is the retry, and no field is translated to a section.
  *
- * `enter` and `cancel` read none: their executors are handed no params.
+ * `enter` and `exit` read none: their executors are handed no params.
  */
 export const PLAN_FIELDS: Record<PlanAction, readonly string[]> = {
 	enter: [],
 	write: ["title", "body", "file", "answers"],
 	present: ["file"],
 	approve: ["file"],
-	cancel: [],
+	exit: [],
 };
 /** Custom-entry type used for plan-mode state. */
 export const STATE_TYPE = PLAN_MODE_ENTRY_TYPE;
