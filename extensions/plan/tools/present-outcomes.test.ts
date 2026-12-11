@@ -129,7 +129,51 @@ describe("answering a note", () => {
 
 	test("a claim two notes share an instant with is refused, because it cannot say which it answers", () => {
 		const doubled = withNotes(BODY, [NOTES[0], { ...NOTES[1], at: NOTES[0]?.at ?? "" }] as PlanNote[]);
-		expect(() => answerNotes(doubled, [{ at: NOTES[0]?.at ?? "", state: "answered" }], "rev-3")).toThrow(NoteRefused);
+		expect(() => answerNotes(doubled, [{ at: NOTES[0]?.at ?? "", state: "applied" }], "rev-3")).toThrow(NoteRefused);
+	});
+
+	test("an ask takes the answer it asked for, and the words travel in the reason", () => {
+		// The kind decides what an answer may be: a question is answered in words, so `answered` is
+		// the one state it can carry and `reason` is where the words live.
+		const written = answerNotes(
+			withNotes(),
+			[{ at: NOTES[1]?.at ?? "", state: "answered", reason: "the burst case is 10/s, ten tokens" }],
+			"rev-3",
+		);
+		const read = readPlanDocument(written);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.notes?.[1]?.outcome).toEqual({
+			state: "answered",
+			rev: "rev-3",
+			reason: "the burst case is 10/s, ten tokens",
+		});
+		expect(read.document.notes?.[0]?.outcome).toBeUndefined();
+	});
+
+	test("a state the note's own kind cannot carry is refused, and the refusal names what can", () => {
+		// A direction is answered by the rewrite, not by words, so `answered` on a refine is a claim
+		// the card could only misstate.
+		const refused = () => answerNotes(withNotes(), [{ at: NOTES[0]?.at ?? "", state: "answered" }], "rev-3");
+		expect(refused).toThrow(NoteRefused);
+		expect(refused).toThrow("is marked `refine`: its outcome is `applied` or `declined`");
+		const asked = () => answerNotes(withNotes(), [{ at: NOTES[1]?.at ?? "", state: "applied" }], "rev-3");
+		expect(asked).toThrow("is marked `ask`: its outcome is `answered`");
+	});
+
+	test("a note carrying no kind takes any answer, which is what every older ledger holds", () => {
+		// The compatibility half of the rule: an intent-less note made no claim about what should
+		// happen to the plan, so an agent may apply it, decline it or answer it as it found it.
+		const plain = withNotes(BODY, [
+			{ at: "2026-12-09T10:00:00.000Z", section: "risks", text: "name the ceiling" },
+			{ at: "2026-12-09T10:01:00.000Z", section: "context", text: "and the burst", intent: "note" as const },
+		] as PlanNote[]);
+		for (const state of ["applied", "declined", "answered", "open"] as const) {
+			const read = readPlanDocument(answerNotes(plain, [{ at: "2026-12-09T10:00:00.000Z", state }], "rev-3"));
+			expect(read.ok).toBe(true);
+			if (!read.ok) return;
+			expect(read.document.notes?.[0]?.outcome).toEqual({ state, rev: "rev-3" });
+		}
 	});
 
 	test("a note whose section the revision deleted still takes its outcome, unlike a save", () => {
