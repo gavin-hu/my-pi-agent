@@ -12,7 +12,14 @@
  * Nothing here decides what a run executes: `bun test` discovers the files, and
  * `bun test <dir>` takes a slice. This is the declaration the layout gate compares
  * against, so a suite that is not named here is a file the next session cannot find.
+ *
+ * The four tables keep the shape they have, including their names: `extensions/team/card/suite-declarations.ts`
+ * reads this file as text, and the land door holds that reader to `declaredSuiteFiles()` exactly. A package
+ * arrives through `PACKAGE_OF` instead, which changes where an owner's suites are resolved from rather than
+ * what they are called.
  */
+
+import { packageRoots } from "./helpers/packages.ts";
 
 export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	team: [
@@ -833,12 +840,27 @@ export const ROOT_SUITES: readonly string[] = [
 ];
 
 /** Every declared suite as a repo-relative path, sorted. */
+/**
+ * Which package publishes each suite's owner, by npm name. Empty until a move splits the tree: an
+ * owner absent here publishes from the root package, which is where all of them live today. `lib` is
+ * the library's own key, because `LIB_SUITES` names modules rather than an extension.
+ */
+export const PACKAGE_OF: Readonly<Record<string, string>> = {};
+
+/** The repository prefix a suite's owner lives under: the package that publishes it, or the root. */
+function prefixOf(owner: string): string {
+	const name = PACKAGE_OF[owner];
+	if (name === undefined) return "";
+	const pkg = packageRoots().find((entry) => entry.name === name);
+	return pkg === undefined || pkg.root === "" ? "" : `${pkg.root}/`;
+}
+
 export function declaredSuiteFiles(): string[] {
 	return [
 		...Object.entries(EXTENSION_SUITES).flatMap(([name, suites]) =>
-			suites.map((suite) => `extensions/${name}/${suite}.test.ts`),
+			suites.map((suite) => `${prefixOf(name)}extensions/${name}/${suite}.test.ts`),
 		),
-		...LIB_SUITES.map((suite) => `lib/${suite}.test.ts`),
+		...LIB_SUITES.map((suite) => `${prefixOf("lib")}lib/${suite}.test.ts`),
 		...SCRIPT_SUITES.map((suite) => `scripts/${suite}.test.ts`),
 	].sort();
 }
