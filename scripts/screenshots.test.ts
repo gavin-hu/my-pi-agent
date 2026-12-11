@@ -34,7 +34,7 @@ import { TodoWidget } from "../extensions/todo/widget.ts";
 import { pageColors, readPageColors, repo, setThemeInstance, theme } from "./theme.ts";
 import { FIXTURES } from "./tools/fixtures/index.ts";
 import { galleryHtml, registeredToolNames, renderingFor, renderings } from "./tools/index.ts";
-import { planForContract } from "../extensions/board/card/artifact.ts";
+import { planForContract } from "../extensions/team/card/artifact.ts";
 import { isInside } from "../lib/base/path.ts";
 import { resolvePlanArg } from "../lib/record/plans/paths.ts";
 import { GLYPHS, SEPARATORS } from "../lib/surface/tui/glyphs.ts";
@@ -196,7 +196,7 @@ describe("docs screenshots", () => {
 		);
 		expect(place?.startsWith(paint(theme, "accent", GLYPHS.lead))).toBe(true);
 		expect(stripTerminalSequences(place ?? "")).toContain(`${CHROME_SNAPSHOT.teammateName}${SEPARATORS.item}`);
-		for (const phrase of ["board read round", "card show #", `${GLYPHS.mail} ${CHROME_SNAPSHOT.mail}`]) {
+		for (const phrase of ["card list round", "card show #", `${GLYPHS.mail} ${CHROME_SNAPSHOT.mail}`]) {
 			expect(prose).toContain(phrase);
 		}
 	});
@@ -599,7 +599,7 @@ describe("ANSI to HTML", () => {
 
 	test("draws reverse video as a swapped background", () => {
 		expect(ansiToHtml("\u001b[38;2;63;185;80m+a \u001b[7mb\u001b[27m c")).toBe(
-			'<span style="color:#3fb950">+a </span><span style="color:#0d1117;background-color:#3fb950">b</span><span style="color:#3fb950"> c</span>',
+			`<span style="color:#3fb950">+a </span><span style="color:${pageColors.background};background-color:#3fb950">b</span><span style="color:#3fb950"> c</span>`,
 		);
 	});
 });

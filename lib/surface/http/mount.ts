@@ -35,7 +35,7 @@ export interface MountSpec {
 	 * a WeChat peer, a second session in this process — never lands on this socket.
 	 */
 	session: string;
-	/** The prefix it answers under, e.g. `/board`; `""` claims the whole origin. */
+	/** The prefix it answers under, e.g. `/team`; `""` claims the whole origin. */
 	prefix: string;
 	handler: LoopbackHandler;
 	/** Largest request body accepted here; absent, a route sees `""`. */
@@ -60,7 +60,7 @@ export interface MountSpec {
 
 /** A prefix this page now serves. */
 export interface HttpMount {
-	/** The prefix, normalized: `/board`. */
+	/** The prefix, normalized: `/team`. */
 	base: string;
 	/** `http://127.0.0.1:<port>`, the session's one origin. */
 	origin: string;

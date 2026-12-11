@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import { CARD_VERSION, type Card as CardRecord } from "./card.ts";
 import { isLane, LANES, laneIndex, laneOf, OWNERLESS_LANES, pulled, terminal, type Waiting } from "./lane.ts";
 import { promiseEvidence } from "./sign.ts";
-import { LANE_WORDS } from "../../../extensions/board/card/tone.ts";
+import { LANE_WORDS } from "../../../extensions/team/card/tone.ts";
 
 /** A card whose facts derive `lane`, with only the fields the derivation reads set. */
 function facts(overrides: Partial<CardRecord> = {}): CardRecord {

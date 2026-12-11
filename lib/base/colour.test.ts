@@ -40,7 +40,7 @@ describe("the colour arithmetic", () => {
 		expect(ratio("#ffffff", "#000000")).toBeCloseTo(21, 1);
 		expect(ratio("#0d1117", "#0d1117")).toBeCloseTo(1, 5);
 		// The brand's accent on its own canvas, which is the number the palette is read against.
-		expect(ratio("#35d0e0", "#0d1117")).toBeCloseTo(10.1, 1);
+		expect(ratio("#7aa2ff", "#0d1117")).toBeCloseTo(7.6, 1);
 	});
 
 	test("carries the ledger the palette is presented on, measured rather than quoted", () => {
@@ -48,11 +48,11 @@ describe("the colour arithmetic", () => {
 		// presentation cites, so they live here rather than in a hand: a retune that moves one fails
 		// here instead of in prose nobody re-reads.
 		const rows: ReadonlyArray<readonly [string, string, number]> = [
-			["brand", "#35d0e0", 10.14],
-			["fly", "#ffc857", 12.3],
-			["ok", "#7bd88f", 10.87],
-			["warn", "#ea7f28", 6.82],
-			["stop", "#ff6b6b", 6.82],
+			["brand", "#7aa2ff", 7.61],
+			["fly", "#ffd866", 13.76],
+			["ok", "#7ed491", 10.56],
+			["warn", "#ffab70", 10.19],
+			["stop", "#ff7b72", 7.51],
 		];
 		const lightRows: ReadonlyArray<readonly [string, string, number]> = [
 			["brand", "#0e7490", 5.36],

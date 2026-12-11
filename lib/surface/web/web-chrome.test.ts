@@ -27,8 +27,20 @@ describe("the chrome's atoms", () => {
 		const mark = rule(WEB_COMPONENTS_CSS, ".bf-brand__rule{");
 		expect(mark).toContain("position:absolute");
 		expect(mark).toContain("width:18px;height:2px");
-		expect(mark).toContain("var(--accent)");
-		expect(mark).toContain("var(--accent-alt)");
+		// The rule wears the brand's fixed trio — the page's own constants, stated once in `tokens.ts` —
+		// because a drawn line carries no words. Text clips to `--gradient-ink` instead, since the brand's
+		// cyan is 1.66:1 on a light canvas.
+		expect(mark).toContain("var(--gradient-brand)");
+		expect(WEB_THEME_CSS).toContain(
+			"--gradient-brand:linear-gradient(135deg,var(--brand-blue),var(--brand-violet) 60%,var(--brand-cyan))",
+		);
+		expect(WEB_THEME_CSS).toContain(
+			"--gradient-ink:linear-gradient(135deg,var(--accent),var(--accent-alt) 60%,var(--accent-2))",
+		);
+		// The core is the page's four values, in the scale block where a theme cannot move them.
+		expect(WEB_THEME_CSS).toContain(
+			"--brand-blue:#3B6FE0;--brand-violet:#8A5CF6;--brand-cyan:#2DD4BF;--brand-glow:#A78BFA;",
+		);
 	});
 
 	test("renders the live line with its state word, glyph, hooks, and start state", () => {
@@ -171,19 +183,19 @@ describe("the live line's painter", () => {
 describe("the kit's grammar", () => {
 	test("keeps the pill, the key cap and one tone set, and lifts only through a shadow token", () => {
 		// One tone set replaces a class per chip colour; elevation is a token, and a literal blur in
-		// a component is the fork this holds.
-		expect(WEB_COMPONENTS_CSS).not.toContain("--radius-pill");
+		// a component is the fork this holds. The pill is a token too — a page names the shape, never a
+		// number — so what this refuses is the per-chip class and the literal radius, not the token.
 		expect(WEB_COMPONENTS_CSS).not.toContain("999px");
-		expect(WEB_COMPONENTS_CSS).toMatch(/box-shadow:var\(--shadow-[12]\)/);
+		expect(WEB_COMPONENTS_CSS).toMatch(/box-shadow:var\(--shadow-(?:1|2|glow)\)/);
 		// Every shadow in the sheet names a token, never a colour and a blur.
 		for (const shadow of WEB_COMPONENTS_CSS.matchAll(/box-shadow:([^;}]+)/g)) {
-			expect(shadow[1], shadow[1]).toMatch(/^var\(--shadow-[12]\)$/);
+			expect(shadow[1], shadow[1]).toMatch(/^var\(--shadow-[12](?:\),var\(--shadow-glow\))?$/);
 		}
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-chip");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-segmented");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-progress");
-		// The one rounded shape left: a count badge, at the badge radius.
-		expect(rule(WEB_COMPONENTS_CSS, ".bf-badge{")).toContain("border-radius:var(--radius-badge)");
+		// The one shape a label sits in: a count is the pill, and the design page's own chip.
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-badge{")).toContain("border-radius:var(--radius-pill)");
 	});
 
 	test("draws a tag as a glyph and a word, with no rail and no box around them", () => {
@@ -214,6 +226,19 @@ describe("the kit's grammar", () => {
 		}
 	});
 
+	test("draws the theme toggle as the page's pill, over the ladder's three steps", () => {
+		// The toggle is the design page's one control that is a shape as well as a word: a pill in a
+		// rounded track. Its id, glyph and pressed state are the element contract and do not move.
+		const toggle = themeToggle();
+		expect(toggle).toContain('id="theme-toggle"');
+		expect(toggle).toContain('class="theme-glyph"');
+		expect(toggle).toContain("bf-theme-toggle");
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-theme-toggle{")).toContain("border-radius:var(--radius-pill)");
+		// The ladder keeps its names and takes the page's sizes, and the pill is stated once.
+		expect(WEB_THEME_CSS).toContain("--radius-sm:8px;--radius-md:12px;--radius-lg:20px");
+		expect(WEB_THEME_CSS).toContain("--radius-pill:999px");
+	});
+
 	test("opens the field with a prompt line whose rule arrives on hover or focus", () => {
 		// At rest the filter is text; the rule is the affordance, so it cannot be a permanent
 		// box around a control that has none.
@@ -241,12 +266,17 @@ describe("the kit's grammar", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-tabs__count{");
 	});
 
-	test("draws the record as a flat sheet, named by its head", () => {
+	test("draws the record as a flat sheet, named by its head, and a rule above it only on request", () => {
 		// A record is a tint and a hairline on the page's own plane: nothing floats under it, so it
-		// takes no elevation. The head names the record; a stripe above it would read as a state.
+		// takes no elevation. The head names the record; a stripe above it would read as a state, so
+		// the design page's brand rule arrives as one opt-in attribute and the flat default stands.
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).toContain("border:1px solid var(--border)");
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).not.toContain("box-shadow");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-record::before");
+		// The opt-in: one attribute, the brand gradient, and no rule on a record that did not ask.
+		expect(rule(WEB_COMPONENTS_CSS, '.bf-record[data-rule="brand"]::before{')).toContain(
+			"background:var(--gradient-brand)",
+		);
 		// A comment's label is a glyph in the dim role: warn is the verdict it carries, not the
 		// colour of the label itself.
 		expect(WEB_COMPONENTS_CSS).toContain(
@@ -274,10 +304,12 @@ describe("the kit's grammar", () => {
 		);
 	});
 
-	test("draws the gauge as fixed cells in the terminal's two roles", () => {
-		// Ten cells and a literal count: the bar is decoration and the number is the fact.
+	test("draws the gauge as fixed cells in the page's two roles", () => {
+		// Ten cells and a literal count: the bar is decoration and the number is the fact. The fill is
+		// the page's cyan and the unfilled cells are the track, which is the design page's one progress
+		// bar without borrowing its six-pixel height: a cell is a glyph, and a height is still not a fact.
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge{")).toContain("white-space:nowrap");
-		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge__cells{")).toContain("color:var(--success)");
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge__cells{")).toContain("color:var(--accent-2)");
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge__empty{")).toContain("color:var(--border)");
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge__text{")).toContain("tabular-nums");
 		// The six-pixel track and its fill carried the quantity in a width a reader had to
@@ -304,12 +336,12 @@ describe("the kit's grammar", () => {
 			"var(--font-ui)",
 		);
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md h1,.bf-md h2{padding-bottom");
-		// Rule-only rows and an unfilled head, not a full cell grid with a grey band.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md thead th{border-bottom:2px solid var(--border)");
+		// Rule-only rows and a head on the document's own wash, not a full cell grid with a grey band.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md thead th{background:var(--md-code)");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md thead th{background:var(--surface)");
-		// Flush code with one rail, and the one measure the kit owns.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:0;border-left:2px solid var(--border)");
-		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{border:1px solid var(--border)");
+		// The design page's framed code block: a border at the ladder's first corner, not a bleed.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:1px solid var(--border);border-radius:var(--radius-sm)");
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{border:0;border-left");
 		expect(WEB_PROSE_CSS).not.toContain("max-width");
 	});
 
@@ -319,10 +351,12 @@ describe("the kit's grammar", () => {
 		// read louder than the block holding it. One wash, translucent so it contrasts against
 		// whichever plane a page chose, stated once beside `--md-plane`.
 		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--md-code)",
+			".bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--text);background:var(--md-code)",
 		);
 		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono)");
 		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-xs)/1.6 var(--font-mono)");
-		expect(WEB_THEME_CSS).toContain("--md-code:rgba(");
+		// The wash is derived from the palette now, not a literal: a neutral mid-grey at a share, which
+		// lands on the design page's `#EEF2F6`/`#1A1A1A` over the canvas and still steps off a record.
+		expect(WEB_THEME_CSS).toMatch(/--md-code:rgba\(\d+,\d+,\d+,0\.1\)/);
 	});
 });

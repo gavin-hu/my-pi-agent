@@ -13,25 +13,25 @@
 :root {
 	color-scheme: light;
 
-	--canvas: #ffffff;
-	--canvas-subtle: #f6f8fa;
-	--canvas-inset: #f0f2f4;
-	--text: #1f2328;
-	--muted: #57606a;
-	--dim: #646d76;
-	--border: #e6e7e7;
+	--canvas: #fafafa;
+	--canvas-subtle: #e9edf3;
+	--canvas-inset: #e2e6ec;
+	--text: #0a0a0a;
+	--muted: #1e293b;
+	--dim: #475569;
+	--border: #e0e0e0;
 	--border-soft: color-mix(in srgb, var(--border) 55%, var(--canvas));
-	--border-strong: #d2d3d4;
-	--accent: #0e7490;
-	--accent-soft: rgba(14, 116, 144, 0.06);
-	--success: #1a7848;
-	--success-soft: #e9f6ed;
-	--warning: #904704;
-	--warning-soft: #fff8c5;
-	--danger: #c81e3c;
-	--danger-soft: #fcf0f1;
-	--gold: #8a6100;
-	--code-text: #b31775;
+	--border-strong: #cacaca;
+	--accent: #1d4ed8;
+	--accent-soft: rgba(29, 78, 216, 0.12);
+	--success: #0e7553;
+	--success-soft: #e7f5ee;
+	--warning: #8e5d0b;
+	--warning-soft: #fef3c7;
+	--danger: #c81e1e;
+	--danger-soft: #fbe9e9;
+	--mark: #6d28d9;
+	--code-text: #0a0a0a;
 	--selection: color-mix(in srgb, var(--accent) 32%, var(--canvas));
 	--scrim: rgba(15, 23, 42, 0.32);
 
@@ -43,33 +43,37 @@
 		-apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji",
 		"Segoe UI Emoji";
 	--font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
-	--radius: 6px;
-	--radius-large: 10px;
+	/* The kit's ladder, at the site's own names: the sheet is served as written, so it restates the
+	   steps rather than importing them — 8/12/20 is the design page's, and `--radius-pill` is the
+	   chip's. A page that needs a corner reads a step, never a pixel count. */
+	--radius: 8px;
+	--radius-large: 12px;
+	--radius-pill: 999px;
 	--shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 2px 8px rgba(16, 24, 40, 0.08);
 }
 
 :root[data-theme="dark"] {
 	color-scheme: dark;
 
-	--canvas: #0d1117;
-	--canvas-subtle: #161b22;
-	--canvas-inset: #21262d;
-	--text: #c9d1d9;
-	--muted: #8b949e;
-	--dim: #868f99;
-	--border: #2b3036;
+	--canvas: #0a0a0a;
+	--canvas-subtle: #181818;
+	--canvas-inset: #252525;
+	--text: #f5f5f5;
+	--muted: #d4d4d4;
+	--dim: #a3a3a3;
+	--border: #303030;
 	--border-soft: color-mix(in srgb, var(--border) 55%, var(--canvas));
-	--border-strong: #3e4349;
-	--accent: #35d0e0;
-	--accent-soft: rgba(53, 208, 224, 0.08);
-	--success: #7bd88f;
-	--success-soft: #12271a;
-	--warning: #ea7f28;
-	--warning-soft: #2a2519;
-	--danger: #ff6b6b;
-	--danger-soft: #3d1a21;
-	--gold: #ffc857;
-	--code-text: #f472b6;
+	--border-strong: #474747;
+	--accent: #93c5fd;
+	--accent-soft: rgba(147, 197, 253, 0.12);
+	--success: #10b981;
+	--success-soft: #0f2016;
+	--warning: #f59e0b;
+	--warning-soft: #3b2e12;
+	--danger: #ef4444;
+	--danger-soft: #301316;
+	--mark: #a78bfa;
+	--code-text: #f5f5f5;
 	--selection: color-mix(in srgb, var(--accent) 32%, var(--canvas));
 	--scrim: rgba(3, 6, 12, 0.62);
 	--shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35);
@@ -124,7 +128,7 @@ a:hover {
 :focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
-	border-radius: 3px;
+	border-radius: var(--radius);
 }
 
 .skip-link {
@@ -521,9 +525,12 @@ body.is-nav-open {
 }
 
 .prose hr {
-	height: 1px;
+	height: 2px;
 	margin: 2.5rem 0;
-	background: var(--border-soft);
+	border-radius: var(--radius-pill);
+	/* The brand's two inks, which are the two the site copies: its third stop is the kit's fixed cyan,
+	   and this sheet states no fixed ink — a copy that invented one would be a second design. */
+	background: linear-gradient(135deg, var(--accent), var(--mark));
 	border: 0;
 }
 
@@ -566,7 +573,7 @@ body.is-nav-open {
 	background: var(--canvas-subtle);
 	border: 1px solid var(--border);
 	border-bottom-width: 2px;
-	border-radius: 4px;
+	border-radius: var(--radius);
 	font-family: var(--font-mono);
 	font-size: 0.82em;
 }
@@ -575,7 +582,7 @@ body.is-nav-open {
 	padding: 0.12em 0.35em;
 	color: var(--code-text);
 	background: var(--canvas-subtle);
-	border-radius: 4px;
+	border-radius: var(--radius-pill);
 	font-family: var(--font-mono);
 	font-size: 0.875em;
 }
@@ -592,7 +599,6 @@ body.is-nav-open {
 	line-height: 1.55;
 	tab-size: 2;
 }
-
 .prose pre code {
 	padding: 0;
 	color: inherit;
@@ -607,6 +613,8 @@ body.is-nav-open {
 	margin: 1.5rem 0;
 	overflow-x: auto;
 	border-collapse: collapse;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-large);
 	font-size: 0.9rem;
 }
 
@@ -615,12 +623,16 @@ body.is-nav-open {
 	padding: 0.5rem 0.75rem;
 	text-align: left;
 	vertical-align: top;
-	border: 1px solid var(--border);
+	border: 0;
+	border-bottom: 1px solid var(--border);
 }
 
 .prose th {
 	background: var(--canvas-subtle);
+	border-bottom: 2px solid var(--accent);
 	font-weight: 650;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
 	white-space: nowrap;
 }
 

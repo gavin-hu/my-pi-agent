@@ -50,7 +50,9 @@ describe("the promise a built page carries", () => {
 		// The page parses no plan text: the drawing and the cells travel with the data, computed once
 		// from the section the block sits under. A claim is the one shape that proves both halves —
 		// its section's primitive and its own two cells.
-		const { data } = built("# Plan\n\n## Done\n\n- the hatch names only cancel — run: `bun test policy.test.ts`\n");
+		const { data } = built(
+			"# Plan\n\n## Verification\n\n- the hatch names only cancel — run: `bun test policy.test.ts`\n",
+		);
 		const row = data.blocks.find((block) => block.lines.some((line) => line.includes("the hatch")));
 		expect(row?.primitive).toBe("claim-rows");
 		expect(row?.rowCells).toEqual(["the hatch names only cancel", "`bun test policy.test.ts`"]);
@@ -91,11 +93,11 @@ describe("the promise a built page carries", () => {
 			"",
 			"- A plan at the boundary is kept — the prune suite names it",
 			"",
-			"## Done",
+			"## Verification",
 			"",
 			"- [ ] It holds — judged",
 			"",
-			"## Approach",
+			"## Steps",
 			"",
 			"- [ ] One",
 			"",
@@ -129,7 +131,7 @@ describe("the promise a built page carries", () => {
 			"## Risks",
 			"— none: nothing to break",
 			"",
-			"## Done",
+			"## Verification",
 			"",
 			"— keeps: a → b",
 			"",

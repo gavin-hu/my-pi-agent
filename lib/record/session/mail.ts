@@ -196,7 +196,7 @@ export function inboxAsk(messages: readonly BusMessage[], replyTo: string): BusM
 /**
  * How many asks one session's reads may keep answerable, past the mail that is still waiting.
  *
- * One page's worth: `session read`'s `limit` tops out at the bus's page, so a read never drops the
+ * One page's worth: `team read`'s `limit` tops out at the bus's page, so a read never drops the
  * asks it just handed over. A reader that keeps reading still loses the oldest, and a reply to one of
  * those is refused rather than misattributed.
  */
@@ -325,7 +325,7 @@ export function askText(question: string, ask: string, reply: { to: string }): s
 	return clipText(
 		[
 			`Ask ${ask}: ${question}`,
-			`Reply with \`session send to "${reply.to}" replyTo "${ask}"\` — the ask waits on that answer, and the bus prints it as \`re: ${ask}\`.`,
+			`Reply with \`team send to "${reply.to}" replyTo "${ask}"\` — the ask waits on that answer, and the bus prints it as \`re: ${ask}\`.`,
 		].join("\n"),
 		MAX_MESSAGE_TEXT,
 	);

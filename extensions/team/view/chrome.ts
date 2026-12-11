@@ -1,0 +1,99 @@
+/**
+ * The chrome: the toolbar's subject and progress, the footer, the tab's name, and the ages.
+ *
+ * Three of its values cross the string boundary as holes rather than as bodies — `__PLURAL__`,
+ * `__SKIPPED__` and `__TAB_TITLE__` — because the count's wording, the refused files and the
+ * tab's shape are rules `lib/` owns and the page reads, never a second wording. `refreshAges` is
+ * here because an age is chrome: the ticker re-reads every stamp already on the page rather than
+ * letting a frame's ages slowly lie.
+ *
+ * One chunk of [`render.ts`](./render.ts)'s template, joined after the helpers and before the
+ * lanes, inside the same IIFE.
+ */
+export const CHROME_JS = String.raw`  /** The toolbar's subject, its progress, the footer, and the tab's own name. */
+  function renderChrome(view) {
+    // The board's subject, which the header carries: the repository's name, with the root's
+    // whole path on the hover, because a name alone cannot tell two clones of one repository
+    // apart. It arrives in the document too, so this keeps it true if a frame ever names a
+    // different store; it writes into the kit's isolate, never over it, because the row is rtl.
+    var repo = document.getElementById("board-repo");
+    if (repo) {
+      (repo.querySelector("bdi") || repo).textContent = view.repo;
+      repo.title = view.root;
+    }
+    var progress = document.getElementById("board-progress");
+    var done = laneOf(view, "done");
+    var finished = done === undefined ? 0 : done.cards.length;
+    if (progress) {
+      var total = view.total;
+      // One or two cards is not a ratio: an empty gauge beside "0/1 done" is noise.
+      progress.hidden = total < 3;
+      var filled = total === 0 ? 0 : Math.round((finished / total) * 10);
+      var cells = document.getElementById("board-progress-cells");
+      if (cells) {
+        cells.textContent = "";
+        for (var cell = 0; cell < 10; cell++) {
+          if (cell < filled) cells.appendChild(document.createTextNode("\u25b0"));
+          else cells.appendChild(el("span", "bf-gauge__empty", "\u25b1"));
+        }
+      }
+      progress.setAttribute("aria-valuenow", String(finished));
+      progress.setAttribute("aria-valuemax", String(total));
+      progress.setAttribute("aria-label", finished + " of " + total + " done");
+      var text = document.getElementById("board-progress-text");
+      if (text) text.textContent = finished + "/" + total + " done";
+    }
+    var where = document.getElementById("board-where");
+    if (where) {
+      // The footer adds only what the header does not: which store these cards are filed
+      // under, how many, and what they weigh. A footer that only counted read cards would
+      // say "2 cards" over a directory holding three files, so the refused ones are counted
+      // beside the size and named with the store's own reason on the hover — the line has no
+      // room for a file and a reason each, and a count alone is a fact a reader cannot act on.
+      where.textContent =
+        "store " + view.where + " · " + plural(view.total, "card") + " · " + size(view.bytes) +
+        (view.skipped.length > 0 ? " · " + plural(view.skipped.length, "file") + " could not be read" : "");
+      if (view.skipped.length > 0) where.title = skippedText(view.skipped);
+      else where.removeAttribute("title");
+    }
+    // The tab has to tell two boards apart, and a board's subject is its repository: one
+    // board per repository, named the way the directory holding it is. The store key is a
+    // hash, which no reader can say out loud, so it is not what a tab leads with. The count
+    // is what a browser full of tabs is read for, and an empty board says nothing rather
+    // than 0.
+    var open = view.total - finished;
+    document.title = tabTitle("team", view.repo, open > 0 ? open + " open" : undefined);
+  }
+
+  /** 1 card, 2 cards — the one body, handed in by the bundle's assembler. */
+  var plural = __PLURAL__;
+  /** The refused files, named with their reasons: the tool's own sentence, handed in. */
+  var skippedText = __SKIPPED__;
+  /** board · my-pi-agent · 3 open, the tab's one shape, handed in the same way. */
+  var tabTitle = __TAB_TITLE__;
+
+  /**
+   * Rewrite every age already on the page from its own timestamp.
+   *
+   * A frame carries the ages of the moment it was built, so on a board nobody is
+   * writing to the cards would slowly lie about how long they have sat there. The
+   * ticker calls this; it touches nothing else, so a filter, a folded lane, or an
+   * open dialog survives it.
+   *
+   * A stamp carries its own wording ("updated {age}", "last note {age} by …"), because a card now
+   * shows two ages and a ticker that assumed one would relabel the other, and speaks the groups too.
+   */
+  function refreshAges() {
+    var nodes = document.querySelectorAll("[data-at]");
+    for (var i = 0; i < nodes.length; i++) {
+      var at = Number(nodes[i].getAttribute("data-at"));
+      var wording = nodes[i].getAttribute("data-at-title");
+      // A stamp prints the age alone — the meta line's "5m" — unless it says it is a sentence, and
+      // then it re-reads the whole wording with the age in it, which is what a reason line is.
+      var sentenceStamp = nodes[i].getAttribute("data-at-sentence") !== null;
+      var next = sentenceStamp && wording !== null ? board.sentence(wording, ago(at)) : ago(at);
+      if (nodes[i].textContent !== next) nodes[i].textContent = next;
+      if (wording !== null) nodes[i].title = board.sentence(wording, ago(at));
+    }
+    board.speakAll();
+  }`;

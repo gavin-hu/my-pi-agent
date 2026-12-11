@@ -1,5 +1,5 @@
 /**
- * `## Done`'s one grammar: what it reads, and every line it refuses.
+ * `## Verification`'s one grammar: what it reads, and every line it refuses.
  *
  * One pass answers three questions — the opener, the claims, and what else the body says — and this
  * suite is the falsifier for the two holes it closes: a keeps line (or six) that read as nothing,
@@ -11,11 +11,20 @@
 import { describe, expect, test } from "bun:test";
 import { kindOf, scanDone } from "./done.ts";
 
-/** A plan body holding only `## Done`, so a fault's line number is the one a writer counts. */
-const section = (lines: readonly string[]): string => ["## Done", ...lines].join("\n");
+/** A plan body holding only `## Verification`, so a fault's line number is the one a writer counts. */
+const section = (lines: readonly string[]): string => ["## Verification", ...lines].join("\n");
 
 /** Every fault the body earns, in the words the refusal prints. */
-const faults = (markdown: string): string[] => scanDone(markdown).faults.map((fault) => fault.why);
+import { faultText } from "./shape.ts";
+
+const faults = (markdown: string): string[] =>
+	scanDone(markdown).faults.map((fault) =>
+		faultText({
+			section: "verification",
+			words: fault.words,
+			...(fault.line === undefined ? {} : { line: fault.line + 1 }),
+		}),
+	);
 
 describe("what the section reads", () => {
 	test("the opener and its claims, each with its proof and its place", () => {
@@ -52,34 +61,36 @@ describe("what the section reads", () => {
 		expect(scan.claims[0]?.run).toBe("bun test");
 	});
 
-	test("a heading this build stopped writing is read, not reported", () => {
+	test("a heading this build does not write is not the section, and earns no fault here", () => {
+		// `## Definition of Done` was this section's spelling two renames ago. The scanner reads the
+		// table's one heading, so a body that still says it holds no section here — the missing-section
+		// fault is where the rename is named, and this scanner is not a second place to say it.
 		const scan = scanDone(["## Definition of Done", "", "— keeps: a → a", "", "- [ ] One — judged"].join("\n"));
-		expect(scan.opener?.key).toBe("keeps");
-		expect(scan.faults).toEqual([]);
+		expect(scan).toEqual({ claims: [], faults: [] });
 	});
 
-	test("a body with no `## Done` is a missing section, not a fault here", () => {
+	test("a body with no `## Verification` is a missing section, not a fault here", () => {
 		expect(scanDone("# Title\n\n## Context\n\nwhy\n")).toEqual({ claims: [], faults: [] });
 	});
 });
 
 describe("every line that is not the opener or a claim", () => {
 	test("a plan with no opener is told where line 1 is", () => {
-		faults(section(["- [ ] One — judged"])).forEach((why) => {
-			expect(why).toContain("line 2 is not the opener");
-			expect(why).toContain("<what it shows now> → <what it must show after>");
+		faults(section(["- [ ] One — judged"])).forEach((said) => {
+			expect(said).toContain("line 2: is not the opener");
+			expect(said).toContain("<what it shows now> → <what it must show after>");
 		});
 	});
 
 	test("an opener below prose is named twice, once per line", () => {
 		const said = faults(section(["The wait stops double-waiting.", "— keeps: a → b", "- [ ] One — judged"]));
-		expect(said.join(" ")).toContain("`## Done` line 2 is not the opener");
-		expect(said.join(" ")).toContain("`## Done` line 3 is a second `— keeps:`");
+		expect(said.join(" ")).toContain("`## Verification` line 2: is not the opener");
+		expect(said.join(" ")).toContain("`## Verification` line 3: is a second `— keeps:`");
 	});
 
 	test("a second opener is a fault, not a line a reader keeps", () => {
 		const said = faults(section(["— keeps: a → b", "— keeps: c → d", "- [ ] One — judged"]));
-		expect(said.some((why) => why.includes("line 3 is a second `— keeps:`"))).toBe(true);
+		expect(said.some((said) => said.includes("line 3: is a second `— keeps:`"))).toBe(true);
 	});
 
 	test("an opener with one reading prints the specimen it owes", () => {
@@ -166,11 +177,11 @@ describe("the two readers", () => {
 
 	test("the two classes a plan written before the grammar could earn are shared", () => {
 		const table = scanDone(section(["— keeps: a → b", "| a | b |", "- [ ] One — judged"])).faults.find((fault) =>
-			fault.why.includes("holds a table"),
+			fault.words.includes("holds a table"),
 		);
 		expect(table?.reader).toBeUndefined();
 		const opener = scanDone(section(["— keeps: one reading", "- [ ] One — judged"])).faults.find((fault) =>
-			fault.why.includes("names both readings"),
+			fault.words.includes("names both readings"),
 		);
 		expect(opener?.reader).toBeUndefined();
 	});

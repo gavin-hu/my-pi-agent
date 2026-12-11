@@ -48,7 +48,7 @@ describe("review session", () => {
 			"## Steps",
 			"- [x] Done one",
 			"- [ ] Pending one",
-			"## Done",
+			"## Verification",
 			"- [ ] not a step either",
 		].join("\n");
 		const session = await start(plan);

@@ -163,7 +163,7 @@ describe("what widens the gate", () => {
 describe("a declaration change", () => {
 	/** The layer's list, and a suite file a branch adding a row would carry beside it. */
 	const DECLARATION = "test/helpers/browser-suites.ts";
-	const ADDED_SUITE = "extensions/board/view/hold.test.ts";
+	const ADDED_SUITE = "extensions/team/view/hold.test.ts";
 
 	test("adding a row for a suite this branch names keeps the ordinary chain", () => {
 		// The branch's own diff carries the suite the row declares, so `--changed=main` runs it: the

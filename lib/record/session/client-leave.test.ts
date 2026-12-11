@@ -5,7 +5,7 @@
  * `team` asks through this module because a command has no `ctx.executeTool`, so the one thing a
  * suite here owes is the handshake itself: the channel, the payload, and the sentence a session
  * with no bus loaded reads instead of a promise that never settles. The leave's own effects are the
- * bus's, in `extensions/session-bus/leave.test.ts`.
+ * bus's, in `extensions/team/mail/leave.test.ts`.
  */
 import { describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";

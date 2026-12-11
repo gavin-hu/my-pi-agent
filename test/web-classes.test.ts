@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { kitNamesIn, rule, rulesClass, sourcesUnder } from "./helpers/web-classes.ts";
 import { WEB_COMPONENTS_CSS } from "../lib/surface/web/components.ts";
 import { WEB_SHELL_CSS } from "../lib/surface/web/shell.ts";
-import { BOARD_CSS } from "../extensions/board/view/styles.ts";
+import { BOARD_CSS } from "../extensions/team/view/styles.ts";
 import { REVIEW_CSS } from "../extensions/plan/web/web-page.ts";
 import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/codebase/view/review/styles.ts";
 import { BROWSE_CSS } from "../extensions/codebase/view/browse/styles.ts";
@@ -90,8 +90,8 @@ interface ServedPage {
  */
 const PAGES: readonly ServedPage[] = [
 	{
-		page: "board",
-		dir: join(root, "extensions/board/view"),
+		page: "team",
+		dir: join(root, "extensions/team/view"),
 		skip: ["styles.ts"],
 		css: BOARD_CSS,
 		exceptions: [],

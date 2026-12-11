@@ -103,10 +103,16 @@ export type BaseOutcome = { kind: "ref"; ref: string } | { kind: "failed"; messa
 export interface ReviewReader {
 	/** The ref a `base` review compares against, or the sentence naming the fault. */
 	baseRef(): Promise<BaseOutcome>;
-	/** One path's whole text as context lines — both gutter numbers the same — capped by
-	 * `maxFileBytes` and `maxLines`. The file view's reader, and no second one.
+	/**
+	 * One path's whole text **on one side of the comparison**, as context lines — both gutter numbers the
+	 * same — capped by `maxFileBytes` and `maxLines`. The whole-file mode's reader, and no second one.
+	 *
+	 * The side is the point: the tree is a read of the checkout, while the index and a revision are
+	 * `git show` of that path on that side, so a panel never shows a version the diff was not talking
+	 * about. A side that does not carry the path answers `failed` — a sentence the page prints while it
+	 * draws the other side, because a deleted file is a side and not an error.
 	 */
-	text(rel: string): Promise<TextOutcome>;
+	text(rel: string, side: DiffSide): Promise<TextOutcome>;
 	/** Read one comparison, resolving whichever sides name git state. */
 	snapshot(scope: ReviewScope): Promise<SnapshotOutcome>;
 }
@@ -135,13 +141,30 @@ export const NO_PARENT = "HEAD has no parent commit to review";
 export const NO_BASE = 'no base branch found — set "base" in the bytefly.json code-review section';
 export const NO_TEXT = "that file could not be read — it may have been deleted";
 
+/** The sentence a side that does not carry the path owes, named so a reader knows which side. */
+export function notOnSide(side: DiffSide): string {
+	if (side.kind === "index") return "that file is not in the index";
+	if (side.kind === "tree") return NO_TEXT;
+	return `that file is not in ${side.ref}`;
+}
+
+/**
+ * How many `maxFileBytes` a git side may be before it is not read at all.
+ *
+ * `pi.exec` has no buffer of its own, so the size is asked for first (`git cat-file -s`) and a blob past
+ * this multiple of the page's cap answers "truncated" without its bytes being fetched: a 200 MiB file
+ * would otherwise be a hung page rather than a large one.
+ */
+const SIDE_READ_CEILING = 8;
+
 /** The sentence a configured ref that does not resolve owes, so the key is not blamed for nothing. */
 export function baseUnresolved(ref: string): string {
 	return `the code-review base "${ref}" does not resolve — check that key in bytefly.json`;
 }
 
-/** The sentence one side of a comparison owes when git cannot read it. */
-export function noSuchSide(ref: string): string {
+/** The sentence one side of a comparison owes when git cannot read it. */ export function noSuchSide(
+	ref: string,
+): string {
 	return `the comparison names "${ref}", which this repository does not have`;
 }
 
@@ -189,6 +212,30 @@ async function readTextFile(
 	return { lines, binary: false, truncated: cut, ...(cut ? {} : { totalLines: lines.length }) };
 }
 
+/** One side's bytes as the page's outcome: the same shape and the same caps for every side. */
+function textOutcome(
+	read: { lines: string[]; binary: boolean; truncated: boolean; totalLines?: number },
+	maxLines: number,
+): TextOutcome {
+	if (read.binary) return { kind: "text", lines: [], binary: true, truncated: false };
+	const truncated = read.truncated || read.lines.length > maxLines;
+	const lines: DiffLine[] = read.lines
+		.slice(0, maxLines)
+		.map((body, index) => ({ kind: "ctx", text: body, oldNo: index + 1, newNo: index + 1 }));
+	return {
+		kind: "text",
+		lines,
+		binary: false,
+		truncated,
+		...(read.totalLines === undefined ? {} : { totalLines: read.totalLines }),
+	};
+}
+
+/** git's name for one path on one side: `:p` is the index, `rev:p` a commit's copy. */
+function sideSpec(side: DiffSide, rel: string): string {
+	return side.kind === "rev" ? `${side.ref}:${rel}` : `:${rel}`;
+}
+
 /** A reader over an injected git seam: what a suite drives. */
 export function createReviewReaderFrom(run: RunGit, root: string, options: ReviewReaderOptions = {}): ReviewReader {
 	const configured = options.base ?? "";
@@ -227,21 +274,29 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 
 	return {
 		baseRef,
-		async text(rel) {
-			const read = await readTextFile(join(root, rel), maxFileBytes);
-			if (read === undefined) return { kind: "failed", message: NO_TEXT };
-			if (read.binary) return { kind: "text", lines: [], binary: true, truncated: false };
-			const truncated = read.truncated || read.lines.length > maxLines;
-			const lines: DiffLine[] = read.lines
-				.slice(0, maxLines)
-				.map((body, index) => ({ kind: "ctx", text: body, oldNo: index + 1, newNo: index + 1 }));
-			return {
-				kind: "text",
-				lines,
-				binary: false,
-				truncated,
-				...(read.totalLines === undefined ? {} : { totalLines: read.totalLines }),
-			};
+		async text(rel, side) {
+			if (side.kind === "tree") {
+				const read = await readTextFile(join(root, rel), maxFileBytes);
+				return read === undefined ? { kind: "failed", message: NO_TEXT } : textOutcome(read, maxLines);
+			}
+			const spec = sideSpec(side, rel);
+			// The size first: `git show` of a huge blob is a hung page, and `pi.exec` has no buffer to stop it.
+			const size = await run(["cat-file", "-s", spec], { cwd: root });
+			if (size.code !== 0) return { kind: "failed", message: notOnSide(side) };
+			const bytes = Number(size.stdout.trim());
+			if (!Number.isFinite(bytes)) return { kind: "failed", message: notOnSide(side) };
+			if (bytes > maxFileBytes * SIDE_READ_CEILING) return { kind: "text", lines: [], binary: false, truncated: true };
+			const shown = await run(["show", spec], { cwd: root });
+			if (shown.code !== 0) return { kind: "failed", message: notOnSide(side) };
+			const whole = Buffer.from(shown.stdout, "utf8");
+			const cut = whole.byteLength > maxFileBytes;
+			const text = (cut ? whole.subarray(0, maxFileBytes) : whole).toString("utf8");
+			const lines = text.split("\n");
+			if (lines.length > 0 && lines[lines.length - 1] === "") lines.pop();
+			return textOutcome(
+				{ lines, binary: text.includes("\0"), truncated: cut, ...(cut ? {} : { totalLines: lines.length }) },
+				maxLines,
+			);
 		},
 		async snapshot(scope) {
 			const repo = await repoRoot(run, root);

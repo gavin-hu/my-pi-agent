@@ -44,7 +44,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md p>code:first-child{padding-left:0}
 .bf-md li{margin:.25em 0}
 .bf-md li>ul,.bf-md li>ol{margin:.25em 0 0}
-.bf-md code{font-family:var(--font-mono);font-size:.9em;background:var(--md-code);padding:.1em .35em}
+.bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--text);background:var(--md-code);border:1px solid var(--border);border-radius:var(--radius-pill);padding:.1em .4em}
 /* A fence's row folds at its spaces: a long command, a path, or a table drawn in a fence reads to
    the card's edge and continues on the next line, where before it left the reader scrolling a box
    with no visible end. The overflow stays for the row that has no space in it at all — it has
@@ -57,12 +57,16 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    18px outside the padding on the left and not on the right, and once card 1510 centred the prose the
    edge the ink was aligning to had moved anyway. A printed fence is on the paper's edge for the
    same reason every other block is: the padding it sits inside belongs to the page. */
-.bf-md pre{border:0;border-left:2px solid var(--border);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
+/* The design page's code block: a bordered plane at the ladder's first corner, rather than a bleed
+   with a rail. The rail said "this is code" on a page that had no frame around it; the frame says it
+   once, and the fence's own label sits inside that edge. The row still folds at its spaces (below),
+   which is behaviour and not shape. */
+.bf-md pre{border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
 .bf-md pre code{background:none;padding:0}
-/* A fence that declared a language says which one, above the box and on the box's own left edge: the
-   2px rule plus the padding is where its ink starts, so the caption starts there too. A fence with no
-   language draws none — the label is the block's own fact, not this sheet's guess. */
-.bf-md .md-fence-label{margin:0;padding:0 0 0 calc(var(--space-4) + 2px);font:var(--fw-medium) var(--fs-xs)/1.7 var(--font-ui);color:var(--muted);letter-spacing:.02em}
+/* A fence that declared a language says which one, above the box and on the box's own left edge:
+   the border plus the padding is where its ink starts, so the caption starts there too. A fence with
+   no language draws none — the label is the block's own fact, not this sheet's guess. */
+.bf-md .md-fence-label{margin:0;padding:0 0 0 calc(var(--space-4) + 1px);font:var(--fw-medium) var(--fs-xs)/1.7 var(--font-ui);color:var(--muted);letter-spacing:.02em}
 .bf-md blockquote{margin-left:0;padding-left:1em;border-left:2px solid var(--dim);color:var(--muted)}
 .bf-md a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;text-decoration-color:var(--border-strong)}
 .bf-md a:hover{text-decoration-color:var(--accent)}
@@ -74,24 +78,29 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md .md-check:disabled{opacity:1}
 .bf-md table{margin:0;border-collapse:collapse;table-layout:auto;width:100%;font-size:var(--fs-sm)}
 .bf-md .md-table-frame{position:relative;container-type:inline-size}
+/* A table is the design page's own frame: one rounded plane around the whole grid, a head on the
+   document's code wash and a rule in the brand's accent under it, so the three facts a table has —
+   frame, head, rows — are drawn at three different weights rather than by one repeated hairline. */
 /* A table wider than the pane scrolls, and an overlay scrollbar is invisible until it moves: the
    frame fades both edges from its own plane until the last column is reached. Local covers with
    scroll-attached shadows is the whole mechanism — no client watches a scroll box, and --md-plane
    is the property a page sets to say what its document sits on. */
-.bf-md .md-table-wrap{overflow-x:auto;margin:0 0 1em;background-image:linear-gradient(to right,var(--md-plane) 40%,transparent),linear-gradient(to left,var(--md-plane) 40%,transparent),radial-gradient(farthest-side at 0 50%,var(--border),transparent),radial-gradient(farthest-side at 100% 50%,var(--border),transparent);background-position:0 0,100% 0,0 0,100% 0;background-repeat:no-repeat;background-size:28px 100%,28px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
+.bf-md .md-table-wrap{border:1px solid var(--border);border-radius:var(--radius-sm);overflow-x:auto;margin:0 0 1em;background-image:linear-gradient(to right,var(--md-plane) 40%,transparent),linear-gradient(to left,var(--md-plane) 40%,transparent),radial-gradient(farthest-side at 0 50%,var(--border),transparent),radial-gradient(farthest-side at 100% 50%,var(--border),transparent);background-position:0 0,100% 0,0 0,100% 0;background-repeat:no-repeat;background-size:28px 100%,28px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
 /* Auto layout gives the prose cell whatever an unbreakable code span leaves, so in a narrow pane a
    ten-row table becomes a 2000px strip of one word per line. The floor makes the table wider than
    the pane instead, and the wrapper scrolls it; a table that still fits is left alone. */
 @container (width <= 600px){.bf-md td{min-width:14em}}
 .bf-md th,.bf-md td{border:0;border-bottom:1px solid var(--border);padding:5px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}
-.bf-md thead th{border-bottom:2px solid var(--border);font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--muted)}
+.bf-md thead th{background:var(--md-code);border-bottom:2px solid var(--accent);font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--text);letter-spacing:.02em;text-transform:uppercase}
 .bf-md th{white-space:nowrap}
 .bf-md th code,.bf-md td code{white-space:nowrap}
 .bf-md .md-left{text-align:left}
 .bf-md .md-center{text-align:center}
 .bf-md .md-right{text-align:right}
-.bf-md img{max-inline-size:100%;height:auto;border-radius:var(--radius-sm)}
-.bf-md hr{border:0;border-top:1px solid var(--border);margin:1.4em 0}
+.bf-md img{max-inline-size:100%;height:auto;border-radius:var(--radius-md)}
+/* A rule between two movements of a document is the brand's own line at the pill's ends: the one
+   place the gradient appears in a body rather than in chrome. */
+.bf-md hr{border:0;height:2px;border-radius:var(--radius-pill);background:var(--gradient-brand);margin:1.4em 0}
 .bf-md details{margin:0 0 1em}
 .bf-md summary{cursor:pointer;font-weight:var(--fw-medium)}
 .bf-md figure{margin:0 0 1em}

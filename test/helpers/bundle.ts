@@ -14,7 +14,7 @@
  *   review's refetch its banner, inside a `.catch` that swallowed the throw);
  * - a template rule is spliced by `__NAME__` replacement and one replacement is missing,
  *   so the served script carries the literal `__RUNTIME__` and dies where it is used
- *   (`extensions/board/view/render.ts` splices five);
+ *   (`extensions/team/view/render.ts` splices five);
  * - two fragments declare the same constant, which is one word with two spellings waiting
  *   to drift (`LANE_LABEL` in `render.ts` and `live.ts`);
  * - a helper is published on the shared namespace and nothing reads it, so a caller that

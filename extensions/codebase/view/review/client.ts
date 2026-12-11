@@ -125,7 +125,11 @@ __CODE_WRAP__
       var wanted = side === "old" ? numbers[0] : numbers[1];
       if (wanted && wanted.textContent.trim() === String(line)) return rows[index];
     }
-    return null;
+    // A whole file is one side of the comparison and numbered by the file itself, so the row a comment
+    // names is its line's own, whichever side it was written on: the thread lands under that row of the
+    // counting panel, which is the line a reader looking for it is reading.
+    var whole = section.querySelectorAll("pre.bf-code--numbered .bf-code__line");
+    return whole[line - 1] || null;
   }
   function drafts() { return (data.comments || []).filter(function (c) { return c.state === "draft"; }); }
   function reviewedSet() { return new Set(data.reviewed || []); }

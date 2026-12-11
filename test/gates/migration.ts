@@ -50,6 +50,10 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "lifecycle", why: "scans shutdown handlers, then drives the teardown seam" },
 	{ id: "naming", why: "walks the registered tool surface and both entry READMEs" },
 	{ id: "pending-seam", why: "drives the drain over a fake turn" },
+	{
+		id: "pictures",
+		why: "reads PNG headers, walks the committed image tree and dry-runs the site's copy generator, which a text-only tree cannot",
+	},
 	{ id: "prompt-budget", why: "builds every context through the runtime and compares sizes" },
 	{ id: "property/paths", why: "drives seeded properties over the path module" },
 	{ id: "property/text", why: "drives seeded properties over the text module" },

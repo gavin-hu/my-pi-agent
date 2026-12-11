@@ -21,14 +21,9 @@ import { type Tree, withFiles } from "../tree.ts";
 const ENTRY_BUDGET: readonly Row[] = [
 	{ key: "bytefly", height: 77, why: "#1388: `block/diff.ts` draws `edit`'s grid, and a tool renderer is synchronous" },
 	{
-		key: "board",
-		height: 62,
-		why: "#1182: `team` moved in beside the cards, so one entry paid the union of two graphs; #1553: the round left for `extensions/team/`, so this row falls from 62 to 60 — what stays shared is the rollup (`lib/record/board/round.ts`) and a session's word (`lib/record/team/who.ts`), one static module each; #1517: a note draws with the kit's one Markdown walk (`lib/surface/page/markdown-view.ts`) and the vocabulary it writes (`lib/surface/web/markdown.ts`), both static because a page's bundle is fragments and a fragment cannot import a TypeScript module; #1608 raises 60 → 61 for `lib/record/board/verification.ts`, the record's new floor: the run a sign keeps, which `contract.ts` and `sign.ts` guard each other's fields with, and a guard answers synchronously at read time, so it cannot be deferred; #1621 raises 61 → 62 for `lib/base/round.ts`: the sentence a closed surface prints, which the tool description carries at registration and so cannot defer, and which the floor owns because the bus needs the same sentence and may not import this record",
-	},
-	{
 		key: "team",
-		height: 24,
-		why: "#1553: the round's own entry — its window, its one command and the deferred reads they load; the cards and the roster it prints are `lib/`'s; #1608 makes it 24: the record's floor (`lib/record/board/verification.ts`) is shared with `board`, and one module in a shared floor is paid twice",
+		height: 145,
+		why: "#1607: three entries became one — the round's window, the bus and the cards are one extension now, so one registration graph pays what `board` 62, `team` 24 and `session-bus` 43 paid separately, less the modules they stopped sharing; measured on the merge, and it replaces those three rows",
 	},
 	{
 		key: "git",
@@ -38,17 +33,12 @@ const ENTRY_BUDGET: readonly Row[] = [
 	{
 		key: "plan",
 		height: 58,
-		why: "#1482: `lib/surface/web/markdown.ts` is the document's one vocabulary and `web-client.ts` reaches it statically, because a served body cannot import a TypeScript module; #719/#720: sixteen modules run at registration, the git cluster defers to the first write; #1421/#1466: `doc/files.ts` and then `doc/shape.ts` split the file list and the shape rules out of a `contract.ts` that crossed the 600-line bar, and neither can load lazily — the always-on description is built from them at registration; #1628 raises 57 → 58 for `doc/done.ts`, the `## Done` scanner: `SHAPE_RULES` and the description are built from it at registration, it replaces the two parsers that lived in `shape.ts` and `contract.ts`, and the claims it reads are what the review band and the tick name",
+		why: "#1482: `lib/surface/web/markdown.ts` is the document's one vocabulary and `web-client.ts` reaches it statically, because a served body cannot import a TypeScript module; #719/#720: sixteen modules run at registration, the git cluster defers to the first write; #1421/#1466: `doc/files.ts` and then `doc/shape.ts` split the file list and the shape rules out of a `contract.ts` that crossed the 600-line bar, and neither can load lazily — the always-on description is built from them at registration; #1628 raises 57 → 58 for `doc/done.ts`, the `## Verification` scanner: `SHAPE_RULES` and the description are built from it at registration, it replaces the two parsers that lived in `shape.ts` and `contract.ts`, and the claims it reads are what the review band and the tick name",
 	},
 	{
 		key: "job",
 		height: 49,
 		why: "#1181: `watch` moved in beside the daemon, so one entry pays the union of two graphs",
-	},
-	{
-		key: "session-bus",
-		height: 43,
-		why: "the bus is the floor: its stores are synchronous factories over `busPaths`; #1621 raises 42 → 43 for `lib/base/round.ts`, the door its description prints at registration",
 	},
 	{ key: "subagent", height: 34, why: "the runner, its schema, the child supervisor and the invocation seam" },
 	{ key: "web-access", height: 41, why: "two tools and the fetch/search configs they validate" },
@@ -85,7 +75,7 @@ export const entryBudget: Law = {
 	check(tree: Tree): string[] {
 		const sizes = sizesOf(tree);
 		const problems: string[] = [];
-		if (sizes.size <= 19) problems.push(`${sizes.size} entries on disk; the walk stopped resolving`);
+		if (sizes.size <= 18) problems.push(`${sizes.size} entries on disk; the walk stopped resolving`);
 		for (const key of drifted(ENTRY_BUDGET, sizes, "atMost")) {
 			const row = ENTRY_BUDGET.find((entry) => entry.key === key);
 			problems.push(

@@ -310,7 +310,7 @@ export async function readDocuments<T>(
 }
 
 /** Whether a directory is there, for the one reader that tells an absent one from an empty one. */
-async function present(dir: string): Promise<boolean> {
+export async function present(dir: string): Promise<boolean> {
 	try {
 		await stat(dir);
 		return true;

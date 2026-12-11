@@ -75,12 +75,14 @@ export interface ReviewContext {
 	 * because it edits the same list.
 	 */
 	draft: (note: PlanNote) => Promise<SaveResult>;
-	/** Called after the owner's save; the server resolves the session once the response has flushed. */
-	onSaved: (notes: PlanNote[]) => void;
-	/** Called after a successful approve; the server resolves the session once the response has flushed. */
-	onApprove: (notes: PlanNote[]) => void;
-	/** Called when the owner cancels; the server resolves the session once the response has flushed. */
-	onCancel: () => void;
+	/**
+	 * The owner's answer, once its response is on the wire.
+	 *
+	 * The page's doors — save, approve, exit — are one question answered one way, so the session is
+	 * resolved on the answer rather than on the route that carried it: three callbacks made the page a
+	 * second decision beside the review's, and a route could answer without the answer.
+	 */
+	onAnswer: (answer: "saved" | "approved" | "exit", notes: PlanNote[]) => void;
 }
 
 /** The notes a body held and the write's own report, or the refusal to send instead. */

@@ -145,17 +145,17 @@ token inline. The roles are:
 | `bad` | `error` | Error. |
 | `info` | `muted` | A neutral notice. |
 | `wait` | `mdListBullet` | Someone is waiting on you: a reply owed, a question asked. |
-| `hue1` | `accent` | A category: cyan. |
-| `hue2` | `mdListBullet` | A category: gold. |
-| `hue3` | `mdCode` | A category: pink. |
+| `hue1` | `accent` | A category: blue. |
+| `hue2` | `mdListBullet` | A category: violet. |
+| `hue3` | `mdCode` | A category: teal. |
 | `hue4` | `success` | A category: mint. |
 | `hue5` | `warning` | A category: amber. |
 | `toolTitle` | `toolTitle` | A tool call's name. |
 | `toolOutput` | `toolOutput` | A tool result's body. |
 
 A role is not a token: several of these paint a color another one already paints, which
-is the point of naming a role. Five of the six hues are the Bytefly brand's: the cyan accent
-is the glow the pack is named for, the gold is its second tone, and pink, mint and amber
+is the point of naming a role. Five of the six hues are the Bytefly brand's: the blue accent
+is the wing the pack is named for, the violet is its second tone, and teal, mint and amber
 carry the code, the diffs and the warnings. The `Paints` column is what the kit maps to, never
 something a surface writes — a surface names the role.
 
@@ -388,7 +388,7 @@ store on the rule rather than in a cell. The strip is [`strip.ts`](./strip.ts)'s
 `TabPlace` in a `PlaceTable` — the keys, the labels and the empty lines — and `placeLabel`,
 `placeEmpty`, `stepPlace` and `tabPlaces(table, count)` are the four readers a screen calls, so the
 count selector is the only part a board writes itself. `tabCells` / `tabRow` draw the row, `nextTab`
-rings the places, and the word the hint row prints is `TAB_HINT` — so `/sessions`, `/jobs`,
+rings the places, and the word the hint row prints is `TAB_HINT` — so `/mails`, `/jobs`,
 `/plans`, `/memory` and `/bytefly` draw one row from one author. It is the design
 system's
 [rule above](#a-tab-strip-is-the-summary-row):

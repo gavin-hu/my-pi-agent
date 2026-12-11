@@ -5,7 +5,13 @@
  * `themes/bytefly-light.json` — so a served page and the terminal cannot drift: a page is the same
  * product in another medium. A token exists here as a mapping to a theme var, a resolution of a
  * theme colour, or a step the theme has no name for. The web's own language — the UI face, mono
- * only where the text *is* code, the radii, the two shadows — is stated on top of it.
+ * only where the text *is* code, the radii, the ornaments — is stated on top of it.
+ *
+ * Both media now read the same inks: the theme states a faint tier, three status inks and a search
+ * paper that clear a page's floors as well as a terminal's, so a page maps them and steps none of
+ * them. What is left here to derive is the pair of planes a theme states only for a cell grid (a
+ * hairline is a step from the canvas toward the text, not the 3:1 frame a terminal draws) and the
+ * one translucent wash.
  *
  * Value-only: the CSS is a constant computed at module load, with no state.
  */
@@ -21,19 +27,23 @@ const THEMES: Record<Appearance, ThemeDocument> = {
 };
 
 /**
- * Each web token, and the theme var that states it. `--dim` and the border pair are the colours
- * absent from this table: a theme states them for a terminal's cell grid, and a page asks more of
- * them (see `paletteOf`).
+ * Each web token, and the theme var that states it. The border pair is the one role absent from this
+ * table: a theme states a frame for a terminal's cell grid, and a page reads the same weight as a
+ * hairline, so the pair is a step rather than a mapping (see `paletteOf`).
  */
 const ROLES: ReadonlyArray<readonly [token: string, variable: string]> = [
 	["--canvas", "canvas"],
 	["--surface", "canvasSubtle"],
 	["--text", "text"],
 	["--muted", "muted"],
+	["--dim", "dim"],
 	["--accent", "accent"],
 	["--accent-alt", "accentAlt"],
 	["--accent-2", "code"],
+	["--success", "success"],
+	["--warn", "warning"],
 	["--danger", "danger"],
+	["--search-soft", "searchBg"],
 	["--success-soft", "successBg"],
 	["--danger-soft", "errorBg"],
 ];
@@ -54,24 +64,22 @@ const SYNTAX_ALIASES: ReadonlyArray<readonly [string, string]> = [
 /**
  * What a theme cannot name, one entry per appearance.
  *
- * `raisedStep` lifts a plane off the surface, `dimStep` takes the faint tier one step down from
- * `muted`, `accentAlpha` tints a selected row, and `searchStep` pulls the search highlight toward
- * the canvas when a page puts small text on it. `scrim`/`shadow` are a page's overlays and
- * elevation rather than colours on a grid. `borderStep`/`borderStrongStep` are how far a rule
- * travels from the canvas toward the text: a terminal draws its borders on a cell grid at 3:1,
- * which a page reads as a frame rather than as a hairline, so the pair is a step instead.
+ * `raisedStep` lifts a plane off the surface, and `accentAlpha` tints a selected row and a card's
+ * paper. `scrim`/`shadow` are a page's overlays and elevation rather than colours on a grid.
+ * `borderStep`/`borderStrongStep` are how far a rule travels from the canvas toward the text: a
+ * terminal draws its borders on a cell grid at 3:1, which a page reads as a frame rather than as a
+ * hairline, so the pair is a step instead.
  */
 const DERIVED: Record<
 	Appearance,
 	{
 		raisedStep: number;
-		dimStep: number;
 		borderStep: number;
 		borderStrongStep: number;
 		accentAlpha: number;
-		searchStep: number;
-		warnStep: number;
-		successStep: number;
+		// The wash a document's code sits on: one neutral mid-grey at a share, so a fence stays a plane
+		// over whichever plane the page chose. Derived, never a literal — see `paletteOf`.
+		codeAlpha: number;
 		scrim: string;
 		shadow1: string;
 		shadow2: string;
@@ -79,23 +87,16 @@ const DERIVED: Record<
 > = {
 	dark: {
 		raisedStep: 0.06,
-		dimStep: 0.04,
 		borderStep: 0.16,
 		borderStrongStep: 0.26,
-		// A card's paper is this tint over a surface, and the board holds its faint tier to
-		// 4.5:1 there: at the 15% a selected row can take, `--dim` reaches 4.09:1 (dark) and
-		// 4.31:1 (light), so the tint is the strength both jobs can share.
-		accentAlpha: 0.08,
-		// The theme's search highlight is a terminal's background, chosen to sit behind the terminal's
-		// own foreground. A page puts 12px `--muted` on it — the board's plan-lane paper — where 4.05:1
-		// is under AA, so the paper takes a step toward the canvas: 4.97:1 for `--muted`, 4.64:1 for
-		// `--dim`, and still amber.
-		searchStep: 0.4,
-		// Nothing to step: the theme's yellow on the raised plane already reaches 6.03:1, past the
-		// 4.5 a page asks of 13px text, so the dark page keeps the colour the terminal states.
-		warnStep: 0,
-		// Nothing to step either: the theme's green reaches 8.74:1 on the raised plane.
-		successStep: 0,
+		// The design page tints a tag, a row hover and a table hover at 12% of its brand blue; the same
+		// share of the appearance's accent is this token, and a card's paper is it over a surface. The
+		// board holds its faint tier to 4.5:1 there: at the 15% a selected row can take, `--dim` still
+		// reaches 8.09:1, so the tint is the strength both jobs can share.
+		accentAlpha: 0.12,
+		// The page states the code plane as `#1A1A1A` on `#0A0A0A`: a tenth of the way from the canvas
+		// toward a neutral mid-grey lands there, and over a record it steps further off the surface.
+		codeAlpha: 0.1,
 		scrim: "rgba(3,6,12,.62)",
 		shadow1: "0 1px 2px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35)",
 		shadow2: "0 8px 24px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)",
@@ -105,25 +106,48 @@ const DERIVED: Record<
 		// is smaller than dark's for the same reason — one step toward the text reads the same on
 		// both canvases, and the pair is pinned by its ratio in `palette.test.ts`.
 		raisedStep: 0.03,
-		dimStep: 0.08,
 		borderStep: 0.11,
 		borderStrongStep: 0.2,
-		accentAlpha: 0.06,
-		// Nothing to step: the theme's highlight already clears 4.5 for both tiers on a light canvas
-		// (5.93:1 for `--muted`, 4.88:1 for `--dim`), so light's paper stays the theme's value.
-		searchStep: 0,
-		// A terminal wears its yellow as foreground on a dark canvas; a page puts 13px warn text on the
-		// raised plane, where the theme's own value reaches 4.34:1. A tenth of the way toward the text
-		// is 4.89:1 — margin rather than the 0.05 that would pass at 4.58.
-		warnStep: 0.1,
-		// Green's own value reaches 4.48:1 on the raised plane, a hair under the 4.5 a page asks of the
-		// 12px "applied"/"settled" words. Eight hundredths of the way toward the text is 4.89:1.
-		successStep: 0.08,
+		// The same headroom on the other canvas: 7.80:1 for `--dim` on the 15% tint a selected row can
+		// take, against the 4.5 the board holds its faint tier to. The share is the page's own 12%.
+		accentAlpha: 0.12,
+		// The page states the code plane as `#EEF2F6` on `#FAFAFA`; a tenth of the way from the canvas
+		// toward a neutral mid-grey lands within four of it, and still steps off a record's plane.
+		codeAlpha: 0.1,
 		scrim: "rgba(15,23,42,.32)",
 		shadow1: "0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.08)",
 		shadow2: "0 8px 24px rgba(16,24,40,.12),0 1px 3px rgba(16,24,40,.08)",
 	},
 };
+
+/**
+ * The brand's fixed core: the four inks the design page states once and never varies.
+ *
+ * They are the *brand*, not the appearance: the page's title gradient, its plan-card rule, its
+ * washes and every glow are drawn from these exact values on both canvases. They live in the scale
+ * block rather than in a theme because a theme is what a terminal needs for a cell grid, and these
+ * are what the product needs to look like itself.
+ */
+const BRAND_CORE = "--brand-blue:#3B6FE0;--brand-violet:#8A5CF6;--brand-cyan:#2DD4BF;--brand-glow:#A78BFA;";
+
+/**
+ * The brand's rule: the fixed trio, in the page's own order and stops.
+ *
+ * This is the token for a *drawn* line — the rule under the mark, the rule above a record that asked
+ * for one, a document's `hr` — because a 2px rule carries no words and can wear the bright core
+ * exactly as the page draws it. Text cannot: `#2DD4BF` on a light canvas is 1.66:1, which is why
+ * `--gradient-ink` exists beside this one.
+ */
+const BRAND_GRADIENT = "linear-gradient(135deg,var(--brand-blue),var(--brand-violet) 60%,var(--brand-cyan))";
+
+/**
+ * The glow: the page's ring and halo, in the brand's own violet.
+ *
+ * The same two values on both appearances, because an ornament with no words on it has no floor to
+ * dodge — the page draws this ring and this halo in both themes, and a glow that faded to a quarter
+ * of its strength on paper was a different ornament rather than the same one at a lower volume.
+ */
+const SHADOW_GLOW = "0 0 0 1px rgba(167,139,250,.15),0 0 10px rgba(138,92,246,.3)";
 
 /** Theme-independent scales: fonts, sizes, spacing, radius, motion, focus. */
 const SCALES =
@@ -137,7 +161,10 @@ const SCALES =
 	// lands on one y and reads as one rule across the window instead of two at two heights. It is the
 	// rail's head at its own padding, which is why the rows below do not give theirs up.
 	"--chrome-row:48px;" +
-	"--radius-sm:4px;--radius-md:6px;--radius-lg:8px;--radius-badge:4px;" +
+	// The design page's three steps, kept by name: a small box, a card, and the sheet a page opens in.
+	// Two shapes sit outside the ladder — a pill, whose ends are a half of its own height, and the
+	// badge, which is the pill at its smallest. A page reads the step, never a pixel count.
+	"--radius-sm:8px;--radius-md:12px;--radius-lg:20px;--radius-badge:4px;--radius-pill:999px;" +
 	// Two numbers a page may take for its own column: a reading measure and a wide one, so a page
 	// that wants a measure does not hard-code it. The measure is a length and not a `ch` count: `ch`
 	// is the advance of the font's zero, and it re-resolves against every element's own font and
@@ -162,15 +189,13 @@ const SCALES =
 	// The plane a document sits on, so the kit's table fades toward the page rather than a guessed
 	// colour. A page that is not the canvas sets it (`file-browse` sets --surface on its record).
 	"--md-plane:var(--canvas);" +
-	// The plane a document's code sits on: a neutral wash rather than a named surface, because a
-	// fence, a code span and a kbd have to be visible over whatever plane the page put the document
-	// on. `--canvas` and `--surface` are one step apart, so a fence drawn in `--surface` on a record
-	// drawn in `--surface` had no plane at all, and an inline span stepping up to `--raised` read
-	// louder than the block holding it. One translucent value serves dark and light both — it is
-	// the surface family's one literal rgba(), so a theme that moves --surface or --canvas leaves
-	// this wash where it is and only an eye re-measures it.
-	"--md-code:rgba(110,118,129,.18);" +
-	"--motion-fast:80ms;--motion-base:140ms;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px";
+	// The plane a document's code sits on is derived in `paletteOf`, not stated here: it is a neutral
+	// wash a hundredth of the way from the canvas, so a fence, a code span and a kbd stay visible over
+	// whatever plane a page put the document on. `--canvas` and `--surface` are one step apart, so a
+	// fence drawn in `--surface` on a record drawn in `--surface` had no plane at all, and an inline
+	// span stepping up to `--raised` read louder than the block holding it.
+	"--motion-fast:80ms;--motion-base:140ms;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px" +
+	BRAND_CORE;
 
 /** A theme colour value — a hex or the name of one of its vars — as a colour. */
 function resolve(theme: ThemeDocument, value: string | number): string {
@@ -194,39 +219,40 @@ function tickOf(appearance: Appearance): string {
 /**
  * The full custom-property set for one appearance.
  *
- * Every colour is the theme's, except three that a terminal does not ask for. `--dim` is one step
- * off `muted` toward the canvas: a terminal asks 3:1 of its `dim` on a canvas, while the kit asks
- * 4.5 where a page reads it, and the theme's value reaches 4.08:1 (dark) and 4.05:1 (light) on a
- * raised plane. `--accent-soft` carries the alpha both of its jobs can share — a selected row and a
- * card's paper, which the board holds to the same 4.5. And `--search-soft` is the theme's search
- * highlight stepped toward the canvas, because the board sets 12px `--muted` on it as a lane's
- * paper. A floor is a guarantee, so it does not move to keep a mapping literal.
+ * Every colour is the theme's, except the three a terminal does not ask for. The border pair is a
+ * step from the canvas toward the text, because a theme states a 3:1 frame for a cell grid and a
+ * page reads that weight as a hairline. `--raised` is one step above `--surface`, so a block reads
+ * as a plane rather than an outline. And `--accent-soft` carries the alpha both of its jobs can
+ * share — a selected row and a card's paper, which the board holds to the same 4.5. A floor is a
+ * guarantee, so it does not move to keep a mapping literal.
  */
 function paletteOf(appearance: Appearance): Record<string, string> {
 	const theme = THEMES[appearance];
 	const steps = DERIVED[appearance];
 	const tokens: Record<string, string> = {};
 	for (const [token, variable] of ROLES) tokens[token] = theme.vars[variable] ?? "";
-	tokens["--dim"] = mix(theme.vars.muted ?? "", theme.vars.canvas ?? "", steps.dimStep);
 	tokens["--border"] = mix(theme.vars.canvas ?? "", theme.vars.text ?? "", steps.borderStep);
 	tokens["--border-strong"] = mix(theme.vars.canvas ?? "", theme.vars.text ?? "", steps.borderStrongStep);
 	// One step above `--surface`, for a block that must read as a plane rather than an outline.
 	tokens["--raised"] = mix(theme.vars.canvasSubtle ?? "", theme.vars.text ?? "", steps.raisedStep);
-	// Small warn text is a page's need rather than a terminal's, so the colour is the theme's warning
-	// stepped toward the text per appearance — the one reason this token is derived here instead of
-	// mapped in `ROLES`. Ratios live with the step.
-	tokens["--warn"] = mix(theme.vars.warning ?? "", theme.vars.text ?? "", steps.warnStep);
-	tokens["--success"] = mix(theme.vars.success ?? "", theme.vars.text ?? "", steps.successStep);
 	tokens["--accent-soft"] = withAlpha(theme.vars.accent ?? "", steps.accentAlpha);
-	tokens["--search-soft"] = mix(theme.vars.searchBg ?? "", theme.vars.canvas ?? "", steps.searchStep);
-	// A label on the accent fill is the canvas colour: the light theme's deep cyan takes white,
-	// and the dark theme's pale cyan takes the canvas it sits on.
+	// A label on the accent fill is the canvas colour: the light theme's deep blue takes the near-white
+	// canvas at 6.42:1, and the dark theme's pale periwinkle the canvas it sits on at 10.98:1.
 	tokens["--on-accent"] = theme.vars.canvas ?? "";
 	// The one token whose value is an image: a drawn control's tick, stroked in the canvas above.
 	tokens["--tick"] = tickOf(appearance);
 	tokens["--scrim"] = steps.scrim;
 	tokens["--shadow-1"] = steps.shadow1;
 	tokens["--shadow-2"] = steps.shadow2;
+	tokens["--shadow-glow"] = SHADOW_GLOW;
+	// Two gradients, each named for its job. `--gradient-brand` is the page's fixed trio and draws the
+	// lines; `--gradient-ink` is the appearance's own accents and is the one text may be clipped to,
+	// because a bright core under words cannot clear AA on both canvases.
+	tokens["--gradient-brand"] = BRAND_GRADIENT;
+	tokens["--gradient-ink"] = "linear-gradient(135deg,var(--accent),var(--accent-alt) 60%,var(--accent-2))";
+	// A document's code plane: the page's `#EEF2F6`/`#1A1A1A` reached from the palette, as a neutral
+	// wash rather than a solid, so a fence stays a plane over a record as well as over the canvas.
+	tokens["--md-code"] = withAlpha(mix(theme.vars.canvas ?? "", theme.vars.text ?? "", 0.5), steps.codeAlpha);
 	for (const [token, name] of SYNTAX_ALIASES) tokens[`--tok-${token}`] = resolve(theme, theme.colors[name] ?? "");
 	return tokens;
 }

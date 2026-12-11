@@ -21,7 +21,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BOARD_CLIENT_JS } from "../extensions/board/view/client.ts";
+import { BOARD_CLIENT_JS } from "../extensions/team/view/client.ts";
 import { REVIEW_CLIENT_JS as CODE_REVIEW_CLIENT_JS } from "../extensions/codebase/view/review/client.ts";
 import { CLIENT_JS as BROWSE_CLIENT_JS } from "../extensions/codebase/view/browse/client.ts";
 import { REVIEW_CLIENT_JS } from "../extensions/plan/web/web-client.ts";
@@ -65,7 +65,8 @@ function source(rel: string): string {
  * written as a template literal, whose classes never reach a bundle.
  */
 const PAGES: Readonly<Record<string, () => string>> = {
-	"scripts/shots/board.ts": () => [boardDocument("board"), boardDocument("team"), BOARD_CLIENT_JS].join("\n"),
+	"scripts/shots/board.ts": () =>
+		[boardDocument("cards"), boardDocument("roster"), boardDocument("mail"), BOARD_CLIENT_JS].join("\n"),
 	"scripts/shots/plan-review.ts": () =>
 		[
 			source("extensions/plan/web/web-page.ts"),

@@ -120,15 +120,15 @@ export const RESERVED_PATHS: readonly ReservedPath[] = [
 		name: "presence/",
 		holds:
 			"this machine's own state, which a sync client must not replicate: one board's write lock per repository identity, and the host identity its bus records name",
-		written: ["board", "session-bus"],
+		written: ["team"],
 		mode: DIR_MODE,
 	},
 	{
 		home: "agent",
 		owner: "package",
 		name: "repos/",
-		holds: "one directory per repository: its board, plans, session-bus, jobs, memory store and worktree registry",
-		written: ["board", "plan", "session-bus", "job", "memory", "git"],
+		holds: "one directory per repository: its round, plans, jobs, memory store and worktree registry",
+		written: ["team", "plan", "job", "memory", "git"],
 		mode: DIR_MODE,
 	},
 	{

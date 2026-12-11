@@ -11,12 +11,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { billingCard } from "../../../test/helpers/fixtures/board-cards.ts";
-import { boardBesidePlanStore, livePlanPaths } from "./live-plans.ts";
+import { livePlanPaths } from "./live-plans.ts";
 
-/** One board beside a plan store, the way the layout files them: `repos/<id>/board` and `plans`. */
+/** One round beside a plan store, the way the layout files them: `repos/<id>/team` and `plans`. */
 function layout(): { board: string; plans: string } {
 	const root = join(tempDir("live-plans-"), "repos", "local-abc123");
-	const board = join(root, "board");
+	const board = join(root, "team");
 	const plans = join(root, "plans");
 	mkdirSync(plans, { recursive: true });
 	return { board, plans };
@@ -76,13 +76,5 @@ describe("the plans a card waits on", () => {
 	test("reads no board as nothing waiting, which is a repository whose board never opened", async () => {
 		const { plans } = layout();
 		expect(await namesOf(join(plans, "..", "absent"), plans)).toEqual([]);
-	});
-
-	test("names the board beside a plan store, which is arithmetic and not an identity", () => {
-		// A machine-wide sweep has no working directory to ask git about, and the store id is the
-		// only thing the two directories share — so the layout is where the pair is joined.
-		expect(boardBesidePlanStore(join("/agent", "repos", "local-abc", "plans"))).toBe(
-			join("/agent", "repos", "local-abc", "board"),
-		);
 	});
 });

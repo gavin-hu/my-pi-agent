@@ -13,19 +13,19 @@
  */
 
 import { join } from "node:path";
-import type { PageStart } from "../../extensions/board/page.ts";
-import { type BoardServer, createBoardServer } from "../../extensions/board/transport/server.ts";
-import { type WatchDirs, defaultWatchDirs } from "../../extensions/board/transport/watch.ts";
-import { type BoardPeriods, boardClientJs } from "../../extensions/board/view/client.ts";
-import { renderBoardPage } from "../../extensions/board/view/page.ts";
+import type { PageStart } from "../../extensions/team/page.ts";
+import { type BoardServer, createBoardServer } from "../../extensions/team/transport/server.ts";
+import { type WatchDirs, defaultWatchDirs } from "../../extensions/team/transport/watch.ts";
+import { type BoardPeriods, boardClientJs } from "../../extensions/team/view/client.ts";
+import { renderBoardPage } from "../../extensions/team/view/page.ts";
 import type { WaitingMail } from "../../lib/record/session/ledger.ts";
 import type { RosterSession } from "../../lib/record/session/roster.ts";
 import { readTeam } from "../../lib/record/session/roster-read.ts";
-import { BOARD_BASE, type PagePointer, readPointer } from "../../extensions/board/card/page-pointer.ts";
-import type { BoardSession } from "../../extensions/board/card/session.ts";
+import { BOARD_BASE, type PagePointer, readPointer } from "../../extensions/team/card/page-pointer.ts";
+import type { BoardSession } from "../../extensions/team/card/session.ts";
 import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
-import { type BoardStore } from "../../extensions/board/card/door.ts";
-import { type BoardWire, boardWire, buildView } from "../../extensions/board/card/view.ts";
+import { type BoardStore } from "../../extensions/team/card/door.ts";
+import { type BoardWire, boardWire, buildView } from "../../extensions/team/card/view.ts";
 import { testMountSource } from "./serve.ts";
 
 /** The page a start served here, or a failure that says why there is none. */
@@ -43,7 +43,7 @@ export function servedPage(start: PageStart): { port: number; url: string } {
  * once the page already had one — over 176 cases' worth of writes in the browser layer, which is the
  * one cost of a page case that is not the page. A suite reads the same frame either way, and the one
  * thing it no longer proves is the product's cadence for a burst: that is
- * `extensions/board/transport/watch.test.ts`'s, asserted against this seam directly rather than
+ * `extensions/team/transport/watch.test.ts`'s, asserted against this seam directly rather than
  * through a page. A caller that means to assert the window passes `watch`.
  */
 const PUSH_NEXT_TURN: WatchDirs = (dirs, onChange) =>
@@ -196,7 +196,7 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 		const queue =
 			team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), replies: new Set<string>() });
 		// The seat, as the Team tab marks it: the lease's live holder, read the way the page reads it.
-		const { readSeat } = await import("../../extensions/board/card/seat-text.ts");
+		const { readSeat } = await import("../../extensions/team/card/seat-text.ts");
 		const lease = await readSeat(store.dir).catch(() => undefined);
 		const seat = lease?.kind === "lease" && lease.lease.leaseUntil > at ? lease.lease.holder.id : undefined;
 		// The same compaction `/board` serves: a suite that drove an uncompacted frame would be

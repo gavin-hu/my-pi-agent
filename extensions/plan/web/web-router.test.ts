@@ -78,7 +78,7 @@ describe("review router", () => {
 
 	test("saves valid notes and signals the save", async () => {
 		let resolved = 0;
-		const { ctx, saved } = router({ onSaved: () => (resolved += 1) });
+		const { ctx, saved } = router({ onAnswer: () => (resolved += 1) });
 		const note = postedNote("steps", "note");
 		const response = await post(ctx, "/api/feedback?token=tok", JSON.stringify({ notes: [note] }));
 

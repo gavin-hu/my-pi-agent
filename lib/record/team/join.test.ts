@@ -139,7 +139,7 @@ describe("joinTeam", () => {
 		// there is no bus to ask, so the sentence names the switch instead of the verb.
 		expect(await joinTeam(session, team, ctx)).toEqual({
 			error: NO_BUS_ERROR,
-			fix: "Turn the `session-bus` extension on in `/bytefly`.",
+			fix: "Turn the `team` extension on in `/bytefly`.",
 		});
 	});
 

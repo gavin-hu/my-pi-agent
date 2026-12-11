@@ -100,4 +100,4 @@ than assumed.
 - [`worktree`](../extensions/git.md) — actions, keys, and every setting.
 - [`rewind`](../extensions/git.md) — snapshot before each prompt's first change.
 - [`plan`](../extensions/plan.md) — design a task before you cut a branch.
-- [`session-bus`](../extensions/session-bus.md) — several sessions, one repository.
+- [`session-bus`](../extensions/team.md) — several sessions, one repository.

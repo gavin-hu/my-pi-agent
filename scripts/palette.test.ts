@@ -79,8 +79,8 @@ const SITE: readonly Copy[] = [
 	["--warning-soft", "--search-soft"],
 	["--danger", "--danger"],
 	["--danger-soft", "--danger-soft"],
-	["--gold", "--accent-alt"],
-	["--code-text", "--accent-2"],
+	["--mark", "--accent-alt"],
+	["--code-text", "--text"],
 	["--scrim", "--scrim"],
 	["--shadow", "--shadow-1"],
 ];
@@ -197,7 +197,7 @@ describe("the palette copies", () => {
 		// only drift — a copy that is not what the command writes is a red above, and green after a run.
 		const css = stylesheet("assets/cards/cards.css");
 		const edited = css.replace(
-			/--warn: (#[0-9a-f]{6});/,
+			/--warn: (#[0-9a-fA-F]{6});/,
 			(_all, hex: string) => `--warn: ${hex === "#000000" ? "#000001" : "#000000"};`,
 		);
 		expect(edited).not.toBe(css);
@@ -251,5 +251,24 @@ describe("the palette copies", () => {
 			});
 		});
 		expect(literal).toEqual([]);
+	});
+
+	test("take the design page's radius ladder, since the site is served as written", () => {
+		// The site cannot import the kit, so its corners are a copy like its colours: three steps at the
+		// page's sizes and the pill a chip wears, named the site's way, and no rule spelling one out.
+		const css = stylesheet("docs/assets/css/site.css");
+		const root = /:root \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
+		for (const [token, want] of [
+			["--radius", "8px"],
+			["--radius-large", "12px"],
+			["--radius-pill", "999px"],
+		] as const)
+			expect(root, token).toContain(`${token}: ${want};`);
+		expect(
+			[...css.matchAll(/border-radius:[^;}]+/g)]
+				.map((match) => match[0])
+				.filter((value) => !/var\(--radius(?:-large|-pill)?\)/.test(value)),
+			"a corner spelled as a number",
+		).toEqual([]);
 	});
 });

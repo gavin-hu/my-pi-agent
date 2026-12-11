@@ -7,9 +7,9 @@
  */
 
 import type {
-	ApproveDetails,
-	CancelPlanModeDetails,
 	EnterPlanModeDetails,
+	ExitPlanModeDetails,
+	PresentDetails,
 	WritePlanDetails,
 } from "../../../extensions/plan/types.ts";
 import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
@@ -38,9 +38,10 @@ const WRITTEN: WritePlanDetails = {
 	bytes: 2140,
 };
 
-const APPROVED: ApproveDetails = {
-	action: "approve",
-	approved: true,
+const APPROVED: PresentDetails = {
+	action: "present",
+	answer: "approved",
+	signed: true,
 	planPath: PLAN_PATH,
 	relativePath: shown(PLAN_PATH),
 	plan: [
@@ -56,7 +57,7 @@ const APPROVED: ApproveDetails = {
 	].join("\n"),
 };
 
-const CANCELLED: CancelPlanModeDetails = { action: "cancel", cancelled: true };
+const EXITED: ExitPlanModeDetails = { action: "exit", exited: true };
 
 /** One entry per action of the `plan` tool, in gallery order. */
 export const PLAN_FIXTURES: ToolFixture[] = [
@@ -87,7 +88,7 @@ export const PLAN_FIXTURES: ToolFixture[] = [
 		group: "package",
 		label: "an approved plan",
 		identity: "rate-limiting.md",
-		args: { action: "approve", plan_path: PLAN_PATH },
+		args: { action: "present", file: PLAN_PATH },
 		result: {
 			content: [{ type: "text", text: "Plan approved. Plan mode is off and write access is restored." }],
 			details: APPROVED,
@@ -101,7 +102,7 @@ export const PLAN_FIXTURES: ToolFixture[] = [
 		args: { action: "cancel" },
 		result: {
 			content: [{ type: "text", text: "Plan mode is off and write access is restored." }],
-			details: CANCELLED,
+			details: EXITED,
 		},
 	},
 ];

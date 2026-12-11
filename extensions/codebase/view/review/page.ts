@@ -13,6 +13,8 @@
 
 import { renderDiffLines } from "../../../../lib/surface/diff/render.ts";
 import type { DiffLine } from "../../../../lib/surface/diff/parse.ts";
+import { HIGHLIGHT_PLAIN_NOTE } from "../../../../lib/base/highlight-scan.ts";
+import { renderFileBody } from "../../../../lib/surface/page/file.ts";
 import { detectLanguage } from "../../../../lib/base/highlight.ts";
 import { escapeHtml } from "../../../../lib/base/escape.ts";
 import { plural } from "../../../../lib/base/text.ts";
@@ -24,11 +26,11 @@ import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../../comment/store.ts";
-import { fileHref, newHref, reviewHref } from "../../transport/review/links.ts";
-import type { ReviewPreset, ReviewScope } from "../../diff/scope.ts";
+import { newHref, reviewHref, wholeHref } from "../../transport/review/links.ts";
+import type { DiffSide } from "../../../../lib/surface/diff/modes.ts";
+import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.ts";
 import { compareControl } from "./compare.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
-import { FILE_CLIENT_JS_PATH } from "./file-client.ts";
 import { REVIEW } from "../../shell/views.ts";
 import { wrapButton } from "../wrap.ts";
 import { raw, type Html } from "../../../../lib/base/html.ts";
@@ -79,11 +81,76 @@ export interface ReviewPageInput {
 	 */
 	file?: string;
 	/**
+	 * The pane's third mode: the selected file's whole text on one side, when the address asked for
+	 * `whole` and named a file the comparison lists. Absent draws the diff this page always drew.
+	 */
+	whole?: WholeBody;
+	/**
 	 * A refusal the address earned: the page still renders the review the reader is on, and one line
 	 * says which comparison the address asked for and why it was not drawn (#1640).
 	 */
 	notice?: ReviewNotice;
 	review?: Review;
+}
+
+/**
+ * One file's whole text as the pane draws it: the side it was read on, and its rows. The side is data —
+ * the head names it and offers the other — because the `from` side of a deleted file is where its text is.
+ */
+export interface WholeBody {
+	side: DiffSide;
+	lines: DiffLine[];
+	/** The bytes are not text, so there is nothing to draw. */
+	binary: boolean;
+	/** The read hit its cap, so the file continues past the last line shown. */
+	truncated: boolean;
+	/** The file's whole line count; absent when the byte cap cut the read, so it is not known. */
+	totalLines?: number;
+	/** The sentence a side owes when it has no text to give, drawn where the body would be. */
+	refusal?: string;
+}
+
+/** The word a side wears on the head: a commit's name, the index, or the tree. */
+export function sideWord(side: DiffSide): string {
+	if (side.kind === "rev") return side.ref;
+	return side.kind === "index" ? "index" : "tree";
+}
+
+/** The other end of the comparison, which is the side the head offers beside the one it names. */
+function otherSide(scope: ReviewScope, side: DiffSide): DiffSide {
+	return wireSide(side) === wireSide(scope.from) ? scope.to : scope.from;
+}
+
+/** The same file on the other end of the comparison: `whole · main` beside `whole · HEAD`, the same place twice. */
+function sideLink(scope: ReviewScope, preset: ReviewPreset | undefined, rel: string, side: DiffSide): string {
+	const other = otherSide(scope, side);
+	const href = wholeHref(rel, scope, preset, { side: other });
+	return ` · <a class="rv-file__side-link" href="${escapeHtml(href)}" title="Read this file on the other side">${escapeHtml(sideWord(other))}</a>`;
+}
+
+/** The whole file in the kit's one numbered panel, wrapped because a file reads across the pane; absent when no rows are drawn. */
+function wholePanel(rel: string, whole: WholeBody): { html: string; plain: boolean } | undefined {
+	if (whole.refusal !== undefined || whole.binary || whole.lines.length === 0) return undefined;
+	return renderFileBody({ rel, lines: whole.lines.map((line) => line.text ?? "") }, { wrap: true });
+}
+
+/**
+ * The sentences a whole file's state owes, in the order they are read: refused, binary, cut, empty —
+ * exclusive states, so one switch — and then the note a highlight pass that ran out of steps earns.
+ */
+function wholeNotes(whole: WholeBody, plain: boolean): string[] {
+	const notes: string[] = [];
+	if (whole.refusal !== undefined) notes.push(whole.refusal);
+	else if (whole.binary) notes.push("A binary file; there is no text to show.");
+	else if (whole.truncated) {
+		// A read cut at the byte cap knows how much it showed and not how much there is.
+		const last =
+			whole.totalLines === undefined ? "" : ` of ${whole.totalLines} ${whole.totalLines === 1 ? "line" : "lines"}`;
+		const shown = whole.totalLines === undefined ? plural(whole.lines.length, "line") : String(whole.lines.length);
+		notes.push(`Showing the first ${shown}${last || " of a larger file"}.`);
+	} else if (whole.lines.length === 0) notes.push("This file is empty.");
+	if (plain) notes.push(HIGHLIGHT_PLAIN_NOTE);
+	return notes;
 }
 
 /** The sentence a refused switch leaves on the page it refused to leave. */
@@ -186,12 +253,10 @@ interface FileSectionInput {
 	reviewed: ReadonlySet<string>;
 	scope: ReviewScope;
 	preset?: ReviewPreset;
-	/** Whether this page draws only this file, which decides where its whole-file link returns. */
-	focused: boolean;
 	/** Whether this is the page's last section, which is the one that carries the tail's room. */
 	last: boolean;
-	/** The page's token, so the whole-file link can hold the page it belongs to. */
-	token: string;
+	/** The pane's third mode, when this is the file it was asked for. */
+	whole?: WholeBody;
 }
 
 /**
@@ -212,37 +277,58 @@ function firstChangedLine(file: ReviewSnapshot["files"][number]): number | undef
 
 /** One file's head, its diff, the two notes a cap leaves, and — last — the room the tail needs. */
 function fileSection(input: FileSectionInput): string {
-	const { file, index, comments, reviewed, scope, preset, focused, last, token } = input;
+	const { file, index, comments, reviewed, scope, preset, last, whole } = input;
 	const state = fileState(file.rel, comments, reviewed);
 	const count = comments.filter((comment) => comment.rel === file.rel).length;
 	const { dir, name } = splitPath(file.rel);
-	// Where the whole file opens, and where its way back lands: `back` names the page this link sits
-	// on, so a reader who was comparing twelve files returns to twelve rather than to one.
+	// Where the whole file opens: the file's first changed row is the least the link can promise, and
+	// the client sharpens it to the cursor as it moves (`syncViewFile`).
 	const openAt = firstChangedLine(file);
-	const link = { back: focused ? "focus" : String(index), ...(openAt === undefined ? {} : { line: openAt }) };
+	// The head's one act is the mode: a diff offers its file whole, a whole file offers the diff back, and
+	// neither moves the file. `data-mode` is what the `v` key follows, so the key reads this link, not another address.
+	const act =
+		whole === undefined
+			? `<a class="bf-btn" data-mode="whole" href="${escapeHtml(wholeHref(file.rel, scope, preset, openAt === undefined ? {} : { line: openAt }))}" title="Read this file's whole text">whole file</a>`
+			: `<a class="bf-btn" data-mode="diff" href="${escapeHtml(newHref(scope, preset, file.rel))}" title="Back to this file's diff">diff</a>`;
+	// The mode names itself and the side it is drawn on, and offers the other side beside it — never another file.
+	const mode =
+		whole === undefined
+			? ""
+			: `  <span class="rv-file__mode">whole · ${escapeHtml(sideWord(whole.side))}${sideLink(scope, preset, file.rel, whole.side)}</span>`;
 	const head = `<div class="rv-file__head">
   <span class="rv-file__mark" aria-hidden="true">${escapeHtml(file.status)}</span>
-  <h2 class="rv-file__path"><span class="rv-file__dir">${escapeHtml(dir ? `${dir}/` : "")}</span>${escapeHtml(name)}</h2>
+  <h2 class="rv-file__path"><span class="rv-file__dir">${escapeHtml(dir ? `${dir}/` : "")}</span>${escapeHtml(name)}</h2>${mode}
   <span class="rv-file__stats"><span class="rv-add">+${file.add}</span><span class="rv-del">−${file.del}</span></span>  <span class="rv-file__acts">
-    <a class="bf-btn" href="${escapeHtml(fileHref(file.rel, scope, preset, token, link))}" title="Read this file's whole text">view file</a>
+    ${act}
     <span class="bf-tag" data-count>${count === 0 ? "" : plural(count, "comment")}</span>
     <label class="rv-file__check"><input type="checkbox" data-reviewed="${escapeHtml(file.rel)}" aria-label="Mark ${escapeHtml(file.rel)} reviewed"${reviewed.has(file.rel) ? " checked" : ""}> reviewed</label>
   </span>
 </div>`;
 	const notes: string[] = [];
-	// The header already names the path and the stats, so the diff's own `diff --git`,
-	// `index`, and `---`/`+++` lines are the page repeating itself.
-	const rows = file.lines.filter((line) => line.kind !== "meta");
-	if (file.unmerged) {
-		notes.push('<p class="rv-file__note">This file is unmerged — resolve it in your tree, then reload the page.</p>');
-	} else if (file.binary) {
-		notes.push('<p class="rv-file__note">A binary or unreadable change; there is no text diff for it.</p>');
-	} else if (rows.length === 0) {
-		notes.push('<p class="rv-file__note">No text change is shown for this file.</p>');
-	} else if (file.truncated) {
-		notes.push(`<p class="rv-file__note">Showing the first ${rows.length} diff lines for this file.</p>`);
+	let body = "";
+	if (whole === undefined) {
+		// The header already names the path and the stats, so the diff's own `diff --git`,
+		// `index`, and `---`/`+++` lines are the page repeating itself.
+		const rows = file.lines.filter((line) => line.kind !== "meta");
+		if (file.unmerged) {
+			notes.push('<p class="rv-file__note">This file is unmerged — resolve it in your tree, then reload the page.</p>');
+		} else if (file.binary) {
+			notes.push('<p class="rv-file__note">A binary or unreadable change; there is no text diff for it.</p>');
+		} else if (rows.length === 0) {
+			notes.push('<p class="rv-file__note">No text change is shown for this file.</p>');
+		} else if (file.truncated) {
+			notes.push(`<p class="rv-file__note">Showing the first ${rows.length} diff lines for this file.</p>`);
+		}
+		body = rows.length === 0 ? "" : diffPre(file.rel, rows);
+	} else {
+		const panel = wholePanel(file.rel, whole);
+		notes.push(
+			...wholeNotes(whole, panel === undefined).map(
+				(sentence) => `  <p class="rv-file__note">${escapeHtml(sentence)}</p>`,
+			),
+		);
+		body = panel?.html ?? "";
 	}
-	const body = rows.length === 0 ? "" : diffPre(file.rel, rows);
 	// The last section carries the room a row in the last screenful needs to reach the reading
 	// line, whatever that section drew: a scope whose last file is binary, unmerged or empty would
 	// otherwise leave the rows above it unable to reach the line the page places them on. It is the
@@ -310,6 +396,9 @@ export function renderReviewPage(input: ReviewPageInput): string {
 	const all = snapshot.files;
 	const focused = input.file === undefined ? undefined : all.find((file) => file.rel === input.file);
 	const files = focused === undefined ? all : [focused];
+	// One selection, one mode: a whole body belongs to the file the page is focused on, so an address
+	// whose file the comparison does not list draws the diff rather than a mode over nothing.
+	const whole = focused === undefined ? undefined : input.whole;
 	const stale = input.review !== undefined && input.review.rev !== snapshot.fingerprint;
 	// One home per fact: the rail's head carries everything about files (shown/total, the totals and
 	// how far the review has got), the footer carries only the comparison, and the draft count is on
@@ -322,7 +411,7 @@ export function renderReviewPage(input: ReviewPageInput): string {
     ${String(compareControl({ scope: snapshot.scope, ...(input.preset === undefined ? {} : { preset: input.preset }) }))}
   </div>
   <div class="bf-app__actions">
-    ${wrapButton({ id: "rv-wrap", pressed: false })}
+    ${whole === undefined ? wrapButton({ id: "rv-wrap", pressed: false }) : ""}
     ${button({ label: "copy all", id: "rv-copy", title: "Copy every comment as Markdown" })}
     ${button({ label: `Send feedback ${drafts.length}`, variant: "primary", id: "rv-send", title: "Send these comments back to the session", attrs: { "data-count": String(drafts.length) } })}
   </div>`;
@@ -338,9 +427,8 @@ export function renderReviewPage(input: ReviewPageInput): string {
 							reviewed,
 							scope: snapshot.scope,
 							...(input.preset === undefined ? {} : { preset: input.preset }),
-							focused: focused !== undefined,
 							last: index === files.length - 1,
-							token: input.token,
+							...(whole === undefined ? {} : { whole }),
 						}),
 					)
 					.join("\n");
@@ -433,7 +521,7 @@ export function renderReviewPage(input: ReviewPageInput): string {
 			title: tabTitle(REVIEW.id, input.repo, drafts.length > 0 ? plural(drafts.length, "draft") : undefined),
 			base,
 			css: pageSheet(REVIEW_CSS),
-			keys: sheetFor(REVIEW.id),
+			keys: sheetFor(REVIEW.id, whole === undefined ? [] : ["wrap"]),
 			changed: snapshot.files.length,
 			// The switch's own end leads back to this comparison, and to the file when one is drawn: leaving
 			// for the tree and pressing Review again lands where the reader was (#1640).
@@ -482,7 +570,9 @@ export function renderReviewDocument(options: {
 		}),
 		// Text, because the frame escapes it once.
 		footer: () => raw(options.footer),
-		tail: () => raw(`<script src="${escapeHtml(base)}${FILE_CLIENT_JS_PATH}" defer></script>`),
+		// Text, because the frame escapes it once. No second script: the whole-file mode is this page's
+		// own, so there is no document beside it that would carry a client of its own.
+		tail: () => raw(""),
 	};
 	return String(
 		renderPage(view, options, {

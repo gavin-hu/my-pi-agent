@@ -9,6 +9,17 @@ import { MAX_STEP_LENGTH, MAX_STEPS, type PlanStep } from "./doc/projections.ts"
 import type { TodoMerge } from "./todos.ts";
 
 /**
+ * Whether an approval sets the session goal at all: the goal extension is loaded.
+ *
+ * It lives here, beside the other sentences about an approval, because two modules ask it — the
+ * review's facts (does the question promise a goal?) and the sign (does it write one?) — and an
+ * answer kept in either would be the other's copy.
+ */
+export function setsGoal(pi: { getAllTools(): Array<{ name: string }> }): boolean {
+	return pi.getAllTools().some((tool) => tool.name === "goal");
+}
+
+/**
  * How every message names the one record of progress. The plan file no longer carries a step's
  * state, so a message that still spelled `plan` action `steps` would teach the model a verb that
  * does not exist.

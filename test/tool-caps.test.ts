@@ -59,7 +59,7 @@ import {
 	MAX_PATHS as MAX_SESSION_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
-} from "../extensions/session-bus/protocol.ts";
+} from "../extensions/team/mail/protocol.ts";
 import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/record/todo/item.ts";
 import { type Verbs, verbsOf } from "../lib/record/workflow/actions.ts";
 import { MAX_OBJECTIVE } from "../extensions/goal/schema.ts";
@@ -164,15 +164,15 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "todo", at: "todos[items].activeForm", bound: "maxLength", value: MAX_CONTENT, class: "published" },
 	{ tool: "todo", at: "todos[items].planStep.path", bound: "maxLength", value: MAX_PLAN_PATH, class: "published" },
 	{ tool: "goal", at: "objective", bound: "maxLength", value: MAX_OBJECTIVE, class: "published" },
-	// A peer is addressed by a session's own name on both tools: the seat's hand, a card's hand, and
-	// the holder a release names.
+	// A peer is addressed by a session's own name: a card's `to`/`from`, and the `name` a join writes.
 	{ tool: "card", at: "to", bound: "maxLength", value: MAX_LABEL, class: "published" },
 	{ tool: "card", at: "from", bound: "maxLength", value: MAX_LABEL, class: "published" },
-	{ tool: "session", at: "paths", bound: "minItems", value: MIN_PATHS, class: "published" },
-	{ tool: "session", at: "paths", bound: "maxItems", value: MAX_SESSION_PATHS, class: "published" },
-	{ tool: "session", at: "ids", bound: "maxItems", value: MAX_DISCARD, class: "published" },
-	{ tool: "session", at: "text", bound: "maxLength", value: MAX_MESSAGE_TEXT, class: "published" },
-	{ tool: "session", at: "to", bound: "maxLength", value: MAX_LABEL, class: "published" },
+	{ tool: "team", at: "name", bound: "maxLength", value: MAX_LABEL, class: "published" },
+	{ tool: "team", at: "paths", bound: "minItems", value: MIN_PATHS, class: "published" },
+	{ tool: "team", at: "paths", bound: "maxItems", value: MAX_SESSION_PATHS, class: "published" },
+	{ tool: "team", at: "ids", bound: "maxItems", value: MAX_DISCARD, class: "published" },
+	{ tool: "team", at: "text", bound: "maxLength", value: MAX_MESSAGE_TEXT, class: "published" },
+	{ tool: "team", at: "to", bound: "maxLength", value: MAX_LABEL, class: "published" },
 	{ tool: "job", at: "command", bound: "maxLength", value: MAX_COMMAND, class: "published" },
 	{ tool: "job", at: "label", bound: "maxLength", value: JOB_LABEL, class: "published" },
 	{ tool: "job", at: "input", bound: "maxLength", value: MAX_STDIN, class: "published" },
@@ -196,9 +196,6 @@ const CARRIED: readonly Carried[] = [
 	// The bounds the walk found with no row (#1351). Each number was already published, so the host
 	// refused it for free and nothing was broken — what was missing was the record of which constant
 	// owns it, which is the fact that stops the schema and the constant drifting apart.
-	{ tool: "board", at: "title", bound: "maxLength", value: MAX_TITLE, class: "published" },
-	{ tool: "board", at: "note", bound: "maxLength", value: MAX_NOTE, class: "published" },
-	{ tool: "board", at: "paths[items]", bound: "maxLength", value: MAX_PATH, class: "published" },
 	{ tool: "code_review", at: "from", bound: "maxLength", value: MAX_BASE_LENGTH, class: "published" },
 	{ tool: "code_review", at: "to", bound: "maxLength", value: MAX_BASE_LENGTH, class: "published" },
 	{ tool: "git", at: "ref", bound: "maxLength", value: GIT_REF, class: "published" },
@@ -213,14 +210,14 @@ const CARRIED: readonly Carried[] = [
 	{ tool: "send_wechat", at: "text", bound: "maxLength", value: MAX_TEXT, class: "published" },
 	{ tool: "send_wechat", at: "image", bound: "maxLength", value: MAX_MEDIA_PATH, class: "published" },
 	{ tool: "send_wechat", at: "file", bound: "maxLength", value: MAX_MEDIA_PATH, class: "published" },
-	{ tool: "session", at: "key", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
-	{ tool: "session", at: "replyTo", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
-	{ tool: "session", at: "about", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
-	{ tool: "session", at: "after", bound: "maxLength", value: MAX_CURSOR, class: "published" },
-	{ tool: "session", at: "before", bound: "maxLength", value: MAX_CURSOR, class: "published" },
+	{ tool: "team", at: "key", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
+	{ tool: "team", at: "replyTo", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
+	{ tool: "team", at: "about", bound: "maxLength", value: MAX_REFERENCE, class: "published" },
+	{ tool: "team", at: "after", bound: "maxLength", value: MAX_CURSOR, class: "published" },
+	{ tool: "team", at: "before", bound: "maxLength", value: MAX_CURSOR, class: "published" },
 	// `withdraw` takes one message id, which is the alphabet a cursor is: the bound it publishes is the
 	// cursor's own, read from the one constant that owns it.
-	{ tool: "session", at: "id", bound: "maxLength", value: MAX_CURSOR, class: "published" },
+	{ tool: "team", at: "id", bound: "maxLength", value: MAX_CURSOR, class: "published" },
 	{ tool: "watch", at: "cwd", bound: "maxLength", value: MAX_SOURCE, class: "published" },
 	{ tool: "watch", at: "id", bound: "maxLength", value: WATCH_ID, class: "published" },
 	{ tool: "web_search", at: "query", bound: "maxLength", value: MAX_QUERY_LENGTH, class: "published" },
@@ -377,6 +374,9 @@ describe("the tool surface's schema", () => {
 			const verbs = verbsOf(tool.name);
 			if (verbs === undefined) continue;
 			const known = new Set([...verbs.actions, ...readersOf(verbs).keys(), ...LANES]);
+			// A published value is a name too: a guideline naming a mode or a kind names a word a caller passes.
+			if (tool.parameters !== undefined)
+				for (const { node } of nodes(tool.parameters)) for (const value of node.enum ?? []) known.add(String(value));
 			for (const guideline of tool.promptGuidelines) {
 				for (const span of spans(guideline)) {
 					// A slash-form is a door (`/lead take`), a command a person types, not a name here.
