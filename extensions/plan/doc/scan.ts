@@ -105,6 +105,13 @@ export interface DocSection extends PlanSection {
 export interface DocItem {
 	/** 0-based source line of the item's first line. */
 	line: number;
+	/**
+	 * 0-based source line of the item's last line, its continuation folded in.
+	 *
+	 * A grammar that walks lines has to know which ones an item owns: `## Done`'s scanner reports
+	 * every other line as a fault, and a wrapped claim is one fact rather than the prose it wrapped.
+	 */
+	end: number;
 	/** Indent width as written: a tab counts as the one character it is. */
 	indent: number;
 	/** The list marker with its trailing whitespace, e.g. `1. ` or `- `. */
@@ -250,6 +257,7 @@ export function scanDoc(markdown: string): DocScan {
 			if (parsed.text === "") return;
 			const entry: DocItem = {
 				line: index,
+				end: index,
 				indent: item[1].length,
 				lead: item[2],
 				raw: item[3],
@@ -265,7 +273,10 @@ export function scanDoc(markdown: string): DocScan {
 		// or a blank line ends it. `raw` stays the first line so an edit rewrites only that line.
 		if (open !== undefined && leadingSpaces(line) > open.item.indent) {
 			const text = line.trim();
-			if (text !== "") open.continuation.push(text);
+			if (text !== "") {
+				open.continuation.push(text);
+				open.item.end = index;
+			}
 			return;
 		}
 

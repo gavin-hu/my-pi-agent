@@ -66,17 +66,15 @@ There is no pointer on this screen and no key list: the hint row names the seven
 `/bytefly prices` names anything the session could not price; `/bytefly update` re-runs the
 update check; `/bytefly upgrade` installs what it found, behind a confirmation.
 
-**Keys.** Seven, one per action. `Esc` closes — clearing a filter or an editor first,
-and applying what is pending once the screen is gone; in the filter editor it puts back
-the query `/` was pressed with, and on a filtered list the first press widens the list
-instead; `Tab` changes section, wrapping; `Space` acts on the focused row — a resource
-toggles, a setting changes or opens its editor, the scope row flips; `s` flips the scope
-from any section, the same flip that row's `Space` makes; `u` resets — a setting to its
-default, a resource row's Project override away, and only where it can do something,
-which is why a list hints it in Project scope alone; `/` filters, matching a row's
-verdict word or a setting's origin as well as its text. Movement is the kit's rather
-than this screen's — `↑/↓ j/k`, PgUp/PgDn, Home/End, `g G` — so it moves this list the
-way it moves every list in the pack and the hint row spends no columns saying so.
+**Keys.** Seven, one per action. `Esc` closes — clearing a filter or an editor first, and applying what is pending
+once the screen is gone; in the filter editor it puts back the query `/` was pressed with, and on a filtered list the
+first press widens the list instead; `Tab` changes section, wrapping; `Space` acts on the focused row — a resource
+toggles, a setting changes or opens its editor, the scope row flips; `s` flips the scope from any section, the same
+flip that row's `Space` makes; `u` resets — a setting to its default, a resource row's Project override away, and
+only where it can do something, which is why a list hints it in Project scope alone; `/` filters, matching a row's
+verdict word or a setting's origin as well as its text. Movement is the kit's rather than this screen's —
+`↑/↓ j/k`, PgUp/PgDn, Home/End, `g G` — so it moves this list the way it moves every list in the pack and the hint
+row spends no columns saying so.
 
 **The surfaces.** The header replaces Pi's when `quietStartup` is on. The footer's upper line carries the place — `⚑
 gavin`, the directory the session is in (spelled `~` under home, `..` anywhere else, its leading segments spent before
@@ -95,7 +93,8 @@ never stands in, and a record whose process ended stops naming a teammate within
 merely aged does not, because a paused pane still runs. A project states its team in `bytefly.json`'s `team` section
 (the **Teammates** row); one that states none gets five names, and an empty list draws no cell. Each turn closes with
 a rule naming its number, duration, tools, and outcome. Every tool block leads with its call line and hangs its result
-on the rail, and notices from any extension draw at the transcript margin with a severity rail. A hidden thinking run
+on the rail, and notices from any extension draw at the transcript margin with a severity rail. A search or a
+listing draws ten rows at rest and counts the rest; the expand key shows the whole body. A hidden thinking run
 draws no row — `chrome.thinking` puts a label back, and `Ctrl+T` shows the content either way. The composer's rules
 carry one role — `warn` while planning, `accent` otherwise — and the working line rides the top rule in that ink.
 

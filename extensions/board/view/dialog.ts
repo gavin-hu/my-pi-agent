@@ -278,11 +278,16 @@ __NOTE_POLICY__
     pair("paths", card.paths.length > 0);
     var pathList = document.getElementById("card-dialog-path-list");
     pathList.textContent = "";
+    // The same collision the face wears, on the row a reader opens to read every hint at once. Tone and
+    // hover only: this row is copied as a, b, c, and hidden text would ride along into the copy.
+    var peers = board.hintPeers(board.view)[card.id];
     for (var i = 0; i < card.paths.length; i++) {
       var item = el("li", "");
-      var hint = chipNode({ label: card.paths[i] });
+      var against = peers === undefined ? undefined : peers[card.paths[i]];
+      var note = against === undefined ? "" : board.hintNote(board.view, against);
+      var hint = note === "" ? chipNode({ label: card.paths[i] }) : chipNode({ label: card.paths[i], tone: "warn" });
       hint.className += " " + N.dialogPath;
-      hint.title = card.paths[i];
+      hint.title = note === "" ? card.paths[i] : card.paths[i] + " \u2014 " + note;
       item.appendChild(hint);
       // The separator is a text node, not generated content: a copy of this row is the fact the row
       // exists for, and a CSS comma is not copied. With it the row reads a, b, c — how the
