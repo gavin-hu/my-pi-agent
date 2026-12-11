@@ -3,8 +3,10 @@
  *
  * A line has a left and a right zone. On a wide terminal the right zone is right-aligned; when space
  * runs out it folds next to the left zone, and then the row spends its reductions from the highest rung
- * down ({@link LADDER}): a cell steps to its next form, and only a cell with no steps left may leave.
- * Terminal-width measurement uses `visibleWidth`, so ANSI styling and wide characters count correctly.
+ * down ({@link LADDER}): a cell steps to its next form, and only a cell with no steps left may leave. A
+ * step marked `together` is taken with every other such step, so a fact the row states more than once
+ * (`✗ 1` beside `✉ 1`) changes shape once rather than a column apart. Terminal-width measurement uses
+ * `visibleWidth`, so ANSI styling and wide characters count correctly.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -84,21 +86,27 @@ interface Reduction {
 	state: State;
 	rung: number;
 	drop: boolean;
+	/** The step is taken with every other `together` step, not on its own. See `Shift.together`. */
+	together: boolean;
 }
 
 function reductionOf(state: State): Reduction | null {
 	if (state.dropped) return null;
 	const next = state.segment.shifts[state.step];
-	if (next !== undefined) return { state, rung: next.rung, drop: false };
-	return state.segment.drop === null ? null : { state, rung: state.segment.drop, drop: true };
+	if (next !== undefined) return { state, rung: next.rung, drop: false, together: next.together === true };
+	return state.segment.drop === null ? null : { state, rung: state.segment.drop, drop: true, together: false };
 }
 
 /**
- * Take the highest-ranked reduction the row can still make.
+ * Take the highest-ranked reduction the row can still make, and the steps that go with it.
  *
  * The rung is the whole priority ({@link LADDER}); a tie goes to the later cell in the row, and a cell
  * always spends its steps before it may leave, because `reductionOf` offers its drop only once they are
  * gone. A cell that is at its last form with `drop: null` offers nothing and is never touched.
+ *
+ * A chosen step that carries `together` takes every other `together` step in the same pass. Those steps
+ * are a fact about the line rather than about a column — the count badges, whose shape must agree
+ * wherever they were placed — so taking one alone would draw the very line the rung was added to stop.
  */
 function reduceOnce(states: State[]): boolean {
 	let best: Reduction | null = null;
@@ -115,6 +123,13 @@ function reduceOnce(states: State[]): boolean {
 	}
 
 	if (best === null) return false;
+	if (best.together) {
+		for (const state of states) {
+			const candidate = reductionOf(state);
+			if (candidate?.together) state.step += 1;
+		}
+		return true;
+	}
 	if (best.drop) best.state.dropped = true;
 	else best.state.step += 1;
 	return true;
