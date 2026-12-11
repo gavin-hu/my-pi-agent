@@ -16,7 +16,7 @@
  */
 
 import { raw } from "../../../lib/base/html.ts";
-import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
+import { keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
@@ -28,7 +28,7 @@ import {
 	WEB_NOTES_ROWS_CSS,
 } from "../../../lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
-import { type KeySurface, keyRows } from "./web-keys.ts";
+import { reviewHints, reviewKeys } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
 
 // The island's two types live with the code that builds it (`web-payload.ts`); they are
@@ -371,27 +371,6 @@ ${hoverless(".bf-block__add{opacity:1}")}
 .bf-comment{break-inside:avoid}
 }`.trim(),
 );
-
-/**
- * The sidebar's one-line keyboard reminder. It names the keys a reader reaches for
- * first and defers to the shortcut sheet (`?`) for the rest, so the line does not
- * have to grow every time a binding is added.
- */
-function reviewHints(role: ReviewRole, canApprove: boolean): string {
-	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };
-	const parts = keyRows(surface)
-		.filter((row) => row.hint !== undefined)
-		.map(
-			(row) => `${row.keys.map((key) => `<kbd class="bf-kbd">${key}</kbd>`).join("/")} ${row.hint?.(surface) ?? ""}`,
-		);
-	return `<p class="review-hints">Press ${parts.join(", ")}.</p>`;
-}
-
-/** The shortcut sheet's rows: the same table the handler dispatches through. */
-function reviewKeys(role: ReviewRole, canApprove: boolean): KeyHint[] {
-	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };
-	return keyRows(surface).map((row) => ({ keys: [...row.keys], label: row.label(surface) }));
-}
 
 /**
  * The approval confirmation. Approving leaves plan mode and runs the plan, which

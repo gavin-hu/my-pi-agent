@@ -290,9 +290,9 @@ describe("the notes a model reads", () => {
 	test("a key names only the kinds the review carries", () => {
 		// A review with one question and no direction explains the question alone: a key that listed all
 		// three would describe a paragraph the reader cannot see.
-		const [key] = briefNotes([{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "why 429", intent: "ask" }]).split(
-			"\n",
-		);
+		const [key] = briefNotes([
+			{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "why 429", intent: "ask" },
+		]).split("\n");
 		expect(key).not.toContain("refine");
 		expect(key).toContain("`[ask]` \u2014 a question, answered in words on its card.");
 	});

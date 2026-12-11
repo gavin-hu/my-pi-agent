@@ -203,9 +203,7 @@ export function noteKindOf(note: PlanNote): NoteKind {
 export function briefNotes(notes: readonly PlanNote[]): string {
 	const summary = notesSummary(notes);
 	if (summary === "") return "";
-	const marked = NOTE_KINDS.filter(
-		(kind) => kind.mark !== "" && notes.some((note) => noteKindOf(note).id === kind.id),
-	);
+	const marked = NOTE_KINDS.filter((kind) => kind.mark !== "" && notes.some((note) => noteKindOf(note).id === kind.id));
 	if (marked.length === 0) return summary;
 	const key = marked
 		.map((kind) => {
