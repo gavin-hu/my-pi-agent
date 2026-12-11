@@ -81,6 +81,8 @@ const NOT_A_DOOR: ReadonlyMap<string, string> = new Map([
 	["api", "an HTTP mount — a route a page fetches, not a word a person types"],
 	["events", "an HTTP mount — the board page's own stream"],
 	["code", "an HTTP mount — the one page both drawings are served from"],
+	["codebase", "a retired HTTP mount — the page's address before it moved to `/code`"],
+	["files", "a retired HTTP mount — the tree's alias of the page, deleted with the alias layer"],
 	["raw", "an HTTP mount — a file served as bytes"],
 	["search", "a path on a SearXNG instance, not a Pi command"],
 	["view", "an HTTP mount — the file browser's viewer"],
