@@ -33,7 +33,6 @@ const MAPPED: ReadonlyArray<readonly [token: string, variable: string]> = [
 	["--accent", "accent"],
 	["--accent-alt", "accentAlt"],
 	["--accent-2", "code"],
-	["--success", "success"],
 	["--danger", "danger"],
 	["--success-soft", "successBg"],
 	["--danger-soft", "errorBg"],
@@ -137,6 +136,24 @@ describe("web tokens", () => {
 				expect(
 					ratio(tokens["--warn"] as string, tokens[surface] as string),
 					`${appearance} warn on ${surface}`,
+				).toBeGreaterThanOrEqual(AA);
+			}
+		}
+	});
+
+	test("steps the success colour toward the text, so small success text clears AA on a raised plane", () => {
+		// The theme's green reaches 4.48:1 on the raised plane (light) where the review sets its 12px
+		// "applied" and "settled" words; dark's reaches 8.74:1 and keeps the theme's value. Eight
+		// hundredths of the way toward the text is 4.89:1 — a step, held to its inputs.
+		const STEPS = { dark: 0, light: 0.08 } as const;
+		for (const appearance of ["dark", "light"] as const) {
+			const vars = THEMES[appearance].vars;
+			const tokens = WEB_THEME_TOKENS[appearance];
+			expect(tokens["--success"]).toBe(mix(vars.success ?? "", vars.text ?? "", STEPS[appearance]));
+			for (const surface of ["--raised", "--canvas"] as const) {
+				expect(
+					ratio(tokens["--success"] as string, tokens[surface] as string),
+					`${appearance} success on ${surface}`,
 				).toBeGreaterThanOrEqual(AA);
 			}
 		}

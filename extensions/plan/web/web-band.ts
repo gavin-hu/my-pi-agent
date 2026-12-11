@@ -28,7 +28,7 @@ export interface BandDocument {
 	getElementById(id: string): BandNode | null;
 }
 
-/** The step progress the island carries, which is what the rail's own meter shows. */
+/** The step progress the island carries, in the short `done/total` the band has room for. */
 export interface BandSteps {
 	done: number;
 	total: number;

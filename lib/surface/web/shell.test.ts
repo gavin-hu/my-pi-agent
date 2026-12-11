@@ -217,13 +217,14 @@ describe("the notes column", () => {
 	test("is a third track at the desk, and gives the pane its width up below it", () => {
 		expect(WEB_NOTES_CSS).toContain(".bf-app__body--notes{grid-template-columns:232px minmax(0,1fr) 320px}");
 		// The narrower answer: two tracks and an absolute column, with the pane padded by its width.
-		// Between the collapse and the desk the rail keeps its column and the notes are raised; below
-		// the collapse the rows belong to the page, which is the one that has a third region.
+		// Between the collapse and the desk the rail keeps its column and the notes are raised; at and
+		// below the shell's collapse the notes are a row the page sizes, which is why the shell states
+		// the row's borders here and leaves its shares to the review's own sheet.
 		const narrow = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (min-width:861px) and (max-width:1359px)"));
 		expect(narrow).toContain("grid-template-columns:232px minmax(0,1fr)");
 		expect(narrow).toContain(".bf-app__body--notes>.bf-pane{padding-right:330px}");
 		expect(narrow).toContain("position:absolute");
-		expect(WEB_NOTES_CSS).not.toContain("@media (max-width:860px)");
+		expect(WEB_NOTES_CSS).toContain("@media (max-width:860px)");
 	});
 
 	test("keeps a thread a row of the column, not a part of the document", () => {
@@ -236,8 +237,8 @@ describe("the notes column", () => {
 		expect(WEB_NOTES_CSS).toContain(".bf-note__tether{");
 	});
 
-	test("is a row under the plan on a phone, and not on paper at all", () => {
-		const phone = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (max-width:640px)"));
+	test("is a row under the plan at the shell's collapse, and not on paper at all", () => {
+		const phone = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (max-width:860px)"));
 		expect(phone).toContain("position:static");
 		// A shut fold is one row at every width, and the rail inside it is not laid out at all.
 		expect(WEB_NOTES_CSS).toContain(
