@@ -53,8 +53,11 @@ describe("the recorded pictures", () => {
 		const problems = Object.entries(sizes).flatMap(([path, recorded]) => {
 			const file = join(repo, path);
 			if (!existsSync(file)) return [`${path}: recorded ${recorded}, and the file is gone`];
-			const { width, height } = imageSize(file);
-			return `${width}x${height}` === recorded ? [] : [`${path}: recorded ${recorded}, the file is ${width}x${height}`];
+			const size = imageSize(file);
+			if (size === undefined) return [`${path}: not a format this reader can measure`];
+			return `${size.width}x${size.height}` === recorded
+				? []
+				: [`${path}: recorded ${recorded}, the file is ${size.width}x${size.height}`];
 		});
 		expect(problems, "a picture and its record disagree — recapture, or re-record if the change is meant").toEqual([]);
 	});
@@ -117,6 +120,7 @@ describe("a page and the picture beside it", () => {
 				const file = join(dirname(join(repo, page)), row.src);
 				if (!existsSync(file)) return [`${page}: ${row.src} is not there`];
 				const size = imageSize(file);
+				if (size === undefined) return [`${page}: ${row.src} is not a format this reader can measure`];
 				const matches = [1, 2].some((scale) => row.width * scale === size.width && row.height * scale === size.height);
 				return matches
 					? []
