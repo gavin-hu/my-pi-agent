@@ -346,6 +346,12 @@ ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;al
 }
 /* The toolbar keeps the kit's row at every width: the subject takes a row of its own when
    the line cannot hold it, and the page's actions stay in their own bar. */
+/* The row's left half says where the reader is: one clipped line, mono and quiet — a fact, not a
+   control, so it takes no tab stop and never competes with the verbs at the row's other end. */
+.review-where{min-width:0;flex-wrap:nowrap;align-items:center}
+.review-where__role{font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--muted)}
+#reading-section{min-width:0;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-xs) var(--font-mono);color:var(--muted)}
+#reading-section:empty{display:none}
 ${motionAllowed(".bf-block{transition:background var(--motion-fast) var(--motion-ease)}")}
 
 ${hoverless(".bf-block__add{opacity:1}")}
@@ -502,10 +508,18 @@ ${finishBlock(data.role, data.canApprove)}
 <div class="review-more__panel">${aside}</div>
 </details>`;
 	const controls = `${approveButton}${saveControl}${moreControl}`;
+	// The row's left half: the section the reader is in, and — on a page a shared link opened, where
+	// there are no verbs at all — whose it is. An owner above the first heading has nothing to say yet,
+	// so the span fills on the client's first pass and the row keeps its actions alone until then.
+	const where =
+		hasOutline || isViewer
+			? `<div class="bf-app__group review-where">${isViewer ? `<span class="review-where__role">View only</span>` : ""}<span id="reading-section" aria-live="off"></span></div>`
+			: "";
 	// The kit owns the actions group, so the page writes the controls inside it rather than
 	// styling its own row: `bf-app__actions` carries the right-end push that `controlsClass` used
 	// to spell here.
 	const actions = controls === "" ? "" : `<div class="bf-app__actions">${controls}</div>`;
+	const row = `${where}${actions}`;
 	// One name for the page, read from the role: a view is not a review, and the tab, the
 	// toolbar lockup, and the section of the docs that explains it must not disagree.
 	const pageName = isViewer ? "plan view" : "plan review";
@@ -527,7 +541,7 @@ ${data.canApprove ? approveDialog() : ""}
 ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to review the plan again" })}
 <span class="bf-status" id="status"></span>
 <p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`),
-				controls: actions === "" ? undefined : raw(actions),
+				controls: row === "" ? undefined : raw(row),
 				identityClass: "review-bar",
 			},
 			body: {
