@@ -297,6 +297,10 @@ export function renderFacts(
 		const open = notes.length - settled;
 		total.textContent = settled === 0 ? String(open) : open + " open \u00b7 " + settled + " resolved";
 	}
+	// The column's own head counts every note it draws, resolved ones included: it is the list's
+	// length, while the rail's fact says how many are still open.
+	const column = doc.getElementById("notes-count");
+	if (column) column.textContent = String(notes.length);
 	for (const line of Object.keys(counters)) {
 		const node = counters[Number(line)];
 		if (node) node.hidden = true;
