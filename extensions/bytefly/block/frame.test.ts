@@ -14,12 +14,13 @@
 
 import { describe, expect, test } from "bun:test";
 import { keyText, type ToolRenderers } from "@earendil-works/pi-coding-agent";
-import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
+import { stripTerminalSequences, Text, visibleWidth } from "@earendil-works/pi-tui";
 import { EXPAND_KEYBINDING } from "../../../lib/surface/tui/glyphs.ts";
 import { FIXTURES } from "../../../scripts/tools/fixtures/index.ts";
 import { renderings } from "../../../scripts/tools/index.ts";
 import { createFakePi, fakeTheme, toolRenderContext } from "../../../test/helpers/fakes.ts";
 import bytefly from "../index.ts";
+import { RESULT_PREVIEW_LINES } from "./config.ts";
 
 /** A frame's two renderers, both of which the fallback installs. */
 type Frame = Required<Pick<ToolRenderers, "renderCall" | "renderResult">>;
@@ -125,6 +126,71 @@ describe("the key a fold hint names", () => {
 			const rendering = renderings().find((item) => item.name === name);
 			if (!rendering) throw new Error(`${name} is not a fixture the gallery draws`);
 			expect(plain(rendering.lines(100)), `${name} folds with no key`).toContain(key);
+		}
+	});
+});
+
+/** A base renderer drawing `count` numbered rows: a search's hits, or a listing's entries. */
+function hits(count: number): ToolRenderers {
+	const lines: string[] = [];
+	for (let index = 1; index <= count; index++) lines.push(`src/file-${index}.ts:${index}: hit ${index}`);
+	return { renderResult: () => new Text(lines.join("\n"), 0, 0) };
+}
+
+/** What a tool's result block draws, over a base that lists `count` rows. */
+function listed(tool: string, count: number, expanded = false, width = 80): string[] {
+	const wrapped = frame()(tool, () => hits(count));
+	return wrapped
+		.renderResult({ content: [], details: {} }, { expanded, isPartial: false }, fakeTheme, toolRenderContext())
+		.render(width);
+}
+
+describe("a list result's preview", () => {
+	const key = keyText(EXPAND_KEYBINDING);
+
+	test("a search draws ten rows and names the ones it hid", () => {
+		const lines = listed("grep", 25);
+		expect(lines).toHaveLength(RESULT_PREVIEW_LINES + 1);
+		expect(plain(lines)).toContain("hit 10");
+		expect(plain(lines)).not.toContain("hit 11");
+		const note = plain([lines.at(-1) ?? ""]);
+		expect(note).toContain(`\u2026 ${25 - RESULT_PREVIEW_LINES} more lines`);
+		// The count is the rows the key would add, and the key is named beside it.
+		expect(note).toContain(key);
+	});
+
+	test("the cap is the boundary: ten rows draw whole, eleven hide one", () => {
+		expect(listed("find", RESULT_PREVIEW_LINES)).toHaveLength(RESULT_PREVIEW_LINES);
+		expect(plain(listed("find", RESULT_PREVIEW_LINES))).not.toContain("more line");
+		const eleven = listed("find", RESULT_PREVIEW_LINES + 1);
+		expect(eleven).toHaveLength(RESULT_PREVIEW_LINES + 1);
+		expect(plain(eleven)).toContain("\u2026 1 more line");
+	});
+
+	test("a short listing draws whole: no note over what nothing hid", () => {
+		// A `grep` with no matches is one row, so "… 0 more lines" is never drawn.
+		expect(listed("ls", 4)).toHaveLength(4);
+		expect(listed("grep", 1)).toHaveLength(1);
+		expect(plain(listed("ls", 4))).not.toContain("more line");
+	});
+
+	test("expanding lifts the cap and drops the note", () => {
+		const lines = listed("grep", 25, true);
+		expect(lines).toHaveLength(25);
+		expect(plain(lines)).toContain("hit 25");
+		expect(plain(lines)).not.toContain("more line");
+	});
+
+	test("a tool outside the three keeps every row", () => {
+		// The cap is the three list tools' budget, not the frame's.
+		expect(listed("read", 25)).toHaveLength(25);
+	});
+
+	test("the note fits every gallery width", () => {
+		for (const width of WIDTHS) {
+			const lines = listed("grep", 25, false, width);
+			for (const line of lines) expect(visibleWidth(line), `the note at ${width}`).toBeLessThanOrEqual(width);
+			expect(plain(lines), `the count at ${width}`).toContain("15 more lines");
 		}
 	});
 });
