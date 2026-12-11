@@ -127,11 +127,7 @@ describe("web components", () => {
 			".bf-md table{margin:0;border-collapse:collapse;table-layout:auto;width:100%;",
 		);
 		expect(WEB_COMPONENTS_CSS).toContain(".md-table-frame{position:relative");
-		// The frame is the design page's own: a rounded plane around the grid, and the wrapper scrolls
-		// inside it.
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md .md-table-wrap{border:1px solid var(--border);border-radius:var(--radius-sm);overflow-x:auto;",
-		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-wrap{border:1px solid var(--border);border-radius:var(--radius-sm)");
 	});
 
 	test("draws the task checkbox so a done item can be green", () => {

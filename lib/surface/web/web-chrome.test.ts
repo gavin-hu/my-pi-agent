@@ -218,6 +218,19 @@ describe("the kit's grammar", () => {
 		}
 	});
 
+	test("draws the theme toggle as the page's pill, over the ladder's three steps", () => {
+		// The toggle is the design page's one control that is a shape as well as a word: a pill in a
+		// rounded track. Its id, glyph and pressed state are the element contract and do not move.
+		const toggle = themeToggle();
+		expect(toggle).toContain('id="theme-toggle"');
+		expect(toggle).toContain('class="theme-glyph"');
+		expect(toggle).toContain("bf-theme-toggle");
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-theme-toggle{")).toContain("border-radius:var(--radius-pill)");
+		// The ladder keeps its names and takes the page's sizes, and the pill is stated once.
+		expect(WEB_THEME_CSS).toContain("--radius-sm:8px;--radius-md:12px;--radius-lg:20px");
+		expect(WEB_THEME_CSS).toContain("--radius-pill:999px");
+	});
+
 	test("opens the field with a prompt line whose rule arrives on hover or focus", () => {
 		// At rest the filter is text; the rule is the affordance, so it cannot be a permanent
 		// box around a control that has none.

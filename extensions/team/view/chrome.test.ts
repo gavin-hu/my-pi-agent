@@ -218,13 +218,26 @@ describe.skipIf(CHROME === undefined)("a dropped stream", () => {
 });
 describe("the page's elevation", () => {
 	test("lifts only the dialog through the kit's tokens, never a literal", () => {
-		// A note is a flat sheet of the lane's paper and the dialog floats above it: the one depth
-		// on the page names a kit token, so it cannot fork the way a hand-written blur would.
-		expect(BOARD_CSS).not.toMatch(/\.bf-lane \.board-row\{[^}]*box-shadow/);
+		// A note is a flat sheet of the lane's paper until a reader points at it, and the dialog floats
+		// above everything: each depth names a kit token, so neither can fork the way a hand-written
+		// blur would. The card's lift is the design page's hover — the first elevation — and the
+		// dialog keeps the second.
+		expect(BOARD_CSS).not.toMatch(/\.bf-lane \.board-row\{[^}]*box-shadow:var\(/);
 		expect(BOARD_CSS).toMatch(/\.board-dialog__panel\{[^}]*box-shadow:var\(--shadow-2\)/);
+		expect(BOARD_CSS).toMatch(/\.bf-lane \.board-row:hover\{transform:translateY\(-2px\);box-shadow:var\(--shadow-1\)\}/);
 		for (const shadow of BOARD_CSS.matchAll(/box-shadow:([^;}]+)/g)) {
 			if (shadow[1].startsWith("inset ")) continue;
-			expect(shadow[1], shadow[1]).toBe("var(--shadow-2)");
+			// A removal is not an elevation: the print and reduced-motion blocks take the lift away.
+			expect(
+				[
+					"none",
+					"var(--shadow-1)",
+					"var(--shadow-2)",
+					"var(--shadow-2)!important",
+					"var(--shadow-2),var(--shadow-glow)",
+				],
+				shadow[1],
+			).toContain(shadow[1]);
 		}
 	});
 });
@@ -326,5 +339,23 @@ describe("the agent card's paper and its turn", () => {
 				}
 			}
 		}
+	});
+
+	test("wears the design page's brand rule on its own two cards, and falls it back to paper", () => {
+		// The ornament is the page's, not the kit's: a plan card (whose sheet is a contract being written)
+		// and a mail row are each their own sheet, so each opts in through the record's one attribute.
+		expect(BOARD_CSS).toContain(
+			'.bf-lane .board-row[data-rule="brand"],.board-mail[data-rule="brand"]{position:relative;overflow:hidden}',
+		);
+		expect(BOARD_CSS).toContain(
+			'.bf-lane .board-row[data-rule="brand"]::before,.board-mail[data-rule="brand"]::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--gradient-brand)}',
+		);
+		// The card's lift is the design page's hover, kept to a reader who has not asked for less motion.
+		expect(BOARD_CSS).toContain(".bf-lane .board-row:hover{transform:translateY(-2px);box-shadow:var(--shadow-1)}");
+		expect(BOARD_CSS).toMatch(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*board-row:hover/);
+		// Paper takes the hairline: a gradient prints as a ghost on a printer that dropped it.
+		expect(BOARD_CSS).toContain(
+			'.bf-lane .board-row[data-rule="brand"]::before,.board-mail[data-rule="brand"]::before{background:var(--border)}',
+		);
 	});
 });

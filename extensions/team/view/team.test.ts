@@ -266,8 +266,14 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 			expect(rows[family] ?? 0, family).toBeGreaterThan(0);
 		}
 		expect(bottoms.filter((name) => name.includes(".bf-row"))).toEqual([]);
-		// A tag is a chip in a sentence here, not a path in a list: no bar, no rule.
-		expect(lefts).toEqual([]);
+		// A tag is a chip in a sentence here, not a path in a list: no bar, no rule. The one left rule on
+		// the tab is a head's role rail — the design page's titled section, which is a caption and not a
+		// row — so the census names it and refuses every other bar.
+		expect(lefts.filter((name) => !name.includes("bf-section__cap"))).toEqual([]);
+		expect(
+			lefts.some((name) => name.includes("bf-section__cap")),
+			"the caption wears the lane's role as a rail",
+		).toBe(true);
 	});
 
 	test("keeps one rule for each caption, and no more", async () => {

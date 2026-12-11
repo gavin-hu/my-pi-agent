@@ -136,7 +136,7 @@ ${WEB_LAYER_CSS}
    section's length as its height. */
 .review-nav__size{flex:0 0 auto;margin-left:auto;font:var(--fs-xs) var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
 .review-nav a[aria-current="true"] .review-nav__size{color:var(--text)}
-.review-nav__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+.review-nav__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
 /* A section that shrank since the last review: how many blocks it no longer holds. A quiet fact
    like the size number — no plane of its own, --muted on the row and --text when the row is
    current — because "--muted on --accent-soft" measured 4.20:1 on the rail in dark. */
@@ -153,7 +153,7 @@ ${WEB_LAYER_CSS}
    the page's own title: the shell's head has no padding, so this is the whole inset. */
 .review-notes__title{display:flex;align-items:center;gap:var(--space-2);width:100%;min-height:44px;padding:0 var(--space-3);margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
 .review-notes__title #note-add{margin-left:auto}
-#notes-count{min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+#notes-count{min-width:18px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
 /* A thread's cards take the head's edge, not the shell's 16: one axis for the column. */
 #review-notes .bf-comments{padding-left:var(--space-3);padding-right:var(--space-3)}
 /* A comment field under 16px makes iOS zoom the whole page on focus. The kit's textarea inherits
@@ -236,12 +236,12 @@ ${WEB_LAYER_CSS}
 }
 .bf-block[id]{scroll-margin-top:88px}
 .bf-block__rail{position:absolute;left:0;top:6px;display:flex;flex-direction:column;align-items:center;gap:6px;width:var(--review-rail)}
-.bf-block__add{appearance:none;width:24px;height:24px;min-width:24px;padding:0;border:1px solid var(--border);border-radius:var(--radius-badge);background:var(--surface);color:var(--muted);font:var(--fs-md)/1 var(--font-ui);cursor:pointer;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
+.bf-block__add{appearance:none;width:24px;height:24px;min-width:24px;padding:0;border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--surface);color:var(--muted);font:var(--fs-md)/1 var(--font-ui);cursor:pointer;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
 .bf-block__add:hover{border-color:var(--accent);color:var(--accent)}
 .bf-block:hover .bf-block__add,.bf-block:focus-within .bf-block__add,.bf-block--active .bf-block__add,.bf-block--commented .bf-block__add{opacity:1}
 /* The badge is a label on the accent wash, so it takes the wash's own pairing — --text rather than
    the accent, which read 4.48 on the plane a block hovers to and 4 in the low fours on a raised one. */
-.bf-block__count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fw-semibold) var(--fs-xs)/1 var(--font-ui)}
+.bf-block__count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fw-semibold) var(--fs-xs)/1 var(--font-ui)}
 /* A block the last review did not hold: the one mark that says "read this line again". The
    rule sits at the text edge, inside the gutter the rail already reserves, so it cannot
    reflow the measure or collide with a comment badge. */

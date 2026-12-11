@@ -12,7 +12,7 @@
 
 import { LANES } from "../../../lib/record/board/lane.ts";
 import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../card/tone.ts";
-import { reducedMotion } from "../../../lib/surface/web/media.ts";
+import { motionAllowed, reducedMotion } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
 
 /**
@@ -134,8 +134,10 @@ export const BOARD_CSS = pageSheet(`
    a height: the row is as tall as the boxes it draws. */
 .board-lane,.board-team .bf-lane{--face-top:calc(var(--fs-xs) * var(--lh-normal));--face-title:calc(var(--fs-base) * var(--lh-snug) * 2);--face-hints:calc(var(--fs-xs) * var(--lh-normal));--face-status:calc(var(--fs-xs) * var(--lh-normal));--face-meta:calc(var(--fs-xs) * var(--lh-normal));--face-h:calc(var(--face-top) + var(--face-title) + var(--face-hints) + var(--face-status) + var(--face-meta) + var(--space-1) * 4);display:flex;flex:1 1 0;flex-grow:calc(1 + min(3, var(--lane-count)));flex-direction:column;min-width:0;transition:flex-grow 200ms ease}
 /* A lane head pins to the pane: one scroll box, and every lane is as tall as the board, so
-   its heads are the landmarks in it for the whole scroll. */
-.board-lane .bf-lane__head{position:sticky;top:0;z-index:1;background:var(--canvas)}
+   its heads are the landmarks in it for the whole scroll. It reads as a titled rule — the design
+   page's section title — so the lane's one role is drawn twice on it: the 2px rule under the word
+   and the 5px rail beside it, both in the tone the lane states once in its own role property. */
+.board-lane .bf-lane__head{position:sticky;top:0;z-index:1;background:var(--canvas);border-left:5px solid var(--lane-role,var(--border));padding-left:var(--space-2)}
 /* The lane count is a count, not a design token: the client sets it from the snapshot and
    declares its default here, so a lane whose count never arrived is an ordinary lane
    rather than a variable nobody defines. */
@@ -174,6 +176,20 @@ export const BOARD_CSS = pageSheet(`
    also cannot be swallowed by a background rule at equal specificity, whatever order the two
    land in. The mark leaves with its attribute, so the rule states a colour and no timing. */
 .bf-lane .board-row[data-changed="true"]{outline:2px solid var(--accent);outline-offset:-2px}
+/* A card lifts toward the pointer — two pixels and the kit's first elevation, the design page's own
+   card hover. A lift is a movement that answers a pointer, so it is stated under motionAllowed:
+   a reader who asked for less motion keeps the card still, which is why the elevation is not on the
+   card's own rule above either. */
+${motionAllowed(
+	".bf-lane .board-row{transition:transform var(--motion-base) var(--motion-ease),box-shadow var(--motion-base) var(--motion-ease)}\n.bf-lane .board-row:hover{transform:translateY(-2px);box-shadow:var(--shadow-1)}",
+)}
+/* The design page draws its plan card with a 2px brand rule above it, and the board's two cards that
+   are their own sheet — a plan card, whose contract is being written, and a mail row — take that rule
+   through the record's opt-in attribute. A stripe above a card reads as a state, so it stays an
+   attribute and never a default: a lane's other notes keep their paper and no line but the lane's.
+   The gradient is the kit's token, so a theme that moves a brand ink moves both rules. */
+.bf-lane .board-row[data-rule="brand"],.board-mail[data-rule="brand"]{position:relative;overflow:hidden}
+.bf-lane .board-row[data-rule="brand"]::before,.board-mail[data-rule="brand"]::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--gradient-brand)}
 /* A card's body is the note's column: what it is, what it says, where it is, what it owes, whose
    it is — in that order, and the card ends where the last line ends. */
 .board-row__body{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
@@ -250,10 +266,11 @@ ${DECISION_WHY_CSS}
 .board-team .bf-section[data-tone="warn"]{--lane-role:var(--warn)}
 .board-team .bf-section[data-tone="accent"]{--lane-role:var(--accent)}
 .board-team .bf-section[data-tone="danger"]{--lane-role:var(--danger)}
-/* A deck's head is the board's lane head — its line, its ink, and its mark. The line is pinned to
-   30px because the board's is: a lane head carries a 24px fold target with a 4px pad and the 2px
-   rule under it, so a caption with nothing to press would otherwise move 8px on a tab switch. */
-.board-team .bf-section__cap{position:sticky;top:0;z-index:1;min-height:30px;align-items:center;gap:6px;padding-bottom:var(--space-1);border-bottom:2px solid var(--lane-role,var(--border));background:var(--canvas);color:var(--muted)}
+/* A deck's head is the board's lane head — its line, its ink, its mark, and the 5px role rail that
+   makes a head a titled rule rather than a caption. The line is pinned to 30px because the board's
+   is: a lane head carries a 24px fold target with a 4px pad and the 2px rule under it, so a caption
+   with nothing to press would otherwise move 8px on a tab switch. */
+.board-team .bf-section__cap{position:sticky;top:0;z-index:1;min-height:30px;align-items:center;gap:6px;padding-bottom:var(--space-1);border-bottom:2px solid var(--lane-role,var(--border));border-left:5px solid var(--lane-role,var(--border));padding-left:var(--space-2);background:var(--canvas);color:var(--muted)}
 /* The word is muted inside a toned pane too: a head's tone is the rule's and never the word's, so a
    pane's caption cannot be darker than the column it sits in. */
 .board-team .bf-section[data-tone] .bf-section__cap{color:var(--muted)}
@@ -541,6 +558,8 @@ ${reducedMotion(".board-row,.board-queue__row,.board-lane{transition:none}")}
 @media print{
   .board-lanes,.board-team__grid{grid-template-columns:minmax(0,1fr)}
   .board-row,.board-queue__row{break-inside:avoid}
+  /* Paper takes the hairline: a gradient prints as a ghost on a page whose printer dropped it. */
+  .bf-lane .board-row[data-rule="brand"]::before,.board-mail[data-rule="brand"]::before{background:var(--border)}
   /* The disclosure affordance goes; the lane's name stays with its count. */
   .board-picker{display:none!important}
   .board-lane__toggle::after{content:""}
