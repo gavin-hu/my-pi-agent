@@ -77,26 +77,29 @@ const DERIVED: Record<
 		borderStep: number;
 		borderStrongStep: number;
 		accentAlpha: number;
+		// The wash a document's code sits on: one neutral mid-grey at a share, so a fence stays a plane
+		// over whichever plane the page chose. Derived, never a literal — see `paletteOf`.
+		codeAlpha: number;
 		scrim: string;
 		shadow1: string;
 		shadow2: string;
-		// The brand's own light: the design page draws every glow in the violet, at a strength the
-		// appearance can carry — a pale halo on a night canvas, a breath of it on paper.
-		shadowGlow: string;
 	}
 > = {
 	dark: {
 		raisedStep: 0.06,
 		borderStep: 0.16,
 		borderStrongStep: 0.26,
-		// A card's paper is this tint over a surface, and the board holds its faint tier to
-		// 4.5:1 there: at the 15% a selected row can take, `--dim` still reaches 8.09:1, so the
-		// tint is the strength both jobs can share.
-		accentAlpha: 0.08,
+		// The design page tints a tag, a row hover and a table hover at 12% of its brand blue; the same
+		// share of the appearance's accent is this token, and a card's paper is it over a surface. The
+		// board holds its faint tier to 4.5:1 there: at the 15% a selected row can take, `--dim` still
+		// reaches 8.09:1, so the tint is the strength both jobs can share.
+		accentAlpha: 0.12,
+		// The page states the code plane as `#1A1A1A` on `#0A0A0A`: a tenth of the way from the canvas
+		// toward a neutral mid-grey lands there, and over a record it steps further off the surface.
+		codeAlpha: 0.1,
 		scrim: "rgba(3,6,12,.62)",
 		shadow1: "0 1px 2px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.35)",
 		shadow2: "0 8px 24px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.4)",
-		shadowGlow: "0 0 0 1px rgba(167,139,250,.18),0 0 10px rgba(167,139,250,.35)",
 	},
 	light: {
 		// A smaller step: at the dark one, a label on the raised plane drops under AA. The hairline
@@ -106,24 +109,45 @@ const DERIVED: Record<
 		borderStep: 0.11,
 		borderStrongStep: 0.2,
 		// The same headroom on the other canvas: 7.80:1 for `--dim` on the 15% tint a selected row can
-		// take, against the 4.5 the board holds its faint tier to.
-		accentAlpha: 0.06,
+		// take, against the 4.5 the board holds its faint tier to. The share is the page's own 12%.
+		accentAlpha: 0.12,
+		// The page states the code plane as `#EEF2F6` on `#FAFAFA`; a tenth of the way from the canvas
+		// toward a neutral mid-grey lands within four of it, and still steps off a record's plane.
+		codeAlpha: 0.1,
 		scrim: "rgba(15,23,42,.32)",
 		shadow1: "0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.08)",
 		shadow2: "0 8px 24px rgba(16,24,40,.12),0 1px 3px rgba(16,24,40,.08)",
-		shadowGlow: "0 0 0 1px rgba(109,40,217,.14),0 0 8px rgba(109,40,217,.16)",
 	},
 };
 
 /**
- * The brand's gradient, in the design page's own order and stops.
+ * The brand's fixed core: the four inks the design page states once and never varies.
  *
- * Three `var()` stops and no literal: it is the accent, the violet and the teal, which is why those
- * three inks are the ones the palette calls brand, mark and code. A component that wants a gradient —
- * the wordmark's clip, a rule above a card, the document's `hr` — takes this token, so the ornament is
- * stated once and a theme that moves an ink moves every one of them.
+ * They are the *brand*, not the appearance: the page's title gradient, its plan-card rule, its
+ * washes and every glow are drawn from these exact values on both canvases. They live in the scale
+ * block rather than in a theme because a theme is what a terminal needs for a cell grid, and these
+ * are what the product needs to look like itself.
  */
-const BRAND_GRADIENT = "linear-gradient(135deg,var(--accent),var(--accent-alt) 60%,var(--accent-2))";
+const BRAND_CORE = "--brand-blue:#3B6FE0;--brand-violet:#8A5CF6;--brand-cyan:#2DD4BF;--brand-glow:#A78BFA;";
+
+/**
+ * The brand's rule: the fixed trio, in the page's own order and stops.
+ *
+ * This is the token for a *drawn* line — the rule under the mark, the rule above a record that asked
+ * for one, a document's `hr` — because a 2px rule carries no words and can wear the bright core
+ * exactly as the page draws it. Text cannot: `#2DD4BF` on a light canvas is 1.66:1, which is why
+ * `--gradient-ink` exists beside this one.
+ */
+const BRAND_GRADIENT = "linear-gradient(135deg,var(--brand-blue),var(--brand-violet) 60%,var(--brand-cyan))";
+
+/**
+ * The glow: the page's ring and halo, in the brand's own violet.
+ *
+ * The same two values on both appearances, because an ornament with no words on it has no floor to
+ * dodge — the page draws this ring and this halo in both themes, and a glow that faded to a quarter
+ * of its strength on paper was a different ornament rather than the same one at a lower volume.
+ */
+const SHADOW_GLOW = "0 0 0 1px rgba(167,139,250,.15),0 0 10px rgba(138,92,246,.3)";
 
 /** Theme-independent scales: fonts, sizes, spacing, radius, motion, focus. */
 const SCALES =
@@ -165,15 +189,13 @@ const SCALES =
 	// The plane a document sits on, so the kit's table fades toward the page rather than a guessed
 	// colour. A page that is not the canvas sets it (`file-browse` sets --surface on its record).
 	"--md-plane:var(--canvas);" +
-	// The plane a document's code sits on: a neutral wash rather than a named surface, because a
-	// fence, a code span and a kbd have to be visible over whatever plane the page put the document
-	// on. `--canvas` and `--surface` are one step apart, so a fence drawn in `--surface` on a record
-	// drawn in `--surface` had no plane at all, and an inline span stepping up to `--raised` read
-	// louder than the block holding it. One translucent value serves dark and light both — it is
-	// the surface family's one literal rgba(), so a theme that moves --surface or --canvas leaves
-	// this wash where it is and only an eye re-measures it.
-	"--md-code:rgba(110,118,129,.18);" +
-	"--motion-fast:80ms;--motion-base:140ms;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px";
+	// The plane a document's code sits on is derived in `paletteOf`, not stated here: it is a neutral
+	// wash a hundredth of the way from the canvas, so a fence, a code span and a kbd stay visible over
+	// whatever plane a page put the document on. `--canvas` and `--surface` are one step apart, so a
+	// fence drawn in `--surface` on a record drawn in `--surface` had no plane at all, and an inline
+	// span stepping up to `--raised` read louder than the block holding it.
+	"--motion-fast:80ms;--motion-base:140ms;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px" +
+	BRAND_CORE;
 
 /** A theme colour value — a hex or the name of one of its vars — as a colour. */
 function resolve(theme: ThemeDocument, value: string | number): string {
@@ -222,11 +244,15 @@ function paletteOf(appearance: Appearance): Record<string, string> {
 	tokens["--scrim"] = steps.scrim;
 	tokens["--shadow-1"] = steps.shadow1;
 	tokens["--shadow-2"] = steps.shadow2;
-	tokens["--shadow-glow"] = steps.shadowGlow;
-	// The brand gradient is stated once, in the design page's own order and stops, and every
-	// ornament that needs one takes this token rather than spelling a second gradient: three `var()`
-	// stops and no literal, so a theme that moves a brand ink moves the gradient with it.
+	tokens["--shadow-glow"] = SHADOW_GLOW;
+	// Two gradients, each named for its job. `--gradient-brand` is the page's fixed trio and draws the
+	// lines; `--gradient-ink` is the appearance's own accents and is the one text may be clipped to,
+	// because a bright core under words cannot clear AA on both canvases.
 	tokens["--gradient-brand"] = BRAND_GRADIENT;
+	tokens["--gradient-ink"] = "linear-gradient(135deg,var(--accent),var(--accent-alt) 60%,var(--accent-2))";
+	// A document's code plane: the page's `#EEF2F6`/`#1A1A1A` reached from the palette, as a neutral
+	// wash rather than a solid, so a fence stays a plane over a record as well as over the canvas.
+	tokens["--md-code"] = withAlpha(mix(theme.vars.canvas ?? "", theme.vars.text ?? "", 0.5), steps.codeAlpha);
 	for (const [token, name] of SYNTAX_ALIASES) tokens[`--tok-${token}`] = resolve(theme, theme.colors[name] ?? "");
 	return tokens;
 }
