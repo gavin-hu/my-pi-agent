@@ -19,6 +19,9 @@ import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from
 import { FULL_SCREEN_OVERLAY } from "../../lib/surface/tui/frame.ts";
 import type { PlanNote } from "./ledger.ts";
 import { briefNotes, noteKindOf } from "./doc/notes.ts";
+import { readPlanDocument } from "./doc/projections.ts";
+import { pageRevision } from "./doc/digest.ts";
+import { withDraftNote } from "./plan-note.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { ApprovalEffects } from "./types.ts";
@@ -99,7 +102,7 @@ export interface ReviewPlanOptions {
 	ctx: ExtensionToolContext;
 	web: PlanWebReview;
 	/** Re-read the plan after a browser review that may have changed it. */
-	plans: Pick<PlanStore, "read">;
+	plans: Pick<PlanStore, "read"> & Partial<Pick<PlanStore, "saveFeedback">>;
 	baselines: ReviewBaselines;
 	plan: StoredPlan;
 	/**
@@ -171,8 +174,42 @@ function drafted(drafts: readonly NoteDraft[] | undefined): PlanNote[] {
 }
 
 /**
- * A direction typed at the screen, as the note every surface writes for one.
+ * Write the screen's drafts into the plan, so a page reading the same file sees them.
  *
+ * One write per change of the list, and a failure is not the reader's to fix: the drafts are still the
+ * screen's and ride the round when they send it, so a store that refused one costs nothing but the
+ * other surface's view of it. A review handed no writer — a double, a build without a store — keeps
+ * them in memory, which is what they were before this write existed.
+ */
+export function draftWriter(
+	plans: Pick<PlanStore, "read"> & Partial<Pick<PlanStore, "saveFeedback">>,
+	ctx: ExtensionToolContext,
+	current: () => StoredPlan,
+): (held: readonly NoteDraft[]) => void {
+	return (held) => {
+		const write = plans.saveFeedback;
+		if (write === undefined) return;
+		void (async () => {
+			const plan = current();
+			let content = plan.content;
+			for (const draft of held) {
+				content = withDraftNote(content, {
+					at: new Date().toISOString(),
+					section: draft.place,
+					text: draft.body,
+					intent: draft.kind,
+				});
+			}
+			if (content === plan.content) return;
+			const read = readPlanDocument(content);
+			if (!read.ok) return;
+			await write(ctx.cwd, plan.path, read.document.notes, { expect: pageRevision(plan.content) });
+		})().catch(() => {});
+	};
+}
+
+/**
+ * A direction typed at the screen, as the note every surface writes for one. *
  * `scope: "plan"` is what makes it reach the whole document, and it is what the model reads as
  * `[refine · plan]` — the same line the page's refine composer produces, so one shape reaches the
  * model whichever surface the sentence was typed on.
@@ -191,6 +228,7 @@ async function askPlanReview(
 	ctx: ExtensionToolContext,
 	plan: StoredPlan,
 	model: ReviewModel,
+	onDraft?: (drafts: readonly NoteDraft[]) => void,
 ): Promise<PlanReviewChoice> {
 	const language = dialogLanguage(ctx);
 	return askHuman<PlanReviewChoice>(ctx, {
@@ -208,6 +246,8 @@ async function askPlanReview(
 						onClose: (action, refinement, place) => done({ action, refinement, place }),
 						onNotes: (notes) => {
 							drafts = notes;
+							// Written as it is made, so a page reading the same plan sees it before the round runs.
+							onDraft?.(notes);
 						},
 						requestRender: () => tui.requestRender(),
 						// A full-screen overlay owns the terminal: the dock's slot arithmetic is not its input.
@@ -349,7 +389,14 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		// A page a save parked is a reader waiting for this revision: the ask publishes into it instead
 		// of opening a screen they would have to leave to get back to the page they were reading.
 		const follows = web.parkedFor?.(plan.path) === true;
-		const choice = follows ? { action: "browser" as const } : await askPlanReview(ctx, plan, model);
+		const choice = follows
+			? { action: "browser" as const }
+			: await askPlanReview(
+					ctx,
+					plan,
+					model,
+					draftWriter(plans, ctx, () => plan),
+				);
 		baselines.markReviewed(plan.path, plan.content);
 
 		if (choice.action === "approve")

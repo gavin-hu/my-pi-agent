@@ -11,7 +11,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type ReviewBaselines, reviewPlan } from "./review.ts";
+import { type ReviewBaselines, draftWriter, reviewPlan } from "./review.ts";
+import type { PlanNote } from "./ledger.ts";
+import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 import { planCtx, storedSamplePlan } from "../../test/helpers/fixtures/plan.ts";
 import type { PlanWebReview } from "./web.ts";
 
@@ -99,5 +101,37 @@ describe("the review gate's decisions", () => {
 		const decision = await review([{ action: "send" }, { action: "approve" }]);
 
 		expect(decision.action).toBe("approve");
+	});
+
+	test("a draft made at the screen is written into the plan, so a page can read it", async () => {
+		const body = "# Plan\n\n## Steps\n- [ ] one";
+		const plan = storedSamplePlan(
+			`${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`,
+		);
+		const written: PlanNote[][] = [];
+		// The write is fire-and-forget: the review never waits on the store to show its own screen.
+		draftWriter(
+			{
+				read: async () => plan,
+				saveFeedback: async (_cwd: string, _path: string, notes: readonly PlanNote[]) => {
+					written.push([...notes]);
+					return plan;
+				},
+			},
+			screen([]),
+			() => plan,
+		)([{ place: "steps", kind: "note", body: "make it concrete" }]);
+
+		for (let tick = 0; tick < 10 && written.length === 0; tick += 1) await Promise.resolve();
+
+		expect(written[0]).toEqual([
+			{ at: expect.any(String), section: "steps", text: "make it concrete", intent: "note", draft: true },
+		]);
+	});
+
+	test("a review handed no writer keeps its drafts in memory", () => {
+		// A double with no store door is a review whose drafts ride the round and nothing else: the writer
+		// answers without a write rather than throwing at the reader.
+		expect(() => draftWriter({ read: async () => storedSamplePlan() }, screen([]), storedSamplePlan)([])).not.toThrow();
 	});
 });
