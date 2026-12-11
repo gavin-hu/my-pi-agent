@@ -75,9 +75,9 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
  * nothing rather than guessing.
  */
 async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionContext) => Promise<string | null>> {
-	const [{ busDirForCwd }, { readRoster }, { membershipOf }, { teammateOf }, { sessionIdOf }, { readHostIdentity }] =
+	const [{ openTeamStore }, { readRoster }, { membershipOf }, { teammateOf }, { sessionIdOf }, { readHostIdentity }] =
 		await Promise.all([
-			import("../../../lib/record/store/store-paths.ts"),
+			import("../../../lib/record/team/open.ts"),
 			import("../../../lib/record/session/roster-read.ts"),
 			import("../../../lib/record/session/membership.ts"),
 			import("../../../lib/record/team/teammate.ts"),
@@ -92,7 +92,7 @@ async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionCont
 	return async (ctx) => {
 		const id = sessionIdOf(ctx);
 		if (id === undefined) return null;
-		dir ??= busDirForCwd(pi, ctx.cwd, agentDir);
+		dir ??= openTeamStore(pi, ctx.cwd, agentDir).then((located) => located.dir);
 		host ??= readHostIdentity(agentDir).then((found) => found?.id);
 		const rows = await readRoster(await dir, { host: await host });
 		const membership = membershipOf(rows, { id, pid: process.pid }, Date.now());
@@ -111,7 +111,7 @@ function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<numb
 	let modules:
 		| Promise<
 				[
-					typeof import("../../../lib/record/store/store-paths.ts"),
+					typeof import("../../../lib/record/team/open.ts"),
 					typeof import("../../../lib/record/session/self.ts"),
 					typeof import("../../../lib/record/session/layout.ts"),
 					typeof import("../../../lib/record/session/mail.ts"),
@@ -120,14 +120,14 @@ function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<numb
 		| undefined;
 	return async (ctx) => {
 		const [store, self, layout, mail] = await (modules ??= Promise.all([
-			import("../../../lib/record/store/store-paths.ts"),
+			import("../../../lib/record/team/open.ts"),
 			import("../../../lib/record/session/self.ts"),
 			import("../../../lib/record/session/layout.ts"),
 			import("../../../lib/record/session/mail.ts"),
 		]));
 		const id = self.sessionIdOf(ctx);
 		if (id === undefined) return 0;
-		const dir = await store.busDirForCwd(pi, ctx.cwd, getAgentDir());
+		const dir = (await store.openTeamStore(pi, ctx.cwd, getAgentDir())).dir;
 		return (await mail.listMessages(layout.busPaths(dir).inboxOf(id))).length;
 	};
 }

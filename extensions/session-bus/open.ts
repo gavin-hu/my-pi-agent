@@ -26,7 +26,6 @@ import { clampInteger } from "../../lib/base/value.ts";
 import { loadConfigSection } from "../../lib/host/config.ts";
 import { startTokenOf } from "../../lib/host/spawn.ts";
 import type { HostIdentity } from "../../lib/record/session/hosts.ts";
-import { BUS_DIR_NAME, legacyBusDir } from "../../lib/record/session/layout.ts";
 import type { RosterSeams } from "../../lib/record/session/roster.ts";
 import type { SessionBusOptions } from "./api.ts";
 import { type PaneFacts, rowOfPane } from "./own-record.ts";
@@ -186,14 +185,13 @@ export async function openBus(input: OpenInput): Promise<BusOpening> {
 	const cwd = realPathOfNearest(input.context.cwd);
 	// The ages this bus sweeps at, read with the rest of what a start resolves: once, from this cwd.
 	const config = loadSessionBusConfig(cwd);
-	// Filed beside the board, under the identity two machines agree on, with a bus an older build wrote
-	// at the flat spelling taken across once.
+	// The round's one root: filed under the identity two machines agree on, with a bus an older build
+	// wrote at either earlier spelling taken across once.
 	const agentDir = getAgentDir();
-	const { repoStoreDirFor } = await import("../../lib/record/store/store-paths.ts");
 	const located =
 		options.dir === undefined
-			? await repoStoreDirFor(input.pi, cwd, agentDir, BUS_DIR_NAME, legacyBusDir(agentDir), {
-					repo: options.repo,
+			? await (await import("../../lib/record/team/open.ts")).openTeamStore(input.pi, cwd, agentDir, {
+					...(options.repo === undefined ? {} : { repo: options.repo }),
 				})
 			: undefined;
 	const dir = options.dir ?? located?.dir;

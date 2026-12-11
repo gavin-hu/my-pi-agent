@@ -586,7 +586,7 @@ describe("openBoard", () => {
 		>[0];
 		const store = await openBoard(pi, cwd, { agentDir, defer: stubDeferred() });
 		expect(store.dir.startsWith(join(agentDir, "repos", "local-"))).toBe(true);
-		expect(store.dir.endsWith(join("board"))).toBe(true);
+		expect(store.dir.endsWith(join("team"))).toBe(true);
 		// Outside git the working directory is the identity, so it is also the name.
 		expect(store.root()).toBe(cwd);
 		expect(store.name()).toBe(basename(cwd));

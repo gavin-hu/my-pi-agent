@@ -19,6 +19,7 @@
 
 import { join } from "node:path";
 import { NEXT_ID_FILE } from "../board/id.ts";
+import { type AdoptEntry } from "../store/adopt.ts";
 import {
 	ARCHIVE_DIR_NAME,
 	BOARD_DIR_NAME,
@@ -120,7 +121,7 @@ export function teamPaths(dir: string): TeamPaths {
  * store move must never cause. The order is the dependency, and `adoptStoreDir` stops at the first
  * entry it cannot carry.
  */
-export const BOARD_ADOPT_ENTRIES: readonly string[] = [
+export const BOARD_ADOPT_ENTRIES: readonly AdoptEntry[] = [
 	CARDS_DIR_NAME,
 	ENDED_DIR_NAME,
 	ARCHIVE_DIR_NAME,
@@ -132,15 +133,30 @@ export const BOARD_ADOPT_ENTRIES: readonly string[] = [
 	LEGACY_DONE_DIR,
 ];
 
-/** The entries a bus root can hold: one record per session, its mail, the claims, the heartbeats. */
-export const BUS_ADOPT_ENTRIES: readonly string[] = [MEMBERS_DIR_NAME, MAIL_DIR_NAME, CLAIMS_DIR_NAME, HOSTS_DIR_NAME];
+/**
+ * The names an older build filed the bus's two renamed directories under.
+ *
+ * These are the only entries adoption renames: a session's record was `sessions/` and an inbox was
+ * `inbox/`, and they are `members/` and `mail/` in the shared root. Spelled here because this is the
+ * one module that knows what the old layout was called.
+ */
+const LEGACY_MEMBERS_DIR_NAME = "sessions";
+const LEGACY_MAIL_DIR_NAME = "inbox";
+
+/** The entries a bus root can hold — the records, the mail, the claims, the heartbeats. */
+export const BUS_ADOPT_ENTRIES: readonly AdoptEntry[] = [
+	{ from: LEGACY_MEMBERS_DIR_NAME, to: MEMBERS_DIR_NAME },
+	{ from: LEGACY_MAIL_DIR_NAME, to: MAIL_DIR_NAME },
+	CLAIMS_DIR_NAME,
+	HOSTS_DIR_NAME,
+];
 
 /** One root an older build may have filed state in, and the entries it may hold. */
 export interface AdoptSource {
 	/** The old root. */
 	from: string;
 	/** The entries to carry, in the order the move must make them. */
-	entries: readonly string[];
+	entries: readonly AdoptEntry[];
 }
 
 /**
