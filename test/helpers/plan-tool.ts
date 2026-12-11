@@ -238,6 +238,8 @@ export function planStepsFixture(content: string): string {
 		"",
 		"## Done",
 		"",
+		"— keeps: it passes → it still passes",
+		"",
 		"- [ ] The suites pass — run: `bun test`",
 		"",
 		"## Approach",

@@ -266,9 +266,10 @@ describe("the close a row states", () => {
 			"It landed.",
 			"",
 			"## Done",
+			"— keeps: one claim → one claim",
 			"",
-			"- One claim — judged",
-			"- Another claim — judged",
+			"- [ ] One claim — judged",
+			"- [ ] Another claim — judged",
 			"",
 			renderLedger({
 				schema: LEDGER_SCHEMA,

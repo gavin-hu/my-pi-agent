@@ -78,6 +78,8 @@ const PLAN = [
 	"",
 	"## Done",
 	"",
+	"— keeps: the suite passes → still passes",
+	"",
 	"- [x] The suite passes — run: `bun test`",
 	"- [ ] The close names the merge — judged",
 	"",

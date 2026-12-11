@@ -41,7 +41,7 @@ const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Not doing", "- Nothing else."],
 	["Changes", "### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted"],
 	["Risks", "- A bucket per host could leak — the suite shows it"],
-	["Done", "- It still shows — run: `bun test`."],
+	["Done", "— keeps: it shows → it still shows\n\n- [ ] It still shows — run: `bun test`."],
 	["Steps", "- One move."],
 	["Files", "- ~ `src/fetch.ts` — a bucket per host"],
 ];
@@ -65,7 +65,7 @@ function bodyStartingWith(title: string): string {
 function kindBody(kind: string): string {
 	return SECTION_BODIES.map(([name, text]) =>
 		name === "Done"
-			? `## Done\n\n— ${kind}: \`bun test\` · all green → all green\n\n- It still shows — run: \`bun test\`.`
+			? `## Done\n\n— ${kind}: \`bun test\` · all green → all green\n\n- [ ] It still shows — run: \`bun test\`.`
 			: `## ${name}\n\n${text}`,
 	).join("\n\n");
 }
@@ -195,12 +195,12 @@ describe("the kind a plan declares", () => {
 
 	test("reads the pair a kind line carries, and nothing when a side is blank", () => {
 		expect(kindOf(kindBody("keeps"))).toEqual({
-			kind: "keeps",
+			key: "keeps",
 			readings: { before: "`bun test` · all green", after: "all green" },
 		});
-		expect(kindOf(kindBody("reproduces"))?.kind).toBe("reproduces");
+		expect(kindOf(kindBody("reproduces"))?.key).toBe("reproduces");
 		// A plan whose first line is a claim declares nothing: it is a feature.
-		expect(kindOf(bodyWithout("none"))).toBeUndefined();
+		expect(kindOf(bodyWithout("none").replace("— keeps: it shows → it still shows\n\n", ""))).toBeUndefined();
 	});
 
 	test("refuses a kind line that names only one reading", () => {
@@ -284,13 +284,12 @@ describe("three plans of three kinds", () => {
 	/** A body whose `## Done` opens with `first`, and is otherwise the one above. */
 	function ofKind(first: string): string {
 		return SECTION_BODIES.map(([name, text]) =>
-			name === "Done" ? `## Done\n\n${first}\n\n- It still shows — run: \`bun test\`.` : `## ${name}\n\n${text}`,
+			name === "Done" ? `## Done\n\n${first}\n\n- [ ] It still shows — run: \`bun test\`.` : `## ${name}\n\n${text}`,
 		).join("\n\n");
 	}
 
-	test("compose to three bodies that differ by one line, and that line is the proof", () => {
+	test("compose to two bodies that differ by one line, and that line is the proof", () => {
 		const bodies = [
-			ofKind("- [ ] it lands — run: `bun test`"),
 			ofKind("— reproduces: `bun test` · fails at readLedger → passes"),
 			ofKind("— keeps: `bun test` · all green → all green"),
 		].map((content) => {
@@ -312,8 +311,8 @@ describe("three plans of three kinds", () => {
 
 	test("declare exactly the kind their first line names", () => {
 		expect(kindOf(ofKind("- [ ] it lands — run: `bun test`"))).toBeUndefined();
-		expect(kindOf(ofKind("— reproduces: `bun test` · fails → passes"))?.kind).toBe("reproduces");
-		expect(kindOf(ofKind("— keeps: `bun test` · all green → all green"))?.kind).toBe("keeps");
+		expect(kindOf(ofKind("— reproduces: `bun test` · fails → passes"))?.key).toBe("reproduces");
+		expect(kindOf(ofKind("— keeps: `bun test` · all green → all green"))?.key).toBe("keeps");
 	});
 });
 

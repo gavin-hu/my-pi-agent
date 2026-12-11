@@ -37,8 +37,8 @@ const ENTRY_BUDGET: readonly Row[] = [
 	},
 	{
 		key: "plan",
-		height: 57,
-		why: "#1482: `lib/surface/web/markdown.ts` is the document's one vocabulary and `web-client.ts` reaches it statically, because a served body cannot import a TypeScript module; #719/#720: sixteen modules run at registration, the git cluster defers to the first write; #1421/#1466: `doc/files.ts` and then `doc/shape.ts` split the file list and the shape rules out of a `contract.ts` that crossed the 600-line bar, and neither can load lazily — the always-on description is built from them at registration",
+		height: 58,
+		why: "#1482: `lib/surface/web/markdown.ts` is the document's one vocabulary and `web-client.ts` reaches it statically, because a served body cannot import a TypeScript module; #719/#720: sixteen modules run at registration, the git cluster defers to the first write; #1421/#1466: `doc/files.ts` and then `doc/shape.ts` split the file list and the shape rules out of a `contract.ts` that crossed the 600-line bar, and neither can load lazily — the always-on description is built from them at registration; #1628 raises 57 → 58 for `doc/done.ts`, the `## Done` scanner: `SHAPE_RULES` and the description are built from it at registration, it replaces the two parsers that lived in `shape.ts` and `contract.ts`, and the claims it reads are what the review band and the tick name",
 	},
 	{
 		key: "job",

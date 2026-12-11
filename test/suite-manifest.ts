@@ -379,6 +379,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"signature",
 		"steps-section",
 		"doc/checks",
+		"doc/done",
 		"write-required",
 		"minimal-install",
 		"plans-store",

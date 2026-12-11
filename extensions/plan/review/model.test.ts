@@ -42,7 +42,9 @@ const BODY = [
 	"- A reader that keeps its own copy drifts — this suite is the check",
 	"",
 	"## Done",
-	"- The gate passes — run: `bun test extensions/plan/`",
+	"— keeps: the gate passes → still passes",
+	"",
+	"- [ ] The gate passes — run: `bun test extensions/plan/`",
 	"",
 	"## Approach",
 	"1. Read the file",
@@ -83,7 +85,7 @@ describe("reviewModel", () => {
 
 	test("names the gaps the document leaves and the promise bands it holds", () => {
 		const model = reviewModel({ content: plan(BODY) });
-		expect(model.gaps).toEqual([]);
+		expect(model.bands).toEqual([{ kind: "readings", text: "keeps: the gate passes → still passes" }]);
 		expect(model.promise).toContainEqual({ kind: "outcome", text: "The review reads one model." });
 		expect(model.promise).toContainEqual({ kind: "check", text: "The gate passes", index: 0 });
 	});
@@ -156,7 +158,7 @@ describe("reviewModel", () => {
 		const model = reviewModel({ content: "" });
 		expect(model.empty).toBe(true);
 		expect(model.sections).toEqual([]);
-		expect(model.gaps).toEqual([]);
+		expect(model.bands).toEqual([]);
 	});
 
 	test("carries the approval it is handed, and nothing when it is handed none", () => {

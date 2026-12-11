@@ -152,7 +152,7 @@ const PROMISE_SUB_COLUMN = "      ";
 
 /**
  * The gaps, above the body: one labelled group per field, every fact wrapped and hanging under its
- * own column — the rows come from `gapBands()`, which the browser page draws too, so the two
+ * own column — the rows come from `bandRows()`, which the browser page draws too, so the two
  * surfaces cannot word the plan differently, and this function chooses only the columns and marks.
  * It replaces a block that clipped every field to one line, which cut the outcome mid-sentence.
  */
@@ -167,7 +167,7 @@ function promiseLines(theme: Theme, rows: readonly BandLine[], width: number): s
 		}
 	};
 	const groups: ReadonlyArray<{ label: string; kinds: readonly BandLine["kind"][] }> = [
-		{ label: "PROMISE", kinds: ["outcome"] },
+		{ label: "PROMISE", kinds: ["outcome", "readings"] },
 		{ label: "CHECKS", kinds: ["check"] },
 		{ label: "NOT DOING", kinds: ["exclusion"] },
 		{ label: "CONSIDERED", kinds: ["alternative"] },
@@ -185,7 +185,7 @@ function promiseLines(theme: Theme, rows: readonly BandLine[], width: number): s
 		printed = true;
 		out.push(truncateToWidth(`${PROMISE_LABEL_COLUMN}${paint(theme, "faint", group.label)}`, width));
 		for (const line of held) {
-			if (line.kind === "outcome") {
+			if (line.kind === "outcome" || line.kind === "readings") {
 				add(PROMISE_TEXT_COLUMN, paint(theme, "label", sanitizeLine(line.text)));
 			} else if (line.kind === "exclusion" || line.kind === "gap") {
 				// A gap draws where an exclusion does, with `?`: a section expected and not found.
@@ -342,7 +342,7 @@ export class PlanViewComponent implements Component {
 		const chunks = model.sections;
 		const lines: string[] = [];
 		// What a reader meets first, before the work; the section offsets start below it.
-		if (model.gaps.length > 0) lines.push(...promiseLines(this.theme, model.gaps, width));
+		if (model.bands.length > 0) lines.push(...promiseLines(this.theme, model.bands, width));
 		const sections: SectionOffset[] = [];
 		chunks.forEach((chunk, index) => {
 			const moved = chunk.changed;
