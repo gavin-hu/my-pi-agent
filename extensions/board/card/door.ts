@@ -174,24 +174,16 @@ export async function openBoard(
 	// A tool receives the session's cwd, not the worktree the user entered; the
 	// environment carries the active root, so the two are reconciled before the
 	// repository lookup — the same path `plan` and `session-bus` take.
-	// The identity two machines agree on, the directory the store is filed in, and the store an
-	// older build left at the flat spelling taken across once — one body, shared with every other
-	// owner (`lib/record/store/store-paths.ts`), so the five cannot disagree about what "filed under the
-	// repository" means.
+	// The identity two machines agree on, the one root the round files its state in, and any store an
+	// older build left under either earlier spelling taken across once — one body, shared with the bus,
+	// the round's window and the footer (`lib/record/team/open.ts`), so the four cannot disagree about
+	// what "this repository's state" means.
 	const base = resolveEffectiveCwd(cwd);
 	const repo = await repoKeyFor(pi, base);
-	// The layout and the five-way directory rule are the floor's: a board opened once pays for
-	// them once, and the entry that only registers a tool pays for neither.
-	const { repoStoreDirFor } = await options.defer.storePaths.get();
-	const { BOARD_DIR_NAME, boardDirFor, presenceDirFor } = await import("../../../lib/record/board/path.ts");
-	const { dir, id } = await repoStoreDirFor(
-		pi,
-		base,
-		agentDir,
-		BOARD_DIR_NAME,
-		(found) => boardDirFor(agentDir, found.key),
-		{ repo },
-	);
+	// The open and the layout are the platform's: a board opened once pays for them once, and the entry
+	// that only registers a tool pays for neither.
+	const { openTeamStore } = await import("../../../lib/record/team/open.ts");
+	const located = await openTeamStore(pi, base, agentDir, { repo });
 	// Read at the call, not once per store: a setting written while this session runs has to be
 	// obeyed by the next board call, so the store asks a reader that stamps the two documents and
 	// parses them only when one moved. The read is rooted at the repository's *checkout*, not at the
@@ -201,13 +193,13 @@ export async function openBoard(
 	// The key is handed on, not left to be read off the directory it named: `session-bus`
 	// files this repository's records under the same key, so the two must not be able to
 	// disagree about it.
-	return createStore(dir, {
+	return createStore(located.dir, {
 		root: repo.root,
 		key: repo.key,
 		config,
 		// The lock is this machine's, so it sits outside the store a client may replicate, and it
 		// is filed by the same identity the store is.
-		lockDir: presenceDirFor(agentDir, id),
+		lockDir: located.lockDir,
 		...(options.fingerprint === undefined ? {} : { fingerprint: options.fingerprint }),
 	});
 }

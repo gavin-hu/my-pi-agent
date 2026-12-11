@@ -242,13 +242,13 @@ export interface BoardSessionOptions {
 }
 
 /**
- * Where this repository's session bus files its records.
+ * Where this repository's round files its records.
  *
- * Answered by `lib/record/store/store-paths.ts`'s `busDirForCwd`, which is the one body that asks the identity:
- * the bus is a sibling of `board/` under `repos/<id>/`, and a second derivation here would make the
- * board's directory layout load-bearing for the roster. The wrapper that lived here took the board
- * store's directory for the same answer, which is why a footer could not read a roster without
- * opening a board session.
+ * Answered by `lib/record/team/open.ts`, which is the one body that asks the identity: the bus's
+ * records are a directory of the round's root, and a second derivation here would make the root's
+ * layout load-bearing for the roster. The wrapper that lived here took the board store's directory
+ * for the same answer, which is why a footer could not read a roster without opening a board
+ * session.
  */
 
 /**
@@ -355,8 +355,8 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 			// `import()` for the reason this module defers every read: a static import of it put the
 			// whole store-topology leaf, and the bus's file layer behind it, in this entry's graph.
 			return rememberLoad(busDirs, cwd, async () => {
-				const { busDirForCwd } = await options.defer.storePaths.get();
-				return busDirForCwd(pi, cwd, agentDir ?? getAgentDir());
+				const { openTeamStore } = await import("../../../lib/record/team/open.ts");
+				return (await openTeamStore(pi, cwd, agentDir ?? getAgentDir())).dir;
 			});
 		},
 		async roster(cwd) {

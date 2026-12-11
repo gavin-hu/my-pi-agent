@@ -7,7 +7,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { NOW, offlinePi, openSession, recordOnBus } from "../../../test/helpers/board-session.ts";
 import { stubDeferred } from "../../../test/helpers/board.ts";
 import { tempDir, withEnv } from "../../../test/helpers/env.ts";
@@ -155,26 +155,25 @@ describe("store", () => {
 });
 
 describe("busDir", () => {
-	test("names the bus directory beside the board's, inside the repository's own directory", async () => {
+	test("names the round's one root, the directory the board's store is in", async () => {
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const cwd = temps.track(tempDir("pi-cwd-"));
 		const runtime = openSession(agentDir);
 		const store = await runtime.store(cwd);
-		// Siblings under `repos/<id>/`: the bus is derived from the store's own directory, so the
-		// two cannot drift about which repository or which id they belong to.
-		expect(await runtime.busDir(cwd)).toBe(join(dirname(store.dir), "session-bus"));
+		// One root: the bus's records are a directory of the store's own root, so the two cannot drift
+		// about which repository or which id they belong to.
+		expect(await runtime.busDir(cwd)).toBe(store.dir);
 	});
 
-	test("files the bus beside the board it belongs to", async () => {
+	test("files the bus in the root the board's store is filed in", async () => {
 		// The discriminating case: a store whose directory is nothing like its key. The bus follows the
-		// directory it sits beside, so a store filed under an id and a bus filed under that id agree
-		// whatever the key happens to be. `busDirForCwd` asks the identity once; this holds the
-		// session's half of it — that `busDir` answers the directory the store is in.
+		// root it sits in, so a store filed under an id and a bus filed under that id agree whatever the
+		// key happens to be. `openTeamStore` asks the identity once; this holds the session's half of it.
 		const agentDir = temps.track(tempDir("pi-agent-"));
 		const runtime = openSession(agentDir);
 		const cwd = temps.track(tempDir("pi-cwd-"));
 		const store = await runtime.store(cwd);
-		expect(await runtime.busDir(cwd)).toBe(join(dirname(store.dir), "session-bus"));
+		expect(await runtime.busDir(cwd)).toBe(store.dir);
 	});
 
 	test("resolves once per working directory", async () => {
@@ -201,7 +200,7 @@ describe("busDir", () => {
 			},
 		});
 		const dir = await runtime.busDir("/repo/billing");
-		expect(dir.endsWith("session-bus")).toBe(true);
+		expect(basename(dir)).toBe("team");
 		expect(attempts, "the board's store is never opened for a bus directory").toBe(0);
 	});
 });

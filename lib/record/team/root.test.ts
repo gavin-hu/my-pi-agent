@@ -55,8 +55,13 @@ describe("adoptionSources", () => {
 		expect(board).toContain("team.json");
 	});
 
-	test("names the bus's four directories, and only those", () => {
-		expect(sources[2]?.entries).toEqual(["members", "mail", "claims", "hosts"]);
-		expect(sources[3]?.entries).toEqual(["members", "mail", "claims", "hosts"]);
+	test("names the bus's four entries, and the two directories the move renames", () => {
+		expect(sources[2]?.entries).toEqual([
+			{ from: "sessions", to: "members" },
+			{ from: "inbox", to: "mail" },
+			"claims",
+			"hosts",
+		]);
+		expect(sources[3]?.entries).toEqual(sources[2]?.entries);
 	});
 });

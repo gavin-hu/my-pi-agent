@@ -43,6 +43,20 @@ export type AdoptStatus =
 	/** An entry could not be carried; it, and everything after it, stayed in the old root. */
 	| "failed";
 
+/**
+ * One entry to carry: a name in the old root, and the name it takes in the shared one.
+ *
+ * A bare string is the ordinary case — a card pile is `cards/` on both sides — and the pair is the
+ * directory that was renamed with the move (`sessions/` became `members/`). The distinction is the
+ * caller's to make because only the caller knows what an older build called a directory.
+ */
+export type AdoptEntry = string | { from: string; to: string };
+
+/** The two names an entry carries, whichever shape the caller wrote. */
+function namesOf(entry: AdoptEntry): { from: string; to: string } {
+	return typeof entry === "string" ? { from: entry, to: entry } : entry;
+}
+
 /** The pass, entry by entry — which is also what a failure prints. */
 export interface AdoptOutcome {
 	status: AdoptStatus;
@@ -69,24 +83,24 @@ async function present(path: string): Promise<boolean> {
  *
  * The order is the caller's dependency: an entry listed after another is carried only when the one
  * before it landed, so a caller that names `cards` before the counter beside it cannot leave a
- * counter ahead of the pile it counts. `entries` are names, not paths: the two roots are one
- * directory's worth of entries either way, which is what makes an entry's destination a name the
- * new root already uses.
+ * counter ahead of the pile it counts. An entry whose destination is named differently is carried
+ * to that name, because a directory renamed with the move is the same state under a new word.
  */
-export async function adoptStoreDir(from: string, to: string, entries: readonly string[]): Promise<AdoptOutcome> {
+export async function adoptStoreDir(from: string, to: string, entries: readonly AdoptEntry[]): Promise<AdoptOutcome> {
 	const moved: string[] = [];
 	const kept: string[] = [];
 	const failed: string[] = [];
 	// A root that is not there is a fresh install, and asking about its entries would invent state.
 	if (!(await present(from))) return { status: "nothing-to-move", moved, kept, failed };
-	for (const name of entries) {
+	for (const written of entries) {
+		const { from: name, to: renamed } = namesOf(written);
 		const source = join(from, name);
-		const target = join(to, name);
+		const target = join(to, renamed);
 		if (!(await present(source))) continue;
 		// The one case an upgrade must never lose: the destination is the newer state, so the old
 		// entry stays exactly as it is and is reported rather than removed.
 		if (await present(target)) {
-			kept.push(name);
+			kept.push(renamed);
 			continue;
 		}
 		try {
@@ -99,7 +113,7 @@ export async function adoptStoreDir(from: string, to: string, entries: readonly 
 				await cp(source, target, { recursive: true, errorOnExist: true, force: false });
 				await rm(source, { recursive: true, force: true });
 			}
-			moved.push(name);
+			moved.push(renamed);
 		} catch {
 			// This attempt's own half-written destination, and nothing else: the pre-check said the
 			// target was absent and the caller holds the lock, so the only writer that could have made
@@ -107,7 +121,7 @@ export async function adoptStoreDir(from: string, to: string, entries: readonly 
 			await rm(target, { recursive: true, force: true }).catch(() => undefined);
 			// Stop here rather than carry on: `failed` is not a tally of the entries that happened to
 			// work, it is the first entry the caller's order says must not be passed.
-			failed.push(name);
+			failed.push(renamed);
 			break;
 		}
 	}

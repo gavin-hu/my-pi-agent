@@ -113,16 +113,9 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 	const store = async (cwd: string): Promise<TeamStore> => {
 		const base = resolveEffectiveCwd(cwd);
 		const repo = await repoKeyFor(pi, base);
-		const { repoStoreDirFor } = await options.defer.storePaths.get();
-		const { BOARD_DIR_NAME, boardPaths, boardDirFor, presenceDirFor } = await import("../../lib/record/board/path.ts");
-		const { dir, id } = await repoStoreDirFor(
-			pi,
-			base,
-			agentDir(),
-			BOARD_DIR_NAME,
-			(found) => boardDirFor(agentDir(), found.key),
-			{ repo },
-		);
+		const { openTeamStore } = await import("../../lib/record/team/open.ts");
+		const located = await openTeamStore(pi, base, agentDir(), { repo });
+		const dir = located.dir;
 		/** The digest a card records for the plan it names, as the gate reads it. */
 		const digestOf = async (planPath: string | undefined): Promise<string | undefined> => {
 			if (planPath === undefined) return undefined;
@@ -134,9 +127,10 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 			return readFile(file, "utf8").then(planTextDigest, () => undefined);
 		};
 		const { readTeamConfig } = await import("../../lib/record/board/settings.ts");
+		const { boardPaths } = await import("../../lib/record/board/path.ts");
 		return {
 			dir,
-			lockDir: () => presenceDirFor(agentDir(), id),
+			lockDir: () => located.lockDir,
 			config: () => readTeamConfig(repo.settingsRoot, { agentDir: agentDir() }),
 			list: async () => {
 				const { scanPile } = await import("../../lib/record/board/pile.ts");
@@ -155,8 +149,8 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 
 	const busDir = (cwd: string): Promise<string> =>
 		remember(busDirs, cwd, async () => {
-			const { busDirForCwd } = await options.defer.storePaths.get();
-			return busDirForCwd(pi, cwd, agentDir());
+			const { openTeamStore } = await import("../../lib/record/team/open.ts");
+			return (await openTeamStore(pi, cwd, agentDir())).dir;
 		});
 
 	/** This machine's id, from the agent directory's `presence/host.json`. */
