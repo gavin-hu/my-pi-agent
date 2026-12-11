@@ -119,6 +119,27 @@ describe("the sweep", () => {
 		for (const candidate of found) expect(candidate.bytes).toBeGreaterThan(0);
 	});
 
+	test("collects a profile a nested root put inside a slot, and leaves what a person made beside it", () => {
+		// The shape #1626 found on the machine: `slot-1/<root>/slot-0/playwright_…`, written when a boot
+		// resolved the root inside another launch's window. A one-level walk never saw it, which is how it
+		// outlived every gate; the walk descends and the same name-and-age rule collects it.
+		const root = scratch("sweep-nested");
+		const slots = slotsRoot(root);
+		const nested = join(slotDir(slots, 1), basename(slots), "slot-0", `${PROFILE_PREFIX}old`);
+		const fresh = join(slotDir(slots, 2), basename(slots), "slot-0", `${PROFILE_PREFIX}fresh`);
+		const person = join(slotDir(slots, 2), "chromium-profile");
+		for (const path of [nested, fresh, person]) mkdirSync(path, { recursive: true });
+		const at = new Date(Date.now() - STALE_AFTER_MS - 60_000);
+		utimesSync(nested, at, at);
+
+		const found = sweep({ root, now: Date.now() });
+
+		expect(found.map((candidate) => candidate.path)).toEqual([nested]);
+		sweep({ root, now: Date.now(), apply: true });
+		expect(readdirSync(join(slotDir(slots, 2), basename(slots), "slot-0"))).toEqual([basename(fresh)]);
+		expect(readdirSync(slotDir(slots, 2))).toContain("chromium-profile");
+	});
+
 	test("removes only what it selected: the person's Chrome, the experiment and the fresh profiles survive", () => {
 		const { root, slots, fresh } = machine();
 		const removed = sweep({ root, now: Date.now(), apply: true });
