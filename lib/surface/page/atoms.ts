@@ -20,9 +20,9 @@ export interface DocHeadOptions {
 	/** Trusted CSS assembled by the page, brand-marked by whoever owns the sheet. */
 	css: Html;
 	/**
-	 * The mount prefix this page answers under, e.g. `/files`; `""` for the origin's
-	 * root. A page's scripts and links are emitted under it, because a session serves
-	 * several pages on one origin.
+	 * The mount prefix this page answers under — the path a mount serves it on — or
+	 * `""` at the origin's root. A page's scripts and links are emitted under it,
+	 * because a session serves several pages on one origin.
 	 */
 	base?: string;
 }
