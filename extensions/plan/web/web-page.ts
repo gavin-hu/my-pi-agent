@@ -120,6 +120,10 @@ ${WEB_LAYER_CSS}
    as a short one is the defect, and this is the fact that undoes it. */
 .review-note{margin:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-relaxed)}
 .review-note[hidden]{display:none}
+/* The rail leaves the switch 208px, and three segments at 12px a side need 260: one row instead of a
+   second line for "Comments", at 8px a side. */
+#review-view{flex-wrap:nowrap}
+#review-view .bf-tabs__item{padding-left:8px;padding-right:8px}
 .review-nav{min-width:0}
 /* The caption is the list's first row: the same 32px rhythm, a token line height. */
 .review-nav__title{display:flex;align-items:center;min-height:32px;margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
@@ -307,6 +311,8 @@ ${collapsedShell(
    own paper: --text on --accent-soft, the pairing #731 moved the rail's labels onto. */
 .review-band__chip--view{background:var(--accent-soft);font-weight:var(--fw-semibold)}
 .review-panel{padding:var(--space-2) var(--space-4) var(--space-3)}
+/* The band's head is a picker, not a page: the switch keeps a rail's width instead of stretching. */
+.review-panel--head #review-view{max-width:26rem}
 .review-facts{flex-direction:row;flex-wrap:wrap;gap:var(--space-3) var(--space-5)}
 /* The disclosure names the outline, so the panel's own title would be the same word twice. */
 .review-nav__title{display:none}
