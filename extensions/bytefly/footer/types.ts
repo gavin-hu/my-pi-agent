@@ -165,6 +165,15 @@ export interface DelegationTotals {
 export interface Shift {
 	text: string;
 	rung: number;
+	/**
+	 * Whether every such step on the row is taken with this one, rather than after it.
+	 *
+	 * A rung ranks cells against each other; it cannot make them move at the same instant, because the
+	 * row takes one reduction per pass and stops the moment it fits. That is right for cells stating
+	 * different facts, and wrong for the one fact stated twice: the count badges mark this step so the
+	 * bar cannot draw a tight `✗1` beside a spaced `✉ 1` at some width between the two.
+	 */
+	together?: boolean;
 }
 
 export interface Segment {
