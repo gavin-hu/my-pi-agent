@@ -1,11 +1,12 @@
 /**
- * The file view's chrome, in a browser: the two controls the page draws, the facts that say it
- * is a reader rather than a diff, and the stream it holds so the review survives the visit.
+ * The whole-file mode's chrome, in a browser: the controls the page draws, the facts that say which
+ * file and which side are drawn, and the stream the page keeps while it is being read.
  *
- * A string suite can read the markup the server wrote; only a browser can say that a click
- * reaches the client the page serves. The page ships its own small script, so the theme toggle,
- * the wrap button and the default cursor are DOM facts after an interaction — and the key
- * sheet's absent trigger is the other half: a page that serves no sheet draws none.
+ * A string suite can read the markup the server wrote; only a browser can say that a click reaches
+ * the client the page serves. The mode is a mode *on* the page — one script, one frame, one sheet —
+ * so what these cases hold is that nothing about the page stops working when the pane draws a whole
+ * file instead of a diff: the theme toggle, the wrap button, the key sheet and the island are the
+ * page's own.
  *
  * The last two cases need the shipping mount, not the bare handler: a review's lifetime is its
  * page's streams, and only a real registry can say a page was abandoned. `GRACE_MS` is that
@@ -37,7 +38,7 @@ const TEXT: DiffLine[] = [
 /** The fixture's own closed-tab grace, short enough that a case can outlive it. */
 const GRACE_MS = 500;
 
-gated("the file view's chrome", () => {
+gated("the whole-file mode's chrome", () => {
 	let browser: TestBrowser;
 
 	beforeAll(async () => {
@@ -66,26 +67,17 @@ gated("the file view's chrome", () => {
 	);
 
 	test(
-		"the wrap button speaks for the text it sits over",
+		"draws its panel wrapped, and offers no control that could unwrap it",
 		async () => {
 			await withFilePage(
 				browser,
 				async (page) => {
 					const wrap = () =>
 						page.locator("pre.bf-code").evaluate((element) => element.classList.contains("bf-code--wrap"));
-					const pressed = () => page.locator("#rv-wrap").getAttribute("aria-pressed");
-					// The page draws the panel wrapped and the button starts pressed: the mode is the server's,
-					// spent once on the panel and once on the control.
+					// A file reads across the pane, so the mode draws it wrapped — and the page's wrap button speaks
+					// for the diff's panels, of which this mode has none, so it is not drawn rather than drawn dead.
 					expect(await wrap()).toBe(true);
-					expect(await pressed()).toBe("true");
-
-					await page.locator("#rv-wrap").click();
-					expect(await wrap()).toBe(false);
-					expect(await pressed()).toBe("false");
-
-					await page.locator("#rv-wrap").click();
-					expect(await wrap()).toBe(true);
-					expect(await pressed()).toBe("true");
+					expect(await page.locator("#rv-wrap").count()).toBe(0);
 				},
 				{ fileText: TEXT },
 			);
@@ -94,18 +86,16 @@ gated("the file view's chrome", () => {
 	);
 
 	test(
-		"on a phone the button starts pressed, and off means no wrap there too",
+		"on a phone the panel wraps there too, with no control to turn it off",
 		async () => {
 			await withFilePage(
 				browser,
 				async (page) => {
-					// Off is a class of its own, so it wins over the kit's phone-width rule: the page drew the
-					// panel wrapped at every width, and this is the width where a one-class control would lie.
+					// The wrap is a class the server drew, not a width the client guesses at: the panel is the same
+					// mode at 390 as at 1440, and the rule that makes a line `pre-wrap` is the class's own.
 					await page.setViewportSize({ width: 390, height: 900 });
 					await page.reload({ waitUntil: "load" });
 					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
-					const panel = page.locator("pre.bf-code");
-					const pressed = () => page.locator("#rv-wrap").getAttribute("aria-pressed");
 					const lineWhiteSpace = () =>
 						page
 							.locator(".bf-code__line")
@@ -117,14 +107,11 @@ gated("the file view's chrome", () => {
 									).getComputedStyle(element).whiteSpace,
 							);
 
-					expect(await pressed()).toBe("true");
-					expect(await panel.evaluate((element) => element.classList.contains("bf-code--wrap"))).toBe(true);
+					expect(await page.locator("#rv-wrap").count()).toBe(0);
+					expect(
+						await page.locator("pre.bf-code").evaluate((element) => element.classList.contains("bf-code--wrap")),
+					).toBe(true);
 					expect(await lineWhiteSpace()).toBe("pre-wrap");
-
-					await page.locator("#rv-wrap").click();
-					expect(await pressed()).toBe("false");
-					expect(await panel.evaluate((element) => element.classList.contains("bf-code--nowrap"))).toBe(true);
-					expect(await lineWhiteSpace()).toBe("pre");
 				},
 				{ fileText: TEXT },
 			);
@@ -152,13 +139,14 @@ gated("the file view's chrome", () => {
 	);
 
 	test(
-		"the page offers no control it cannot wire",
+		"the page offers every control it wires, and the sheet it serves",
 		async () => {
 			await withFilePage(
 				browser,
 				async (page) => {
-					// The review page serves a key sheet; this one does not, so it draws no trigger.
-					expect(await page.locator("#keys-open").count()).toBe(0);
+					// The mode is the page, so the page's own sheet is reachable here: the trigger is drawn because
+					// the script behind it is the one the page already served.
+					expect(await page.locator("#keys-open").count()).toBe(1);
 					// The text is a named tab stop: the scroll region is reachable by keyboard.
 					await page.locator("pre.bf-code").focus();
 					expect(
@@ -182,12 +170,12 @@ gated("the file view's chrome", () => {
 				browser,
 				async (page, fixture) => {
 					const token = await islandToken(page);
-					// Registered before the visit: the response is the proof that the file page's stream reached
-					// the server, which is the fact the page's lifetime hangs on.
+					// Registered before the visit: the response is the proof that the page's stream survived a
+					// navigation to its own whole mode, which is the fact the page's lifetime hangs on.
 					const streamed = page.waitForResponse((response) => response.url().includes("/events?token="), {
 						timeout: REVIEW_PAINT_MS,
 					});
-					await page.goto(fileAddress(fixture.url, "a.ts", { token }), { waitUntil: "load" });
+					await page.goto(fileAddress(fixture.url, "a.ts"), { waitUntil: "load" });
 					await streamed;
 					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
 

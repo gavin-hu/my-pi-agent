@@ -26,12 +26,11 @@ import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../../comment/store.ts";
-import { fileHref, newHref, reviewHref, wholeHref } from "../../transport/review/links.ts";
+import { newHref, reviewHref, wholeHref } from "../../transport/review/links.ts";
 import type { DiffSide } from "../../../../lib/surface/diff/modes.ts";
 import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.ts";
 import { compareControl } from "./compare.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
-import { FILE_CLIENT_JS_PATH } from "./file-client.ts";
 import { REVIEW } from "../../shell/views.ts";
 import { wrapButton } from "../wrap.ts";
 import { raw, type Html } from "../../../../lib/base/html.ts";
@@ -273,12 +272,8 @@ interface FileSectionInput {
 	reviewed: ReadonlySet<string>;
 	scope: ReviewScope;
 	preset?: ReviewPreset;
-	/** Whether this page draws only this file, which decides where its whole-file link returns. */
-	focused: boolean;
 	/** Whether this is the page's last section, which is the one that carries the tail's room. */
 	last: boolean;
-	/** The page's token, so the whole-file link can hold the page it belongs to. */
-	token: string;
 	/** The pane's third mode, when this is the file it was asked for. */
 	whole?: WholeBody;
 }
@@ -301,18 +296,18 @@ function firstChangedLine(file: ReviewSnapshot["files"][number]): number | undef
 
 /** One file's head, its diff, the two notes a cap leaves, and — last — the room the tail needs. */
 function fileSection(input: FileSectionInput): string {
-	const { file, index, comments, reviewed, scope, preset, focused, last, token, whole } = input;
+	const { file, index, comments, reviewed, scope, preset, last, whole } = input;
 	const state = fileState(file.rel, comments, reviewed);
 	const count = comments.filter((comment) => comment.rel === file.rel).length;
 	const { dir, name } = splitPath(file.rel);
 	// Where the whole file opens: the file's first changed row is the least the link can promise, and
 	// the client sharpens it to the cursor as it moves (`syncViewFile`).
 	const openAt = firstChangedLine(file);
-	// The head's one act is the mode. A diff still opens the document beside it, which the pane's own
-	// mode replaces when it takes the link over; a whole file offers the diff back, keeping the file.
+	// The head's one act is the mode, and both directions keep the selection: a diff offers its file
+	// whole, a whole file offers the diff back, and neither moves the reader to another file.
 	const act =
 		whole === undefined
-			? `<a class="bf-btn" href="${escapeHtml(fileHref(file.rel, scope, preset, token, { back: focused ? "focus" : String(index), ...(openAt === undefined ? {} : { line: openAt }) }))}" title="Read this file's whole text">view file</a>`
+			? `<a class="bf-btn" href="${escapeHtml(wholeHref(file.rel, scope, preset, openAt === undefined ? {} : { line: openAt }))}" title="Read this file's whole text">whole file</a>`
 			: `<a class="bf-btn" href="${escapeHtml(newHref(scope, preset, file.rel))}" title="Back to this file's diff">diff</a>`;
 	// The mode names itself and the side it is drawn on, and offers the other side beside it — the same
 	// file twice, never another file.
@@ -436,7 +431,7 @@ export function renderReviewPage(input: ReviewPageInput): string {
     ${String(compareControl({ scope: snapshot.scope, ...(input.preset === undefined ? {} : { preset: input.preset }) }))}
   </div>
   <div class="bf-app__actions">
-    ${wrapButton({ id: "rv-wrap", pressed: false })}
+    ${whole === undefined ? wrapButton({ id: "rv-wrap", pressed: false }) : ""}
     ${button({ label: "copy all", id: "rv-copy", title: "Copy every comment as Markdown" })}
     ${button({ label: `Send feedback ${drafts.length}`, variant: "primary", id: "rv-send", title: "Send these comments back to the session", attrs: { "data-count": String(drafts.length) } })}
   </div>`;
@@ -452,9 +447,7 @@ export function renderReviewPage(input: ReviewPageInput): string {
 							reviewed,
 							scope: snapshot.scope,
 							...(input.preset === undefined ? {} : { preset: input.preset }),
-							focused: focused !== undefined,
 							last: index === files.length - 1,
-							token: input.token,
 							...(whole === undefined ? {} : { whole }),
 						}),
 					)
@@ -597,7 +590,9 @@ export function renderReviewDocument(options: {
 		}),
 		// Text, because the frame escapes it once.
 		footer: () => raw(options.footer),
-		tail: () => raw(`<script src="${escapeHtml(base)}${FILE_CLIENT_JS_PATH}" defer></script>`),
+		// Text, because the frame escapes it once. No second script: the whole-file mode is this page's
+		// own, so there is no document beside it that would carry a client of its own.
+		tail: () => raw(""),
 	};
 	return String(
 		renderPage(view, options, {

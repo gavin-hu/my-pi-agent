@@ -23,7 +23,6 @@ import { comparisonOf } from "./review-scope.ts";
 import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
 import { heldReview, openPage } from "../../extensions/codebase/page.ts";
 import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
-import { REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
 import { presetHref } from "../../extensions/codebase/transport/review/links.ts";
 import type { ArmTimer } from "../../lib/host/timer.ts";
 import { suiteTab, type TestBrowser } from "./browser.ts";
@@ -455,30 +454,31 @@ export async function withReviewPage(
 }
 
 /**
- * What the app's view-file link carries beyond the path: its token, the line it names, and where the
- * reader came from. A bag rather than a fourth positional, because three optional strings in a row
- * is how a case passes one where it meant another.
+ * What a whole-file address carries beyond the path: the side it draws, and the line it lands on.
+ *
+ * A bag rather than a third positional, because two optional fields in a row is how a case passes
+ * one where it meant the other.
  */
 export interface FileAddressOptions {
-	/** The page's token, without which the view reads the file and holds no review. */
-	token?: string;
-	/** The line the link names, which the view lands on. */
+	/** The side to draw, when the case wants the other end of the comparison. */
+	side?: string;
+	/** The line the mode lands on. */
 	line?: number;
-	/** Where the reader left: `"focus"` for a focused page, else that section's index. */
-	back?: string;
 }
 
-/** The address of one file's whole text, on the origin the review page was served from. */
+/**
+ * The address of one file's whole text, on the origin the review page was served from.
+ *
+ * The mode rides the page's own address, so what a case adds is a selection and a mode to the URL
+ * the fixture already opened — the comparison, the preset and any token stay exactly as they were.
+ * That is the difference the card is about: no second document, and no credentials on a link.
+ */
 export function fileAddress(pageUrl: string, rel: string, extra: FileAddressOptions = {}): string {
 	const url = new URL(pageUrl);
-	url.pathname = `${viewHref(REVIEW)}/file`;
-	const query = new URLSearchParams({ path: rel });
-	// The app's view-file link carries the page's token, and the view holds the review with it; a
-	// case that wants the real address passes it.
-	if (extra.token !== undefined) query.set("token", extra.token);
-	if (extra.line !== undefined) query.set("line", String(extra.line));
-	if (extra.back !== undefined) query.set("back", extra.back);
-	url.search = `?${query.toString()}`;
+	url.searchParams.set("file", rel);
+	url.searchParams.set("whole", "1");
+	if (extra.side !== undefined) url.searchParams.set("side", extra.side);
+	if (extra.line !== undefined) url.searchParams.set("line", String(extra.line));
 	return url.toString();
 }
 
@@ -495,27 +495,27 @@ export async function islandToken(page: Page): Promise<string> {
 	});
 }
 
-/** What a file-view case may say about the page it wants. */
+/** What a whole-file case may say about the page it wants. */
 export interface FilePageOptions {
-	/** The whole-file answer the view reads. */
+	/** The whole-file answer the mode reads. */
 	fileText: DiffLine[];
-	/** The file the view draws; `a.ts` by default. */
+	/** The file the mode draws; `a.ts` by default. */
 	rel?: string;
-	/** The line the address names, so the view lands on it. */
+	/** The line the address names, so the mode lands on it. */
 	line?: number;
-	/** Where the address says the reader left, so the way back is the page they were on. */
-	back?: string;
+	/** The side to draw, when the case wants the other end of the comparison. */
+	side?: string;
 	/** Mount over the shipping page with this grace, as `withReviewPage` does. */
 	lifetime?: { graceMs: number };
 }
 
 /**
- * The fixture's file view: the page opened, the file address drawn, and the case run.
+ * The fixture's whole-file mode: the page opened, its whole mode drawn, and the case run.
  *
- * The review page is opened first, because the file view reads the review that is open on the
- * session — an address on its own answers "no review page is open". Its token rides the file
- * address exactly as the app's **view file** link does, so the case drives the real thing. The
- * ownership is `withReviewPage`'s, so a case cannot leave a fixture or a listener behind.
+ * The review page is opened first, because the mode is an address *on* that page: the comparison and
+ * the island are the ones the fixture already mounted, and the visit is a navigation to the same page
+ * with a selection and a mode on it. The ownership is `withReviewPage`'s, so a case cannot leave a
+ * fixture or a listener behind.
  */
 export async function withFilePage(
 	browser: TestBrowser,
@@ -528,13 +528,12 @@ export async function withFilePage(
 			const token = await islandToken(page);
 			await page.goto(
 				fileAddress(fixture.url, options.rel ?? "a.ts", {
-					...(token === "" ? {} : { token }),
 					...(options.line === undefined ? {} : { line: options.line }),
-					...(options.back === undefined ? {} : { back: options.back }),
+					...(options.side === undefined ? {} : { side: options.side }),
 				}),
 				{ waitUntil: "load" },
 			);
-			// The body is the kit's file panel now, and a state page draws a note instead of one.
+			// The pane is the kit's counted panel, and a state with no text draws a note instead.
 			await page.waitForSelector("pre.bf-code--numbered, .rv-file__note", { timeout: REVIEW_PAINT_MS });
 			await run(page, fixture, token);
 		},

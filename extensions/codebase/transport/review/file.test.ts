@@ -1,13 +1,18 @@
 /**
- * The whole-file route: a path the review lists, read under the root it reviews.
+ * The whole-file mode on the page's own route: one address, one selection, one mode.
  *
- * The route decides three things a view cannot — whether the file is in this review at all,
- * whether its bytes stay inside the checkout, and what a binary or a cut file answers — so
- * the cases here drive the handler, over a stub reader whose text is a fixture.
+ * This suite was the second document's route — a path, a view, a script, a way back — and it keeps
+ * its name because a manifest row is not a line this branch may move, while its subject moves onto
+ * the page the reader is already on: `?file=a.ts&whole` draws that file's text in the pane, with the
+ * rail and the comparison around it, and the head naming the side it drew.
+ *
+ * The route decides three things a view cannot — whether the file is in this comparison at all,
+ * whether a tree side stays inside the checkout, and what a side with no text answers — so the cases
+ * here drive the handler over a stub reader whose text is a fixture.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
@@ -23,101 +28,6 @@ function stage(root: string) {
 	return reviewRoute({ place: { root, repo: "repo" }, files: [file("a.ts"), file("link.ts")] });
 }
 
-describe("the whole-file route", () => {
-	const root = temps.track(mkdtempSync(join(tmpdir(), "pi-review-file-")));
-
-	test("serves a listed file's whole text, in the kit's counted panel", async () => {
-		const { handler } = stage(root);
-		const response = await reply(handler, request("GET", "/file?scope=base&path=a.ts"));
-		expect(response.status).toBe(200);
-		const html = String(response.body);
-		// Read from the body, not the sheet: `REVIEW_CSS` is inlined in a `<style>` above it and rules
-		// the diff's gutters, so a bare `toContain` would pass on a page that drew no body at all.
-		const body = html.slice(html.indexOf("<body"));
-		expect(body).toContain('<pre class="bf-code bf-code--numbered bf-code--wrap" data-path="a.ts"');
-		expect(body).toContain('class="bf-code__line"');
-		// A whole file is not a comparison: no sign, and no second number column.
-		expect(body).not.toContain("browse-diff-no");
-		expect(body).not.toContain("browse-diff-sign");
-	});
-
-	test("refuses a path the review does not list, and a request that names none", async () => {
-		const { handler } = stage(root);
-		expect((await reply(handler, request("GET", "/file?path=other.ts"))).status).toBe(404);
-		expect((await reply(handler, request("GET", "/file"))).status).toBe(404);
-	});
-
-	test("refuses a listed path that resolves outside the root", async () => {
-		const outside = temps.track(mkdtempSync(join(tmpdir(), "pi-review-outside-")));
-		writeFileSync(join(outside, "secret.ts"), "secret\n");
-		symlinkSync(join(outside, "secret.ts"), join(root, "link.ts"));
-		const { handler } = stage(root);
-		expect((await reply(handler, request("GET", "/file?path=link.ts"))).status).toBe(403);
-	});
-
-	test("draws the page's comparison whatever the address asked with", async () => {
-		const { handler } = stage(root);
-		const response = await reply(handler, request("GET", "/file?scope=staged&path=a.ts"));
-		expect(response.status).toBe(200);
-		// The way back names the comparison the page is on, not the one a stale link carried — and the
-		// section a link with no provenance falls back to.
-		expect(String(response.body)).toContain('href="/code/review/new?scope=branch#rv-file-0"');
-	});
-
-	test("lands where the address says, and returns to the page it came from", async () => {
-		const { handler } = stage(root);
-		const at = async (query: string) => String((await reply(handler, request("GET", `/file?path=a.ts${query}`))).body);
-
-		// `a.ts` is listed with no lines, so a line is only real up to what the file drew: the reader's
-		// row is kept when the route drew it, and dropped — not clamped to the last row — when it did not.
-		expect(await at("&line=1")).toContain("#rv-file-0:1");
-		expect(await at("&line=99")).toContain('href="/code/review/new?scope=branch#rv-file-0"');
-		expect(await at("&line=abc")).toContain('href="/code/review/new?scope=branch#rv-file-0"');
-		expect(await at("&line=0")).toContain('href="/code/review/new?scope=branch#rv-file-0"');
-
-		// A section index the review still draws is kept; a stale one falls back to the first section,
-		// which is where the view returned before it carried a way back at all.
-		expect(await at("&back=1")).toContain('href="/code/review/new?scope=branch#rv-file-1"');
-		expect(await at("&back=99")).toContain('href="/code/review/new?scope=branch#rv-file-0"');
-		expect(await at("&back=abc")).toContain('href="/code/review/new?scope=branch#rv-file-0"');
-
-		// The focused page is one section, so its way back names it rather than a section of the full one.
-		expect(await at("&back=focus&line=1")).toContain('href="/code/review/new?scope=branch&amp;file=a.ts#rv-file-0:1"');
-	});
-
-	test("serves the file view's own script, and loads it from the page", async () => {
-		const { handler } = stage(root);
-		const script = await reply(handler, request("GET", "/file.js"));
-		expect(script.status).toBe(200);
-		expect(String(script.body)).toContain("rv-wrap");
-
-		const page = await reply(handler, request("GET", "/file?path=a.ts"));
-		expect(String(page.body)).toContain('src="/code/review/file.js"');
-		// The page serves no key sheet, so it draws no trigger for one.
-		expect(String(page.body)).not.toContain('id="keys-open"');
-	});
-
-	test("names the repository it read and the comparison the page is on", async () => {
-		const { handler } = stage(root);
-		const response = await reply(handler, request("GET", "/file?path=a.ts"));
-		// The header's facts carry the repo, the footer the comparison — the diff page's split, with the
-		// frame's one footer id on it now.
-		expect(String(response.body)).toContain('<div class="bf-app__facts">repo</div>');
-		expect(String(response.body)).toContain('<span class="bf-footer__facts" id="cb-facts">main...HEAD</span>');
-	});
-
-	test("answers a session with no page open before it reads anything", async () => {
-		const { handler } = reviewRoute({ scope: undefined });
-		expect((await reply(handler, request("GET", "/file?path=a.ts"))).status).toBe(409);
-	});
-});
-
-/**
- * The whole file as the page's third mode: one page, one selection, one mode.
- *
- * The mode is an address on the page the reader is already on, so the cases here drive the page's
- * route and read the pane it drew — the rail still there, one section in it, and the side named.
- */
 describe("the pane's whole-file mode", () => {
 	const root = temps.track(mkdtempSync(join(tmpdir(), "pi-review-whole-")));
 
@@ -164,5 +74,23 @@ describe("the pane's whole-file mode", () => {
 		// A deleted file is a side and not an error: the sentence sits where the body would be, and the
 		// reader can still comment on the other side of the same file.
 		expect(String(response.body)).toContain("that file is not in main");
+	});
+
+	test("answers a file the comparison does not list with the diff it was on", async () => {
+		const { handler } = stage(root);
+		const response = await reply(handler, request("GET", "/new?scope=branch&file=other.ts&whole=1"));
+		expect(response.status).toBe(200);
+		// The mode is a property of a selection, so an address naming a file this comparison does not
+		// draw is the page it was, not an error and not a mode over nothing.
+		expect(String(response.body)).not.toContain("whole · ");
+		expect(String(response.body)).toContain("rv-diff");
+	});
+
+	test("no longer answers the document it replaced, or that document's script", async () => {
+		const { handler } = stage(root);
+		// Neither address is a route any more, so both fall to the page's id branch and are refused there
+		// exactly as `/code/review/no-such-id` is — the document has no door, and no alias to one.
+		expect((await reply(handler, request("GET", "/file?path=a.ts"))).status).toBe(403);
+		expect((await reply(handler, request("GET", "/file.js"))).status).toBe(403);
 	});
 });
