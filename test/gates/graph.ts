@@ -15,6 +15,7 @@
  */
 
 import ts from "typescript";
+import { manifestAt, type PackageManifest } from "../helpers/packages.ts";
 import type { Tree } from "./tree.ts";
 
 /** One file's specifiers, in source order, with the line each was written on. */
@@ -90,46 +91,24 @@ export function join(base: string, relative: string): string {
 	return folded.join("/");
 }
 
-/** One `package.json` the tree holds: the directory it roots, its name, and the entries it declares. */
-interface Package {
-	/** The directory the manifest sits in, `""` at the repository root. */
-	readonly root: string;
-	/** The name a specifier addresses it by, `""` when the manifest names none. */
-	readonly name: string;
-	/** `pi.extensions` as written, `[]` when the manifest declares none. */
-	readonly entries: readonly string[];
-}
-
 /** One read of the tree's manifests: a closure resolves an edge per edge, and each parse is the same one. */
-const packaged = new WeakMap<Tree, Package[]>();
+const packaged = new WeakMap<Tree, PackageManifest[]>();
 
-/** What one manifest says, or `undefined` when the tree holds no manifest there or it does not parse. */
-function manifestOf(text: string | undefined): Omit<Package, "root"> | undefined {
-	if (text === undefined) return undefined;
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(text);
-	} catch {
-		return undefined;
-	}
-	if (typeof parsed !== "object" || parsed === null) return undefined;
-	const manifest = parsed as { name?: unknown; pi?: { extensions?: unknown } };
-	const declared = manifest.pi?.extensions;
-	return {
-		name: typeof manifest.name === "string" ? manifest.name : "",
-		entries: Array.isArray(declared) ? declared.filter((entry): entry is string => typeof entry === "string") : [],
-	};
-}
-
-/** Every package the tree holds: each manifest it can read, with the directory that roots it. */
-function packagesIn(tree: Tree): Package[] {
+/**
+ * Every package the tree holds: each manifest it can read, with the directory that roots it.
+ *
+ * The manifest shape is `test/helpers/packages.ts`'s, so a disk-side gate and a rule handed a
+ * fixture agree about what a package is. Read from the tree rather than the checkout, so a law
+ * stays pure and a fixture can hold two packages in four files.
+ */
+export function packagesOf(tree: Tree): PackageManifest[] {
 	const cached = packaged.get(tree);
 	if (cached !== undefined) return cached;
-	const found: Package[] = [];
+	const found: PackageManifest[] = [];
 	for (const path of tree.paths()) {
 		if (path !== "package.json" && !path.endsWith("/package.json")) continue;
-		const manifest = manifestOf(tree.text(path));
-		if (manifest !== undefined) found.push({ root: dirOf(path), ...manifest });
+		const manifest = manifestAt(dirOf(path), tree.text(path));
+		if (manifest !== undefined) found.push(manifest);
 	}
 	packaged.set(tree, found);
 	return found;
@@ -156,7 +135,7 @@ function packagePath(tree: Tree, specifier: string): string | undefined {
 	// A package name alone names a manifest's own entry points, which are the runtime's question; `..`
 	// would fold to a path beside the package, which no specifier may reach.
 	if (rest.length === 0 || rest.includes("..")) return undefined;
-	const pkg = packagesIn(tree).find((candidate) => candidate.name === name);
+	const pkg = packagesOf(tree).find((candidate) => candidate.name === name);
 	return pkg === undefined ? undefined : join(pkg.root, rest.join("/"));
 }
 
@@ -206,7 +185,7 @@ export function reach(tree: Tree, entry: string, staticOnly = false): Set<string
  * why a package root cannot change what an extension is called.
  */
 export function entriesOf(tree: Tree): string[] {
-	return packagesIn(tree)
+	return packagesOf(tree)
 		.flatMap((pkg) => pkg.entries.map((entry) => join(pkg.root, entry)))
 		.sort();
 }

@@ -11,7 +11,7 @@
  * `test/gates/migration.ts` names it with the reason.
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { posixPath } from "../helpers/files.ts";
 import { filesIn, relative, repo } from "../helpers/scan.ts";
@@ -42,7 +42,18 @@ export function withFiles(tree: Tree, changed: Readonly<Record<string, string>>)
  * It is the directory set the layout and documentation gates already walk, not the whole checkout:
  * a build's cache, a `node_modules` and this tooling's own state are not the repository's text.
  */
-const ROOTS = ["assets", "docs", "extensions", "lib", "scripts", "skills", "test", "themes", ".github"] as const;
+const ROOTS = [
+	"assets",
+	"docs",
+	"extensions",
+	"lib",
+	"packages",
+	"scripts",
+	"skills",
+	"test",
+	"themes",
+	".github",
+] as const;
 
 /** Every root-level file, as the repository holds them: the manifests, the entry docs, the changelog. */
 function rootFiles(): string[] {
@@ -78,7 +89,9 @@ export function realTree(): Tree {
 		paths() {
 			paths ??= [
 				...rootFiles(),
-				...ROOTS.flatMap((root) => filesIn(join(repo, root)).map((file) => posixPath(relative(file)))),
+				...ROOTS.filter((root) => existsSync(join(repo, root))).flatMap((root) =>
+					filesIn(join(repo, root)).map((file) => posixPath(relative(file))),
+				),
 			];
 			return paths;
 		},
