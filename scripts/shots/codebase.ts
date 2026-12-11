@@ -20,7 +20,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { DEFAULT_REVIEW_CONFIG } from "../../extensions/codebase/config/review.ts";
-import { fileHref, newHref } from "../../extensions/codebase/transport/review/links.ts";
+import { newHref, wholeHref } from "../../extensions/codebase/transport/review/links.ts";
 import { createReviewCurrent, type ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
 import { heldReview, openPage } from "../../extensions/codebase/page.ts";
@@ -334,7 +334,7 @@ export async function capture(options: ShotOptions): Promise<void> {
 		options.page === "browse"
 			? new URL(viewHref(BROWSE), page.url)
 			: options.page === "file"
-				? new URL(fileHref(FILE, scope, "change", held.token, { line: FILE_LINE }), page.url)
+				? new URL(wholeHref(FILE, scope, "change", { line: FILE_LINE }), page.url)
 				: new URL(newHref(scope, "change"), page.url);
 	const ready = `${served.missing}.length === 0`;
 	const drew = `(function () {

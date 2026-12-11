@@ -11,6 +11,7 @@
  * No imports beyond the scope's own words: the leaf the routes and the views both read.
  */
 
+import type { DiffSide } from "../../../../lib/surface/diff/modes.ts";
 import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.ts";
 import { REVIEW, viewHref } from "../../shell/views.ts";
 
@@ -49,12 +50,38 @@ export function newHref(scope: ReviewScope, preset?: ReviewPreset, file?: string
 }
 
 /**
+ * What a whole-file address carries beyond the path: the side it asks for, and the line it lands on.
+ *
+ * A side is how a reader asks for the other end of a comparison — a deleted file's own text is on the
+ * `from` side — and it is only ever a side the comparison names. The line is the row the mode lands on,
+ * so a whole file opens where the diff was being read.
+ */
+export interface WholeLink {
+	/** The side to draw, when it is not the comparison's `to`. */
+	side?: DiffSide;
+	/** The line the mode lands on. */
+	line?: number;
+}
+
+/**
+ * One listed file's whole text, as the review page's own third mode.
+ *
+ * The mode rides the page's address rather than a document of its own: `file` names the selection and
+ * `whole` the mode, so the comparison, the rail and the pane stay the ones the reader was on. No token:
+ * this link is a query on the page that drew it, not a passer of credentials between pages.
+ */
+export function wholeHref(rel: string, scope: ReviewScope, preset?: ReviewPreset, link: WholeLink = {}): string {
+	const query = new URLSearchParams({ ...scopeQuery(scope, preset), file: rel, whole: "1" });
+	if (link.side !== undefined) query.set("side", wireSide(link.side));
+	if (link.line !== undefined) query.set("line", String(link.line));
+	return `${REVIEW_BASE}/new?${query.toString()}`;
+}
+
+/**
  * What a view-file link carries beyond the path: the line it lands on, and where the reader left.
  *
  * `back` is one field naming the page to return to — `"focus"` for a focused page, else that
- * section's index — rather than two flags restating what the linking page looked like. It rides
- * the address the way a comparison does, so the file view rebuilds its way back from what it was
- * given instead of from a page path a server would then have to trust.
+ * section's index — rather than two flags restating what the linking page looked like.
  */
 export interface FileLink {
 	/** The line the view lands on. */
@@ -64,12 +91,11 @@ export interface FileLink {
 }
 
 /**
- * One listed file's whole text, as the view that draws it.
+ * One listed file's whole text, as the document that draws it.
  *
- * The token is the page's, and the view carries it so the page can hold its own stream: a file
- * view is the same review in the same tab, and a document that attaches nothing would look to
- * the mount like a tab that left. A link with no token still reads the file; it just holds no
- * page, which is what a pasted or stale address deserves.
+ * Still served while the pane's own mode arrives: the two doors are one behaviour apart, and this one is
+ * the head's until the mode takes it over, which is what the card's last step does. The token is the
+ * page's, so a document that attaches nothing looks to the mount like a tab that left.
  */
 export function fileHref(
 	rel: string,
