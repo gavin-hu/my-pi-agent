@@ -95,20 +95,6 @@ export interface ApprovalEffects {
 	setsGoal: boolean;
 }
 
-/**
- * Persisted (custom entry) approving answer for one plan: the words the person said yes to.
- *
- * Written by `present` when the answer is approve, and the only thing `approve` signs. An empty
- * `sections` list is the signature being spent: the branch keeps the fact rather than deleting it,
- * so a replay reaches the same answer a live session does.
- */
-export interface PresentedEntry {
-	/** Resolved path of the plan file the person approved. */
-	path: string;
-	/** One digest per heading section, as the file read when the answer was given. */
-	sections: SectionDigest[];
-}
-
 /** Persisted (custom entry) review baseline for one plan. */
 export interface ReviewBaselineEntry {
 	/** Resolved path of the plan file the review showed. */
@@ -210,22 +196,6 @@ export interface PresentDetails {
 	published?: { rev: string; url: string };
 }
 
-/** Structured result carried in the `plan` tool's `details` for `action: "approve"`. */
-export interface ApproveDetails {
-	/** The verb this result answers. */
-	action: "approve";
-	/** This verb has one outcome, so the field states it rather than repeats a branch. */
-	approved: true;
-	/** The plan as the signature left it, read back from its file. */
-	plan: string;
-	/** Absolute path of the signed plan file. */
-	planPath?: string;
-	/** How the path is shown: `~`-shortened. */
-	relativePath?: string;
-	/** Notes the review carried when the person approved. */
-	notes?: PlanNote[];
-}
-
 /** Structured result carried in the `plan` tool's `details` for `action: "exit"`. */
 export interface ExitPlanModeDetails {
 	/** The verb this result answers. */
@@ -260,6 +230,5 @@ export type PlanDetails =
 	| EnterPlanModeDetails
 	| WritePlanDetails
 	| PresentDetails
-	| ApproveDetails
 	| ExitPlanModeDetails
 	| RefusedPlanDetails;

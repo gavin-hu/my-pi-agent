@@ -283,40 +283,4 @@ describe("plan present", () => {
 		expect(widened.document.approved).toBeUndefined();
 		expect(widened.document.promise.outcome).toBe("A different promise.");
 	});
-
-	test("refuses to sign a plan this session never presented", async () => {
-		const world = planToolWorld();
-		const { enter, write, runtime, root } = world;
-		await enterPlanThroughTool(enter, runtime, root);
-		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- [ ] One"));
-
-		const result = await callTool(world.approve, { file: planPath }, planCtx({ cwd: root }).ctx);
-		expect(result.isError).toBe(true);
-		expect(result.details.refused).toBe("approve");
-		expect(result.content[0].text).toContain("never presented it");
-		expect(runtime.isEnabled()).toBe(true);
-	});
-
-	test("refuses to sign a plan edited after it was presented", async () => {
-		const world = planToolWorld();
-		const { enter, write, runtime, root } = world;
-		await enterPlanThroughTool(enter, runtime, root);
-		const ctx = planCtx({ cwd: root }).ctx;
-		const planPath = await savePlanThroughTool(write, ctx, planStepsFixture("- [ ] One"));
-
-		const shown = await callTool(world.present, { file: planPath }, planCtx({ select: "approve", cwd: root }).ctx);
-		expect(shown.details).toMatchObject({ action: "present", answer: "approved", signed: true });
-
-		// The words move between the ask and the sign, so the signature would cover a promise
-		// nobody read: `approve` refuses and the file keeps no stamp.
-		await callTool(write, { title: "Test plan", body: planStepsFixture("- [ ] Two"), file: planPath }, ctx);
-		const refused = await callTool(world.approve, { file: planPath }, planCtx({ cwd: root }).ctx);
-
-		expect(refused.isError).toBe(true);
-		expect(refused.details.refused).toBe("approve");
-		expect(refused.content[0].text).toContain("changed since it was presented");
-		expect(runtime.isEnabled()).toBe(true);
-		const stamped = readPlanDocument(readFileSync(planPath, "utf-8"));
-		expect(stamped.ok ? stamped.document.approved : undefined).toBeUndefined();
-	});
 });

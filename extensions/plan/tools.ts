@@ -4,7 +4,7 @@
  * One tool with five actions, like `board` and `memory`: `enter` asks the user to
  * plan before touching code, `write` saves the plan artifact in the plans
  * directory and returns its path, `present` reads that file back and shows it for
- * review, `approve` signs the plan the person approved, and `exit` leaves planning
+ * review, and `present` signs the plan the person approved — there is no second verb for it — and `exit` leaves planning
  * without approving, so a phone user is never trapped in read-only mode.
  *
  * `present` shows the plan through `review.ts` (a scrollable review screen in the
@@ -41,7 +41,7 @@ import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
 import { callExit, executeExit, textExit } from "./tools/exit.ts";
 import { callEnter, executeEnter, textEnter } from "./tools/enter.ts";
-import { callApprove, callPresent, executePresent, verdictText } from "./tools/present.ts";
+import { callPresent, executePresent, verdictText } from "./tools/present.ts";
 import { planRefusal } from "./tools/refusal.ts";
 import { callWrite, executeWrite, textWrite } from "./tools/write.ts";
 import type { PlanDetails } from "./types.ts";
@@ -54,7 +54,7 @@ export const PlanParams = Type.Object({
 		// Everything a verb requires is said here, once: a field's own description says what it is,
 		// and `PLAN_FIELDS` is the data a stray field's refusal reads its owner from.
 		description:
-			"`enter` asks to plan, `write` saves it (needs `title` and `body`; a refinement may pass `file` alone), `present` shows it (needs `file`), `approve` signs it (needs `file`), `exit` leaves without approving.",
+			"`enter` asks to plan, `write` saves it (needs `title` and `body`; a refinement may pass `file` alone), `present` shows it (needs `file`) and signs the approval the person gives, `exit` leaves without approving.",
 	}),
 	title: Type.Optional(
 		Type.String({
@@ -111,7 +111,7 @@ export function registerTools(
 		promptSnippet: "Enter read-only plan mode, save the plan, present it for approval, or leave it.",
 		promptGuidelines: [
 			"Call plan with action enter for non-trivial work, once its worktree and card exist; skip small changes.",
-			"While plan mode is active, write the full plan with action write, show it with action present, and sign the answer the person gave with action approve.",
+			"While planning, write the plan with action write, then show it with action present: the person's approve is the signature.",
 			"When refining with file, keep every section heading as it was: the review marks changed sections by heading, " +
 				"so a rename reads as an edit.",
 			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it.",
@@ -147,13 +147,6 @@ export function registerTools(
 					return await executeWrite(pi, runtime, params, ctx);
 				case "present":
 					return await executePresent(pi, runtime, web, params, ctx, signal);
-				case "approve": {
-					// The sign is loaded here rather than at registration: the render hooks are what Pi
-					// reads before any call, and they live with the ask's, so this module is the only one
-					// a start would pay for a verb it has not been asked yet.
-					const { executeApprove } = await import("./tools/approve.ts");
-					return await executeApprove(pi, runtime, params, ctx);
-				}
 				case "exit":
 					return await executeExit(runtime, ctx);
 			}
@@ -168,8 +161,6 @@ export function registerTools(
 					return callWrite(args, theme, last);
 				case "present":
 					return callPresent(args, theme, last);
-				case "approve":
-					return callApprove(args, theme, last);
 				case "exit":
 					return callExit(theme, last);
 				case undefined:
@@ -200,8 +191,7 @@ export function registerTools(
 					// The saved path is an identity: one token whose tail names the file, so the line
 					// takes the middle clip at the width instead of breaking mid-segment.
 					return reuseLines(context?.lastComponent, [{ text: textWrite(found, theme), clip: "middle" }]);
-				case "present":
-				case "approve": {
+				case "present": {
 					const block = verdictText(found, options.expanded, theme);
 					return reuseLines(
 						context?.lastComponent,

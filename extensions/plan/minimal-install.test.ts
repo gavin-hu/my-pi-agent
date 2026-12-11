@@ -91,15 +91,14 @@ describe("a minimal install", () => {
 		const path = (saved.details as { path: string }).path;
 		expect(readPlanDocument(readFileSync(path, "utf-8")).ok).toBe(true);
 
-		// The ask records the answer and writes nothing; the sign is the one writer of the stamp.
+		// The ask is the sign: the person's approve stamps the file, ends the mode, seeds the steps
+		// and sets the goal, so there is no second call to write the stamp afterwards.
 		const shown = await callTool(
 			plan,
 			{ action: "present", file: path },
 			planCtx({ select: "approve", cwd: root }).ctx,
 		);
 		expect((shown.details as { signed?: boolean }).signed).toBe(true);
-		const approved = await callTool(plan, { action: "approve", file: path }, planCtx({ cwd: root }).ctx);
-		expect((approved.details as { approved?: boolean }).approved).toBe(true);
 		const approved2 = readPlanDocument(readFileSync(path, "utf-8"));
 		if (!approved2.ok) throw new Error(approved2.error.message);
 		// One digest per signed section, each seven hex characters.

@@ -194,15 +194,14 @@ describe("a card's landing closes the plan it records", () => {
 		writeFileSync(path, closed);
 		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: ["a1b2c3d"] });
 
-		// The sign rewrites the ledger around the close: an approval is not a close answered differently.
+		// The review signs: the person's approve stamps the ledger, and it is not a close answered
+		// differently, so the close rides through untouched.
 		const shown = await callTool(
 			tool,
 			{ action: "present", file: path },
 			planCtx({ select: "approve", cwd: ROOT }).ctx,
 		);
 		expect(shown.isError).toBeUndefined();
-		const signed = await callTool(tool, { action: "approve", file: path }, ctx);
-		expect(signed.isError).toBeUndefined();
 		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: ["a1b2c3d"] });
 
 		// A number named a position, and schema 5 does not read one: the file is refused by the
@@ -238,9 +237,7 @@ function landed(id: string, planPath: string): { id: string } {
 async function signedPlan(tool: unknown, ctx: FakeCtxResult["ctx"]): Promise<string> {
 	const path = await savedPlan(tool, ctx);
 	const shown = await callTool(tool, { action: "present", file: path }, planCtx({ select: "approve", cwd: ROOT }).ctx);
-	if (shown.isError !== undefined) throw new Error(`the plan was not presented: ${boardResultText(shown)}`);
-	const signed = await callTool(tool, { action: "approve", file: path }, ctx);
-	if (signed.isError !== undefined) throw new Error(`the plan was not signed: ${boardResultText(signed)}`);
+	if (shown.isError !== undefined) throw new Error(`the plan was not signed: ${boardResultText(shown)}`);
 	return path;
 }
 
