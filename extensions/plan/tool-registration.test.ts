@@ -80,8 +80,10 @@ describe("plan tool registration", () => {
 
 	test("each action refuses on its own terms, naming the verb it refused", async () => {
 		const { plan, ctx } = setup();
+		// `write` is not here: a verb that needs the mode is a door into it, so out of plan mode it
+		// asks the consent question and answers the skeleton rather than refusing — `write-action`
+		// holds that case, and holds that nothing lands on disk.
 		const cases: Array<[string, Record<string, unknown>, string]> = [
-			["write", { title: "T", content: "# T" }, "Not in plan mode"],
 			["present", { plan_path: "/x/p.md" }, "no plan to present"],
 			["cancel", {}, "there is nothing to cancel"],
 		];
