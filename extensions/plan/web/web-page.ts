@@ -318,7 +318,11 @@ ${collapsedShell(
 /* The view is the one chip that is a state rather than a count, so it wears the selected row's
    own paper: --text on --accent-soft, the pairing #731 moved the rail's labels onto. */
 .review-band__chip--view{background:var(--accent-soft);font-weight:var(--fw-semibold)}
-.review-panel{padding:var(--space-2) var(--space-4) var(--space-3)}
+.review-panel{padding:var(--space-2) 0 var(--space-3)}
+/* The band's head sits on the summary's own 12px edge; the summary is the shell's 16 by default. */
+#review-sections>.bf-panel__summary{padding-left:var(--space-3);padding-right:var(--space-3)}
+/* The foot holds only the key line, and the fold hides it: an empty ruled strip is what is left. */
+#review-sections .bf-rail__foot{display:none}
 /* The band's head is a picker, not a page: the switch keeps a rail's width instead of stretching. */
 .review-panel--head #review-view{max-width:26rem}
 .review-facts{flex-direction:row;flex-wrap:wrap;gap:var(--space-3) var(--space-5)}
@@ -339,6 +343,12 @@ ${collapsedShell(
 @media (min-width:${SIDEBAR_COLLAPSE_MAX + 1}px) and (max-width:${PLAN_COLLAPSE_MAX}px){
 .bf-app__body--notes>.bf-app__aside{top:44px}
 .bf-app__body:has(> .bf-app__sidebar[open])>.bf-app__aside{display:none}
+}
+/* The notes are a row under the plan on a small window: the pane keeps 45% of the body, the notes at
+   most 55% and scroll inside, and an empty column is only its head row. */
+@media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
+.bf-app__body--notes{grid-template-rows:auto minmax(45%,1fr) minmax(0,55%)}
+.bf-app__body--notes:has(> .bf-app__aside .bf-aside__list:empty){grid-template-rows:auto minmax(0,1fr) auto}
 }
 /* A tablet in landscape keeps the column at 1024 but not the mouse: the rows are the target a
    thumb needs whether the shell has collapsed or not. One rule, written where the desk's 26px
