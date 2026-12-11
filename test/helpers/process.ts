@@ -213,6 +213,23 @@ export async function settle(ms = 0): Promise<void> {
 }
 
 /**
+ * How a caller states the wait it wants: the clock it is measured on, and the most it may spend.
+ */
+export interface WaitOptions {
+	/** The clock the deadline is measured on; `Date.now` unless a case drives one. */
+	clock?: () => number;
+	/**
+	 * The caller's own bound, when it holds a deadline it shares with another wait.
+	 *
+	 * Without it the wait is retried to `waitCeilingMs(budgetMs)` — four times its quiet cost. With
+	 * it, that number is the deadline: a caller that took what an earlier wait left has already said
+	 * how much of the case is its own, and a factor applied over it is how a pair of waits spends a
+	 * 60 s case twice.
+	 */
+	ceilingMs?: number;
+}
+
+/**
  * Wait until `predicate` holds, or throw once `budgetMs` has been retried to its ceiling.
  *
  * The budget is elapsed time, not a count of macrotask turns, because what these
@@ -229,6 +246,9 @@ export async function settle(ms = 0): Promise<void> {
  * this except a failure, and a genuine one now reds at the ceiling instead: which is why the
  * report names both numbers and the host's load at the throw.
  *
+ * `options.ceilingMs` is the bound for a caller that has one of its own — a deadline it shares with
+ * another wait, say — and it is honoured as given rather than multiplied (`helpers/budget.ts`).
+ *
  * Prefer `settle` plus an assertion when the completion point is known.
  *
  * The predicate may be async, so a case that has to read the thing it waits on — a page drawn in
@@ -238,14 +258,15 @@ export async function settle(ms = 0): Promise<void> {
 export async function waitFor(
 	predicate: () => boolean | Promise<boolean>,
 	budgetMs = 2000,
-	clock: () => number = Date.now,
+	options: WaitOptions = {},
 ): Promise<void> {
+	const clock = options.clock ?? Date.now;
 	// Taken here, not at the deadline: past the first `await` the async stack is
 	// truncated to this helper, and a report that names no caller is the failure
 	// this one exists to prevent.
 	const stack = new Error("waitFor timeout").stack ?? "";
 	const started = clock();
-	const ceilingMs = waitCeilingMs(Math.max(1, budgetMs));
+	const ceilingMs = waitCeilingMs(Math.max(1, budgetMs), options.ceilingMs);
 	const deadline = started + ceilingMs;
 	while (!(await predicate())) {
 		const now = clock();
