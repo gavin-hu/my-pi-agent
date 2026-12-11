@@ -12,7 +12,7 @@ import { CODE_WRAP_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { CODE_WRAP_JS } from "../view/wrap.ts";
 import { kitNamesIn, rulesClass, sourcesUnder } from "../../../test/helpers/web-classes.ts";
 import { CLIENT_JS } from "../view/browse/client.ts";
-import { directoryPage } from "../../../test/helpers/file-browse-view.ts";
+import { changedFile, changeSummary, directoryPage } from "../../../test/helpers/file-browse-view.ts";
 import { LIVE_CLIENT_JS } from "../view/browse/live-client.ts";
 import { BROWSE_CSS } from "../view/browse/styles.ts";
 import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
@@ -42,14 +42,19 @@ describe("the header", () => {
 		expect(live).toContain('<span class="bf-live__text">connecting</span>');
 		expect(live).toContain('id="reload-hint"');
 		expect(live).toContain('id="browse-changes"');
-		// A count, not a way into the diff: the review page is its own entry.
-		expect(live).not.toContain('href="/review');
+		// The chip crosses to the diff that counts the same change, and only where there is one to
+		// read: this fixture's change index is empty, so the chip is the hidden shell with no address
+		// (the switch's own link to the same drawing is the frame's, and is always there).
+		expect(live).not.toMatch(/<a class="bf-tag browse-changes"[^>]*href=/);
+		const changed = directoryPage({ summary: changeSummary([changedFile({ rel: "a.ts" })]) });
+		expect(changed).toMatch(/<a class="bf-tag browse-changes" id="browse-changes" href="\/codebase\/review"/);
 
 		const off = directoryPage();
 		expect(off).not.toContain("live-state");
 		expect(off).not.toContain("reload-hint");
-		// The footer carries the page's facts and nothing the header already owns.
-		expect(off).toContain('<footer class="bf-app__foot"><span class="bf-footer__facts">served from ');
+		// The footer carries the page's facts and nothing the header already owns; the frame gives it the
+		// one id a client reads.
+		expect(off).toContain('<footer class="bf-app__foot"><span class="bf-footer__facts" id="cb-facts">served from ');
 		expect(off).not.toContain("read-only · ");
 	});
 });
@@ -147,14 +152,14 @@ describe("the header's control row", () => {
 	test("puts nothing above the tree, and no outline below it", () => {
 		const html = directoryPage();
 		// The rail's head was the path filter's row and its foot the document's outline: both went with
-		// the rows they served, so the rail is the tree and one control.
+		// the rows they served. The foot comes back for the one control that has nowhere else to be,
+		// because a row is a link now and the fold-all cannot live inside one.
 		expect(html).not.toContain('<div class="bf-rail__head">');
-		expect(html).not.toContain('<div class="bf-rail__foot">');
+		expect(html).toContain('<div class="bf-rail__foot"><button type="button" class="bf-btn bf-tree__fold"');
 		expect(BROWSE_CSS).not.toContain(".browse-side__filters{");
 		expect(BROWSE_CSS).not.toContain(".bf-rail__foot .bf-outline");
-		// What the rail keeps is the fold control, and it rides the root row's far end: the row is the
-		// tree's own header, so a head row above the tree would be chrome for one button.
-		expect(BROWSE_CSS).toContain(".bf-tree__fold{margin-left:auto}");
+		// What the rail keeps is the fold control, in the foot's own box.
+		expect(BROWSE_CSS).toContain(".bf-tree__fold{");
 	});
 });
 
@@ -171,11 +176,12 @@ describe("the rail and the column", () => {
 	});
 
 	test("leaves the collapse and its band to the shell", () => {
-		// The shell's collapse owns the summary chrome now, in the shell layer, so the band keeps its
-		// one row at every page's width and this page stops copying a kit rule into its own layer.
-		// One body of that rule in the sheet: the shell's collapse, and no page copy beside it.
-		expect(BROWSE_CSS.match(/\.bf-app__sidebar \.bf-panel__summary/g)?.length).toBe(1);
-		expect(BROWSE_CSS).not.toContain("collapsedShell(");
+		// The shell's collapse owns the summary chrome, in the shell layer, so the band keeps its one row
+		// at every page's width and this page does not copy a kit rule into its own layer. The page does
+		// re-state the collapse itself, at the width the whole page folds at (900, the diff's), which is
+		// the one body a page layer may add: a later layer is the only place that can beat the shell's.
+		expect(BROWSE_CSS.match(/\.bf-app__sidebar \.bf-panel__summary/g)?.length).toBe(2);
+		expect(BROWSE_CSS).toContain("@media (max-width:900px){");
 		expect(WEB_SHELL_CSS).toContain(".bf-app__sidebar .bf-panel__summary{display:flex");
 	});
 

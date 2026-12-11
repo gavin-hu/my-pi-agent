@@ -7,17 +7,30 @@
  */
 
 import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
+import { collapsedShell } from "../../../../lib/surface/web/shell.ts";
+import { RAIL_CSS } from "../../shell/rail.ts";
+import { CODEBASE_NARROW_PX } from "../../shell/views.ts";
 
 /** The page's own rules, apart from the sheet they are placed in, so a reader can hold them alone. */
-export const BROWSE_RULES = `.browse-git{font-family:var(--font-mono)}
+export const BROWSE_RULES = `${RAIL_CSS}
+.browse-git{font-family:var(--font-mono)}
 /* The quick-open wears the kit's prompt line and rides the header's control row, as the board's
    filter does: it is the page's one control, and the tree below it is only rows. */
 #quick-open{gap:var(--space-2)}
 .browse-bar{gap:var(--space-3)}
 .browse-bar .bf-field{width:15rem}
-/* The tree's fold control rides the root's row and takes its far end: the row is the tree's own
-   header, so the rail needs no row above it. */
-.bf-tree__fold{margin-left:auto}
+/* The tree's fold control sits in the rail's foot, above the list's own scroll box: the foot is the
+   one box that never scrolls away, and a control over the whole list belongs there. */
+.bf-tree__fold{width:100%}
+/* The twisty sits beside the row rather than inside it, because the row is one link now: the item is
+   a two-column grid, the row takes what is left, and the children span both columns under them. */
+.bf-tree li{display:grid;grid-template-columns:12px minmax(0,1fr);align-items:center;column-gap:6px}
+.bf-tree li>ul{grid-column:1/-1}
+.bf-tree li[data-error]>.cb-rail-row{color:var(--danger)}
+/* The tree's rows are the shell's, and they sit on the listing's own type rather than the card's. */
+.bf-tree .cb-rail-row{padding:3px 6px;background:none;border:0;border-radius:var(--radius-sm);font:inherit}
+.bf-tree .cb-rail-row:hover,.bf-tree .cb-rail-row:focus-within{background:var(--accent-soft)}
+.bf-tree .cb-rail-row[aria-current]{background:var(--accent-soft);color:var(--text);font-weight:var(--fw-semibold)}
 .browse-cat{width:16px;height:16px;flex:0 0 16px;color:var(--accent)}
 .browse-cat.doc{color:var(--muted)}.browse-cat.img{color:var(--success)}.browse-cat.cfg{color:var(--warn)}.browse-cat.arc{color:var(--warn)}
 .browse-heading{margin:0 0 var(--space-3);font-size:var(--fs-lg)}
@@ -114,5 +127,12 @@ body.palette-open{overflow:hidden}
    the breadcrumbs, so a file states what it is once and in one place. */
 }`;
 
-/** The kit's four layers, then the page-only `browse-*` rules. */
-export const BROWSE_CSS = pageSheet(BROWSE_RULES);
+/**
+ * The kit's four layers, then the page-only `browse-*` rules.
+ *
+ * The collapse is re-stated at the page's own width: the shell ships it at 860, and the page folds at
+ * 900 because the diff does — one page, one fold, whichever drawing a reader is in. It is emitted in
+ * the page layer, which is the only layer that can beat the shell's.
+ */
+export const BROWSE_CSS = pageSheet(`${BROWSE_RULES}
+${collapsedShell(CODEBASE_NARROW_PX)}`);

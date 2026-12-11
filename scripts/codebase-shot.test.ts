@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { presetScope } from "../extensions/codebase/diff/scope.ts";
 import { ENV_ROOT } from "../lib/host/env.ts";
 import { withEnv } from "../test/helpers/env.ts";
-import { buildFixture, fixtureReview } from "./shots/code-review.ts";
+import { buildFixture, fixtureReview } from "./shots/codebase.ts";
 
 /** Every fixture this case built, removed once it has asserted. */
 const built: string[] = [];
@@ -45,7 +45,7 @@ describe("the review shot's fixture", () => {
 				if (snapshot.kind !== "snapshot") throw new Error(`the fixture drew no diff: ${snapshot.message}`);
 				// The three files of the Aurora gateway, never the session's own checkout: the frame the
 				// override used to draw had fifteen of them and no `gateway.ts` at the line the post names.
-				expect(snapshot.snapshot.files.map((file) => file.rel).sort()).toEqual([
+				expect(snapshot.snapshot.files.map((file: { rel: string }) => file.rel).sort()).toEqual([
 					"README.md",
 					"gateway.ts",
 					"limits.ts",

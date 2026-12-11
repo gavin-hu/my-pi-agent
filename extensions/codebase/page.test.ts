@@ -90,14 +90,16 @@ describe("the codebase page's mounts", () => {
 		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1" });
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
 		const files = spy.handlerOf("/files");
+		// `/view/` is the segment the page serves the tree's file page at, so the alias keeps it: the
+		// first cut of this table renamed it to `/file/`, which no route answers.
 		expect(await ask(files, "/view/src/x.md?raw=1")).toEqual({
 			status: 302,
-			location: "/codebase/file/src/x.md?raw=1",
+			location: "/codebase/view/src/x.md?raw=1",
 		});
 		expect((await ask(files, "/raw/y.png")).location).toBe("/codebase/raw/y.png");
 		expect((await ask(files, "/browse/src")).location).toBe("/codebase/browse/src");
 		expect((await ask(files, "/app.js")).location).toBe("/codebase/browse.js");
-		expect((await ask(files, "/events?token=t")).location).toBe("/events?token=t");
+		expect((await ask(files, "/events?token=t")).location).toBe("/codebase/events?token=t");
 		expect((await ask(files, "/")).location).toBe("/codebase");
 		expect((await ask(files, "/api/files?q=a")).location).toBe("/codebase/api/files?q=a");
 	});
@@ -110,8 +112,37 @@ describe("the codebase page's mounts", () => {
 		expect((await ask(review, "/new?from=main")).location).toBe("/codebase/review?from=main");
 		expect((await ask(review, "/7?token=t")).location).toBe("/codebase/review/7?token=t");
 		expect((await ask(review, "/file?scope=a..b&line=3")).location).toBe("/codebase/review/file?scope=a..b&line=3");
-		expect((await ask(review, "/client.js")).location).toBe("/codebase/review.js");
-		expect((await ask(review, "/events?token=t")).location).toBe("/events?token=t");
+		// The diff's script is served from inside its namespace, because the page is that drawing's
+		// base: `/codebase/review.js` is a name nothing answers.
+		expect((await ask(review, "/client.js")).location).toBe("/codebase/review/review.js");
+		expect((await ask(review, "/events?token=t")).location).toBe("/codebase/events?token=t");
+	});
+
+	test("lands on a page, not on a 404: the target each alias names answers", async () => {
+		// The assertion the first table lacked. A `Location` is a promise; this case keeps it, for the
+		// two shapes whose target is a plain route — the tree's file page and the page's stream.
+		const spy = mountSpy();
+		const outcome = await openPage({
+			...root(),
+			mount: spy.source,
+			session: "s1",
+			handler: async (method, url) => ({
+				status: url === "/view/x.md" && method === "GET" ? 200 : 404,
+				headers: {},
+				body: "",
+			}),
+		});
+		if (outcome.kind !== "served") throw new Error(outcome.reason);
+		const page = spy.handlerOf("/codebase");
+		const files = spy.handlerOf("/files");
+		const tree = await ask(files, "/view/x.md");
+		expect(tree.location).toBe("/codebase/view/x.md");
+		// Following it: the page answers the path the alias named.
+		expect((await ask(page, tree.location?.replace("/codebase", "") ?? "")).status).toBe(200);
+		// And the stream the aliases name is the page's own, which answers with a stream.
+		const stream = await ask(files, "/events");
+		expect(stream.location).toBe("/codebase/events");
+		expect((await ask(page, "/events")).status).toBe(200);
 	});
 
 	test("serves the page itself, and refuses a request with no Host", async () => {

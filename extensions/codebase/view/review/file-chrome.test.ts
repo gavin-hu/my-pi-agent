@@ -198,7 +198,7 @@ gated("the file view's chrome", () => {
 
 					// And going back is the same page, not a fresh review minted over the old one.
 					await page.goto(fixture.url, { waitUntil: "load" });
-					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
+					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
 					expect(await islandToken(page)).toBe(token);
 				},
 				{},
