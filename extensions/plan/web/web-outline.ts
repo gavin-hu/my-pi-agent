@@ -103,6 +103,9 @@ export function renderOutline(
 		const link = el("a");
 		link.href = "#" + item.id;
 		link.setAttribute("data-id", item.id);
+		// The header's second row says this name while the reader is in the section; the rail is the
+		// only place it is spelled, so the echo reads the attribute rather than a second copy.
+		link.setAttribute("data-title", item.text);
 		if (item.id === current) link.setAttribute("aria-current", "true");
 		const label = el("span", "review-nav__link");
 		label.textContent = item.text;
@@ -201,12 +204,18 @@ export function watchSections(
 	/** Mark one section, or none: the one attribute the rail reads, written in one place. */
 	const mark = (id: string): void => {
 		const links = list.querySelectorAll("a");
+		let title = "";
 		for (let i = 0; i < links.length; i++) {
 			const link = links[i];
 			if (!link) continue;
-			if (id !== "" && link.getAttribute("data-id") === id) link.setAttribute("aria-current", "true");
-			else link.removeAttribute("aria-current");
+			if (id !== "" && link.getAttribute("data-id") === id) {
+				link.setAttribute("aria-current", "true");
+				// The row's own label names the section, so the header's echo reads it from the rail rather
+				// than from the entries again: one pass, one answer, and no third source to keep in step.
+				title = link.getAttribute("data-title") ?? "";
+			} else link.removeAttribute("aria-current");
 		}
+		paintReadingSection(title);
 	};
 	const pass = (): void => {
 		pending = 0;
@@ -234,6 +243,24 @@ export function watchSections(
 			pending = 0;
 		},
 	};
+}
+
+/**
+ * The section the reader is in, in the header's second row: the one fact that row had no home for.
+ *
+ * The rail is the document's map and the actions are the page's verbs, so "where am I" — the question
+ * a long plan makes a reader ask, and the one a folded rail cannot answer on a phone — had nowhere to
+ * sit. One span, painted by the same pass that marks the rail's row, so the two cannot disagree; it is
+ * a fact and not a control, so it carries no tab stop and no listener.
+ */
+export function paintReadingSection(label: string): void {
+	// A page that has none — a node suite driving the pass — has nothing to paint, rather than a fault.
+	const doc = (globalThis as unknown as { document?: { getElementById(id: string): ClientNode | null } }).document;
+	const where = doc === undefined ? null : doc.getElementById("reading-section");
+	if (!where) return;
+	where.textContent = label === "" ? "" : `\u00a7 ${label}`;
+	if (label === "") where.removeAttribute("title");
+	else where.setAttribute("title", label);
 }
 
 /** One note, as the facts need it: the line it is drawn under, when the plan can place it. */
@@ -317,6 +344,13 @@ export function renderFacts(
 }
 
 /** The section list, the facts beside it, and the pass that marks where the reader is. */
-export const WEB_OUTLINE_JS = [sectionFor, sectionAtLine, renderOutline, watchSections, renderFacts]
+export const WEB_OUTLINE_JS = [
+	sectionFor,
+	sectionAtLine,
+	renderOutline,
+	watchSections,
+	paintReadingSection,
+	renderFacts,
+]
 	.map(pageSource)
 	.join("\n\n");
