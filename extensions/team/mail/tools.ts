@@ -13,6 +13,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { ToolFailure, ToolResult } from "../../../lib/host/tool-result.ts";
+import type { Actor } from "../../../lib/record/board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "../../../lib/host/tool-schema.ts";
 import { ROUND_CLOSED } from "../../../lib/base/round.ts";
@@ -182,6 +183,33 @@ function discardLine(result: DiscardResult): string {
 	return `Discarded ${result.discarded.length}${SEPARATORS.item}kept ${result.kept.length}: ${kept.join(", ")}`;
 }
 
+/**
+ * The seat's read, as this block draws it.
+ *
+ * The door answers `unknown`, because the cards half owns that shape and the areas may not import
+ * each other; the one field a line prints is read here — checked, not asserted. Asserting the whole
+ * shape is what let `state` reach the collapsed line carrying a details no case answered, and
+ * `undefined` is what the frame then tried to clip.
+ */
+function seatDetails(raw: unknown): SessionDetails {
+	const me = seatOf(raw);
+	return me === undefined ? { action: "state" } : { action: "state", me };
+}
+
+/** The serving session out of the door's `{ me }`, when it is the pair a line prints. */
+function seatOf(raw: unknown): Actor | undefined {
+	if (typeof raw !== "object" || raw === null) return undefined;
+	const me = (raw as { me?: unknown }).me;
+	if (typeof me !== "object" || me === null) return undefined;
+	const field = me as { id?: unknown; label?: unknown; seat?: unknown };
+	if (typeof field.label !== "string") return undefined;
+	return {
+		...(typeof field.id === "string" ? { id: field.id } : {}),
+		label: field.label,
+		...(field.seat === "held" ? { seat: field.seat } : {}),
+	};
+}
+
 export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoors): void {
 	pi.registerTool({
 		name: TOOL_NAME,
@@ -218,21 +246,21 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							name === ""
 								? `Joined as ${record.label ? `\`${record.label}\`` : `\`${record.id.slice(-6)}\``}${SEPARATORS.item}mail wakes this session.`
 								: `Joined as \`${name}\`${SEPARATORS.item}mail wakes this session.`,
-							{ action },
+							{ action, name: record.label },
 						);
 					}
 					case "leave": {
 						const left = await bus.unregister();
 						return textResult(
 							`Left the round${left.released.length === 0 ? "." : `, releasing ${left.released.length} claim(s).`}`,
-							{ action },
+							{ action, released: left.released },
 						);
 					}
 					case "name": {
 						const name = typeof args.name === "string" ? args.name.trim() : "";
 						if (name === "") return errorResult(action, "name takes a word: `name` is what peers address.");
 						await bus.register({ listen: true, details: teamPatch(name) });
-						return textResult(`Named \`${name}\`.`, { action });
+						return textResult(`Named \`${name}\`.`, { action, name });
 					}
 					case "claim": {
 						const claimed = await bus.claim(args.paths ?? []);
@@ -244,7 +272,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							]
 								.filter(Boolean)
 								.join("\n"),
-							{ action },
+							{ action, claimed: claimed.claimed, held },
 						);
 					}
 					case "unclaim": {
@@ -256,7 +284,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							]
 								.filter(Boolean)
 								.join("\n"),
-							{ action },
+							{ action, released: released.released, notOwned: released.notOwned },
 						);
 					}
 					case "status": {
@@ -273,7 +301,8 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 								`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on in \`/bytefly\`.`,
 							);
 						}
-						return (await doors.state(ctx)) as ToolResult<SessionDetails>;
+						const read = await doors.state(ctx);
+						return { ...read, details: seatDetails(read.details) };
 					}
 					case "send": {
 						// An ask is a send with a name and a way back: the bus's `ask` kind carries no protocol of its
