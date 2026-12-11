@@ -31,6 +31,7 @@ import {
 } from "../../../lib/surface/http/index.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
 import { coerceNotes, type PlanNote } from "../ledger.ts";
+import { readNote } from "../doc/notes.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
@@ -66,6 +67,14 @@ export interface ReviewContext {
 	 * one guard, one byte cap — the page sends one list and the plan carries it.
 	 */
 	save: (notes: readonly PlanNote[], rev: string) => Promise<SaveResult>;
+	/**
+	 * Store one draft note: the plan's notes list edited, with no round settled.
+	 *
+	 * A draft is written the moment the reader makes it rather than when it is sent, so the other
+	 * surface sees it and a reload restores it — and it takes the same revision guard the save takes,
+	 * because it edits the same list.
+	 */
+	draft: (note: PlanNote) => Promise<SaveResult>;
 	/** Called after the owner's save; the server resolves the session once the response has flushed. */
 	onSaved: (notes: PlanNote[]) => void;
 	/** Called after a successful approve; the server resolves the session once the response has flushed. */
@@ -76,6 +85,9 @@ export interface ReviewContext {
 
 /** The notes a body held and the write's own report, or the refusal to send instead. */
 export type Settled = { response: ServeResponse } | { notes: PlanNote[]; result: Extract<SaveResult, { ok: true }> };
+
+/** One stored draft: the revision it landed in, or the refusal to send instead. */
+export type Drafted = { response: ServeResponse } | { rev: string };
 
 /** One request a route may act on, after the dispatcher's guards and body read. */
 export interface RouteRequest {
@@ -93,6 +105,13 @@ export interface RouteRequest {
 	 * one settle, reachable from the routes on both sides of the role split.
 	 */
 	settle: () => Promise<Settled>;
+	/**
+	 * Parse the body as the one draft note it carries and store it, or report the refusal.
+	 *
+	 * The sibling of `settle`, and separate from it on purpose: a draft writes the plan's notes and
+	 * settles nothing, so a route cannot reach the store's list without also ending a round.
+	 */
+	draft: () => Promise<Drafted>;
 }
 
 /** One route the review serves behind its token. */
@@ -148,6 +167,27 @@ async function settleNotes(ctx: ReviewContext, body: string): Promise<Settled> {
 	const result = await ctx.save(notes, rev);
 	if (!result.ok) return { response: jsonError(result.status, result.message) };
 	return { notes, result };
+}
+
+/**
+ * The body as the one draft note it carries, stored without settling anything.
+ *
+ * One note per request rather than a list: a draft is written as it is made, and the later instant
+ * wins at one place (`withDraftNote`), so a replayed request is harmless by construction.
+ */
+async function draftNote(ctx: ReviewContext, body: string): Promise<Drafted> {
+	let parsed: unknown;
+	try {
+		parsed = JSON.parse(body);
+	} catch {
+		return { response: jsonError(400, "The request body must be JSON.") };
+	}
+	const record = parsed as { note?: unknown } | null;
+	const read = readNote(record?.note, "wire");
+	if ("why" in read) return { response: jsonError(400, `The draft ${read.why}.`) };
+	const stored = await ctx.draft(read.note);
+	if (!stored.ok) return { response: jsonError(stored.status, stored.message) };
+	return { rev: stored.rev };
 }
 
 /** The 403 for a route the caller's role may not use, or nothing when it may. */
@@ -217,5 +257,5 @@ export async function handleReviewRequest(
 	if (!route) return jsonError(404, "That page does not exist.");
 	const refusal = routeRefusal(route, method, headers["content-type"], caller);
 	if (refusal) return refusal;
-	return route.run({ ctx, caller, body, settle: () => settleNotes(ctx, body) });
+	return route.run({ ctx, caller, body, settle: () => settleNotes(ctx, body), draft: () => draftNote(ctx, body) });
 }
