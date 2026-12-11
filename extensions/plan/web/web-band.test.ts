@@ -209,4 +209,27 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 		expect(shape.planTop, "the document sits beside the rail").toBeLessThan(200);
 		expect(shape.linkHeights[0], `a desk row keeps its 32px rhythm, at ${shape.linkHeights[0]}`).toBe(32);
 	});
+
+	test("draws the view switch on one row at the desk and in the band", async () => {
+		// The rail's 208px fits All, Changed and Comments only at 8px a side; the band's head is a
+		// picker, so the strip keeps a rail's width instead of stretching over the document.
+		for (const [width, folded] of [
+			[1280, false],
+			[1000, true],
+		] as const) {
+			const page = await open(width);
+			if (folded) await page.click("#review-sections > summary");
+			const strip = (await page.evaluate(`(function () {
+				var items = Array.prototype.slice.call(document.querySelectorAll("#review-view .bf-tabs__item"));
+				var group = document.getElementById("review-view");
+				return {
+					tops: items.map(function (node) { return Math.round(node.getBoundingClientRect().top); }),
+					width: Math.round(group.getBoundingClientRect().width)
+				};
+			})()`)) as { tops: number[]; width: number };
+			expect(new Set(strip.tops).size, `the switch is one row at ${width}`).toBe(1);
+			if (folded) expect(strip.width, "the band's switch keeps a rail's width").toBeLessThanOrEqual(416);
+			await page.close();
+		}
+	});
 });
