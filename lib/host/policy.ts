@@ -18,9 +18,9 @@
  *
  * **The gap.** A tool with no row is refused, never admitted by default: a permission decision
  * cannot rest on a name nobody classified. A mode may still open its `door` for one — the tool's own
- * `readOnlyHint`, read beside the parameter schema it publishes, so a hint cannot admit a tool whose
- * schema names a path — and what a door opens is `ask`, never `allow`: the hint is the server's
- * testimony, so a person says yes, and the yes is never remembered under a key.
+ * `readOnlyHint`, read beside the schema it publishes, so a hint cannot admit a tool whose schema
+ * names a path — and what a door opens is `ask`, never `allow`: the hint is the server's testimony,
+ * so a person says yes, and the yes is never remembered under a key.
  *
  * **Why a mode is classes and not lists.** Every admission used to be "is this name on the list, or
  * annotated read-only", so a new reader had to be remembered in three files. A class is that answer
@@ -78,11 +78,9 @@ import {
 const POWERSHELL_TOOL = "powershell";
 
 /**
- * Words that mark a parameter as path-carrying. A key is split on camelCase and non-alphanumerics,
- * so `outputDir`, `file_path`, and `SourceFiles` all match.
- *
- * The list is deliberately over-eager: a schema that merely *could* name a file is enough to refuse a
- * hint, and the tools that really do read a path are the readers a mode admits by their class.
+ * Words that mark a parameter as able to name a place, from a key split on camelCase and
+ * non-alphanumerics: deliberately over-eager, because a tool that really reads a path is a reader a
+ * mode admits by its class. {@link pathKey} narrows it on two facts a schema states.
  */
 const PATH_KEY_WORDS: ReadonlySet<string> = new Set([
 	"path",
@@ -113,34 +111,43 @@ const PATH_KEY_WORDS: ReadonlySet<string> = new Set([
 	"excludes",
 ]);
 
-/** Whether a property name carries a path word. */
+/** The words a key may end on and still be a place, and the words that make it a project's own root. */
+const PLACE_END = /^(path|paths|dir|dirs|directory|directories|folder|folders|root|cwd)$/;
+const PROJECT_WORD = /^(project|projects|workspace|workspaces|repo|repos|repository|repositories)$/;
+
+/** Types no path value can be — `maxFiles: 11` is a cap on how many files come back, not a file. */
+const NOT_A_PATH = /^(number|integer|boolean|null)$/;
+
+/**
+ * Whether a property name can name a file: a place a project qualifies is a tree to read
+ * (`projectPath`), where `projectFile` ends on a file and `outputDir` carries no project word.
+ */
 function pathKey(key: string): boolean {
 	const words = key
 		.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
 		.toLowerCase()
 		.split(/[^a-z0-9]+/)
 		.filter(Boolean);
-	return words.some((word) => PATH_KEY_WORDS.has(word));
+	if (!words.some((word) => PATH_KEY_WORDS.has(word))) return false;
+	return !(words.some((word) => PROJECT_WORD.test(word)) && PLACE_END.test(words.at(-1) ?? ""));
 }
 
 /**
- * Whether a tool's parameter schema can take a file path — the question a `readOnlyHint` cannot
- * answer, asked of the schema the tool publishes instead of the call it was handed.
- *
- * A schema that does not enumerate its properties is an unenumerable one, and an unenumerable
- * schema cannot be shown path-free: `properties` absent, or `additionalProperties` alongside it, is
- * a caller free to send a path the tool never named. Both answer `true`, so the bias is a refusal
- * rather than a hint trusted on a shape nobody declared.
- *
- * One caller: the annotation door below. This is a *path* question and not the effect table's — a
- * reader is `none`-class, but so are the trackers, and neither list can be derived from the other.
+ * Whether a tool's parameter schema can take a file path — the question a `readOnlyHint` cannot answer.
+ * A schema that does not enumerate its properties cannot be shown path-free, so that and
+ * `additionalProperties` both answer `true`: the bias is a refusal. Two facts a schema states keep it
+ * from swallowing readers it was never about — a declared count or flag cannot carry a path
+ * ({@link NOT_A_PATH}), and a place a project qualifies is a tree to read ({@link pathKey}). One caller:
+ * the annotation door below, which asks this and not the effect table's question.
  */
 export function takesPath(parameters: unknown): boolean {
 	if (typeof parameters !== "object" || parameters === null) return true;
 	const schema = parameters as { properties?: unknown; additionalProperties?: unknown };
 	if (schema.properties === undefined || schema.additionalProperties !== undefined) return true;
 	if (typeof schema.properties !== "object" || schema.properties === null) return true;
-	return Object.keys(schema.properties).some(pathKey);
+	const declared = ([key, property]: [string, unknown]): boolean =>
+		pathKey(key) && !NOT_A_PATH.test(String((property as { type?: unknown } | undefined)?.type));
+	return Object.entries(schema.properties).some(declared);
 }
 
 /** What one tool does, and — for a tool that dispatches on `action` — what each action does. */

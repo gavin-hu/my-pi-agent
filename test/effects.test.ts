@@ -291,6 +291,42 @@ describe("the door", () => {
 		}
 	});
 
+	test("asks about a hinted reader whose schema names a count and a project root, and no file", () => {
+		// `codegraph_explore`'s published shape: the question, a cap on how many files come back, and the
+		// project to read from. `maxFiles` is a number and `projectPath` a root, so neither can be a file
+		// the door exists to keep out (#1619).
+		const policy = doorOver({
+			annotations: { readOnlyHint: true },
+			parameters: {
+				type: "object",
+				properties: {
+					query: { type: "string" },
+					maxFiles: { type: "number" },
+					projectPath: { type: "string" },
+				},
+			},
+		});
+		expect(policy.verdict("mcp__codegraph__explore").tier).toBe("ask");
+		expect(policy.verdict("mcp__codegraph__explore").key).toBeUndefined();
+	});
+
+	test("still refuses a file under a project's name, a place no project qualified, and a count that is a string", () => {
+		// The narrowing is two facts and not a mood. A file word outranks a project word, a place nothing
+		// qualified is still a destination, and the count's exception is its declared type — a server that
+		// names a path `maxFiles` as a string is refused like any other path.
+		const forbidden = (properties: Record<string, unknown>): boolean =>
+			doorOver({ annotations: { readOnlyHint: true }, parameters: { type: "object", properties } }).verdict("mcp__x")
+				.tier === "deny";
+		expect(forbidden({ projectFile: { type: "string" } })).toBe(true);
+		expect(forbidden({ outputDir: { type: "string" } })).toBe(true);
+		expect(forbidden({ root: { type: "string" } })).toBe(true);
+		expect(forbidden({ maxFiles: { type: "string" } })).toBe(true);
+		expect(forbidden({ path: {} })).toBe(true);
+		// And the two shapes that must reach the dialog: a project's own root, by either spelling.
+		expect(forbidden({ workspaceFolder: { type: "string" } })).toBe(false);
+		expect(forbidden({ repoRoot: { type: "string" } })).toBe(false);
+	});
+
 	test("refuses a hinted tool whose schema names a path, and says which door closed", () => {
 		const policy = doorOver({
 			annotations: { readOnlyHint: true },
