@@ -1,5 +1,5 @@
 /**
- * The `/sessions` Unheld section: the mail no record holds.
+ * The `/mails` Unheld section: the mail no record holds.
  *
  * A person's own inbox is what `session read` marks told, and a gone record is a row of its own under
  * `Here` — the record is still a session, drawn with its word, and `x` ends it where it sits. What is

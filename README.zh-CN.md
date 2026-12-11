@@ -86,7 +86,7 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | [`pending`](./docs/extensions/pending.md) | — | 把作业、匹配、邮件与审阅意见合成一条通知：按来源计数，并给出展开它的命令。 |
 | [`capability`](./docs/extensions/capability.md) | `/capability` | 让模型先用手上的工具，用一句拒绝代替一段脚本。 |
 | [`serve`](./docs/extensions/serve.md) | — | 本会话唯一的 loopback 服务，`/board`、`/browse` 与 plan review 共用一个端口。 |
-| [`team`](./docs/extensions/team.md) | `board`、`card`、`session`、`/board`、`/lead`、`/team`、`/sessions`（屏幕） | 轮次：谁在场、看板上有什么，以及它对同伴说了什么。 |
+| [`team`](./docs/extensions/team.md) | `board`、`card`、`session`、`/board`、`/lead`、`/team`、`/mails`（屏幕） | 轮次：谁在场、看板上有什么，以及它对同伴说了什么。 |
 | [`git`](./docs/extensions/git.md) | `git`, `worktree`, `/worktree` (screen), `/worktree enter\|exit\|prune`, `--worktree`, `/rewind`, `↺ N` 标记 | 仓库即一个界面：十六个动词、隔离的工作区，以及回退。 |
 | [`context`](./docs/extensions/context.md) | `/context` | 显示上下文窗口的去向，并从报告中触发压缩。 |
 

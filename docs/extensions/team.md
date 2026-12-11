@@ -7,7 +7,7 @@ that signs. They were three extensions and are one, because a join is the precon
 
 ![the board page on its Board tab](../../assets/screens/board.png)
 ![the Team tab of the same page](../../assets/screens/team.png)
-![the /sessions board in a terminal](../../assets/screens/session.png)
+![the /mails board in a terminal](../../assets/screens/session.png)
 
 - **One round per repository**: membership, cards, mail, claims and the seat live in one directory, so
   the mail count, the ringed card and the footer chip cannot disagree.
@@ -26,7 +26,7 @@ that signs. They were three extensions and are one, because a join is the precon
 | Serve the board as a page | `/board` opens it; `/board open` reopens a tab left behind |
 | Take or hand the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` |
 | Send a peer a message | `session send to <name> text …` — the `session` tool's verbs are the mail's |
-| Read your mail | `session read`, or `/sessions` for the terminal board |
+| Read your mail | `session read`, or `/mails` for the terminal board |
 | Leave the team | `/team leave` — refused while a card or the seat is yours, naming the door that frees it |
 
 ## Try it
@@ -56,7 +56,7 @@ a second session attaches to the tab already open; `/board close` ends it.
 
 **The mail.** `session send` reaches one session by name, or `*` for every live one; `read` pages the
 inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a
-message the caller holds. `/sessions` is the terminal board over the same files: Mail, Here and Unheld,
+message the caller holds. `/mails` is the terminal board over the same files: Mail, Here and Unheld,
 with `x`, `Enter` and `w` for the acts. A message names the card it is about (`about #1607`) and the one
 it answers (`replyTo`), which is how a debt is settled without a store of its own.
 

@@ -152,7 +152,7 @@ const feedTemplate = String.raw`(function () {
 
   /** What the queue says about the mail it drew none of: where it sits, and the door that ends it. */
   function unheldText(count) {
-    return plural(count, "message") + " in " + (count === 1 ? "an inbox" : "inboxes") + " nobody holds \u2014 /sessions \u00b7 Unheld ends " + (count === 1 ? "it" : "them");
+    return plural(count, "message") + " in " + (count === 1 ? "an inbox" : "inboxes") + " nobody holds \u2014 /mails \u00b7 Unheld ends " + (count === 1 ? "it" : "them");
   }
 
   /**

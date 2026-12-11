@@ -35,7 +35,7 @@ describe("the round's switch", () => {
 	test("registers the whole round when nothing is switched off", () => {
 		expect(register("")).toEqual({
 			tools: ["board", "card", "session"],
-			commands: ["board", "lead", "sessions", "team"],
+			commands: ["board", "lead", "mails", "team"],
 		});
 	});
 
@@ -46,7 +46,7 @@ describe("the round's switch", () => {
 	test("the cards' half alone, when the alias an older build documented is off", () => {
 		// `PI_DISABLED_EXTENSIONS=board` is what the docs told a person to type to stop the cards, and it
 		// must not take the round or the mail with it — the two halves it never owned.
-		expect(register("board")).toEqual({ tools: ["session"], commands: ["sessions", "team"] });
+		expect(register("board")).toEqual({ tools: ["session"], commands: ["mails", "team"] });
 	});
 
 	test("the mail's half alone, when its old name is off", () => {

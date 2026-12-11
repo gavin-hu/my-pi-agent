@@ -43,7 +43,7 @@ export const TAB_HINT = "Tab section";
  * A count that needs acting on is the screen's judgement and belongs on the title rule's attention
  * run, never inside a cell: a `warn` count here would read as a second, quieter selection, and
  * because the fit drops whole cells from the tail it would be the first thing a narrow row lost.
- * The reference is `/sessions`' `Here 3` — the only cell of its strip whose name and count already
+ * The reference is `/mails`' `Here 3` — the only cell of its strip whose name and count already
  * agreed — which is why the rule is one ink rather than one tone per half.
  */
 export function tabCells<K extends string>(theme: Theme, places: readonly TabPlace<K>[], active: K): string[] {

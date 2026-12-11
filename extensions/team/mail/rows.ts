@@ -1,5 +1,5 @@
 /**
- * How the bus draws a row: a session, a held path, or a message, as a line for the `/sessions`
+ * How the bus draws a row: a session, a held path, or a message, as a line for the `/mails`
  * board and the `session` tool block's expanded result.
  *
  * The words it draws are not its own — a message's sender and kind, its paths and its age come from

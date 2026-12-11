@@ -261,7 +261,7 @@ function fold(lines: readonly string[]): string {
 	if (lines.length <= MAX_ROUND_LINES) return lines.join("\n");
 	const shown = lines.slice(0, MAX_ROUND_LINES - 1);
 	const left = lines.length - shown.length;
-	return [...shown, `… ${plural(left, "line")} more — /sessions names the people, board draws the rest`].join("\n");
+	return [...shown, `… ${plural(left, "line")} more — /mails names the people, board draws the rest`].join("\n");
 }
 
 /** A block's lines, with the paragraph breaks dropped: each one is already a whole line here. */

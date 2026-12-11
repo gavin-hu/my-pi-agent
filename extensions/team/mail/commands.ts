@@ -1,5 +1,5 @@
 /**
- * The `/sessions` command: the board, and nothing else.
+ * The `/mails` command: the board, and nothing else.
  *
  * In the TUI it opens the live board: one list in three sections — the mail this session is owed, the
  * sessions on the bus with their own claims, and the mail no record holds — where `x` ends the row

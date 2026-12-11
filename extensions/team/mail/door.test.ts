@@ -1,5 +1,5 @@
 /**
- * The `/sessions` door: one word — the board — and no arguments.
+ * The `/mails` door: one word — the board — and no arguments.
  *
  * Every act that destroys is a key on the board (`x`, `c`), because a screen has rows to name and a
  * y/N line to ask in, and a mode with no screen has neither. So this suite holds what is left of the
@@ -51,7 +51,7 @@ async function harness(dir: string): Promise<{
 	});
 	sessionBus(fake.pi, { bus });
 	const { ctx, notices } = fakeCtx({ cwd: "/repo", sessionId: "s-live", sessionName: "frontend", mode: "json" });
-	const command = fake.commands.get("sessions") as SessionsCommand | undefined;
+	const command = fake.commands.get("mails") as SessionsCommand | undefined;
 	if (!command) throw new Error("sessions command not registered");
 	await bus.start(ctx as ExtensionContext);
 	await bus.register({ details: { team: { name: "frontend" } } });
@@ -63,7 +63,7 @@ async function land(dir: string, to: string, at: number, id = ORPHAN): Promise<v
 	await landMessage(dir, busMessage(id, to, at), at);
 }
 
-describe("the /sessions door", () => {
+describe("the /mails door", () => {
 	test("prints the board's listing where there is no dock, and says the acts need one", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const { bus, ctx, notices, command } = await harness(dir);
@@ -132,7 +132,7 @@ describe("the /sessions door", () => {
 		});
 		sessionBus(fake.pi, { bus });
 		const { ctx, notices } = fakeCtx({ cwd: "/repo", sessionId: "s-live", mode: "json" });
-		const command = fake.commands.get("sessions") as SessionsCommand | undefined;
+		const command = fake.commands.get("mails") as SessionsCommand | undefined;
 		if (!command) throw new Error("sessions command not registered");
 
 		await command.handler("", ctx as ExtensionContext);

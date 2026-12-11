@@ -209,9 +209,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			// The caption counts the rows the pane drew, and the row that is not drawn is not one of them.
 			const rows = await page.$$eval("#board-team [data-pane=waiting] .bf-row", (nodes) => nodes.length);
 			expect(Number(await headCount(page, "#board-team [data-pane=waiting] .bf-section__cap"))).toBe(rows);
-			expect(await paneLines(page)).toContain(
-				"1 message in an inbox nobody holds \u2014 /sessions \u00b7 Unheld ends it",
-			);
+			expect(await paneLines(page)).toContain("1 message in an inbox nobody holds \u2014 /mails \u00b7 Unheld ends it");
 		},
 		CASE_MS,
 	);

@@ -1,7 +1,7 @@
 /**
  * Fixture for the session-bus suites.
  *
- * A listing is read two ways — the model's `formatStatus` text and the `/sessions`
+ * A listing is read two ways — the model's `formatStatus` text and the `/mails`
  * screen — so both suites build it from here, where the session id and label are the
  * same in each. Value-only: every call returns a fresh record.
  */

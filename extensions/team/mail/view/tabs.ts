@@ -1,7 +1,7 @@
 /**
  * The board's three scopes, and the strip that names them.
  *
- * A person opens `/sessions` to ask three things in this order — what is waiting on me (`Mail`), who
+ * A person opens `/mails` to ask three things in this order — what is waiting on me (`Mail`), who
  * else is here and what they hold (`Here`), and what nobody owns (`Unheld`) — and the board shows one
  * of them at a time. The strip sits on the summary row the frame already spends, so a scope costs no
  * row of its own: it is a cell list, and the base fits it with the same drop the summary uses, so a

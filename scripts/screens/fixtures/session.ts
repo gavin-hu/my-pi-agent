@@ -1,5 +1,5 @@
 /**
- * The `/sessions` board's bus: this session, two peers — one of them not listening and one whose
+ * The `/mails` board's bus: this session, two peers — one of them not listening and one whose
  * process is gone — three held paths, four waiting messages, and the inbox watch armed.
  *
  * Both marks the board can draw are here because the frame is what a reader learns them from: a
@@ -15,7 +15,7 @@
 import type { BoardSnapshot } from "../../../extensions/team/mail/types.ts";
 import { now } from "./shared.ts";
 
-/** The board one frame of `/sessions` draws. */
+/** The board one frame of `/mails` draws. */
 export const BUS_BOARD: BoardSnapshot = {
 	status: {
 		me: { id: "3f9a2c1b7d40", label: "billing-core" },
