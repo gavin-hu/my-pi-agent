@@ -244,8 +244,8 @@ describe("a worker count a caller asks for", () => {
 	});
 
 	test("is on every test command, because no run is slower for it", () => {
-		// Measured: one file is 0.19 s at four workers against 0.20 s at one, and the full sweep is 94.6 s
-		// against 150.5 s. So the count rides the plan rather than a guess about the selection's size.
+		// Measured: one file is 28 ms at four workers against 28 ms at one, and the full sweep is 91 s
+		// against 231 s. So the count rides the plan rather than a guess about the selection's size.
 		for (const facts of [LEAF, { changed: [LEAF_SUITE] }, { all: true }, { changed: [] }]) {
 			for (const line of testLines(facts)) expect(line).toContain("--parallel=4");
 		}
