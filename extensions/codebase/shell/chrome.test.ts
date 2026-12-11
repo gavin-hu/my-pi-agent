@@ -12,7 +12,7 @@ import { CODE_WRAP_MAX_PX } from "../../../lib/surface/web/components/code.ts";
 import { CODE_WRAP_JS } from "../view/wrap.ts";
 import { kitNamesIn, rulesClass, sourcesUnder } from "../../../test/helpers/web-classes.ts";
 import { CLIENT_JS } from "../view/browse/client.ts";
-import { directoryPage } from "../../../test/helpers/file-browse-view.ts";
+import { changedFile, changeSummary, directoryPage } from "../../../test/helpers/file-browse-view.ts";
 import { LIVE_CLIENT_JS } from "../view/browse/live-client.ts";
 import { BROWSE_CSS } from "../view/browse/styles.ts";
 import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
@@ -42,8 +42,12 @@ describe("the header", () => {
 		expect(live).toContain('<span class="bf-live__text">connecting</span>');
 		expect(live).toContain('id="reload-hint"');
 		expect(live).toContain('id="browse-changes"');
-		// A count, not a way into the diff: the review page is its own entry.
-		expect(live).not.toContain('href="/review');
+		// The chip crosses to the diff that counts the same change, and only where there is one to
+		// read: this fixture's change index is empty, so the chip is the hidden shell with no address
+		// (the switch's own link to the same drawing is the frame's, and is always there).
+		expect(live).not.toMatch(/<a class="bf-tag browse-changes"[^>]*href=/);
+		const changed = directoryPage({ summary: changeSummary([changedFile({ rel: "a.ts" })]) });
+		expect(changed).toMatch(/<a class="bf-tag browse-changes" id="browse-changes" href="\/codebase\/review"/);
 
 		const off = directoryPage();
 		expect(off).not.toContain("live-state");

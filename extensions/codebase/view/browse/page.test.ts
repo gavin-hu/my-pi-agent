@@ -363,15 +363,19 @@ describe("a page served under a prefix", () => {
 		expect(image).toContain('src="/files/raw/sub/i.png"');
 	});
 
-	test("writes the changes chip's count, and no address into another page", () => {
+	test("writes the changes chip's count, and the crossing that reads it", () => {
 		const changes = renderChanges(
 			{ count: 2, files: new Set(["a.ts"]), dirs: new Set(), insertions: 3, deletions: 1 },
 			undefined,
+			"/codebase/review",
 		);
 		expect(changes).toContain("2 changes");
 		expect(changes).toContain("browse-changes__dot");
-		expect(changes).not.toContain("href=");
-		expect(changes).not.toContain("/review");
+		// The chip crosses to the drawing that reads the same change, and a count of zero carries no
+		// address — the page's rule for every crossing.
+		expect(changes).toContain('href="/codebase/review"');
+		const empty = { count: 0, files: new Set<string>(), dirs: new Set<string>(), insertions: 0, deletions: 0 };
+		expect(renderChanges(empty, undefined, "/codebase/review")).toBe("");
 	});
 
 	test("writes the error page's way back, and a Markdown link and raw-HTML tag under it", () => {
