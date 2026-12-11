@@ -32,7 +32,6 @@ export const NOT_YET_LAWS: readonly Pending[] = [
 	{ id: "card-landed-close", why: "drives the landing door's close path over the board's own records (#1303)" },
 	{ id: "changelog-growth", why: "asks git for the changelog at a revision; only its text half can be a law" },
 	{ id: "command-doors", why: "scans registered doors through the runtime" },
-	{ id: "deferrals", why: "reads the tree and proves a deferral on a temp module" },
 	{
 		id: "dependencies",
 		why: "the runtime and restated-type halves — the deferral map, the injected-context rule and the bus's file layer; its entry budget is the `entry-budget` law",
