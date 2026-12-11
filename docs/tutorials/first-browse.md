@@ -54,7 +54,7 @@ The page re-roots itself when the session moves: enter a worktree with
 port. The session says so once:
 
 ```text
-browse: followed to /repo/.pi/worktrees/feature-auth at http://127.0.0.1:4780/codebase/
+browse: followed to /repo/.pi/worktrees/feature-auth at http://127.0.0.1:4780/code/
 ```
 
 If you started it on a subdirectory, that subdirectory is kept when the

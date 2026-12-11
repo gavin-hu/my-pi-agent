@@ -21,7 +21,7 @@ describe("browser script", () => {
 
 	test("builds every request URL from the base the page was served under", () => {
 		// The bundle cannot assume it owns the origin: the board and a plan review answer on
-		// the same server, and this page may sit under `/files`. Each route literal names
+		// the same server, and this page sits under `/code`. Each route literal names
 		// `pageBase()`, which reads `<html data-base>`; a bare "/api/…" would reach the other
 		// page's root once the prefix moves.
 		expect(CLIENT_JS).toContain('fetch(pageBase() + "/api/tree?path="');

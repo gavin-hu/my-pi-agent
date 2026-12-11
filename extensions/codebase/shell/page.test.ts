@@ -24,7 +24,7 @@ function viewOf(id: "browse" | "review", over: Partial<PageView<string>> = {}): 
 	};
 }
 
-const frame = { title: "codebase", base: "/codebase", css: raw(""), keys: [] as const };
+const frame = { title: "codebase", base: "/code", css: raw(""), keys: [] as const };
 
 describe("the page's one frame", () => {
 	test("draws one page, one h1, and the view's own subject", () => {
@@ -37,8 +37,8 @@ describe("the page's one frame", () => {
 	test("draws the switch for both views, with the current one marked", () => {
 		const browse = String(renderPage(viewOf("browse"), "aurora", frame));
 		expect(browse).toContain('id="cb-view"');
-		expect(browse).toContain('href="/codebase"');
-		expect(browse).toContain('href="/codebase/review"');
+		expect(browse).toContain('href="/code"');
+		expect(browse).toContain('href="/code/review"');
 		// One current: the drawing the reader is in.
 		expect(browse.match(/aria-current="page"/g)?.length).toBe(1);
 		const review = String(renderPage(viewOf("review"), "probe", frame));

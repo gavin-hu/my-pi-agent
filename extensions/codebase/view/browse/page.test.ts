@@ -330,8 +330,9 @@ describe("directory page", () => {
 });
 
 describe("a page served under a prefix", () => {
-	// The mount names the page's namespace (`/files`), and every URL it emits has to carry
-	// it: a renderer that assumes the origin's root works alone and 404s beside `/board`.
+	// The base is whatever prefix the page is mounted on, and every URL it emits has to carry it:
+	// a renderer that assumes the origin's root works alone and 404s beside `/board`. These cases
+	// use `/files` as a stand-in, so a base that is not the shipped `/code` is covered too.
 
 	test("writes the base on the document, its theme, and its script", () => {
 		const html = filePage("sub/b.md", textView(["x"]), { base: "/files" });
@@ -367,15 +368,15 @@ describe("a page served under a prefix", () => {
 		const changes = renderChanges(
 			{ count: 2, files: new Set(["a.ts"]), dirs: new Set(), insertions: 3, deletions: 1 },
 			undefined,
-			"/codebase/review",
+			"/code/review",
 		);
 		expect(changes).toContain("2 changes");
 		expect(changes).toContain("browse-changes__dot");
 		// The chip crosses to the drawing that reads the same change, and a count of zero carries no
 		// address — the page's rule for every crossing.
-		expect(changes).toContain('href="/codebase/review"');
+		expect(changes).toContain('href="/code/review"');
 		const empty = { count: 0, files: new Set<string>(), dirs: new Set<string>(), insertions: 0, deletions: 0 };
-		expect(renderChanges(empty, undefined, "/codebase/review")).toBe("");
+		expect(renderChanges(empty, undefined, "/code/review")).toBe("");
 	});
 
 	test("writes the error page's way back, and a Markdown link and raw-HTML tag under it", () => {

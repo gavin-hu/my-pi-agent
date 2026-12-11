@@ -51,7 +51,7 @@ export function makeFixture(): Fixture {
  * The shipped page on a real socket: the mounts `serve` would have given it.
  *
  * A suite that drives the page's own HTTP surface asks for this rather than binding a
- * port itself. The page holds `/codebase` (and the two aliases beside it), so `page.url`
+ * port itself. The page holds `/code` and nothing beside it, so `page.url`
  * is the origin with that prefix, and the case owns the close.
  */
 export async function servePage(
