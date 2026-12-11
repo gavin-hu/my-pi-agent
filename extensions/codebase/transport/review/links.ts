@@ -36,11 +36,16 @@ export function presetHref(preset: ReviewPreset, file?: string): string {
 	return `${REVIEW_BASE}/new?${query.toString()}`;
 }
 
-/** The review page for a comparison and, when a link names one, one file. */
-export function newHref(scope: ReviewScope, preset?: ReviewPreset, file?: string): string {
+/** The page's own address under a base: the comparison it draws, and the file when one is drawn. */
+export function reviewHref(base: string, scope: ReviewScope, preset?: ReviewPreset, file?: string): string {
 	const query = new URLSearchParams(scopeQuery(scope, preset));
 	if (file !== undefined) query.set("file", file);
-	return `${REVIEW_BASE}/new?${query.toString()}`;
+	return `${base}/new?${query.toString()}`;
+}
+
+/** The review page for a comparison and, when a link names one, one file. */
+export function newHref(scope: ReviewScope, preset?: ReviewPreset, file?: string): string {
+	return reviewHref(REVIEW_BASE, scope, preset, file);
 }
 
 /**

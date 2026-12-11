@@ -47,6 +47,19 @@ describe("the page's one frame", () => {
 		expect(review).toContain('aria-current="page"');
 	});
 
+	test("lets a view point its own end of the switch at the page it is drawing", () => {
+		// A view that is a place in itself hands the address of that place, so leaving for the other
+		// drawing and coming back lands where the reader was; the other end stays the table's door.
+		const html = String(
+			renderPage(viewOf("review"), "probe", {
+				...frame,
+				switchTo: { review: "/code/review/new?scope=staged&file=a.ts" },
+			}),
+		);
+		expect(html).toContain('href="/code/review/new?scope=staged&amp;file=a.ts"');
+		expect(html).toContain('href="/code/browse"');
+	});
+
 	test("prints the change count on the review's end, and nothing when nothing changed", () => {
 		const counted = String(renderPage(viewOf("browse"), "aurora", { ...frame, changed: 5 }));
 		expect(counted).toContain('<span class="bf-tabs__count">5</span>');

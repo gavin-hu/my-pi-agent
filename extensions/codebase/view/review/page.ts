@@ -24,7 +24,7 @@ import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../../comment/store.ts";
-import { fileHref, newHref } from "../../transport/review/links.ts";
+import { fileHref, newHref, reviewHref } from "../../transport/review/links.ts";
 import type { ReviewPreset, ReviewScope } from "../../diff/scope.ts";
 import { compareControl } from "./compare.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
@@ -416,6 +416,9 @@ export function renderReviewPage(input: ReviewPageInput): string {
 			css: pageSheet(REVIEW_CSS),
 			keys: sheetFor(REVIEW.id),
 			changed: snapshot.files.length,
+			// The switch's own end leads back to this comparison, and to the file when one is drawn: leaving
+			// for the tree and pressing Review again lands where the reader was (#1640).
+			switchTo: { review: reviewHref(base, snapshot.scope, input.preset, focused?.rel) },
 		}),
 	);
 }
