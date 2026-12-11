@@ -87,7 +87,6 @@ ${WEB_LAYER_CSS}
    took the filter with it: the count then read as a shorter plan rather than a filtered one.
    The parts are parted by air and nothing else: the head closes on its own padding, because a
    rule under the finish block read as a box drawn around it rather than as a seam. */
-.review-outline{display:flex;flex-direction:column;min-width:0}
 .review-panel--head{padding-bottom:var(--space-3)}
 /* The shell closes a rail's head with a rule; here the finish block is a card of its own, and a rule
    under it read as that card's second edge. The air parts the rail's two parts instead (card 1515). */
@@ -96,8 +95,6 @@ ${WEB_LAYER_CSS}
    no inline padding of its own (it would be a second 16 inside the head's 12), and the list joins the
    head and the foot on that same edge. */
 #review-sections .bf-rail__list{padding:var(--space-2) var(--space-3)}
-.review-outline .review-sections{display:flex;flex-direction:column;min-height:0}
-.review-outline .review-sections>.review-panel+.review-panel{padding-top:var(--space-3)}
 /* The kit's open glyph reads the sidebar's own open attribute; here the disclosure is the nested
    list, and above the collapse the summary is hidden either way. */
 /* The facts are the rail's state, so they lead it: the progress a reader is here to read is the
@@ -109,12 +106,6 @@ ${WEB_LAYER_CSS}
 /* The label is one word or two, never a column: squeezed by the value beside it, it broke
    "Plan steps" over two lines. It holds its line, and the value stays beside it. */
 .review-fact>span:first-child{flex:0 0 auto;white-space:nowrap}
-.review-steps{display:inline-flex;flex:0 0 auto;align-items:center;gap:var(--space-2);color:var(--text)}
-/* Eight 6px pips, 2px apart (8 × 6 + 7 × 2 = 62px), instead of one 96px trough: the empty half is
-   the part a reader could not see, so an unearned pip is drawn in --dim (4.69:1 on the rail) where
-   the accent wash it replaced measured 1.08:1. The fill crosses a pip at the count's own width. */
-.review-steps__track{display:inline-block;flex:0 0 auto;width:62px;height:6px;border-radius:var(--radius-badge);background-image:repeating-linear-gradient(90deg,var(--dim) 0 6px,transparent 6px 8px);overflow:hidden}
-.review-steps__fill{display:block;height:100%;width:0;background-image:repeating-linear-gradient(90deg,var(--accent) 0 6px,transparent 6px 8px);transition:width var(--motion-fast) linear}
 .review-fact__value{color:var(--text);font-family:var(--font-ui);font-variant-numeric:tabular-nums}
 /* The count of what the view hid, beside the switch that hid it: a filtered plan that reads
    as a short one is the defect, and this is the fact that undoes it. */
@@ -200,10 +191,6 @@ ${WEB_LAYER_CSS}
 .bf-promise__row[data-kind="exclusion"] .bf-promise__mark,.bf-promise__row[data-kind="alternative"] .bf-promise__mark{color:var(--muted)}
 .bf-promise__text{overflow-wrap:break-word}
 .bf-promise__run{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
-/* A note about a promise row: the control on the row the reader is looking at, and the card the
-   note draws under it. The control sits at the row's end, quiet until it is pointed at. */
-.bf-promise__add{margin-left:auto;border:1px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:var(--fs-sm)/1 var(--font-ui);padding:1px 6px;cursor:pointer}
-.bf-promise__add:hover,.bf-promise__add:focus-visible{color:var(--text);border-color:var(--text)}
 /* The thread hangs under the row it is about, indented with the sub-lines it sits beside. */
 /* The document: the wide column centred, with a comment rail in its left margin, and the text
    inside it stopping at the kit's reading measure — a plan's sentences are read, its tables and
@@ -350,8 +337,8 @@ ${collapsedShell(
 .bf-app__body--notes:has(> .bf-app__aside .bf-aside__list:empty){grid-template-rows:auto minmax(0,1fr) auto}
 }
 /* A tablet in landscape keeps the column at 1024 but not the mouse: the rows are the target a
-   thumb needs whether the shell has collapsed or not. One rule, written where the desk's 26px
-   rhythm is not — the base link row sets no min-height, so this only raises. */
+   thumb needs whether the shell has collapsed or not. One rule, outside the desk's own rhythm —
+   the base row is 32, so this only raises it to 44. */
 ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}")}
 @media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 .bf-review{padding:var(--space-4) 18px 80px}
@@ -529,6 +516,9 @@ ${data.canApprove ? approveDialog() : ""}
 	return String(
 		pageFrame({
 			doc: { title: tabTitle(pageName, data.title), css: REVIEW_CSS, base: data.base },
+			// The review's own widths are below the shell's 860: its band, its notes row and its More
+			// menu are a phone's layout, so the shell's "needs a wider window" sentence would be false.
+			widthWarning: false,
 			head: {
 				product: pageName,
 				subject: { id: "plan-title", label: data.title, title: data.path },

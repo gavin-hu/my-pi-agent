@@ -102,7 +102,7 @@ export function parseArgs(argv: string[]): ShotOptions {
 const READY = `(function () {
 	var state = document.getElementById("review-state");
 	return document.querySelectorAll("#plan .bf-block").length > 0 &&
-		!!state && /connected|saved|offline/.test(state.textContent || "");
+		!!state && /live|offline|reconnecting|saved|approved|closed/.test(state.textContent || "");
 })()`;
 
 /**
