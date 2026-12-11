@@ -29,6 +29,7 @@ import { CLIENT_BASE_JS } from "../../../../lib/surface/page/client/base.ts";
 import { dialogScript, keysDialogScript } from "../../../../lib/surface/page/keys.ts";
 import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
+import { VIEW_STORE_KEY } from "../../shell/views.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
 import { REVIEW_KEYS_CLIENT_JS } from "./client-keys.ts";
@@ -200,6 +201,8 @@ ${REVIEW_LIVE_JS}
   restoreDrafts();
   fitTail();
   restorePlace();
+  // The view this page is, so the landing re-opens it after a key switch as well as a click (#1640).
+  try { localStorage.setItem(${JSON.stringify(VIEW_STORE_KEY)}, "review"); } catch (error) { /* storage refused: the page still reads */ }
   var reviewMain = byId("rv-main");
   if (reviewMain) reviewMain.addEventListener("scroll", onScroll, { passive: true });
   window.addEventListener("resize", remeasure);
