@@ -443,6 +443,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"web/web-narrow",
 		"web/web-client",
 		"web/web-comments",
+		"web/web-note-record",
 		"web/web-composer",
 		"web/web-controls",
 		"web/web-diff",
