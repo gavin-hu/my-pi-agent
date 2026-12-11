@@ -45,14 +45,13 @@ serves it.
 
 | Prefix | Served by |
 |---|---|
-| `/codebase/` | `codebase` — one page: the tree at its root, the diff under `review`, one stream |
-| `/files/` | `codebase` — a `302` alias to `/codebase/`, kept so old links land |
+| `/code/` | `codebase` — one page: the tree at its root, the diff under `review`, one stream |
 | `/board/` | `board` — the read-only board page, token in the query |
 | `/plan/<id>/` | `plan` — one review, one id, so two never share a namespace |
-| `/review/` | `codebase` — a `302` alias to `/codebase/review/`, token and query kept |
 
-Anything else is a plain `404`; a prefix without its trailing slash redirects to
-the slashed form, because a page's own links are relative to its directory.
+Anything else is a plain `404`, the three prefixes the page used to answer on included; a prefix
+without its trailing slash redirects to the slashed form, because a page's own links are relative
+to its directory.
 
 **The port.** The default is `0`: the project's own number, with an OS-chosen one
 if it is taken. A positive `serve.port` pins the session's server so a bookmarked
