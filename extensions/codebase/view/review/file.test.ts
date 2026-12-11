@@ -1,144 +1,178 @@
+/**
+ * The pane's whole-file mode: the review page drawing one file's text, on one side of the
+ * comparison, in the pane the diff was in.
+ *
+ * This suite was the second document's — a route, a script of its own, a way back to the page it
+ * left — and it keeps its name because a manifest row is not a line this branch may move, while its
+ * subject moves onto the page: the same `renderReviewPage` the diff's cases drive, with `whole` set
+ * and `file` naming the one selection.
+ *
+ * What it holds is that the mode *is* a mode: the rail and the controls still around it, one
+ * section, the side named and offered, and the kit's one counted panel doing the drawing — so a line
+ * a comment was written against means here what it meant in the diff.
+ */
+
 import { describe, expect, test } from "bun:test";
 import type { DiffLine } from "../../../../lib/surface/diff/parse.ts";
-import { liveStream } from "../../../../lib/surface/stream/client.ts";
-import { CODE_WRAP_MAX_PX } from "../../../../lib/surface/web/components/code.ts";
-import { duplicateDeclarations, duplicateFunctions, unfilledPlaceholders } from "../../../../test/helpers/bundle.ts";
 import { comparisonOf } from "../../../../test/helpers/review-scope.ts";
-import { FILE_CLIENT_JS } from "./file-client.ts";
-import { renderReviewFile } from "./file.ts";
+import type { ReviewSnapshot } from "../../diff/read.ts";
+import { renderReviewPage, type ReviewPageInput, type WholeBody } from "./page.ts";
 
-/** One file's context lines, numbered the way `ReviewReader.text` hands them over. */
+/** The file the cases read whole: one the fixture's comparison lists. */
+const REL = "lib/surface/http/mount.ts";
+
+/** A file's context lines, numbered the way `ReviewReader.text` hands them over. */
 function text(...lines: string[]): DiffLine[] {
 	return lines.map((body, index) => ({ kind: "ctx", text: body, oldNo: index + 1, newNo: index + 1 }));
 }
 
-const input = (over: Partial<Parameters<typeof renderReviewFile>[0]> = {}) => ({
-	base: "/code/review",
-	scope: comparisonOf("branch", "origin/main"),
-	preset: "branch" as const,
-	rel: "lib/surface/http/mount.ts",
-	repo: "my-pi-agent",
-	comparison: "bd2c0655 → 5458259",
+/** One changed file, so `file` names something the comparison draws. */
+function snapshot(): ReviewSnapshot {
+	return {
+		scope: comparisonOf("branch", "origin/main"),
+		fromSha: "3f9c21a",
+		toSha: "a5efbb9",
+		label: "origin/main...HEAD",
+		files: [
+			{
+				rel: REL,
+				status: "M",
+				add: 1,
+				del: 1,
+				binary: false,
+				truncated: false,
+				lines: [
+					{ kind: "hunk", text: "@@ -1,2 +1,2 @@" },
+					{ kind: "ctx", text: "const grace = 1000;", oldNo: 1, newNo: 1 },
+					{ kind: "add", text: "mount(prefix, grace);", newNo: 2 },
+				],
+			},
+		],
+		omitted: 0,
+		insertions: 1,
+		deletions: 0,
+		fingerprint: "abc123",
+	};
+}
+
+/** The side a `branch` comparison ends on, which is what the page draws when nothing names another. */
+const whole = (over: Partial<WholeBody> = {}): WholeBody => ({
+	side: { kind: "rev", ref: "HEAD" },
 	lines: text("const grace = 1000;", "mount(prefix, grace);"),
 	binary: false,
 	truncated: false,
 	...over,
 });
 
-describe("the file view", () => {
-	test("draws the whole file in the kit's one counted panel, with a way back to the comparison", () => {
-		const html = renderReviewFile(input());
-		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
-		// One row per line, numbered by the kit's counter: a file's rows carry no sign and no second column.
-		const pre = html.slice(html.indexOf('<pre class="bf-code'), html.indexOf("</pre>"));
-		expect(pre).toStartWith('<pre class="bf-code bf-code--numbered bf-code--wrap"');
-		expect([...pre.matchAll(/class="bf-code__line"/g)]).toHaveLength(2);
-		expect(pre).not.toContain("browse-diff-no");
-		expect(pre).not.toContain("browse-diff-sign");
-		expect(html).toContain("mount(prefix, grace);");
-		// The way back names the comparison, and the section the fuller page would draw: a link with no
-		// provenance still falls back to the review's first section.
-		expect(html).toContain('id="rv-back" href="/code/review/new?scope=branch#rv-file-0"');
-		// The review's own page: no address into another page's prefix.
-		expect(html).not.toContain('href="/files');
+const page = (over: Partial<ReviewPageInput> = {}): string =>
+	renderReviewPage({
+		base: "/code/review",
+		repo: "my-pi-agent",
+		root: "/repo",
+		token: "tok-123",
+		snapshot: snapshot(),
+		file: REL,
+		whole: whole(),
+		...over,
 	});
 
-	test("returns to the page the reader left, at the line it was given", () => {
-		// A section index on the full review, and the focused page's single section: the hash is what the
-		// review page already parses, so the way back needs no new code on the page it returns to.
-		expect(renderReviewFile(input({ back: { to: "section", index: 3 }, line: 42 }))).toContain(
-			'id="rv-back" href="/code/review/new?scope=branch#rv-file-3:42"',
-		);
-		expect(renderReviewFile(input({ back: { to: "focus" }, line: 42 }))).toContain(
-			'id="rv-back" href="/code/review/new?scope=branch&amp;file=lib%2Fsurface%2Fhttp%2Fmount.ts#rv-file-0:42"',
-		);
-		// No line named: the file's section, with no cursor to place.
-		expect(renderReviewFile(input({ back: { to: "section", index: 3 } }))).toContain(
-			'id="rv-back" href="/code/review/new?scope=branch#rv-file-3"',
-		);
+/** The one file section, which is the whole of the pane's body in this mode. */
+function section(html: string): string {
+	return html.slice(html.indexOf('<section class="rv-file"'), html.indexOf("</section>"));
+}
+
+describe("the pane's whole-file mode", () => {
+	test("draws the file in the pane the review already had, beside the rail", () => {
+		const html = page();
+		// One page, one selection: the rail the page always draws, and this file's one section.
+		expect(html).toContain('<div class="rv-side-scroll">');
+		expect(html.match(/<section class="rv-file"/g)).toHaveLength(1);
+		const drawn = section(html);
+		// The kit's counted panel, one row per line, numbered by its counter: no sign, no second
+		// gutter, and nothing of the diff this file's hunks were drawn from.
+		expect(drawn).toContain(`<pre class="bf-code bf-code--numbered bf-code--wrap" data-path="${REL}"`);
+		expect([...drawn.matchAll(/class="bf-code__line"/g)]).toHaveLength(2);
+		expect(drawn).toContain("mount(prefix, grace);");
+		expect(drawn).not.toContain("browse-diff-sign");
+		expect(drawn).not.toContain("rv-diff");
 	});
 
-	test("draws the panel wrapped, and wires the control that says otherwise", () => {
-		const html = renderReviewFile(input());
-		// A file reads across the pane, so the page draws the panel wrapped and the button starts
-		// pressed: the mode is spent once, on the panel and on the control, so the two cannot disagree.
-		const pre = html.slice(html.indexOf('<pre class="bf-code'), html.indexOf("</pre>"));
-		expect(pre).toContain("bf-code--wrap");
-		expect(pre).not.toContain("bf-code--nowrap");
-		expect(html).toContain('id="rv-wrap"');
-		expect(html).toContain('aria-pressed="true"');
-		expect(html).toContain('src="/code/review/file.js"');
-		// The script starts from the panel's own class: this page keeps no stored choice, and no
-		// fragment reads the window to decide what the server already drew.
-		expect(FILE_CLIENT_JS).toContain('classList.contains("bf-code--wrap")');
-		// The theme fragment reads the window for the reader's colour scheme, so the check is the wrap
-		// query itself: no fragment of this page asks how wide it is.
-		expect(FILE_CLIENT_JS).not.toContain(`(max-width:${CODE_WRAP_MAX_PX}px)`);
-		expect(FILE_CLIENT_JS).not.toContain("narrowWindow");
-		// A page that serves no key sheet draws no trigger for one; the toggle is the header's.
-		expect(html).not.toContain('id="keys-open"');
-		expect(html).toContain('id="theme-toggle"');
+	test("names the mode and the side, and offers the other side of the same file", () => {
+		const html = page();
+		expect(html).toContain("whole · HEAD");
+		// The other end of the comparison, at the same file and the same mode.
+		const other = /class="rv-file__side-link" href="([^"]*)"/.exec(html)?.[1] ?? "";
+		const url = new URL(other.replaceAll("&amp;", "&"), "http://127.0.0.1");
+		expect([url.searchParams.get("file"), url.searchParams.get("whole"), url.searchParams.get("side")]).toEqual([
+			REL,
+			"1",
+			"origin/main",
+		]);
+		// And the way back to the diff, which keeps the selection and drops only the mode.
+		const back = /href="([^"]*)" title="Back to this file's diff"/.exec(html)?.[1] ?? "";
+		const diff = new URL(back.replaceAll("&amp;", "&"), "http://127.0.0.1");
+		expect(diff.searchParams.get("file")).toBe(REL);
+		expect(diff.searchParams.get("whole")).toBeNull();
 	});
 
-	test("names the repository it read and the comparison it came from", () => {
-		const html = renderReviewFile(input());
-		expect(html).toContain("my-pi-agent");
-		expect(html).toContain("bd2c0655 → 5458259");
-	});
-
-	test("makes the text a named tab stop, so the scroll region is reachable", () => {
-		const html = renderReviewFile(input());
-		expect(html).toContain('tabindex="0"');
-		expect(html).toContain('aria-label="lib/surface/http/mount.ts"');
-	});
-
-	test("says a binary file has no text, and draws no code block for it", () => {
-		const html = renderReviewFile(input({ binary: true, lines: [] }));
-		expect(html).toContain("A binary file; there is no text to show.");
-		expect(html).not.toContain('<pre class="bf-code');
-		// No rows, no wrap control: a pressed button over no panel claims a mode nothing is drawn in.
+	test("draws the panel wrapped, and serves the page's own client and no second script", () => {
+		const html = page();
+		// A file reads across the pane, so the panel is drawn wrapped — and the wrap control is not drawn,
+		// because the one the page has speaks for the diff's panels and this mode draws none of those.
+		expect(section(html)).toContain("bf-code--wrap");
 		expect(html).not.toContain('id="rv-wrap"');
+		// One client, the page's own: the document this mode replaced brought a second script and a second
+		// frame with it, and no `src` but the page's is the difference between a mode and a page.
+		expect(html).toContain('src="/code/review/review.js"');
+		expect(html).not.toContain("/file.js");
 	});
 
-	test("says how much of a file the cap left, and how much the file holds", () => {
-		expect(renderReviewFile(input({ truncated: true, lines: text("one"), totalLines: 9149 }))).toContain(
+	test("says a side with no text has none, and draws no panel for it", () => {
+		const binary = section(page({ whole: whole({ binary: true, lines: [] }) }));
+		expect(binary).toContain("A binary file; there is no text to show.");
+		expect(binary).not.toContain('<pre class="bf-code');
+		const empty = section(page({ whole: whole({ lines: [] }) }));
+		expect(empty).toContain("This file is empty.");
+		expect(empty).not.toContain('<pre class="bf-code');
+		// A side that does not carry the path is a sentence, not a refusal: the other side is still a
+		// page the reader can read and comment on.
+		const refused = section(page({ whole: whole({ lines: [], refusal: "that file is not in origin/main" }) }));
+		expect(refused).toContain("that file is not in origin/main");
+		expect(refused).not.toContain('<pre class="bf-code');
+	});
+
+	test("says how much of a file a cap left, and how much the file holds", () => {
+		expect(page({ whole: whole({ truncated: true, lines: text("one"), totalLines: 9149 }) })).toContain(
 			"Showing the first 1 of 9149 lines.",
 		);
 		// A read the byte cap cut cannot know the total, so it names only what it showed.
-		expect(renderReviewFile(input({ truncated: true, lines: text("one") }))).toContain(
+		expect(page({ whole: whole({ truncated: true, lines: text("one") }) })).toContain(
 			"Showing the first 1 line of a larger file.",
 		);
 	});
 
-	test("says an empty file is empty, rather than drawing nothing at all", () => {
-		const html = renderReviewFile(input({ lines: [] }));
-		expect(html).toContain("This file is empty.");
-		expect(html).not.toContain('<pre class="bf-code');
-		expect(html).not.toContain('id="rv-wrap"');
-	});
-
 	test("escapes the path it prints and the text it draws", () => {
-		const html = renderReviewFile(input({ rel: "a<b>.ts", lines: text("if (a < b) {") }));
+		const odd = snapshot();
+		odd.files = [{ ...odd.files[0]!, rel: "a<b>.ts" }];
+		const html = page({ file: "a<b>.ts", snapshot: odd, whole: whole({ lines: text("if (a < b) {") }) });
 		expect(html).toContain("a&lt;b&gt;.ts");
-		expect(html).toContain("a &lt; b");
-		expect(html).not.toContain("<b>");
+		expect(section(html)).toContain("a &lt; b");
+		expect(section(html)).not.toContain("<b>");
 	});
 
-	test("its script parses as one bundle, with the shared stream spliced rather than copied", () => {
-		// A served bundle is a template literal no type checker reads, so the parse is the gate — and
-		// the stream must be the one implementation every page carries, which is why the body appears
-		// exactly once and no second EventSource is built.
-		expect(() => new Function(FILE_CLIENT_JS)).not.toThrow();
-		expect(FILE_CLIENT_JS.split(String(liveStream)).length).toBe(2);
-		expect(FILE_CLIENT_JS).not.toContain("new EventSource");
-		expect(unfilledPlaceholders(FILE_CLIENT_JS)).toEqual([]);
-		expect(duplicateFunctions(FILE_CLIENT_JS)).toEqual([]);
-		expect(duplicateDeclarations(FILE_CLIENT_JS)).toEqual([]);
+	test("makes the text a named tab stop, so the scroll region is reachable", () => {
+		const drawn = section(page());
+		expect(drawn).toContain('tabindex="0"');
+		expect(drawn).toContain(`aria-label="${REL}"`);
 	});
 
-	test("holds the page only when the address names one", () => {
-		// The token is the page's; a token-less view still reads the file, it just attaches nothing.
-		expect(FILE_CLIENT_JS).toContain('get("token")');
-		expect(FILE_CLIENT_JS).toContain('if (token !== "")');
+	test("draws the diff when the comparison does not list the file, not a mode over nothing", () => {
+		const html = page({ file: "nope.ts" });
+		// The mode is a property of a selection, and an address whose file this comparison does not
+		// list still reads the comparison it was on.
+		expect(html).not.toContain("whole · ");
+		// The section is the diff: its own body, and none of the counted panel's numbering.
+		expect(section(html)).toContain("rv-diff");
+		expect(section(html)).not.toContain("bf-code--numbered");
 	});
 });
