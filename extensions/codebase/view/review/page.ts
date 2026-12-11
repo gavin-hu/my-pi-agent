@@ -78,7 +78,22 @@ export interface ReviewPageInput {
 	 * other's writes. An unknown path draws the whole scope rather than an error.
 	 */
 	file?: string;
+	/**
+	 * A refusal the address earned: the page still renders the review the reader is on, and one line
+	 * says which comparison the address asked for and why it was not drawn (#1640).
+	 */
+	notice?: ReviewNotice;
 	review?: Review;
+}
+
+/** The sentence a refused switch leaves on the page it refused to leave. */
+export interface ReviewNotice {
+	/** The status the response answers with, so a client reading only the code still refuses. */
+	status: number;
+	title: string;
+	message: string;
+	/** What the address asked for, named for a reader: the comparison it did not get. */
+	asked?: string;
 }
 
 /** The state a file wears in the rail and on its head. */
@@ -355,7 +370,12 @@ export function renderReviewPage(input: ReviewPageInput): string {
         <nav class="rv-files" id="rv-rail" aria-label="Changed files">${files.map((file, index) => railRow(file, index, comments, reviewed)).join("\n")}</nav>
         <p class="bf-note" id="rv-rail-empty" hidden><span id="rv-rail-empty-text"></span> <button type="button" class="bf-btn bf-btn--sm" id="rv-rail-clear">Clear filter</button></p>
       </div>`;
-	const paneBody = `<p class="rv-filter-note" id="rv-filter-note" hidden><span id="rv-filter-note-text"></span> <button type="button" class="bf-btn" id="rv-filter-clear">Clear</button></p>
+	const refused =
+		input.notice === undefined
+			? ""
+			: `<p class="rv-banner rv-banner--refused" role="status"><b>${escapeHtml(input.notice.title)}</b> ${escapeHtml(input.notice.message)}${input.notice.asked === undefined ? "" : ` Asked for ${escapeHtml(input.notice.asked)}.`}</p>`;
+	const paneBody = `${refused}
+      <p class="rv-filter-note" id="rv-filter-note" hidden><span id="rv-filter-note-text"></span> <button type="button" class="bf-btn" id="rv-filter-clear">Clear</button></p>
       ${banner}
       <div class="rv-orphans" id="rv-orphans" hidden>
         <p class="rv-orphans__head" id="rv-orphans-head" role="status"></p>
