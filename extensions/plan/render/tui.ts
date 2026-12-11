@@ -31,13 +31,11 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 	truncateToWidth,
-	visibleWidth,
 } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "../../../lib/base/text.ts";
 import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
 import { isCloseKey, isInterruptKey } from "../../../lib/surface/tui/cursor.ts";
 import { type ScreenHint, screenHint, type ViewportRowsSource, viewportRows } from "../../../lib/surface/tui/frame.ts";
-import { gaugeBar } from "../../../lib/surface/tui/gauge.ts";
 import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
 import { checkbox, emptyState } from "../../../lib/surface/tui/rows.ts";
 import { plainRule, titleRule } from "../../../lib/surface/tui/rules.ts";
@@ -53,17 +51,10 @@ import { NoteComposer, type NoteComposerResult, type NoteDraft } from "./note-co
 import { notesBlock } from "./notes.ts";
 import { promiseLines } from "./promise.ts";
 import { markdownLines, rowRuleFor, sectionLines } from "./rows.ts";
+import { scrollRow, type SectionOffset } from "./scroll-row.ts";
 
 /** What the user chose from the read/review screen. */
 export type PlanViewAction = "approve" | "refine" | "send" | "keep" | "browser" | "cancel" | "interrupt";
-
-/** A plan section's rendered start line, for navigation and the current-section label. */
-interface SectionOffset {
-	title: string;
-	offset: number;
-	/** True when this section changed since the previous review. */
-	changed?: boolean;
-}
 
 /** Rendered body lines for a width, plus the section offsets into them. */
 interface BodyCache {
@@ -113,8 +104,6 @@ const CHROME_ROWS = 5;
 const MIN_PADDED_WIDTH = 6;
 /** Left/right body padding, matching the rest of the screen chrome. */
 const BODY_PADDING = 2;
-/** Segments in the scroll gauge. */
-const GAUGE_SEGMENTS = 10;
 
 /**
  * Wrap the Markdown theme so task checkboxes read at a glance with the shared
@@ -150,43 +139,6 @@ function markChanged(theme: Theme, rendered: string[], width: number): void {
 	rendered[0] = first.startsWith(" ") ? `${mark}${first.slice(1)}` : truncateToWidth(`${mark} ${first}`, width);
 }
 
-/** Scroll position below the body: a gauge, the percent, and the visible range. */
-function scrollRow(
-	theme: Theme,
-	width: number,
-	offset: number,
-	end: number,
-	total: number,
-	section?: SectionOffset,
-	notes = "",
-): string {
-	const maxOffset = Math.max(0, total - (end - offset));
-	const percent = maxOffset > 0 ? Math.round((offset / maxOffset) * 100) : 100;
-	const bar = gaugeBar(theme, { percent, blocks: GAUGE_SEGMENTS, role: "accent", emptyRole: "faint" });
-	const head = `${bar} ${paint(theme, "accent", `${percent}%`)}`;
-	const range = paint(theme, "faint", `lines ${offset + 1}–${end} of ${total}`);
-	// What the block at the end of the body holds: a reader who never scrolls to it still learns it is
-	// there, and one note is the whole reason to press `G`.
-	const said = notes === "" ? "" : paint(theme, "faint", notes);
-	const name = section?.title ? paint(theme, "meta", `${GLYPHS.plan} ${section.title}`) : "";
-	const label = name && section?.changed ? name + paint(theme, "accent", " · changed") : name;
-	// Keep the gauge and percent; drop the range first, then the section label, on a
-	// narrow terminal. The marker-less `name` candidate keeps the section visible
-	// when the label with its `· changed` suffix no longer fits.
-	const candidates = [
-		`  ${head}  ${[label, said, range].filter(Boolean).join("  ")}`,
-		`  ${head}  ${[said, range].filter(Boolean).join("  ")}`,
-		`  ${head}  ${range}`,
-		label ? `  ${head}  ${label}` : "",
-		name ? `  ${head}  ${name}` : "",
-		`  ${head}`,
-	];
-	for (const candidate of candidates) {
-		if (candidate !== "" && visibleWidth(candidate) <= width) return candidate;
-	}
-	return truncateToWidth(`  ${head}`, width);
-}
-
 /** What a review handed no approval facts may promise: plan mode off, nothing else. */
 const UNKNOWN_APPROVAL: ApprovalEffects = { steps: 0, setsGoal: false };
 
@@ -200,6 +152,14 @@ const UNKNOWN_APPROVAL: ApprovalEffects = { steps: 0, setsGoal: false };
 function approvalQuestion(approval: ApprovalEffects = UNKNOWN_APPROVAL, notes = 0): string {
 	return `Approve & run the plan? y/N \u2014 ${approvalFacts(approval, notes)}`;
 }
+
+/**
+ * What a screen holding an unsent note says to the two keys that would leave it behind.
+ *
+ * A draft is the reader's, not the plan's: nothing sends it but them, so the ways out name the two keys
+ * that settle it rather than closing over words they wrote and have not sent.
+ */
+const DRAFT_REFUSAL = "There is a draft note — s sends it, c edits it";
 
 /** Scrollable plan review screen opened by the `present` action. */
 export class PlanViewComponent implements Component {
@@ -218,6 +178,8 @@ export class PlanViewComponent implements Component {
 	private composer: NoteComposer | null = null;
 	/** The drafts this screen holds, one per place: the notes a send will carry. */
 	private readonly drafts = new Map<string, NoteDraft>();
+	/** The sentence a refused key left behind, drawn where the hints are until another key acts. */
+	private refused: string | null = null;
 
 	constructor(private readonly options: PlanViewOptions) {}
 
@@ -435,6 +397,14 @@ export class PlanViewComponent implements Component {
 		return sectionIdOf(title);
 	}
 
+	/** Refuse a key that would leave a draft behind, saying which two keys settle it instead. */
+	private holdingDraft(): boolean {
+		if (this.drafts.size === 0) return false;
+		this.refused = DRAFT_REFUSAL;
+		this.options.requestRender();
+		return true;
+	}
+
 	/** What the scroll row says about the notes: the count, and how many of them are still drafts. */
 	private noteLabel(): string {
 		const total = this.options.model.notes.length + this.drafts.size;
@@ -445,6 +415,8 @@ export class PlanViewComponent implements Component {
 	}
 
 	handleInput(data: string): void {
+		// A refusal is about the key just pressed, so every key clears the last one before it acts.
+		this.refused = null;
 		// The composer owns the keyboard while it is open: its Tab, its arrows and its Enter are its own,
 		// and its Ctrl+C is the review's interrupt, which it hands back itself.
 		if (this.composer) {
@@ -474,6 +446,8 @@ export class PlanViewComponent implements Component {
 			return;
 		}
 		if (isCloseKey(data)) {
+			// A draft is the reader's to send: Esc settles it first, then leaves the review.
+			if (this.holdingDraft()) return;
 			this.options.onClose("keep");
 			return;
 		}
@@ -499,7 +473,11 @@ export class PlanViewComponent implements Component {
 		else if (!this.viewing && data === "c") this.startNote();
 		else if (!this.viewing && data === "s" && this.drafts.size > 0) this.options.onClose("send");
 		else if (data === "w") this.options.onClose("browser");
-		else if (!this.viewing && data === "x") this.options.onClose("cancel");
+		else if (!this.viewing && data === "x") {
+			// Leaving plan mode throws the review away, and a draft with it.
+			if (this.holdingDraft()) return;
+			this.options.onClose("cancel");
+		}
 	}
 
 	/** Wheel scrolling in fullscreen; regular mode leaves the wheel to the terminal. */
@@ -588,7 +566,11 @@ export class PlanViewComponent implements Component {
 			const hints: ScreenHint[] =
 				this.maxOffset > 0 ? [...ending, ...jump, ...action, ...SCROLL_HINTS] : [...ending, ...action];
 			lines.push(
-				pending ? truncateToWidth(`  ${paint(theme, "warn", pending.prompt)}`, w) : screenHint(theme, w, hints),
+				pending
+					? truncateToWidth(`  ${paint(theme, "warn", pending.prompt)}`, w)
+					: this.refused === null
+						? screenHint(theme, w, hints)
+						: truncateToWidth(`  ${paint(theme, "warn", this.refused)}`, w),
 			);
 		}
 		lines.push(plainRule(theme, w));

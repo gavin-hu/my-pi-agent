@@ -27,14 +27,12 @@ import { createTeardown } from "../../lib/host/teardown.ts";
 import type { PlanNote } from "./ledger.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
-import { readPlanDocument } from "./doc/projections.ts";
-import { withDraftNote } from "./plan-note.ts";
 import { ReviewCaller, ReviewFrame } from "./types.ts";
 import type { ApprovalEffects } from "./types.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
 import { frameText } from "./web/web-payload.ts";
 import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
-import { PLAN_POLL_MS, planWatch, savePlanNotes } from "./web/web-write.ts";
+import { PLAN_POLL_MS, landDraft, landNotes, planWatch, refreshPlan } from "./web/web-write.ts";
 import { createStreams } from "../../lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
 
@@ -97,12 +95,7 @@ export interface PlanReviewOptions {
 	signal?: AbortSignal;
 	/** Whether the browser may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove?: boolean;
-	/**
-	 * What approving would do, so the page's dialog names the same consequences the screen's `y/N` does.
-	 *
-	 * `approvalFacts` words it; the page only draws what it is handed, and a review that cannot approve
-	 * has no dialog to put it in.
-	 */
+	/** What approving would do, so the page's dialog names the consequences the screen's `y/N` does. */
 	approval?: ApprovalEffects;
 	/**
 	 * What the page is for: a review, whose page decides something, or a view, which only
@@ -285,8 +278,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		// mark what moved. A later round replaces both — it is a new ask about a new revision.
 		let baseline = options.baseline;
 		let baselineText = options.baselineText;
-		// What approving would do this round: the flow that can approve hands it the effects, and a
-		// later round replaces them with the popover's own facts, because the todo list may have moved.
+		// What approving would do this round; a later round replaces it, because the todo list may have moved.
 		let approval = options.approval;
 		const bodyLimit = deps.maxBodyBytes ?? MAX_BODY_BYTES;
 		// One token per holder: the page's own is minted here. The table owns the collision
@@ -365,13 +357,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		 * Named apart from the page build because it writes the state the next save validates
 		 * against, so a `GET` does not hide that write inside what looks like a read.
 		 */
-		const refreshPageText = async (): Promise<StoredPlan> => {
-			const current = (await store.read(cwd, plan.path)) ?? plan;
-			// Someone saved the plan outside this page: the readers must see the new body, and the
-			// next save must anchor against it rather than 409.
-			watch.notice(current.content);
-			return current;
-		};
+		const refreshPageText = (): Promise<StoredPlan> =>
+			refreshPlan({ store, cwd, path: plan.path }, plan, (content) => watch.notice(content));
 		// Set below, once the stream set exists; a page load before that has no
 		// reader to announce to and nothing to announce.
 		let announce: (frame: ReviewFrame) => void = () => {};
@@ -399,45 +386,18 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		};
 
 		/**
-		 * The owner's save decides the review.
-		 *
-		 * It makes the page's list the plan's — one writer, one list — and it refuses a plan that
-		 * changed since the page was rendered.
+		 * The owner's save decides the review; a draft writes the same list and decides nothing. Both land
+		 * through `web-write.ts`, which owns the file and the revision guard.
 		 */
-		const save = async (notes: readonly PlanNote[], rev: string): Promise<SaveResult> => {
-			// The revision the request named travels with the write, so the store checks it and
-			// writes in one turn instead of trusting a value the session kept for other pages.
-			const saved = await savePlanNotes({ store, cwd, path: plan.path, rev }, notes);
-			if (!saved.ok) return saved;
-			savedPlan = saved.plan;
-			// A comment frame names how many notes the plan now carries: a tab that already lists
-			// that many has nothing to fetch, and one that lists fewer re-reads.
-			announce({ kind: "comment", count: notes.length });
-			return { ok: true, rev: pageRevision(saved.plan.content) };
+		const landed = (next: StoredPlan, count: number): void => {
+			savedPlan = next;
+			// A comment frame names how many notes the plan now carries: a tab that already lists that
+			// many has nothing to fetch, and one that lists fewer re-reads.
+			announce({ kind: "comment", count });
 		};
-
-		/**
-		 * Store one draft note: the plan's list edited, and no round settled.
-		 *
-		 * The merge is `withDraftNote`'s — one draft per place, the later instant wins — and the write is
-		 * the same one a save takes, so the revision guard and the byte cap answer a draft exactly as
-		 * they answer a list. What it does not do is decide: no `onSaved`, and a comment frame instead, so
-		 * the other surface sees the note while this page is still the reader's.
-		 */
-		const draft = async (note: PlanNote): Promise<SaveResult> => {
-			const current = await store.read(cwd, plan.path);
-			if (!current) return { ok: false, status: 404, message: "The plan file is gone." };
-			const merged = readPlanDocument(withDraftNote(current.content, note));
-			if (!merged.ok) return { ok: false, status: 400, message: merged.error.message };
-			const saved = await savePlanNotes(
-				{ store, cwd, path: plan.path, rev: pageRevision(current.content) },
-				merged.document.notes,
-			);
-			if (!saved.ok) return saved;
-			savedPlan = saved.plan;
-			announce({ kind: "comment", count: merged.document.notes.length });
-			return { ok: true, rev: pageRevision(saved.plan.content) };
-		};
+		const save = (notes: readonly PlanNote[], rev: string): Promise<SaveResult> =>
+			landNotes({ store, cwd, path: plan.path }, rev, notes, landed);
+		const draft = (note: PlanNote): Promise<SaveResult> => landDraft({ store, cwd, path: plan.path }, note, landed);
 
 		// One review, one prefix on the session's server: the id is the review's, so two
 		// reviews of two plans (or one plan twice) never share a namespace, and the origin

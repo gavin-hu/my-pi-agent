@@ -216,6 +216,20 @@ describe("the screen's note keys", () => {
 		expect(actions).toEqual(["interrupt"]);
 	});
 
+	test("Esc and x refuse while a draft is unsent, and say which two keys settle it", () => {
+		for (const key of [ESCAPE, "x"]) {
+			const { component, actions } = planReview();
+			renderReview(component, 80);
+			write(component, "make it concrete");
+
+			component.handleInput(key);
+
+			// A draft is the reader's to send: the review stays open and the footer names the way out.
+			expect(actions, key).toEqual([]);
+			expect(renderReview(component, 80).join("\n"), key).toContain("There is a draft note");
+		}
+	});
+
 	test("the store's read draws no composer: no key that signs, and none that writes", () => {
 		const { component, actions, notes } = planReview(undefined, { mode: "view" });
 		renderReview(component, 80);

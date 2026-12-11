@@ -11,9 +11,11 @@
  */
 
 import type { PlanNote } from "../ledger.ts";
-import { NoteRefused } from "../plan-note.ts";
+import { NoteRefused, withDraftNote } from "../plan-note.ts";
+import { readPlanDocument } from "../doc/projections.ts";
 import { pageRevision, reviewText } from "../doc/digest.ts";
 import { PlanMovedError, PlanTooLargeError, type PlanStore, type StoredPlan } from "../plans.ts";
+import type { SaveResult } from "./web-router.ts";
 
 /** What a write path reads: the store, and the anchor a save is validated against. */
 export interface WriteDeps {
@@ -34,6 +36,55 @@ export interface WriteDeps {
 
 /** An owner's save: the plan as it was written, or why it was refused. */
 export type OwnerWrite = { ok: true; plan: StoredPlan } | { ok: false; status: number; message: string };
+
+/** What a landed write tells the session that owns the page: the plan it wrote, and how many notes it holds. */
+export type Landed = (plan: StoredPlan, count: number) => void;
+
+/**
+ * The page's list as the plan's, and the revision it landed in.
+ *
+ * The owner's save and a draft share this door and differ in what they hand it: a save posts the list,
+ * a draft merges one note into it first (`withDraftNote`). Neither decides anything — settling the round
+ * is the caller's, through `landed` — so a draft can write the plan while the review is still the
+ * reader's.
+ */
+export async function landNotes(
+	deps: Omit<WriteDeps, "rev">,
+	rev: string,
+	notes: readonly PlanNote[],
+	landed: Landed,
+): Promise<SaveResult> {
+	const saved = await savePlanNotes({ ...deps, rev }, notes);
+	if (!saved.ok) return saved;
+	landed(saved.plan, notes.length);
+	return { ok: true, rev: pageRevision(saved.plan.content) };
+}
+
+/** One draft note stored: the plan's list edited, with the same guard and cap a save takes. */
+export async function landDraft(deps: Omit<WriteDeps, "rev">, note: PlanNote, landed: Landed): Promise<SaveResult> {
+	const current = await deps.store.read(deps.cwd, deps.path);
+	if (!current) return GONE;
+	const merged = readPlanDocument(withDraftNote(current.content, note));
+	if (!merged.ok) return { ok: false, status: 400, message: merged.error.message };
+	const saved = await savePlanNotes({ ...deps, rev: pageRevision(current.content) }, merged.document.notes);
+	if (!saved.ok) return saved;
+	landed(saved.plan, merged.document.notes.length);
+	return { ok: true, rev: pageRevision(saved.plan.content) };
+}
+
+/**
+ * The plan as it is now, announcing anything that moved under the page: the text a `GET` renders and the
+ * one the next save anchors against.
+ */
+export async function refreshPlan(
+	deps: Omit<WriteDeps, "rev">,
+	fallback: StoredPlan,
+	notice: (content: string) => void,
+): Promise<StoredPlan> {
+	const current = (await deps.store.read(deps.cwd, deps.path)) ?? fallback;
+	notice(current.content);
+	return current;
+}
 
 /** The file is gone: the page's plan was removed under it. */
 const GONE = { ok: false, status: 404, message: "The plan file is gone." } as const;
@@ -93,8 +144,7 @@ export async function savePlanNotes(deps: WriteDeps, notes: readonly PlanNote[])
 }
 
 /**
- * How often a running review checks the plan file.
- *
+ * How often a running review checks the plan file. *
  * One stat and one read of a small markdown file, only while a page is open: a second is fast enough
  * that an edit under an open page reaches it while the reader is still looking, and slow enough to be
  * free.
