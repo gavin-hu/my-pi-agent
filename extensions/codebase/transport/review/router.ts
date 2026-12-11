@@ -4,7 +4,7 @@
  * One envelope, then the route: a method allowlist, the `Host` rule, the origin
  * check on a write, a JSON body on every `/api/` route, the page's token compared
  * in constant time, and loopback as the last gate. The page's own GET carries no
- * token — `/review/new` mints one — while every later read and every write names
+ * token — `/code/review/new` mints one — while every later read and every write names
  * the token it was handed.
  *
  * A GET renders, a POST applies one operation and answers the state it produced,
@@ -83,7 +83,7 @@ export interface ReviewHandlerDeps {
 	store: ReviewStore;
 	/** The session's root, reader and page, read per request. */
 	current: ReviewCurrent;
-	/** The mount prefix, `/review`. */
+	/** The view's base inside the page, `/code/review` — not a mount of its own. */
 	base: string;
 	/** Called after a send has marked comments sent, so the session can be told. */
 	onSent?: (sent: ReadonlyArray<ReviewComment>, id: string) => void;
@@ -274,7 +274,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 	/**
 	 * The comparison an address names: a preset's word, or the two sides it spells.
 	 *
-	 * An address naming neither opens the default, so a bare `/review/new` still works, and a
+	 * An address naming neither opens the default, so `/code/review/new` still works, and a
 	 * word this page does not know is refused rather than silently opening something else.
 	 */
 	const requestedScope = async (

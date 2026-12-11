@@ -84,7 +84,7 @@ export interface MarkdownDocument {
 export interface MarkdownOptions {
 	/** Emit sanitized raw HTML (the default) or escape it (`false`). */
 	html?: boolean;
-	/** The prefix local links are written under, e.g. `/files`; `""` for the origin's root. */
+	/** The prefix local links are written under, `/code` for the shipped page; `""` for the origin's root. */
 	base?: string;
 }
 
