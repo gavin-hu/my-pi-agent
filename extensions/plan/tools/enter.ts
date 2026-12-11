@@ -24,7 +24,7 @@ import type { EnterPlanModeDetails } from "../types.ts";
 function enteredText(): string {
 	return [
 		"You are now in plan mode. Explore read-only, then save the full plan with `plan` action `write` (a short title and the " +
-			"markdown) and call `plan` action `present` with the returned plan_path, then sign the user's answer with `approve`.",
+			"markdown) and call `plan` action `present` with the returned file, then sign the user's answer with `approve`.",
 		`While planning, ${READ_ONLY_SUMMARY}.`,
 		"The plan's sections, in the order a reviewer settles them — each line is the shape its body takes, to replace:",
 		planSkeleton(),

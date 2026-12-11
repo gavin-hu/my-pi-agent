@@ -185,9 +185,9 @@ export async function signPlan(
 	reviewCtx: ExtensionToolContext,
 	signCtx: ExtensionToolContext = reviewCtx,
 ): Promise<AgentToolResult<PlanDetails>> {
-	const shown = await callTool(world.present, { plan_path: planPath }, reviewCtx);
+	const shown = await callTool(world.present, { file: planPath }, reviewCtx);
 	if (shown.isError === true) return shown;
-	return await callTool(world.approve, { plan_path: planPath }, signCtx);
+	return await callTool(world.approve, { file: planPath }, signCtx);
 }
 
 /**
@@ -357,7 +357,7 @@ export async function savePlanThroughTool(write: BoundTool, ctx: ExtensionContex
 
 /** Approve a saved plan through the real tool, leaving plan mode. */
 export async function approvePlanThroughTool(exit: BoundTool, planPath: string, cwd: string): Promise<void> {
-	await callTool(exit, { plan_path: planPath }, planCtx({ select: "approve", cwd }).ctx);
+	await callTool(exit, { file: planPath }, planCtx({ select: "approve", cwd }).ctx);
 }
 
 /** A plan whose `Approach` section holds `count` top-level steps. */

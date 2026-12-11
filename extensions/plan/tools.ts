@@ -67,7 +67,7 @@ export const PlanParams = Type.Object({
 			description: "`write`: the plan's body, section by section in the order `enter`'s skeleton lays out.",
 		}),
 	),
-	plan_path: Type.Optional(
+	file: Type.Optional(
 		Type.String({
 			description: "The plan file, as `write` returned it: `write` refines it. `present` and `approve`: required.",
 		}),
@@ -110,7 +110,7 @@ export function registerTools(
 		promptGuidelines: [
 			"Call plan with action enter for non-trivial work, once its worktree and card exist; skip small changes.",
 			"While plan mode is active, write the full plan with action write, show it with action present, and sign the answer the person gave with action approve.",
-			"When refining with plan_path, keep every section heading as it was: the review marks changed sections by heading, " +
+			"When refining with file, keep every section heading as it was: the review marks changed sections by heading, " +
 				"so a rename reads as an edit.",
 			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it.",
 			"Call action cancel when the user asks to leave without approving a plan.",
@@ -118,7 +118,7 @@ export function registerTools(
 		parameters: PlanParams,
 		executionMode: "sequential",
 		// One annotation set for five verbs, so it takes the strictest of them: `write`
-		// overwrites a plan file with plan_path. The actions that only change the mode
+		// overwrites a plan file with file. The actions that only change the mode
 		// are exempted by the guard in `index.ts`, which is the only place that can
 		// still tell them apart.
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },

@@ -97,7 +97,7 @@ describe("the present action", () => {
 				return undefined;
 			},
 		} as unknown as PlanWebReview;
-		const result = await executePresent(pi, runtime, web, { plan_path: saved.path }, ctx, undefined);
+		const result = await executePresent(pi, runtime, web, { file: saved.path }, ctx, undefined);
 
 		expect(starts).toBe(0);
 		expect(aborted()).toBe(1);

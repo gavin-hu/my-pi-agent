@@ -94,11 +94,11 @@ describe("a minimal install", () => {
 		// The ask records the answer and writes nothing; the sign is the one writer of the stamp.
 		const shown = await callTool(
 			plan,
-			{ action: "present", plan_path: path },
+			{ action: "present", file: path },
 			planCtx({ select: "approve", cwd: root }).ctx,
 		);
 		expect((shown.details as { approved?: boolean }).approved).toBe(true);
-		const approved = await callTool(plan, { action: "approve", plan_path: path }, planCtx({ cwd: root }).ctx);
+		const approved = await callTool(plan, { action: "approve", file: path }, planCtx({ cwd: root }).ctx);
 		expect((approved.details as { approved?: boolean }).approved).toBe(true);
 		const approved2 = readPlanDocument(readFileSync(path, "utf-8"));
 		if (!approved2.ok) throw new Error(approved2.error.message);
@@ -111,7 +111,7 @@ describe("a minimal install", () => {
 		// run, no todo list to seed, and the ledger keeps the one approval it was given.
 		await enter(plan, runtime, root);
 		const { ctx: again, toolCalls } = planCtx({ select: "keep", confirm: true, cwd: root });
-		const reviewed = await callTool(plan, { action: "present", plan_path: path }, again);
+		const reviewed = await callTool(plan, { action: "present", file: path }, again);
 		expect((reviewed.details as { approved?: boolean }).approved).toBe(false);
 		expect(toolCalls).toEqual([]);
 		const reviewed2 = readPlanDocument(readFileSync(path, "utf-8"));

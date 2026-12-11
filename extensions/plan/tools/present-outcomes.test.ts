@@ -225,7 +225,7 @@ describe("write carrying the answers", () => {
 		const result = await planAct(
 			plan,
 			"write",
-			{ title: "Add rate limiting", plan_path: written.path, answers: [{ at: NOTES[0]?.at ?? "", state: "applied" }] },
+			{ title: "Add rate limiting", file: written.path, answers: [{ at: NOTES[0]?.at ?? "", state: "applied" }] },
 			here.ctx,
 		);
 		expect(result.isError).toBeUndefined();
@@ -251,7 +251,7 @@ describe("write carrying the answers", () => {
 			"write",
 			{
 				title: "Add rate limiting",
-				plan_path: written.path,
+				file: written.path,
 				answers: [{ at: "2026-12-09T11:00:00.000Z", state: "applied" }],
 			},
 			here.ctx,

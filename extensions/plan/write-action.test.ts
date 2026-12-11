@@ -228,7 +228,7 @@ describe("plan write", () => {
 			"A suite past the bar moves one capability into a file of its own.",
 			"The write action's cases live in one file.",
 		);
-		await planAct(plan, "write", { title: "Patch", content: refined, plan_path: path }, ctx);
+		await planAct(plan, "write", { title: "Patch", content: refined, file: path }, ctx);
 
 		const read = readPlanDocument(readFileSync(path, "utf-8"));
 		expect(read.ok).toBe(true);
@@ -249,7 +249,7 @@ describe("plan write", () => {
 
 		const first = await planAct(plan, "write", { title: "Block", content: planBody("- [ ] one") }, ctx);
 		const path = (first.details as { path: string }).path;
-		await planAct(plan, "write", { title: "Block", content: readFileSync(path, "utf-8"), plan_path: path }, ctx);
+		await planAct(plan, "write", { title: "Block", content: readFileSync(path, "utf-8"), file: path }, ctx);
 
 		const stored = readFileSync(path, "utf-8");
 		expect(stored.split(LEDGER_MARKER)).toHaveLength(2);
@@ -303,14 +303,9 @@ describe("plan write", () => {
 		const planPath = (saved.details as { path: string }).path;
 		expect(bodyAt(planPath)).toBe(titled("Test plan", full));
 
-		const reviewed = await planAct(
-			plan,
-			"present",
-			{ plan_path: planPath },
-			planCtx({ select: "approve", cwd: root }).ctx,
-		);
+		const reviewed = await planAct(plan, "present", { file: planPath }, planCtx({ select: "approve", cwd: root }).ctx);
 		expect(reviewed.details).toMatchObject({ action: "present", approved: true, signOwed: true });
-		const approved = await planAct(plan, "approve", { plan_path: planPath }, planCtx({ cwd: root }).ctx);
+		const approved = await planAct(plan, "approve", { file: planPath }, planCtx({ cwd: root }).ctx);
 		expect(approved.details).toMatchObject({ approved: true });
 		expect(runtime.isEnabled()).toBe(false);
 	});
@@ -326,7 +321,7 @@ describe("plan write", () => {
 		const result = await planAct(
 			plan,
 			"write",
-			{ title: "Test plan", content: planOf(MAX_STEPS + 1), plan_path: planPath },
+			{ title: "Test plan", content: planOf(MAX_STEPS + 1), file: planPath },
 			ctx,
 		);
 

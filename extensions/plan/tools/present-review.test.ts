@@ -55,7 +55,7 @@ describe("plan present through a review surface", () => {
 		);
 
 		const { ctx } = planCtx({ select: "revise", editor: "Use a hand-written lexer instead.", cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details.refined).toBe(true);
 		expect(result.details.refinement).toBe("Use a hand-written lexer instead.");
 		expect(result.content[0].text).toContain("Use a hand-written lexer instead.");
@@ -72,7 +72,7 @@ describe("plan present through a review surface", () => {
 		);
 
 		const { ctx } = planCtx({ select: "1. make step 2 smaller", cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details.refined).toBeUndefined();
 		expect(result.details.approved).toBe(false);
 		expect(runtime.isEnabled()).toBe(true);
@@ -88,7 +88,7 @@ describe("plan present through a review surface", () => {
 		);
 
 		const { ctx } = planCtx({ select: "   ", cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details.cancelled).toBeUndefined();
 		expect(result.details.approved).toBe(false);
 		expect(runtime.isEnabled()).toBe(true);
@@ -120,7 +120,7 @@ describe("plan present through a review surface", () => {
 			custom: { action: "refine", refinement: "use a hand-written lexer" },
 			cwd: root,
 		});
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details.refined).toBe(true);
 		expect(result.details.refinement).toBe("use a hand-written lexer");
 		expect(result.content[0].text).toContain("use a hand-written lexer");
@@ -134,7 +134,7 @@ describe("plan present through a review surface", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- one"));
 
 		const { ctx, notifications } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details.refined).toBe(true);
 		expect(result.details.refinement).toContain("make it concrete");
 		// A round of notes with no direction still asks for a revision: the model is told which shape it
@@ -157,7 +157,7 @@ describe("plan present through a review surface", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- one"));
 
 		const { ctx } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 
 		expect(result.details.refined).toBe(true);
 		expect(result.content[0].text).toContain("asked to refine the plan");
@@ -174,12 +174,12 @@ describe("plan present through a review surface", () => {
 
 		const first = planCtx({ mode: "tui", cwd: root }).ctx;
 		first.ui.custom = async () => ({ action: "refine", refinement: "tighten the goal" });
-		await callTool(present, { plan_path: planPath }, first);
+		await callTool(present, { file: planPath }, first);
 
-		await callTool(write, { title: "Test plan", content: planStepsFixture("- [ ] One"), plan_path: planPath }, ctx);
+		await callTool(write, { title: "Test plan", content: planStepsFixture("- [ ] One"), file: planPath }, ctx);
 
 		const second = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root }).ctx;
-		const result = await callTool(present, { plan_path: planPath }, second);
+		const result = await callTool(present, { file: planPath }, second);
 
 		expect(result.details).toMatchObject({ approved: true });
 		expect(starts[0].baseline).toEqual(sectionDigests(planStepsFixture("- [ ] One")));
@@ -198,8 +198,8 @@ describe("plan present through a review surface", () => {
 		);
 
 		const { ctx, toolCalls } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
-		const shown = await callTool(present, { plan_path: planPath }, ctx);
-		const signed = await callTool(approve, { plan_path: planPath }, ctx);
+		const shown = await callTool(present, { file: planPath }, ctx);
+		const signed = await callTool(approve, { file: planPath }, ctx);
 
 		expect(starts[0]).toMatchObject({ canApprove: true });
 		expect(signed.details.approved).toBe(true);
@@ -221,7 +221,7 @@ describe("plan present through a review surface", () => {
 		const controller = new AbortController();
 		controller.abort();
 		const { ctx } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
-		const result = await present.execute("call-1", { plan_path: planPath }, controller.signal, undefined, ctx);
+		const result = await present.execute("call-1", { file: planPath }, controller.signal, undefined, ctx);
 
 		expect(starts).toEqual([]);
 		expect(result.details).toMatchObject({ approved: false });
@@ -237,7 +237,7 @@ describe("plan present through a review surface", () => {
 		const { ctx } = planCtx({ mode: "tui", cwd: root });
 		let calls = 0;
 		ctx.ui.custom = async () => (calls++ === 0 ? { action: "browser" } : { action: "keep" });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(calls).toBe(2);
 		expect(result.details.approved).toBe(false);
 		expect(result.details.refined).toBeUndefined();
@@ -250,7 +250,7 @@ describe("plan present through a review surface", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx, customCalls, files, posted, selects, events, timeouts } = remoteCtx({ cwd: root, select: "approve" });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details).toMatchObject({ approved: true });
 		expect(customCalls).toEqual([]);
 		expect(files).toEqual([{ path: planPath, name: basename(planPath) }]);
@@ -270,7 +270,7 @@ describe("plan present through a review surface", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx, posted } = remoteCtx({ cwd: root, select: "cancel" });
-		await callTool(present, { plan_path: planPath }, ctx);
+		await callTool(present, { file: planPath }, ctx);
 		expect(posted[0]).toContain("Plan: Test plan (1 step)");
 	});
 
@@ -280,7 +280,7 @@ describe("plan present through a review surface", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx, posted, files, editorCalls, timeouts } = remoteCtx({ cwd: root, select: "keep" });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details.approved).toBe(false);
 		expect(runtime.isEnabled()).toBe(true);
 		expect(files).toEqual([{ path: planPath, name: basename(planPath) }]);
@@ -295,7 +295,7 @@ describe("plan present through a review surface", () => {
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
 		const { ctx, events } = remoteCtx({ cwd: root, select: "revise", editor: "make step 2 smaller" });
-		const result = await callTool(present, { plan_path: planPath }, ctx);
+		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details.refinement).toBe("make step 2 smaller");
 		expect(events).toEqual(["file", "post", "select", "editor"]);
 	});
@@ -307,7 +307,7 @@ describe("plan present through a review surface", () => {
 
 		const { ctx, posted, events, setFileResult } = remoteCtx({ cwd: root, select: "approve" });
 		setFileResult(false);
-		await callTool(present, { plan_path: planPath }, ctx);
+		await callTool(present, { file: planPath }, ctx);
 		expect(events).toEqual(["file", "post", "post", "select"]);
 		expect(posted[0]).toContain("# Test plan");
 		expect(posted[0]).toContain("1. Do it");
@@ -324,7 +324,7 @@ describe("plan present through a review surface", () => {
 			seen.push(options);
 			return "approve";
 		};
-		await callTool(present, { plan_path: planPath }, ctx);
+		await callTool(present, { file: planPath }, ctx);
 
 		expect(seen).toEqual([
 			{

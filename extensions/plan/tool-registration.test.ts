@@ -48,7 +48,7 @@ describe("plan tool registration", () => {
 		const { plan } = setup();
 		expect(plan.executionMode).toBe("sequential");
 		// One annotation set for five verbs, so it takes the strictest of them: `write`
-		// overwrites a plan file with plan_path. The actions that only change the mode
+		// overwrites a plan file with file. The actions that only change the mode
 		// are exempted by the guard in `index.ts`, the one place still able to tell them
 		// apart.
 		expect(plan.annotations).toEqual({
@@ -70,7 +70,7 @@ describe("plan tool registration", () => {
 		// Four of them, because the plan *is* the body: a promise field schema 1 published
 		// is refused by name, never offered as an input. `answers` is `write`'s only: the one
 		// thing a revision carries besides the text, written into the ledger by that write.
-		expect(Object.keys(schemas)).toEqual(["action", "title", "content", "plan_path", "answers"]);
+		expect(Object.keys(schemas)).toEqual(["action", "title", "content", "file", "answers"]);
 	});
 
 	test("is active in both modes: the plan-mode verbs live inside it", () => {
@@ -84,7 +84,7 @@ describe("plan tool registration", () => {
 		// asks the consent question and answers the skeleton rather than refusing — `write-action`
 		// holds that case, and holds that nothing lands on disk.
 		const cases: Array<[string, Record<string, unknown>, string]> = [
-			["present", { plan_path: "/x/p.md" }, "no plan to present"],
+			["present", { file: "/x/p.md" }, "no plan to present"],
 			["cancel", {}, "there is nothing to cancel"],
 		];
 		for (const [action, params, reason] of cases) {

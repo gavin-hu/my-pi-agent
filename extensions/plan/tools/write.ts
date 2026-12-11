@@ -24,7 +24,7 @@ import { planRefusal } from "./refusal.ts";
 export interface WritePlanArgs {
 	title?: string;
 	content?: string;
-	plan_path?: string;
+	file?: string;
 	/**
 	 * What became of the notes the last review carried, by the instant each was made at.
 	 *
@@ -69,8 +69,7 @@ export async function executeWrite(
 	// A refinement may pass no body and keep the one on disk; a first write has nothing to copy it
 	// from. `plan-compose.ts` owns the rest of the rules and is reached lazily, because registration
 	// does not need it.
-	const previous =
-		args.plan_path === undefined ? undefined : (await runtime.plans.read(ctx.cwd, args.plan_path))?.content;
+	const previous = args.file === undefined ? undefined : (await runtime.plans.read(ctx.cwd, args.file))?.content;
 	try {
 		const { composeSchemaTwo } = await deferred.planCompose.get();
 		const composed = composeSchemaTwo({ content, previous, title: args.title });
@@ -84,7 +83,7 @@ export async function executeWrite(
 				`${overCap(summary.total)} Nothing was written; group the steps (one outcome each, sub-bullets for detail) and call \`plan\` action \`write\` again.`,
 			);
 		}
-		const file = await runtime.plans.write(ctx.cwd, { title, content: composed.text, planPath: args.plan_path });
+		const file = await runtime.plans.write(ctx.cwd, { title, content: composed.text, planPath: args.file });
 		runtime.setLastPlan(ctx, file.path);
 		// The notes the last review carried are answered by the revision that answered them, so the
 		// ledger's half is written here rather than by `present`: a claim naming no note is named
@@ -117,7 +116,7 @@ export async function executeWrite(
 				? ""
 				: " This plan was approved before: its todo items are the ones that approval seeded, and approving it again replaces the steps that changed (an item you started or finished is left alone and named), and the plan is presented and signed again — a signature covers only the words it was shown.";
 		return textResult(
-			`Wrote the plan to ${file.relativePath}${kept}. Call \`plan\` action \`present\` with plan_path: ${file.path}${answered}${stepElisionNote(summary.elided)}${reseed}`,
+			`Wrote the plan to ${file.relativePath}${kept}. Call \`plan\` action \`present\` with file: ${file.path}${answered}${stepElisionNote(summary.elided)}${reseed}`,
 			{
 				action: "write",
 				path: file.path,

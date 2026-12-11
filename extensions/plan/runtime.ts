@@ -63,7 +63,7 @@ export type PlanAction = (typeof PLAN_ACTIONS)[number];
  *
  * The parameters are one flat object, so every field is published to every action at once and
  * only this table stops one reaching an action that would drop it — a `title` on `enter`, a
- * `plan_path` on `cancel`. It lives beside the action list so a new verb adds its row where the
+ * `file` on `cancel`. It lives beside the action list so a new verb adds its row where the
  * verb is declared; `lib/host/stray-fields.ts` words the refusal, and `stray-field.test.ts`
  * holds the other direction, so a published field cannot go unclaimed.
  *
@@ -75,9 +75,9 @@ export type PlanAction = (typeof PLAN_ACTIONS)[number];
  */
 export const PLAN_FIELDS: Record<PlanAction, readonly string[]> = {
 	enter: [],
-	write: ["title", "content", "plan_path", "answers"],
-	present: ["plan_path"],
-	approve: ["plan_path"],
+	write: ["title", "content", "file", "answers"],
+	present: ["file"],
+	approve: ["file"],
 	cancel: [],
 };
 /** Custom-entry type used for plan-mode state. */

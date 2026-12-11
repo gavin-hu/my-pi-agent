@@ -81,7 +81,7 @@ export const planVerbs: Law = {
 		// One sentence that teaches a renamed verb: the exact shape #1303 left behind.
 		const file = `${DIR}format.ts`;
 		return withFiles(tree, {
-			[file]: `${tree.text(file) ?? ""}\nexport const stale = "Call \`plan\` action \`exit\` with plan_path.";\n`,
+			[file]: `${tree.text(file) ?? ""}\nexport const stale = "Call \`plan\` action \`exit\` with file.";\n`,
 		});
 	},
 };

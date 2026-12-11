@@ -39,7 +39,7 @@ import { completedSteps, seededCount } from "./todo-seed.ts";
 
 /** The fields `action: "present"` reads. */
 export interface PresentPlanArgs {
-	plan_path?: string;
+	file?: string;
 }
 
 /** One of the two verbs' results: one block, drawn for whichever verb answered. */
@@ -61,10 +61,10 @@ export async function executePresent(
 	ctx: ExtensionToolContext,
 	signal: AbortSignal | undefined,
 ): Promise<AgentToolResult<PlanDetails>> {
-	const planPath = args.plan_path?.trim() ?? "";
+	const planPath = args.file?.trim() ?? "";
 
 	if (planPath === "") {
-		return planRefusal("present", "`present` needs plan_path: the file `plan` action `write` returned.");
+		return planRefusal("present", "`present` needs file: the file `plan` action `write` returned.");
 	}
 
 	let file = await runtime.plans.read(ctx.cwd, planPath);
@@ -85,7 +85,7 @@ export async function executePresent(
 		// Refused here rather than on the review screen, so no surface ever offers `a` for it.
 		return planRefusal(
 			"present",
-			`The plan file ${file.relativePath} is empty, so there is nothing to present. Write it with \`plan\` action \`write\` (pass plan_path to reuse that file), or leave plan mode with \`plan\` action \`cancel\`.`,
+			`The plan file ${file.relativePath} is empty, so there is nothing to present. Write it with \`plan\` action \`write\` (pass file to reuse that file), or leave plan mode with \`plan\` action \`cancel\`.`,
 		);
 	}
 
@@ -94,7 +94,7 @@ export async function executePresent(
 		// A hand-edited or older plan file can still be over the cap; refuse it here too, so the
 		// review never seeds a list it cannot hold in full. The refusal carries the file it read.
 		return failedResult(
-			`Error: ${overCap(total)} It was not presented; call \`plan\` action \`write\` with plan_path to group the steps, then \`present\` again.`,
+			`Error: ${overCap(total)} It was not presented; call \`plan\` action \`write\` with file to group the steps, then \`present\` again.`,
 			{
 				action: "present",
 				approved: false,
@@ -160,7 +160,7 @@ export async function executePresent(
 			content: [
 				{
 					type: "text",
-					text: `${feedback}\nStay in plan mode, revise the plan (\`plan\` action \`write\`, reusing plan_path), then call \`plan\` action \`present\` again.`,
+					text: `${feedback}\nStay in plan mode, revise the plan (\`plan\` action \`write\`, reusing file), then call \`plan\` action \`present\` again.`,
 				},
 			],
 			details: {
@@ -242,7 +242,7 @@ export async function executePresent(
 		? `\n\nThe user approved the plan with these notes:\n${briefNotes(decision.notes)}`
 		: "";
 	return textResult(
-		`The user approved the plan ${decision.plan.relativePath}. Nothing is written yet: that approval is a fact this session recorded, and \`approve\` is the verb that signs the file, ends plan mode, records the steps and sets the goal. Call \`plan\` action \`approve\` with the same plan_path. If the plan changes first, present it again — a signature covers only the words it was shown.${browserNote}`,
+		`The user approved the plan ${decision.plan.relativePath}. Nothing is written yet: that approval is a fact this session recorded, and \`approve\` is the verb that signs the file, ends plan mode, records the steps and sets the goal. Call \`plan\` action \`approve\` with the same file. If the plan changes first, present it again — a signature covers only the words it was shown.${browserNote}`,
 		{
 			action: "present",
 			approved: true,
@@ -348,7 +348,7 @@ function planBody(theme: Theme, body: string): string {
 }
 
 export function callPresent(args: PresentPlanArgs, theme: Theme, last: unknown): ToolCallText {
-	const path = args.plan_path?.trim() ?? "";
+	const path = args.file?.trim() ?? "";
 	return callLine(theme, last, PLAN_TOOL, path === "" ? "present" : `present ${basename(path)}`);
 }
 
@@ -357,7 +357,7 @@ export function callPresent(args: PresentPlanArgs, theme: Theme, last: unknown):
  * module's drawing is what keeps a verb registered without loading the work it does.
  */
 export function callApprove(args: ApprovePlanArgs, theme: Theme, last: unknown): ToolCallText {
-	const path = args.plan_path?.trim() ?? "";
+	const path = args.file?.trim() ?? "";
 	const name = path === "" ? "" : ` ${basename(path)}`;
 	return callLine(theme, last, PLAN_TOOL, `approve${name}`);
 }
