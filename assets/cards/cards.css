@@ -4,7 +4,9 @@
  * `board-team.html`, `board-parallel.html`, and `board-triage.html` — `wechat.html`, the one session
  * drawn with both of its windows — `ends.html`, the product poster that shows
  * its three ends — `release.html`, the version poster whose five panels are
- * what the writer reads instead of a diff — the black-box article's hero and
+ * what the writer reads instead of a diff — `split.html`, the four packages the one
+ * install splits into, one column each, with the all-in-one still in the footer — the
+ * black-box article's hero and
  * tail, and the agent-team article's hero. Every card is captured by
  * `capture:cards` at 1200×675, except the ends card, which takes the 1200×1500
  * portrait a timeline shows uncropped, and the article's tail figure, a 1200×400
@@ -242,6 +244,14 @@ body {
 	font-family: var(--font-mono);
 	font-size: 15px;
 	color: var(--accent);
+}
+
+/* One package's mark, ahead of its name: drawn by the platform's emoji font rather than
+ * the mono face a step's numeral wears, so it sits a size above `panel__no`. */
+.panel__glyph {
+	font-family: var(--font-sans);
+	font-size: 24px;
+	line-height: 1;
 }
 
 .panel__zh {
