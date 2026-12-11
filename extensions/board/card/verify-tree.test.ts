@@ -9,6 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { win32 } from "node:path";
 import { verifyCard } from "../../../test/helpers/fixtures/board-cards.ts";
+import { piAnswering } from "../../../test/helpers/fixtures/git-answers.ts";
 import { treeOf, verifySpotCheck } from "./verify.ts";
 
 /** The directory every case reads as: the answers are git's, not a real tree's. */
@@ -28,16 +29,6 @@ const TRIAL = "merge-tree --write-tree 20fdf9c7 HEAD";
  */
 const SNAPSHOT = "rev-parse HEAD HEAD^{tree}";
 const STATUS = "-c core.quotePath=false status --porcelain";
-
-/** A `pi` whose git answers are the map: the joined args, then what git says. */
-const piAnswering = (answers: Record<string, { stdout: string; code: number }>) => ({
-	exec: async (_command: string, args: string[]) => ({
-		...(answers[args.join(" ")] ?? { stdout: "", code: 128 }),
-		stderr: "",
-		killed: false,
-		truncated: false,
-	}),
-});
 
 describe("treeOf", () => {
 	test("names the checkout, its branch, and the commit when git answers", async () => {

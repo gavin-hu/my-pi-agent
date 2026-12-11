@@ -15,6 +15,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { verifyCard } from "../../../test/helpers/fixtures/board-cards.ts";
+import { piAnswering } from "../../../test/helpers/fixtures/git-answers.ts";
 import { treeOf, verifySpotCheck } from "./verify.ts";
 
 /** The directory every case reads as: the answers are git's, not a real tree's. */
@@ -33,16 +34,6 @@ const TREE = "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2";
 
 /** A tree git placed, committed and clean: the shape every run needs before it starts. */
 const placed = async () => ({ sha: SHA, tree: TREE, carries: true });
-
-/** A `pi` whose git answers are the map: the joined args, then what git says. */
-const piAnswering = (answers: Record<string, { stdout: string; code: number }>) => ({
-	exec: async (_command: string, args: string[]) => ({
-		...(answers[args.join(" ")] ?? { stdout: "", code: 128 }),
-		stderr: "",
-		killed: false,
-		truncated: false,
-	}),
-});
 
 describe("the pair a sign records", () => {
 	test("refuses a commit that does not name the recorded tree, and names both", () => {

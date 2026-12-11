@@ -41,7 +41,7 @@ export async function commitAndTree(runGit: RunGit, cwd: string): Promise<[strin
  * for every unproved fact, and the same one the tree's own facts keep for a status, a branch and a base it
  * cannot read.
  */
-export function commitTree(runGit: RunGit, cwd: string): TreeOfSha {
+export function treeOfCommit(runGit: RunGit, cwd: string): TreeOfSha {
 	return (sha) => revParse(runGit, cwd, `${sha}^{tree}`).catch(() => undefined);
 }
 

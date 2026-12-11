@@ -25,7 +25,7 @@ import { sanitizeLine, shortenPath } from "../../../lib/base/text.ts";
 import { createExecRunner, currentBranch, defaultBranch, gitCommonDir } from "../../../lib/host/git/index.ts";
 import type { Card } from "../../../lib/record/board/card.ts";
 import type { Verification } from "../../../lib/record/board/contract.ts";
-import { commitAndTree, commitTree, pairRefusal, type TreeOfSha } from "../../../lib/record/board/pair.ts";
+import { commitAndTree, pairRefusal, treeOfCommit, type TreeOfSha } from "../../../lib/record/board/pair.ts";
 import { planEvidence, type RecordedRun, reusedEvidence } from "../../../lib/record/workflow/evidence.ts";
 import { short } from "../../../lib/host/git/read.ts";
 import {
@@ -49,7 +49,7 @@ import type { Actor } from "../../../lib/record/board/contract.ts";
  * it because a run and the pair it records are one question, and `card present` imports nothing else.
  */
 export function treeOfSha(pi: Pick<ExtensionAPI, "exec">, cwd: string): TreeOfSha {
-	return commitTree(createExecRunner(pi), cwd);
+	return treeOfCommit(createExecRunner(pi), cwd);
 }
 
 /** How long one run may take before it is killed with its tree. */
