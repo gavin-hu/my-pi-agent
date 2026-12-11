@@ -18,7 +18,7 @@ import { messageOf } from "../../lib/base/errors.ts";
 import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from "../../lib/host/interaction.ts";
 import { FULL_SCREEN_OVERLAY } from "../../lib/surface/tui/frame.ts";
 import type { PlanNote } from "./ledger.ts";
-import { briefNotes } from "./doc/notes.ts";
+import { briefNotes, noteKindOf } from "./doc/notes.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { ApprovalEffects } from "./types.ts";
@@ -53,11 +53,16 @@ export type ReviewDecision =
 	| {
 			action: "refine";
 			plan: StoredPlan;
-			/** The refinement request: the saved comments, or what the user typed. */
+			/** The request as one paragraph: the direction the round carried, then the notes it sent. */
 			refinement: string;
 			notes: PlanNote[];
-			/** True when the request came from the browser, which is reported differently. */
-			fromBrowser: boolean;
+			/**
+			 * True when the round carried a direction to rewrite, not only notes.
+			 *
+			 * The one shape fact `present` reads: a direction is an instruction, and a round of notes alone
+			 * is a list to answer, so the two are handed over in different sentences.
+			 */
+			direction: boolean;
 			/** Set when the round published into a page that was already open. */
 			published?: PublishedRevision;
 	  }
@@ -122,6 +127,23 @@ export const PLAN_REVIEW_TIMEOUT_MS = 600_000;
 async function askRefinement(ctx: ExtensionToolContext, language: InteractionLanguage): Promise<string | undefined> {
 	const answer = (await ctx.ui.editor(refinePrompt(language), ""))?.trim();
 	return answer === undefined || answer === "" ? undefined : answer;
+}
+
+/**
+ * The notes the review screen drew, as a round carries them.
+ *
+ * A draft is the reader's, not the model's — `briefNotes` leaves it out too — and reading them off the
+ * model is what lets a direction typed at the screen travel with what a page said: one channel,
+ * whichever surface the reader was last at.
+ */
+function carried(model: ReviewModel): PlanNote[] {
+	return model.notes.map((placed) => placed.note).filter((note) => note.draft !== true);
+}
+
+/** A round's paragraph: the direction it carried, then the notes it sent beside it. */
+function withNotes(direction: string, notes: readonly PlanNote[]): string {
+	const summary = briefNotes(notes);
+	return summary === "" ? direction : `${direction}\n\n${summary}`;
 }
 
 /**
@@ -290,11 +312,14 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		// the plan is neither approved nor rewritten.
 		if (choice.action === "interrupt") return leave({ action: "interrupt", plan });
 		if (choice.action === "refine") {
-			const refinement = choice.refinement ?? (await askRefinement(ctx, dialogLanguage(ctx)));
+			const typed = choice.refinement ?? (await askRefinement(ctx, dialogLanguage(ctx)));
 			// An empty or cancelled editor returns to the review screen instead of
 			// being reported as "not approved".
-			if (!refinement) continue;
-			return { action: "refine", plan, refinement, notes: [], fromBrowser: false };
+			if (!typed) continue;
+			// The screen drew the plan's notes, so the round carries them: one channel, and a direction
+			// typed here is read beside what a page said.
+			const notes = carried(model);
+			return { action: "refine", plan, refinement: withNotes(typed, notes), notes, direction: true };
 		}
 		// An unrecognized action keeps planning rather than opening a server.
 		if (choice.action !== "browser") return { action: "keep", plan };
@@ -344,7 +369,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 				plan: result.plan,
 				refinement,
 				notes: result.notes,
-				fromBrowser: true,
+				direction: result.notes.some((note) => noteKindOf(note).id === "refine"),
 				...(run.published === undefined ? {} : { published: run.published }),
 			};
 		}
