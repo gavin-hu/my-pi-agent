@@ -196,7 +196,7 @@ describe("docs screenshots", () => {
 		);
 		expect(place?.startsWith(paint(theme, "accent", GLYPHS.lead))).toBe(true);
 		expect(stripTerminalSequences(place ?? "")).toContain(`${CHROME_SNAPSHOT.teammateName}${SEPARATORS.item}`);
-		for (const phrase of ["board read round", "card show #", `${GLYPHS.mail}${CHROME_SNAPSHOT.mail}`]) {
+		for (const phrase of ["board read round", "card show #", `${GLYPHS.mail} ${CHROME_SNAPSHOT.mail}`]) {
 			expect(prose).toContain(phrase);
 		}
 	});

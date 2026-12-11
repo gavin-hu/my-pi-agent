@@ -43,6 +43,19 @@ export const LADDER = {
 	/** The window's denominator, and the child-run breakdown's three steps. */
 	windowDenominator: 4,
 	delegationDetail: 4,
+	/**
+	 * The badge's space: one rung for every count on the bar, and taken for all of them at once.
+	 *
+	 * A count is one fact, so `✗ 1`, `✉ 1`, `↺ 8` and `↳ 4` are one shape at rest and one shape
+	 * tight. One rung is not enough for that — `render/layout.ts` takes a single reduction per pass,
+	 * so three badges on one rung would still tighten a column apart and a line could show `✗ 1 ·
+	 * ✉1` again, which is the defect this rung exists to end. The steps marked `together` are
+	 * therefore taken together, and this is the rung they stand on.
+	 *
+	 * Level with the window's denominator rather than at rung 1: a space is the cheapest thing a
+	 * badge has, and the words and counts a reader acts on outlive it.
+	 */
+	badgeSpace: 4,
 	/** The token directions, the path's last step, the tree's name, and the chips' own words. */
 	tokenDirections: 3,
 	pathTail: 3,
