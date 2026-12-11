@@ -198,7 +198,7 @@ export const SCREENS: Record<string, Screen> = {
 	},
 	session: {
 		asset: "session",
-		title: "π - my-pi-agent · /sessions",
+		title: "π - my-pi-agent · /mails",
 		// One scope at a time: the strip counts all three, four mail rows fill the body, and the ask under
 		// the cursor is the row `Enter` answers. Thirteen rows, so the window is sized to the frame rather
 		// than leaving the poster empty below its closing rule.

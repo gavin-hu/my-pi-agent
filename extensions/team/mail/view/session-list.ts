@@ -1,5 +1,5 @@
 /**
- * The `/sessions` board: a docked list over the bus, one scope at a time.
+ * The `/mails` board: a docked list over the bus, one scope at a time.
  *
  * A person opens this screen to ask three things, in this order: what is waiting on me (`Mail`), who
  * else is here and what they hold (`Here`, each session followed by its own paths), and what nobody
@@ -51,7 +51,7 @@ import {
 import { answerRow, BOARD_VERBS, type BoardRow, type VerbContext } from "./verbs.ts";
 
 /** The screen's name; the title rule adds the scope on screen to it, so the accent is not the only mark. */
-const FRAME_TITLE = "Sessions";
+const FRAME_TITLE = "Mails";
 
 /** A message body as prose: one paragraph per source line, control characters gone. */
 function messageProse(message: BusMessage): string {
@@ -118,7 +118,7 @@ interface SessionListOptions {
 }
 
 /**
- * The `/sessions` board.
+ * The `/mails` board.
  *
  * The rows are derived from a board the command's poll supplies, so the screen never reads the bus
  * itself; `liveDetail` keeps an open pane in step with that board, so a peer that expires or a message

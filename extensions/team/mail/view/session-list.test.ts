@@ -1,4 +1,4 @@
-/** The `/sessions` board screen: three scopes, the strip that chooses them, and the keys that move in it. */
+/** The `/mails` board screen: three scopes, the strip that chooses them, and the keys that move in it. */
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
@@ -27,7 +27,7 @@ function focusedLine(lines: string[]): string {
 	return lines.find((line) => line.includes("\u276f")) ?? "";
 }
 
-describe("the /sessions screen", () => {
+describe("the /mails screen", () => {
 	interface Events {
 		renders: number;
 		closed: boolean;
@@ -109,7 +109,7 @@ describe("the /sessions screen", () => {
 		const lines = view.render(80);
 		const text = lines.join("\n");
 		// The frame names the screen and the scope, so the accent is never the only thing saying where.
-		expect(lines[0]).toContain("Sessions · Mail");
+		expect(lines[0]).toContain("Mails · Mail");
 		// The strip counts every scope, including the two that are not on screen.
 		expect(text).toContain("Mail 1");
 		expect(text).toContain("Here 3");
@@ -125,16 +125,16 @@ describe("the /sessions screen", () => {
 		expect(focusedLine(view.render(80))).toContain("is checkout.ts free?");
 		view.handleInput("\t");
 		const here = view.render(80);
-		expect(here[0]).toContain("Sessions · Here");
+		expect(here[0]).toContain("Mails · Here");
 		expect(focusedLine(here)).toContain("frontend · you");
 		// The scope's own rows only: mail is not drawn behind the sessions.
 		expect(here.join("\n")).not.toContain("is checkout.ts free?");
 		// The ring wraps at both ends: past `Unheld` is `Mail`, and `Shift+Tab` walks back.
 		view.handleInput("\t");
 		view.handleInput("\t");
-		expect(view.render(80)[0]).toContain("Sessions · Mail");
+		expect(view.render(80)[0]).toContain("Mails · Mail");
 		view.handleInput("\x1b[Z");
-		expect(view.render(80)[0]).toContain("Sessions · Unheld");
+		expect(view.render(80)[0]).toContain("Mails · Unheld");
 	});
 
 	test("a scope bigger than the window leaves the other two one key away", () => {
@@ -173,14 +173,14 @@ describe("the /sessions screen", () => {
 		expect(view.currentDetailId()).toBeUndefined();
 		// Back where it started: this board opened on `Here`, and `Shift+Tab` returns to it.
 		view.handleInput("\x1b[Z");
-		expect(view.render(80)[0]).toContain("Sessions · Here");
+		expect(view.render(80)[0]).toContain("Mails · Here");
 	});
 
 	test("a scope with no rows says so in its own words, and the strip still counts it", () => {
 		const view = screen(snapshot(busStatus([])), events());
 		// An empty bus opens on `Here`, which is where the join sentence lives.
 		const empty = view.render(80);
-		expect(empty[0]).toContain("Sessions · Here");
+		expect(empty[0]).toContain("Mails · Here");
 		expect(empty.join("\n")).toContain("No sessions on this bus yet. /team join puts you on it.");
 		expect(empty.join("\n")).toContain("Mail 0 · Here 0 · Unheld 0");
 		view.handleInput("\t");

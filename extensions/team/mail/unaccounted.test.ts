@@ -87,7 +87,7 @@ type SessionTool = Omit<ToolDefinition<TSchema, SessionDetails>, "execute"> & {
 };
 
 /**
- * A started session on a bus of its own directory, with `/sessions` registered on its Pi.
+ * A started session on a bus of its own directory, with `/mails` registered on its Pi.
  *
  * The session joins as `frontend`, so the bus holds one record — which is what makes an id it does
  * not hold the interesting one.
@@ -110,7 +110,7 @@ async function harness(dir: string): Promise<{
 	});
 	sessionBus(fake.pi, { bus });
 	const { ctx, notices } = fakeCtx({ cwd: "/repo", sessionId: "s-live", sessionName: "frontend", mode: "json" });
-	const command = fake.commands.get("sessions");
+	const command = fake.commands.get("mails");
 	if (!command) throw new Error("sessions command not registered");
 	const tool = fake.tools.get("session");
 	if (!tool) throw new Error("session tool not registered");

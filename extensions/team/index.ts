@@ -2,7 +2,7 @@
  * team — the round: who is here, what is on the board, and what it says to itself.
  *
  * Three surfaces that were three extensions, because they are one subject: a session joins the
- * round (`/team`), works a card (`card`, `/board`) and hears its peers (`team send`, `/sessions`).
+ * round (`/team`), works a card (`card`, `/board`) and hears its peers (`team send`, `/mails`).
  * Membership is the precondition all three obey — a join is what puts the board, the card, git and
  * the session tools in the model's tool list — so it is the entry's switch, and the three halves
  * are registered from here rather than from three `index.ts` files.

@@ -331,7 +331,7 @@ describe("a register request", () => {
 		const answer = await askRegister(session, { details: { team: { name: "tom" } } });
 		if (!answer.ok) throw new Error(answer.error);
 		// The record's own word follows the block: a name and the bus's label are one word since #1099,
-		// which is what a `/sessions` row prints and an older build still addresses.
+		// which is what a `/mails` row prints and an older build still addresses.
 		expect(answer.record.label).toBe("tom");
 		expect(answer.record.details).toEqual({ team: { name: "tom" } });
 		// The answer is the row, not a claim about one: the store is what a peer reads.

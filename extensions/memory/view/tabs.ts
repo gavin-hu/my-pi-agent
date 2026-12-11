@@ -4,7 +4,7 @@
  * A person opens `/memory` to ask two things in this order: what does this session remember (`All`,
  * which is recall's own order across both stores), and which store does a note live in (`Project`,
  * `Global`). One of them is on screen at a time, chosen by the strip on the summary row the frame
- * already spends — so a scope costs no row of its own, exactly as `/sessions` settled it (#1353).
+ * already spends — so a scope costs no row of its own, exactly as `/mails` settled it (#1353).
  *
  * `All` is a view rather than a store, and that is the one thing this module has to answer twice:
  * a count is what its tab lists (the two stores summed), and a write goes where the row under the

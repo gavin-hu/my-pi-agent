@@ -165,9 +165,9 @@ describe("one cap", () => {
 		const lines = roundText([], NOW, roster).split("\n");
 		expect(lines).toHaveLength(MAX_ROUND_LINES);
 		// One elision for the print, not one per section: it counts every line it dropped and names the two
-		// surfaces that draw them — `/sessions` for the people, the `board` tool for the cards.
+		// surfaces that draw them — `/mails` for the people, the `board` tool for the cards.
 		const dropped = roster.length + 1 - (MAX_ROUND_LINES - 1);
-		expect(lines.at(-1)).toBe(`… ${dropped} lines more — /sessions names the people, board draws the rest`);
+		expect(lines.at(-1)).toBe(`… ${dropped} lines more — /mails names the people, board draws the rest`);
 	});
 
 	test("elides nothing under the cap, however long the team fits", () => {

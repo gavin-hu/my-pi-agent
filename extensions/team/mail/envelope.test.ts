@@ -104,7 +104,7 @@ describe("a message's references", () => {
 		const ask = asked.details.askId as string;
 		const inbox = await frontend.tool.execute("call", { action: "read" }, undefined, undefined, frontend.ctx);
 		const message = inbox.details.messages[0] as { id: string };
-		// The person clears the row on the /sessions board: the file is gone, and the session still read it.
+		// The person clears the row on the /mails board: the file is gone, and the session still read it.
 		await frontend.bus.discard([message.id]);
 		// A second read for fresh mail must not forget the ask the first one showed.
 		await frontend.tool.execute("call", { action: "read" }, undefined, undefined, frontend.ctx);

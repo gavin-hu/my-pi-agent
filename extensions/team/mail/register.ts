@@ -4,7 +4,7 @@
  * No session joins on start: it joins through `/team join`, in any mode. A start adopts the row its
  * own pane already owns, and beats it — so a `/reload` and a `/new` go on serving the row, its
  * name, its claims and its mail, because a row nobody beats is one a peer's prune takes
- * (`own-record.ts`). A pane that owns no row is a reader, so `/sessions` and `status` only read and a
+ * (`own-record.ts`). A pane that owns no row is a reader, so `/mails` and `status` only read and a
  * fresh board is empty. The factory only registers; the runtime owns the heartbeat and removes the
  * row when the pane ends — a quit, a `/resume` and a `/fork` — while a `/reload` and a `/new` write
  * nothing, because a reload replaces the extension runtime and a reset replaces the transcript, not

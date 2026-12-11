@@ -115,7 +115,7 @@ export function collapsedLine(theme: Theme, details: SessionDetails, width = Num
 	switch (details.action) {
 		case "status": {
 			// The cells are the board's, so a gone session and a reader that has not joined
-			// read the same on the bar as on `/sessions` — and the summary stays one line,
+			// read the same on the bar as on `/mails` — and the summary stays one line,
 			// where a sentence spelling out what to do next would wrap it.
 			const cells = summaryCells(
 				theme,

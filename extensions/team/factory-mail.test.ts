@@ -39,7 +39,7 @@ function setup(dir: string) {
 	// Delivery is the drain's now, so the pair is what these cases prove.
 	mountDrain(fake.pi);
 	const { ctx, notices } = fakeCtx({ cwd: "/repo", sessionId: "s1", sessionName: "frontend" });
-	return { ...fake, bus, ctx, notices, command: fake.commands.get("sessions") };
+	return { ...fake, bus, ctx, notices, command: fake.commands.get("mails") };
 }
 
 /** A second session's bus and context on the same directory, joined by the case that needs it. */
@@ -106,7 +106,7 @@ describe("session-bus extension", () => {
 	test("registers a tool and a command", () => {
 		const { tools, commands } = setup(scratchDir(temps, "pi-session-bus-"));
 		expect(tools.has("session")).toBe(true);
-		expect(commands.has("sessions")).toBe(true);
+		expect(commands.has("mails")).toBe(true);
 	});
 
 	test("registers nothing when disabled", async () => {
@@ -143,7 +143,7 @@ describe("session-bus extension", () => {
 		await command.handler("", ctx);
 		expect(notices.at(-1)?.message).toContain("Sessions (0)");
 		expect(notices.at(-1)?.message).toContain("not on the bus yet");
-		// A stale `/sessions join backend` opens the board and joins nothing: one act, no arguments.
+		// A stale `/mails join backend` opens the board and joins nothing: one act, no arguments.
 		await command.handler("join backend", ctx);
 		expect(notices.at(-1)?.message).toContain("Sessions (0)");
 		expect(pi.getSessionName()).toBeUndefined();

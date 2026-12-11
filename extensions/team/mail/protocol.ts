@@ -33,7 +33,7 @@ import { labelKey } from "../../../lib/record/session/who.ts";
 import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../../../lib/record/session/roster.ts";
 
 export const TOOL_NAME = SESSION_TOOL;
-export const COMMAND_NAME = "sessions";
+export const COMMAND_NAME = "mails";
 /**
  * The caps and the default this protocol settles for itself — the text cap is not one: it is the
  * envelope's own `MAX_MESSAGE_TEXT`, in `lib/record/session/mail.ts`.
