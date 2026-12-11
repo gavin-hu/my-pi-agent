@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { CLIENT_JS } from "../../view/browse/client.ts";
 import type { Page as FileServer } from "../../page.ts";
-import { makeFixture, servePage, type Fixture } from "../../../../test/helpers/fixtures/file-browse.ts";
+import { makeFixture, servePage, treeBase, type Fixture } from "../../../../test/helpers/fixtures/file-browse.ts";
 
 let fixture: Fixture | undefined;
 let server: FileServer | undefined;
@@ -60,7 +60,7 @@ describe("the served root moving", () => {
 		server = started;
 		expect(await (await fetch(started.url)).text()).toContain("a.txt");
 
-		const streams = [await fetch(`${started.url}events`), await fetch(`${started.url}events`)];
+		const streams = [await fetch(`${treeBase(started)}events`), await fetch(`${treeBase(started)}events`)];
 		const readers = streams.map((reply) => reply.body?.getReader());
 
 		started.reroot(join(fixture.root, "sub"), { git: async () => ({ branch: "feature" }) });
@@ -81,7 +81,7 @@ describe("the served root moving", () => {
 		const page = await (await fetch(started.url)).text();
 		expect(page).toContain("b.md");
 		expect(page).not.toContain("a.txt");
-		expect((await fetch(`${started.url}view/b.md`)).status).toBe(200);
+		expect((await fetch(`${treeBase(started)}view/b.md`)).status).toBe(200);
 	});
 
 	test("leaves the page on its root when the new one cannot be served", async () => {
