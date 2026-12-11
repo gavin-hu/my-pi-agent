@@ -284,12 +284,12 @@ function fileSection(input: FileSectionInput): string {
 	// Where the whole file opens: the file's first changed row is the least the link can promise, and
 	// the client sharpens it to the cursor as it moves (`syncViewFile`).
 	const openAt = firstChangedLine(file);
-	// The head's one act is the mode, and both directions keep the selection: a diff offers its file whole,
-	// a whole file offers the diff back, and neither moves the reader to another file.
+	// The head's one act is the mode: a diff offers its file whole, a whole file offers the diff back, and
+	// neither moves the file. `data-mode` is what the `v` key follows, so the key reads this link, not another address.
 	const act =
 		whole === undefined
-			? `<a class="bf-btn" href="${escapeHtml(wholeHref(file.rel, scope, preset, openAt === undefined ? {} : { line: openAt }))}" title="Read this file's whole text">whole file</a>`
-			: `<a class="bf-btn" href="${escapeHtml(newHref(scope, preset, file.rel))}" title="Back to this file's diff">diff</a>`;
+			? `<a class="bf-btn" data-mode="whole" href="${escapeHtml(wholeHref(file.rel, scope, preset, openAt === undefined ? {} : { line: openAt }))}" title="Read this file's whole text">whole file</a>`
+			: `<a class="bf-btn" data-mode="diff" href="${escapeHtml(newHref(scope, preset, file.rel))}" title="Back to this file's diff">diff</a>`;
 	// The mode names itself and the side it is drawn on, and offers the other side beside it — never another file.
 	const mode =
 		whole === undefined
@@ -521,7 +521,7 @@ export function renderReviewPage(input: ReviewPageInput): string {
 			title: tabTitle(REVIEW.id, input.repo, drafts.length > 0 ? plural(drafts.length, "draft") : undefined),
 			base,
 			css: pageSheet(REVIEW_CSS),
-			keys: sheetFor(REVIEW.id),
+			keys: sheetFor(REVIEW.id, whole === undefined ? [] : ["wrap"]),
 			changed: snapshot.files.length,
 			// The switch's own end leads back to this comparison, and to the file when one is drawn: leaving
 			// for the tree and pressing Review again lands where the reader was (#1640).

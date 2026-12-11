@@ -505,6 +505,8 @@ export interface FilePageOptions {
 	line?: number;
 	/** The side to draw, when the case wants the other end of the comparison. */
 	side?: string;
+	/** Comments written through the store before the page is served, so a thread has a line to land under. */
+	comments?: readonly SeedComment[];
 	/** Mount over the shipping page with this grace, as `withReviewPage` does. */
 	lifetime?: { graceMs: number };
 }
@@ -538,7 +540,7 @@ export async function withFilePage(
 			await run(page, fixture, token);
 		},
 		{},
-		[],
+		options.comments ?? [],
 		false,
 		options.fileText,
 		options.lifetime,

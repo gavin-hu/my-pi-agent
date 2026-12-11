@@ -12,11 +12,12 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { request, reply, reviewRoute, stubFile } from "../../../../test/helpers/review-route.ts";
+import { comparisonOf } from "../../../../test/helpers/review-scope.ts";
 import { notOnSide } from "../../diff/read.ts";
 
 const temps = makeTempTracker();
@@ -74,6 +75,25 @@ describe("the pane's whole-file mode", () => {
 		// A deleted file is a side and not an error: the sentence sits where the body would be, and the
 		// reader can still comment on the other side of the same file.
 		expect(String(response.body)).toContain("that file is not in main");
+	});
+
+	test("draws a tree path that resolves outside the checkout as a sentence, not a body", async () => {
+		const outside = temps.track(mkdtempSync(join(tmpdir(), "pi-review-outside-")));
+		writeFileSync(join(outside, "secret.ts"), "secret\n");
+		symlinkSync(join(outside, "secret.ts"), join(root, "link.ts"));
+		// `change` ends on the tree, and the tree is the one side read off the disk: the address still answers
+		// the page, and the body says why it holds nothing.
+		const change = comparisonOf("change");
+		const { handler } = reviewRoute({
+			place: { root, repo: "repo" },
+			scope: change,
+			snapshotScope: change,
+			files: [stubFile("link.ts", 1)],
+		});
+		const response = await reply(handler, request("GET", "/new?scope=change&file=link.ts&whole=1"));
+		expect(response.status).toBe(200);
+		expect(String(response.body)).toContain("That path resolves outside the checkout this review reads.");
+		expect(String(response.body)).not.toContain('<pre class="bf-code');
 	});
 
 	test("answers a file the comparison does not list with the diff it was on", async () => {

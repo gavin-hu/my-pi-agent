@@ -1,5 +1,6 @@
 /**
- * The whole-file mode's place, in a browser: the line the address names, and the trips back out of it.
+ * The whole-file mode's place, in a browser: the line the address names, the key that enters and leaves
+ * it, and the trips back out.
  *
  * Its own suite rather than four more cases in `file-chrome.test.ts`, which is three hundred lines into
  * a four-hundred-line bar: the chrome cases say the page draws its controls, and these say where the
@@ -177,6 +178,37 @@ gated("the whole-file mode's place", () => {
 	);
 
 	test(
+		"places a comment's thread under its own line of the whole file",
+		async () => {
+			await withFilePage(
+				browser,
+				async (page) => {
+					// A whole file is numbered by the file itself, so the row a comment names is its line's own:
+					// the thread lands under that row of the counting panel, which is the acceptance's "with its
+					// comments" — not the orphan list a page shows for a line this render does not draw.
+					expect(await page.locator(".rv-file .rv-thread").count()).toBe(1);
+					expect(await page.locator("#rv-orphans").isHidden()).toBe(true);
+					const under = await page.evaluate(() => {
+						const doc = (globalThis as unknown as { document: { querySelectorAll: (s: string) => ArrayLike<unknown> } })
+							.document;
+						const rows = doc.querySelectorAll("pre.bf-code--numbered .bf-code__line") as unknown as Array<{
+							nextElementSibling: { className: string } | null;
+						}>;
+						return rows[1]?.nextElementSibling?.className ?? "";
+					});
+					expect(under).toContain("rv-thread");
+				},
+				{
+					fileText: LONG,
+					line: 2,
+					comments: [{ rel: "a.ts", line: 2, side: "new", body: "written against the second line" }],
+				},
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
 		"w has no panel to speak for here, and Esc stays on the mode",
 		async () => {
 			await withFilePage(
@@ -198,6 +230,46 @@ gated("the whole-file mode's place", () => {
 					expect(new URL(page.url()).searchParams.get("whole")).toBe("1");
 				},
 				{ fileText: LONG, line: 2 },
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"v reads the file whole and back, following the head's own link",
+		async () => {
+			// The whole-file answer the mode reads: two context lines, numbered as a file's own are.
+			const lines: DiffLine[] = [
+				{ kind: "ctx", text: "const one = 1;", oldNo: 1, newNo: 1 },
+				{ kind: "ctx", text: "const two = 2;", oldNo: 2, newNo: 2 },
+			];
+			await withReviewPage(
+				browser,
+				async (page) => {
+					// The head draws the act, so the key follows it rather than building a second address: what the
+					// key lands on is what the link offered, comparison and file included.
+					const offered = async () =>
+						(await page.locator('.rv-file[data-path="a.ts"] .rv-file__acts a[data-mode]').getAttribute("href")) ?? "";
+					const diffSide = new URL(await offered(), "http://127.0.0.1");
+					expect(diffSide.searchParams.get("whole")).toBe("1");
+
+					await page.keyboard.press("v");
+					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
+					const wholeSide = new URL(page.url());
+					expect(wholeSide.searchParams.get("whole")).toBe("1");
+					expect(wholeSide.searchParams.get("file")).toBe("a.ts");
+					// The comparison is the one the reader was on: the mode is a mode, not another page.
+					expect(wholeSide.searchParams.get("scope")).toBe(diffSide.searchParams.get("scope"));
+
+					// The same key leaves, on the head's other act: the diff.
+					await page.keyboard.press("v");
+					await page.waitForSelector(".rv-diff", { timeout: REVIEW_PAINT_MS });
+					expect(new URL(page.url()).searchParams.get("whole")).toBeNull();
+				},
+				{ second: true },
+				[],
+				false,
+				lines,
 			);
 		},
 		CASE_MS,

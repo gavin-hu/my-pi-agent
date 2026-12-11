@@ -77,10 +77,10 @@ looking costs nothing, and the token rides the query. The files are the shell's 
 feedback** sends it, which also writes the one you are typing; **reply** keeps a comment under its
 comment, one level deep. It follows its own stream, so a write in one tab repaints the others, and the
 last tab leaving ends it 1.5 s later so a reload fits.
-**One file at a time, in two modes.** `?file=<path>` narrows the page to one file; `&whole` draws that file's
-text in the pane the diff was in — same rail, comparison and **Send feedback** — in the kit's counted panel on
-`&line=<n>`. The head names the mode and the side the comparison ends on, and offers the other (`&side=<ref>`):
-a deleted file reads its `from` side, any other is refused. `n` and `p` step this file's hunks, `[` and `]` the review's.
+**One file at a time, in two modes.** `?file=<path>` narrows the page to one file; `&whole` — or `v` — draws
+that file's text in the pane the diff was in, same rail, comparison and **Send feedback**, in the kit's counted
+panel on `&line=<n>`. The head names the mode and the side the comparison ends on and offers the other
+(`&side=<ref>`): a deleted file reads its `from` side, any other is refused; `n`/`p` step this file's hunks, `[`/`]` the review's.
 **One comparison, named.** The row names the comparison (bare `/review` is the whole change, uncommitted
 included) and the switch keeps it and the file; a crossing that would drop drafts keeps the page instead.
 
