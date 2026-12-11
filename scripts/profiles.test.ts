@@ -1,16 +1,19 @@
 /**
- * The profile a boot leaves, and the window that puts it where its owner says.
+ * The profile and the artifact directory a boot leaves, and the window that puts them where their owner
+ * says.
  *
- * Two facts, and a case can hold both without starting a browser: a temp-directory window is one
- * launch wide and puts the value back on the way out, and the sweep touches a name and an age and
- * nothing else — a person's Chrome and a `measure-*` experiment beside these survive it.
+ * Three facts, and a case can hold them without starting a browser: a temp-directory window is one
+ * launch wide and puts the value back on the way out, the sweep touches two names and an age and
+ * nothing else — a person's Chrome and a `measure-*` experiment beside these survive it — and a slot
+ * whose record still names a holder is not swept at all, whatever its debris' age.
  */
 
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
-import { slotDir, slotsRoot } from "../test/helpers/slots/dir.ts";
+import { RECORD_NAME, slotDir, slotsRoot } from "../test/helpers/slots/dir.ts";
+import { DEFAULT_BUDGET, heldRecord } from "../test/helpers/slots/lease.ts";
 import { PROFILE_PREFIX, withTempDir } from "./capture/profile.ts";
 import { ARTIFACT_PREFIX, STALE_AFTER_MS, reclaimLine, sweep } from "./sweep-profiles.ts";
 
@@ -150,17 +153,89 @@ describe("the sweep", () => {
 		for (const path of fresh) expect(readdirSync(path)).toContain("file");
 	});
 
-	test("does not open Playwright's own artifact directories, which hold no profile", () => {
-		// The name and the age still govern what goes; this is about what the walk pays to look. The
-		// machine of 2026-12-11 held 57,000 of these inside its slots, and opening each to find nothing
-		// was 8.5 s of every gate — so a profile-named directory inside one is deliberately not seen.
-		const root = scratch("sweep-artifacts");
-		const inside = join(root, `${ARTIFACT_PREFIX}abc123`, `${PROFILE_PREFIX}old`);
+	test("reclaims an artifact directory by the same name and age, loose, slotted and outside", () => {
+		// The second name Playwright leaves beside a profile: one directory per launch, removed with the
+		// context and left behind by a SIGKILL. 57,604 of them on the machine of 2026-12-11, which is what
+		// made `ls` over a slot take seconds (#1627).
+		const root = scratch("sweep-artifact-dirs");
+		const slots = slotsRoot(root);
+		const looseOld = join(root, `${ARTIFACT_PREFIX}old`);
+		const looseFresh = join(root, `${ARTIFACT_PREFIX}fresh`);
+		const slottedOld = join(slotDir(slots, 0), `${ARTIFACT_PREFIX}old`);
+		const slottedFresh = join(slotDir(slots, 1), `${ARTIFACT_PREFIX}fresh`);
+		const outsideOld = join(slots, "outside", `${ARTIFACT_PREFIX}old`);
+		const fresh = [looseFresh, slottedFresh];
+		for (const path of [looseOld, looseFresh, slottedOld, slottedFresh, outsideOld]) {
+			mkdirSync(path, { recursive: true });
+			writeFileSync(join(path, "file"), "x".repeat(10));
+		}
+		const at = new Date(Date.now() - STALE_AFTER_MS - 60_000);
+		for (const path of [looseOld, slottedOld, outsideOld]) utimesSync(path, at, at);
+
+		const found = sweep({ root, now: Date.now() });
+
+		expect(found.map((candidate) => candidate.path).sort()).toEqual([looseOld, slottedOld, outsideOld].sort());
+		expect(found.every((candidate) => candidate.kind === "artifacts")).toBe(true);
+		// The bytes are read before anything goes, so a dry run states what a delete would reclaim.
+		for (const candidate of found) expect(candidate.bytes).toBeGreaterThan(0);
+		sweep({ root, now: Date.now(), apply: true });
+		for (const path of fresh) expect(readdirSync(path)).toContain("file");
+		expect(readdirSync(slots)).toContain("outside");
+	});
+
+	test("records an artifact directory without opening it, so a profile inside one is never seen", () => {
+		// The directory is judged by its own name and age and removed whole; what it holds is never
+		// inspected, because opening each of the 57,000 the machine held was 8.5 s of every gate, and a
+		// profile inside one is not a profile this walk is for.
+		const root = scratch("sweep-artifacts-nested");
+		const stale = join(root, `${ARTIFACT_PREFIX}abc123`);
+		const inside = join(stale, `${PROFILE_PREFIX}old`);
 		mkdirSync(inside, { recursive: true });
 		const at = new Date(Date.now() - STALE_AFTER_MS - 60_000);
 		utimesSync(inside, at, at);
+		utimesSync(stale, at, at);
 
-		expect(sweep({ root, now: Date.now() })).toEqual([]);
+		const found = sweep({ root, now: Date.now() });
+
+		expect(found.map((candidate) => candidate.path)).toEqual([stale]);
+		expect(found[0]?.kind).toBe("artifacts");
+	});
+
+	test("passes over a slot a live record holds, whatever its debris' age, and reclaims a dead one's", () => {
+		// The record outranks the floor, and this is the only combination where the two disagree: a slot
+		// still held past the day floor, whose files belong to a run that is writing them. A record that
+		// outlived its lease is debris, which is the other half.
+		const root = scratch("sweep-held");
+		const slots = slotsRoot(root);
+		const now = Date.now();
+		const held = slotDir(slots, 0);
+		const dead = slotDir(slots, 1);
+		const heldProfile = join(held, `${PROFILE_PREFIX}old`);
+		const heldArtifacts = join(held, `${ARTIFACT_PREFIX}old`);
+		const deadProfile = join(dead, `${PROFILE_PREFIX}old`);
+		const deadArtifacts = join(dead, `${ARTIFACT_PREFIX}old`);
+		for (const path of [heldProfile, heldArtifacts, deadProfile, deadArtifacts]) {
+			mkdirSync(path, { recursive: true });
+			writeFileSync(join(path, "file"), "x");
+		}
+		const at = new Date(now - STALE_AFTER_MS - 60_000);
+		for (const path of [heldProfile, heldArtifacts, deadProfile, deadArtifacts]) utimesSync(path, at, at);
+		const record = (fence: string, tookAt: number): string =>
+			`${JSON.stringify({ fence, pid: process.pid, purpose: "browser", tookAt })}\n`;
+		writeFileSync(join(held, RECORD_NAME), record("held", now));
+		writeFileSync(join(dead, RECORD_NAME), record("dead", now - 24 * 60 * 60_000));
+
+		const found = sweep({ root, now });
+
+		expect(found.map((candidate) => candidate.path).sort()).toEqual([deadArtifacts, deadProfile].sort());
+	});
+
+	test("a record's held answer is the death policy read the other way", () => {
+		// What the sweep asks the lease, in one place: `deathOf` owns the three reasons and this is the
+		// same judgment stated positively, so a second debris kind cannot re-derive liveness its own way.
+		const record = { fence: "f", pid: process.pid, purpose: "spawn" as const, tookAt: 1_000 };
+		expect(heldRecord(record, { now: 1_000 })).toBe(true);
+		expect(heldRecord(record, { now: 1_000 + DEFAULT_BUDGET.leaseTtlMs + 1 })).toBe(false);
 	});
 
 	test("reads the temp root once a day rather than once a run, and the record says when", () => {
@@ -191,9 +266,18 @@ describe("the line a gate prints", () => {
 
 	test("names the count and the bytes, and no candidate path", () => {
 		const line = reclaimLine([
-			{ path: "/tmp/playwright_chromiumdev_profile-a", bytes: 6_700_369 },
-			{ path: "/tmp/playwright_chromiumdev_profile-b", bytes: 1_048_576 },
+			{ path: "/tmp/playwright_chromiumdev_profile-a", bytes: 6_700_369, kind: "profiles" },
+			{ path: "/tmp/playwright_chromiumdev_profile-b", bytes: 1_048_576, kind: "profiles" },
 		]);
 		expect(line).toBe("reclaimed 2 browser profile(s), 7.4 MB");
+	});
+
+	test("counts each kind the sweep reclaimed, and leaves one out when it reclaimed none", () => {
+		// A gate's line is read, not parsed: an artifact directory is not a profile and must not be
+		// counted as one, and a run that reclaimed only artifacts says only that.
+		const profile = { path: "/tmp/playwright_chromiumdev_profile-a", bytes: 524_288, kind: "profiles" as const };
+		const artifacts = { path: "/tmp/playwright-artifacts-b", bytes: 524_288, kind: "artifacts" as const };
+		expect(reclaimLine([artifacts])).toBe("reclaimed 1 artifact dir(s), 0.5 MB");
+		expect(reclaimLine([profile, artifacts])).toBe("reclaimed 1 browser profile(s) and 1 artifact dir(s), 1.0 MB");
 	});
 });

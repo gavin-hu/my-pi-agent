@@ -211,6 +211,33 @@ function deathOf(record: LeaseRecord, now: number, budget: Budget, seams: Seams)
 	return undefined;
 }
 
+/** What a reader outside this file may ask of a record: its clock, its budget and its two seams. */
+export interface HeldOptions {
+	now: number;
+	budget?: Budget;
+	/** Whether a pid is still running. `processAlive` by default. */
+	alive?: (pid: number) => boolean;
+	/** Whether a websocket endpoint answers. A reader that cannot ask answers "still there" — the safe way. */
+	answers?: (ws: string) => boolean;
+}
+
+/**
+ * Whether a record still names a holder working, asked by a caller that is not this lease.
+ *
+ * One death policy, stated positively: the three reasons live in {@link deathOf} and this is that
+ * judgment read the other way, so a sweep deciding what is debris does not derive liveness from a pid
+ * and a timestamp of its own. An unanswerable browser counts as held, because a directory left alone
+ * one more day costs nothing and one removed under a running browser costs a run.
+ */
+export function heldRecord(record: LeaseRecord, options: HeldOptions): boolean {
+	// The clock is an argument to `deathOf`, not a seam, so only the two answers it reads are handed on.
+	const seams: Seams = {
+		...(options.alive === undefined ? {} : { alive: options.alive }),
+		...(options.answers === undefined ? {} : { answers: options.answers }),
+	};
+	return deathOf(record, options.now, options.budget ?? DEFAULT_BUDGET, seams) === undefined;
+}
+
 /** One attempt at one slot: the seat taken, or the record that is still somebody's. */
 type Attempt = { kind: "taken"; slot: Slot } | { kind: "busy"; held: LeaseRecord | undefined };
 
