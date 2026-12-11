@@ -110,7 +110,7 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
 	if (input.content.trim() === "") {
 		if (previousBody === undefined) {
 			return {
-				message: `\`write\` needs content: the plan's body, \`## ${sectionTitle("outcome")}\` through \`## ${sectionTitle("files")}\`.`,
+				message: `\`write\` needs a body: the plan's sections, \`## ${sectionTitle("outcome")}\` through \`## ${sectionTitle("files")}\`.`,
 			};
 		}
 		return { body: previousBody };

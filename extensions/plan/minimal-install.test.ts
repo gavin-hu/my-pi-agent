@@ -87,7 +87,7 @@ describe("a minimal install", () => {
 		await enter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
 
-		const saved = await callTool(plan, { action: "write", title: "Minimal", content: MINIMAL }, ctx);
+		const saved = await callTool(plan, { action: "write", title: "Minimal", body: MINIMAL }, ctx);
 		const path = (saved.details as { path: string }).path;
 		expect(readPlanDocument(readFileSync(path, "utf-8")).ok).toBe(true);
 
@@ -124,7 +124,7 @@ describe("a minimal install", () => {
 		await enter(plan, runtime, root);
 		const saved = await callTool(
 			plan,
-			{ action: "write", title: "Minimal", content: MINIMAL },
+			{ action: "write", title: "Minimal", body: MINIMAL },
 			planCtx({ cwd: root }).ctx,
 		);
 		const path = (saved.details as { path: string }).path;

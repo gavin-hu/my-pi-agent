@@ -82,7 +82,7 @@ function approvedKindFile(kind: string): string {
 
 /** The prompt a planning session reads each turn, and one parameter's published description. */
 const prompt = planModeContext();
-const content = (PlanParams.properties.content as { description?: string }).description ?? "";
+const bodyField = (PlanParams.properties.body as { description?: string }).description ?? "";
 
 /** Whether every entry of `positions` is ascending: the order a table reads in. */
 function ascending(positions: readonly number[]): boolean {
@@ -163,11 +163,11 @@ describe("the planning prompt", () => {
 });
 
 describe("the tool's own schema and description", () => {
-	test("points the `content` field at the skeleton instead of listing the sections again", () => {
+	test("points the `body` field at the skeleton instead of listing the sections again", () => {
 		// The list was this table read a second time, in the place a writer reads before the skeleton
 		// exists: `enter` answers the document, so the field names the order it arrives in.
-		expect(content).toContain("skeleton");
-		for (const title of REQUIRED_SECTIONS) expect(content).not.toContain(`## ${title}`);
+		expect(bodyField).toContain("skeleton");
+		for (const title of REQUIRED_SECTIONS) expect(bodyField).not.toContain(`## ${title}`);
 	});
 
 	test("names every required and no expected section in the description", () => {

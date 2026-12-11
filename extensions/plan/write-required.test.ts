@@ -161,7 +161,7 @@ describe("a plan a review cannot be held to", () => {
 	});
 
 	test("an empty write with nothing to refine is refused", () => {
-		expect(refusalOf({ content: "" })).toContain("needs content");
+		expect(refusalOf({ content: "" })).toContain("needs a body");
 	});
 
 	test("a refusal says nothing was written", () => {

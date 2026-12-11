@@ -42,7 +42,7 @@ describe("what an approval leaves behind", () => {
 		const { enter, write, runtime, root } = world;
 		await enterPlanThroughTool(enter, runtime, root);
 		const { ctx: writing } = planCtx({ cwd: root });
-		const saved = await callTool(write, { title: titleOf(content), content }, writing);
+		const saved = await callTool(write, { title: titleOf(content), body: content }, writing);
 		const planPath = (saved.details as { path: string }).path;
 		const fake = planCtx({
 			select: "approve",

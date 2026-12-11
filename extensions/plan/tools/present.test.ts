@@ -231,7 +231,7 @@ describe("plan present", () => {
 		// A refinement that only moves a checkbox keeps the stamp: progress is not the words the
 		// approval covered, so ticking a step is not re-approving the plan.
 		await enterPlanThroughTool(enter, runtime, root);
-		await callTool(write, { title: "Test plan", content: planStepsFixture("- [x] One"), file: planPath }, ctx);
+		await callTool(write, { title: "Test plan", body: planStepsFixture("- [x] One"), file: planPath }, ctx);
 		const replanned = readPlanDocument(readFileSync(planPath, "utf-8"));
 		expect(replanned.ok).toBe(true);
 		if (!replanned.ok) return;
@@ -274,7 +274,7 @@ describe("plan present", () => {
 		// One edited sentence in a signed section is a different promise, so the stamp goes.
 		await enterPlanThroughTool(enter, runtime, root);
 		const refined = planStepsFixture("- [ ] One").replace("The change lands.", "A different promise.");
-		await callTool(write, { title: "Test plan", content: refined, file: planPath }, ctx);
+		await callTool(write, { title: "Test plan", body: refined, file: planPath }, ctx);
 
 		const widened = readPlanDocument(readFileSync(planPath, "utf-8"));
 		expect(widened.ok).toBe(true);
@@ -308,7 +308,7 @@ describe("plan present", () => {
 
 		// The words move between the ask and the sign, so the signature would cover a promise
 		// nobody read: `approve` refuses and the file keeps no stamp.
-		await callTool(write, { title: "Test plan", content: planStepsFixture("- [ ] Two"), file: planPath }, ctx);
+		await callTool(write, { title: "Test plan", body: planStepsFixture("- [ ] Two"), file: planPath }, ctx);
 		const refused = await callTool(world.approve, { file: planPath }, planCtx({ cwd: root }).ctx);
 
 		expect(refused.isError).toBe(true);

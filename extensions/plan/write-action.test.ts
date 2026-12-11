@@ -126,7 +126,7 @@ describe("plan write", () => {
 		const result = await planAct(
 			plan,
 			"write",
-			{ title: "x", content: "y" },
+			{ title: "x", body: "y" },
 			planCtx({ select: PLAN_ENTER_ONCE, cwd: root }).ctx,
 		);
 		expect(result.details.action).toBe("enter");
@@ -138,7 +138,7 @@ describe("plan write", () => {
 
 	test("before the mode with no answer, says nothing was written and asks how to continue", async () => {
 		const { plan, runtime } = harness();
-		const result = await planAct(plan, "write", { title: "x", content: "y" }, planCtx({ cwd: root }).ctx);
+		const result = await planAct(plan, "write", { title: "x", body: "y" }, planCtx({ cwd: root }).ctx);
 		expect(result.content[0].text).toContain("Stayed in normal mode");
 		expect(result.content[0].text).toContain("Nothing was written");
 		expect(runtime.lastPlanPath()).toBeUndefined();
@@ -166,7 +166,7 @@ describe("plan write", () => {
 		await planEnter(plan, runtime, root);
 		const content = planBody("- [ ] one");
 
-		const result = await planAct(plan, "write", { title: "Block", content }, planCtx({ cwd: root }).ctx);
+		const result = await planAct(plan, "write", { title: "Block", body: content }, planCtx({ cwd: root }).ctx);
 		const stored = readFileSync((result.details as { path: string }).path, "utf-8");
 		const read = readPlanDocument(stored);
 
@@ -200,7 +200,7 @@ describe("plan write", () => {
 		];
 
 		for (const fields of refused) {
-			const result = await planAct(plan, "write", { title: "Fields", content, ...fields }, ctx);
+			const result = await planAct(plan, "write", { title: "Fields", body: content, ...fields }, ctx);
 			expect(result.isError).toBe(true);
 			expect(result.content[0].text).toContain("schema 1 published");
 			expect(result.content[0].text).toContain("write it in `content` and pass no promise field");
@@ -210,7 +210,7 @@ describe("plan write", () => {
 		// A refusal writes nothing: the first write that lands is the one below.
 		expect(runtime.lastPlanPath()).toBeUndefined();
 
-		const landed = await planAct(plan, "write", { title: "Fields", content }, ctx);
+		const landed = await planAct(plan, "write", { title: "Fields", body: content }, ctx);
 		const path = (landed.details as { path: string }).path;
 		expect(bodyAt(path)).toBe(titled("Fields", content));
 	});
@@ -219,7 +219,7 @@ describe("plan write", () => {
 		const { plan, runtime } = harness();
 		await planEnter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
-		const first = await planAct(plan, "write", { title: "Patch", content: planBody("- [ ] one") }, ctx);
+		const first = await planAct(plan, "write", { title: "Patch", body: planBody("- [ ] one") }, ctx);
 		const path = (first.details as { path: string }).path;
 
 		// Only `## Goal` changes: the steps, the checks and the exclusions are the ones the file
@@ -228,7 +228,7 @@ describe("plan write", () => {
 			"A suite past the bar moves one capability into a file of its own.",
 			"The write action's cases live in one file.",
 		);
-		await planAct(plan, "write", { title: "Patch", content: refined, file: path }, ctx);
+		await planAct(plan, "write", { title: "Patch", body: refined, file: path }, ctx);
 
 		const read = readPlanDocument(readFileSync(path, "utf-8"));
 		expect(read.ok).toBe(true);
@@ -247,9 +247,9 @@ describe("plan write", () => {
 		await planEnter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
 
-		const first = await planAct(plan, "write", { title: "Block", content: planBody("- [ ] one") }, ctx);
+		const first = await planAct(plan, "write", { title: "Block", body: planBody("- [ ] one") }, ctx);
 		const path = (first.details as { path: string }).path;
-		await planAct(plan, "write", { title: "Block", content: readFileSync(path, "utf-8"), file: path }, ctx);
+		await planAct(plan, "write", { title: "Block", body: readFileSync(path, "utf-8"), file: path }, ctx);
 
 		const stored = readFileSync(path, "utf-8");
 		expect(stored.split(LEDGER_MARKER)).toHaveLength(2);
@@ -266,7 +266,7 @@ describe("plan write", () => {
 		const { ctx, statusCalls } = planCtx({ cwd: root });
 		const content = planBody("1. Do it");
 
-		const result = await planAct(plan, "write", { title: "Add rate limiting", content }, ctx);
+		const result = await planAct(plan, "write", { title: "Add rate limiting", body: content }, ctx);
 		const details = result.details as { path: string; relativePath: string; bytes: number };
 
 		expect(existsSync(details.path)).toBe(true);
@@ -284,7 +284,7 @@ describe("plan write", () => {
 		await planEnter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
 
-		const result = await planAct(plan, "write", { title: "Big", content: planOf(MAX_STEPS + 1) }, ctx);
+		const result = await planAct(plan, "write", { title: "Big", body: planOf(MAX_STEPS + 1) }, ctx);
 
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain(`${MAX_STEPS + 1} top-level steps`);
@@ -299,7 +299,7 @@ describe("plan write", () => {
 		await planEnter(plan, runtime, root);
 		const full = planOf(MAX_STEPS);
 
-		const saved = await planAct(plan, "write", { title: "Test plan", content: full }, planCtx({ cwd: root }).ctx);
+		const saved = await planAct(plan, "write", { title: "Test plan", body: full }, planCtx({ cwd: root }).ctx);
 		const planPath = (saved.details as { path: string }).path;
 		expect(bodyAt(planPath)).toBe(titled("Test plan", full));
 
@@ -314,14 +314,14 @@ describe("plan write", () => {
 		const { plan, runtime } = harness();
 		await planEnter(plan, runtime, root);
 		const original = planOf(2);
-		const saved = await planAct(plan, "write", { title: "Test plan", content: original }, planCtx({ cwd: root }).ctx);
+		const saved = await planAct(plan, "write", { title: "Test plan", body: original }, planCtx({ cwd: root }).ctx);
 		const planPath = (saved.details as { path: string }).path;
 		const { ctx } = planCtx({ cwd: root });
 
 		const result = await planAct(
 			plan,
 			"write",
-			{ title: "Test plan", content: planOf(MAX_STEPS + 1), file: planPath },
+			{ title: "Test plan", body: planOf(MAX_STEPS + 1), file: planPath },
 			ctx,
 		);
 
@@ -338,13 +338,13 @@ describe("plan write", () => {
 		const long = await planAct(
 			plan,
 			"write",
-			{ title: "Long", content: planBody(`- [ ] ${"x".repeat(MAX_STEP_LENGTH + 1)}`) },
+			{ title: "Long", body: planBody(`- [ ] ${"x".repeat(MAX_STEP_LENGTH + 1)}`) },
 			ctx,
 		);
 		expect(long.content[0].text).toContain("longer than 200 characters");
 		expect(long.content[0].text).toContain("shortened in the todo list");
 
-		const short = await planAct(plan, "write", { title: "Fine", content: planBody("- [ ] One") }, ctx);
+		const short = await planAct(plan, "write", { title: "Fine", body: planBody("- [ ] One") }, ctx);
 		expect(short.content[0].text).not.toContain("Note:");
 	});
 
@@ -352,7 +352,7 @@ describe("plan write", () => {
 		const { plan, runtime } = harness();
 		await planEnter(plan, runtime, root);
 		const { ctx } = planCtx({ cwd: root });
-		const result = await planAct(plan, "write", { title: "   ", content: "y" }, ctx);
+		const result = await planAct(plan, "write", { title: "   ", body: "y" }, ctx);
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain("`write` needs a title");
 		expect(runtime.lastPlanPath()).toBeUndefined();
@@ -364,7 +364,7 @@ describe("plan write", () => {
 		const { ctx } = planCtx({ cwd: root });
 		// Valid sections, over the store's bound: the size is the file's, so it is refused last.
 		const huge = planBody(`- [ ] ${"x".repeat(MAX_PLAN_BYTES)}`);
-		const result = await planAct(plan, "write", { title: "Huge", content: huge }, ctx);
+		const result = await planAct(plan, "write", { title: "Huge", body: huge }, ctx);
 		expect(result.isError).toBe(true);
 		expect(result.content[0].text).toContain("too large");
 	});

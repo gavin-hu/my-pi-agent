@@ -70,7 +70,7 @@ describe("plan tool registration", () => {
 		// Four of them, because the plan *is* the body: a promise field schema 1 published
 		// is refused by name, never offered as an input. `answers` is `write`'s only: the one
 		// thing a revision carries besides the text, written into the ledger by that write.
-		expect(Object.keys(schemas)).toEqual(["action", "title", "content", "file", "answers"]);
+		expect(Object.keys(schemas)).toEqual(["action", "title", "body", "file", "answers"]);
 	});
 
 	test("is active in both modes: the plan-mode verbs live inside it", () => {
@@ -101,17 +101,17 @@ describe("plan tool registration", () => {
 	test("a verb that needs a field says which one, and writes nothing", async () => {
 		const { plan, ctx } = setup();
 		await plan.execute("call-1", { action: "enter" }, undefined, undefined, ctx);
-		const noTitle = await plan.execute("call-1", { action: "write", content: "# T" }, undefined, undefined, ctx);
+		const noTitle = await plan.execute("call-1", { action: "write", body: "# T" }, undefined, undefined, ctx);
 		expect(noTitle.isError).toBe(true);
 		expect(noTitle.content[0].text).toContain("`write` needs a title");
 		const noContent = await plan.execute(
 			"call-1",
-			{ action: "write", title: "T", content: "  " },
+			{ action: "write", title: "T", body: "  " },
 			undefined,
 			undefined,
 			ctx,
 		);
 		expect(noContent.isError).toBe(true);
-		expect(noContent.content[0].text).toContain("`write` needs content");
+		expect(noContent.content[0].text).toContain("`write` needs a body");
 	});
 });
