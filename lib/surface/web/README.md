@@ -181,8 +181,8 @@ the control row.
 ## The `bf-*` kit
 
 `bf-` marks the kit: brand and mark, toolbar and `bf-spacer`, title, context, buttons
-(`--primary`, `--ghost`, `--icon`, `--danger`, `--sm` for one inside a line of text),
-tags and their tones, tabs, field and input (`--button` is the prompt line a control
+(`--primary`, `--ghost`, `--icon`, `--danger`, `--sm` for one inside a line of text) and the
+theme toggle, tags and their tones, tabs, field and input (`--button` is the prompt line a control
 wears when it opens one), textarea, panel, gauge, status, note, badge, empty state,
 dialog (head, body, actions, status, input, list, option), shortcut sheet and `bf-kbd`,
 tree, crumbs, table and sort, record, row, lane, section, outline, live state and reload, code,
