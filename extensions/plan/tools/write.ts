@@ -15,6 +15,7 @@ import { MAX_STEPS, planStepSummary } from "../doc/projections.ts";
 import { overCap, stepElisionNote } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { PlanDetails, WritePlanDetails } from "../types.ts";
+import { executeEnter } from "./enter.ts";
 import { planRefusal } from "./refusal.ts";
 
 /** The fields `action: "write"` reads. */
@@ -31,7 +32,20 @@ export async function executeWrite(
 	ctx: ExtensionToolContext,
 ): Promise<AgentToolResult<PlanDetails>> {
 	if (!runtime.isEnabled()) {
-		return planRefusal("write", "Not in plan mode; call `plan` action `enter` first.");
+		// A verb that needs the mode is a door into it: asking to save a plan before asking to plan
+		// earns the same question `enter` asks and the same document it hands back — and nothing is
+		// written, so consent still comes before the first write rather than after it.
+		const answer = await executeEnter(runtime, ctx);
+		const advice =
+			answer.details.entered === true
+				? " Nothing was written: the skeleton above is the plan to fill — call `plan` action `write` again with your title and body."
+				: " Nothing was written: ask the user how to continue.";
+		return {
+			...answer,
+			content: answer.content.map((part) =>
+				part.type === "text" ? { type: "text" as const, text: `${part.text}${advice}` } : part,
+			),
+		};
 	}
 	// The one record for the two modules this action reaches — the composer of the file and the
 	// sweep that keeps the store's bound after a save — so neither is deferred from here.

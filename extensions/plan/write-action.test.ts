@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PLAN_ENTER_ONCE } from "../../lib/host/mode-entry.ts";
 import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
 import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
 import { shortenPath } from "../../lib/base/text.ts";
@@ -120,11 +121,27 @@ function titled(title: string, body: string): string {
 }
 
 describe("plan write", () => {
-	test("refuses outside plan mode", async () => {
-		const { plan } = harness();
+	test("before the mode, answers the consent question and the skeleton, writing nothing", async () => {
+		const { plan, runtime } = harness();
+		const result = await planAct(
+			plan,
+			"write",
+			{ title: "x", content: "y" },
+			planCtx({ select: PLAN_ENTER_ONCE, cwd: root }).ctx,
+		);
+		expect(result.details.action).toBe("enter");
+		expect(result.details.entered).toBe(true);
+		expect(result.content[0].text).toContain("## Goal");
+		expect(result.content[0].text).toContain("Nothing was written");
+		expect(runtime.lastPlanPath()).toBeUndefined();
+	});
+
+	test("before the mode with no answer, says nothing was written and asks how to continue", async () => {
+		const { plan, runtime } = harness();
 		const result = await planAct(plan, "write", { title: "x", content: "y" }, planCtx({ cwd: root }).ctx);
-		expect(result.isError).toBe(true);
-		expect(result.content[0].text).toContain("Not in plan mode");
+		expect(result.content[0].text).toContain("Stayed in normal mode");
+		expect(result.content[0].text).toContain("Nothing was written");
+		expect(runtime.lastPlanPath()).toBeUndefined();
 	});
 
 	test("names every section in the table's own order, and refuses the promise fields by name", () => {
