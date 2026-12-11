@@ -277,11 +277,13 @@ coverage. Run them locally with `PI_SLOW_TESTS=1 bun test` (or with a path, for 
 suite); a new slow suite opts in with
 `describe.skipIf(!runSlowSuites)("...", () => { ... })`. The exit's own cases are
 `extensions/worktree/exit.test.ts`: they prove the trunk read that `bun run check` never runs.
-CI and `publish.yml` run `check:all`; a landing runs `check`. One wrapper, one budget, two widths. A
+CI and `publish.yml` run `check:all --parallel=1`; a landing runs `check`. One wrapper, one budget, two widths. A
 `--parallel` worker can drop the subprocess exit notification for its first spawn
 (`oven-sh/bun#41024`, `#39709`) and hang the first git-using test of a file until
 the case's budget runs out, which showed up as a rotating red macOS job and as a
-33-minute park on ubuntu (run 41560292494) — so nothing here runs one.
+33-minute park on ubuntu (run 41560292494) — so nothing here runs one, and the flag
+is spelled out there rather than left to `workersFor`, which would pick three on a
+four-core runner.
 
 **A wait that expires on a busy machine is contention until the test says otherwise.**
 The budgets here are deliberately generous — `waitFor` 2 s, a 60 s case budget, a
