@@ -87,9 +87,15 @@ export function slotDir(root: string, index: number): string {
 	return join(root, `${SLOT_PREFIX}${index}`);
 }
 
+/**
+ * The record a slot writes, in the slot's own directory: the one file a claimant touches, and the one
+ * name a reader of a slot's state opens.
+ */
+export const RECORD_NAME = "lease.json";
+
 /** The lease record a slot writes, and the one file a claimant touches. */
 export function recordPath(root: string, index: number): string {
-	return join(slotDir(root, index), "lease.json");
+	return join(slotDir(root, index), RECORD_NAME);
 }
 
 /** Whether a value is a whole number a budget may hold. */
