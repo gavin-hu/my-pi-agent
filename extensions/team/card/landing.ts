@@ -326,6 +326,20 @@ export function movedTree(
 	return `${ref(id)}'s spot-check was of \`${shortSha(reviewed)}\`, and the merge that carried it on \`${branch}\`, \`${shortSha(landed)}\`, moved ${shown}${rest}: the merge is what nobody ran the gate on — review the merged tree, or the lead may close the card by instruction with the reason.`;
 }
 
+/**
+ * What `card land` is refused with when the fetched trunk holds commits the sign does not: the merge
+ * the door would make joins two trees, and the spot-check read one (#1658).
+ *
+ * The arena is cut at the fetched trunk, so a branch that is behind merges to a tree `review` never
+ * saw — the shape #1655 published, with proof rows and no reading. Refusing is the door's whole
+ * remedy: the merge the card owes is the tree to sign, and the ceremony is the one a hand-landing
+ * already takes. A `merge-base` git will not answer earns the same sentence, because this is a gate
+ * and silence is not a pass.
+ */
+export function baseMovedPast(trunk: string, branch: string, reviewed: string, id: string): string {
+	return `\`${trunk}\` holds commits \`${branch}\` does not, so the merge this door would make joins two trees and only \`${shortSha(reviewed)}\` was read: merge \`${trunk}\` into \`${branch}\`, run \`bun run check\` on that merge, then \`card resign ${id}\` and \`card present ${id}\` to sign it — nothing was merged and nothing was pushed.`;
+}
+
 /** What `done` is refused with when the door read no chain. */
 export function unprovedLanding(id: string, reviewed: string): string {
 	return `${ref(id)}'s spot-check was of \`${shortSha(reviewed)}\`, and the branch it landed on was not read: \`done\` resolves the merge that carried a review, and without the board's repository there is no landing — and no shape — for an instruction to stand in for.`;
