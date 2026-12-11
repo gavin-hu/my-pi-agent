@@ -262,6 +262,10 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
     var match = /^#rv-file-(\d+)(?::(\d+))?$/.exec(location.hash || "");
     var index = match ? Number(match[1]) : -1;
     var line = match && match[2] ? Number(match[2]) : null;
+    // A crossing from the tree names its line in the query, because a fragment cannot be sent: the same
+    // place, read only where the hash names no section (#1640).
+    var asked = match ? 0 : Number(new URLSearchParams(location.search).get("line") || "");
+    if (asked > 0) { index = 0; line = asked; }
     var all = sections();
     var section = index >= 0 && index < all.length ? all[index] : null;
     if (!section) {
