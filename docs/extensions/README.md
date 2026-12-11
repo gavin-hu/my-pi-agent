@@ -13,10 +13,8 @@ commands, the keys, the limits, and the settings worth changing.
 - [`job`](./job.md) — long-lived shell commands in the background, and watchers over the lines they write.
 - [`pending`](./pending.md) — one notice for what the session owes the model: a count per source, and the command that expands it.
 - [`capability`](./capability.md) — the model's tools first, and one question instead of a script.
-- [`session-bus`](./session-bus.md) — coordinate parallel Pi sessions on one repository.
 - [`serve`](./serve.md) — the session's one loopback server, shared by every browser surface.
-- [`board`](./board.md) — one shared feature board per repository, with the two signs a card needs.
-- [`team`](./team.md) — the round over that board: who is here, and the name a session answers to.
+- [`team`](./team.md) — the round: who is here, what is on the board, and what it says to its peers.
 - [`git`](./git.md) — the repository as one surface: sixteen verbs, an isolated checkout, and the undo.
 - [`context`](./context.md) — see where the context window goes, and compact from the report.
 - [`memory`](./memory.md) — durable cross-session notes as human-editable markdown.
@@ -40,8 +38,7 @@ built-in tools are not repeated here.
 
 | Tool | Extension | What it does |
 |---|---|---|
-| `board` | [board](./board.md) | The shared feature board as a collection: read it, add a card, take the seat, sweep. |
-| `card` | [board](./board.md) | One card by its id — see [`card`](./card.md): take it, contract it, present it, move it, close it. |
+| `card` | [team](./team.md) | The board and one card by its id — see [`card`](./card.md): list it, add a card, take it, contract it, present it, move it, close it. |
 | `code_review` | [codebase](./codebase.md) | Serve a diff as a review page, read what the reviewer sent, and close it. |
 | `git` | [git](./git.md) | Git without a shell: the ten readers and the six writers, admitted by the session's mode. |
 | `goal` | [goal](./goal.md) | The session's one objective, kept in view and restated before each turn. |
@@ -52,8 +49,8 @@ built-in tools are not repeated here.
 | `question` | [question](./question.md) | Ask you a question with labelled options and wait for the answer. |
 | `read_doc` | [file-read](./file-read.md) | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX. |
 | `send_wechat` | [wechat](./wechat.md) | Send a text, an image, or a file to the WeChat account owner. |
-| `session` | [session-bus](./session-bus.md) | Who is here, the mail between sessions, and the claims a card takes. |
 | `subagent` | [subagent](./subagent.md) | Delegate a task to a specialist Pi process, alone, in parallel, or in a chain. |
+| `team` | [team](./team.md) | Who is here, the mail between sessions, the claims a session takes, and its own standing. |
 | `todo` | [todo](./todo.md) | The task list, with one item in progress at a time. |
 | `watch` | [job](./job.md) | Tail a file or a command and match each new line against patterns. |
 | `web_fetch` | [web-access](./web-access.md) | Fetch a URL as readable text, with paging and passage finding. |
@@ -64,8 +61,8 @@ built-in tools are not repeated here.
 
 | Command | Extension | What it does |
 |---|---|---|
-| `/board` | [board](./board.md) | Print the board, serve its page, and give a card either signature. |
-| `/lead` | [board](./board.md) | Report the seat; `/lead take` takes or renews it, `/lead drop` gives it back. |
+| `/board` | [team](./team.md) | Print the board, serve its page, and give a card either signature. |
+| `/lead` | [team](./team.md) | Report the seat; `/lead take` takes or renews it, `/lead drop` gives it back. |
 | `/browse` | [codebase](./codebase.md) | Serve the working directory as a loopback page and open it. |
 | `/bytefly` | [bytefly](./bytefly.md) | The control center: extensions, settings, skills, and update. |
 | `/capability` | [capability](./capability.md) | Print what this session can do; `on`, `off` and `snippets` move the gate. |
@@ -78,7 +75,7 @@ built-in tools are not repeated here.
 | `/plans` | [plan](./plan.md) | The saved plans as a board of four lanes, and the screen that manages them. |
 | `/review` | [codebase](./codebase.md) | Serve a diff as a review page and open it; `status` and `stop` drive it. |
 | `/rewind` | [git](./git.md) | Pick an earlier prompt and restore the code, the conversation, or both. |
-| `/sessions` | [session-bus](./session-bus.md) | Who is working in this repository, what each session holds, and the mail waiting on it. |
+| `/mails` | [team](./team.md) | Who is working in this repository, what each session holds, and the mail waiting on it. |
 | `/team` | [team](./team.md) | The round: who is live, what each holds, and what waits on a signature; `join` and `leave` put you on it. |
 | `/todos` | [todo](./todo.md) | The whole task list, scrollable, when the rail's one line is not enough. |
 | `/watchers` | [job](./job.md) | List watchers, read their matches, and stop or clear them. |

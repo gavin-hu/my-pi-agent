@@ -216,8 +216,8 @@ says which.
 
 ## Where to go next
 
-- [`board`](../extensions/board.md) — the list's four verbs, the lanes, and the limits.
+- [`board`](../extensions/team.md) — the list's four verbs, the lanes, and the limits.
 - [`card`](../extensions/card.md) — one card's sixteen verbs, its contract, and its two gates.
 - [`plan`](../extensions/plan.md) — the plan the contract points at.
 - [`worktree`](../extensions/git.md) — the checkout the work is done in, and the tree the spot-check names.
-- [`session-bus`](../extensions/session-bus.md) — the bus every sign travels on.
+- [`session-bus`](../extensions/team.md) — the bus every sign travels on.

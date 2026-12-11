@@ -127,5 +127,5 @@ own name — `git` for everything, `worktree` for the checkout alone, `rewind` f
 ## Learn more
 
 - [`plan`](./plan.md) — the read-only mode that keeps the ten readers active.
-- [`board`](./board.md) — the round that refuses a write without a card in `execute`.
+- [`team`](./team.md) — the round that refuses a write without a card in `execute`.
 - [Work in a worktree](../tutorials/first-worktree.md) — the whole cycle.

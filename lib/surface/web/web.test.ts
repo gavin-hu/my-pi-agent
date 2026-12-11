@@ -157,12 +157,6 @@ describe("web components", () => {
 		}
 	});
 
-	test("keeps the Bytefly palette out of the component literals", () => {
-		for (const hex of ["#0d1117", "#35d0e0", "#ea7f28", "#7bd88f", "#ff6b6b"]) {
-			expect(WEB_COMPONENTS_CSS).not.toContain(hex);
-		}
-	});
-
 	test("draws every colour through a token", () => {
 		// The kit is the one place a theme swap never reaches, so a literal here is a
 		// colour that survives the toggle. Overlays are tokens too (`--scrim`); the only

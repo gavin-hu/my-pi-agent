@@ -18,12 +18,12 @@ import { BODY_ROWS, diffBody, diffSummary, hunkRows, readDiff, wrapPieces } from
 
 /** The host's display diff: mark, right-aligned number, space, the code. */
 const DIFF = [
-	'- 11 import { contractBullets, contractSentence, kindOf } from "./doc/contract.ts";',
-	'+ 11 import { contractBullets, declared } from "./doc/contract.ts";',
-	'  12 import { planModeContext } from "./index.ts";',
+	'- 11 import { contractBullets, contractSentence, kindOf } from "../../plan/doc/contract.ts";',
+	'+ 11 import { contractBullets, declared } from "../../plan/doc/contract.ts";',
+	'  12 import { planModeContext } from "../../team/index.ts";',
 	"    ...",
-	'-257 import { stampApproval} from "./plan-compose.ts";',
-	'+257 import { stampApproval, stampClose } from "./plan-compose.ts";',
+	'-257 import { stampApproval} from "../../plan/plan-compose.ts";',
+	'+257 import { stampApproval, stampClose } from "../../plan/plan-compose.ts";',
 ].join("\n");
 
 /** The three widths the transcript is drawn at. */
@@ -82,8 +82,8 @@ describe("reading a details.diff", () => {
 	test("a one-for-one pair emphasizes the token that moved, and only that", () => {
 		const doc = readDiff(
 			[
-				'-257 import { stampApproval} from "./plan-compose.ts";',
-				'+257 import { stampApproval, stampClose } from "./plan-compose.ts";',
+				'-257 import { stampApproval} from "../../plan/plan-compose.ts";',
+				'+257 import { stampApproval, stampClose } from "../../plan/plan-compose.ts";',
 			].join("\n"),
 		);
 		const added = doc.rows[1];

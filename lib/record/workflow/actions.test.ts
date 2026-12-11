@@ -12,10 +12,10 @@
 
 import { describe, expect, test } from "bun:test";
 import {
-	BOARD_ACTIONS,
-	BOARD_VERBS,
 	CARD_ACTIONS,
 	CARD_VERBS,
+	TEAM_ACTIONS,
+	TEAM_VERBS,
 	GIT_ACTIONS,
 	GIT_VERBS,
 	isPresentedRun,
@@ -26,7 +26,7 @@ import {
 } from "./actions.ts";
 
 /** Every table, so a case over "the verbs" walks all three surfaces. */
-const TABLES: readonly Verbs<string>[] = [BOARD_VERBS, CARD_VERBS, GIT_VERBS];
+const TABLES: readonly Verbs<string>[] = [CARD_VERBS, GIT_VERBS, TEAM_VERBS];
 
 describe("the verb tables", () => {
 	test("classifies every verb it lists, and lists nothing it does not classify", () => {
@@ -40,9 +40,11 @@ describe("the verb tables", () => {
 	});
 
 	test("names the reads each table holds, and admits exactly them", () => {
-		// The board reads the collection; the card reads one card, and `show` is that read.
-		expect(isReadAction(BOARD_VERBS, "read")).toBe(true);
-		expect(isReadAction(BOARD_VERBS, "state")).toBe(true);
+		// The collection's `list` reads the board, a card's `show` reads one card, and the round's `status`
+		// reads this session's row.
+		expect(isReadAction(CARD_VERBS, "list")).toBe(true);
+		expect(isReadAction(TEAM_VERBS, "status")).toBe(true);
+		expect(isReadAction(TEAM_VERBS, "send")).toBe(false);
 		expect(isReadAction(CARD_VERBS, "show")).toBe(true);
 		expect(isReadAction(CARD_VERBS, "take")).toBe(false);
 	});
@@ -50,7 +52,7 @@ describe("the verb tables", () => {
 	test("works a tree only for the verbs that run something in it", () => {
 		// `land` fetches, merges and pushes; `present` is the one verb whose effect the lane decides, so
 		// its answer is read off the result rather than the table.
-		for (const verb of BOARD_ACTIONS) expect(isWorkAction(BOARD_VERBS, verb), verb).toBe(false);
+		for (const verb of TEAM_ACTIONS) expect(isWorkAction(TEAM_VERBS, verb), verb).toBe(false);
 		for (const verb of CARD_ACTIONS) expect(isWorkAction(CARD_VERBS, verb), verb).toBe(verb === "land");
 		expect(isWorkAction(CARD_VERBS, "present", { sign: "review" })).toBe(true);
 		expect(isWorkAction(CARD_VERBS, "present", { sign: "approve" })).toBe(false);

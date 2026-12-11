@@ -12,14 +12,14 @@
  */
 
 import type { Card } from "../../../lib/record/board/card.ts";
-import { boardConfig, type BoardConfig } from "../../../extensions/board/card/config.ts";
+import { boardConfig, type BoardConfig } from "../../../extensions/team/card/config.ts";
 import type { Contract } from "../../../lib/record/board/contract.ts";
-import type { LandingVerdict } from "../../../extensions/board/card/answer.ts";
-import type { LandingCommit, LandingProof } from "../../../extensions/board/card/landing.ts";
+import type { LandingVerdict } from "../../../extensions/team/card/answer.ts";
+import type { LandingCommit, LandingProof } from "../../../extensions/team/card/landing.ts";
 import { promiseEvidence } from "../../../lib/record/board/sign.ts";
 import { DEFAULT_WIP, MAX_WIP } from "../../../lib/record/board/settings.ts";
 import { indexOf } from "../../../lib/record/board/links.ts";
-import { applyOp as apply, createCard, mayOp as dryRun, type OpResult } from "../../../extensions/board/card/rules.ts";
+import { applyOp as apply, createCard, mayOp as dryRun, type OpResult } from "../../../extensions/team/card/rules.ts";
 import type { Actor } from "../../../lib/record/board/contract.ts";
 
 /** The session holding the seat: the one actor a move reads as the lead, and never a signer. */

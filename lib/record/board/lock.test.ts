@@ -18,8 +18,8 @@ import { join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import type { Actor } from "./contract.ts";
-import { createStore } from "../../../extensions/board/card/door.ts";
-import { BOARD_LOCK_NAME, lockBoard, lockPathFor } from "./lock.ts";
+import { createStore } from "../../../extensions/team/card/door.ts";
+import { RECORD_LOCK_NAME, lockBoard, lockPathFor } from "./lock.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -123,12 +123,12 @@ describe("lockBoard", () => {
 		expect(readFileSync(lockPathFor(dir), "utf-8")).toBe(rival);
 		// The copy the taker moved aside went back, so the removal leaves the board's root as it
 		// found it rather than a `.gone-` file beside the lock.
-		expect(readdirSync(dir).filter((entry) => entry !== BOARD_LOCK_NAME)).toEqual([]);
+		expect(readdirSync(dir).filter((entry) => entry !== RECORD_LOCK_NAME)).toEqual([]);
 	});
 
 	test("holds the whole board, so one card's write waits behind another's", async () => {
 		const dir = board();
-		expect(lockPathFor(dir)).toBe(join(dir, BOARD_LOCK_NAME));
+		expect(lockPathFor(dir)).toBe(join(dir, RECORD_LOCK_NAME));
 		const first = await lockBoard(dir);
 		if (first === undefined) throw new Error("expected the first acquisition to take the lock");
 		// The limit a claim is counted against and the loop an edit would close are the board's

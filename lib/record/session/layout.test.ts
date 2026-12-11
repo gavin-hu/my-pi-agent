@@ -37,18 +37,18 @@ describe("busPaths", () => {
 		const dir = bus();
 		const paths = busPaths(dir);
 		expect(paths.dir).toBe(dir);
-		expect(paths.sessions).toBe(join(dir, "sessions"));
-		expect(paths.inbox).toBe(join(dir, "inbox"));
+		expect(paths.members).toBe(join(dir, "members"));
+		expect(paths.mail).toBe(join(dir, "mail"));
 		expect(paths.claims).toBe(join(dir, "claims"));
 	});
 
 	test("files a session, an inbox, a claim, and a message by that one name", () => {
 		const paths = busPaths(bus());
 		const name = storedName("s-1");
-		expect(paths.recordOf("s-1")).toBe(join(paths.sessions, `${name}.json`));
-		expect(paths.inboxOf("s-1")).toBe(join(paths.inbox, name));
+		expect(paths.recordOf("s-1")).toBe(join(paths.members, `${name}.json`));
+		expect(paths.inboxOf("s-1")).toBe(join(paths.mail, name));
 		expect(paths.claimOf("src/a.ts")).toBe(join(paths.claims, `${storedName("src/a.ts")}.json`));
-		expect(paths.messageOf("s-1", "m-1")).toBe(join(paths.inbox, name, "m-1.json"));
+		expect(paths.messageOf("s-1", "m-1")).toBe(join(paths.mail, name, "m-1.json"));
 	});
 });
 

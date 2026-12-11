@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="bytefly — my-pi-agent">
   <rect width="32" height="32" rx="7" fill="#0d1117"/>
-  <path d="M9 10l6 6-6 6" fill="none" stroke="#35d0e0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M17 22h7" fill="none" stroke="#ffc857" stroke-width="3" stroke-linecap="round"/>
+  <path d="M9 10l6 6-6 6" fill="none" stroke="#7aa2ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 22h7" fill="none" stroke="#ffd866" stroke-width="3" stroke-linecap="round"/>
 </svg>

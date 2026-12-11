@@ -1,9 +1,10 @@
 /**
- * The file view's place, in a browser: the line the address names, and the trip back to it.
+ * The whole-file mode's place, in a browser: the line the address names, the key that enters and leaves
+ * it, and the trips back out.
  *
- * Its own suite rather than four more cases in `file-chrome.test.ts`, which is three hundred lines
- * into a four-hundred-line bar: the chrome cases say the page draws its two controls, and these say
- * where the reader lands in it. One suite that answered both would be the bar's next split anyway.
+ * Its own suite rather than four more cases in `file-chrome.test.ts`, which is three hundred lines into
+ * a four-hundred-line bar: the chrome cases say the page draws its controls, and these say where the
+ * reader lands and how they leave. One suite that answered both would be the bar's next split anyway.
  *
  * The first case is the design's own falsifier (`#1529`): a line is only landed on if the row is
  * *marked and in view*, and which box scrolls — the document or the panel — is the fact that decides
@@ -35,7 +36,7 @@ const LONG: DiffLine[] = Array.from({ length: 220 }, (_, index) => ({
 	newNo: index + 1,
 }));
 
-gated("the file view's place", () => {
+gated("the whole-file mode's place", () => {
 	let browser: TestBrowser;
 
 	beforeAll(async () => {
@@ -100,7 +101,7 @@ gated("the file view's place", () => {
 				browser,
 				async (page) => {
 					const head = (rel: string) =>
-						page.locator(`.rv-file[data-path="${rel}"] .rv-file__acts a[href*="/file?"]`).getAttribute("href");
+						page.locator(`.rv-file[data-path="${rel}"] .rv-file__acts a[href*="whole=1"]`).getAttribute("href");
 					const field = (href: string | null, name: string) =>
 						new URL(href ?? "", "http://127.0.0.1").searchParams.get(name);
 
@@ -109,11 +110,11 @@ gated("the file view's place", () => {
 					expect(field(await head("a.ts"), "line")).toBe("3");
 					expect(field(await head("b.ts"), "line")).toBe("42");
 
-					// A key move is a cursor, so the link the reader can now reach names that row — and the
-					// provenance the server drew survives the rewrite.
+					// A key move is a cursor, so the link the reader can now reach names that row — and the file
+					// it names is the one the cursor is in.
 					await page.keyboard.press("j");
 					expect(field(await head("a.ts"), "line")).toBe("1");
-					expect(field(await head("a.ts"), "back")).toBe("0");
+					expect(field(await head("a.ts"), "file")).toBe("a.ts");
 					// A cursor in one file is not the other's business: its head keeps what the server drew.
 					expect(field(await head("b.ts"), "line")).toBe("42");
 
@@ -131,78 +132,144 @@ gated("the file view's place", () => {
 	);
 
 	test(
-		"returns to the full review at the line, when that is where the reader came from",
+		"leaves the mode for the full review at the line, from the rail's own link",
 		async () => {
 			// The line has to exist in the *diff* to be placed: the whole-file text and the comparison are
 			// two fixtures, and a line only the file has would fall back to the section's first row.
 			await withFilePage(
 				browser,
 				async (page) => {
-					await page.click("#rv-back");
+					await page.click("#rv-all-files");
 					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
 					const url = new URL(page.url());
-					expect(url.hash).toBe("#rv-file-0:2");
-					// The cursor is on the line the link named: the picked row, and the bar's ref over it.
-					expect(await page.locator('.bf-diff-line[data-picked="true"]').count()).toBe(1);
-					expect(await page.locator("#rv-selbar-ref").textContent()).toBe("a.ts:2");
-					// The full review is what returned, not the one-file page: no `file=` in the address, and no
-					// way out of a focus the reader was never in.
+					// The comparison is the one the mode was reading, and neither the selection nor the mode
+					// survives: this is the rail's own way out, not a second document's back button.
+					expect(url.searchParams.get("scope")).toBe("branch");
 					expect(url.searchParams.get("file")).toBeNull();
+					expect(url.searchParams.get("whole")).toBeNull();
 					expect(await page.locator("#rv-all-files").count()).toBe(0);
 				},
-				{ fileText: LONG, line: 2, back: "0" },
+				{ fileText: LONG, line: 2 },
 			);
 		},
 		CASE_MS,
 	);
 
 	test(
-		"returns to the focused page when that is where the reader came from",
+		"returns to the diff of the same file, from the head's own mode switch",
 		async () => {
 			await withFilePage(
 				browser,
 				async (page) => {
-					await page.click("#rv-back");
+					await page.click(`.rv-file[data-path="a.ts"] .rv-file__acts a[title="Back to this file's diff"]`);
 					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
 					const url = new URL(page.url());
+					// One file, one section: the mode dropped and the selection kept, which is the whole of what
+					// the head's switch promises.
 					expect(url.searchParams.get("file")).toBe("a.ts");
-					expect(url.hash).toBe("#rv-file-0:2");
-					// One section, and the control that leaves it — the page the reader was on.
+					expect(url.searchParams.get("whole")).toBeNull();
 					expect(await page.locator(".rv-file").count()).toBe(1);
 					expect(await page.locator("#rv-all-files").count()).toBe(1);
-					expect(await page.locator('.bf-diff-line[data-picked="true"]').count()).toBe(1);
 				},
-				{ fileText: LONG, line: 2, back: "focus" },
+				{ fileText: LONG, line: 2 },
 			);
 		},
 		CASE_MS,
 	);
 
 	test(
-		"w wraps and Esc leaves, as the page's two controls promise",
+		"places a comment's thread under its own line of the whole file",
+		async () => {
+			await withFilePage(
+				browser,
+				async (page) => {
+					// A whole file is numbered by the file itself, so the row a comment names is its line's own:
+					// the thread lands under that row of the counting panel, which is the acceptance's "with its
+					// comments" — not the orphan list a page shows for a line this render does not draw.
+					expect(await page.locator(".rv-file .rv-thread").count()).toBe(1);
+					expect(await page.locator("#rv-orphans").isHidden()).toBe(true);
+					const under = await page.evaluate(() => {
+						const doc = (globalThis as unknown as { document: { querySelectorAll: (s: string) => ArrayLike<unknown> } })
+							.document;
+						const rows = doc.querySelectorAll("pre.bf-code--numbered .bf-code__line") as unknown as Array<{
+							nextElementSibling: { className: string } | null;
+						}>;
+						return rows[1]?.nextElementSibling?.className ?? "";
+					});
+					expect(under).toContain("rv-thread");
+				},
+				{
+					fileText: LONG,
+					line: 2,
+					comments: [{ rel: "a.ts", line: 2, side: "new", body: "written against the second line" }],
+				},
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"w has no panel to speak for here, and Esc stays on the mode",
 		async () => {
 			await withFilePage(
 				browser,
 				async (page) => {
 					const wrapped = () =>
 						page.locator("pre.bf-code").evaluate((panel) => panel.classList.contains("bf-code--wrap"));
-					const pressed = () => page.locator("#rv-wrap").getAttribute("aria-pressed");
-					// The page draws the panel wrapped, so the key starts from the covered mode rather than from
-					// a window width it would have to guess.
+					// A whole file reads across the pane, so this mode draws it wrapped and offers no control that
+					// could unwrap it: the page's wrap button speaks for the diff's panels, and there is none here.
+					expect(await page.locator("#rv-wrap").count()).toBe(0);
 					expect(await wrapped()).toBe(true);
-					expect(await pressed()).toBe("true");
-					await page.keyboard.press("w");
-					expect(await wrapped()).toBe(false);
-					expect(await pressed()).toBe("false");
 					await page.keyboard.press("w");
 					expect(await wrapped()).toBe(true);
 
-					// Escape loads the review's address, which is the page the way back names.
+					// Escape belongs to the diff's cursor, which this body has none of. The way out of the mode is
+					// a link the server drew — the head's `diff`, or the rail's `all files` — so the address the
+					// reader is on is still the mode after the key that used to leave the old document.
 					await page.keyboard.press("Escape");
-					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
-					expect(new URL(page.url()).pathname).toBe("/code/review/new");
+					expect(new URL(page.url()).searchParams.get("whole")).toBe("1");
 				},
 				{ fileText: LONG, line: 2 },
+			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"v reads the file whole and back, following the head's own link",
+		async () => {
+			// The whole-file answer the mode reads: two context lines, numbered as a file's own are.
+			const lines: DiffLine[] = [
+				{ kind: "ctx", text: "const one = 1;", oldNo: 1, newNo: 1 },
+				{ kind: "ctx", text: "const two = 2;", oldNo: 2, newNo: 2 },
+			];
+			await withReviewPage(
+				browser,
+				async (page) => {
+					// The head draws the act, so the key follows it rather than building a second address: what the
+					// key lands on is what the link offered, comparison and file included.
+					const offered = async () =>
+						(await page.locator('.rv-file[data-path="a.ts"] .rv-file__acts a[data-mode]').getAttribute("href")) ?? "";
+					const diffSide = new URL(await offered(), "http://127.0.0.1");
+					expect(diffSide.searchParams.get("whole")).toBe("1");
+
+					await page.keyboard.press("v");
+					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
+					const wholeSide = new URL(page.url());
+					expect(wholeSide.searchParams.get("whole")).toBe("1");
+					expect(wholeSide.searchParams.get("file")).toBe("a.ts");
+					// The comparison is the one the reader was on: the mode is a mode, not another page.
+					expect(wholeSide.searchParams.get("scope")).toBe(diffSide.searchParams.get("scope"));
+
+					// The same key leaves, on the head's other act: the diff.
+					await page.keyboard.press("v");
+					await page.waitForSelector(".rv-diff", { timeout: REVIEW_PAINT_MS });
+					expect(new URL(page.url()).searchParams.get("whole")).toBeNull();
+				},
+				{ second: true },
+				[],
+				false,
+				lines,
 			);
 		},
 		CASE_MS,

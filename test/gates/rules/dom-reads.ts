@@ -48,7 +48,7 @@ const READS_MEMBERS = ["querySelector", "querySelectorAll", "activeElement", "cr
  */
 const PENDING: readonly { root: string; why: string }[] = [
 	{
-		root: "extensions/board/",
+		root: "extensions/team/",
 		why: "its 21 suites read through `test/helpers/board-dom.ts`, whose three reads move with them in one change",
 	},
 	{

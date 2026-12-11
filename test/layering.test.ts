@@ -140,7 +140,7 @@ function ringEdges(): Edge[] {
  * asks before it starts a process — a decision a door must be able to prove without a shell.
  *
  * That is the whole list; every other module there is a rule. The board's own rules left `lib/` for
- * `extensions/board/card/`, so `test/boundaries.test.ts` refuses the rest — the stronger rule. */
+ * `extensions/team/card/`, so `test/boundaries.test.ts` refuses the rest — the stronger rule. */
 const WORKFLOW_PUBLIC: readonly { module: string; why: string }[] = [
 	{ module: "actions.ts", why: "the closed action list and the docs a tool registers" },
 	{ module: "evidence.ts", why: "the run-or-reuse decision a spot-check asks before any process" },
@@ -281,29 +281,31 @@ describe("the rings", () => {
 
 	test("the allowlist bites, and leaves a public module, a suite and the rest of `lib/` alone", () => {
 		expect(
-			workflowOffenders([{ file: "extensions/board/tools.ts", line: 31, to: "lib/record/workflow/rules.ts" }]),
+			workflowOffenders([{ file: "extensions/team/tools.ts", line: 31, to: "lib/record/workflow/rules.ts" }]),
 		).toEqual([
-			"extensions/board/tools.ts:31: imports lib/record/workflow/rules.ts — rules.ts is a rule, not the surface a tool calls",
+			"extensions/team/tools.ts:31: imports lib/record/workflow/rules.ts — rules.ts is a rule, not the surface a tool calls",
 		]);
 		// A public module, a suite proving the rule it tests, and an edge outside the domain: all three
 		// pass, so the refusal above is the module and not the scan.
 		expect(
 			workflowOffenders([
-				{ file: "extensions/board/tools.ts", line: 20, to: "lib/record/workflow/actions.ts" },
-				{ file: "extensions/board/tools.test.ts", line: 9, to: "lib/record/workflow/land.ts" },
-				{ file: "extensions/board/tools.ts", line: 12, to: "lib/record/board/card.ts" },
+				{ file: "extensions/team/tools.ts", line: 20, to: "lib/record/workflow/actions.ts" },
+				{ file: "extensions/team/tools.test.ts", line: 9, to: "lib/record/workflow/land.ts" },
+				{ file: "extensions/team/tools.ts", line: 12, to: "lib/record/board/card.ts" },
 			]),
 		).toEqual([]);
 	});
 
-	test("the bus is the floor: no workflow rule and no other extension", () => {
-		// A bus that knew a card, or another extension, could not be the transport the other two
-		// keep working without — and its independence row would be a lie. Its own modules are of
-		// course in `extensions/session-bus/`; every other extension is what the rule forbids.
-		const others = dirsOf(extensionsDir)
-			.filter((name) => name !== "session-bus")
-			.map((name) => `extensions/${name}/`);
-		expect(offenders("session-bus", [...others, "lib/record/workflow/"])).toEqual([]);
+	/** The areas of the merged entry: no half may reach another, and each half names the same others. */
+	const AREAS = ["card", "mail", "member", "view", "transport"].map((area) => `extensions/team/${area}/`);
+	const siblings = (own: string): string[] => AREAS.filter((area) => area !== `extensions/team/${own}/`);
+
+	test("the bus is the floor: no workflow rule and no sibling area", () => {
+		// The one allowed edge: the descriptions come from the verb table, which is data and not a rule.
+		const reached = offenders("team/mail", [...siblings("mail"), "lib/record/workflow/"]);
+		expect(
+			reached.filter((line) => !line.includes("mail/tools.ts:") || !line.includes("/workflow/actions.ts ")),
+		).toEqual([]);
 	});
 
 	test("the team's key is the floor: it reaches no workflow module, value or type", () => {
@@ -320,14 +322,12 @@ describe("the rings", () => {
 		]);
 	});
 
-	test("the round, an entry of its own since #1553, reaches neither the cards nor the bus", () => {
-		expect(offenders("team", ["extensions/board/", "extensions/session-bus/"])).toEqual([]);
+	test("the membership reaches neither the cards nor the mail", () => {
+		expect(offenders("team/member", siblings("member"))).toEqual([]);
 	});
 
-	test("board reaches the other two by request, not by import", () => {
-		// The edge is permitted; the form is not. A static import would make the page and the
-		// tool unloadable with team or the bus switched off, which the independence rows forbid.
-		expect(offenders("board", ["extensions/team/", "extensions/session-bus/"])).toEqual([]);
+	test("the cards reach no sibling area, because the entry is the only wiring", () => {
+		expect(offenders("team/card", siblings("card"))).toEqual([]);
 	});
 
 	test("a served prefix is spelled only by the page that claims it", () => {
@@ -362,7 +362,7 @@ describe("the request matrix", () => {
 
 	/** The bus's own source, joined once: the one place a channel may be answered. */
 	function busText(): string {
-		return filesIn(join(extensionsDir, "session-bus"))
+		return filesIn(join(extensionsDir, "team", "mail"))
 			.filter((file) => file.endsWith(".ts"))
 			.map(textOf)
 			.join("\n");
@@ -377,7 +377,7 @@ describe("the request matrix", () => {
 			const stray = files
 				.filter((file) => textOf(file).includes(channel))
 				.map(relative)
-				.filter((file) => file !== "lib/record/session/client.ts" && !file.startsWith("extensions/session-bus/"));
+				.filter((file) => file !== "lib/record/session/client.ts" && !file.startsWith("extensions/team/mail/"));
 			expect(stray, `${channel} is named outside the caller side and the bus`).toEqual([]);
 		}
 	});

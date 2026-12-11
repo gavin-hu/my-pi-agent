@@ -137,7 +137,13 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
     // not in the map is a key the page does not have.
     var action = pageKeyAction(event);
     if (action === "filter") { event.preventDefault(); byId("cb-filter").focus(); return; }
-    if (action === "wrap") { byId("rv-wrap").click(); return; }
+    if (action === "wrap") {
+      // A whole file draws no wrap button — the panel is wrapped and there is no diff to speak for — so
+      // the key has nothing to press there rather than a null to throw through.
+      var wrapToggle = byId("rv-wrap");
+      if (wrapToggle) wrapToggle.click();
+      return;
+    }
     // The arrows are the same moves as j and k, and the sheet prints the letters: an alias is the
     // page's own, not a second row in the map.
     if (action === "next-line" || event.key === "ArrowDown") { event.preventDefault(); moveCursor(1, event.shiftKey); return; }
@@ -162,8 +168,32 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
     if (action === "mark-reviewed") {
       var marked = currentFile || (cursor && cursor.path);
       if (marked) markReviewed(marked, !reviewedSet().has(marked));
+      return;
+    }
+    if (action === "whole-file") {
+      event.preventDefault();
+      followMode();
+      return;
     }
   });
+
+  /**
+   * v, as the head's own link spells it: the mode, followed rather than rebuilt.
+   *
+   * The head draws the act — "whole file" while the pane draws a diff, "diff" while it draws the whole
+   * file — and syncViewFile keeps the first on the cursor's line. So the key follows that link: one
+   * builder of the address, and both doors land on the same place.
+   */
+  function followMode() {
+    var at = currentFile || (cursor && cursor.path);
+    var found = sections();
+    for (var i = 0; i < found.length; i += 1) {
+      if (at && found[i].getAttribute("data-path") !== at) continue;
+      var link = found[i].querySelector(".rv-file__acts a[data-mode]");
+      if (link) window.location.assign(link.getAttribute("href"));
+      return;
+    }
+  }
 `;
 
 /** The map and the switch's address, spliced ahead of the handler that reads them. */

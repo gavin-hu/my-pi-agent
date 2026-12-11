@@ -38,9 +38,9 @@ describe("plan mode's tiers", () => {
 		expect(policy.verdict("git", { action: "fetch" }).tier).toBe("ask");
 		expect(policy.verdict("git", { action: "commit" }).tier).toBe("deny");
 		// The board and the card were refused whole by their class until this: their reads are reads.
-		expect(policy.verdict("board", { action: "read" }).tier).toBe("allow");
-		expect(policy.verdict("board", { action: "state" }).tier).toBe("allow");
-		expect(policy.verdict("board", { action: "add" }).tier).toBe("ask");
+		expect(policy.verdict("card", { action: "list" }).tier).toBe("allow");
+		expect(policy.verdict("team", { action: "status" }).tier).toBe("allow");
+		expect(policy.verdict("card", { action: "add" }).tier).toBe("ask");
 		expect(policy.verdict("card", { action: "show", id: "1" }).tier).toBe("allow");
 		expect(policy.verdict("card", { action: "take", id: "1" }).tier).toBe("ask");
 	});
