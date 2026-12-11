@@ -79,7 +79,7 @@ const SITE: readonly Copy[] = [
 	["--warning-soft", "--search-soft"],
 	["--danger", "--danger"],
 	["--danger-soft", "--danger-soft"],
-	["--gold", "--accent-alt"],
+	["--mark", "--accent-alt"],
 	["--code-text", "--accent-2"],
 	["--scrim", "--scrim"],
 	["--shadow", "--shadow-1"],
@@ -197,7 +197,7 @@ describe("the palette copies", () => {
 		// only drift — a copy that is not what the command writes is a red above, and green after a run.
 		const css = stylesheet("assets/cards/cards.css");
 		const edited = css.replace(
-			/--warn: (#[0-9a-f]{6});/,
+			/--warn: (#[0-9a-fA-F]{6});/,
 			(_all, hex: string) => `--warn: ${hex === "#000000" ? "#000001" : "#000000"};`,
 		);
 		expect(edited).not.toBe(css);

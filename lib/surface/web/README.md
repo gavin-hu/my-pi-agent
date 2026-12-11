@@ -57,9 +57,9 @@ every pair apart in both appearances: ≥10° of hue or ≥1.5:1 of luminance, �
 deuteranope or protanope projection unless the pair is in the law's `MARKED` table with the glyph that
 separates it, and never a status ink as a background without its own `--on-accent` ink or `--tick`
 glyph. The syntax inks (`--tok-*`: keyword, string, number) are a second registry and carry no meaning —
-a token is a token, so a colour a reader cannot name costs nothing there. Gold is the first registry's
-special case: it is the fly on the byte, the one ink allowed to be the brightest in the palette, and it
-is never body text, never a status, never a fill behind words. A `MARKED` row is a record rather than a
+a token is a token, so a colour a reader cannot name costs nothing there. The mark is the first
+registry's special case: it is the fly on the byte, a violet that is never body text, never a status,
+never a fill behind words. A `MARKED` row is a record rather than a
 permission: each names the mark doing the work, so a role added later has to answer the same question.
 
 What a theme cannot state, the kit derives, so no appearance can hand-pick it and drift:

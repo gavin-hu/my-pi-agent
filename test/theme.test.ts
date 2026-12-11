@@ -358,7 +358,7 @@ const SITE_TOKENS: readonly string[] = [
 	"warning-soft",
 	"danger",
 	"danger-soft",
-	"gold",
+	"mark",
 	"code-text",
 	"selection",
 	"scrim",
