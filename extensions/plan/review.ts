@@ -18,7 +18,10 @@ import { messageOf } from "../../lib/base/errors.ts";
 import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from "../../lib/host/interaction.ts";
 import { FULL_SCREEN_OVERLAY } from "../../lib/surface/tui/frame.ts";
 import type { PlanNote } from "./ledger.ts";
-import { briefNotes } from "./doc/notes.ts";
+import { briefNotes, noteKindOf } from "./doc/notes.ts";
+import { readPlanDocument } from "./doc/projections.ts";
+import { pageRevision } from "./doc/digest.ts";
+import { withDraftNote } from "./plan-note.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { ApprovalEffects } from "./types.ts";
@@ -30,6 +33,7 @@ import {
 	refinePrompt,
 } from "./render/dialog.ts";
 import { PlanViewComponent, type PlanViewAction } from "./render/tui.ts";
+import type { NoteDraft } from "./render/note-composer.ts";
 import { reviewModel, type ReviewModel } from "./review/model.ts";
 import { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from "./web.ts";
 
@@ -37,6 +41,10 @@ import { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from ".
 interface PlanReviewChoice {
 	action: PlanViewAction;
 	refinement?: string;
+	/** The section the screen was showing: where a direction typed there is filed. */
+	place?: string;
+	/** The drafts the screen was holding when it closed: the notes a send carries. */
+	drafts?: readonly NoteDraft[];
 }
 
 /** What a review decided, and the plan state it decided on. */
@@ -53,11 +61,16 @@ export type ReviewDecision =
 	| {
 			action: "refine";
 			plan: StoredPlan;
-			/** The refinement request: the saved comments, or what the user typed. */
+			/** The request as one paragraph: the direction the round carried, then the notes it sent. */
 			refinement: string;
 			notes: PlanNote[];
-			/** True when the request came from the browser, which is reported differently. */
-			fromBrowser: boolean;
+			/**
+			 * True when the round carried a direction to rewrite, not only notes.
+			 *
+			 * The one shape fact `present` reads: a direction is an instruction, and a round of notes alone
+			 * is a list to answer, so the two are handed over in different sentences.
+			 */
+			direction: boolean;
 			/** Set when the round published into a page that was already open. */
 			published?: PublishedRevision;
 	  }
@@ -89,7 +102,7 @@ export interface ReviewPlanOptions {
 	ctx: ExtensionToolContext;
 	web: PlanWebReview;
 	/** Re-read the plan after a browser review that may have changed it. */
-	plans: Pick<PlanStore, "read">;
+	plans: Pick<PlanStore, "read"> & Partial<Pick<PlanStore, "saveFeedback">>;
 	baselines: ReviewBaselines;
 	plan: StoredPlan;
 	/**
@@ -125,6 +138,87 @@ async function askRefinement(ctx: ExtensionToolContext, language: InteractionLan
 }
 
 /**
+ * The notes the review screen drew, as a round carries them.
+ *
+ * A draft is the reader's, not the model's — `briefNotes` leaves it out too — and reading them off the
+ * model is what lets a direction typed at the screen travel with what a page said: one channel,
+ * whichever surface the reader was last at.
+ */
+function carried(model: ReviewModel): PlanNote[] {
+	return model.notes.map((placed) => placed.note).filter((note) => note.draft !== true);
+}
+
+/** A round's paragraph: the direction it carried, then the notes it sent beside it. */
+function withNotes(direction: string, notes: readonly PlanNote[]): string {
+	const summary = briefNotes(notes);
+	return summary === "" ? direction : `${direction}\n\n${summary}`;
+}
+
+/**
+ * The drafts the screen held, as the notes the round sends.
+ *
+ * Sending is what ends a draft: they are stamped now and carry no `draft` flag, so the store and the
+ * model read a sent note. A draft the plan cannot hold — no section, no words — is dropped here
+ * rather than refused by the store, because a screen cannot name a place the plan lost.
+ */
+function drafted(drafts: readonly NoteDraft[] | undefined): PlanNote[] {
+	return (drafts ?? [])
+		.filter((draft) => draft.place !== "" && draft.body !== "")
+		.map((draft) => ({
+			at: new Date().toISOString(),
+			section: draft.place,
+			text: draft.body,
+			intent: draft.kind,
+			...(draft.kind === "refine" ? { scope: "section" as const } : {}),
+		}));
+}
+
+/**
+ * Write the screen's drafts into the plan, so a page reading the same file sees them.
+ *
+ * One write per change of the list, and a failure is not the reader's to fix: the drafts are still the
+ * screen's and ride the round when they send it, so a store that refused one costs nothing but the
+ * other surface's view of it. A review handed no writer — a double, a build without a store — keeps
+ * them in memory, which is what they were before this write existed.
+ */
+export function draftWriter(
+	plans: Pick<PlanStore, "read"> & Partial<Pick<PlanStore, "saveFeedback">>,
+	ctx: ExtensionToolContext,
+	current: () => StoredPlan,
+): (held: readonly NoteDraft[]) => void {
+	return (held) => {
+		const write = plans.saveFeedback;
+		if (write === undefined) return;
+		void (async () => {
+			const plan = current();
+			let content = plan.content;
+			for (const draft of held) {
+				content = withDraftNote(content, {
+					at: new Date().toISOString(),
+					section: draft.place,
+					text: draft.body,
+					intent: draft.kind,
+				});
+			}
+			if (content === plan.content) return;
+			const read = readPlanDocument(content);
+			if (!read.ok) return;
+			await write(ctx.cwd, plan.path, read.document.notes, { expect: pageRevision(plan.content) });
+		})().catch(() => {});
+	};
+}
+
+/**
+ * A direction typed at the screen, as the note every surface writes for one. *
+ * `scope: "plan"` is what makes it reach the whole document, and it is what the model reads as
+ * `[refine · plan]` — the same line the page's refine composer produces, so one shape reaches the
+ * model whichever surface the sentence was typed on.
+ */
+function directionNote(place: string, text: string): PlanNote {
+	return { at: new Date().toISOString(), section: place, text, intent: "refine", scope: "plan" };
+}
+
+/**
  * Ask the user to review the plan file. The TUI opens the scrollable screen;
  * dialog-capable modes (RPC/WeChat) get the digest and a numbered choice of its
  * four outcomes — approve, keep planning, exit, revise — with an editor only when
@@ -134,10 +228,14 @@ async function askPlanReview(
 	ctx: ExtensionToolContext,
 	plan: StoredPlan,
 	model: ReviewModel,
+	onDraft?: (drafts: readonly NoteDraft[]) => void,
 ): Promise<PlanReviewChoice> {
 	const language = dialogLanguage(ctx);
 	return askHuman<PlanReviewChoice>(ctx, {
 		custom: async () => {
+			// What the screen reported rather than decided: the drafts it was holding when it closed. Its
+			// keys decide one thing each, and the notes ride the round out.
+			let drafts: readonly NoteDraft[] = [];
 			// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
 			const choice = await ctx.ui.custom<PlanReviewChoice | undefined>(
 				(tui, theme, _keybindings, done) =>
@@ -145,7 +243,12 @@ async function askPlanReview(
 						plan,
 						model,
 						theme,
-						onClose: (action, refinement) => done({ action, refinement }),
+						onClose: (action, refinement, place) => done({ action, refinement, place }),
+						onNotes: (notes) => {
+							drafts = notes;
+							// Written as it is made, so a page reading the same plan sees it before the round runs.
+							onDraft?.(notes);
+						},
 						requestRender: () => tui.requestRender(),
 						// A full-screen overlay owns the terminal: the dock's slot arithmetic is not its input.
 						viewportRows: () => tui.terminal?.rows,
@@ -153,7 +256,10 @@ async function askPlanReview(
 					}),
 				FULL_SCREEN_OVERLAY,
 			);
-			return choice ?? { action: "keep" };
+			// A surface may report its drafts with the choice as well, which is how a double stands in for the
+			// screen; the live screen reports them through the sink, one whole list per change.
+			const reported = choice?.drafts ?? drafts;
+			return { ...(choice ?? { action: "keep" }), drafts: reported };
 		},
 		dialogs: async () => {
 			// A dismissed or expired question keeps planning, so a silent human never
@@ -179,6 +285,8 @@ async function askPlanReview(
 export interface BrowserReviewOptions {
 	/** Whether the browser may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove: boolean;
+	/** What approving would do, so the page's dialog names the same consequences the screen does. */
+	approval?: ApprovalEffects;
 	/** The section digests the previous review showed, for the changed markers. */
 	baseline?: SectionDigest[];
 	/** The words that review showed, for the half of a moved block the page draws above it. */
@@ -214,6 +322,7 @@ export async function runBrowserReview(
 	try {
 		started = await web.start(cwd, plan, {
 			canApprove: options.canApprove,
+			...(options.approval === undefined ? {} : { approval: options.approval }),
 			baseline: options.baseline,
 			...(options.baselineText === undefined ? {} : { baselineText: options.baselineText }),
 			signal: options.signal,
@@ -280,27 +389,52 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		// A page a save parked is a reader waiting for this revision: the ask publishes into it instead
 		// of opening a screen they would have to leave to get back to the page they were reading.
 		const follows = web.parkedFor?.(plan.path) === true;
-		const choice = follows ? { action: "browser" as const } : await askPlanReview(ctx, plan, model);
+		const choice = follows
+			? { action: "browser" as const }
+			: await askPlanReview(
+					ctx,
+					plan,
+					model,
+					draftWriter(plans, ctx, () => plan),
+				);
 		baselines.markReviewed(plan.path, plan.content);
 
-		if (choice.action === "approve") return leave({ action: "approve", plan, notes: [] });
+		if (choice.action === "approve")
+			return leave({ action: "approve", plan, notes: [...carried(model), ...drafted(choice.drafts)] });
 		if (choice.action === "keep") return leave({ action: "keep", plan });
 		if (choice.action === "cancel") return leave({ action: "cancel", plan });
 		// An interrupt ends the turn, so it settles nothing: plan mode stays on and
 		// the plan is neither approved nor rewritten.
 		if (choice.action === "interrupt") return leave({ action: "interrupt", plan });
 		if (choice.action === "refine") {
-			const refinement = choice.refinement ?? (await askRefinement(ctx, dialogLanguage(ctx)));
+			const typed = choice.refinement ?? (await askRefinement(ctx, dialogLanguage(ctx)));
 			// An empty or cancelled editor returns to the review screen instead of
 			// being reported as "not approved".
-			if (!refinement) continue;
-			return { action: "refine", plan, refinement, notes: [], fromBrowser: false };
+			if (!typed) continue;
+			// The screen drew the plan's notes, so the round carries them: one channel, and a direction
+			// typed here is read beside what a page said. With a place it becomes the `[refine · plan]`
+			// note every surface writes; where the plan names no section it stays the sentence it was.
+			const notes = [...carried(model), ...drafted(choice.drafts)];
+			const place = choice.place ?? "";
+			if (place === "") return { action: "refine", plan, refinement: withNotes(typed, notes), notes, direction: true };
+			const directed = [...notes, directionNote(place, typed)];
+			return { action: "refine", plan, refinement: briefNotes(directed), notes: directed, direction: true };
+		}
+		if (choice.action === "send") {
+			// A send is the fourth way a round ends: the notes, and no direction beyond them. With nothing
+			// to send it asks for nothing, so the screen comes back rather than the model being told to
+			// read a paragraph that does not exist.
+			const notes = [...carried(model), ...drafted(choice.drafts)];
+			const paragraph = briefNotes(notes);
+			if (paragraph === "") continue;
+			return { action: "refine", plan, refinement: paragraph, notes, direction: false };
 		}
 		// An unrecognized action keeps planning rather than opening a server.
 		if (choice.action !== "browser") return { action: "keep", plan };
 
 		const run = await runBrowserReview(web, ctx.cwd, plan, {
 			canApprove: true,
+			...(options.approval === undefined ? {} : { approval: options.approval }),
 			baseline,
 			...(baselineText === undefined ? {} : { baselineText }),
 			signal,
@@ -344,7 +478,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 				plan: result.plan,
 				refinement,
 				notes: result.notes,
-				fromBrowser: true,
+				direction: result.notes.some((note) => noteKindOf(note).id === "refine"),
 				...(run.published === undefined ? {} : { published: run.published }),
 			};
 		}

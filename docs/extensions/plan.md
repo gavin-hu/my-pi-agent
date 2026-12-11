@@ -2,12 +2,9 @@
 
 Plan mode keeps the session read-only, then hands you a plan to approve.
 
-<img src="../../assets/screens/plan.png" alt="The terminal plan review on a plan from this repository's own store: a Plan Review title rule naming the plan file, the plan's title, its claim and context as prose, its not-doing lines, a scroll gauge naming the section and the visible line range, and the Esc/a/r/w, scroll, and section-jump hints" width="2000" height="1620">
+<img src="../../assets/screens/plan.png" alt="The terminal plan review on a plan from this repository's own store: a Plan Review title rule naming the plan file, the plan's title, its claim and context as prose, its not-doing lines, a scroll gauge naming the section and the visible line range, and the Esc/a/c/r/w, scroll, and section-jump hints" width="2000" height="1620">
 
-On that screen `◼` is a done step, `◻` a pending one, a dot marks what changed — and a `?` row above the body is a required section a hand edit removed.
-
-- **Nothing in your tree is written** until you approve — no file, no command, no commit, the plan file
-  aside. A `board`/`card` write, a `memory` note or a `git fetch` asks once; what changes the tree is refused.
+On that screen `◼` is a done step, `◻` a pending one, a dot marks what changed, and a `?` row above the body is a required section a hand edit removed. Nothing in your tree is written until you approve — no file, no command, no commit, the plan file aside. A `board`/`card` write, a `memory` note or a `git fetch` asks once; what changes the tree is refused.
 ## What you can do
 
 | What you want | What to do |
@@ -17,7 +14,7 @@ On that screen `◼` is a done step, `◻` a pending one, a dot marks what chang
 | Let the model start plan mode | it asks once per session: “allow for this session” stops it asking, and `plan.enter: auto` skips the ask |
 | Read the plan | the review screen: `n`/`p` across sections, scroll keys for the body |
 | Approve and start | `a`, then `y` — steps become your todo list |
-| Ask for a change | `r` to refine, or comment in the browser |
+| Ask for a change | `r` to refine the whole plan, or `c` to note one section — `s` sends what you noted |
 | Leave without approving | `Esc` sends it back for a round; `x` leaves plan mode — the file stays either way |
 | Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one on the terminal screen, read-only: no `a`/`r`/`x`, and `w` inside it is the page. A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
 | Keep the store small, or prune it | `/plans`: `s` sweeps this store, `S` every store, `d` removes the row under the cursor |
@@ -35,7 +32,6 @@ plan approve 2026-10-09-1809-add-rate-limiting
 
 `present` asks and writes nothing; `approve` signs the only answer. Approving ends plan mode, hands write
 access back, and puts the plan's steps into `/todos`, after any items already there.
-
 ## Reference
 
 | Action | What it does |
@@ -48,9 +44,8 @@ access back, and puts the plan's steps into `/todos`, after any items already th
 
 **The store.** `~/.pi/agent/repos/<repo-id>/plans/<YYYY-MM-DD-HHmm>-<slug>.md` — one store per repository,
 shared by its worktrees, each replaced revision kept beside it, five deep. `/plans` shows it in four lanes,
-newest first. Two things keep a plan: a card that still names it — an archived or ended card protects nothing —
-and a review tab open in this session; another Pi's is not spared. Re-save under the same name: a contract
-write would point the card at a new file and drop its approval.
+newest first. Two things keep a plan: a card that still names it, and a review tab open in this session.
+Re-save under the same name: a contract write would point the card at a new file and drop its approval.
 
 <img src="../../assets/screens/plans.png" alt="The /plans board: a header rule naming the Unsigned lane with that lane's 16 kB at its right edge; a strip of four lane counts — Unsigned 4, Approved 2, Closed 1, Unrecorded 1; four plan rows with the focused one accented, each carrying its step progress and age; the focused file's stem and size; and the hint row of Esc, Enter, d, s, S, r, Tab and scroll keys" width="1680" height="496">
 
@@ -69,41 +64,43 @@ renderer draws and no person edits. It holds the digest, the approval, the close
 ## Files               composed from the `— files:` marks: + added, ~ changed, − removed
 ```
 
-The two readings on `## Done` are the before-and-after a reviewer compares, signed with their section; the
-claims are checkboxes, and a plain bullet, prose or a fence is refused by number. `## Rules` is optional; any other heading is yours.
+The two readings on `## Done` are the before-and-after a reviewer compares, signed with their section; the claims are checkboxes, and a plain bullet, prose or a fence is refused by number. `## Rules` is optional; any other heading is yours.
 
-Approval signs every section: one digest each, computed from the parser's words. A checkbox state, a
-`[DONE:n]` marker and a paragraph's soft wrap are not words, so a tick or a re-wrap keeps the signature while
-one edited sentence names the section that moved. The ledger also records `closed`: the checks a landing left
-unproven, each by the digest of its words, and the merge that answered them. Your card's landing writes it —
-the board announces the merge, and a session that starts without having heard it stamps the same close from
-that record. Where the plan declared its files, that close compares them with the merge's own list and records
-any difference as a deviation; a plan no card records is never closed. **Progress.** The todo list is what is next; a completed row ticks its step in the file, and a box is not a word.
+Approval signs every section: one digest each, from the parser's words. A tick, a `[DONE:n]` marker or a re-wrap
+keeps the signature; one edited sentence names the section that moved. The ledger also records `closed`: the
+checks a landing left unproven, each by digest, and the merge that answered them — your card's landing writes it,
+and a session that starts without having heard the merge stamps the same close from that record. Where the plan
+declared its files, the close compares them with the merge's own list and records any difference as a deviation;
+a plan no card records is never closed. **Progress.** The todo list is what is next; a completed row ticks its
+step in the file, and a box is not a word.
 
-**Review screen keys.** `a` approve (`y`/`Enter` confirms), `r` refine inline, `Esc` keep planning, `x` exit
-without approving, `w` the page, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing.
+**Review screen keys.** `a` approve (`y`/`Enter` confirms, and the footer names what it will do: plan mode off, the
+steps it seeds, the goal it sets, the notes it carries), `r` refine the whole plan, `c` note the section the
+viewport is in (`Tab` moves between the place and the kind, `Enter` adds, `Esc` puts the pen down), `s` sends the
+notes, `Esc` keep planning, `x` exit without approving, `w` the page, `n`/`p` jump sections; `Ctrl+C` interrupts
+and approves nothing. A draft is the reader's until they send it, so `Esc` and `x` refuse while one is unsent.
+Notes are drawn once, after the plan's own words: each row says what became of it (`rev 3 applied`, `open`,
+`draft`), and the scroll row carries the count.
 
-**Browser review.** `w` opens the plan as a page. Select words and press `c` — or `+` beside a paragraph, or `+ note` in
-the column — and the card opens under that text: `Note` argues, `Refine` directs with a scope (block, section,
-plan) and `Ask` returns words; the row explains the pressed one, and `Edit` reopens all three. The thread survives
+**Browser review.** `w` opens the plan as a page. `r` refines the whole plan: the composer opens with the refine
+kind and the plan reach chosen, filed where you were reading — a direction is a note that reaches further, so the
+sheet names both keys. Select words and press `c` — or `+` beside a paragraph, or `+ note` in the column — and the
+card opens under that text: `Note` argues, `Refine` directs with a scope (block, section, plan) and `Ask` returns
+words; the row explains the pressed one, and `Edit` reopens all three. A note is written the moment you add it, so
+the other surface reads the same plan and a reload restores what you have not sent: the card wears `✎ draft` until
+a round promotes it, and `s` is what does. The thread survives
 the revision that answers it — each note comes back `applied in rev 3`, `declined in rev 3: why` or `answered in
 rev 3: words`. The model reads them marked: `[refine · plan]` is a direction to rewrite that far, `[ask]` wants
 words on its card, an unmarked line is a note to weigh, and a state a note's kind cannot carry is refused. The
 header's second row names the section the reader is in, and `View only` on a shared link. Only that page approves,
-cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so the next
-`present` publishes there. A section jump moves the keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
+cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so the next `present` publishes there. A section jump moves the keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
 
-**Read-only means:** the record answers one *call* — not one tool — with `allow`, `ask` or `deny`. `allow` runs
+**Read-only means:** the record answers one *call*, not one tool, with `allow`, `ask` or `deny`. `allow` runs
 the readers (`read`, `grep`, `find`, `ls`, `read_doc`), the trackers, `git`'s ten reading verbs, and
 `board read`/`card show`. `ask` puts one dialog in front — `Allow once`, `Allow for this session`, `No` — of a
 `git fetch` (it moves remote-tracking refs), a `web_fetch` POST (a body leaves for a third party), a
 `board`/`card` write, a `memory` note, and an MCP tool whose `readOnlyHint` sits beside a schema with no path.
-`deny` refuses with the sentence that says why: `write`, `edit`, every shell, `worktree`, `send_wechat`, `git`'s
-six writing verbs, `card land`, and any verb that runs a command in a tree whatever its class says. A session
-with no UI answers `No`, so nothing runs unanswered; a turn's answers are its own, and a remembered yes is one
-entry on the branch, per call. Reads are not confined — the readers reach whatever the process can, as the
-Limits say — and a worktree's `guard.blockReadEscapes` is where that changes. A delegated agent runs pinned
-read-only. The mode is one record in a stack, and a second mode can only tighten it.
+`deny` refuses with the sentence that says why: `write`, `edit`, every shell, `worktree`, `send_wechat`, `git`'s six writing verbs, `card land`, and any verb that runs a command in a tree whatever its class says. A session with no UI answers `No`, so nothing runs unanswered; a turn's answers are its own, and a remembered yes is one entry on the branch, per call. Reads are not confined — the readers reach whatever the process can, as the Limits say — and a worktree's `guard.blockReadEscapes` is where that changes. A delegated agent runs pinned read-only. The mode is one record in a stack, and a second mode can only tighten it.
 
 ## Limits
 

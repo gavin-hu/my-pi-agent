@@ -14,6 +14,7 @@ import { planStepSummary } from "../../extensions/plan/doc/projections.ts";
 import { reviewModel } from "../../extensions/plan/review/model.ts";
 import { PlanViewComponent, type PlanViewAction, type PlanViewOptions } from "../../extensions/plan/render/tui.ts";
 import type { PlanViewMode } from "../../extensions/plan/render/hints.ts";
+import type { NoteDraft } from "../../extensions/plan/render/note-composer.ts";
 import { fakeMarkdownTheme, fakeTheme } from "./fakes.ts";
 import type { StoredPlan } from "../../extensions/plan/plans.ts";
 
@@ -55,13 +56,14 @@ export interface PlanReviewOptions {
 	mode?: PlanViewMode;
 }
 
-/** A review over `content`, recording the actions and refinements it closes with. */
+/** A review over `content`, recording the actions, refinements and drafts it closes with. */
 export function planReview(
 	content = "# Plan\n\n## Steps\n- [ ] Read the parser\n- [ ] Add a tokenizer",
 	options: PlanReviewOptions = {},
 ) {
 	const actions: PlanViewAction[] = [];
 	const refinements: Array<string | undefined> = [];
+	const draftBatches: NoteDraft[][] = [];
 	let renders = 0;
 	const theme = options.theme ?? fakeTheme;
 	const component = new PlanViewComponent({
@@ -82,9 +84,11 @@ export function planReview(
 		},
 		viewportRows: options.rows,
 		mode: options.mode,
+		// The last thing the screen said it was holding: one note per place, whole list each time.
+		onNotes: (drafts) => draftBatches.push([...drafts]),
 		tui: options.tui as NonNullable<PlanViewOptions["tui"]> | undefined,
 	});
-	return { component, actions, refinements, renders: () => renders };
+	return { component, actions, refinements, notes: () => draftBatches.at(-1) ?? [], renders: () => renders };
 }
 
 /** The hint row: one above the closing rule. */

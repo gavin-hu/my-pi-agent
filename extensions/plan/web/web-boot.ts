@@ -116,6 +116,22 @@ ${WEB_CONFIRM_JS}
   }
 
   /**
+   * Refine the whole plan: the composer a note uses, opened with the kind and reach already chosen.
+   *
+   * A direction is a note — filed where the reader was, reaching as far as the document — so the key
+   * opens the one composer rather than a second field of its own. The place is the reading line, or
+   * the words the reader had selected.
+   */
+  function askRefine() {
+    if (saved || approved || closed) return;
+    if (confirmNoDraft()) return;
+    var fields = composer();
+    var target = (fields.selected && fields.selected()) || (fields.reading && fields.reading());
+    if (!target) { setStatus("Open the plan to refine it.", "error"); return; }
+    fields.open(target, "", undefined, { intent: "refine", scope: "plan" });
+  }
+
+  /**
    * What a key may do, built where the state and the handlers are.
    *
    * The listener below stays in the bundle with the rest of the wiring; the map of key to
@@ -143,6 +159,7 @@ ${WEB_CONFIRM_JS}
       moveComment: moveComment,
       cycleView: cycleView,
       commentOnActive: function () { activeIndex = commentOnActive(composer(), activeIndex, blocks()); },
+      askRefine: askRefine,
       askApprove: askApprove,
       save: askSave,
       hasSaveControl: function () { return !!saveButton; },

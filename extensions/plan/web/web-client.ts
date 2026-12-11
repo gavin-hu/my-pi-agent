@@ -184,6 +184,21 @@ ${WEB_ROW_JS}
     closeComposer(composer());
   }
   /**
+   * What storing a draft reads of the page: the composition root hands the rule the state it owns.
+   *
+   * A draft is one write per add, so the adapter is built per call rather than kept.
+   */
+  function drafts() {
+    return {
+      writable: function () { return role !== "viewer" && !saved && !approved && !closed; },
+      base: pageBase,
+      token: function () { return token; },
+      setStatus: setStatus,
+      post: postJson,
+    };
+  }
+
+  /**
    * What a repaint reads and changes, built where the state is.
    *
    * Reads are getters and mutations are callbacks, so the bundle keeps every variable it

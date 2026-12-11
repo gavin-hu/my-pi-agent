@@ -300,6 +300,31 @@ describe("the notes a model reads", () => {
 	test("nothing reads as nothing", () => {
 		expect(briefNotes([])).toBe("");
 	});
+
+	test("a draft is left out of the paragraph, and a review of drafts alone says nothing", () => {
+		// A draft is written and not sent: the model is asked to answer what a round carried, so a
+		// note the reader is still typing is not part of the ask.
+		const sent = { at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "name the ceiling" };
+		const draft = { at: "2026-12-09T10:01:00.000Z", section: "risks", text: "and the cap", draft: true as const };
+		expect(briefNotes([sent, draft])).toBe(briefNotes([sent]));
+		expect(briefNotes([draft])).toBe("");
+	});
+
+	test("a draft's kind puts no key over a paragraph the model cannot see", () => {
+		const summary = briefNotes([
+			{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "why 429", intent: "ask" },
+			{
+				at: "2026-12-09T10:01:00.000Z",
+				section: "outcome",
+				text: "rewrite it",
+				intent: "refine",
+				scope: "plan",
+				draft: true as const,
+			},
+		]);
+		expect(summary).not.toContain("refine");
+		expect(summary).toContain("`[ask]`");
+	});
 });
 
 describe("a note through the store's save", () => {

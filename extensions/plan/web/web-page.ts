@@ -27,7 +27,8 @@ import {
 	WEB_NOTES_CSS,
 	WEB_NOTES_ROWS_CSS,
 } from "../../../lib/surface/web/shell.ts";
-import type { ReviewRole } from "../types.ts";
+import type { ApprovalEffects, ReviewRole } from "../types.ts";
+import { approvalFacts } from "../review/approval.ts";
 import { reviewHints, reviewKeys } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
 
@@ -283,6 +284,9 @@ ${WEB_LAYER_CSS}
 /* What the note is, and what became of it: the two facts a refinement adds to a card. The intent is
    the agent's instruction, so it sits before the author and reads at the same weight as a label. */
 .bf-note__intent{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--accent);letter-spacing:.02em}
+/* A note the reader has written and not sent: muted, because it is not in a round yet and the mark is
+   the one word that says so. */
+.bf-note__draft{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--muted);letter-spacing:.02em}
 .bf-note__outcome{margin-top:6px;font:var(--fs-xs) var(--font-ui);color:var(--muted)}
 .bf-note__outcome[data-state="applied"]{color:var(--success)}
 .bf-note__outcome[data-state="declined"]{color:var(--warn)}
@@ -378,11 +382,13 @@ ${hoverless(".bf-block__add{opacity:1}")}
  * header button's single click. The shared `bf-dialog` styles and the shared
  * dialog runtime supply the backdrop, the Tab trap, and `Esc`.
  */
-function approveDialog(): string {
+function approveDialog(approval: ApprovalEffects, notes: number): string {
+	// The consequences are the screen's sentence, from the screen's function (`approvalFacts`): the page
+	// frames it as a dialog and the footer as an inline question, and a reader is quoted one price.
 	return `<div class="bf-dialog" id="approve-dialog" hidden>
 <div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="approve-title">
 <div class="bf-dialog__head"><h2 id="approve-title">Approve and run the plan?</h2></div>
-<div class="bf-dialog__body"><p>Pi leaves plan mode and starts the work. The comments you added are saved with the plan.</p><p class="bf-dialog__hint">Choose <strong>Approve &amp; run</strong> to go ahead, or <strong>Cancel</strong> to keep reviewing.</p></div>
+<div class="bf-dialog__body"><p>${approvalFacts(approval, notes)}</p><p>Pi leaves plan mode and starts the work. The comments you added are saved with the plan.</p><p class="bf-dialog__hint">Choose <strong>Approve &amp; run</strong> to go ahead, or <strong>Cancel</strong> to keep reviewing.</p></div>
 <div class="bf-dialog__actions"><button type="button" class="bf-btn" id="approve-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="approve-confirm">Approve &amp; run</button></div>
 </div>
 </div>`;
@@ -504,7 +510,7 @@ ${finishBlock(data.role, data.canApprove)}
 	const pageName = isViewer ? "plan view" : "plan review";
 	const tail = `${keysSheet(reviewKeys(data.role, data.canApprove))}
 ${isViewer ? "" : confirmDialog()}
-${data.canApprove ? approveDialog() : ""}
+${data.canApprove ? approveDialog(data.approval, data.notes.filter((placed) => placed.note.draft !== true).length) : ""}
 <script type="application/json" id="review-data">${island}</script>
 <script type="module" src="${data.base}/client.js"></script>`;
 	return String(

@@ -84,6 +84,15 @@ export interface PlanNote {
 	/** What became of it, as the revision that answered it left it; written by `present`. */
 	outcome?: NoteOutcome;
 	resolved?: boolean;
+	/**
+	 * True while the note is the reader's draft: written, and not yet sent in a round.
+	 *
+	 * A draft is a record rather than one tab's memory, so the surface that wrote it and the other
+	 * surface reading the same plan both see it, a reload restores it, and leaving refuses while one
+	 * exists. Absent means sent — which is what every note written before this field holds, so an
+	 * older ledger reads exactly as it did.
+	 */
+	draft?: true;
 }
 
 /** What an approval covers: the digest of every signed section, and who took it when. */
