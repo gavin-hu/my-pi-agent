@@ -357,4 +357,18 @@ gated("the review page's place", () => {
 		},
 		CASE_MS,
 	);
+
+	test(
+		"a crossing's line in the query places the cursor when the hash names nothing",
+		async () => {
+			// The tree's `view diff` names the line in the query, because a fragment cannot be sent: the page
+			// reads it as the place and writes the hash back from it.
+			await withPage(async (page, fixture) => {
+				await page.goto(`${fixture.url}?file=a.ts&line=2`, { waitUntil: "load" });
+				await page.waitForSelector('[data-picked="true"]', { timeout: REVIEW_PAINT_MS });
+				expect((await page.evaluate("location.hash")) as string).toBe("#rv-file-0:2");
+			}, {});
+		},
+		CASE_MS,
+	);
 });

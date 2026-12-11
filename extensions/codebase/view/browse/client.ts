@@ -278,6 +278,33 @@ ${PALETTE_CLIENT_JS}
 		document.addEventListener("keyup", captureReference);
 	}
 
+	// The crossing to the diff opens the line the reader is on: the link is the server's and the
+	// selection is the browser's, so the two are joined here rather than left for a page that cannot
+	// see a cursor. A line the diff does not draw falls back to the file's first row there (#1640).
+	function syncDiffLink() {
+		var link = document.getElementById("view-diff");
+		if (!link) return;
+		var base = link.getAttribute("data-href");
+		if (!base) {
+			base = link.getAttribute("href") || "";
+			link.setAttribute("data-href", base);
+		}
+		var selection = window.getSelection && window.getSelection();
+		var live = selection && !selection.isCollapsed && selection.rangeCount > 0;
+		var at = live && reference ? reference.start : 0;
+		try {
+			var url = new URL(base, location.href);
+			if (at > 0) url.searchParams.set("line", String(at));
+			else url.searchParams.delete("line");
+			link.setAttribute("href", url.pathname + url.search);
+		} catch (error) { /* a link left as the server wrote it still opens the file */ }
+	}
+
+	if (document.getElementById("view-diff")) {
+		document.addEventListener("mouseup", syncDiffLink);
+		document.addEventListener("keyup", syncDiffLink);
+	}
+
 	// Keyboard: the shared shortcut sheet and the per-page actions the server rendered.
 	__KEYS_DIALOG__
 

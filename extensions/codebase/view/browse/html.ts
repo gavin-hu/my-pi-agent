@@ -396,7 +396,7 @@ function renderFileActions(page: FilePage, download: string, wrap: boolean): str
 	// rendered without a target — the whole point of the index is that it knows.
 	if (isChanged(page.summary, page.rel, false)) {
 		items.push(
-			`<a class="bf-btn" href="${escapeHtml(diffHref(page.rel))}" title="Open this file in the review">view diff</a>`,
+			`<a class="bf-btn" id="view-diff" href="${escapeHtml(diffHref(page.rel))}" title="Open this file in the review">view diff</a>`,
 		);
 	}
 	return `<span class="browse-head-actions">${row.join("")}${moreActions(items)}</span>`;
