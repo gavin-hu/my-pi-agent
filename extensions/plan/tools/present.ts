@@ -32,8 +32,6 @@ import { extractPlanSteps, MAX_STEPS, planStepSummary, setStepStatuses } from ".
 import { overCap } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { ApproveDetails, PlanDetails, PresentDetails } from "../types.ts";
-import type { NoteOutcomeClaim } from "../plan-note.ts";
-import { messageOf } from "../../../lib/base/errors.ts";
 import type { PlanWebReview } from "../web.ts";
 import type { ApprovePlanArgs } from "./approve.ts";
 import { planRefusal } from "./refusal.ts";
@@ -42,14 +40,6 @@ import { completedSteps, seededCount } from "./todo-seed.ts";
 /** The fields `action: "present"` reads. */
 export interface PresentPlanArgs {
 	plan_path?: string;
-	/**
-	 * What became of the notes the last review carried, by the instant each was made at.
-	 *
-	 * The revision answered every note that asked it something, and this is where the agent says so: an
-	 * outcome is a property of the note, so it is written into the ledger before the plan is shown, and
-	 * a page opened later states `applied in rev 3` without having watched the revision arrive.
-	 */
-	outcomes?: readonly NoteOutcomeClaim[];
 }
 
 /** One of the two verbs' results: one block, drawn for whichever verb answered. */
@@ -129,19 +119,9 @@ export async function executePresent(
 		);
 	}
 
-	// What became of the notes the last review carried, written before anything is shown: the page this
-	// ask opens, or publishes into, then states it from the ledger rather than from memory of a revision
-	// arriving. A store with no door for it is a double, and is told so instead of being reported as a
-	// write that never happened.
-	if (args.outcomes !== undefined && args.outcomes.length > 0) {
-		try {
-			// No list: the outcomes answer the plan's own notes, and the store writes the ledger's half.
-			file = await runtime.plans.saveFeedback(ctx.cwd, file.path, [], { claims: args.outcomes });
-		} catch (error) {
-			// A claim that names no note, or two, is the caller's to fix and leaves the plan untouched.
-			return planRefusal("present", messageOf(error));
-		}
-	}
+	// What became of the notes the last review carried is `write`'s, not this verb's: a display of the
+	// plan the store holds states nothing about it, and the revision that answered a note is the write
+	// that produced it. This verb shows what is there.
 
 	// What an approval would add, asked before anyone answers: the screen names the steps it seeds,
 	// not the plan's step count, so a plan whose items are already there drops the clause instead of

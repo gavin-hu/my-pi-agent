@@ -1,17 +1,17 @@
 /**
  * What became of a note, written by the ask that answered it.
  *
- * The agent reads the notes a save carried, revises the plan, and presents it again: `outcomes` on
- * that call names each note it answered, and the ledger keeps the answer — so a page opened later
- * states `applied in rev 3` without having watched the revision arrive. Two things these cases pin
- * beyond the write: a claim that names no note, or two, is refused rather than guessed at, and the
- * write happens before the review, so no surface can show a plan whose outcomes are still unwritten.
+ * The agent reads the notes a save carried, revises the plan, and writes it again: `answers` on that
+ * call names each note it answered, and the ledger keeps the answer — so a page opened later
+ * states `applied in rev 3` without having watched the revision arrive. `present` states nothing about
+ * the plan it shows. Two things these cases pin beyond the write: a claim that names no note, or two,
+ * is answered with the instants the ledger holds, and the plan the write produced still stands.
  */
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, rmSync } from "node:fs";
 import { tempDir, useEnv } from "../../../test/helpers/env.ts";
-import { planCtx, planEnter, planExec, makePlanPi, sealedPlan } from "../../../test/helpers/fixtures/plan.ts";
+import { planAct, planCtx, planEnter, planExec, makePlanPi, sealedPlan } from "../../../test/helpers/fixtures/plan.ts";
 import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
 import { pageRevision } from "../doc/digest.ts";
 import { readPlanDocument } from "../doc/projections.ts";
@@ -20,8 +20,6 @@ import { answerNotes, NoteRefused } from "../plan-note.ts";
 import { createPlanPolicy } from "../policy.ts";
 import { createPlanRuntime, PLAN_TOOL } from "../runtime.ts";
 import { registerTools } from "../tools.ts";
-import type { PlanWebReview } from "../web.ts";
-import { executePresent } from "./present.ts";
 
 /** One agent directory for this file: plans live outside the project, so a test must not write the real one. */
 const AGENT = tempDir("pi-plan-outcome-agent-");
@@ -215,24 +213,23 @@ function harness() {
 	return { ...fake, runtime, plan: fake.tools.get(PLAN_TOOL) };
 }
 
-describe("present carrying the outcomes", () => {
-	test("writes them before the review, so the page it would open already states them", async () => {
+describe("write carrying the answers", () => {
+	test("writes them with the revision, so a page opened later states them", async () => {
 		const { runtime, plan } = harness();
 		await planEnter(plan, runtime, AGENT);
 		const here = planCtx({ cwd: AGENT });
 		const written = await runtime.plans.write(here.ctx.cwd, { title: "Add rate limiting", content: sealedPlan(BODY) });
 		await runtime.plans.saveFeedback(here.ctx.cwd, written.path, NOTES);
-		// An aborted turn: `reviewPlan` answers "keep" before it draws anything, so the write under
-		// test is the only one this call makes.
-		const result = await executePresent(
-			makePlanPi().pi,
-			runtime,
-			{} as PlanWebReview,
-			{ plan_path: written.path, outcomes: [{ at: NOTES[0]?.at ?? "", state: "applied" }] },
+		// One answer, written by the write that revised the plan: the other note is left alone, and the
+		// revision the file now has is the one the answer names.
+		const result = await planAct(
+			plan,
+			"write",
+			{ title: "Add rate limiting", plan_path: written.path, answers: [{ at: NOTES[0]?.at ?? "", state: "applied" }] },
 			here.ctx,
-			AbortSignal.abort(),
 		);
 		expect(result.isError).toBeUndefined();
+		expect(result.content[0].text).toContain("Answered 1 note");
 		const read = readPlanDocument(readFileSync(written.path, "utf-8"));
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
@@ -243,23 +240,26 @@ describe("present carrying the outcomes", () => {
 		expect(read.document.notes?.[1]?.outcome).toBeUndefined();
 	});
 
-	test("a claim naming no note refuses the ask and leaves the file as a reader left it", async () => {
+	test("a claim naming no note leaves the plan saved and says which instants it had", async () => {
 		const { runtime, plan } = harness();
 		await planEnter(plan, runtime, AGENT);
 		const here = planCtx({ cwd: AGENT });
 		const written = await runtime.plans.write(here.ctx.cwd, { title: "Add rate limiting", content: sealedPlan(BODY) });
 		await runtime.plans.saveFeedback(here.ctx.cwd, written.path, NOTES);
-		const before = readFileSync(written.path, "utf-8");
-		const result = await executePresent(
-			makePlanPi().pi,
-			runtime,
-			{} as PlanWebReview,
-			{ plan_path: written.path, outcomes: [{ at: "2026-12-09T11:00:00.000Z", state: "applied" }] },
+		const result = await planAct(
+			plan,
+			"write",
+			{
+				title: "Add rate limiting",
+				plan_path: written.path,
+				answers: [{ at: "2026-12-09T11:00:00.000Z", state: "applied" }],
+			},
 			here.ctx,
-			AbortSignal.abort(),
 		);
-		expect(result.isError).toBe(true);
-		expect(JSON.stringify(result.content)).toContain("no note was made at 2026-12-09T11:00:00.000Z");
-		expect(readFileSync(written.path, "utf-8")).toBe(before);
+		// The plan is the write's own work and it stands: what failed is the answer, and the sentence
+		// names the notes the ledger holds so a retry needs no second round.
+		expect(result.isError).toBeUndefined();
+		expect(result.content[0].text).toContain("the notes were not answered");
+		expect(result.content[0].text).toContain("no note was made at 2026-12-09T11:00:00.000Z");
 	});
 });
