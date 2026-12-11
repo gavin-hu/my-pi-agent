@@ -100,8 +100,10 @@ const feedTemplate = String.raw`(function () {
     // A mail row is its own sheet, so it takes the design page's brand rule the way a plan card does:
     // one attribute on the card that asked for it, and the lane's notes keep their paper alone.
     row.setAttribute("data-rule", "brand");
-    // The paper is the accent and the kind is a word on the line: a glyph would be the third
-    // time this card said what it is.
+    // The id is how a case finds the row, and how the pane re-opens the one a reader pressed: the
+    // open id lives on the board, not in a class a frame would rebuild away.
+    row.setAttribute("data-mail", message.id);
+    var open = board.openMail === message.id;
     var body = el("div", N.mailBody);
     row.appendChild(body);
     var line = el("div", "bf-row__meta");
@@ -122,6 +124,36 @@ const feedTemplate = String.raw`(function () {
       message.to.map(function (each) { return board.addressed(board.view, each); }).join(", ") +
       ": " +
       message.text;
+    // A row that opens is a row a reader can press: the frame already carries the body whole, so the
+    // expansion is what the row clipped, drawn where the reader is rather than in a dialog. The board
+    // holds which one, so a frame that rebuilds the pane re-opens the same row.
+    row.setAttribute("role", "button");
+    row.setAttribute("tabindex", "0");
+    row.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      var whole = el("p", N.mailOpen);
+      whole.appendChild(document.createTextNode(message.text));
+      body.appendChild(whole);
+      var said = document.createElement("p");
+      said.className = N.mailOpen;
+      var facts = [message.kind];
+      if (message.about !== undefined) facts.push("about #" + message.about);
+      if (message.replyTo !== undefined) facts.push("re: " + message.replyTo);
+      said.appendChild(document.createTextNode(facts.join(" \u00b7 ")));
+      body.appendChild(said);
+    }
+    /** One press opens the row, the next folds it. Named for the mail so it cannot collide with the
+     * lane's own toggle, which the bundle already carries. */
+    function toggleMail(event) {
+      if (event !== undefined && event.type === "keydown") {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+      }
+      board.openMail = open ? undefined : message.id;
+      board.renderTeam(board.view);
+    }
+    row.addEventListener("click", toggleMail);
+    row.addEventListener("keydown", toggleMail);
     return row;
   }
 
@@ -177,6 +209,9 @@ const feedTemplate = String.raw`(function () {
     var events = recent.events;
 
     var mailSig = [];
+    // The open row is part of what the pane draws, so the signature carries it: a press re-draws the
+    // pane, and a frame that changes nothing else leaves the reader's open message as it was.
+    mailSig.push("open:" + (board.openMail === undefined ? "-" : board.openMail));
     for (var m = 0; m < waiting.length; m++) {
       var names = [];
       for (var t = 0; t < waiting[m].to.length; t++) names.push(waiting[m].to[t].label + ":" + waiting[m].to[t].state);

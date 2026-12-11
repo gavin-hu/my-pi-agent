@@ -504,7 +504,6 @@ describe("the class contract", () => {
 	const SOURCES = [...DOCUMENTS, BOARD_CLIENT_JS];
 	/** The page's own vocabulary: what its table declares, the kit's names aside. */
 	const PAGE = new Set<string>(Object.values(BOARD_CLASS).filter((name) => !name.startsWith("bf-")));
-	/** The names the stylesheet draws. */
 	const DRAWN = defined(BOARD_CSS, "board-");
 	/** Every id, which the client finds an element by and no stylesheet dresses. */
 	const IDS = new Set<string>(
@@ -519,6 +518,7 @@ describe("the class contract", () => {
 		"data-at-title": "a stamp's own wording, which the ticker fills from the same stamp",
 		"data-at-label": "a group's own wording, which the ticker fills with the age its stamp draws",
 		"data-card": "the open card is found by its id",
+		"data-mail": "the row a reader pressed, which a frame re-opens by its id",
 		"data-fold": "a fold control names its key, so focus finds it again after the repaint it caused",
 		"data-host": "a machine's row carries the machine it is about, which a rendered case reads",
 		"data-lane": "a lane section and a card carry the lane they are in",
