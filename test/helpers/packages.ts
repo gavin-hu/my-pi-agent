@@ -13,7 +13,7 @@
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { repo } from "./scan.ts";
+import { repo } from "./root.ts";
 
 /** The directory a focused pack sits in, beside the root package. */
 export const PACKAGES_DIR = "packages";
