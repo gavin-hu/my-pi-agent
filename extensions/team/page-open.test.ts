@@ -60,7 +60,7 @@ describe("the page's tab", () => {
 		});
 
 		const token = new URL(status.url).searchParams.get("token");
-		const frame = await fetch(`http://127.0.0.1:${status.port}/board/api/board?token=${token}`);
+		const frame = await fetch(`http://127.0.0.1:${status.port}/team/api/board?token=${token}`);
 		// The cast is the reader's guarantee: the route answers the wire this page's bundle parses.
 		const view = (await frame.json()) as { teammates: { name: string; label: string }[] };
 		expect(view.teammates.map((mate) => [mate.name, mate.label])).toEqual([["sam", "sam"]]);

@@ -23,15 +23,15 @@ import { BOARD_CSS, PICKER_MQ } from "./styles.ts";
 
 describe("the document", () => {
 	test("is a complete page under the shared head", () => {
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		expect(page.startsWith("<!doctype html>")).toBe(true);
-		expect(page).toContain('<html lang="en" data-view="board">');
+		expect(page).toContain('<html lang="en" data-view="cards">');
 		expect(page).toContain("/app.js");
 		expect(page.trimEnd().endsWith("</html>")).toBe(true);
 	});
 
 	test("names the board in the tab, and lets the count refine it", () => {
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		// The head answers before a frame arrives; the count needs the store, so the client
 		// paints the rest — one sentence, in the one place a browser reads it.
 		expect(page).toContain("<title>board</title>");
@@ -44,7 +44,7 @@ describe("the document", () => {
 
 	test("carries no write surface at all", () => {
 		// A form, a composer, a banner, or a footer of verbs would be a promise the server refuses.
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		for (const gone of [
 			"data-writes",
 			'id="board-new"',
@@ -65,16 +65,16 @@ describe("the document", () => {
 		}
 	});
 
-	test("opens on the tab it was asked for, with the other one hidden", () => {
-		const board = pageOf("board");
-		const team = pageOf("team");
-		expect(board).toContain('id="board-view-panel-team" role="tabpanel" aria-labelledby="board-view-team" hidden');
-		expect(team).toContain('id="board-view-panel-team" role="tabpanel" aria-labelledby="board-view-team"');
-		expect(team).toContain('id="board-view-panel-board" role="tabpanel" aria-labelledby="board-view-board" hidden');
+	test("opens on the tab it was asked for, with the other two hidden", () => {
+		for (const shown of ["cards", "roster", "mail"] as const)
+			for (const panel of ["cards", "roster", "mail"])
+				expect(pageOf(shown)).toContain(
+					`id="board-view-panel-${panel}" role="tabpanel" aria-labelledby="board-view-${panel}"${panel === shown ? "" : " hidden"}`,
+				);
 	});
 
 	test("carries the regions the client fills", () => {
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		for (const id of [
 			"board-repo",
 			"board-status",
@@ -101,7 +101,7 @@ describe("the document", () => {
 	});
 
 	test("an empty board says how a card is made, in the terminal's words", () => {
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		// The page cannot add a card, so the empty state names the command that can; a filter that
 		// matches nothing reuses the block with its own sentence and one way back.
 		expect(page).toContain("<code>board add</code>");
@@ -112,25 +112,25 @@ describe("the document", () => {
 
 	test("carries no card text at all", () => {
 		// Card text arrives only as a JSON frame, so no model-written text reaches the markup.
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		expect(page).not.toContain("Billing webhook");
 		expect(page).not.toContain("waiting on the gateway");
 	});
 
 	test("names both tabs in a tablist, and the page's own landmarks", () => {
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		expect(page).toContain('role="tablist"');
 		expect(page).toContain('role="tab"');
-		expect(page).toContain('aria-controls="board-view-panel-board"');
+		expect(page).toContain('aria-controls="board-view-panel-cards"');
 		// The narrow lane switch is a group of pressed buttons: no tabpanel stands behind it.
 		expect(page).toContain('id="board-picker" role="group" aria-label="Lane"');
 		// A tab says which one shows through `aria-selected`, and the strip has one tab in the Tab
 		// order; the stylesheet still names `aria-current` for the rows other pages use.
 		expect(page).toContain(
-			'id="board-view-board" data-value="board" role="tab" aria-controls="board-view-panel-board" aria-selected="true" tabindex="0"',
+			'id="board-view-cards" data-value="cards" role="tab" aria-controls="board-view-panel-cards" aria-selected="true" tabindex="0"',
 		);
 		expect(page).toContain(
-			'id="board-view-team" data-value="team" role="tab" aria-controls="board-view-panel-team" aria-selected="false" tabindex="-1"',
+			'id="board-view-roster" data-value="roster" role="tab" aria-controls="board-view-panel-roster" aria-selected="false" tabindex="-1"',
 		);
 		expect(page).toContain("Skip to the cards");
 		expect(page).toContain('<h1 class="sr-only">');
@@ -500,7 +500,7 @@ describe("the class contract", () => {
 	]) {
 		for (const name of used(atom, "bf-")) KIT.add(name);
 	}
-	const DOCUMENTS = [pageOf("board"), pageOf("team")];
+	const DOCUMENTS = [pageOf("cards"), pageOf("roster")];
 	const SOURCES = [...DOCUMENTS, BOARD_CLIENT_JS];
 	/** The page's own vocabulary: what its table declares, the kit's names aside. */
 	const PAGE = new Set<string>(Object.values(BOARD_CLASS).filter((name) => !name.startsWith("bf-")));

@@ -55,7 +55,7 @@ describe("the idle grace", () => {
 		const status = servedPage(await page.start(ctx));
 		expect(IDLE_STOP_MS).toBe(60_000);
 		const token = new URL(status.url ?? "").searchParams.get("token") ?? "";
-		const stream = await fetch(`http://127.0.0.1:${status.port}/board/events?token=${token}`);
+		const stream = await fetch(`http://127.0.0.1:${status.port}/team/events?token=${token}`);
 		expect(stream.status).toBe(200);
 		// The page has a reader; the grace must not be armed yet.
 		await settle(ATTACH_MS);

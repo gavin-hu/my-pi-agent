@@ -235,7 +235,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("reads a session by the team's word, and keeps its address as the title", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const names = await page.evaluate(() => {
@@ -256,7 +256,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("separates its rows with space, and draws no rule on one", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#board-team .bf-section__cap", { timeout: PAINT_MS });
 		await drawn(page);
 		const { bottoms, lefts, rows } = await census(page);
@@ -272,7 +272,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("keeps one rule for each caption, and no more", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#board-team .bf-section__cap", { timeout: PAINT_MS });
 		await drawn(page);
 		const { bottoms } = await census(page);
@@ -284,13 +284,13 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 	test("draws the board's lane head as its own caption, so a tab switch moves nothing", async () => {
 		const page = await board.reuse();
 		// A reload reopens the tab the URL names, so the board half is asked for rather than assumed.
-		await page.click("#board-view-board");
+		await page.click("#board-view-cards");
 		await page.waitForSelector(".board-lane .board-row", { timeout: PAINT_MS });
 		await drawn(page);
 		const lanes = await heads(page, ".board-lane .bf-lane__head");
 		expect(lanes).toHaveLength(5);
 		const laneBelow = await below(page, '.board-lane[data-lane="backlog"] .bf-lane__head');
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#board-team .bf-section__cap", { timeout: PAINT_MS });
 		await drawn(page);
 		const captions = await heads(page, "#board-team .bf-section__cap");
@@ -315,7 +315,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("leaves one card one ground: the swimlane's, and no paper of the queue's own", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
 		// The ground is not composited, so two elements on one token compute one string: the paint
@@ -363,7 +363,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("draws one row for a session that renamed after claiming a card", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const { rows } = await census(page);

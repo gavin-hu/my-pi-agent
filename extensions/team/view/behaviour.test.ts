@@ -147,29 +147,28 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		expect(drawn).toBeGreaterThan(0);
 	});
 
-	test("switches the two tabs from the keyboard, with one in the Tab order", async () => {
+	test("switches the three tabs from the keyboard, with one in the Tab order", async () => {
 		const page = await openPage();
-		// One stop in the Tab order: the selected tab. The other is reached with an arrow.
-		expect(await page.$eval("#board-view-board", (node) => node.getAttribute("tabindex"))).toBe("0");
-		expect(await page.$eval("#board-view-team", (node) => node.getAttribute("tabindex"))).toBe("-1");
-		expect(await page.$eval("#board-view-board", (node) => node.getAttribute("aria-selected"))).toBe("true");
+		expect(await page.$eval("#board-view-cards", (node) => node.getAttribute("tabindex"))).toBe("0");
+		expect(await page.$eval("#board-view-roster", (node) => node.getAttribute("tabindex"))).toBe("-1");
+		expect(await page.$eval("#board-view-mail", (node) => node.getAttribute("tabindex"))).toBe("-1");
+		expect(await page.$eval("#board-view-cards", (node) => node.getAttribute("aria-selected"))).toBe("true");
 
-		await page.focus("#board-view-board");
+		await page.focus("#board-view-cards");
 		await page.keyboard.press("ArrowRight");
-		expect(await hidden(page, "#board-view-panel-team")).toBe(false);
-		expect(await page.$eval("#board-view-team", (node) => node.getAttribute("aria-selected"))).toBe("true");
+		expect(await hidden(page, "#board-view-panel-roster")).toBe(false);
+		expect(await page.$eval("#board-view-roster", (node) => node.getAttribute("aria-selected"))).toBe("true");
 		expect(
 			await page.evaluate(() =>
 				(
 					globalThis as unknown as { document: { activeElement: ElementLike | null } }
 				).document.activeElement?.getAttribute("id"),
 			),
-		).toBe("board-view-team");
+		).toBe("board-view-roster");
 
-		// Home goes back to the first tab, and it is the selected one again.
 		await page.keyboard.press("Home");
-		expect(await hidden(page, "#board-view-panel-team")).toBe(true);
-		expect(await page.$eval("#board-view-board", (node) => node.getAttribute("aria-selected"))).toBe("true");
+		expect(await hidden(page, "#board-view-panel-roster")).toBe(true);
+		expect(await page.$eval("#board-view-cards", (node) => node.getAttribute("aria-selected"))).toBe("true");
 	});
 
 	test("filters on a note's words, which the tool's query reads too", async () => {
@@ -254,7 +253,7 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 
 		// The Team tab's three columns count themselves the same way, each in its own noun.
 		await typeFilter(page, "");
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		const captions = await page.$$eval(".bf-section__cap", (nodes) =>
 			Array.from(nodes as ArrayLike<ElementLike>, (node) => node.getAttribute("aria-label") ?? ""),
 		);
@@ -636,7 +635,8 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 				],
 				display: { repo: REPO, root: ROOT, where: WHERE },
 			});
-			const page = await board.tab(`${long.url}&view=team`);
+			const page = await board.tab(long.url);
+			await page.click("#board-view-roster");
 			try {
 				await page.waitForSelector(".board-agent", { timeout: PAINT_MS });
 				const rows = () => page.$$eval(".board-agent", (nodes) => nodes.length);

@@ -117,7 +117,7 @@ describe.skipIf(CHROME === undefined)("a presented card's ask row", () => {
 
 	test("prints the reason's sentence in both lanes a request is made in", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
 		const rows = new Map((await askRows(page)).map((row) => [row.card, row]));
@@ -134,7 +134,7 @@ describe.skipIf(CHROME === undefined)("a presented card's ask row", () => {
 
 	test("prints no ask row an object", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-team");
+		await page.click("#board-view-mail");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
 		const said = (await askRows(page)).map((row) => row.said);

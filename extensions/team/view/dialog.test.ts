@@ -16,7 +16,7 @@ import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CSS } from "./styles.ts";
 
 /** The document as the server renders it, which is the shell the client fills. */
-const page = boardDocument("board");
+const page = boardDocument("cards");
 
 describe("the dialog's document", () => {
 	test("carries every region the client fills, in the order a reader acts on it", () => {

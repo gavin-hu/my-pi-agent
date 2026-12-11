@@ -76,7 +76,7 @@ function attached(start: PageStart): { port: number; url: string } {
 
 /** The cards the page shows, read over the wire the way the snapshot route answers. */
 async function readCards(port: number, token: string): Promise<Array<{ id: string; status: string }>> {
-	const body = (await (await fetch(`http://127.0.0.1:${port}/board/api/board?token=${token}`)).json()) as {
+	const body = (await (await fetch(`http://127.0.0.1:${port}/team/api/board?token=${token}`)).json()) as {
 		lanes: Array<{ cards: Array<{ id: string; status: string }> }>;
 	};
 	return body.lanes.flatMap((lane) => lane.cards);
@@ -133,7 +133,7 @@ describe("start", () => {
 		expect(document.status).toBe(200);
 		// The toolbar names the repository the page is a board of, so the document is readable before the first frame; nothing names a seat.
 		const html = await document.text();
-		expect(html).toContain('data-view="board"');
+		expect(html).toContain('data-view="cards"');
 		expect(html).toContain('id="board-repo"');
 
 		const snapshot = JSON.parse(await (await fetch(base.replace("/?token=", "/api/board?token="))).text());
@@ -152,7 +152,7 @@ describe("start", () => {
 		const token = new URL(base).searchParams.get("token") ?? "";
 		// The token opens the page and nothing else: a write is refused by the method list,
 		// before the store is touched, so no route can land one by accident.
-		const refused = await fetch(`http://127.0.0.1:${status.port}/board/api/cards?token=${token}`, {
+		const refused = await fetch(`http://127.0.0.1:${status.port}/team/api/cards?token=${token}`, {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({ title: "Billing webhook accepts orders", paths: ["src/billing"] }),
@@ -164,12 +164,12 @@ describe("start", () => {
 		await page.stop();
 	});
 
-	test("opens the Team tab when asked for it", async () => {
+	test("opens the roster tab when asked for it", async () => {
 		const { page, ctx, opened } = harness();
-		await page.start(ctx, "team");
-		expect(opened[0]).toContain("view=team");
+		await page.start(ctx, "roster");
+		expect(opened[0]).toContain("view=roster");
 		const document = await fetch(opened[0] ?? "");
-		expect(await document.text()).toContain('data-view="team"');
+		expect(await document.text()).toContain('data-view="roster"');
 		await page.stop();
 	});
 
@@ -191,7 +191,7 @@ describe("start", () => {
 		// The page is one; the command is how it is shown, so a closed tab is one `/board`
 		// away from being open again.
 		expect(opened).toEqual([
-			`http://127.0.0.1:${first.port}/board/?token=${new URL(first.url).searchParams.get("token")}`,
+			`http://127.0.0.1:${first.port}/team/?token=${new URL(first.url).searchParams.get("token")}`,
 			opened[1],
 		]);
 		expect(opened).toHaveLength(2);
@@ -222,7 +222,7 @@ describe("the page this repository already serves", () => {
 		const peer = harness({ cwd, agentDir });
 		const joined = attached(await peer.page.start(peer.ctx));
 		expect(joined).toMatchObject({ port: servedFirst.port });
-		expect(peer.opened[0]).toBe(`http://127.0.0.1:${servedFirst.port}/board/?token=${note?.token}`);
+		expect(peer.opened[0]).toBe(`http://127.0.0.1:${servedFirst.port}/team/?token=${note?.token}`);
 		// An attached session serves nothing: nothing to close, and status says whose page it is.
 		expect(await peer.page.stop()).toBe(false);
 		expect(await peer.page.status()).toMatchObject({ running: false, attached: true, port: servedFirst.port });
@@ -317,7 +317,7 @@ describe("the page this repository already serves", () => {
 		const status = servedPage(await dead.page.start(dead.ctx));
 		const said = dead.notifications.join("\n");
 		// A notice that names the URL, not an error: what a reader needs is where that page was.
-		expect(said).toContain("http://127.0.0.1:4781/board/?token=stale-view-token");
+		expect(said).toContain("http://127.0.0.1:4781/team/?token=stale-view-token");
 		expect(said).toContain("does not answer");
 		expect(said).not.toContain("did not start");
 		// And the note is this session's now, so the repository keeps a page.
@@ -398,8 +398,8 @@ describe("the page this repository already serves", () => {
 		});
 		const joined = attached(await peer.page.start(peer.ctx));
 		expect(joined.port).toBe(first.port);
-		expect(asked).toContain("/board/api/ping");
-		expect(asked).not.toContain("/board/api/board");
+		expect(asked).toContain("/team/api/ping");
+		expect(asked).not.toContain("/team/api/board");
 		await lead.page.stop();
 	});
 
@@ -458,7 +458,7 @@ describe("a board the page cannot read", () => {
 		const store = await runtime.store(cwd);
 		const status = servedPage(await page.start(ctx));
 		const token = new URL(status.url ?? "").searchParams.get("token") ?? "";
-		const stream = await fetch(`http://127.0.0.1:${status.port}/board/events?token=${token}`);
+		const stream = await fetch(`http://127.0.0.1:${status.port}/team/events?token=${token}`);
 		expect(stream.status).toBe(200);
 		const reader = stream.body?.getReader();
 		// The attach frame has arrived, so the tab is counted and a tick is a read.

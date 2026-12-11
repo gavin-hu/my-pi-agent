@@ -25,7 +25,7 @@ import {
 import type { BoardWire } from "../card/view.ts";
 import { PING_PATH, SNAPSHOT_PATH } from "../card/page-pointer.ts";
 import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
-import type { PageView } from "../view/page.ts";
+import { PAGE_VIEWS, type PageView } from "../view/page.ts";
 
 /**
  * The methods this surface serves: the two reads and the stream.
@@ -83,7 +83,7 @@ export async function handleBoardRequest(
 	return jsonError(404, "That page does not exist.");
 }
 
-/** The tab a `?view=` names; anything else is the board. */
+/** The tab a `?view=` names; anything else is the cards, which is where the window opens. */
 function viewOf(raw: string | null): PageView {
-	return raw === "team" ? "team" : "board";
+	return PAGE_VIEWS.find((view) => view === raw) ?? "cards";
 }

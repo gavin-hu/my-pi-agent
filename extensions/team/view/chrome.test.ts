@@ -35,7 +35,7 @@ describe("the toolbar", () => {
 	test("says the window is too narrow, above the toolbar it speaks for", () => {
 		// The board draws no frame — the frame's own scope leaves it out — so this page places the
 		// atom itself: one copy, above the toolbar, in the sentence the framed pages carry.
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		expect(page).toContain(`>${WIDTH_WARNING_TEXT}</div>`);
 		// The markup once: the sheet names the class too, so the count is of the element, not the word.
 		expect(page.split('class="bf-app__width-warning"').length - 1).toBe(1);
@@ -45,7 +45,7 @@ describe("the toolbar", () => {
 	test("carries the page's state as chips, and the app's chrome last", () => {
 		// One owner per fact: read-only and the stream's state are the header's chips, the way
 		// browse wears them, and the reload control is the one action a dropped stream offers.
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		expect(page).toContain('<div class="bf-app__facts">');
 		expect(page).toContain('<span class="bf-live bf-tone--accent" id="board-status"');
 		expect(page).toContain('<span class="bf-live__glyph" aria-hidden="true">◉</span>');
@@ -82,13 +82,13 @@ describe("the toolbar", () => {
 	});
 
 	test("names the repository in the toolbar, and the root on its hover", () => {
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		expect(page).toContain(
 			`<span class="bf-context bf-context--subject" id="board-repo" title="${ROOT}"><bdi>${REPO}</bdi></span>`,
 		);
 		// Both are server data, and a repository path can hold a quote: it is escaped, because
 		// the root goes in an attribute.
-		const odd = renderBoardPage({ view: "board", base: "", repo: "a&b", root: '/tmp/"x"', where: WHERE });
+		const odd = renderBoardPage({ view: "cards", base: "", repo: "a&b", root: '/tmp/"x"', where: WHERE });
 		expect(odd).toContain('title="/tmp/&quot;x&quot;"');
 		expect(odd).toContain("<bdi>a&amp;b</bdi>");
 		// The frame rewrites the name, so it writes into the label's isolate rather than over it:
@@ -101,11 +101,12 @@ describe("the bar under it", () => {
 	test("holds the board's own controls, in the order a reader uses them", () => {
 		// The header answers who the board is of and whether it is live; the switch, the meter,
 		// and the quick open answer what the reader is looking at, so they get the row below it.
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		const bar = page.slice(page.indexOf('<div class="bf-app__ctl board-bar">'));
 		for (const id of [
-			'id="board-view-board"',
-			'id="board-view-team"',
+			'id="board-view-cards"',
+			'id="board-view-roster"',
+			'id="board-view-mail"',
 			'id="board-progress"',
 			'id="board-quick-open"',
 		]) {
@@ -136,7 +137,7 @@ describe("the footer", () => {
 	test("names the store before the first frame arrives", () => {
 		// The store is the one footer fact the document can state, so a slow frame leaves a
 		// line that names the board rather than an empty bar; the counts follow with the frame.
-		const page = pageOf("board");
+		const page = pageOf("cards");
 		expect(page).toContain('<footer class="bf-app__foot">');
 		expect(page).toContain(`<span class="bf-footer__facts" id="board-where">store ${WHERE}</span>`);
 	});
