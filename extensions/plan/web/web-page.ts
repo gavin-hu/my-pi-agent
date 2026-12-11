@@ -16,7 +16,7 @@
  */
 
 import { raw } from "../../../lib/base/html.ts";
-import { type KeyHint, keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
+import { keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
 import { pageSheet } from "../../../lib/surface/web/sheet.ts";
@@ -28,7 +28,7 @@ import {
 	WEB_NOTES_ROWS_CSS,
 } from "../../../lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
-import { type KeySurface, keyRows } from "./web-keys.ts";
+import { reviewHints, reviewKeys } from "./web-keys.ts";
 import type { ReviewPageData } from "./web-payload.ts";
 
 // The island's two types live with the code that builds it (`web-payload.ts`); they are
@@ -288,8 +288,16 @@ ${WEB_LAYER_CSS}
 .bf-note__outcome[data-state="declined"]{color:var(--warn)}
 /* The intent row: three answers, and the scope chip a refine widens. The chip is pushed to the far
    end so the three answers keep one width whatever the scope says. */
-.bf-intents{display:flex;align-items:center;gap:4px;margin:0 0 6px}
-.bf-intent[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+/* The row and its words: the pills in one line with the reach at the far end, and the kind's own
+   sentence under them — the one place a reader is told what "Refine" asks for, at the moment the
+   choice is theirs. */
+.bf-intents{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
+.bf-intents__row{display:flex;align-items:center;gap:4px}
+.bf-intents__kinds{display:inline-flex;gap:4px}
+.bf-intent[aria-checked="true"]{border-color:var(--accent);color:var(--accent)}
+/* Quiet, because it explains a control rather than competing with one, and it takes the row's own
+   measure so it cannot push a pill onto a second line. */
+.bf-intents__gloss{margin:0;font:var(--fs-xs) var(--font-ui);color:var(--muted);line-height:var(--lh-snug)}
 .bf-scope{margin-left:auto;color:var(--muted)}
 /* A quote is read at the record's own line height, not the document's: it is one line of context. */
 .bf-comment__body{line-height:var(--lh-snug)}
@@ -338,6 +346,12 @@ ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;al
 }
 /* The toolbar keeps the kit's row at every width: the subject takes a row of its own when
    the line cannot hold it, and the page's actions stay in their own bar. */
+/* The row's left half says where the reader is: one clipped line, mono and quiet — a fact, not a
+   control, so it takes no tab stop and never competes with the verbs at the row's other end. */
+.review-where{min-width:0;flex-wrap:nowrap;align-items:center}
+.review-where__role{font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--muted)}
+#reading-section{min-width:0;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-xs) var(--font-mono);color:var(--muted)}
+#reading-section:empty{display:none}
 ${motionAllowed(".bf-block{transition:background var(--motion-fast) var(--motion-ease)}")}
 
 ${hoverless(".bf-block__add{opacity:1}")}
@@ -357,27 +371,6 @@ ${hoverless(".bf-block__add{opacity:1}")}
 .bf-comment{break-inside:avoid}
 }`.trim(),
 );
-
-/**
- * The sidebar's one-line keyboard reminder. It names the keys a reader reaches for
- * first and defers to the shortcut sheet (`?`) for the rest, so the line does not
- * have to grow every time a binding is added.
- */
-function reviewHints(role: ReviewRole, canApprove: boolean): string {
-	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };
-	const parts = keyRows(surface)
-		.filter((row) => row.hint !== undefined)
-		.map(
-			(row) => `${row.keys.map((key) => `<kbd class="bf-kbd">${key}</kbd>`).join("/")} ${row.hint?.(surface) ?? ""}`,
-		);
-	return `<p class="review-hints">Press ${parts.join(", ")}.</p>`;
-}
-
-/** The shortcut sheet's rows: the same table the handler dispatches through. */
-function reviewKeys(role: ReviewRole, canApprove: boolean): KeyHint[] {
-	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };
-	return keyRows(surface).map((row) => ({ keys: [...row.keys], label: row.label(surface) }));
-}
 
 /**
  * The approval confirmation. Approving leaves plan mode and runs the plan, which
@@ -494,10 +487,18 @@ ${finishBlock(data.role, data.canApprove)}
 <div class="review-more__panel">${aside}</div>
 </details>`;
 	const controls = `${approveButton}${saveControl}${moreControl}`;
+	// The row's left half: the section the reader is in, and — on a page a shared link opened, where
+	// there are no verbs at all — whose it is. An owner above the first heading has nothing to say yet,
+	// so the span fills on the client's first pass and the row keeps its actions alone until then.
+	const where =
+		hasOutline || isViewer
+			? `<div class="bf-app__group review-where">${isViewer ? `<span class="review-where__role">View only</span>` : ""}<span id="reading-section" aria-live="off"></span></div>`
+			: "";
 	// The kit owns the actions group, so the page writes the controls inside it rather than
 	// styling its own row: `bf-app__actions` carries the right-end push that `controlsClass` used
 	// to spell here.
 	const actions = controls === "" ? "" : `<div class="bf-app__actions">${controls}</div>`;
+	const row = `${where}${actions}`;
 	// One name for the page, read from the role: a view is not a review, and the tab, the
 	// toolbar lockup, and the section of the docs that explains it must not disagree.
 	const pageName = isViewer ? "plan view" : "plan review";
@@ -519,7 +520,7 @@ ${data.canApprove ? approveDialog() : ""}
 ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to review the plan again" })}
 <span class="bf-status" id="status"></span>
 <p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`),
-				controls: actions === "" ? undefined : raw(actions),
+				controls: row === "" ? undefined : raw(row),
 				identityClass: "review-bar",
 			},
 			body: {

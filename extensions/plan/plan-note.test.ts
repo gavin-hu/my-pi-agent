@@ -15,7 +15,7 @@ import { planDeferred, planRepoPi, sealedPlan } from "../../test/helpers/fixture
 import { pageRevision } from "./doc/digest.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTES, coerceNotes } from "./ledger.ts";
-import { notesSummary } from "./doc/notes.ts";
+import { briefNotes } from "./doc/notes.ts";
 import { NoteRefused, carryNotes, withPlanNotes } from "./plan-note.ts";
 import { createPlanStore } from "./plans.ts";
 
@@ -236,7 +236,7 @@ describe("what one request may carry", () => {
 
 describe("the notes a model reads", () => {
 	test("are grouped by the plan's section order, numbered, quoting and marking a settlement", () => {
-		const summary = notesSummary([
+		const summary = briefNotes([
 			{ at: "2026-12-09T10:01:00.000Z", section: "risks", text: "name the ceiling" },
 			{ ...NOTES[0], at: "2026-12-09T10:00:00.000Z", resolved: true },
 		]);
@@ -250,8 +250,55 @@ describe("the notes a model reads", () => {
 		);
 	});
 
+	test("a plain note's line is the paragraph it always was, and a key nothing marks is left out", () => {
+		// The compatibility bar: a note with no intent — every ledger written before the kinds existed —
+		// and an explicit `note` both read character for character as they did, and a review carrying
+		// only those emits no key, because there is nothing marked to explain.
+		const before = [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "name the ceiling" }];
+		expect(briefNotes(before)).toBe("## Goal\n1. name the ceiling");
+		expect(briefNotes([{ ...before[0], intent: "note" }])).toBe(briefNotes(before));
+	});
+
+	test("a refine carries its reach and an ask its name, under a key that spells only what is there", () => {
+		const marks = briefNotes([
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "outcome",
+				text: "say what it answers",
+				quote: "The API answers 429.",
+				intent: "refine",
+				scope: "plan",
+			},
+			{ at: "2026-12-09T10:01:00.000Z", section: "outcome", text: "is the 429 a burst", intent: "ask" },
+			{ at: "2026-12-09T10:02:00.000Z", section: "outcome", text: "and the cap" },
+		]);
+		const [key, blank, ...lines] = marks.split("\n");
+		expect(key).toBe(
+			"Marked lines carry a kind: `[refine \u00b7 <reach>]` \u2014 a direction to rewrite, as far as its reach; " +
+				"`[ask]` \u2014 a question, answered in words on its card. An unmarked line is a note: " +
+				"an argument, which the agent weighs before it revises.",
+		);
+		expect(blank).toBe("");
+		expect(lines).toEqual([
+			"## Goal",
+			"1. [refine \u00b7 plan] \u201cThe API answers 429.\u201d \u2014 say what it answers",
+			"2. [ask] is the 429 a burst",
+			"3. and the cap",
+		]);
+	});
+
+	test("a key names only the kinds the review carries", () => {
+		// A review with one question and no direction explains the question alone: a key that listed all
+		// three would describe a paragraph the reader cannot see.
+		const [key] = briefNotes([
+			{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "why 429", intent: "ask" },
+		]).split("\n");
+		expect(key).not.toContain("refine");
+		expect(key).toContain("`[ask]` \u2014 a question, answered in words on its card.");
+	});
+
 	test("nothing reads as nothing", () => {
-		expect(notesSummary([])).toBe("");
+		expect(briefNotes([])).toBe("");
 	});
 });
 

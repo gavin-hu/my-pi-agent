@@ -225,6 +225,10 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served view", () => {
 			expect(await page.locator(selector).count()).toBe(0);
 		}
 		expect(await page.locator(".bf-app__actions").count()).toBe(0);
+		// A shared link says whose page it is at the row's left end, which is the one control row a
+		// viewer's page draws at all.
+		expect(await page.textContent(".review-where__role")).toBe("View only");
+		expect(await page.locator("#reading-section").count()).toBe(1);
 		// A viewer's own page opens no composer: the rail's button is not drawn at all, so
 		// hovering a block cannot reveal one.
 		await page.locator("#plan .bf-block").first().hover();
