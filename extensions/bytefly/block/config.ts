@@ -15,6 +15,15 @@ import { RAIL_ROLES, type RailStatus } from "../chrome.ts";
 /** How a tool result reads at a glance; `warn` is the notice's rail. */
 export type BlockStatus = Exclude<RailStatus, "warn">;
 
+/**
+ * How many lines a result body may draw before the rest is counted instead.
+ *
+ * One budget for both readers — the frame's cap on the search and listing tools (`grep`,
+ * `find`, `ls`, in `./register.ts`) and the no-renderer fallback's preview (`./fallback.ts`) —
+ * so a result cannot be shorter on one path than it is on the other.
+ */
+export const RESULT_PREVIEW_LINES = 10;
+
 export const BLOCK_CONFIG = {
 	/**
 	 * A running result is active, so its rail takes the accent — the one colour a

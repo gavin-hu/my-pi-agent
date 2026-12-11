@@ -22,6 +22,12 @@
  * the pack reads that and draws the grid (`./diff.ts`), and the host's renderer
  * still draws the block whenever a result carries no diff.
  *
+ * The one body this package cuts is a list result's. `grep`, `find` and `ls` draw a row per hit
+ * or per entry, and the host's own truncation is 100 matches — a screenful nobody reads at rest
+ * — so those three are capped at `RESULT_PREVIEW_LINES` and the rest is counted in a note naming
+ * the expand key (`./component.ts`). No other tool is touched, so a `read` body or a diff still
+ * arrives whole.
+ *
  * Pi hands a renderer the component it returned last time as
  * `context.lastComponent`, and every built-in renderer reuses it in place — it
  * assumes that component is its own `Text` and calls `setText` on it. We return
@@ -59,7 +65,7 @@ import { ToolCallText } from "../../../lib/surface/tui/tool.ts";
 import { createRailSource, railGlyph, type RailSource } from "../chrome.ts";
 import { createPadStore, type PadSource } from "../pad.ts";
 import { ToolBlock } from "./component.ts";
-import { BLOCK_CONFIG, type BlockStatus } from "./config.ts";
+import { BLOCK_CONFIG, RESULT_PREVIEW_LINES, type BlockStatus } from "./config.ts";
 import { callFallback, resultFallback } from "./fallback.ts";
 
 /**
@@ -79,6 +85,13 @@ interface BlockMemory {
 
 /** The tools whose call body carries the result: the two that mutate a file. */
 const RESULT_ON_CALL = new Set(["edit", "write"]);
+
+/**
+ * The tools whose result is a list: a search draws one row per hit and a listing one per
+ * entry, so a single call can fill a screen with rows nobody reads at rest. Only these three
+ * are capped, and only at rest: expanding shows the whole body, which is what the note names.
+ */
+const COMPACTED = new Set(["grep", "find", "ls"]);
 
 /** The one tool whose body this package draws: its diff needs both fields. */
 const PACK_DRAWN = "edit";
@@ -221,10 +234,15 @@ export function registerToolBlocks(
 					() => new Text(resultFallback(result.content, theme, options.expanded), 0, 0),
 				);
 				memory.byteflyBaseResult = inner;
-				// A tool's own leading spacer would open the body with a gap, so drop it.
+				// A tool's own leading spacer would open the body with a gap, so drop it. A list
+				// result draws its preview and names the rest; expanding lifts the cap.
 				return new ToolBlock(inner, pad.resolve(context.outputPad), {
 					trimLeading: true,
 					rail: statusRail(theme, context, rail.resolve()),
+					// The note is painted and names the key, so the frame needs the theme even
+					// though the result half retypes nothing.
+					theme,
+					maxLines: COMPACTED.has(toolName) && !options.expanded ? RESULT_PREVIEW_LINES : undefined,
 				});
 			},
 		};
