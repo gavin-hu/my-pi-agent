@@ -680,6 +680,7 @@ test/
   test/lifecycle.test.ts               # a shutdown cannot hold the host
   test/naming.test.ts                  # the model-facing tool names, and the entry READMEs' tool tables
   test/pending-seam.test.ts            # real sources' bursts through the real drain, on one turn
+  test/pictures.test.ts                # every committed picture's recorded size, its page's declared pair, the site's copies, and the screens' own record
   test/prompt-budget.test.ts           # the per-turn injected context, and every tool surface a request pays for
   test/property/paths.test.ts          # `lib/base/path.ts`'s invariants, over generated inputs
   test/property/text.test.ts           # `lib/base/text.ts`'s invariants, over generated inputs
