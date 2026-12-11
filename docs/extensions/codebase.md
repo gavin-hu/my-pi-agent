@@ -72,32 +72,24 @@ compare from the line they share. The base ref is the `base` key, else the defau
 resolve, one over 200 characters, or no default branch is refused by name.
 
 **The review page.** One page per session, under `/code/review/`: its id is minted by the first write, so
-looking costs nothing, and the token rides the query. The files are the shell's sidebar — a
-search, **All** / **Commented**, one row each — beside the diff's column. A comment is a draft
-until **Send feedback** sends it, which also writes the one you are typing; **reply** keeps a
-comment under its comment, one level deep. It follows its own stream, so a write in one tab
-repaints the others, and the last tab leaving ends it 1.5 s later so a reload fits.
-**One file at a time.** `?file=<path>` narrows the review page to one file; the head's **view
-file** serves the whole file at `/code/review/file?…&line=<n>` — only a listed path, under the reviewed
-checkout, in the kit's counted code panel, the same body the browse page draws. A truncated,
-binary or unhighlightable file says so. `n` and `p` step this file's hunks, `[` and `]` the
-review's.
+looking costs nothing, and the token rides the query. The files are the shell's sidebar — a search,
+**All** / **Commented**, one row each — beside the diff's column. A comment is a draft until **Send
+feedback** sends it, which also writes the one you are typing; **reply** keeps a comment under its
+comment, one level deep. It follows its own stream, so a write in one tab repaints the others, and the
+last tab leaving ends it 1.5 s later so a reload fits.
+**One file at a time.** `?file=<path>` narrows the page to one file; the head's **view file** serves the
+whole file at `/code/review/file?…&line=<n>` — only a listed path, under the reviewed checkout, in the
+kit's counted code panel. A truncated, binary or unhighlightable file says so. `n` and `p` step this
+file's hunks, `[` and `]` the review's.
+**One comparison, named.** The row names the comparison (bare `/review` is the whole change, uncommitted
+included) and the switch keeps it and the file; a crossing that would drop drafts keeps the page instead.
 
-**One comparison, named.** The row's control says which comparison the diff draws — `whole change`,
-`commits only`, `last commit`, `not committed`, `staged only`, `not staged` — and lists the others;
-each is an address, so a bookmark or a second tab lands on it. Bare `/review` opens the whole change,
-uncommitted work included. **The switch keeps your place:** leaving the diff for the tree and pressing
-**Review** again returns to the same comparison and the same file, and **Browse** returns to the folder
-that file is in. A crossing back to a review that holds drafts or marks keeps that review, with a line
-saying why the other comparison was not drawn, rather than refusing the page.
-
-**The browse page.** Under `/code/`: a listing and the tree, a file page (`?raw=1` for source),
-raw bytes, the page's JSON calls, and `/code/events` for live status — one stream for both
-drawings, which a tab without the diff's token still follows for the tree's frames, so a view
-switch leaves a holder. A changed file's `⋯` menu crosses to its diff, landing on the line you had
-selected, and only a file the change index names gets that link. Markdown renders with raw HTML allowlisted; code is tokenized for
-JavaScript/TypeScript, JSON, CSS, HTML, shell, Python, Java, YAML and SQL, in the one counted panel
-the review's file view draws too — and an open page patches its tags and rows from the stream.
+**The browse page.** Under `/code/`: a listing and the tree, a file page (`?raw=1` for source), raw bytes,
+the page's JSON calls, and `/code/events` for live status — one stream for both drawings, which a tab
+without the diff's token still follows for the tree's frames, so a view switch leaves a holder. A changed
+file's `⋯` menu crosses to its diff at the line you had selected, and only a file the change index names
+gets that link. Markdown renders with raw HTML allowlisted, the code is tokenized like the review's file
+view, and an open page patches its tags and rows from the stream.
 
 **What a comment anchors to.** A path, a side, and a line the comparison draws — a span's end and
 the rows it quotes — checked against the snapshot and refused once the tree moves; a send, a
