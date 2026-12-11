@@ -104,6 +104,14 @@ export interface PageFrameInput {
 	keys: readonly KeyHint[];
 	/** The change count the switch prints on the review's end; absent when nothing is changed. */
 	changed?: number;
+	/**
+	 * The address a view's own end of the switch leads to, when the page is a place inside it.
+	 *
+	 * Absent is the table's door — `/code/browse`, `/code/review` — which is right for a view with no
+	 * place of its own. A page that *is* a place hands the address of that place, so leaving for the
+	 * other drawing and coming back lands where the reader was rather than at the top (#1640).
+	 */
+	switchTo?: Partial<Record<View["id"], string>>;
 }
 
 /**
@@ -111,7 +119,8 @@ export interface PageFrameInput {
  *
  * It is the frame's because it is the page's — a view that drew its own switch could forget the
  * other one, and a reader who is in the tree would have no way back to the diff. The change count
- * rides the review's end, so the switch also says how much there is to read.
+ * rides the review's end, so the switch also says how much there is to read; and a view that is a
+ * place inside itself overrides its own end, so the switch carries the reader's place (#1640).
  */
 function switchStrip(input: PageFrameInput, current: View["id"]): Html {
 	return tabStrip({
@@ -122,7 +131,7 @@ function switchStrip(input: PageFrameInput, current: View["id"]): Html {
 		items: VIEWS.map((view) => ({
 			label: view.label,
 			value: view.id,
-			href: switchHref(view),
+			href: input.switchTo?.[view.id] ?? switchHref(view),
 			...(view.id === "review" && input.changed !== undefined && input.changed > 0
 				? { count: String(input.changed) }
 				: {}),

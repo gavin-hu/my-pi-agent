@@ -9,6 +9,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { newHref, REVIEW_BASE } from "./links.ts";
 import { REVIEW } from "../../shell/views.ts";
+import { compareName } from "../../view/review/compare.ts";
 import { NO_PAGE } from "../../comment/store.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import {
@@ -229,7 +230,7 @@ describe("the page's GETs", () => {
 		// No render of the held scope in between: the refusal is the first reader of the moved diff.
 		const switched = await reply(harnessed.handler, request("GET", "/new?scope=last"));
 		expect(switched.status).toBe(200);
-		expect(switched.body).toContain('aria-current="page">last</a>');
+		expect(switched.body).toContain('aria-current="page">last commit');
 	});
 
 	test("keeps a mark whose file the diff still lists", async () => {
@@ -281,7 +282,7 @@ describe("the page's GETs", () => {
 		expect(advertised).toBe("staged");
 		const resumed = await reply(harnessed.handler, request("GET", `/${held.review.id}?token=${token}`));
 		expect(resumed.status).toBe(200);
-		expect(resumed.body).toContain(`aria-current="page">${advertised}</a>`);
+		expect(resumed.body).toContain(`aria-current="page">${compareName(held.scope, held.preset)}`);
 	});
 
 	test("serves the client and the shared theme without a token", async () => {
