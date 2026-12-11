@@ -478,6 +478,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"render/tui-change-marks",
 		"render/tui-view",
 		"doc/sections",
+		"doc/skeleton",
 		"doc/shape",
 		"extension",
 		"gate",
