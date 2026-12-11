@@ -16,7 +16,7 @@ import type { DiffLine } from "../../../../lib/surface/diff/parse.ts";
 import { detectLanguage } from "../../../../lib/base/highlight.ts";
 import { escapeHtml } from "../../../../lib/base/escape.ts";
 import { plural } from "../../../../lib/base/text.ts";
-import { button, liveChip, reloadChip, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
+import { button, liveChip, reloadChip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { sheetFor } from "../../shell/keys.ts";
 import { railHead, railRow as railRowOf } from "../../shell/rail.ts";
@@ -24,8 +24,9 @@ import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../../comment/store.ts";
-import { fileHref, newHref, presetHref } from "../../transport/review/links.ts";
-import { REVIEW_PRESETS, presetTitle, type ReviewPreset, type ReviewScope } from "../../diff/scope.ts";
+import { fileHref, newHref } from "../../transport/review/links.ts";
+import type { ReviewPreset, ReviewScope } from "../../diff/scope.ts";
+import { compareControl } from "./compare.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
 import { FILE_CLIENT_JS_PATH } from "./file-client.ts";
 import { REVIEW } from "../../shell/views.ts";
@@ -254,25 +255,6 @@ function diffPre(rel: string, lines: DiffLine[]): string {
 	return `<pre class="bf-code bf-diff rv-diff" data-path="${escapeHtml(rel)}"><code>${inner}</code></pre>`;
 }
 
-/** The scope switch: one link per preset, the one this page was opened by current. */
-function scopeSegments(current: { scope: ReviewScope; preset?: ReviewPreset }): string {
-	// A preset is a route, not a tab: every one of them is an address this page serves, so the
-	// strip is a group of links and its current one says so through aria-current — a `role="tab"`
-	// with no tablist above it is a role a reader can reach and nothing can answer.
-	return tabStrip({
-		mode: "links",
-		id: "rv-presets",
-		label: "What the diff compares",
-		selected: current.preset,
-		items: REVIEW_PRESETS.map((preset) => ({
-			label: preset,
-			value: preset,
-			href: presetHref(preset),
-			title: presetTitle(preset),
-		})),
-	});
-}
-
 /**
  * The footer's comparison clause: both shas when both ends name a commit, the label alone
  * otherwise. Never `undefined` — the absent form is a comparison with no commit at one end
@@ -323,7 +305,7 @@ export function renderReviewPage(input: ReviewPageInput): string {
 	// The control row is the page's actions and its mode: the six comparisons change what the pane
 	// *is*, and a filter that narrows the rail inside it lives in the rail's head.
 	const controls = `<div class="bf-app__group">
-    ${scopeSegments({ scope: snapshot.scope, preset: input.preset })}
+    ${String(compareControl({ scope: snapshot.scope, ...(input.preset === undefined ? {} : { preset: input.preset }) }))}
   </div>
   <div class="bf-app__actions">
     ${wrapButton({ id: "rv-wrap", pressed: false })}

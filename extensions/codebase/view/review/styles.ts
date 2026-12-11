@@ -30,6 +30,22 @@ export const REVIEW_CSS = `${RAIL_CSS}
 /* The head's count and progress are the shell's; the line under it is the review's own. */
 .rv-side-head #rv-totals{font-family:var(--font-mono);text-transform:none;letter-spacing:0}
 .rv-files{display:flex;flex-direction:column;gap:var(--space-1)}
+/* The comparison is one control, not six tabs beside the view switch: the row states the comparison
+   being drawn, and a reader who wants another opens the list. A panel of links, so nothing here needs
+   a script, and the panel hangs from the row rather than the trigger because the row wraps on a
+   phone. */
+.rv-compare{position:relative;display:inline-flex}
+.rv-compare__trigger{list-style:none;gap:var(--space-2);text-align:left;font-variant-numeric:tabular-nums}
+.rv-compare__trigger::-webkit-details-marker{display:none}
+.rv-compare[open] .rv-compare__trigger{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.rv-compare__label{color:var(--muted)}
+.rv-compare__list{position:absolute;top:100%;left:0;z-index:10;display:flex;flex-direction:column;gap:2px;min-width:15rem;max-width:calc(100vw - 2*var(--space-4));margin-top:6px;padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-2)}
+/* Explicit: a display on the panel out-ranks the way a closed disclosure hides its own contents
+   wherever the browser does not clip them through ::details-content. */
+.rv-compare:not([open]) .rv-compare__list{display:none}
+.rv-compare__list>.bf-btn{display:flex;align-items:baseline;gap:var(--space-2);width:100%;text-align:left}
+.rv-compare__list>.bf-btn[aria-current="page"]{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.rv-compare__word{margin-left:auto;color:var(--dim);font-family:var(--font-mono);font-size:var(--fs-xs)}
 /* The rows are shell/rail.ts's — one shape, two fillings — so their rules travel with RAIL_CSS
    and this page keeps only what sits beside them. */
 
