@@ -22,6 +22,7 @@ import {
 } from "../../../test/helpers/plan-browser.ts";
 import type { TestBrowser } from "../../../test/helpers/browser.ts";
 import { pagePost, reviewSuite } from "../../../test/helpers/fixtures/plan-web.ts";
+import { REVIEW_CSS } from "./web-page.ts";
 
 let browser: TestBrowser;
 const { start } = reviewSuite();
@@ -378,4 +379,12 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		expect(result.notes[0]?.resolved).toBe(true);
 		expect(result.plan.content).toContain('"resolved": true');
 	});
+});
+
+test("keeps a settled card's ink, rather than fading it under AA", () => {
+	// The 0.72 opacity took the 12px label to 3.12:1 (2.81:1 in light) and the quote to 3.26/3.15;
+	// the success border, the "settled" word and the muted body carry the state instead.
+	expect(REVIEW_CSS).not.toContain(".bf-comment--resolved .bf-comment__label");
+	expect(REVIEW_CSS).not.toContain(".bf-comment--resolved .bf-comment__quote");
+	expect(REVIEW_CSS).toContain(".bf-comment--resolved .bf-comment__body{color:var(--muted)}");
 });

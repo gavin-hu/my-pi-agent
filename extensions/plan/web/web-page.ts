@@ -140,10 +140,11 @@ ${WEB_LAYER_CSS}
 .review-nav__size{flex:0 0 auto;margin-left:auto;font:var(--fs-xs) var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
 .review-nav a[aria-current="true"] .review-nav__size{color:var(--text)}
 .review-nav__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
-/* A section that shrank since the last review: how many blocks it no longer holds. Same badge
-   as the comment count, quieter, because it is a fact about the document rather than something
-   to read. */
-.review-nav__removed{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--muted);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+/* A section that shrank since the last review: how many blocks it no longer holds. A quiet fact
+   like the size number — no plane of its own, --muted on the row and --text when the row is
+   current — because "--muted on --accent-soft" measured 4.20:1 on the rail in dark. */
+.review-nav__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+.review-nav a[aria-current="true"] .review-nav__removed{color:var(--text)}
 .review-changed{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--accent)}
 .review-nav .lvl-2 a{padding-left:18px}
 .review-nav .lvl-3 a{padding-left:30px}
@@ -282,10 +283,8 @@ ${WEB_LAYER_CSS}
 .bf-comment__head{display:flex;align-items:center;gap:var(--space-2);margin-bottom:6px}
 /* A note a refinement carried off its own block: muted, because the complaint is the guess, not the text. */
 .bf-comment__spacer{flex:1 1 auto}
-/* A settled note dims its head and quote but keeps its body: the text is the record, and a
-   quote is not stored, so fading the whole card would leave a reloaded note unreadable. */
-.bf-comment--resolved .bf-comment__label,
-.bf-comment--resolved .bf-comment__quote{opacity:.72}
+/* A settled note keeps its ink: the success left border, the "settled" word and the muted body
+   carry the state, and dimming the 12px label to 72% put it at 3.12:1 (2.81:1 in light). */
 .bf-comment--resolved .bf-comment__body{color:var(--muted)}
 .bf-comment__resolved{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--success)}
 .bf-comment__actions{display:flex;gap:4px}
