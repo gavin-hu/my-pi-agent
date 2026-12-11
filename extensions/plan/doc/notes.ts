@@ -119,14 +119,107 @@ export function placeNotes(body: string, notes: readonly PlanNote[]): PlacedNote
 }
 
 /**
- * The notes as the one paragraph a model reads: numbered, in the plan's own section order, each naming
- * the words it quotes, and marked when the writer settled it.
+ * What a reader means by a note, and what each kind obliges: one table, read by the wire rule, the
+ * paragraph a model gets, that paragraph's key, the claim check and the page's own row.
+ *
+ * `mark` is what a marked line writes before the quote, and it is empty for a note on purpose — a note
+ * is the unmarked case in the record and on the card, so a ledger written before this table existed
+ * reads exactly as it always did. `obligation` is the one clause a reader and an agent are both told,
+ * because a vocabulary defined twice is a vocabulary that drifts.
+ */
+export interface NoteKind {
+	/** The record's word, and the tool schema's value. */
+	readonly id: NoteIntent;
+	/** What the summary writes before the quote; empty is the unmarked kind. */
+	readonly mark: string;
+	/** What the kind obliges, in one clause: the key's and the page's gloss's own words. */
+	readonly obligation: string;
+	/** What the composer's add button says for this kind. */
+	readonly add: string;
+	/** What the composer's placeholder says for this kind. */
+	readonly hint: string;
+	/** The states this kind's outcome may carry; absent means any, which is a note's allowance. */
+	readonly states?: readonly NoteOutcomeState[];
+}
+
+/** A note: the kind every ledger written before this table holds, and the one a line does not mark. */
+const NOTE: NoteKind = {
+	id: "note",
+	mark: "",
+	obligation: "an argument, which the agent weighs before it revises",
+	add: "Add note",
+	hint: "Leave a note on this part of the plan (Enter to add)",
+};
+
+/** A direction to rewrite, carrying how far it reaches. */
+const REFINE: NoteKind = {
+	id: "refine",
+	mark: "refine",
+	obligation: "a direction to rewrite, as far as its reach",
+	add: "Add direction",
+	hint: "Say what to rewrite (Enter to add)",
+	// A direction is answered by the rewrite: it landed, or the agent says why it did not.
+	states: ["applied", "declined"],
+};
+
+/** A question, which is answered in words on its own card. */
+const ASK: NoteKind = {
+	id: "ask",
+	mark: "ask",
+	obligation: "a question, answered in words on its card",
+	add: "Add question",
+	hint: "Ask a question about this part (Enter to add)",
+	// A question is answered and nothing else: words, not a rewrite.
+	states: ["answered"],
+};
+
+/** Every kind by id, so a reader that wants one names it; a kind left out is a type error here. */
+export const NOTE_KIND: Readonly<Record<NoteIntent, NoteKind>> = { note: NOTE, refine: REFINE, ask: ASK };
+
+/** The kinds in the order the schema and every refusal name them. */
+export const NOTE_KINDS: readonly NoteKind[] = [NOTE_KIND.note, NOTE_KIND.refine, NOTE_KIND.ask];
+
+/** The record's three words, in that order: what the schema and every refusal print. */
+export const NOTE_INTENT_IDS: readonly NoteIntent[] = [NOTE_KIND.note.id, NOTE_KIND.refine.id, NOTE_KIND.ask.id];
+
+/** The kind a note carries: an absent intent is a note, which is what every older ledger holds. */
+export function noteKindOf(note: PlanNote): NoteKind {
+	if (note.intent === undefined) return NOTE;
+	return NOTE_KIND[note.intent] ?? NOTE;
+}
+
+/**
+ * The notes as the one paragraph a model reads, with the key it is read with.
+ *
+ * A marked line carries its kind and, for a refine, its reach; a note is unmarked. The key is emitted
+ * only when a marked line is present, so a review of plain notes is the paragraph it always was — and
+ * the two are one string here, because a caller that could take the lines without the key would hand
+ * a model `[ask]` and never say what it wants back.
  *
  * Grouped by section rather than listed in the order they were made, because what the model is asked
  * for is a revision: a section's notes are the change that section needs. A settled note stays in the
  * record and is marked, so the model reads what is closed without treating it as new.
  */
-export function notesSummary(notes: readonly PlanNote[]): string {
+export function briefNotes(notes: readonly PlanNote[]): string {
+	const summary = notesSummary(notes);
+	if (summary === "") return "";
+	const marked = NOTE_KINDS.filter(
+		(kind) => kind.mark !== "" && notes.some((note) => noteKindOf(note).id === kind.id),
+	);
+	if (marked.length === 0) return summary;
+	const key = marked
+		.map((kind) => {
+			// A reach is a refine's only, so the key spells it exactly when one carried it.
+			const reach = notes.some((note) => noteKindOf(note).id === kind.id && note.scope !== undefined);
+			const mark = reach ? `\`[${kind.mark} \u00b7 <reach>]\`` : `\`[${kind.mark}]\``;
+			return `${mark} \u2014 ${kind.obligation}`;
+		})
+		.join("; ");
+	return `Marked lines carry a kind: ${key}. An unmarked line is a note: ${NOTE.obligation}.\n\n${summary}`;
+}
+
+/** The paragraph itself, unexported: `briefNotes` is the door, so no caller can drop the key. */
+function notesSummary(notes: readonly PlanNote[]): string {
 	const lines: string[] = [];
 	let at = 0;
 	for (const rule of PLAN_SECTIONS) {
@@ -136,10 +229,18 @@ export function notesSummary(notes: readonly PlanNote[]): string {
 		for (const note of under) {
 			at += 1;
 			const quote = note.quote === undefined ? "" : `\u201c${note.quote}\u201d \u2014 `;
-			lines.push(`${at}. ${quote}${note.text}${note.resolved === true ? " (resolved)" : ""}`);
+			lines.push(`${at}. ${noteMark(note)}${quote}${note.text}${note.resolved === true ? " (resolved)" : ""}`);
 		}
 	}
 	return lines.join("\n");
+}
+
+/** The prefix a line wears: `[refine \u00b7 plan] `, `[ask] `, or nothing at all for a note. */
+function noteMark(note: PlanNote): string {
+	const kind = noteKindOf(note);
+	if (kind.mark === "") return "";
+	const reach = note.scope === undefined ? "" : ` \u00b7 ${note.scope}`;
+	return `[${kind.mark}${reach}] `;
 }
 
 /**
@@ -154,13 +255,10 @@ export function notesSummary(notes: readonly PlanNote[]): string {
 export type NoteSurface = "wire" | "file";
 
 /**
- * What a reader means by a note.
- *
- * `note` argues, `refine` directs with a scope, and `ask` returns words: the three answers a review
- * can need, and the only thing an agent is told about how to act on one.
+ * What a reader means by a note: the three answers a review can need, in the order the schema names
+ * them. The kinds themselves, and what each obliges, are one table above.
  */
-export const NOTE_INTENTS = ["note", "refine", "ask"] as const;
-export type NoteIntent = (typeof NOTE_INTENTS)[number];
+export type NoteIntent = "note" | "refine" | "ask";
 
 /** How far a refine reaches. Absent on a note or an ask, which are about the words they quote. */
 export const NOTE_SCOPES = ["block", "section", "plan"] as const;
@@ -176,12 +274,24 @@ export type NoteScope = (typeof NOTE_SCOPES)[number];
 export const NOTE_OUTCOMES = ["applied", "declined", "answered", "open"] as const;
 export type NoteOutcomeState = (typeof NOTE_OUTCOMES)[number];
 
+/**
+ * The states a kind's outcome may carry.
+ *
+ * A note names none, and takes any of them: an argument can be applied, declined, answered or left
+ * open, because the reader made no claim about what should happen to the plan. A refine's answer is
+ * the rewrite itself, and an ask's is words — so each names its own, and a claim that contradicts the
+ * kind is refused rather than stored as a fact the card would then misstate.
+ */
+export function outcomeStatesFor(kind: NoteKind): readonly NoteOutcomeState[] {
+	return kind.states ?? NOTE_OUTCOMES;
+}
+
 /** A note's outcome: what became of it, and the revision that said so. */
 export interface NoteOutcome {
 	state: NoteOutcomeState;
 	/** The revision it came back in, as `pageRevision` names one. */
 	rev?: string;
-	/** Why it was declined, in the agent's own words. */
+	/** The agent's sentence about the note: why it declined, or the words it answered with. */
 	reason?: string;
 }
 
@@ -252,8 +362,8 @@ const NOTE_RULES: readonly NoteRule[] = [
 		field: "intent",
 		optional: true,
 		read(value) {
-			const known = typeof value === "string" && (NOTE_INTENTS as readonly string[]).includes(value);
-			return known ? { value } : { why: `must be one of: ${NOTE_INTENTS.join(", ")}` };
+			const known = typeof value === "string" && (NOTE_INTENT_IDS as readonly string[]).includes(value);
+			return known ? { value } : { why: `must be one of: ${NOTE_INTENT_IDS.join(", ")}` };
 		},
 	},
 	{
@@ -284,7 +394,7 @@ const NOTE_RULES: readonly NoteRule[] = [
 			}
 			if (held.reason !== undefined) {
 				if (typeof held.reason !== "string" || held.reason.trim() === "" || held.reason.length > MAX_NOTE_LENGTH)
-					return { why: "must say why, in a sentence" };
+					return { why: "must be a sentence: why it declined, or the words it answered with" };
 				outcome.reason = held.reason;
 			}
 			return { value: outcome };

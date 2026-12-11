@@ -23,7 +23,7 @@ import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from 
 import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
 import { failedResult, textResult } from "../../../lib/host/tool-result.ts";
 import { expandHint, GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { notesSummary } from "../doc/notes.ts";
+import { briefNotes } from "../doc/notes.ts";
 import { checkbox } from "../../../lib/surface/tui/rows.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText, type WidthLine } from "../../../lib/surface/tui/tool.ts";
@@ -258,7 +258,7 @@ export async function executePresent(
 	// the plan cannot sign one — and a plan edited after the answer no longer matches it.
 	runtime.markPresented(decision.plan.path, decision.plan.content);
 	const browserNote = decision.notes.length
-		? `\n\nThe user approved the plan on the review page with these notes:\n${notesSummary(decision.notes)}`
+		? `\n\nThe user approved the plan on the review page with these notes:\n${briefNotes(decision.notes)}`
 		: "";
 	return textResult(
 		`The user approved the plan ${decision.plan.relativePath}. Nothing is written yet: that approval is a fact this session recorded, and \`approve\` is the verb that signs the file, ends plan mode, records the steps and sets the goal. Call \`plan\` action \`approve\` with the same plan_path. If the plan changes first, present it again — a signature covers only the words it was shown.${browserNote}`,

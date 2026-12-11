@@ -23,6 +23,7 @@ import { hasSection } from "./doc/scan.ts";
 import { PLAN_SECTIONS, sectionById, sectionHeadings, type SectionId } from "./doc/sections.ts";
 import { type PlanNote, renderLedger } from "./ledger.ts";
 import type { NoteOutcomeState } from "./doc/notes.ts";
+import { noteKindOf, outcomeStatesFor } from "./doc/notes.ts";
 import { readPlanFile } from "./plan-file.ts";
 
 /** Why a note was refused: one sentence a caller shows, and the plan untouched. */
@@ -98,13 +99,14 @@ function bodyHolds(body: string, id: SectionId): boolean {
  * What became of one note, as an agent names it when it presents the revised plan.
  *
  * The note is named by its instant, which is the one field a page's note always carries and a
- * revision can read back; the reason is the agent's own sentence and only a decline needs one.
+ * revision can read back; the reason is the agent's own sentence about it — why a decline, or the
+ * words an answer returns — and the kind decides which states are open at all.
  */
 export interface NoteOutcomeClaim {
 	/** The instant the note was made: how a revision names the note it answers. */
 	at: string;
 	state: NoteOutcomeState;
-	/** Why it was declined, in the agent's own words. */
+	/** Why it was declined, or the words it answered with, in the agent's own words. */
 	reason?: string;
 }
 
@@ -113,9 +115,9 @@ export interface NoteOutcomeClaim {
  *
  * An outcome is a property of the note rather than of the session, so it is written here, once, and
  * read back by whatever page opens the plan next: a card states `applied in rev 3` without having
- * watched the revision arrive. Two refusals keep it honest — a claim that names no note in the
- * ledger, and one that names two, because a claim is answered per note and a guess here would land
- * on the wrong card.
+ * watched the revision arrive. Three refusals keep it honest — a claim that names no note in the
+ * ledger, one that names two, because a claim is answered per note and a guess here would land on
+ * the wrong card, and one whose state the note's own kind cannot carry.
  *
  * The revision is the one being presented, which the store reads from the text it holds — the same
  * digest a page rendered — so a note is answered in the terms the page shows, not a number kept here.
@@ -126,12 +128,23 @@ export function answerNotes(content: string, claims: readonly NoteOutcomeClaim[]
 	const notes = file.file.ledger.notes ?? [];
 	for (const claim of claims) {
 		const named = notes.filter((note) => note.at === claim.at);
-		if (named.length === 1) continue;
-		throw new NoteRefused(
-			named.length === 0
-				? `no note was made at ${claim.at}: an outcome names the note it answers`
-				: `two notes were made at ${claim.at}: an outcome cannot say which it answers`,
-		);
+		if (named.length !== 1) {
+			throw new NoteRefused(
+				named.length === 0
+					? `no note was made at ${claim.at}: an outcome names the note it answers`
+					: `two notes were made at ${claim.at}: an outcome cannot say which it answers`,
+			);
+		}
+		// The reader chose what the note asks for, so the answer has to be one its kind can take: an
+		// ask is answered in words, a direction lands or is declined, and only a note — or a ledger
+		// written before the kinds existed — takes any answer at all.
+		const kind = noteKindOf(named[0]);
+		const allowed = outcomeStatesFor(kind);
+		if (!allowed.includes(claim.state)) {
+			throw new NoteRefused(
+				`the note at ${claim.at} is marked \`${kind.id}\`: its outcome is ${allowed.map((state) => `\`${state}\``).join(" or ")}`,
+			);
+		}
 	}
 	const answered = notes.map((note) => {
 		const claim = claims.find((one) => one.at === note.at);
