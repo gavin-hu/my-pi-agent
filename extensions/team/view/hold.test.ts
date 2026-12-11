@@ -16,9 +16,12 @@ import type { Page } from "playwright-core";
 import type { RosterSession } from "../../../lib/record/session/roster.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import {
+	awaitFrame,
 	BOARD_CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
+	FRAME_MS,
+	frames,
 	openBoardBrowser,
 } from "../../../test/helpers/board-browser.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";
@@ -237,15 +240,19 @@ describe.skipIf(BOARD_CHROME === undefined)("what a frame leaves alone", () => {
 				if (doc.activeElement !== null) doc.activeElement.__held = true;
 			});
 			// A note in another lane moves no count on the rail: the rail is not rebuilt, so the button
-			// the reader is on is the node it was.
+			// the reader is on is the node it was. The count is read before the write, because the fixture
+			// seeds every card with a note: an absolute "1 note" is a count no write can reach, which is what
+			// this case spent 25 s waiting for (#1607's raise, `1b06d6f0e`'s lesson — the neighbour case was
+			// fixed then and this one was not).
+			const notesBefore = await page.textContent('[data-card="2"] .board-row__notes');
 			await board.store.mutate("2", { kind: "note", text: "read by a peer" }, LEAD, clock.now() + 4_000);
 			await page.waitForFunction(
-				(card) => {
+				({ card, was }) => {
 					const doc = globalThis as unknown as { document: HoldDoc };
 					const notes = doc.document.querySelector(`[data-card="${card}"] .board-row__notes`);
-					return notes?.textContent === "1 note";
+					return notes?.textContent !== was;
 				},
-				"2",
+				{ card: "2", was: notesBefore },
 				{ timeout: PAINT_MS },
 			);
 			expect(await railHeld(page)).toBe(true);
@@ -315,6 +322,32 @@ describe.skipIf(BOARD_CHROME === undefined)("what a frame leaves alone", () => {
 				undefined,
 				{ timeout: PAINT_MS },
 			);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"a frame that never comes reds on the frame's own count, not on the paint budget",
+		async () => {
+			const page = await board.reuse();
+			// The page counts the frames it applies, so a case that means *a frame landed* can wait for that and
+			// nothing else. A write is what makes one arrive: read the count, write, and the wait ends on the frame
+			// that write pushed — milliseconds, not a budget.
+			const before = await frames(page);
+			await board.store.mutate("2", { kind: "note", text: "a frame for the count" }, LEAD, clock.now() + 8_000);
+			const after = await awaitFrame(page, { after: before });
+			expect(after).toBeGreaterThan(before);
+
+			// The detector is the other half: ask for a frame past one that will never be painted and it reds naming
+			// the counts — not "timed out", and at its own budget rather than the paint budget. Timing is asserted
+			// as the constant it is, not by reading a clock: a suite may not read one (the conventions law), and the
+			// size of the bound is what makes the red cheap.
+			const wanted = after + 1_000_000;
+			const refusal = await awaitFrame(page, { after: wanted }).catch((error: Error) => error.message);
+			expect(String(refusal)).toContain("no frame in");
+			expect(String(refusal)).toContain(String(wanted));
+			expect(FRAME_MS).toBe(2_000);
+			expect(FRAME_MS).toBeLessThan(PAINT_MS);
 		},
 		CASE_MS,
 	);
