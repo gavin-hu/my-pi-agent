@@ -44,7 +44,10 @@ export default function team(pi: ExtensionAPI, deps: TeamEntryDeps = {}): void {
 	// `session-bus` keep closing what they closed for one release — and a session that switches the
 	// whole round off pays for none of them.
 	if (!isExtensionEnabled("team")) return;
-	registerRound(pi, deps.board ?? {});
-	registerMail(pi, deps.mail ?? {});
+	// The cards half first, because it is the one that hands the other its seam: `state` reads the seat,
+	// and the mail half publishes the verb that names it (#1607). Each half still reads its own old name
+	// inside its own gate, so switching one off closes exactly what it closed before.
+	const round = registerRound(pi, deps.board ?? {});
+	registerMail(pi, { ...(deps.mail ?? {}), doors: round.doors });
 	registerMember(pi, deps.member ?? {});
 }

@@ -164,8 +164,9 @@ const CEILINGS: readonly Ceiling[] = [
 	// boundary enforces, which cost less than the copy did. Guidelines 262 → 228, the longest 102 → 91.
 	// `board` and `session` became `card` and `team` (#1607), and the rows merge with them: the
 	// collection's three verbs and the fields they read are inside `card`'s surface now, and the round's
-	// five membership verbs are inside `team`'s — one tool each, so one row each to hold. Both numbers
-	// are the measurement at the merge and may only fall from here.
+	// membership verbs are inside `team`'s — one tool each, so one row each to hold. `team` then took
+	// `state` from `board`'s deleted row, which is the second half of a rise: the pair's surface fell
+	// from 8,679 to 8,663 as the verb moved, so what is left is a verb paid for and no copy of it.
 	// A new row, and the whole of what a card costs: sixteen verbs, one required id, and the workflow
 	// order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
@@ -209,7 +210,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// 1,688 to 1,687 at the one-tool-per-noun landing: `inbox` left the verb list and the `ask` kind
 	// arrived, and the description, the `action` doc and the second bullet were rewritten to pay for
 	// the exchange, so the surface fell by a character rather than keeping the old number.
-	{ tool: "team", max: 2_604, guidelines: 202, longest: 65 },
+	{ tool: "team", max: 2_689, guidelines: 202, longest: 65 },
 	// 5,575 -> 5,132 when the promise became four schema fields and the 39-line example left the
 	// description for the context injected while planning: the shape is read where it is written.
 	// 5,132 -> 3,576 at #1303: `exit` became the ask and the sign, so the paragraph describing its

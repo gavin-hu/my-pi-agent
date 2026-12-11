@@ -76,6 +76,7 @@ export const TEAM_ACTIONS = [
 	"discard",
 	"withdraw",
 	"status",
+	"state",
 ] as const;
 
 /** One `team` verb. */
@@ -360,6 +361,7 @@ export const TEAM_VERBS: Verbs<TeamAction> = {
 		discard: "write",
 		withdraw: "write",
 		status: "read",
+		state: "read",
 	},
 	effect: {
 		join: "state",
@@ -372,6 +374,7 @@ export const TEAM_VERBS: Verbs<TeamAction> = {
 		discard: "state",
 		withdraw: "state",
 		status: "state",
+		state: "state",
 	},
 	docs: {
 		join: "puts this session on the round under a name, which is what opens `card`, `git` and this tool",
@@ -384,6 +387,7 @@ export const TEAM_VERBS: Verbs<TeamAction> = {
 		discard: "ends messages this session holds, by `ids`",
 		withdraw: "takes back an ask whose `id` its recipient has not answered",
 		status: "prints this session's standing on the bus: its name, its mail and its watch",
+		state: "the seat's four sections, unfitted: what needs a decision, and what is owed a sign",
 	},
 	fields: {
 		join: ["name", "take"],
@@ -396,6 +400,7 @@ export const TEAM_VERBS: Verbs<TeamAction> = {
 		discard: ["ids"],
 		withdraw: ["id"],
 		status: [],
+		state: [],
 	},
 };
 

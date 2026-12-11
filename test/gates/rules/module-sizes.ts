@@ -45,6 +45,9 @@ const MAX_DIR_MODULES = 25;
 /** Directories past the fan-out bar, each at its own count, which may only fall. */
 const FAN_OUT: Readonly<Record<string, number>> = {
 	"extensions/team/card": 45,
+	// The merged entry's own level: the wiring beside `index.ts`, one module per seam a half owes the
+	// other (#1607). It fell to 22 when the merge landed and rose to 26 as the seams were named.
+	"extensions/team": 26,
 	"extensions/plan": 26,
 	"lib/host": 29,
 	"extensions/plan/web": 26,

@@ -11,7 +11,8 @@
  * noun now. `card take` still claims a card's paths; `claim` is the path lock a session takes on its own.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ToolFailure, ToolResult } from "../../../lib/host/tool-result.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "../../../lib/host/tool-schema.ts";
 import { ROUND_CLOSED } from "../../../lib/base/round.ts";
@@ -67,7 +68,7 @@ const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.
 
 export const TeamParams = Type.Object({
 	action: StringEnum(
-		["join", "leave", "name", "claim", "unclaim", "status", "send", "read", "withdraw", "discard"] as const,
+		["join", "leave", "name", "claim", "unclaim", "status", "state", "send", "read", "withdraw", "discard"] as const,
 		{ description: "One of the verbs the description lists." },
 	),
 	name: Type.Optional(
@@ -105,10 +106,22 @@ export const TeamParams = Type.Object({
 type SessionArgs = Static<typeof TeamParams>;
 
 /** What the tool is and what it guarantees: the round's people, its mail, and the door it does not open. */
-export const TEAM_DESCRIPTION = `${ROUND_CLOSED} The round: join it, claim paths, send and read mail, and print your standing. ${verbHelp(TEAM_VERBS)}`;
+export const TEAM_DESCRIPTION = `${ROUND_CLOSED} The round: join it, claim paths, and send or read mail. ${verbHelp(TEAM_VERBS)}`;
 
 /** The one line in the system prompt's tools list, not a copy of the description. */
-export const TEAM_SNIPPET = "The round: join, claim, send, read, discard, withdraw, status.";
+export const TEAM_SNIPPET = "The round: join, claim, send, read, discard, withdraw, status, state.";
+
+/**
+ * What the round's tool cannot answer from the bus alone: the seat's read.
+ *
+ * The cards half owns it — only it holds the store, the roster and the lease — so the entry hands the
+ * function in rather than this area importing a sibling's modules, which is the edge the areas forbid.
+ * A build with the cards switched off answers this verb with the sentence it owes instead.
+ */
+export interface TeamDoors {
+	/** `state`: the seat's four sections, unfitted, or the refusal that says why there is none. */
+	state(ctx: ExtensionContext): Promise<ToolResult<unknown> | ToolFailure<unknown>>;
+}
 
 /** When, in what order, and what never to put on the wire. */
 export const TEAM_GUIDELINES = [
@@ -169,7 +182,7 @@ function discardLine(result: DiscardResult): string {
 	return `Discarded ${result.discarded.length}${SEPARATORS.item}kept ${result.kept.length}: ${kept.join(", ")}`;
 }
 
-export function registerTools(pi: ExtensionAPI, bus: SessionBus): void {
+export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoors): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Team",
@@ -250,6 +263,17 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus): void {
 						const status = await bus.status();
 						// The clock the unaccounted ages are read with: passed rather than reached for inside.
 						return textResult(formatStatus(status, Date.now()), { action, status });
+					}
+					case "state": {
+						// The seat's read, from the cards half: a build with the cards off still publishes this verb,
+						// and the sentence it answers with is the one a reader can act on.
+						if (doors === undefined) {
+							return errorResult(
+								action,
+								`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on in \`/bytefly\`.`,
+							);
+						}
+						return (await doors.state(ctx)) as ToolResult<SessionDetails>;
 					}
 					case "send": {
 						// An ask is a send with a name and a way back: the bus's `ask` kind carries no protocol of its

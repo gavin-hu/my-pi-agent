@@ -37,6 +37,8 @@ import { createLazyBoardPage } from "../team/lazy-page.ts";
 import type { BoardPage } from "../team/page.ts";
 import type { LeadDeps, LeadRuntime } from "../team/runtime.ts";
 import { registerTools } from "../team/tools.ts";
+import { closedDoors, roundDoors } from "../team/doors.ts";
+import type { TeamDoors } from "../team/mail/tools.ts";
 
 export interface BoardDeps {
 	/** Test seam: a session with a temp agent directory and a fixed clock. */
@@ -90,6 +92,7 @@ export function createDeferred() {
 		seatLease: lazy(() => import("../team/card/seat-text.ts")),
 		self: lazy(() => import("../../lib/record/session/self.ts")),
 		staleNote: lazy(() => import("../team/stale-note.ts")),
+		stateRead: lazy(() => import("../team/state-read.ts")),
 		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
 		teammate: lazy(() => import("../../lib/record/team/teammate.ts")),
 		writeGate: lazy(() => import("../team/write-gate.ts")),
@@ -100,7 +103,17 @@ export function createDeferred() {
 /** The record {@link createDeferred} returns: derived from the factory so the two cannot drift. */
 export type BoardDeferred = ReturnType<typeof createDeferred>;
 
-export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): void {
+/**
+ * What this half hands the entry's wiring: the reads only the cards can answer.
+ *
+ * `state` is the round's tool's verb and the cards' fact — the seat's four sections come from the store,
+ * the roster and the lease — so the wiring passes it to the mail half rather than either area reaching
+ * the other (`test/layering.test.ts`). A build with the cards switched off answers with a sentence:
+ * the verb is published either way, and a reader typing it is owed the reason it cannot read.
+ *
+ * @returns the door, always: the gates decide what it can read, not whether the tool has it
+ */
+export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: TeamDoors } {
 	/**
 	 * The entry's one record of deferred modules, built before the round half because `board()` calls
 	 * `registerRound(pi)` first, before its own gate returns. `lazy` closures only, so a session with
@@ -109,7 +122,8 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 	 * sentence or a silence as the loaded module decides, so a broken tree stays loud every turn.
 	 */
 	const deferred = createDeferred();
-	if (!isExtensionEnabled("board")) return;
+	// The cards are closed in this build and the round's tool is not: `state` still names its reason.
+	if (!isExtensionEnabled("board")) return { doors: closedDoors() };
 	const session =
 		deps.session ??
 		openBoardSession(pi, {
@@ -488,7 +502,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 			const [context, lead] = await Promise.all([deferred.boardContext.get(), deferred.leadContext.get()]);
 			const read = await lead.leadFacts(session, ctx);
 			// The line is dropped rather than carried when the read raised: it is paid every turn, and the
-			// door behind it (`board state`) is where a reader asked, so that is the refusal the error goes in.
+			// door behind it (`team state`) is where a reader asked, so that is the refusal the error goes in.
 			const line = "error" in read ? undefined : lead.buildLeadContext(read.facts);
 			// The seat and the door in one message: this is the session whose work the withheld tool
 			// strands — it signs, reviews and lands — so it is the last one that may be told it holds
@@ -572,4 +586,12 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): void {
 		// The close is bounded and backgrounded; the host gets nothing to await (#1201).
 		void page.closeAll().catch(() => {});
 	});
+
+	/**
+	 * The round's tool's one read only this half can answer (#1607): the seat's four sections.
+	 *
+	 * Built in `doors.ts` from the session and the record that are already here, and handed to the mail
+	 * half by the entry's wiring — so `team state` and the turn line it is owed by read one `leadFacts`.
+	 */
+	return { doors: roundDoors({ session, defer: deferred }) };
 }
