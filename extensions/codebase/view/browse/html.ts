@@ -9,7 +9,7 @@
  */
 
 import { type KeyHint, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
-import { BROWSE, diffHref } from "../../shell/views.ts";
+import { BROWSE, REVIEW, diffHref, viewHref } from "../../shell/views.ts";
 import { renderFileBody } from "../../../../lib/surface/page/file.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { railRow as railRowOf } from "../../shell/rail.ts";
@@ -115,7 +115,7 @@ const BROWSE_PAGE: PageView<Layout> = {
 	subject: (layout) => ({ label: layout.rootLabel, title: layout.rootLabel }),
 	facts: (layout) =>
 		raw(`${renderGit(layout.git)}
-    ${renderChanges(layout.summary, layout.live)}
+    ${renderChanges(layout.summary, layout.live, viewHref(REVIEW))}
     ${renderLiveChrome(layout.live)}`),
 	controls: () =>
 		raw(`<div class="bf-app__group">
