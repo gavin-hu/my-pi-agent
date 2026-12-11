@@ -32,7 +32,7 @@ import {
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { forgetBrowser, recordBrowser } from "./slots/browsers.ts";
-import { slotsRoot } from "./slots/dir.ts";
+import { machineRoot } from "./slots/dir.ts";
 import { leaseSlot, type Purpose, type Slot } from "./slots/lease.ts";
 
 /** One browser a suite drives, and the close that does not wait on Chrome. */
@@ -138,7 +138,7 @@ function slotHandle(browser: Browser, slot: Slot, server?: ChromeServer, forget:
  */
 function profileDirOf(slot: Slot): string {
 	if (!slot.outside) return slot.dir;
-	const dir = join(slotsRoot(), "outside");
+	const dir = join(machineRoot(), "outside");
 	mkdirSync(dir, { recursive: true });
 	return dir;
 }
@@ -152,7 +152,9 @@ async function fromSlot(binary: string, slot: Slot): Promise<BrowserHandle> {
 			return slotHandle(joined, slot);
 		}
 	}
-	const root = slotsRoot();
+	// The machine's root, kept rather than re-derived: a launch in this process is holding `TMPDIR` for the
+	// length of its profile, so a fresh `slotsRoot()` here could answer a root inside that slot (#1626).
+	const root = machineRoot();
 	const dir = profileDirOf(slot);
 	const server = await launchChromeServer(binary, [], { profileRoot: dir });
 	const browser = await chromium.connect(server.wsEndpoint);

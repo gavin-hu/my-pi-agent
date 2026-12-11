@@ -54,7 +54,10 @@ skips the lease entirely, for a repro that needs its own process — `browser-be
 A browser's Playwright profile is created inside the slot that owns the browser, not in the machine's
 temp root: the boot points the temp directory at `slot-<n>/` for the length of one launch
 (`scripts/capture/profile.ts`), and the release that ends the file sweeps it — the browser is closed
-first, so nothing is deleted under a running one. A slot whose record is judged dead has the profile
+first, so nothing is deleted under a running one. That window moves the *process's* `TMPDIR`, so the
+machine's root is a kept answer (`machineRoot()`) rather than a live read: a boot running while another
+file launches would otherwise resolve a root inside that slot, which is the doubled path #1626 found
+on the machine and the one shape a one-level sweep could not see. A slot whose record is judged dead has the profile
 swept with the record, after the pid the record names is killed. A run killed before it could release
 leaves a record naming its browser, so the next lease kills that pid and sweeps the profile beside it;
 a boot also writes `browsers/browser-<owner>.json`, which the next run collects (`reapBrowsers`), and
