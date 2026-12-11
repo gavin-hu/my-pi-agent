@@ -1,9 +1,10 @@
 /**
- * The page's two mounts: one address, and the old ones still landing.
+ * The page's one mount: one address, and no alias behind it.
  *
- * The aliases are the migration, so their cases assert the `Location` verbatim — the path
- * translated and the query carried across, token included. A redirect table that is only tested
- * for its status is one that sends a reviewer to a page that has forgotten their token.
+ * The page used to mount three prefixes — its own and a translator for each drawing's old address —
+ * and those cases asserted every `Location` verbatim. There is no translator now, so the cases that
+ * proved it are gone with it, and what is left is the two facts that remain: the page claims exactly
+ * one prefix, and it answers at it.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -74,75 +75,20 @@ function root() {
 	return { root: fixture?.root ?? "", config: DEFAULT_CONFIG };
 }
 
-describe("the codebase page's mounts", () => {
-	test("claims one address and mounts the two old prefixes beside it", async () => {
+describe("the codebase page's mount", () => {
+	test("claims one address and mounts nothing beside it", async () => {
 		const spy = mountSpy();
 		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1" });
 		expect(outcome.kind).toBe("served");
-		expect(spy.specs.map((spec) => spec.prefix)).toEqual(["/codebase", "/files", "/review"]);
+		expect(spy.specs.map((spec) => spec.prefix)).toEqual(["/code"]);
+		// The three prefixes the page used to answer on are nobody's now, so there is no handler to
+		// find for any of them: a compatibility layer that survives in one route is not one.
+		for (const retired of ["/codebase", "/files", "/review"]) {
+			expect(() => spy.handlerOf(retired)).toThrow();
+		}
 		if (outcome.kind !== "served") return;
 		await outcome.page.close();
-		expect(spy.released).toEqual(["/codebase", "/files", "/review"]);
-	});
-
-	test("answers the old tree addresses with the page's own", async () => {
-		const spy = mountSpy();
-		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1" });
-		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		const files = spy.handlerOf("/files");
-		// `/view/` is the segment the page serves the tree's file page at, so the alias keeps it: the
-		// first cut of this table renamed it to `/file/`, which no route answers.
-		expect(await ask(files, "/view/src/x.md?raw=1")).toEqual({
-			status: 302,
-			location: "/codebase/view/src/x.md?raw=1",
-		});
-		expect((await ask(files, "/raw/y.png")).location).toBe("/codebase/raw/y.png");
-		expect((await ask(files, "/browse/src")).location).toBe("/codebase/browse/src");
-		expect((await ask(files, "/app.js")).location).toBe("/codebase/browse.js");
-		expect((await ask(files, "/events?token=t")).location).toBe("/codebase/events?token=t");
-		expect((await ask(files, "/")).location).toBe("/codebase");
-		expect((await ask(files, "/api/files?q=a")).location).toBe("/codebase/api/files?q=a");
-	});
-
-	test("answers an old review address with the page's, keeping the token", async () => {
-		const spy = mountSpy();
-		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1" });
-		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		const review = spy.handlerOf("/review");
-		expect((await ask(review, "/new?from=main")).location).toBe("/codebase/review?from=main");
-		expect((await ask(review, "/7?token=t")).location).toBe("/codebase/review/7?token=t");
-		expect((await ask(review, "/file?scope=a..b&line=3")).location).toBe("/codebase/review/file?scope=a..b&line=3");
-		// The diff's script is served from inside its namespace, because the page is that drawing's
-		// base: `/codebase/review.js` is a name nothing answers.
-		expect((await ask(review, "/client.js")).location).toBe("/codebase/review/review.js");
-		expect((await ask(review, "/events?token=t")).location).toBe("/codebase/events?token=t");
-	});
-
-	test("lands on a page, not on a 404: the target each alias names answers", async () => {
-		// The assertion the first table lacked. A `Location` is a promise; this case keeps it, for the
-		// two shapes whose target is a plain route — the tree's file page and the page's stream.
-		const spy = mountSpy();
-		const outcome = await openPage({
-			...root(),
-			mount: spy.source,
-			session: "s1",
-			handler: async (method, url) => ({
-				status: url === "/view/x.md" && method === "GET" ? 200 : 404,
-				headers: {},
-				body: "",
-			}),
-		});
-		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		const page = spy.handlerOf("/codebase");
-		const files = spy.handlerOf("/files");
-		const tree = await ask(files, "/view/x.md");
-		expect(tree.location).toBe("/codebase/view/x.md");
-		// Following it: the page answers the path the alias named.
-		expect((await ask(page, tree.location?.replace("/codebase", "") ?? "")).status).toBe(200);
-		// And the stream the aliases name is the page's own, which answers with a stream.
-		const stream = await ask(files, "/events");
-		expect(stream.location).toBe("/codebase/events");
-		expect((await ask(page, "/events")).status).toBe(200);
+		expect(spy.released).toEqual(["/code"]);
 	});
 
 	test("serves the page itself, and refuses a request with no Host", async () => {
@@ -150,23 +96,16 @@ describe("the codebase page's mounts", () => {
 		const tree = async () => ({ status: 200, headers: {}, body: "tree" });
 		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1", handler: tree });
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		const page = spy.handlerOf("/codebase");
+		const page = spy.handlerOf("/code");
 		expect((await ask(page, "/browse/src")).status).toBe(200);
 		const request: LoopbackRequest = { method: "GET", url: "/", headers: {}, body: "" };
 		expect((await page(request)).result.status).toBe(403);
 	});
 
-	test("releases what it mounted when an alias cannot be claimed", async () => {
-		const spy = mountSpy("/review");
+	test("refuses the page when the address is taken, and releases nothing", async () => {
+		const spy = mountSpy("/code");
 		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1" });
-		expect(outcome.kind).toBe("refused");
-		expect(spy.released).toEqual(["/codebase", "/files"]);
-	});
-
-	test("refuses the whole page when the address itself is taken", async () => {
-		const spy = mountSpy("/codebase");
-		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1" });
-		expect(outcome).toEqual({ kind: "refused", reason: "/codebase is already served" });
+		expect(outcome).toEqual({ kind: "refused", reason: "/code is already served" });
 		expect(spy.released).toEqual([]);
 	});
 
@@ -181,7 +120,7 @@ describe("the codebase page's mounts", () => {
 		const outcome = await openPage({ ...root(), mount: spy.source, session: "s1" });
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
 		// A path the fixture does not hold answers the tree's own 404 rather than a stand-in.
-		const reply = await spy.handlerOf("/codebase")({
+		const reply = await spy.handlerOf("/code")({
 			method: "GET",
 			url: "/nope",
 			headers: { host: "127.0.0.1:4780" },
@@ -205,7 +144,7 @@ describe("the codebase page's mounts", () => {
 			handler: async () => ({ status: 200, headers: {}, body: "tree" }),
 		});
 		if (outcome.kind !== "served") throw new Error(outcome.reason);
-		const page = spy.handlerOf("/codebase");
+		const page = spy.handlerOf("/code");
 		const opening = await page({
 			method: "GET",
 			url: "/events",

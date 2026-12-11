@@ -184,7 +184,7 @@ describe("file page", () => {
 		// the tree is marked from, so a file it does not name has no diff to open — and a link to a
 		// page that would refuse it is a link to nothing.
 		const changed = filePage("a.ts", textView(["x"]), { summary: changeSummary([changedFile()]) });
-		expect(changed).toContain('href="/codebase/review/new?file=a.ts"');
+		expect(changed).toContain('href="/code/review/new?file=a.ts"');
 		expect(changed).toContain("view diff");
 		// The change itself is still marked on the row and counted in the header chip.
 		expect(changed).toContain('class="bf-tag browse-changes"');
