@@ -29,7 +29,7 @@ import type { PlanDocument, PlanPromise } from "./projections.ts";
 import { hasSection, scanDoc } from "./scan.ts";
 import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule, sectionTitle } from "./sections.ts";
 import type { SectionRule } from "./sections.ts";
-import { SHAPE_RULES, type ShapeReader, shapeProblems } from "./shape.ts";
+import { faultText, shapeFaults, SHAPE_RULES, type ShapeFault, type ShapeReader, shapeProblems } from "./shape.ts";
 
 export { kindOf } from "./done.ts";
 export type { MarkedFile } from "./files.ts";
@@ -147,10 +147,26 @@ export interface SectionGaps {
  */
 export function sectionGaps(body: string): SectionGaps {
 	return {
-		required: SECTION_RULES.filter((rule) => rule.optional !== true && !holdsSection(body, rule)).map(
-			(rule) => rule.title,
-		),
+		required: SECTION_RULES.filter(
+			(rule) => rule.optional !== true && rule.composed !== true && !holdsSection(body, rule),
+		).map((rule) => rule.title),
 	};
+}
+
+/**
+ * Every fault a body earns, the missing sections included, as records.
+ *
+ * A section nobody wrote and a line the grammar refuses are one answer to a writer — the section, its
+ * line when it has one, and what to write — so the two arrive as `ShapeFault`s and `faultText` is the
+ * one sentence spelling. A composed section is never a gap: `## Files` is written from the surfaces'
+ * marks, so a plan that names its files on the surfaces has answered it.
+ */
+export function sectionFaults(body: string, reader: ShapeReader = "review"): ShapeFault[] {
+	const missing = sectionGaps(body).required.flatMap((title) => {
+		const rule = sectionRule(title);
+		return rule === undefined ? [] : [{ section: rule.id, words: rule.refusal }];
+	});
+	return [...missing, ...shapeFaults(body, reader)];
 }
 
 /**
@@ -180,7 +196,7 @@ export function sectionProblems(body: string, reader: ShapeReader = "review"): s
 	const problems: string[] = [];
 	const order = orderProblem(body);
 	if (order !== undefined) problems.push(order);
-	problems.push(...shapeProblems(body, reader));
+	problems.push(...sectionFaults(body, reader).map(faultText));
 	return problems;
 }
 
@@ -223,10 +239,10 @@ function orderProblem(body: string): string | undefined {
  * Schema 1 has no sections to be missing and no opener to read, so this answers its gaps only.
  */
 export function bandRows(document: PlanDocument): BandLine[] {
-	const gaps = sectionGaps(document.body);
+	// The gaps are `sectionProblems`' own rows now: a missing section arrives as its table sentence and a
+	// shape fault as the line's, so a reader meets one row per fault rather than two for a missing one.
 	return [
 		...declaredBand(document.promise),
-		...gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` })),
 		...sectionProblems(document.body).map((text) => ({ kind: "gap" as const, text })),
 	];
 }

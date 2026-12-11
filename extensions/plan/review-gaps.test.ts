@@ -89,7 +89,7 @@ describe("a schema-2 plan in the review", () => {
 			"## Risks\n\n- A burst from one key is refused — the suite names the boundary\n\n",
 			"",
 		);
-		expect(screenOf(edited)).toContain("`## Risks` is required and missing");
+		expect(screenOf(edited)).toContain("`## Risks` how it could go wrong and what would show it");
 	});
 
 	test("draws no gaps block when the plan holds every section", () => {
