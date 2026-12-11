@@ -30,6 +30,7 @@ import {
 	refinePrompt,
 } from "./render/dialog.ts";
 import { PlanViewComponent, type PlanViewAction } from "./render/tui.ts";
+import type { NoteDraft } from "./render/note-composer.ts";
 import { reviewModel, type ReviewModel } from "./review/model.ts";
 import { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from "./web.ts";
 
@@ -37,6 +38,10 @@ import { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from ".
 interface PlanReviewChoice {
 	action: PlanViewAction;
 	refinement?: string;
+	/** The section the screen was showing: where a direction typed there is filed. */
+	place?: string;
+	/** The drafts the screen was holding when it closed: the notes a send carries. */
+	drafts?: readonly NoteDraft[];
 }
 
 /** What a review decided, and the plan state it decided on. */
@@ -147,6 +152,36 @@ function withNotes(direction: string, notes: readonly PlanNote[]): string {
 }
 
 /**
+ * The drafts the screen held, as the notes the round sends.
+ *
+ * Sending is what ends a draft: they are stamped now and carry no `draft` flag, so the store and the
+ * model read a sent note. A draft the plan cannot hold — no section, no words — is dropped here
+ * rather than refused by the store, because a screen cannot name a place the plan lost.
+ */
+function drafted(drafts: readonly NoteDraft[] | undefined): PlanNote[] {
+	return (drafts ?? [])
+		.filter((draft) => draft.place !== "" && draft.body !== "")
+		.map((draft) => ({
+			at: new Date().toISOString(),
+			section: draft.place,
+			text: draft.body,
+			intent: draft.kind,
+			...(draft.kind === "refine" ? { scope: "section" as const } : {}),
+		}));
+}
+
+/**
+ * A direction typed at the screen, as the note every surface writes for one.
+ *
+ * `scope: "plan"` is what makes it reach the whole document, and it is what the model reads as
+ * `[refine · plan]` — the same line the page's refine composer produces, so one shape reaches the
+ * model whichever surface the sentence was typed on.
+ */
+function directionNote(place: string, text: string): PlanNote {
+	return { at: new Date().toISOString(), section: place, text, intent: "refine", scope: "plan" };
+}
+
+/**
  * Ask the user to review the plan file. The TUI opens the scrollable screen;
  * dialog-capable modes (RPC/WeChat) get the digest and a numbered choice of its
  * four outcomes — approve, keep planning, exit, revise — with an editor only when
@@ -160,6 +195,9 @@ async function askPlanReview(
 	const language = dialogLanguage(ctx);
 	return askHuman<PlanReviewChoice>(ctx, {
 		custom: async () => {
+			// What the screen reported rather than decided: the drafts it was holding when it closed. Its
+			// keys decide one thing each, and the notes ride the round out.
+			let drafts: readonly NoteDraft[] = [];
 			// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
 			const choice = await ctx.ui.custom<PlanReviewChoice | undefined>(
 				(tui, theme, _keybindings, done) =>
@@ -167,7 +205,10 @@ async function askPlanReview(
 						plan,
 						model,
 						theme,
-						onClose: (action, refinement) => done({ action, refinement }),
+						onClose: (action, refinement, place) => done({ action, refinement, place }),
+						onNotes: (notes) => {
+							drafts = notes;
+						},
 						requestRender: () => tui.requestRender(),
 						// A full-screen overlay owns the terminal: the dock's slot arithmetic is not its input.
 						viewportRows: () => tui.terminal?.rows,
@@ -175,7 +216,10 @@ async function askPlanReview(
 					}),
 				FULL_SCREEN_OVERLAY,
 			);
-			return choice ?? { action: "keep" };
+			// A surface may report its drafts with the choice as well, which is how a double stands in for the
+			// screen; the live screen reports them through the sink, one whole list per change.
+			const reported = choice?.drafts ?? drafts;
+			return { ...(choice ?? { action: "keep" }), drafts: reported };
 		},
 		dialogs: async () => {
 			// A dismissed or expired question keeps planning, so a silent human never
@@ -305,7 +349,8 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		const choice = follows ? { action: "browser" as const } : await askPlanReview(ctx, plan, model);
 		baselines.markReviewed(plan.path, plan.content);
 
-		if (choice.action === "approve") return leave({ action: "approve", plan, notes: [] });
+		if (choice.action === "approve")
+			return leave({ action: "approve", plan, notes: [...carried(model), ...drafted(choice.drafts)] });
 		if (choice.action === "keep") return leave({ action: "keep", plan });
 		if (choice.action === "cancel") return leave({ action: "cancel", plan });
 		// An interrupt ends the turn, so it settles nothing: plan mode stays on and
@@ -317,9 +362,22 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			// being reported as "not approved".
 			if (!typed) continue;
 			// The screen drew the plan's notes, so the round carries them: one channel, and a direction
-			// typed here is read beside what a page said.
-			const notes = carried(model);
-			return { action: "refine", plan, refinement: withNotes(typed, notes), notes, direction: true };
+			// typed here is read beside what a page said. With a place it becomes the `[refine · plan]`
+			// note every surface writes; where the plan names no section it stays the sentence it was.
+			const notes = [...carried(model), ...drafted(choice.drafts)];
+			const place = choice.place ?? "";
+			if (place === "") return { action: "refine", plan, refinement: withNotes(typed, notes), notes, direction: true };
+			const directed = [...notes, directionNote(place, typed)];
+			return { action: "refine", plan, refinement: briefNotes(directed), notes: directed, direction: true };
+		}
+		if (choice.action === "send") {
+			// A send is the fourth way a round ends: the notes, and no direction beyond them. With nothing
+			// to send it asks for nothing, so the screen comes back rather than the model being told to
+			// read a paragraph that does not exist.
+			const notes = [...carried(model), ...drafted(choice.drafts)];
+			const paragraph = briefNotes(notes);
+			if (paragraph === "") continue;
+			return { action: "refine", plan, refinement: paragraph, notes, direction: false };
 		}
 		// An unrecognized action keeps planning rather than opening a server.
 		if (choice.action !== "browser") return { action: "keep", plan };

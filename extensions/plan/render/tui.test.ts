@@ -483,6 +483,22 @@ describe("plan review notes", () => {
 		expect(notes()).toEqual([]);
 	});
 
+	test("s sends the drafts, and sends nothing when there is nothing queued", () => {
+		const queued = planReview();
+		renderReview(queued.component, 80);
+		write(queued.component, "make it concrete");
+		queued.component.handleInput("s");
+
+		expect(queued.actions).toEqual(["send"]);
+
+		const empty = planReview();
+		renderReview(empty.component, 80);
+		empty.component.handleInput("s");
+
+		// A send with nothing to send would ask the model for nothing: the key answers nothing.
+		expect(empty.actions).toEqual([]);
+	});
+
 	test("Ctrl+C in the composer ends the turn, as it does on every other layer", () => {
 		const { component, actions } = planReview();
 		renderReview(component, 80);
