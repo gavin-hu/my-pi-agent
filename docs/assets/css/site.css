@@ -23,7 +23,7 @@
 	--border-soft: color-mix(in srgb, var(--border) 55%, var(--canvas));
 	--border-strong: #cacaca;
 	--accent: #1d4ed8;
-	--accent-soft: rgba(29, 78, 216, 0.06);
+	--accent-soft: rgba(29, 78, 216, 0.12);
 	--success: #0e7553;
 	--success-soft: #e7f5ee;
 	--warning: #8e5d0b;
@@ -31,7 +31,7 @@
 	--danger: #c81e1e;
 	--danger-soft: #fbe9e9;
 	--mark: #6d28d9;
-	--code-text: #0f766e;
+	--code-text: #0a0a0a;
 	--selection: color-mix(in srgb, var(--accent) 32%, var(--canvas));
 	--scrim: rgba(15, 23, 42, 0.32);
 
@@ -65,7 +65,7 @@
 	--border-soft: color-mix(in srgb, var(--border) 55%, var(--canvas));
 	--border-strong: #474747;
 	--accent: #93c5fd;
-	--accent-soft: rgba(147, 197, 253, 0.08);
+	--accent-soft: rgba(147, 197, 253, 0.12);
 	--success: #10b981;
 	--success-soft: #0f2016;
 	--warning: #f59e0b;
@@ -73,7 +73,7 @@
 	--danger: #ef4444;
 	--danger-soft: #301316;
 	--mark: #a78bfa;
-	--code-text: #5eead4;
+	--code-text: #f5f5f5;
 	--selection: color-mix(in srgb, var(--accent) 32%, var(--canvas));
 	--scrim: rgba(3, 6, 12, 0.62);
 	--shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.35);
@@ -528,7 +528,9 @@ body.is-nav-open {
 	height: 2px;
 	margin: 2.5rem 0;
 	border-radius: var(--radius-pill);
-	background: linear-gradient(135deg, var(--accent), var(--mark) 60%, var(--code-text));
+	/* The brand's two inks, which are the two the site copies: its third stop is the kit's fixed cyan,
+	   and this sheet states no fixed ink — a copy that invented one would be a second design. */
+	background: linear-gradient(135deg, var(--accent), var(--mark));
 	border: 0;
 }
 
