@@ -92,11 +92,12 @@ export interface DoneClaim {
  * absent reader means both — the two classes a plan written before this grammar could earn.
  */
 export interface DoneFault {
-	line: number;
+	/** The body's 0-based source line, absent on a fault about the section rather than a line. */
+	line?: number;
 	/** The typed words, clipped, so the writer finds the line without counting. */
 	text: string;
-	/** One sentence naming the shape the line owes. */
-	why: string;
+	/** One sentence naming the shape the line owes — never its section or number: the renderer names those. */
+	words: string;
 	reader?: ShapeReader;
 }
 
@@ -106,9 +107,6 @@ export interface DoneScan {
 	claims: DoneClaim[];
 	faults: DoneFault[];
 }
-
-/** The title every fault names, so one section is spelled one way. */
-const TITLE = sectionTitle("verification");
 
 /** The claim a fault asks for, printed once so the faults that ask for it agree. */
 const CLAIM_SHAPE = "`- [ ] <words> — run: `command`` or `— judged`";
@@ -179,14 +177,13 @@ function hasCheckbox(item: DocItem): boolean {
  */
 function claimFaults(claim: DoneClaim): DoneFault[] {
 	const faults: DoneFault[] = [];
-	const where = `\`## ${TITLE}\` line ${String(claim.item.line + 1)}`;
 	const text = clipText(claim.item.raw, 60);
 	if (!hasCheckbox(claim.item)) {
 		faults.push({
 			line: claim.item.line,
 			text,
 			reader: "write",
-			why: `${where}: a claim is a checkbox, ${CLAIM_SHAPE}`,
+			words: `a claim is a checkbox, ${CLAIM_SHAPE}`,
 		});
 	}
 	if (claim.run === undefined && claim.judged === undefined) {
@@ -194,7 +191,7 @@ function claimFaults(claim: DoneClaim): DoneFault[] {
 			line: claim.item.line,
 			text,
 			reader: "write",
-			why: `${where}: a claim names its proof, \`— run: \`command\`\` or \`— judged\``,
+			words: "a claim names its proof, `— run: `command`` or `— judged`",
 		});
 	}
 	return faults;
@@ -228,7 +225,7 @@ export function scanDone(body: string): DoneScan {
 		line: at,
 		text: clipText(text, 60),
 		reader: "write",
-		why: `\`## ${TITLE}\` line ${String(at + 1)} ${detail}`,
+		words: detail,
 	});
 	/** The kind a line declares, when it is the opener's own shape and not a claim's trailing attribute. */
 	const kindOfLine = (
@@ -279,7 +276,7 @@ export function scanDone(body: string): DoneScan {
 				faults.push({
 					line: at,
 					text: clipText(trimmed, 60),
-					why: kindRefusal(openerShape.kind, openerShape.declared.value),
+					words: kindRefusal(openerShape.kind, openerShape.declared.value),
 				});
 			} else {
 				opener = { key: openerShape.kind, readings, line: at };
@@ -305,7 +302,8 @@ export function scanDone(body: string): DoneScan {
 				faults.push({
 					line: at,
 					text: clipText(trimmed, 60),
-					why: `\`## ${TITLE}\` holds a table at line ${String(at + 1)}: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands`,
+					words:
+						"holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands",
 				});
 			}
 			tableNamed = true;
@@ -320,22 +318,20 @@ export function scanDone(body: string): DoneScan {
 
 	if (firstAt === undefined) {
 		faults.push({
-			line: range.start + 1,
 			text: "",
 			reader: "write",
-			why: `\`## ${TITLE}\` is empty: line 1 is ${OPENER_SHAPE}`,
+			words: `is empty: line 1 is ${OPENER_SHAPE}`,
 		});
 	}
 	for (const claim of claims) faults.push(...claimFaults(claim));
 	if (claims.length === 0) {
 		faults.push({
-			line: range.start + 1,
 			text: "",
 			reader: "write",
-			why: `\`## ${TITLE}\` holds no claim: the opener is not a claim — write at least one ${CLAIM_SHAPE} line`,
+			words: `holds no claim: the opener is not a claim — write at least one ${CLAIM_SHAPE} line`,
 		});
 	}
-	faults.sort((a, b) => a.line - b.line);
+	faults.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
 	return { ...(opener === undefined ? {} : { opener }), claims, faults };
 }
 
