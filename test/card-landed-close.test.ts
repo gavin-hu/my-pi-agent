@@ -197,11 +197,11 @@ describe("a card's landing closes the plan it records", () => {
 		// The sign rewrites the ledger around the close: an approval is not a close answered differently.
 		const shown = await callTool(
 			tool,
-			{ action: "present", plan_path: path },
+			{ action: "present", file: path },
 			planCtx({ select: "approve", cwd: ROOT }).ctx,
 		);
 		expect(shown.isError).toBeUndefined();
-		const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
+		const signed = await callTool(tool, { action: "approve", file: path }, ctx);
 		expect(signed.isError).toBeUndefined();
 		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: ["a1b2c3d"] });
 
@@ -237,13 +237,9 @@ function landed(id: string, planPath: string): { id: string } {
  */
 async function signedPlan(tool: unknown, ctx: FakeCtxResult["ctx"]): Promise<string> {
 	const path = await savedPlan(tool, ctx);
-	const shown = await callTool(
-		tool,
-		{ action: "present", plan_path: path },
-		planCtx({ select: "approve", cwd: ROOT }).ctx,
-	);
+	const shown = await callTool(tool, { action: "present", file: path }, planCtx({ select: "approve", cwd: ROOT }).ctx);
 	if (shown.isError !== undefined) throw new Error(`the plan was not presented: ${boardResultText(shown)}`);
-	const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
+	const signed = await callTool(tool, { action: "approve", file: path }, ctx);
 	if (signed.isError !== undefined) throw new Error(`the plan was not signed: ${boardResultText(signed)}`);
 	return path;
 }

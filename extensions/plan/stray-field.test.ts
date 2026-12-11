@@ -39,7 +39,7 @@ describe("plan tool: a stray field", () => {
 		const { tool, ctx } = setup();
 		const refused = await tool.execute(
 			"t",
-			{ action: "steps", plan_path: undefined, updates: undefined },
+			{ action: "steps", file: undefined, updates: undefined },
 			undefined,
 			undefined,
 			ctx,

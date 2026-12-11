@@ -178,7 +178,7 @@ describe("the facts present hands the screen", () => {
 		const path = await savePlan(plan, planBody("- [ ] one\n- [ ] two"));
 
 		const { ctx, customCalls } = planCtx({ mode: "tui", custom: { action: "keep" }, cwd: root });
-		await act(plan, "present", { plan_path: path }, ctx);
+		await act(plan, "present", { file: path }, ctx);
 
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 2, setsGoal: true });
 	});
@@ -201,7 +201,7 @@ describe("the facts present hands the screen", () => {
 				]),
 			],
 		});
-		await act(plan, "present", { plan_path: path }, ctx);
+		await act(plan, "present", { file: path }, ctx);
 
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 0, setsGoal: true });
 	});
@@ -217,7 +217,7 @@ describe("the facts present hands the screen", () => {
 			cwd: root,
 			branch: [resultEntry({ objective: "the user's own goal", status: "active" })],
 		});
-		const result = await act(plan, "present", { plan_path: path }, ctx);
+		const result = await act(plan, "present", { file: path }, ctx);
 
 		// Approving the plan sets the goal, so the clause is offered whatever the branch holds.
 		expect(handedApproval(customCalls[0])).toEqual({ steps: 1, setsGoal: true });
@@ -233,7 +233,7 @@ describe("the facts present hands the screen", () => {
 		writeFileSync(path, "");
 
 		const { ctx, customCalls } = planCtx({ mode: "tui", custom: { action: "approve" }, cwd: root });
-		const result = await act(plan, "present", { plan_path: path }, ctx);
+		const result = await act(plan, "present", { file: path }, ctx);
 
 		expect(result.isError).toBe(true);
 		expect(result.details.refused).toBe("present");

@@ -30,7 +30,7 @@ import type { ApproveDetails, PlanDetails } from "../types.ts";
 
 /** The fields `action: "approve"` reads. */
 export interface ApprovePlanArgs {
-	plan_path?: string;
+	file?: string;
 }
 
 /**
@@ -46,10 +46,10 @@ export async function executeApprove(
 	args: ApprovePlanArgs,
 	ctx: ExtensionToolContext,
 ): Promise<AgentToolResult<PlanDetails>> {
-	const planPath = args.plan_path?.trim() ?? "";
+	const planPath = args.file?.trim() ?? "";
 
 	if (planPath === "") {
-		return planRefusal("approve", "`approve` needs plan_path: the file `plan` action `present` was handed.");
+		return planRefusal("approve", "`approve` needs file: the file `plan` action `present` was handed.");
 	}
 
 	const file = await runtime.plans.read(ctx.cwd, planPath);

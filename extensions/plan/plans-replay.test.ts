@@ -98,7 +98,7 @@ describe("plan store — the revision a refinement replaced", () => {
 		expect(readdirSync(dir).sort()).toEqual([basename(first.path)]);
 	});
 
-	test("a revision is not a plan: no scan lists it, and no plan_path opens it", async () => {
+	test("a revision is not a plan: no scan lists it, and no file opens it", async () => {
 		const root = planTempRoot();
 		const store = planStoreFor(root);
 		const first = await store.write(root, { title: "Hidden", content: "v1" });
