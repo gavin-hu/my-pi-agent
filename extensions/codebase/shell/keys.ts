@@ -63,8 +63,11 @@ export const CODEBASE_KEYS: readonly KeyRow[] = [
 	{ key: "b", label: "b", what: "Browse: the tree", action: "view-browse" },
 	{ key: "r", label: "r", what: "Review: the diff", action: "view-review" },
 	{ key: "R", label: "⇧R", what: "Reload the page", action: "reload" },
-	{ key: "k", modifier: "mod", label: "⌘K", what: "Quick open", action: "quick-open" },
-	{ key: "/", label: "/", what: "Filter the rail", action: "filter" },
+	// Two bindings per drawing, and each name real in the view it prints in: a tree has no rail filter and
+	// a diff has no palette, so a shared row would print a press that does nothing (#1640).
+	{ key: "k", modifier: "mod", label: "⌘K", what: "Quick open", action: "quick-open", views: ["browse"] },
+	{ key: "/", label: "/", what: "Quick open", action: "quick-open", views: ["browse"] },
+	{ key: "/", label: "/", what: "Filter the rail", action: "filter", views: ["review"] },
 	{ key: "?", label: "?", what: "This sheet", action: "sheet" },
 	{ key: "y", label: "y", what: "Copy the selected reference", action: "copy-ref", views: ["browse"] },
 	{ key: "-", label: "-", what: "Fold or unfold every folder", action: "fold-all", views: ["browse"] },

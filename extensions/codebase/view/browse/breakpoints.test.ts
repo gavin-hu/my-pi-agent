@@ -301,21 +301,12 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 	});
 
 	describe("the width warning", () => {
-		test("shows below the shell's limit and not at it", () => {
-			// The query is `max-width: 859.98px`, so an integer 859 shows it and 860 does not: the
-			// 0.02px exists to keep a device-width window from straddling both rules.
-			expect(frameAt("file", WARNING_MAX - 1).warningDisplay).toBe("block");
-			expect(frameAt("file", WARNING_MAX).warningDisplay).toBe("none");
-		});
-
-		test("names the number its own query fires at", () => {
-			// The sentence is the rule's number now, built from `SIDEBAR_COLLAPSE_MAX` (#1496): the
-			// query fires at 859.98, so a reader at 859 is told the width that would stop it. Read off
-			// the rendered page, so a literal typed back between the constant and the DOM fails here.
-			const frame = frameAt("file", WARNING_MAX - 1);
-			expect(frame.warningDisplay).toBe("block");
-			expect(frame.warningText).toContain(String(WARNING_MAX));
-			expect(frame.warningText).not.toContain("720");
+		test("is not drawn at any width: the page folds at 900, above the number the sentence names", () => {
+			// The shell's sentence told a reader at 859 that the page needs 860px, while this page had already
+			// become a band at 900 and stacks its comments below that: no width makes it true (#1640).
+			for (const width of [UNDER, FOLD, WARNING_MAX - 1, WARNING_MAX, WIDE]) {
+				expect(frameAt("file", width).warningDisplay, `a warning at ${width}`).toBe("");
+			}
 		});
 	});
 

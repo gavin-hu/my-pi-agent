@@ -137,3 +137,39 @@ export function sideLabel(side: DiffSide): string {
 	if (side.kind === "tree") return "working tree";
 	return side.ref;
 }
+
+/** What a reader's words name: a preset, a pair they typed, or neither. */
+export interface ComparisonAsk {
+	preset?: ReviewPreset;
+	from?: DiffSide;
+	to?: DiffSide;
+}
+
+/**
+ * The comparison an ask names, and the preset that names it.
+ *
+ * One rule for both doors — the page's address and the session's `/review` — because two spellings of
+ * "what did the reader ask for" is how the bare open came to draw one comparison while the strip's
+ * first tab named another. A bare ask is the **whole change**: `change`'s own sides and its own name,
+ * so the page a reader is handed draws the uncommitted work the tree's chip counted (#1640). A pair
+ * is honoured as typed and named only when it equals a preset, so a strip can say what it draws.
+ *
+ * The refusals are kinds rather than sentences: each door keeps its own words for them.
+ */
+export function resolveComparison(
+	ask: ComparisonAsk,
+	defaultRef: string | undefined,
+): { kind: "scope"; scope: ReviewScope; preset?: ReviewPreset } | { kind: "no-base" } | { kind: "compares-nothing" } {
+	const named = ask.preset ?? (ask.from === undefined && ask.to === undefined ? "change" : undefined);
+	const scope =
+		named === undefined
+			? {
+					from: ask.from ?? { kind: "rev" as const, ref: defaultRef ?? "" },
+					to: ask.to ?? { kind: "rev" as const, ref: "HEAD" },
+				}
+			: presetScope(named, defaultRef);
+	if (scope === undefined) return { kind: "no-base" };
+	if (comparesNothing(scope)) return { kind: "compares-nothing" };
+	const preset = named ?? presetOf(scope, defaultRef);
+	return { kind: "scope", scope, ...(preset === undefined ? {} : { preset }) };
+}

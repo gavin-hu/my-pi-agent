@@ -59,15 +59,16 @@ export interface RailRow {
 }
 
 /**
- * The row: one anchor, four cells, and the two attributes a shape is read by.
+ * The row: one anchor, three cells, and the two attributes a shape is read by.
  *
  * A folder's caret is drawn by the sheet rather than typed here: the vocabulary's own glyph belongs
  * to an import, and the two states are a stylesheet's job — `data-open` is the fact, the caret is
- * how it is painted.
+ * how it is painted. The caret's anchor is the *list item's*, beside this row and not inside it: an
+ * anchor is one link, and a cell for a second control is what pushed every folder's name to the
+ * rail's right edge (#1640).
  */
 export function railRow(row: RailRow): Html {
 	const state = row.state === undefined ? "" : ` data-state="${escapeHtml(row.state)}"`;
-	const depth = row.depth === undefined ? "" : ` data-depth="${row.depth}"`;
 	const current = row.current === true ? ' aria-current="true"' : "";
 	const expanded = row.expanded === undefined ? "" : ` aria-expanded="${row.expanded ? "true" : "false"}"`;
 	const title = row.note === undefined ? "" : ` title="${escapeHtml(row.note)}"`;
@@ -87,9 +88,11 @@ export function railRow(row: RailRow): Html {
 			? ""
 			: `<span class="cb-rail-row__meta"><span class="cb-rail-row__add">+${row.meta.add}</span><span class="cb-rail-row__del">−${row.meta.del}</span></span>`;
 	const open = row.kind === "dir" ? ` data-open="${row.open === true ? "true" : "false"}"` : "";
-	const twisty = row.kind === "dir" ? '<span class="cb-rail-row__tw" aria-hidden="true"></span>' : "";
+	// Two lines at most, and the name owns the first: the directory and the totals take the second, so no
+	// name is squeezed between a count and a pair of figures in a rail 260px wide (#1640).
+	const sub = dir === "" && meta === "" ? "" : `<span class="cb-rail-row__sub">${dir}${meta}</span>`;
 	return raw(
-		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${depth}${current}${expanded}${title}><span class="cb-rail-row__mark" aria-hidden="true">${mark}</span>${twisty}<span class="cb-rail-row__text"><span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${notes}${dir}</span>${meta}</a>`,
+		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${current}${expanded}${title}><span class="cb-rail-row__mark" aria-hidden="true">${mark}</span><span class="cb-rail-row__text"><span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${notes}</span>${sub}</a>`,
 	);
 }
 
@@ -109,20 +112,23 @@ export function railList(rows: readonly RailRow[], label: string): Html {
  * the mark are the two marks a state gets; a left rule was a third and is gone (#817).
  */
 export const RAIL_CSS = `.cb-rail-list{display:flex;flex-direction:column;gap:var(--space-1)}
-.cb-rail-row{--paper:var(--raised);--role:var(--muted);display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:var(--space-2);align-items:start;padding:var(--space-2) var(--space-3);border:1px solid transparent;border-radius:var(--radius-md);background:var(--paper);color:var(--text);text-decoration:none}.cb-rail-row:hover{border-color:var(--border-strong);text-decoration:none}
+.cb-rail-row{--paper:var(--raised);--role:var(--muted);display:grid;grid-template-columns:16px minmax(0,1fr);gap:var(--space-2);align-items:start;padding:var(--space-2) var(--space-3);border:1px solid transparent;border-radius:var(--radius-md);background:var(--paper);color:var(--text);text-decoration:none}.cb-rail-row:hover{border-color:var(--border-strong);text-decoration:none}
 .cb-rail-row[aria-current="true"]{background:var(--accent-soft);border-color:var(--accent)}
 .cb-rail-row[data-state="commented"]{--paper:var(--search-soft);--role:var(--warn)}
 .cb-rail-row[data-state="reviewed"]{--paper:var(--success-soft);--role:var(--success)}
 .cb-rail-row__mark{font:var(--fw-semibold) var(--fs-xs)/1.7 var(--font-mono);color:var(--role)}
-/* The name, its notes and its directory share the middle column: the name takes what is left and
-   ellipsizes, the notes never wrap and never shrink, and the directory takes a line of its own. */
+/* The name, its notes and the second line share the middle column: the name takes what is left and
+   ellipsizes, the notes never wrap and never shrink, and the directory and the totals sit below them
+   rather than competing with the name. */
 .cb-rail-row__text{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);min-width:0}
 .cb-rail-row__name{flex:1;min-width:0;font:var(--fw-semibold) var(--fs-sm)/1.4 var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cb-rail-row__notes{flex:none;white-space:nowrap;font:var(--fs-xs)/1.5 var(--font-ui);color:var(--role)}
-/* The directory keeps its leaf in view: an rtl line box puts the ellipsis at the start, and the bdi
-   isolates the path as the LTR text it is, so its own slashes stay where they were. */
-.cb-rail-row__dir{display:block;flex-basis:100%;direction:rtl;text-align:left;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cb-rail-row__meta{display:flex;gap:5px;font:var(--fs-xs)/1.5 var(--font-mono);font-variant-numeric:tabular-nums}
+/* The second line: the directory, and the totals pinned to its end. The directory keeps its leaf in
+   view — an rtl line box puts the ellipsis at the start, and the bdi isolates the path as the LTR
+   text it is, so its own slashes stay where they were. */
+.cb-rail-row__sub{display:flex;align-items:baseline;gap:var(--space-2);flex-basis:100%;min-width:0}
+.cb-rail-row__dir{flex:1 1 auto;min-width:0;direction:rtl;text-align:left;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cb-rail-row__meta{display:flex;gap:5px;margin-left:auto;font:var(--fs-xs)/1.5 var(--font-mono);font-variant-numeric:tabular-nums}
 .cb-rail-row__add{color:var(--success)}
 .cb-rail-row__del{color:var(--danger)}
 /* The head's two facts: a count every rail states, and the progress only a diff has. */

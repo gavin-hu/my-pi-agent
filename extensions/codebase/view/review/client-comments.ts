@@ -201,7 +201,9 @@ export const REVIEW_COMMENTS_JS = String.raw`  // ── threads ─────
       var tag = section.querySelector("[data-count]");
       if (tag) {
         var comments = commentsFor(path).length;
-        tag.textContent = comments === 0 ? stateWord(state) : plural(comments, "comment");
+        // A count, never a verdict: a file with nothing said about it says nothing, and the paper's colour
+        // is what carries its state (#1640).
+        tag.textContent = comments === 0 ? "" : plural(comments, "comment");
       }
       var box = section.querySelector("[data-reviewed]");
       if (box) box.checked = reviewedSet().has(path);

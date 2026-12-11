@@ -79,7 +79,7 @@ gated("the review page's chrome", () => {
 				async (page, fixture) => {
 					// One file of a two-file scope, and the comment is on the other one: the rail is empty for a
 					// reason no filter explains — which the page used to report as `No files match ""`.
-					await page.goto(`${fixture.url}?file=a.ts`, { waitUntil: "load" });
+					await page.goto(fixture.at({ file: "a.ts" }), { waitUntil: "load" });
 					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
 					expect(await page.locator("#cb-count").textContent()).toBe("1 of 2 files");
 

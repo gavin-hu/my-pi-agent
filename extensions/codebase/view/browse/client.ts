@@ -20,7 +20,7 @@ import { THEME_TOGGLE_JS } from "../../../../lib/surface/page/theme.ts";
 import { PATH_REF_JS, PLURAL_JS } from "../../../../lib/base/text.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
 import { keysClientJs } from "../../shell/keys.ts";
-import { REVIEW, switchHref } from "../../shell/views.ts";
+import { REVIEW, switchHref, VIEW_STORE_KEY } from "../../shell/views.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
@@ -93,6 +93,10 @@ ${TREE_CLIENT_JS}
 			try { window.localStorage.setItem(key, value); } catch (error) { /* private mode */ }
 		}
 	};
+
+	// The view this page is: the landing re-opens whatever a tab read last, and this is written here rather
+	// than by the switch's click handler, so a key switch records the same choice (#1640).
+	store.set(${JSON.stringify(VIEW_STORE_KEY)}, "browse");
 
 	// Shared theme toggle; the element contract is #theme-toggle / .theme-glyph.
 	__THEME_TOGGLE__
@@ -278,6 +282,33 @@ ${PALETTE_CLIENT_JS}
 		document.addEventListener("keyup", captureReference);
 	}
 
+	// The crossing to the diff opens the line the reader is on: the link is the server's and the
+	// selection is the browser's, so the two are joined here rather than left for a page that cannot
+	// see a cursor. A line the diff does not draw falls back to the file's first row there (#1640).
+	function syncDiffLink() {
+		var link = document.getElementById("view-diff");
+		if (!link) return;
+		var base = link.getAttribute("data-href");
+		if (!base) {
+			base = link.getAttribute("href") || "";
+			link.setAttribute("data-href", base);
+		}
+		var selection = window.getSelection && window.getSelection();
+		var live = selection && !selection.isCollapsed && selection.rangeCount > 0;
+		var at = live && reference ? reference.start : 0;
+		try {
+			var url = new URL(base, location.href);
+			if (at > 0) url.searchParams.set("line", String(at));
+			else url.searchParams.delete("line");
+			link.setAttribute("href", url.pathname + url.search);
+		} catch (error) { /* a link left as the server wrote it still opens the file */ }
+	}
+
+	if (document.getElementById("view-diff")) {
+		document.addEventListener("mouseup", syncDiffLink);
+		document.addEventListener("keyup", syncDiffLink);
+	}
+
 	// Keyboard: the shared shortcut sheet and the per-page actions the server rendered.
 	__KEYS_DIALOG__
 
@@ -303,7 +334,7 @@ ${PALETTE_CLIENT_JS}
 			var editable = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
 			if (editable) return;
 			var action = pageKeyAction(event);
-			if (action === "filter") {
+			if (action === "quick-open") {
 				event.preventDefault();
 				window.bfPalette.open();
 			} else if (action === "sheet") {
@@ -347,9 +378,9 @@ export const LANDING_JS = `(function () {
 		var landing = __LANDING__;
 		document.addEventListener("click", function (event) {
 			var link = event.target && event.target.closest ? event.target.closest("#cb-view a[data-value]") : null;
-			if (link) localStorage.setItem("codebase-view", link.getAttribute("data-value"));
+			if (link) localStorage.setItem(${JSON.stringify(VIEW_STORE_KEY)}, link.getAttribute("data-value"));
 		});
-		var pick = localStorage.getItem("codebase-view");
+		var pick = localStorage.getItem(${JSON.stringify(VIEW_STORE_KEY)});
 		var at = location.pathname;
 		while (at.length > 1 && at.charAt(at.length - 1) === "/") at = at.slice(0, -1);
 		if (!pick || !hrefs[pick] || at !== landing || hrefs[pick] === at) return;

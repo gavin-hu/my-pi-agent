@@ -10,28 +10,28 @@ import { describe, expect, test } from "bun:test";
 import { railHead, railList, railRow } from "./rail.ts";
 
 describe("the page's one rail row", () => {
-	test("draws the tree's shape: a glyph mark, a depth, and an indent a reader can read", () => {
+	test("draws the tree's shape: a glyph mark, a name, and one line a reader can read", () => {
 		const html = String(
 			railRow({
 				path: "src/deep",
 				kind: "dir",
 				mark: "▸",
 				name: "deep/",
-				depth: 2,
 				href: "/code/browse/src/deep",
 				open: true,
 			}),
 		);
 		expect(html).toContain('class="cb-rail-row"');
 		expect(html).toContain('data-kind="dir"');
-		expect(html).toContain('data-depth="2"');
 		expect(html).toContain('data-open="true"');
-		// The caret is the sheet's, drawn from `data-open`: no vocabulary glyph is typed here.
-		expect(html).toContain('<span class="cb-rail-row__tw" aria-hidden="true"></span>');
+		// The caret is the list item's, beside this row and not in it: a cell for it is what pushed every
+		// folder's name to the rail's right edge (#1640).
+		expect(html).not.toContain("cb-rail-row__tw");
 		expect(html).toContain('<span class="cb-rail-row__name">deep/</span>');
-		// A tree row has no state and no totals: the diff's two cells are empty here.
+		// A tree row has no state, no totals and no second line: the indent is the nested list's.
 		expect(html).not.toContain("data-state");
 		expect(html).not.toContain("cb-rail-row__meta");
+		expect(html).not.toContain("cb-rail-row__sub");
 	});
 
 	test("draws the diff's shape: a status mark, a state, and its totals", () => {
@@ -55,7 +55,9 @@ describe("the page's one rail row", () => {
 		expect(html).toContain('<span class="cb-rail-row__dir" dir="rtl"><bdi>src</bdi></span>');
 		expect(html).toContain('<span class="cb-rail-row__add">+3</span>');
 		expect(html).toContain('<span class="cb-rail-row__del">−1</span>');
-		// A flat list has no depth and no twisty.
+		// The totals ride the directory's line, so the name owns the first one; and there is no third
+		// column and no depth for a flat list to fill.
+		expect(html).toMatch(/cb-rail-row__sub"><span class="cb-rail-row__dir".*cb-rail-row__meta/);
 		expect(html).not.toContain("data-depth");
 		expect(html).not.toContain("cb-rail-row__tw");
 	});

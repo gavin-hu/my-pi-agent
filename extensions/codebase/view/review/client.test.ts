@@ -101,6 +101,11 @@ describe("the review bundle", () => {
 		expect(REVIEW_CLIENT_JS).toContain('url.searchParams.set("token", token);');
 	});
 
+	test("records the view it is on load, so a key switch is remembered like a click", () => {
+		// The landing re-opens the view a tab read last, and `b` is as much a switch as the click (#1640).
+		expect(REVIEW_CLIENT_JS).toContain('localStorage.setItem("codebase-view", "review")');
+	});
+
 	/**
 	 * The split's own hazard: seven fragments concatenated into one closure, which no compiler
 	 * reads. A fragment left out is a `ReferenceError` on the first paint, and two fragments

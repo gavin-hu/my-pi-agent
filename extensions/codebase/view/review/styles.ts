@@ -30,6 +30,23 @@ export const REVIEW_CSS = `${RAIL_CSS}
 /* The head's count and progress are the shell's; the line under it is the review's own. */
 .rv-side-head #rv-totals{font-family:var(--font-mono);text-transform:none;letter-spacing:0}
 .rv-files{display:flex;flex-direction:column;gap:var(--space-1)}
+/* The comparison is one control, not six tabs beside the view switch: the row states the comparison
+   being drawn, and a reader who wants another opens the list. A panel of links, so nothing here needs
+   a script, and the panel hangs from the row rather than the trigger because the row wraps on a
+   phone. */
+.rv-compare{position:relative;display:inline-flex}
+.rv-compare__trigger{display:inline-flex;align-items:baseline;gap:var(--space-2);list-style:none;text-align:left;font-variant-numeric:tabular-nums}
+.rv-compare__trigger::-webkit-details-marker{display:none}
+.rv-compare[open] .rv-compare__trigger{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.rv-compare__label{color:var(--muted)}
+.rv-compare__caret{color:var(--muted);font-size:var(--fs-xs)}
+.rv-compare__list{position:absolute;top:100%;left:0;z-index:10;display:flex;flex-direction:column;gap:2px;min-width:15rem;max-width:calc(100vw - 2*var(--space-4));margin-top:6px;padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-2)}
+/* Explicit: a display on the panel out-ranks the way a closed disclosure hides its own contents
+   wherever the browser does not clip them through ::details-content. */
+.rv-compare:not([open]) .rv-compare__list{display:none}
+.rv-compare__list>.bf-btn{display:flex;align-items:baseline;gap:var(--space-2);width:100%;text-align:left}
+.rv-compare__list>.bf-btn[aria-current="page"]{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.rv-compare__word{margin-left:auto;color:var(--dim);font-family:var(--font-mono);font-size:var(--fs-xs)}
 /* The rows are shell/rail.ts's — one shape, two fillings — so their rules travel with RAIL_CSS
    and this page keeps only what sits beside them. */
 
@@ -46,6 +63,8 @@ export const REVIEW_CSS = `${RAIL_CSS}
 .rv-file:last-child{padding-bottom:var(--rv-bar-inset,0)}
 .rv-banner{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-3) var(--space-5) 0;padding:var(--space-2) var(--space-3);border-left:2px solid var(--warn);background:var(--search-soft);border-radius:var(--radius-sm);color:var(--muted);font-size:var(--fs-sm)}
 .rv-banner b{color:var(--text)}
+/* A refused switch keeps the page it refused to leave: the band is the refusal's, not a warning's. */
+.rv-banner--refused{border-left-color:var(--danger)}
 /* A comment this render has no row for: the diff moved under the line it named, so its thread
    cannot be drawn. The list is the only way to read it and the only way to delete it — and an
    undeletable draft is what keeps the page from closing. */
@@ -63,7 +82,7 @@ export const REVIEW_CSS = `${RAIL_CSS}
 .rv-file[data-state="commented"] .rv-file__head{--paper:var(--search-soft);--role:var(--warn)}
 .rv-file[data-state="reviewed"] .rv-file__head{--paper:var(--success-soft);--role:var(--success)}
 .rv-file__mark{font:var(--fw-semibold) var(--fs-xs)/1.6 var(--font-mono);color:var(--role,var(--accent));border:1px solid currentColor;border-radius:var(--radius-sm);padding:0 4px}
-.rv-file__path{font:var(--fw-semibold) var(--fs-sm)/1.5 var(--font-mono);min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rv-file__path{margin:0;font:var(--fw-semibold) var(--fs-sm)/1.5 var(--font-mono);min-width:0;overflow:hidden;text-overflow:ellipsis}
 .rv-file__dir{color:var(--dim);font-weight:var(--fw-normal)}
 .rv-file__stats{display:flex;gap:6px;font:var(--fs-xs)/1.5 var(--font-mono);font-variant-numeric:tabular-nums}
 .rv-file__acts{display:flex;align-items:center;gap:var(--space-2);margin-left:auto;flex-wrap:wrap}
