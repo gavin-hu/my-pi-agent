@@ -70,7 +70,7 @@ function review(overrides: Partial<Review> = {}): Review {
 }
 
 const input = (over: { review?: Review; snapshot?: ReviewSnapshot } = {}) => ({
-	base: "/codebase/review",
+	base: "/code/review",
 	repo: "my-pi-agent",
 	root: "/Users/someone/my-pi-agent",
 	token: "tok-123",
@@ -317,7 +317,7 @@ describe("the review page", () => {
 		expect(html).not.toContain("docs/serve.md");
 		// The way back is the comparison alone: the file is what is being left behind.
 		expect(html).toContain('id="rv-all-files"');
-		expect(html).toContain('href="/codebase/review/new?scope=branch"');
+		expect(html).toContain('href="/code/review/new?scope=branch"');
 		expect(html).not.toContain("file=lib/surface/http/mount.ts");
 		// The count still names the scope, not the one file drawn from it.
 		expect(html).toContain("1 of 2 files");
@@ -350,7 +350,7 @@ describe("the review page", () => {
 		// The round trip is the contract: the router reads these two keys back as the path and
 		// the comparison, so the encoding belongs to `fileHref` and not to the caller.
 		const url = new URL(href, "http://127.0.0.1");
-		expect(url.pathname).toBe("/codebase/review/file");
+		expect(url.pathname).toBe("/code/review/file");
 		expect(url.searchParams.get("path")).toBe("lib/surface/http/mount.ts");
 		expect(url.searchParams.get("scope")).toBe("branch");
 		// The page's own token rides along, so the view it opens can hold the page's stream.
@@ -384,10 +384,10 @@ describe("the review page", () => {
 	});
 
 	test("a problem page names the reason and offers the way back, in the kit's empty block", () => {
-		const html = renderReviewProblem("/codebase/review", "No diff to review", 'no base branch found — set "base"');
+		const html = renderReviewProblem("/code/review", "No diff to review", 'no base branch found — set "base"');
 		expect(html).toContain("No diff to review");
 		expect(html).toContain("no base branch found");
-		expect(html).toContain('href="/codebase/review/new"');
+		expect(html).toContain('href="/code/review/new"');
 		// The kit's empty block, not a page-local family no sheet draws — the same block the empty scope
 		// above uses, and the names `test/web-classes.test.ts` reads against the kit and the page's sheet.
 		expect(html).toContain('class="bf-empty"');

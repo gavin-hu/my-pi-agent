@@ -30,8 +30,8 @@ export interface ResolvedLink {
  * Where a destination resolves from, and what it is written under.
  *
  * `dir` is the root-relative directory the destination is relative to; `base` is the
- * prefix the page answers under, so a page served at `/files` writes
- * `/files/view/<path>` and one holding the origin's root writes `/view/<path>`. The two
+ * prefix the page answers under, so a page served at `/code` writes
+ * `/code/view/<path>` and one holding the origin's root writes `/view/<path>`. The two
  * are one value because a caller that knows one almost always knows the other, and a
  * second parameter is a second thing to thread through ten functions.
  */

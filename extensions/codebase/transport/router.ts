@@ -9,7 +9,7 @@
  *
  * The diff's router is asked with its namespace stripped, so its table stays written against `/`
  * and `/new` exactly as it was when the diff had a prefix of its own: the address moved, the table
- * did not. That is also what lets the old prefixes' aliases translate against one rule.
+ * did not.
  */
 
 import {
