@@ -217,7 +217,7 @@ export interface RefusedPlanDetails {
 }
 
 /**
- * What the `plan` tool's result carries: one of the five verbs, told apart by
+ * What the `plan` tool's result carries: one of the four verbs, told apart by
  * `action`, or a refusal that carried no state at all.
  *
  * The details name their own verb so a renderer draws the result it was given

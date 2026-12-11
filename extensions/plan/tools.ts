@@ -87,9 +87,9 @@ export const PlanParams = Type.Object({
 });
 
 export const DESCRIPTION =
-	// The five verbs are the `action` field's own description and the guidelines' subject: this
-	// surface states what the file is and the one authoring rule a reader cannot infer, and spends
-	// the rest on the shape a body owes.
+	// Four verbs, and the `action` field's own description names each: this surface states what the
+	// file is and the one authoring rule a reader cannot infer — the promise is the document — and
+	// stops there, because the grammar is the skeleton's and the shape rows'.
 	"Plan mode and the plan file it is built around, in one tool. One fact per line; a fence where a " +
 	"claim belongs is not read.\n\n" +
 	`${contractSentence()} Past ${MAX_STEPS} top-level steps a plan is refused, so approval drops no untracked step.`;
@@ -112,17 +112,16 @@ export function registerTools(
 		promptGuidelines: [
 			"Call plan with action enter for non-trivial work, once its worktree and card exist; skip small changes.",
 			"While planning, write the plan with action write, then show it with action present: the person's approve is the signature.",
-			"When refining with file, keep every section heading as it was: the review marks changed sections by heading, " +
-				"so a rename reads as an edit.",
+			"When refining with file, keep every section heading as it was: the review marks changed sections by heading.",
 			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it.",
 			"Call action exit when the user asks to leave without approving a plan.",
 		],
 		parameters: PlanParams,
 		executionMode: "sequential",
-		// One annotation set for five verbs, so it takes the strictest of them: `write`
-		// overwrites a plan file with file. The actions that only change the mode
-		// are exempted by the guard in `index.ts`, which is the only place that can
-		// still tell them apart.
+		// One annotation set for four verbs, so it takes the strictest of them: `write` overwrites a plan
+		// file and `present` signs one. The two that only change the mode — `enter` and `exit` — are
+		// exempted by the guard in `index.ts`, which is the only place that can still tell them apart;
+		// with five verbs it exempted three, and the exemption is the one claim this set cannot make.
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
 
 		async execute(_toolCallId, params, signal, _onUpdate, ctx) {

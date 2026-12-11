@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import { contractBullets, shapeProblems } from "./contract.ts";
 import { SECTION_RULES } from "./contract.ts";
 import { SHAPE_RULES } from "./shape.ts";
-import { sectionTitle } from "./sections.ts";
+import { planSkeleton, sectionTitle } from "./sections.ts";
 import { readPlanDocument } from "./projections.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
 import { DESCRIPTION } from "../tools.ts";
@@ -82,12 +82,19 @@ describe("the shape table", () => {
 		// type is a grammar reached only after the write. `— keeps:` and its `→` are #1584's row: the
 		// arrow is a required token of the value, and a table that printed the key alone sent every
 		// writer to the refusal to learn it.
+		//
+		// Three surfaces carry a mark now, and the description is not one of them: the rows teach it, the
+		// prompt's bullets print the rows, and the skeleton `enter` answers shows it under each heading.
+		// A description that named the marks too was the third copy #1641 removed.
 		const taught = SHAPE_RULES.map((rule) => rule.teaches).join("\n");
 		for (const mark of ["— files:", "- ~ path", "— gate:", "— keeps:", "→"]) {
 			expect(taught).toContain(mark);
 			expect(contractBullets().join("\n")).toContain(mark);
-			expect(DESCRIPTION).toContain(mark);
+			expect(DESCRIPTION, "the description restates no grammar").not.toContain(mark);
 		}
+		// A specimen is a line to copy, so its file line names a file: the mark's teaching spelling is
+		// `- ~ path`, and the skeleton's is the specimen's own `- ~ \`a.ts\``.
+		for (const mark of ["— files:", "- ~ `a.ts`", "— gate:", "— keeps:", "→"]) expect(planSkeleton()).toContain(mark);
 	});
 });
 
