@@ -260,7 +260,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 				reviewNote(3, "cut it to a sentence", {
 					intent: "refine",
 					scope: "section",
-					outcome: { state: "declined", rev: "rev-3", reason: "would drop the fallback path" },
+					outcome: { state: "declined", rev: "3", reason: "would drop the fallback path" },
 				}),
 			],
 		});
@@ -269,7 +269,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 			const chip = "#review-notes .bf-notes__card .bf-note__intent, #review-notes .bf-note__intent";
 			await page.waitForSelector(chip, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(chip)).toBe("REFINE \u00b7 this section");
-			expect(await page.textContent(".bf-note__outcome")).toBe("declined: would drop the fallback path");
+			expect(await page.textContent(".bf-note__outcome")).toBe("declined in rev 3: would drop the fallback path");
 			// The state is on the card as a fact, so a rule can paint it and a reader can find it.
 			expect(await page.$$eval('#review-notes .bf-note[data-outcome="declined"]', (nodes) => nodes.length)).toBe(1);
 		} finally {
@@ -328,6 +328,29 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 				intent: "refine",
 				scope: "plan",
 			});
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("an answered ask prints the words it was answered with, and its own state", async () => {
+		// An ask returns words (doc/notes.ts's key says so), and they land in the outcome's reason: the
+		// card is the only place a reader meets them, so the state alone would be a promise kept nowhere.
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			notes: [
+				reviewNote(3, "is the burst 10/s?", {
+					intent: "ask",
+					outcome: { state: "answered", rev: "4", reason: "ten tokens, the burst case" },
+				}),
+			],
+		});
+		const page = await openReview(browser, local.url);
+		try {
+			await page.waitForSelector(".bf-note__outcome", { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent(".bf-note__intent")).toBe("ASK");
+			expect(await page.textContent(".bf-note__outcome")).toBe("answered in rev 4: ten tokens, the burst case");
+			expect(await page.$$eval('#review-notes .bf-note[data-outcome="answered"]', (nodes) => nodes.length)).toBe(1);
 		} finally {
 			await local.close();
 		}
