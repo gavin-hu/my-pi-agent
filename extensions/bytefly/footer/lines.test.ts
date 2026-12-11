@@ -105,7 +105,7 @@ describe("line composition", () => {
 		const parent = line2.left.find((segment) => segment.id === "cost");
 		const delegation = line2.left.find((segment) => segment.id === "delegation");
 		expect(formsOf(parent)[0]).toBe("¥0.37");
-		expect(formsOf(delegation)[0]).toBe("↳3 · ¥0.12");
+		expect(formsOf(delegation)[0]).toBe("↳ 3 · ¥0.12");
 
 		const [, fresh] = buildLines(fullSnapshot(), fakeTheme);
 		expect(ids(fresh.left)).not.toContain("delegation");
@@ -164,14 +164,16 @@ describe("the place's ladder", () => {
 		const table: Array<{ width: number; carries: string[]; lost: string[] }> = [
 			{
 				width: 110,
-				carries: ["⋈ gavin", "~/repo/project", "⎇ main +2", "⑂ where-rail", "◉ 4780", "✉2"],
+				carries: ["⋈ gavin", "~/repo/project", "⎇ main +2", "⑂ where-rail", "◉ 4780", "✉ 2"],
 				lost: [],
 			},
 			{
 				width: 60,
-				carries: ["⋈ gavin", "~/project", "⎇ main +2", "⑂ where-rail", "◉ 4780", "✉2"],
+				carries: ["⋈ gavin", "~/project", "⎇ main +2", "⑂ where-rail", "◉ 4780", "✉ 2"],
 				lost: ["~/repo/project"],
 			},
+			// The badges tighten a rung before the chips: the mail is `✉2` while `⑂` and `◉` still show
+			// their glyphs, which is one shape on a line that carries one count.
 			{ width: 50, carries: ["⋈ gavin", "⑂", "◉", "✉2"], lost: ["where-rail", "◉ 4780"] },
 			{ width: 40, carries: ["⋈ gavin", "~/project", "⎇ main +2", "⑂", "✉2"], lost: ["◉"] },
 			{ width: 30, carries: ["⋈ gavin", "⎇ main +2", "✉2"], lost: ["~/project", "⑂"] },
@@ -187,6 +189,43 @@ describe("the place's ladder", () => {
 		// The last row is the invariant: the branch and the decision outlive everything else, because
 		// nothing on the bar states either of them twice.
 		expect(place(10)).toBe(`⎇ main  ${GLYPHS.mail}2`);
+	});
+
+	test("draws the three decisions' counts as one badge, and tightens them together", () => {
+		// The line the card was reported from: `✗ 1 · ✉1 · ↺ 8`, three counts of one kind drawn two ways.
+		// A count is the glyph, one space and the digits at rest, and the space gone when the line
+		// tightens — for all of them at the same instant, since a column's difference is a whole width.
+		const counts = fullSnapshot({
+			teammateName: "gavin",
+			mail: 1,
+			statuses: new Map([
+				[STATUS_KEYS.jobsFailure, `${GLYPHS.jobsFailure} 1`],
+				[STATUS_KEYS.jobs, `${GLYPHS.rewind} 8`],
+			]),
+		});
+		const line = (width: number): string => {
+			const [line1] = buildLines(counts, fakeTheme);
+			return line1 === undefined ? "" : renderLine(line1, width, fakeTheme);
+		};
+
+		expect(line(80)).toContain(`${GLYPHS.jobsFailure} 1 · ${GLYPHS.mail} 1 · ${GLYPHS.rewind} 8`);
+		// One rung narrower, and the three drop their space in the same pass.
+		expect(line(44)).toContain(`${GLYPHS.jobsFailure}1 · ${GLYPHS.mail}1 · ${GLYPHS.rewind}8`);
+
+		// And no width in between draws a mixture: a badge may be absent because its cell left the row,
+		// but the badges a line does carry always wear one shape.
+		const badges = [
+			{ spaced: `${GLYPHS.jobsFailure} 1`, tight: `${GLYPHS.jobsFailure}1` },
+			{ spaced: `${GLYPHS.mail} 1`, tight: `${GLYPHS.mail}1` },
+			{ spaced: `${GLYPHS.rewind} 8`, tight: `${GLYPHS.rewind}8` },
+		];
+		for (let width = 8; width <= 120; width++) {
+			const drawn = line(width);
+			const shapes = badges.flatMap((badge) =>
+				drawn.includes(badge.spaced) ? ["spaced"] : drawn.includes(badge.tight) ? ["tight"] : [],
+			);
+			expect(new Set(shapes).size, `${width}: ${drawn}`).toBeLessThan(2);
+		}
 	});
 
 	test("spends the path's head before the chips beside it, which is the bug this ladder fixes", () => {

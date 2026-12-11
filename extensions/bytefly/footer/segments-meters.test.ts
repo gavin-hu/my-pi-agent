@@ -72,13 +72,13 @@ describe("the state row's meters", () => {
 			}),
 			fakeTheme,
 		);
-		expect(formsOf(segment)).toEqual(["↳3 · ¥0.12", "↳ ¥0.12", "↳3", "↳"]);
+		expect(formsOf(segment)).toEqual(["↳ 3 · ¥0.12", "↳3 · ¥0.12", "↳ ¥0.12", "↳3", "↳"]);
 
 		const unpriced = delegationSegment(
 			fullSnapshot({ delegation: { runs: 2, usage: zero }, currency: { code: "CNY", decimals: 2 } }),
 			fakeTheme,
 		);
-		expect(formsOf(unpriced)).toEqual(["↳2 · ¥0.00", "↳ ¥0.00", "↳2", "↳"]);
+		expect(formsOf(unpriced)).toEqual(["↳ 2 · ¥0.00", "↳2 · ¥0.00", "↳ ¥0.00", "↳2", "↳"]);
 	});
 
 	test("omits zero token directions and the whole meter when empty", () => {
