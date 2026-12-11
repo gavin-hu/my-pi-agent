@@ -17,7 +17,7 @@ export const BOARD_KEYS: readonly KeyHint[] = [
 	{ keys: ["/", "Ctrl/Cmd+K"], label: "Filter the cards, or jump to one" },
 	{ keys: ["j", "k"], label: "Next or previous card, or the next card in an open dialog" },
 	{ keys: "Enter", label: "Open the focused card, or the match you are filtering to" },
-	{ keys: "t", label: "Next tab: Cards, Roster, Mail" },
+	{ keys: "t", label: "Next tab: Works, Members, Mails" },
 	{ keys: "Esc", label: "Close a dialog, or clear the filter" },
 	{ keys: "?", label: "This sheet" },
 ];

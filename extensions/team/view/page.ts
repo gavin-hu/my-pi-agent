@@ -31,11 +31,15 @@ import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
 
 /**
- * The three views the window offers: the cards, who is here, and what arrived.
+ * The three views the window offers: the works, the members, and the mails.
  *
  * The round's tabs were `board` and `team` until #1607, with the roster, the cards in flight and the
  * mail sharing one panel — three subjects, two tabs, and a mail row two clicks from the card it was
  * about. Each tab is one noun now, and the address says which: `/team?view=mail` is a link a peer sends.
+ *
+ * The words a reader sees (`Works`, `Members`, `Mails`) are the strip's labels; these values are the
+ * wire — the `?view=` a link carries, the document's `data-view`, the pages' stylesheet — so renaming a
+ * tab is a change to one table rather than to every address and rule that names it.
  *
  * The round's own shell is one root (`#board-team`) that the client moves into the tab that shows it,
  * and the tab filters the columns instead of splitting the document: a column keeps its element, its
@@ -70,14 +74,14 @@ export function renderBoardPage(input: {
 	return `<!doctype html>
 <html lang="en" data-view="${view}"${baseAttribute(base)}>
 <head>
-${docHead({ title: tabTitle("board"), css: BOARD_CSS, base })}
+${docHead({ title: tabTitle("team"), css: BOARD_CSS, base })}
 </head>
 <body class="bf-app">
 ${widthWarning()}
-<h1 class="sr-only">board — the shared feature list for this repository</h1>
+<h1 class="sr-only">team — the works, the members and the mails of this repository</h1>
 <a class="skip" href="#main">Skip to the cards</a>
 ${appHead({
-	product: "board",
+	product: "team",
 	subject: { id: "board-repo", label: input.repo, title: input.root },
 	facts: raw(`${liveChip({ id: "board-status", label: "connecting…" })}
     ${reloadChip({ title: "Run /board again if this does not clear" })}`),
@@ -89,9 +93,9 @@ ${appHead({
 			label: "View",
 			selected: view,
 			items: [
-				{ label: "Cards", value: "cards" },
-				{ label: "Roster", value: "roster" },
-				{ label: "Mail", value: "mail" },
+				{ label: "Works", value: "cards" },
+				{ label: "Members", value: "roster" },
+				{ label: "Mails", value: "mail" },
 			],
 		})}
     <p class="bf-gauge ${N.progress}" id="board-progress" role="progressbar" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-label="0 of 0 done" hidden>

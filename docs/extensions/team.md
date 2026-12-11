@@ -6,9 +6,9 @@ who is here, `card` works the cards, `team` carries the mail, and `/lead` moves 
 They were three extensions — `board`, `session-bus` and `team` — and are one, because a join is the
 precondition all three obey.
 
-![the round's window on its Cards tab](../../assets/screens/board.png)
-![the Roster tab of the same window](../../assets/screens/team.png)
-![the Mail tab of the same window](../../assets/screens/mail.png)
+![the round's window on its Works tab](../../assets/screens/board.png)
+![the Members tab of the same window](../../assets/screens/team.png)
+![the Mails tab of the same window](../../assets/screens/mail.png)
 ![the /mails board in a terminal](../../assets/screens/session.png)
 
 - **One round per repository**: membership, cards, mail, claims and the seat live in one directory, so
@@ -52,14 +52,16 @@ one line per queue: `unplanned`, `unapproved`, `unreviewed`, `blocked`, `untold`
 whose record has stopped, naming the cards and the verb that takes them back (`card release 1, 2 from
 kate`). `/team <label>` answers for one member.
 
-**The window.** One window, three tabs. **Cards** is the lanes and the card dialog; **Roster** is who is
+**The window.** One window, three tabs. **Works** is the lanes and the card dialog; **Members** is who is
 here and what they are on — the seat pinned first, drawn even when empty as `no one holds the seat`, and
-a card ringed in the accent is a turn in progress; **Mail** is what arrived: the queue waiting on this
+a card ringed in the accent is a turn in progress; **Mails** is what arrived: the queue waiting on this
 session and the history behind it, each row opening its message under the row — whole, wrapped, and in
 the reader's place rather than in a dialog — with `GET /api/mail?id=<id>` as the address one message can
 be read at, and `that message is gone` for one the list no longer holds. The tab lists and never writes:
 the page answers `GET` and `HEAD`, and a post is refused before the token is read. The tabs filter one
-root, so a switch rebuilds nothing and costs no request. `/board open` serves it at `/team` on the
+root, so a switch rebuilds nothing and costs no request, and the address names the tab: `/team?view=mail`
+opens Mails and `?view=roster` opens Members, while the page writes the tab a reader switches to into the
+address, so a link copied out of the strip opens where it was copied. `/board open` serves it at `/team` on the
 session's own port, and a second session attaches to the tab already open; `/board close` ends it.
 `/board` is not an address.
 

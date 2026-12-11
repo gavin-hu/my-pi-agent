@@ -30,16 +30,16 @@ describe("the document", () => {
 		expect(page.trimEnd().endsWith("</html>")).toBe(true);
 	});
 
-	test("names the board in the tab, and lets the count refine it", () => {
+	test("names the team in the tab, and lets the count refine it", () => {
 		const page = pageOf("cards");
 		// The head answers before a frame arrives; the count needs the store, so the client
 		// paints the rest — one sentence, in the one place a browser reads it.
-		expect(page).toContain("<title>board</title>");
+		expect(page).toContain("<title>team</title>");
 		expect(page).toContain('rel="icon"');
 		// The tab's shape is the kit's, spliced in as one body rather than rewritten here,
 		// and the subject it is given is the repository's name: a store key is a hash.
 		expect(BOARD_CLIENT_JS).toContain("var tabTitle = function tabTitle(");
-		expect(BOARD_CLIENT_JS).toContain('tabTitle("board", view.repo');
+		expect(BOARD_CLIENT_JS).toContain('tabTitle("team", view.repo');
 	});
 
 	test("carries no write surface at all", () => {

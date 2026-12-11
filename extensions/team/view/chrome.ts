@@ -62,7 +62,7 @@ export const CHROME_JS = String.raw`  /** The toolbar's subject, its progress, t
     // is what a browser full of tabs is read for, and an empty board says nothing rather
     // than 0.
     var open = view.total - finished;
-    document.title = tabTitle("board", view.repo, open > 0 ? open + " open" : undefined);
+    document.title = tabTitle("team", view.repo, open > 0 ? open + " open" : undefined);
   }
 
   /** 1 card, 2 cards — the one body, handed in by the bundle's assembler. */
