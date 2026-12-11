@@ -32,7 +32,7 @@ import {
 import { tokenMatches } from "../../lib/surface/http/token.ts";
 import { createStreams, type StreamRegistry } from "../../lib/surface/stream/server.ts";
 import { LIVE_MAX_CLIENTS } from "./config/browse.ts";
-import { BROWSE, CODEBASE, REVIEW, viewHref, type View } from "./shell/views.ts";
+import { BROWSE, CODEBASE, REVIEW, switchHref, viewHref, type View } from "./shell/views.ts";
 import { createFileIndex } from "./tree/files.ts";
 import type { GitDiffProvider, GitStatusProvider } from "./diff/repo.ts";
 import type { ReviewComment, ReviewStore } from "./comment/store.ts";
@@ -91,7 +91,7 @@ export function heldReview(part: ReviewPart): ReviewSeam {
 
 /** A running page. */
 export interface Page extends PageReaders {
-	/** The address to open: the tree's root, or the diff's comparison when one is open. */
+	/** The address to open: the tree's door, or the diff's comparison when one is open. */
 	url: string;
 	base: string;
 	port: number;
@@ -336,7 +336,9 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 			},
 			get url() {
 				const open = reviewPart()?.store.current();
-				if (open === undefined) return `${origin}${href(BROWSE)}/`;
+				// The tree's door, never the page's root: the root is the landing, which re-applies the view a
+				// reader last chose — an address a page hands out must not be one that can be undone.
+				if (open === undefined) return `${origin}${switchHref(BROWSE)}`;
 				// The comparison rides the address, so a tab opened from it lands on this page rather
 				// than asking for the default pair — which a page reads as a scope change. The link is
 				// already the page's own, because the diff's links are built from `viewHref`.

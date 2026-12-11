@@ -24,6 +24,7 @@ import { launchBrowser, type TestBrowser } from "../../test/helpers/browser.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
 import { DEFAULT_CONFIG } from "./config/browse.ts";
 import { openPage, type Page as CodebasePage } from "./page.ts";
+import { BROWSE, viewHref } from "./shell/views.ts";
 
 const CHROME = findChrome();
 const CASE_MS = 30_000;
@@ -58,6 +59,9 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 		await server?.close();
 		if (root !== "") rmSync(root, { recursive: true, force: true });
 	}, CASE_MS);
+
+	/** The landing: the page's root, which is the one address that re-applies the stored view. */
+	const landing = (page: CodebasePage): string => new URL(`${viewHref(BROWSE)}/`, page.origin).toString();
 
 	/**
 	 * Open an address in a tab with a view stored first, and read where it ended up.
@@ -106,7 +110,7 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 		"a reader with nothing stored lands on the tree",
 		async () => {
 			if (server === undefined) throw new Error("the suite's page was not served");
-			const at = await open(`${server.url}?opening=none`, undefined);
+			const at = await open(`${landing(server)}?opening=none`, undefined);
 			expect(at.path).toBe("/code/");
 			expect(at.tree).toBe(1);
 		},
@@ -117,7 +121,7 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 		"a reader whose last view was the diff lands on the diff, without the tree",
 		async () => {
 			if (server === undefined) throw new Error("the suite's page was not served");
-			const at = await open(`${server.url}?opening=stored`, "review");
+			const at = await open(`${landing(server)}?opening=stored`, "review");
 			expect(at.path).toBe("/code/review");
 			expect(at.tree).toBe(0);
 		},
@@ -130,7 +134,7 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 			if (server === undefined) throw new Error("the suite's page was not served");
 			// The stored view is a switch, so the landing sends the reader where the switch would: the
 			// tree's door, not the landing itself — an address that would decide again and could undo it.
-			const at = await open(`${server.url}?opening=browse`, "browse");
+			const at = await open(`${landing(server)}?opening=browse`, "browse");
 			expect(at.path).toBe("/code/browse");
 			expect(at.tree).toBe(1);
 		},
