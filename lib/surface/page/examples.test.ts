@@ -37,11 +37,13 @@ function sources(dir: string): string[] {
 	return found;
 }
 
-/** The comment lines of one file: the `*` of a block comment, and the `//` of a line comment. */
+/** The comment lines of one file: a one-line block comment, the star of a block, and a line comment. */
 function comments(file: string): { at: number; text: string }[] {
 	return readFileSync(join(REPO, file), "utf8")
 		.split("\n")
 		.flatMap((line, index) => {
+			const single = /^\s*\/\*+\s?(.*?)\s*\*\/\s*$/.exec(line)?.[1];
+			if (single !== undefined) return [{ at: index + 1, text: single }];
 			const block = /^\s*\*+\s?(.*)$/.exec(line)?.[1];
 			if (block !== undefined) return [{ at: index + 1, text: block }];
 			const slash = line.indexOf("//");
@@ -95,23 +97,52 @@ describe("the server's list of mounts", () => {
 		return found;
 	}
 
-	test("names only prefixes the tree defines", () => {
-		// `serve.ts` dispatches by mount and quotes the pages' prefixes in its header, so that list is
-		// the one place a page rename can leave a corpse. A quoted path passes when its first segment
-		// is a mount somebody declares — `prefix:` on a mount call, a `*_BASE` constant, or the template
-		// a named prefix resolves to — so `/plan/<id>` and `/plan/a` are one mount and `/board` is none.
+	/**
+	 * The files whose subject is a prefix: those that declare one.
+	 *
+	 * The rule's edge, and it is deliberate rather than a list of names: a file that says `prefix:
+	 * string` defines what a prefix is, so an example in it is read as the shape of a mount. A file that
+	 * quotes a *route* — `compress.ts` naming `/api/tree` and `/theme.js` — illustrates a path under a
+	 * mount, which the tree cannot enumerate, so it is out of this case's reach on purpose; the case
+	 * below pins that edge so it cannot move unnoticed.
+	 */
+	function prefixFiles(): string[] {
+		return sources("lib/surface/http").filter((file) =>
+			/prefix:\s*string/.test(readFileSync(join(REPO, file), "utf8")),
+		);
+	}
+
+	test("names only prefixes the tree defines, wherever a prefix is defined", () => {
+		// A quoted path passes when its first segment is a mount somebody declares — `prefix:` on a mount
+		// call, a `*_BASE` constant, or the template a named prefix resolves to — so `/plan/<id>` and
+		// `/plan/a` are one mount and `/board` is none. The scan covers every file that *declares* a
+		// prefix, not only the one that lists them: `mount.ts` is where a prefix is defined, so a corpse
+		// there teaches the wrong shape to every reader below it — which is exactly how this card began.
 		const declared = mountedSegments();
 		expect(declared.size, "the tree declares the mounts this case reads").toBeGreaterThan(0);
-		const quoted = comments("lib/surface/http/serve.ts").flatMap(({ text }) =>
-			[...text.matchAll(BACKTICKED_PATH)].map(([, path]) => path),
+		const scanned = prefixFiles();
+		expect(scanned.length, "a file in the seam declares a prefix").toBeGreaterThan(0);
+		const quoted = scanned.flatMap((file) =>
+			comments(file).flatMap(({ at, text }) =>
+				[...text.matchAll(BACKTICKED_PATH)].map(([, path]) => ({ file, at, path })),
+			),
 		);
-		expect(quoted.length, "serve.ts names the mounts it serves, or this case proves nothing").toBeGreaterThan(0);
+		expect(quoted.length, "the seam names the mounts it serves, or this case proves nothing").toBeGreaterThan(0);
 		const problems = quoted
-			.filter((path) => path !== undefined && !declared.has(segmentOf(path)))
+			.filter(({ path }) => path === undefined || !declared.has(segmentOf(path)))
 			.map(
-				(path) =>
-					`lib/surface/http/serve.ts: names \`${path}\`, and no page in the tree mounts \`/${segmentOf(path ?? "")}\``,
+				({ file, at, path }) =>
+					`${file}:${at}: names \`${path ?? ""}\`, and no page in the tree mounts \`/${segmentOf(path ?? "")}\``,
 			);
-		expect(problems, "the server's list names a prefix no page mounts any more").toEqual([]);
+		expect(problems, "a file that defines a prefix names one no page mounts any more").toEqual([]);
+	});
+
+	test("is defined by the files that declare a prefix, and nowhere else", () => {
+		// The rule's edge, stated rather than implied: a file that says `prefix: string` defines what a
+		// prefix is, so an example in it is read as the shape of a mount and must name a live one. A file
+		// that quotes a *route* — `compress.ts` naming `/api/tree` and `/theme.js` — illustrates a path
+		// under a mount, which the tree cannot enumerate and which rots into nothing, so it is out of
+		// reach on purpose. This case keeps the edge from moving silently.
+		expect(prefixFiles().sort()).toEqual(["lib/surface/http/mount.ts", "lib/surface/http/serve.ts"]);
 	});
 });
