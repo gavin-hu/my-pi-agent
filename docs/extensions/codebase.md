@@ -97,7 +97,7 @@ delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
 
 <img src="../../assets/screens/codebase-review.png" alt="The diff drawing: one filter head over the shared rail — filter, All/Commented, the review's progress and the file count — the three changed files as rows with their totals, the diff's full column with two draft comments under the lines they name, the comparison control naming the whole change and Send feedback at the control row's right end" width="1280" height="910">
 
-<img src="../../assets/screens/codebase-file.png" alt="The review page in its whole-file mode: the shared rail and the comparison still around the pane, the head naming the mode and the side it is drawn on and offering the other, the file's whole text in the kit's counted panel with the sixth line marked, and Send feedback at the control row" width="1280" height="414">
+<img src="../../assets/screens/codebase-file.png" alt="The review page in its whole-file mode: the shared rail and the comparison still around the pane, the head naming the mode and the side it is drawn on and offering the other, the file's whole text in the kit's counted panel with the sixth line marked, and Send feedback at the control row" width="1280" height="403">
 
 ## Limits
 
