@@ -155,6 +155,15 @@ describe("the two readers", () => {
 		for (const fault of scan.faults) expect(fault.reader).toBe("write");
 	});
 
+	test("a stored body mixing a checkbox and a plain bullet keeps every index", () => {
+		// The projection reads every top-level item, so the write gate's checkbox requirement cannot
+		// renumber a plan already on disk: a tick, the close and the outline all count this list.
+		const scan = scanDone(section(["- One — judged", "- [ ] Two — run: `bun test`", "- [x] Three — judged"]));
+		expect(scan.claims.map((claim) => claim.index)).toEqual([1, 2, 3]);
+		expect(scan.claims.map((claim) => claim.claim)).toEqual(["One", "Two", "Three"]);
+		expect(scan.claims.map((claim) => claim.item.status)).toEqual(["pending", "pending", "completed"]);
+	});
+
 	test("the two classes a plan written before the grammar could earn are shared", () => {
 		const table = scanDone(section(["— keeps: a → b", "| a | b |", "- [ ] One — judged"])).faults.find((fault) =>
 			fault.why.includes("holds a table"),
