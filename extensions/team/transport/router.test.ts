@@ -144,6 +144,84 @@ describe("the request envelope", () => {
 	});
 });
 
+describe("the reader", () => {
+	/** The body a message carries, long enough that a row would clip it and the reader must not. */
+	const BODY =
+		"the contract moved to v2: read the four sections, then sign it — and if a section is missing, say which rather than sending it back with a note";
+
+	/** A view whose queue holds one message, the shape the pane draws. */
+	function waitingView(): BoardWire {
+		return boardWire(
+			buildView({
+				cards: [card({ priority: "normal" })],
+				now: 1_000,
+				bytes: 512,
+				where: "board/abc123",
+				repo: "my-pi-agent",
+				root: "/Users/someone/my-pi-agent",
+				waiting: {
+					messages: [
+						{
+							id: "m-1",
+							from: "s-peer",
+							fromLabel: "billing-peer",
+							kind: "handoff",
+							to: [{ id: "s-holder", label: "billing-holder" }],
+							text: BODY,
+							at: 900,
+						},
+					],
+					replies: new Set<string>(),
+				},
+			}),
+		);
+	}
+
+	/** A context whose page carries that one message. */
+	function mailContext() {
+		const base = context();
+		return { ...base, ctx: { ...base.ctx, view: async () => waitingView() } };
+	}
+
+	test("hands one message over whole, with the token the page already asks for", async () => {
+		const { ctx } = mailContext();
+		const response = await handleBoardRequest(ctx, "GET", url("/api/mail?id=m-1"), SAME_ORIGIN);
+		expect(response.status).toBe(200);
+		expect(JSON.parse(String(response.body ?? "{}"))).toMatchObject({
+			id: "m-1",
+			fromLabel: "billing-peer",
+			kind: "handoff",
+			text: BODY,
+		});
+	});
+
+	test("answers a message that is gone, rather than an empty one", async () => {
+		// The state the plan drew: a message pruned between the frame and the press. An empty body would read
+		// as a message with nothing in it, which is a different fact.
+		const { ctx } = mailContext();
+		for (const path of ["/api/mail?id=pruned", "/api/mail?id=", "/api/mail"]) {
+			const response = await handleBoardRequest(ctx, "GET", url(path), SAME_ORIGIN);
+			expect(response.status, path).toBe(404);
+			expect(String(response.body), path).toContain("that message is gone");
+		}
+	});
+
+	test("is a read, so it refuses every other method with the page's own table", async () => {
+		const { ctx } = mailContext();
+		for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+			const response = await handleBoardRequest(ctx, method, url("/api/mail?id=m-1"), SAME_ORIGIN);
+			expect(response.status, method).toBe(405);
+			expect(response.headers.Allow, method).toBe("GET, HEAD");
+		}
+	});
+
+	test("answers nothing without the page's token", async () => {
+		const { ctx } = mailContext();
+		const response = await handleBoardRequest(ctx, "GET", "/api/mail?id=m-1", SAME_ORIGIN);
+		expect(response.status).toBe(403);
+	});
+});
+
 describe("what the page does not have", () => {
 	test("has no card route at all, under either method a browser can make", async () => {
 		const { ctx } = context();

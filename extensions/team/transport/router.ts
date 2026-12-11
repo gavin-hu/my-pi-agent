@@ -36,6 +36,12 @@ import { PAGE_VIEWS, type PageView } from "../view/page.ts";
  */
 const METHODS: readonly string[] = ["GET", "HEAD"];
 
+/** The page's own route for the thing a reader asks for by name: one message, whole. */
+const MAIL_PATH = "/api/mail";
+
+/** What a reader is told when the id it named answers nothing — a state, not an error path. */
+const GONE = "that message is gone";
+
 /** Everything the router needs from the running page. */
 export interface BoardRouterContext {
 	/** Whether a token is this page's. */
@@ -76,6 +82,16 @@ export async function handleBoardRequest(
 	// event loop the probe is racing.
 	if (pathname === PING_PATH) return jsonResponse(200, { ok: true });
 	if (pathname === SNAPSHOT_PATH) return jsonResponse(200, await ctx.view());
+	if (pathname === MAIL_PATH) {
+		// The reader: one message the queue named, with its body whole. A read, so it is a GET, and it can only
+		// answer for the mail this page draws — a message past the pane's cap is the count the pane prints, not a
+		// row a reader could have pressed.
+		const id = search.get("id");
+		const waiting = (await ctx.view()).waiting?.messages ?? [];
+		const found = id === null ? undefined : waiting.find((message) => message.id === id);
+		if (found === undefined) return jsonError(404, GONE);
+		return jsonResponse(200, found);
+	}
 	if (pathname === "/" || pathname === "/index.html") {
 		return { status: 200, headers: pageHeaders(), body: await ctx.page(viewOf(search.get("view"))) };
 	}
