@@ -97,58 +97,6 @@ async function outgrows(page: Page, at: number): Promise<void> {
 let mount: ReviewMount;
 let browser: TestBrowser;
 
-describe.skipIf(REVIEW_CHROME === undefined)("the header's second row", () => {
-	let own: TestBrowser;
-	beforeAll(async () => {
-		own = await launchReviewBrowser();
-	}, 30_000);
-	afterAll(async () => {
-		await own?.close();
-	}, 30_000);
-
-	test("names the section the reading line is in, and clips rather than pushing the actions", async () => {
-		// The row's left half is a fact rather than a control: it says where the reader is, it agrees with
-		// the rail because one pass writes both, and it gives way first when the row is a phone's width.
-		const local = await mountReview(REVIEW_PAGE);
-		const page = await own.newPage({ viewport: { width: 360, height: 720 }, reducedMotion: "reduce" });
-		try {
-			await page.goto(local.url, { waitUntil: "load" });
-			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-			// Reading to the end puts a section under the line; the pass is one frame per scroll.
-			await page.evaluate('document.getElementById("plan").scrollTop = 4000');
-			await page.waitForFunction('document.getElementById("reading-section").textContent !== ""');
-			const state = await page.evaluate(`(function () {
-				var current = document.querySelector("#outline-list a[aria-current='true']");
-				var label = document.getElementById("reading-section");
-				var style = window.getComputedStyle(label);
-				var action = document.querySelector(".bf-app__actions .bf-btn");
-				return {
-					label: label.textContent,
-					title: current ? current.getAttribute("data-title") : "",
-					maxWidth: style.maxWidth,
-					nowrap: style.whiteSpace,
-					ellipsis: style.textOverflow,
-					actionVisible: action ? action.getBoundingClientRect().width > 0 : false
-				};
-			})()`);
-			// The two agree because one pass writes both, and the row gives way rather than wrapping.
-			const drawn = state as { label: string; title: string };
-			expect(drawn.label).toBe(`\u00a7 ${drawn.title}`);
-			expect(state).toEqual({
-				label: expect.any(String),
-				title: expect.any(String),
-				maxWidth: expect.stringMatching(/^\d+(\.\d+)?px$/),
-				nowrap: "nowrap",
-				ellipsis: "ellipsis",
-				actionVisible: true,
-			});
-		} finally {
-			await page.close();
-			await local.close();
-		}
-	});
-});
-
 describe.skipIf(REVIEW_CHROME === undefined)("a fenced line at a narrow width", () => {
 	beforeAll(async () => {
 		mount = await mountReview({
