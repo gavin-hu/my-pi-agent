@@ -444,7 +444,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 			return {
 				result: { status: 200, headers: eventHeaders(), body: "", stream: true },
 				openSink: (sink) => {
-					streams.add(sink, { key: "page", token: held.token });
+					streams.add(sink, { key: REVIEW.id, token: held.token });
 					return () => streams.remove(sink);
 				},
 			};

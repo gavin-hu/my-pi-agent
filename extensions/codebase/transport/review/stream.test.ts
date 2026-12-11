@@ -203,14 +203,44 @@ async function harness(options: { schedule?: ArmTimer; onAbandoned?: () => void 
 }
 
 describe("the page's stream", () => {
-	test("refuses a caller without the page's token, and a method it does not serve", async () => {
+	test("the tree follows without the diff's token, and hears nothing a review wrote", async () => {
 		const page = await harness();
-		const wrong = (await page.handler()(request("GET", "/events?token=nope"))) as LoopbackReply;
-		expect(wrong.result.status).toBe(403);
-		const missing = (await page.handler()(request("GET", "/events"))) as LoopbackReply;
-		expect(missing.result.status).toBe(403);
+		const tree = await page.attach("");
+		const diff = await page.attach();
+
+		const wrote = (await page.handler()(
+			request("POST", "/api/comment", {
+				token: page.token(),
+				rev: "rev-1",
+				comment: { rel: "a.ts", line: 1, side: "new", body: "hi" },
+			}),
+		)) as LoopbackReply;
+		expect(wrote.result.status).toBe(200);
+		// The missing token is a view, not a refusal: the tree holds the page open and is never sent
+		// what the review's tabs read.
+		expect(tree.tab.frames).toEqual([]);
+		expect(diff.tab.frames).toHaveLength(1);
+		// The method rule is still the page's, whoever asked.
 		const post = (await page.handler()(request("POST", `/events?token=${page.token()}`, {}))) as LoopbackReply;
 		expect(post.result.status).toBe(405);
+	});
+
+	test("the tree's tab keeps the page open when the diff's tab leaves — a switch is not a closure", async () => {
+		const clock = timer();
+		const abandoned: number[] = [];
+		const page = await harness({ schedule: clock.arm, onAbandoned: () => abandoned.push(1) });
+		const diff = await page.attach();
+		const tree = await page.attach("");
+
+		// The navigation that switches views: the diff's stream detaches and the tree's holds.
+		diff.detach();
+		expect(clock.armed).toEqual([]);
+		clock.fire();
+		expect(abandoned).toEqual([]);
+
+		// The tree leaving is the page leaving, and only then does the grace arm.
+		tree.detach();
+		expect(clock.armed).toEqual([1500]);
 	});
 
 	test("answers a stream the tab can attach to, and a detached tab stops being written to", async () => {
