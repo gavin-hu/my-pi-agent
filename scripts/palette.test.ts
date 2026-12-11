@@ -30,7 +30,6 @@ const PLAIN: ReadonlyArray<readonly [token: string, variable: string]> = [
 	["--accent", "accent"],
 	["--accent-alt", "accentAlt"],
 	["--accent-2", "code"],
-	["--success", "success"],
 	["--danger", "danger"],
 	["--success-soft", "successBg"],
 	["--danger-soft", "errorBg"],
@@ -151,6 +150,8 @@ describe("the palette copies", () => {
 	test("read the theme's own inks, through the kit's derivation", () => {
 		// The first hop of the chain: the rows a theme variable owns verbatim are that variable, so a
 		// theme edit reaches the kit without a step in between that this suite would have to guess at.
+		// `--success` is not one of them — the kit steps it toward the text in light, where the theme's
+		// green is 4.48:1 on the raised plane — so the derivation is `lib/surface/web/palette.test.ts`'s.
 		const drifted = (["dark", "light"] as const).flatMap((appearance) => {
 			const theme = JSON.parse(readFileSync(join(repo, `themes/bytefly-${appearance}.json`), "utf-8")) as {
 				vars: Record<string, string>;
