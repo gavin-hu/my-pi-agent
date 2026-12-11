@@ -144,14 +144,12 @@ describe("step extraction", () => {
 });
 
 describe("step extraction — the Steps section", () => {
-	test("reads only the Steps section when the plan has one", () => {
+	test("reads the Steps section's items, and no other section's", () => {
 		const plan = [
 			"# Plan",
 			"## Context",
 			"- the repo is large",
 			"- prior art exists",
-			"## Approach",
-			"- use a cache",
 			"## Steps",
 			"- [ ] Add the cache",
 			"- [ ] Wire it",
@@ -183,9 +181,9 @@ describe("step extraction — the Steps section", () => {
 		expect(extractPlanSteps(plan)).toEqual([pending("Real step")]);
 	});
 
-	test("reads an `## Approach` list, and finds none when neither heading is there", () => {
+	test("reads an `## Steps` list, and finds none when neither heading is there", () => {
 		// The stored spelling is read; anything else is another section's bullets, never steps.
-		expect(extractPlanSteps(["## Goal", "- first", "## Approach", "- second"].join("\n"))).toEqual([
+		expect(extractPlanSteps(["## Goal", "- first", "## Steps", "- second"].join("\n"))).toEqual([
 			{ content: "second", status: "pending" },
 		]);
 		expect(extractPlanSteps(["## Goal", "- first", "## Risks", "- two"].join("\n"))).toEqual([]);

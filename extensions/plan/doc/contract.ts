@@ -116,7 +116,7 @@ export function contractBullets(): string[] {
  * The same contract as one sentence, for the always-on tool description.
  *
  * Two jobs, and no third: the eight titles a body is made of, and the grammar a writer gets wrong —
- * the marks a surface is declared with, the kind line a `## Done` opens with, and the file line a
+ * the marks a surface is declared with, the kind line a `## Verification` opens with, and the file line a
  * hand-written section takes. The grammar's own wording is the shape rows'; this names
  * the marks and the pair and leaves the teaching to them, because a description that reprinted eight
  * rows would cost every request a second copy of the prompt. The kind line is here rather than only
@@ -127,7 +127,7 @@ export function contractSentence(): string {
 	return (
 		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order: " +
 		`\`${sectionOrderText()}\`. ` +
-		"`## Done` is `— keeps: now → after`, then a `- [ ]` claim each, `— run:` or `— judged`. " +
+		"`## Verification` is `— keeps: now → after`, then a `- [ ]` claim each, `— run:` or `— judged`. " +
 		"Files are `— files:` marks, and `## Files` is composed from them — hand-written, `- ~ path`. Each `## Steps` item ends `— gate: <command | judged>`, each `## Risks` bullet `— guard:`. " +
 		"The promise is the document: `outcome`, `checks`, `not_doing`, `alternatives` are refused — write the section."
 	);
@@ -170,14 +170,15 @@ export function sectionFaults(body: string, reader: ShapeReader = "review"): Sha
 }
 
 /**
- * Whether a body holds a section, in the spelling this build writes or one a stored plan kept.
+ * Whether a body holds a section, in the one heading this build writes.
  *
  * The one rule both readers of the table ask: a gap is a section nobody wrote, and an order is a
  * sequence of the sections that are there — so a plan whose step list still says `## Approach` is
- * neither missing a section nor out of order, while the words a writer is given name `## Steps`.
+ * missing `## Steps` rather than holding it under another name, which is how a stored file learns
+ * the spelling.
  */
 function holdsSection(body: string, rule: SectionRule): boolean {
-	return hasSection(body, rule.title) || (rule.legacy ?? []).some((title) => hasSection(body, title));
+	return hasSection(body, rule.title);
 }
 
 /**

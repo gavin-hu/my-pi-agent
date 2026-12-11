@@ -1,5 +1,5 @@
 /**
- * `## Done` as one grammar: the opener, the claims, and every other line named as a fault.
+ * `## Verification` as one grammar: the opener, the claims, and every other line named as a fault.
  *
  * The section has two readers and three questions — what the plan preserves (the opener's
  * `now → after`), what proves it (the claims), and what else the body says — and one pass answers
@@ -101,7 +101,7 @@ export interface DoneFault {
 	reader?: ShapeReader;
 }
 
-/** Everything one pass over `## Done` yields. */
+/** Everything one pass over `## Verification` yields. */
 export interface DoneScan {
 	opener?: DoneOpener;
 	claims: DoneClaim[];
@@ -114,7 +114,7 @@ const CLAIM_SHAPE = "`- [ ] <words> — run: `command`` or `— judged`";
 /** The specimen an absent or malformed opener is told to copy. */
 const OPENER_SHAPE = "`— keeps: <what it shows now> → <what it must show after>`, or `— reproduces:`";
 
-/** Where a body's `## Done` sits, and how far each reader may look. */
+/** Where a body's `## Verification` sits, and how far each reader may look. */
 interface DoneRange {
 	/** The heading's own line. */
 	start: number;
@@ -148,7 +148,7 @@ function kindRefusal(key: PlanKind, value: string | undefined): string {
 	return `\`— ${key}:\` names both readings, \`— ${key}: <what it shows now> → <what it must show after>\`${said}${same}`;
 }
 
-/** The claim a body's `## Done` lists, in order, with the proof each names. */
+/** The claim a body's `## Verification` lists, in order, with the proof each names. */
 function claimsOf(items: readonly DocItem[]): DoneClaim[] {
 	return topLevel(items).map((item, at) => {
 		const attribute = attributeOf(item.text);
@@ -198,7 +198,7 @@ function claimFaults(claim: DoneClaim): DoneFault[] {
 }
 
 /**
- * Every fault a `## Done` body has, in the order a reader meets them, and the opener it holds.
+ * Every fault a `## Verification` body has, in the order a reader meets them, and the opener it holds.
  *
  * The opener is the section's first content line, so one below prose is a fault rather than the line
  * a reader silently keeps. The walk stops at the first `###`, because that heading already says the

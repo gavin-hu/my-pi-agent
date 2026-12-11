@@ -41,7 +41,7 @@ const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Not doing", "- Nothing else."],
 	["Changes", "### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted"],
 	["Risks", "- A bucket per host could leak — the suite shows it"],
-	["Done", "— keeps: it shows → it still shows\n\n- [ ] It still shows — run: `bun test`."],
+	["Verification", "— keeps: it shows → it still shows\n\n- [ ] It still shows — run: `bun test`."],
 	["Steps", "- One move."],
 	["Files", "- ~ `src/fetch.ts` — a bucket per host"],
 ];
@@ -61,16 +61,16 @@ function bodyStartingWith(title: string): string {
 		.join("\n\n");
 }
 
-/** A refactor's body: the required sections, with a kind line as `## Done`'s first line. */
+/** A refactor's body: the required sections, with a kind line as `## Verification`'s first line. */
 function kindBody(kind: string): string {
 	return SECTION_BODIES.map(([name, text]) =>
-		name === "Done"
-			? `## Done\n\n— ${kind}: \`bun test\` · all green → all green\n\n- [ ] It still shows — run: \`bun test\`.`
+		name === "Verification"
+			? `## Verification\n\n— ${kind}: \`bun test\` · all green → all green\n\n- [ ] It still shows — run: \`bun test\`.`
 			: `## ${name}\n\n${text}`,
 	).join("\n\n");
 }
 
-/** A composed, approved file whose `## Done` opens with a kind line. */
+/** A composed, approved file whose `## Verification` opens with a kind line. */
 function approvedKindFile(kind: string): string {
 	const composed = composeSchemaTwo({ content: kindBody(kind) });
 	expect(composed.ok).toBe(true);
@@ -96,7 +96,7 @@ describe("the contract table", () => {
 		expect(REQUIRED_SECTIONS).toEqual(
 			SECTION_RULES.filter((rule) => rule.optional !== true && rule.composed !== true).map((rule) => rule.title),
 		);
-		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Contracts", "Risks", "Done", "Steps"]);
+		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Contracts", "Risks", "Verification", "Steps"]);
 	});
 
 	test("gives every row the refusal a missing section earns", () => {
@@ -117,8 +117,9 @@ describe("the contract table", () => {
 		expect(rules).toBeDefined();
 		expect(rules ?? 0).toBeGreaterThan(sectionRank("Context") ?? 0);
 		expect(rules ?? 0).toBeLessThan(sectionRank("Contracts") ?? 0);
-		// A legacy spelling ranks as the section it names, and a writer's own heading has no rank.
-		expect(sectionRank("Approach")).toBe(sectionRank("Steps"));
+		// A legacy spelling ranks as nothing, and a writer's own heading has no rank either: an order
+		// fault is for a section out of place, and an old spelling is a section that is not there.
+		expect(sectionRank("Approach")).toBeUndefined();
 		expect(sectionRank("Appendix")).toBeUndefined();
 	});
 });
@@ -146,7 +147,8 @@ describe("the planning prompt", () => {
 	});
 
 	test("teaches the heading this build writes, and no field it refuses", () => {
-		// The heading moved: the prompt names the one a writer types, never the alias a stored plan kept.
+		// One heading per section: the prompt names the one a writer types, and a spelling the table no
+		// longer holds is not a second name it may teach.
 		expect(prompt).toContain("## Steps");
 		expect(prompt).not.toContain("## Approach");
 		// Present is not enough: a field named anywhere the prompt is read could be read as a
@@ -189,7 +191,7 @@ describe("the kind a plan declares", () => {
 		const signed = read.document.approved?.sections ?? {};
 		expect(signaturesAgree(signed, signatureMap(read.document.body))).toBe(true);
 
-		// A hand edit, not a write: the words of `## Done` move and nothing else does.
+		// A hand edit, not a write: the words of `## Verification` move and nothing else does.
 		const flipped = file.replace("— keeps:", "— reproduces:");
 		const after = readPlanDocument(flipped);
 		expect(after.ok).toBe(true);
@@ -221,7 +223,7 @@ describe("the kind a plan declares", () => {
 describe("the rules a section's own shape earns", () => {
 	/** The same sections, in an order the contract does not fix. */
 	function reordered(): string {
-		const wanted = ["Goal", "Done", "Context", "Contracts", "Changes", "Risks", "Steps", "Files"];
+		const wanted = ["Goal", "Verification", "Context", "Contracts", "Changes", "Risks", "Steps", "Files"];
 		return wanted
 			.map((title) => `## ${title}\n\n${SECTION_BODIES.find(([name]) => name === title)?.[1] ?? ""}`)
 			.join("\n\n");
@@ -254,7 +256,7 @@ describe("the rules a section's own shape earns", () => {
 
 	test("refuses the wrong order, naming the row it found and the one it must precede", () => {
 		const message = refusal(reordered());
-		expect(message).toContain("`## Context` is out of place: found after `## Done`, expected before it");
+		expect(message).toContain("`## Context` is out of place: found after `## Verification`, expected before it");
 		// The order it judges against is the table's own sentence, not a second list of titles.
 		expect(message).toContain(sectionOrderText());
 	});
@@ -285,10 +287,12 @@ describe("the rules a section's own shape earns", () => {
 });
 
 describe("three plans of three kinds", () => {
-	/** A body whose `## Done` opens with `first`, and is otherwise the one above. */
+	/** A body whose `## Verification` opens with `first`, and is otherwise the one above. */
 	function ofKind(first: string): string {
 		return SECTION_BODIES.map(([name, text]) =>
-			name === "Done" ? `## Done\n\n${first}\n\n- [ ] It still shows — run: \`bun test\`.` : `## ${name}\n\n${text}`,
+			name === "Verification"
+				? `## Verification\n\n${first}\n\n- [ ] It still shows — run: \`bun test\`.`
+				: `## ${name}\n\n${text}`,
 		).join("\n\n");
 	}
 

@@ -57,7 +57,7 @@ const BODY = [
 	"",
 	"- a burst — guard: the ten-pass case",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: ten pass → ten still pass",
 	"",
@@ -107,15 +107,14 @@ describe("a note on a section", () => {
 		expect(read.document.notes).toEqual(NOTES);
 	});
 
-	test("a note on the section under the title a stored plan kept is filed too", () => {
-		// The step list was `## Approach` before `## Steps`: a note on `steps` names a section here.
-		const legacy = composed(BODY.replace("## Steps", "## Approach"));
-		const read = readPlanDocument(
-			withPlanNotes(legacy, [{ at: "2026-12-09T10:02:00.000Z", section: "steps", text: "split the second step" }]),
-		);
-		expect(read.ok).toBe(true);
-		if (!read.ok) return;
-		expect(read.document.notes.map((note) => note.section)).toEqual(["steps"]);
+	test("a note on a section the body spells the old way is refused, naming the heading to write", () => {
+		// The step list was `## Approach` before `## Steps`, and the table now knows one heading per
+		// section: a stored file that still says the old one does not hold `steps`, so the note is
+		// refused where it is filed rather than hung on a heading no reader ranks.
+		const stored = composed().replace("## Steps", "## Approach");
+		expect(() =>
+			withPlanNotes(stored, [{ at: "2026-12-09T10:02:00.000Z", section: "steps", text: "split the second step" }]),
+		).toThrow(/no `## Steps`/);
 	});
 
 	test("leaves the revision where it was, because a note is not an edit", async () => {

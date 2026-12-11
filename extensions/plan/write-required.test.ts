@@ -42,7 +42,7 @@ const BODY = [
 	"",
 	"- A burst from one key is refused — the suite names the boundary",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: ten pass → ten still pass",
 	"",
@@ -81,18 +81,18 @@ describe("a plan a review cannot be held to", () => {
 		expect(missing("## Steps")).toContain("`## Steps`");
 	});
 
-	test("a body spelling the list `## Approach` composes, and is not renamed", () => {
-		// The alias is read, not rewritten: a stored plan keeps its author's word, and the file a
-		// writer hands back is the file the review shows.
+	test("a body spelling the list `## Approach` is refused by name, never read as `## Steps`", () => {
+		// One spelling per section: a stored plan that says the old heading is told the section is
+		// missing, and the refusal names the heading to write. Reading it as the step list was the
+		// compatibility shim this grammar deleted.
 		const legacy = composeSchemaTwo({ content: BODY.replace("## Steps", "## Approach") });
-		expect(legacy.ok).toBe(true);
-		if (!legacy.ok) return;
-		expect(legacy.text).toContain("## Approach");
-		expect(legacy.text).not.toContain("## Steps");
+		expect(legacy.ok).toBe(false);
+		if (legacy.ok) return;
+		expect(legacy.message).toContain("`## Steps`");
 	});
 
-	test("no `## Done`", () => {
-		expect(missing("## Done")).toContain("`## Done`");
+	test("no `## Verification`", () => {
+		expect(missing("## Verification")).toContain("`## Verification`");
 	});
 
 	test("a plan with no `— not-doing:` line composes, and answers an empty boundary", () => {
@@ -112,11 +112,11 @@ describe("a plan a review cannot be held to", () => {
 		expect(message).toContain("`## Steps` holds no step");
 	});
 
-	test("`## Done` holding no claim is refused for the same reason", () => {
+	test("`## Verification` holding no claim is refused for the same reason", () => {
 		const message = refusalOf({
 			content: BODY.replace("- [ ] Ten pass, the eleventh is refused — run: `bun test test/limit.test.ts`\n", ""),
 		});
-		expect(message).toContain("`## Done` holds no claim");
+		expect(message).toContain("`## Verification` holds no claim");
 	});
 
 	/** The body with its Outcome paragraph removed: the heading alone, which is what a writer leaves. */
@@ -322,10 +322,8 @@ describe("the heading a compose leaves", () => {
 		return result.text;
 	}
 
-	/** The body with its step list moved ahead of `## Changes`, under the stored spelling. */
+	/** The body with a step list under a heading this build does not write. */
 	function misplaced(): string {
-		// The legacy spelling, moved above the section it belongs under: the order rule reads both
-		// spellings as the section they are, which is what makes the refusal name the order.
 		const list = "- [ ] Add the bucket\n- [ ] Wire the middleware";
 		return BODY.replace(`## Steps\n\n${list}\n\n`, "").replace("## Context", `## Approach\n\n${list}\n\n## Context`);
 	}
@@ -338,12 +336,12 @@ describe("the heading a compose leaves", () => {
 		expect(text).not.toContain("## Approach");
 	});
 
-	test("an `## Approach` out of place is refused for the order, naming `## Steps`", () => {
-		// The order sentence, not the gap: `sectionRank`'s legacy clause is the rule under test.
+	test("a step list under a heading this build does not write is a missing section, not a misplacement", () => {
+		// `sectionRank` ranks the table's own headings and skips one it never named, so the old
+		// spelling earns the gap rather than an order fault: the writer is told which section is
+		// missing, which is the one fact a stored file needs in order to learn the spelling.
 		const message = refusalOf({ content: misplaced() });
-		expect(message).toContain("`## Context` is out of place: found after `## Steps`, expected before it");
-		// Both spellings are fine in their own place, which is the half a refusal alone cannot say.
-		expect(composed(BODY)).toContain("## Steps");
-		expect(composed(BODY.replace("## Steps", "## Approach"))).toContain("## Approach");
+		expect(message).toContain("`## Steps`");
+		expect(message).not.toContain("out of place");
 	});
 });

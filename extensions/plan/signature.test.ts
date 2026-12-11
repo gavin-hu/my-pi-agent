@@ -26,7 +26,7 @@ function section(title: string, text: string) {
 
 /** The digest of one section's text, titled the same way every time. */
 function digest(text: string): string {
-	return sectionSignature(section("Approach", `## Approach\n${text}`));
+	return sectionSignature(section("Steps", `## Steps\n${text}`));
 }
 
 const STEPS = "- [ ] Add the bucket\n- [ ] Wire the middleware\n";
@@ -86,10 +86,13 @@ describe("the map a file is signed by", () => {
 		expect(Object.keys(map)).toEqual([]);
 	});
 
-	test("a section signed under its legacy spelling is the same section", () => {
+	test("a section signed under a heading this build does not write is not the section", () => {
+		// One spelling per section: `## Approach` is nobody's row now, so a body under it carries no
+		// `steps` signature and the two maps disagree — the rename is a fact the refusal names, not a
+		// comparison this function is allowed to make for a reader.
 		const steps = "## Steps\n- [ ] one\n";
-		const legacy = "## Approach\n- [ ] one\n";
-		expect(signaturesAgree(signatureMap(steps), signatureMap(legacy))).toBe(true);
+		const old = "## Approach\n- [ ] one\n";
+		expect(signaturesAgree(signatureMap(steps), signatureMap(old))).toBe(false);
 	});
 
 	test("a rename is not an edit, and a word is", () => {
@@ -119,7 +122,7 @@ describe("the text a digest is taken of", () => {
 	test("reads as the section's words, one block a line", () => {
 		// The heading is presentation and the id is the identity, so it is not signed: a rename costs
 		// no approval, which is the whole reason the digest is taken of the body.
-		expect(signableText(section("Approach", "## Approach\n\n- one\n- two\n\nlast words\n"))).toBe(
+		expect(signableText(section("Steps", "## Steps\n\n- one\n- two\n\nlast words\n"))).toBe(
 			"- one\n\n- two\n\nlast words",
 		);
 	});
