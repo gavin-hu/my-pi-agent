@@ -66,6 +66,7 @@ export const REVIEW_PAGE: ReviewPageData = {
 	code: {},
 	limits: { notes: 200, note: 2000, quote: 500 },
 	canApprove: true,
+	approval: { steps: 2, setsGoal: true },
 	role: "owner",
 	token: "tok",
 	rev: "rev-1",

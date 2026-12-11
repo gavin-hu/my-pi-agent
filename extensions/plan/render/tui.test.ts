@@ -348,7 +348,7 @@ describe("plan review actions", () => {
 		component.handleInput("w");
 
 		expect(actions).toEqual([]);
-		expect(renderReview(component, 80).join("\n")).toContain("plan mode off, 2 steps to todo, goal set");
+		expect(renderReview(component, 80).join("\n")).toContain("plan mode off \u00b7 2 steps to todo \u00b7 goal set");
 	});
 
 	test("the question stays within the terminal width", () => {

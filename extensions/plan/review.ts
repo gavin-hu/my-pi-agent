@@ -245,6 +245,8 @@ async function askPlanReview(
 export interface BrowserReviewOptions {
 	/** Whether the browser may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove: boolean;
+	/** What approving would do, so the page's dialog names the same consequences the screen does. */
+	approval?: ApprovalEffects;
 	/** The section digests the previous review showed, for the changed markers. */
 	baseline?: SectionDigest[];
 	/** The words that review showed, for the half of a moved block the page draws above it. */
@@ -280,6 +282,7 @@ export async function runBrowserReview(
 	try {
 		started = await web.start(cwd, plan, {
 			canApprove: options.canApprove,
+			...(options.approval === undefined ? {} : { approval: options.approval }),
 			baseline: options.baseline,
 			...(options.baselineText === undefined ? {} : { baselineText: options.baselineText }),
 			signal: options.signal,
@@ -384,6 +387,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 
 		const run = await runBrowserReview(web, ctx.cwd, plan, {
 			canApprove: true,
+			...(options.approval === undefined ? {} : { approval: options.approval }),
 			baseline,
 			...(baselineText === undefined ? {} : { baselineText }),
 			signal,

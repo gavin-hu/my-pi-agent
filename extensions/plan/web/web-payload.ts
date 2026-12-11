@@ -19,6 +19,7 @@ import { sectionIdOf } from "../doc/sections.ts";
 import { blockChangeMarks, pageRevision, planBody, type SectionDigest, sanitizePlanText } from "../doc/digest.ts";
 import type { PlacedNote } from "../doc/notes.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH } from "../ledger.ts";
+import type { ApprovalEffects } from "../types.ts";
 import { planTitle } from "../plans.ts";
 import { FILE_GROUPS, type Primitive, groupOf, primitiveFor, rowOf } from "../render/primitives.ts";
 import { type ReviewSection, reviewModel } from "../review/model.ts";
@@ -107,8 +108,10 @@ export interface ReviewPageData {
 	 * the `steps` action use: the `Steps` section when there is one, so the page
 	 * agrees with what approval seeds rather than counting every checkbox.
 	 */
-	steps: { done: number; total: number };
-	/** Highlighted HTML per line, keyed by the code block's 0-based start line. */
+	steps: {
+		done: number;
+		total: number;
+	} /** Highlighted HTML per line, keyed by the code block's 0-based start line. */;
 	code: Record<string, string[]>;
 	/**
 	 * The caps the server enforces, so the page does not retype them: how many notes one save may
@@ -117,6 +120,8 @@ export interface ReviewPageData {
 	limits: { notes: number; note: number; quote: number };
 	/** Whether the review may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove: boolean;
+	/** What approving would do, in the words the page's dialog draws: `approvalFacts`' input. */
+	approval: ApprovalEffects;
 	/**
 	 * Who is looking: `owner` may approve and write, and `viewer` may do neither — the
 	 * page is a reader's, so it carries no control that writes.
@@ -158,6 +163,13 @@ export interface ReviewPayloadInput {
 	token: string;
 	/** Whether this review may approve the plan. */
 	canApprove: boolean;
+	/**
+	 * What approving would do, so the page words the same sentence the screen does.
+	 *
+	 * Absent on a review that cannot approve, and on one whose session keeps no todo list or goal to
+	 * offer: the dialog then names the plan-mode change alone, which is the whole of what it knows.
+	 */
+	approval?: ApprovalEffects;
 }
 
 /**
@@ -274,6 +286,9 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		// revision this page rendered, computed the way the save guard computes it.
 		rev: pageRevision(input.content),
 		canApprove: role === "owner" && input.canApprove,
+		// A page that cannot approve still carries the facts: the dialog is absent, and a viewer's page
+		// says nothing it would have to take back.
+		approval: input.approval ?? { steps: 0, setsGoal: false },
 	};
 }
 
