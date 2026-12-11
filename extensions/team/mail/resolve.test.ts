@@ -12,7 +12,8 @@ import { basename, dirname, join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { canCreateSymlinks } from "../../../test/helpers/platform.ts";
-import { claimPathMessage, resolveClaimPaths } from "./resolve.ts";
+import { normalizePathHints } from "../../../lib/record/board/card.ts";
+import { claimPathMessage, resolveClaimPaths, storedPaths } from "./resolve.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -80,5 +81,30 @@ describe("resolveClaimPaths", () => {
 		if (!canCreateSymlinks()) return;
 		symlinkSync(root, link, "dir");
 		expect(resolveClaimPaths(link, ["src/core"])).toEqual({ paths: ["src/core"] });
+	});
+});
+
+describe("one prefix, two answers", () => {
+	test("a claim from a worktree stores what the board's path hint stores, and both refuse what climbs", async () => {
+		// The disagreement #1656 found, held in one case: the board's hint reading and the bus's claim
+		// reading answered one prefix two ways. They are two functions with two jobs — a hint is never
+		// resolved against the filesystem, a claim is — so what a case can hold is that the verdicts and
+		// the stored spelling agree, and that one file cannot be claimed twice under two spellings.
+		const checkout = repo();
+		const worktree = temps.track(join(dirname(checkout), `${basename(checkout)}-wt`));
+		mkdirSync(join(worktree, "lib", "base"), { recursive: true });
+		mkdirSync(join(checkout, "lib", "base"), { recursive: true });
+		const prefix = "lib/base";
+
+		// A worktree session's record: `repoRoot` is the worktree, `cwd` the checkout it started in.
+		expect(await storedPaths({ repoRoot: worktree, cwd: checkout }, [prefix])).toEqual([prefix]);
+		expect(await storedPaths({ repoRoot: checkout, cwd: checkout }, [prefix])).toEqual([prefix]);
+		expect(normalizePathHints([prefix])).toEqual({ paths: [prefix] });
+
+		// What genuinely climbs is refused by both, each in its own sentence.
+		expect(normalizePathHints(["../elsewhere"])).toHaveProperty("error");
+		await expect(storedPaths({ repoRoot: worktree, cwd: checkout }, ["../elsewhere"])).rejects.toThrow(
+			'path "../elsewhere" is outside the repository.',
+		);
 	});
 });
