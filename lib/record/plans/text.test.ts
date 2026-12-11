@@ -18,8 +18,8 @@ describe("planWords", () => {
 		expect(planWords("---\nrevision: 1\n---\n\n# Plan\n\nBody.\n")).toBe("# Plan\n\nBody.");
 	});
 
-	test("drops a checkbox and a [DONE:n] marker, the state an older build wrote", () => {
-		expect(planWords("- [x] Add the bucket [DONE:1]\n- [ ] Wire it\n")).toBe("- Add the bucket\n\n- Wire it");
+	test("drops a checkbox, and keeps a `[DONE:n]` because it is words", () => {
+		expect(planWords("- [x] Add the bucket [DONE:1]\n- [ ] Wire it\n")).toBe("- Add the bucket [DONE:1]\n\n- Wire it");
 	});
 
 	test("folds a soft wrap but keeps a paragraph break", () => {

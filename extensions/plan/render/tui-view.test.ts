@@ -3,7 +3,7 @@
  *
  * The screen is the review's, so the review's suite proves the body, the marks and the actions. What
  * it cannot prove is the one thing `/plans` leans on: that the same drawing holds for a *stored* plan
- * at the widths a person reads it at — the claim rows of `## Done`, the file rows of
+ * at the widths a person reads it at — the claim rows of `## Verification`, the file rows of
  * `## Files`, the gauge, and the section jump, all inside 80 and 100 columns. That is this
  * suite's first case, and it is written before the mode exists because a renderer that cannot hold
  * here is a reason to keep the browser, not a reason to fix the keys.
@@ -45,7 +45,7 @@ A third paragraph, so the body is longer than the twenty rows the floor terminal
 
 - The mode drifts — falsifier: a key acts with no hint → \`bun test extensions/plan/render/\`
 
-## Done
+## Verification
 
 - the row holds at both widths — run: \`bun test extensions/plan/render/tui-view.test.ts\`
 - the gauge is drawn — run: \`bun run check\`

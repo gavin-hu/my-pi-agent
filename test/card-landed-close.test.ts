@@ -9,7 +9,7 @@
  *
  * The close is derived from the plan's *body*, not from the person's answer: a claim the plan shows
  * ticked is proven, and every other claim is named by the digest of its words. So a reordered
- * `## Done` cannot re-point an old answer at a new check, and a close written before this
+ * `## Verification` cannot re-point an old answer at a new check, and a close written before this
  * format — one that named positions — still reads and survives a re-save.
  *
  * The session double is the real factory: `plan`'s own `session_start` captures the context the
@@ -47,7 +47,7 @@ afterAll(() => {
 	rmSync(ROOT, { recursive: true, force: true });
 });
 
-/** A plan whose `## Done` holds one proven claim and one that is not. */
+/** A plan whose `## Verification` holds one proven claim and one that is not. */
 const PLAN = [
 	"# Landed",
 	"",
@@ -76,14 +76,14 @@ const PLAN = [
 	"",
 	"- A card archived before any start closes nothing — the catch-up names it",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: the suite passes → still passes",
 	"",
 	"- [x] The suite passes — run: `bun test`",
 	"- [ ] The close names the merge — judged",
 	"",
-	"## Approach",
+	"## Steps",
 	"",
 	"- [ ] Board announces the merge",
 	"",
@@ -113,7 +113,7 @@ async function planSession(): Promise<{
 /** Save a plan through the real tool in plan mode, and hand back its path. */
 async function savedPlan(tool: unknown, ctx: FakeCtxResult["ctx"]): Promise<string> {
 	await callTool(tool, { action: "enter" }, planCtx({ select: PLAN_ENTER_ONCE, cwd: ROOT }).ctx);
-	const saved = await callTool(tool, { action: "write", title: "Landed", content: PLAN }, ctx);
+	const saved = await callTool(tool, { action: "write", title: "Landed", body: PLAN }, ctx);
 	return (saved.details as { path: string }).path;
 }
 
@@ -181,29 +181,34 @@ describe("a card's landing closes the plan it records", () => {
 		expect(ledgerAt(path).closed).toBeUndefined();
 	});
 
-	test("a legacy numbered close still reads, and a re-save carries it through", async () => {
+	test("a close rides through a re-save, and a numbered one is no longer read", async () => {
 		const { tool, ctx } = await planSession();
 		const path = await savedPlan(tool, ctx);
 
-		// A close written before digests named positions. Rewriting the stored block is the only way
-		// to hold one: nothing in this build writes a number any more.
-		const legacy = readFileSync(path, "utf-8").replace(
+		// The close the build writes: a claim named by the digest of its words. Rewriting the stored
+		// block is the only way to hold one here, because nothing in the build closes a plan.
+		const closed = readFileSync(path, "utf-8").replace(
 			/("schema": \d+)/,
-			`$1,\n  "closed": { "at": "2026-10-01T09:00:00.000Z", "unproven": [1] }`,
+			`$1,\n  "closed": { "at": "2026-10-01T09:00:00.000Z", "unproven": ["a1b2c3d"] }`,
 		);
-		writeFileSync(path, legacy);
-		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: [1] });
+		writeFileSync(path, closed);
+		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: ["a1b2c3d"] });
 
-		// The sign rewrites the ledger around the close: an approval is not a close answered differently.
+		// The review signs: the person's approve stamps the ledger, and it is not a close answered
+		// differently, so the close rides through untouched.
 		const shown = await callTool(
 			tool,
-			{ action: "present", plan_path: path },
+			{ action: "present", file: path },
 			planCtx({ select: "approve", cwd: ROOT }).ctx,
 		);
 		expect(shown.isError).toBeUndefined();
-		const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
-		expect(signed.isError).toBeUndefined();
-		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: [1] });
+		expect(ledgerAt(path).closed).toEqual({ at: "2026-10-01T09:00:00.000Z", unproven: ["a1b2c3d"] });
+
+		// A number named a position, and schema 5 does not read one: the file is refused by the
+		// entry, which is how a stored plan learns the format rather than being guessed at.
+		const numbered = readFileSync(path, "utf-8").replace(/"unproven":\s*\[[^\]]*\]/, '"unproven": [1]');
+		writeFileSync(path, numbered);
+		expect(() => ledgerAt(path)).toThrow(/not a 7-hex digest/);
 	});
 });
 
@@ -231,14 +236,8 @@ function landed(id: string, planPath: string): { id: string } {
  */
 async function signedPlan(tool: unknown, ctx: FakeCtxResult["ctx"]): Promise<string> {
 	const path = await savedPlan(tool, ctx);
-	const shown = await callTool(
-		tool,
-		{ action: "present", plan_path: path },
-		planCtx({ select: "approve", cwd: ROOT }).ctx,
-	);
-	if (shown.isError !== undefined) throw new Error(`the plan was not presented: ${boardResultText(shown)}`);
-	const signed = await callTool(tool, { action: "approve", plan_path: path }, ctx);
-	if (signed.isError !== undefined) throw new Error(`the plan was not signed: ${boardResultText(signed)}`);
+	const shown = await callTool(tool, { action: "present", file: path }, planCtx({ select: "approve", cwd: ROOT }).ctx);
+	if (shown.isError !== undefined) throw new Error(`the plan was not signed: ${boardResultText(shown)}`);
 	return path;
 }
 

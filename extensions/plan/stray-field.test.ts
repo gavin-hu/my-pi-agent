@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { planRuntimeSetup } from "../../test/helpers/fixtures/plan.ts";
-import { MOVED_FIELDS } from "./doc/contract.ts";
+import { PROMISE_FIELDS } from "./doc/contract.ts";
 import { PLAN_FIELDS, PLAN_TOOL } from "./runtime.ts";
 import { PlanParams, registerTools } from "./tools.ts";
 
@@ -39,7 +39,7 @@ describe("plan tool: a stray field", () => {
 		const { tool, ctx } = setup();
 		const refused = await tool.execute(
 			"t",
-			{ action: "steps", plan_path: undefined, updates: undefined },
+			{ action: "steps", file: undefined, updates: undefined },
 			undefined,
 			undefined,
 			ctx,
@@ -48,23 +48,20 @@ describe("plan tool: a stray field", () => {
 		expect(refused.content[0]?.text).not.toContain("does not act on");
 	});
 
-	test("refuses a schema-1 promise field, naming the one section that holds it", async () => {
+	test("refuses a schema-1 promise field with one sentence, naming no section", async () => {
 		const { tool, ctx } = setup();
-		for (const field of MOVED_FIELDS) {
-			const refused = await tool.execute("t", { action: "write", [field.name]: "x" }, undefined, undefined, ctx);
+		for (const name of PROMISE_FIELDS) {
+			const refused = await tool.execute("t", { action: "write", [name]: "x" }, undefined, undefined, ctx);
 			expect(refused.isError).toBe(true);
 			const text = refused.content[0]?.text ?? "";
-			expect(text).toContain(`\`${field.name}\` is \`${field.section}\` now`);
-			// A sentence that listed every heading would name nothing to do next: it is this
-			// field's own section, so no other one may appear. Two fields can share a section —
-			// the goal holds the claim and the boundary — and sharing one is not naming another.
-			for (const other of new Set(MOVED_FIELDS.map((moved) => moved.section))) {
-				if (other !== field.section) expect(text).not.toContain(other);
-			}
+			expect(text).toContain(`\`${name}\``);
+			expect(text).toContain("a plan's promise is its sections");
+			// No heading: the field's section was the translation table, and `content` is the retry.
+			expect(text).not.toContain("## ");
 		}
 	});
 
-	test("a moved field beside a stranger answers with its section, not the stranger", async () => {
+	test("a promise field beside a stranger answers for the promise field, not the stranger", async () => {
 		const { tool, ctx } = setup();
 		const refused = await tool.execute(
 			"t",
@@ -74,8 +71,8 @@ describe("plan tool: a stray field", () => {
 			ctx,
 		);
 		expect(refused.isError).toBe(true);
-		// The section is the retry, one call away; the second call names what is left.
-		expect(refused.content[0]?.text).toContain("`outcome` is `## Goal` now");
+		// One sentence for the four fields; the second call names what is left.
+		expect(refused.content[0]?.text).toContain("`outcome` is a field schema 1 published");
 	});
 
 	test("publishes no field that no action acts on, and invents none", () => {

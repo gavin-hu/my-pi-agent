@@ -415,7 +415,10 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// gates nothing, which is the answer the table has always given.
 		const held = await heldForGate(ctx);
 		if (held === undefined) return undefined;
-		if (toolName === PLAN_TOOL && (input as { action?: unknown } | undefined)?.action === "enter") {
+		// Entering has two doors since #1641 — `enter`, and `write` before the mode, which answers the
+		// same question — so the gate watches *entering*, not a verb's name; the mode is off here.
+		const entering = (input as { action?: unknown } | undefined)?.action;
+		if (toolName === PLAN_TOOL && (entering === "enter" || entering === "write")) {
 			const refused = await enterRefusal(ctx, held);
 			if (refused !== undefined) return refused;
 		}

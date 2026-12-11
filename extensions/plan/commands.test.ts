@@ -30,7 +30,7 @@ function setup(options: PlanCommandOptions & { idle?: boolean } = {}) {
 
 describe("/plan takes only tasks", () => {
 	test("sends every line after it as the task, the words the store used to reserve included", async () => {
-		// `share`, `cancel`, and `review` were retired subcommands; `list` and `prune` moved to
+		// `share`, `exit`, and `review` were retired subcommands; `list` and `prune` moved to
 		// `/plans`. One rule now: the line is the task, and entering the mode comes first.
 		const lines = ["list", "prune", "list the untracked files", "review", "cancel that idea", "share the load"];
 		const { pi, runtime, ctx } = setup();

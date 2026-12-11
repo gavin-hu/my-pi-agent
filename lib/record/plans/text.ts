@@ -10,7 +10,8 @@
  * - **The ledger and a schema-1 promise block** are the machine half: a revision bump or an
  *   approval stamp is not a change to what anybody read.
  * - **Stored feedback** (`> [!REVIEW]`) is a reviewer's margin note, not the author's words.
- * - **A checkbox and a `[DONE:n]` marker** are progress, and progress never un-approves a plan.
+ * - **A checkbox** is progress, and progress never un-approves a plan. A `[DONE:n]` a build of
+ *   another age wrote into the words is not progress: it is text, and it signs like text.
  * - **Soft wraps** are an editor: a paragraph's lines are joined, and a list item's continuation
  *   is folded into it, so only a paragraph break remains a break.
  *
@@ -25,8 +26,6 @@ import { type MarkdownBlock, scanBlocks, splitLines } from "../../base/markdown/
 
 /** Spaces a tab expands to, so two editors' indentation is one text. */
 const TAB_WIDTH = 4;
-/** The state an older build wrote into a step's text. */
-const DONE_MARKER = /\[DONE:\d+\]/gi;
 /** The machine half at the end of a stored plan: the ledger's one HTML comment. */
 const LEDGER = /\n*<!--[\s\S]*-->\s*$/;
 /** A schema-1 plan's promise block: the front matter before the first section. */
@@ -39,9 +38,9 @@ function sanitized(content: string): string {
 	return stripControlChars(content.replace(/\t/g, " ".repeat(TAB_WIDTH))).replace(/\r\n?/g, "\n");
 }
 
-/** One run of words: the done markers off, every run of whitespace one space, trimmed. */
+/** One run of words: control characters off, every run of whitespace one space, trimmed. */
 function collapsed(text: string): string {
-	return text.replace(DONE_MARKER, "").replace(/\s+/g, " ").trim();
+	return stripControlChars(text).replace(/\s+/g, " ").trim();
 }
 
 /** A heading or an item's inline markup removed, the way a reader sees it. */

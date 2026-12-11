@@ -151,7 +151,11 @@ describe("a task item's marker", () => {
 		// The two surfaces share the split and nothing else: one draws through a Markdown
 		// theme, the other paints plain lines.
 		const plan = ["# Plan", "## Steps", "- [ ] One", "- [x] Two"].join("\n");
-		const text = textOf({ action: "approve", approved: true, plan, planPath: "/x/p.md" }, true, fakeTheme);
+		const text = textOf(
+			{ action: "present", answer: "approved", signed: true, plan, planPath: "/x/p.md" },
+			true,
+			fakeTheme,
+		);
 		expect(text).toContain(GLYPHS.boxOff);
 		expect(text).toContain(GLYPHS.boxOn);
 		expect(text).not.toContain("[ ]");

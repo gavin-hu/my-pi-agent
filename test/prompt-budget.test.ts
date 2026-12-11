@@ -232,11 +232,14 @@ const CEILINGS: readonly Ceiling[] = [
 	// stray-field boundary where a field the verb does not read is refused anyway, so the decoys #1441 added are
 	// what this row no longer buys. Guidelines and the longest bullet did not move.
 	// 2,253 -> 2,384 when the eight headings became the team brief's own words (`## Goal`,
-	// `## Risks`, `## Done`, `## Steps`), and 2,488 with the
+	// `## Risks`, `## Verification`, `## Steps`), and 2,488 with the
 	// two the brief has and this contract did not: `## Rules` (optional) and
 	// `## Contracts`. The description names each section, so a section costs its name
 	// and nothing else; the guidelines and the longest bullet did not move.
-	{ tool: "plan", max: 2_488, guidelines: 578, longest: 151 },
+	// 2,488 -> 2,202 and 578 -> 512 at #1641: the grammar the description restated — the kind line,
+	// the `— gate:`/`— guard:` marks, the `— files:` sentence — is the skeleton's and the shape rows',
+	// printed by `enter`, and `approve` left the guideline list with the verb.
+	{ tool: "plan", max: 2_202, guidelines: 512, longest: 122 },
 	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
 	{ tool: "watch", max: 2_509, guidelines: 382, longest: 116 },

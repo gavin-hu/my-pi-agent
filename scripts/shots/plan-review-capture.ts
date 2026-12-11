@@ -15,6 +15,7 @@ import { basename } from "node:path";
 import { planBlocks } from "../../extensions/plan/blocks.ts";
 import { planDigest, reviewText } from "../../extensions/plan/doc/digest.ts";
 import type { PlanNote } from "../../extensions/plan/ledger.ts";
+import { composeSchemaTwo } from "../../extensions/plan/plan-compose.ts";
 import { withPlanNotes } from "../../extensions/plan/plan-note.ts";
 import { PlanStore, StoredPlan } from "../../extensions/plan/plans.ts";
 
@@ -69,6 +70,54 @@ export function captureStore(plan: StoredPlan): { store: PlanStore; content: () 
 /** The first block's source line: where a capture's own comment anchors. */
 export function anchorOf(content: string): number {
 	return planBlocks(content)[0]?.start ?? 0;
+}
+
+/**
+ * The sample as the tool would have saved it: the body, then the ledger `write` would have appended.
+ *
+ * A sample is a document a person edits, and a plan file is a body plus a ledger, so the capture
+ * composes it through the writer's own composer rather than taking a hand-written block nobody can keep
+ * in step with the words. A sample that does not compose is reported with the refusal `write` would
+ * have given, not photographed with an empty frame.
+ */
+export function samplePlan(content: string, path: string): StoredPlan {
+	const composed = composeSchemaTwo({ content });
+	if (!composed.ok) throw new Error(`${path}: ${composed.message}`);
+	return storedPlan(sampleNotes(composed.text), path);
+}
+
+/**
+ * The notes the sample plan carries, so a capture photographs a review rather than a bare document.
+ *
+ * A note is a ledger record now — the `> [!REVIEW]` block a sample used to spell is a quote — so the
+ * three live here, with fixed instants, instead of in the document a person reads. Two are open and
+ * one is settled: that is the shape the notes column has to draw.
+ */
+export function sampleNotes(content: string): string {
+	return withPlanNotes(content, [
+		{
+			at: "2026-12-09T09:12:00.000Z",
+			section: "context",
+			quote: "the table the process fetches at startup",
+			text: "Age the cache by the provider's `updatedAt` field rather than the fetch time, so an unchanged table is not refetched daily.",
+		},
+		{
+			at: "2026-12-09T09:41:00.000Z",
+			section: "risks",
+			text: "The stale refresh has to be cancellable, or a slow provider keeps the process alive after the reply is already on screen.",
+		},
+		{
+			at: "2026-12-09T10:02:00.000Z",
+			section: "contracts",
+			quote: "A record whose `version` this build does not know is a miss, never a default.",
+			text: "A cache written by an unknown version should be discarded outright; treating it as a miss leaves a half-parsed table on disk for the next start.",
+			resolved: true,
+			outcome: {
+				state: "declined",
+				reason: "a miss is the discard: the next start reads the bundled table and rewrites the file",
+			},
+		},
+	]);
 }
 
 /**

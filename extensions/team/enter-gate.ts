@@ -11,8 +11,10 @@
  * What it deliberately does not gate: `/plan` and Shift+Tab, which are the person's own doors and
  * never raise a `tool_call` at all; `goal`'s plan route, which plans an objective rather than a
  * card; and plan mode outside a board, which is not this board's business. The model's `plan`
- * `enter` is the door here, and the wiring decides *whether* to ask — a session the board does
- * not speak for is not gated, because the board must never brick work that is not its own.
+ * `enter` is the door here, and so is `write` before the mode — it answers the same consent question
+ * and the same skeleton (#1641), so the gate is on *entering* and not on a verb's name. The wiring
+ * decides *whether* to ask: a session the board does not speak for is not gated, because the board
+ * must never brick work that is not its own.
  *
  * Value-only: the held set is a caller's, and the sentence is the whole output.
  */

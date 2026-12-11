@@ -67,6 +67,20 @@ describe("the handler", () => {
 		expect(await planning.call("plan", { action: "enter" })).toBeUndefined();
 	});
 
+	test("refuses `write` before the mode with the same sentence, because it enters too", async () => {
+		// Two doors, one question: `write` outside the mode answers the consent question and the
+		// skeleton, so a gate attached to the verb `enter` would let the second door past a held card.
+		const next = await guardedBoard({ track: temps.track, claim: false });
+		const refused = await next.call("plan", { action: "write", title: "T", body: "body" });
+		expect(refused?.block).toBe(true);
+		expect(refused?.reason).toContain("plan mode needs a card you hold");
+	});
+
+	test("allows `write` before the mode for the card this session holds", async () => {
+		const next = await guardedBoard({ track: temps.track });
+		expect(await next.call("plan", { action: "write", title: "T", body: "body" })).toBeUndefined();
+	});
+
 	test("says nothing on a bus that holds no record of this session", async () => {
 		// The board's tool is withheld from an off-team session, so the board is not its gate: the
 		// no-brick rule `write-gate.ts` states, applied to the step before it.
