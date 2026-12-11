@@ -8,6 +8,7 @@ import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { ACTION_FIELDS } from "./protocol.ts";
 import { createBusStore } from "./store.ts";
 import { TEAM_DESCRIPTION } from "./tools.ts";
+import type { SessionDetails } from "./types.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -346,5 +347,30 @@ describe("session tool", () => {
 
 	test("the description names every verb the protocol accepts", () => {
 		for (const action of Object.keys(ACTION_FIELDS)) expect(TEAM_DESCRIPTION).toContain(`\`${action}\``);
+	});
+
+	test("every verb the protocol accepts draws a line, and the seat's read draws its own", () => {
+		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
+		// The collapsed line is a switch over details a record may hold, so the list it must answer is the
+		// protocol's rather than the union a type remembers: `state` reached that switch with no case and
+		// answered `undefined`, which the frame clipped into a crash (2026-12-11, `crashes.json`).
+		const actions = Object.keys(ACTION_FIELDS) as SessionDetails["action"][];
+		for (const action of actions) {
+			const details: SessionDetails = { action };
+			for (const expanded of [false, true]) {
+				const drawn = frontend.tool.renderResult({ content: [], details }, { expanded }, fakeTheme).render(80);
+				expect(drawn.length).toBeGreaterThan(0);
+				expect(drawn.every((line) => typeof line === "string")).toBe(true);
+			}
+		}
+		// The shape the crash carried: the seat's read answers the cards half's details, and its one line
+		// names the session serving rather than the `undefined` the two halves disagreed about.
+		const seat: SessionDetails = { action: "state", me: { label: "gavin", seat: "held" } };
+		const drawn = frontend.tool
+			.renderResult({ content: [], details: seat }, { expanded: false }, fakeTheme)
+			.render(80)
+			.join("\n");
+		expect(drawn).toContain("gavin");
+		expect(drawn).toContain("held");
 	});
 });

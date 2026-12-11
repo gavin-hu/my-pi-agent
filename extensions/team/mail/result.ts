@@ -113,6 +113,42 @@ export function collapsedLine(theme: Theme, details: SessionDetails, width = Num
 	const line = (parts: readonly string[]): string =>
 		parts.length === 0 ? "" : fitCells([...parts], width, { align: "drop", separator: paint(theme, "faint", sep) });
 	switch (details.action) {
+		case "join": {
+			// The record's own word, when the session gave one; a join that gave none says only that it
+			// joined, which is all the record then holds.
+			const named = details.name === undefined ? "" : sanitizeLine(details.name);
+			return line([paint(theme, "ok", named === "" ? "Joined" : `Joined as ${named}`)]);
+		}
+		case "leave": {
+			const released = details.released ?? [];
+			return line([
+				paint(theme, "ok", "Left the round"),
+				...(released.length === 0 ? [] : [paint(theme, "meta", `${plural(released.length, "claim")} released`)]),
+			]);
+		}
+		case "name": {
+			return line([paint(theme, "ok", `Named ${sanitizeLine(details.name ?? "")}`)]);
+		}
+		case "claim": {
+			const claimed = details.claimed ?? [];
+			const held = details.held ?? [];
+			return line([
+				claimed.length === 0
+					? paint(theme, "meta", "Claimed nothing")
+					: paint(theme, "ok", `Claimed ${plural(claimed.length, "path")}`),
+				...(held.length === 0 ? [] : [paint(theme, "warn", `${plural(held.length, "path")} held elsewhere`)]),
+			]);
+		}
+		case "unclaim": {
+			const released = details.released ?? [];
+			const notOwned = details.notOwned ?? [];
+			return line([
+				released.length === 0
+					? paint(theme, "meta", "Released nothing")
+					: paint(theme, "ok", `Released ${plural(released.length, "path")}`),
+				...(notOwned.length === 0 ? [] : [paint(theme, "warn", `${plural(notOwned.length, "path")} not ours`)]),
+			]);
+		}
 		case "status": {
 			// The cells are the board's, so a gone session and a reader that has not joined
 			// read the same on the bar as on `/mails` — and the summary stays one line,
@@ -125,6 +161,13 @@ export function collapsedLine(theme: Theme, details: SessionDetails, width = Num
 				details.status?.unaccounted?.count ?? 0,
 			);
 			return line(cells);
+		}
+		case "state": {
+			// The seat's read answers the cards half's `me` and nothing else this line can draw: who is
+			// serving, and whether they hold the pen. The four sections are the text the model reads.
+			const me = details.me;
+			if (me === undefined) return line([paint(theme, "meta", "No seat")]);
+			return line([paint(theme, "label", sanitizeLine(me.label)), paint(theme, "faint", me.seat ?? "no seat")]);
 		}
 		case "send": {
 			const delivered = details.delivered ?? [];
@@ -167,5 +210,9 @@ export function collapsedLine(theme: Theme, details: SessionDetails, width = Num
 			if (discarded.length === 0) return line([paint(theme, "meta", "Nothing discarded")]);
 			return line([paint(theme, "ok", `Discarded ${discarded.length}`)]);
 		}
+		default:
+			// A verb this build does not draw says its own name rather than nothing: this switch is over
+			// details a record may hold, so the type is a promise and not a guard.
+			return line([paint(theme, "meta", details.action)]);
 	}
 }
