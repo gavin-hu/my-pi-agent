@@ -110,13 +110,13 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 	test("names itself in the tab, and links the mark the header draws", async () => {
 		const page = await openPage();
 		// A tab is read from a strip of other tabs: the repository's own name tells two boards apart, and the count is the reason a tab is read at
-		// all. Both need the store, so the client paints them; the head's `board` is what a tab shows before the first frame.
+		// all. Both need the store, so the client paints them; the head's `team` is what a tab shows before the first frame.
 		await page.waitForFunction(
 			() => (globalThis as unknown as { document: Doc }).document.title.includes("open"),
 			undefined,
 			{ timeout: PAINT_MS },
 		);
-		expect(await page.title()).toBe("board · my-pi-agent · 5 open");
+		expect(await page.title()).toBe("team · my-pi-agent · 5 open");
 
 		// The mark is the one the header draws, as a `data:` URI the page's own CSP allows.
 		const icons = await page.$$eval('link[rel="icon"]', (nodes) =>
