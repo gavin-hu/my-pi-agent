@@ -117,11 +117,13 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 			var dirs = {};
 			((changes && changes.files) || []).forEach(function (path) { files[path] = true; });
 			((changes && changes.dirs) || []).forEach(function (path) { dirs[path] = true; });
-			var rows = document.querySelectorAll(".browse-listing tbody tr[data-path], nav.bf-tree .bf-tree__row[data-path]");
+			var rows = document.querySelectorAll(".browse-listing tbody tr[data-path], nav.bf-tree .cb-rail-row[data-path]");
 			Array.prototype.forEach.call(rows, function (row) {
 				var path = row.getAttribute("data-path");
 				var inTree = row.parentElement && row.parentElement.tagName === "LI";
-				var isDir = inTree ? !!row.querySelector(".bf-tree__tw--toggle") : row.getAttribute("data-dir") === "1";
+				var isDir = inTree
+					? !!(row.parentElement && row.parentElement.querySelector(":scope > .bf-tree__tw--toggle"))
+					: row.getAttribute("data-dir") === "1";
 				var marked = isDir ? dirs[path] === true : files[path] === true;
 				var mark = row.querySelector(".browse-change");
 				if (marked && !mark) {

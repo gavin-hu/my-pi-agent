@@ -139,7 +139,7 @@ gated("the file view's place", () => {
 				browser,
 				async (page) => {
 					await page.click("#rv-back");
-					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
+					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
 					const url = new URL(page.url());
 					expect(url.hash).toBe("#rv-file-0:2");
 					// The cursor is on the line the link named: the picked row, and the bar's ref over it.
@@ -163,7 +163,7 @@ gated("the file view's place", () => {
 				browser,
 				async (page) => {
 					await page.click("#rv-back");
-					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
+					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
 					const url = new URL(page.url());
 					expect(url.searchParams.get("file")).toBe("a.ts");
 					expect(url.hash).toBe("#rv-file-0:2");
@@ -199,8 +199,8 @@ gated("the file view's place", () => {
 
 					// Escape loads the review's address, which is the page the way back names.
 					await page.keyboard.press("Escape");
-					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
-					expect(new URL(page.url()).pathname).toBe("/codebase/review");
+					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+					expect(new URL(page.url()).pathname).toBe("/codebase/review/new");
 				},
 				{ fileText: LONG, line: 2 },
 			);

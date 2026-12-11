@@ -51,10 +51,10 @@ gated("the review page's chrome", () => {
 		"a filter that matches nothing leaves the diff readable and offers a clear",
 		async () => {
 			await withPage(async (page) => {
-				await page.fill("#rv-filter", "zzz");
+				await page.fill("#cb-filter", "zzz");
 				await page.waitForSelector("#rv-rail-empty", { state: "visible", timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("#rv-rail-empty-text").textContent()).toBe('No files match "zzz"');
-				expect(await page.locator("#rv-file-count").textContent()).toBe("0 of 1 files");
+				expect(await page.locator("#cb-count").textContent()).toBe("0 of 1 files");
 				// The rail narrowed; the reading pane did not.
 				expect(await page.locator(".rv-file").isVisible()).toBe(true);
 				expect(await page.locator("#rv-filter-note").isVisible()).toBe(true);
@@ -63,9 +63,9 @@ gated("the review page's chrome", () => {
 				);
 
 				await page.locator("#rv-rail-clear").click();
-				expect(await page.locator("#rv-filter").inputValue()).toBe("");
+				expect(await page.locator("#cb-filter").inputValue()).toBe("");
 				expect(await page.locator("#rv-rail-empty").isHidden()).toBe(true);
-				expect(await page.locator(".rv-rail").first().isVisible()).toBe(true);
+				expect(await page.locator(".cb-rail-row").first().isVisible()).toBe(true);
 				expect(await page.locator("#rv-filter-note").isHidden()).toBe(true);
 			});
 		},
@@ -80,17 +80,17 @@ gated("the review page's chrome", () => {
 					// One file of a two-file scope, and the comment is on the other one: the rail is empty for a
 					// reason no filter explains — which the page used to report as `No files match ""`.
 					await page.goto(`${fixture.url}?file=a.ts`, { waitUntil: "load" });
-					await page.waitForSelector("#rv-filter", { timeout: REVIEW_PAINT_MS });
-					expect(await page.locator("#rv-file-count").textContent()).toBe("1 of 2 files");
+					await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+					expect(await page.locator("#cb-count").textContent()).toBe("1 of 2 files");
 
-					await page.locator("#rv-view-commented").click();
-					expect(await page.locator("#rv-file-count").textContent()).toBe("0 of 2 files");
+					await page.locator("#cb-filter-mode-commented").click();
+					expect(await page.locator("#cb-count").textContent()).toBe("0 of 2 files");
 					expect(await page.locator("#rv-rail-empty-text").textContent()).toBe(
 						"No comments in this file — clear Commented to see it",
 					);
 					// The control the sentence names does what it says.
-					await page.locator("#rv-view-all").click();
-					expect(await page.locator(".rv-rail").first().isVisible()).toBe(true);
+					await page.locator("#cb-filter-mode-all").click();
+					expect(await page.locator(".cb-rail-row").first().isVisible()).toBe(true);
 				},
 				{ second: true },
 				[{ rel: "b.ts", line: 1, side: "new", body: "on the other file" }],
@@ -137,23 +137,23 @@ gated("the review page's chrome", () => {
 			await withPage(async (page) => {
 				// Nothing to narrow to yet: the press hides every row and the note explains why, rather
 				// than the control being disabled and the press doing nothing.
-				await page.locator("#rv-view-commented").click();
-				expect(await page.locator("#rv-view-commented").getAttribute("aria-pressed")).toBe("true");
-				expect(await page.locator("#rv-view-all").getAttribute("aria-pressed")).toBe("false");
-				expect(await page.locator("#rv-file-count").textContent()).toBe("0 of 1 files");
+				await page.locator("#cb-filter-mode-commented").click();
+				expect(await page.locator("#cb-filter-mode-commented").getAttribute("aria-pressed")).toBe("true");
+				expect(await page.locator("#cb-filter-mode-all").getAttribute("aria-pressed")).toBe("false");
+				expect(await page.locator("#cb-count").textContent()).toBe("0 of 1 files");
 				expect(await page.locator("#rv-rail-empty-text").textContent()).toBe("No comments on this review yet");
 				// The diff keeps the section it is about: the rail narrows, the pane does not.
 				expect(await page.locator(".rv-file").isVisible()).toBe(true);
 
 				await page.locator("#rv-rail-clear").click();
-				expect(await page.locator("#rv-view-all").getAttribute("aria-pressed")).toBe("true");
+				expect(await page.locator("#cb-filter-mode-all").getAttribute("aria-pressed")).toBe("true");
 
 				await startComment(page, "one note");
 				await page.locator(".rv-compose__acts .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 
-				await page.locator("#rv-view-commented").click();
-				expect(await page.locator("#rv-file-count").textContent()).toBe("1 of 1 files");
+				await page.locator("#cb-filter-mode-commented").click();
+				expect(await page.locator("#cb-count").textContent()).toBe("1 of 1 files");
 				expect(await page.locator("#rv-filter-note-text").textContent()).toContain(
 					"Showing 1 of 1 files · only commented",
 				);

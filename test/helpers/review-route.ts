@@ -17,6 +17,7 @@ import {
 	type ReviewStore,
 } from "../../extensions/codebase/comment/store.ts";
 import type { ReviewScope } from "../../extensions/codebase/diff/scope.ts";
+import { REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
 import { comparisonOf } from "./review-scope.ts";
 import { createReviewHandler } from "../../extensions/codebase/transport/review/router.ts";
 import type { LoopbackHandler, LoopbackReply, LoopbackRequest, ServeResponse } from "../../lib/surface/http/index.ts";
@@ -109,7 +110,8 @@ export function reviewRoute(options: ReviewRouteOptions = {}) {
 	const handler = createReviewHandler({
 		store,
 		current,
-		base: "/review",
+		// The diff's pages live under the codebase page: its namespace is the base a link is built from.
+		base: viewHref(REVIEW),
 		onSent: (comments) => sent.push(comments),
 	});
 	const scope = "scope" in options ? options.scope : comparisonOf("branch");
