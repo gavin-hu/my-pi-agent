@@ -64,6 +64,9 @@
     "transcript"
   ],
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "license": "MIT",
   "author": "Gavin Hu",
   "repository": {
