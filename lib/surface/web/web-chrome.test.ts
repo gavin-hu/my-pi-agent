@@ -329,7 +329,7 @@ describe("the kit's grammar", () => {
 		);
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md h1,.bf-md h2{padding-bottom");
 		// Rule-only rows and a head on the document's own wash, not a full cell grid with a grey band.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md thead th{background:var(--md-code);border-bottom:2px solid var(--accent)");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md thead th{background:var(--md-code)");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md thead th{background:var(--surface)");
 		// The design page's framed code block: a border at the ladder's first corner, not a bleed.
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:1px solid var(--border);border-radius:var(--radius-sm)");

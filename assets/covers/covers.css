@@ -12,7 +12,7 @@
  */
 
 :root {
-	--canvas: #0A0A0A;
+	--canvas: #0a0a0a;
 	--surface: #181818;
 	--raised: #252525;
 	/* The kit's `border`, `accent`, `accent-alt`, `success`, `warn`, and `danger` as
@@ -29,15 +29,15 @@
 	 * read at. These are the alphas that land on the line main drew. */
 	--line: rgba(var(--border-rgb), 0.85);
 	--line-strong: rgba(var(--border-rgb), 1);
-	--text: #F5F5F5;
-	--muted: #D4D4D4;
-	--dim: #A3A3A3;
-	--accent: #93C5FD;
-	--accent-alt: #A78BFA;
-	--accent-2: #5EEAD4;
-	--success: #10B981;
-	--warn: #F59E0B;
-	--danger: #EF4444;
+	--text: #f5f5f5;
+	--muted: #d4d4d4;
+	--dim: #a3a3a3;
+	--accent: #93c5fd;
+	--accent-alt: #a78bfa;
+	--accent-2: #5eead4;
+	--success: #10b981;
+	--warn: #f59e0b;
+	--danger: #ef4444;
 	--font-sans:
 		-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB",
 		"Noto Sans CJK SC", "Microsoft YaHei", sans-serif;

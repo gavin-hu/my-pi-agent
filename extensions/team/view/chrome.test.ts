@@ -224,7 +224,9 @@ describe("the page's elevation", () => {
 		// dialog keeps the second.
 		expect(BOARD_CSS).not.toMatch(/\.bf-lane \.board-row\{[^}]*box-shadow:var\(/);
 		expect(BOARD_CSS).toMatch(/\.board-dialog__panel\{[^}]*box-shadow:var\(--shadow-2\)/);
-		expect(BOARD_CSS).toMatch(/\.bf-lane \.board-row:hover\{transform:translateY\(-2px\);box-shadow:var\(--shadow-1\)\}/);
+		expect(BOARD_CSS).toMatch(
+			/\.bf-lane \.board-row:hover\{transform:translateY\(-2px\);box-shadow:var\(--shadow-1\)\}/,
+		);
 		for (const shadow of BOARD_CSS.matchAll(/box-shadow:([^;}]+)/g)) {
 			if (shadow[1].startsWith("inset ")) continue;
 			// A removal is not an elevation: the print and reduced-motion blocks take the lift away.
