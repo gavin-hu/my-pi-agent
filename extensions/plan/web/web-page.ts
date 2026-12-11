@@ -150,6 +150,14 @@ ${WEB_LAYER_CSS}
 .review-nav .lvl-4 a,.review-nav .lvl-5 a,.review-nav .lvl-6 a{padding-left:42px}
 .review-hints{margin:auto 0 0;padding-top:var(--space-3);color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-relaxed)}
 .review-hints .bf-kbd{margin:0 1px}
+/* The notes column's head is a row, not a paragraph: the band's 44px, the cards' 12px edge, a label
+   like the rail's caption, the live count in the accent badge, and the door at its end. */
+#review-notes .bf-aside__head{display:flex;align-items:center;min-height:44px;padding:0 var(--space-3)}
+.review-notes__title{display:flex;align-items:center;gap:var(--space-2);width:100%;margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
+.review-notes__title #note-add{margin-left:auto}
+#notes-count{min-width:18px;padding:0 5px;border-radius:var(--radius-badge);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+/* A thread's cards take the head's edge, not the shell's 16: one axis for the column. */
+#review-notes .bf-comments{padding-left:var(--space-3);padding-right:var(--space-3)}
 /* A comment field under 16px makes iOS zoom the whole page on focus. The kit's textarea inherits
    the document's body size, so this page names the one size a field on a phone needs. */
 .bf-composer .bf-textarea,.bf-comment .bf-textarea{font-size:16px}

@@ -80,6 +80,47 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		}
 	});
 
+	test("leads the column with a 44px head and counts what it draws", async () => {
+		// The head was a UA paragraph: 0 inset, a 15px line, 58px of margin — flush against the aside's
+		// border while its cards were indented 16. It is a row now, on the cards' own edge, and its
+		// count is painted from the list rather than typed once in the markup.
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			const shape = (await page.evaluate(`(function () {
+				function box(selector) {
+					var rect = document.querySelector(selector).getBoundingClientRect();
+					return { left: Math.round(rect.left), height: Math.round(rect.height) };
+				}
+				return {
+					aside: box("#review-notes"),
+					head: box("#review-notes .bf-aside__head"),
+					title: box("#review-notes .review-notes__title"),
+					card: box("#review-notes .bf-comment"),
+					count: document.getElementById("notes-count").textContent
+				};
+			})()`)) as {
+				aside: { left: number };
+				head: { left: number; height: number };
+				title: { left: number };
+				card: { left: number };
+				count: string;
+			};
+			expect(shape.head.height, "the head is one row").toBe(44);
+			expect(shape.title.left - shape.head.left, "the head is inset like the shell's chrome").toBe(12);
+			expect(shape.card.left - shape.head.left, "a card takes the head's edge").toBe(12);
+			expect(shape.count, "the head counts the stored note").toBe("1");
+			// A note written here counts too: the head reads the list, not a one-time number.
+			await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
+			await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
+			await page.fill(".bf-composer textarea", "a second note");
+			await page.click(".bf-composer__row .bf-btn--primary");
+			await page.waitForFunction('document.getElementById("notes-count").textContent === "2"');
+		} finally {
+			await local.close();
+		}
+	});
+
 	test("a selection anchors the card to its words, and the block does not move", async () => {
 		const local = await mountReview(REVIEW_PAGE);
 		const page = await openReview(browser, local.url);
