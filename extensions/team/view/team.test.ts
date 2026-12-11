@@ -235,7 +235,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("reads a session by the team's word, and keeps its address as the title", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const names = await page.evaluate(() => {
@@ -256,7 +256,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("separates its rows with space, and draws no rule on one", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .bf-section__cap", { timeout: PAINT_MS });
 		await drawn(page);
 		const { bottoms, lefts, rows } = await census(page);
@@ -274,7 +274,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("keeps one rule for each caption, and no more", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .bf-section__cap", { timeout: PAINT_MS });
 		await drawn(page);
 		const { bottoms } = await census(page);
@@ -292,11 +292,21 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		const lanes = await heads(page, ".board-lane .bf-lane__head");
 		expect(lanes).toHaveLength(5);
 		const laneBelow = await below(page, '.board-lane[data-lane="backlog"] .bf-lane__head');
-		await page.click("#board-view-mail");
-		await page.waitForSelector("#board-team .bf-section__cap", { timeout: PAINT_MS });
+		await page.click("#board-view-roster");
+		await page.waitForSelector(
+			'#board-view-panel-roster:not([hidden]) .board-team__column[data-column="agents"] .bf-section__cap',
+			{ timeout: PAINT_MS },
+		);
 		await drawn(page);
-		const captions = await heads(page, "#board-team .bf-section__cap");
 		const captionBelow = await below(page, '#board-team .board-team__column[data-column="agents"] .bf-section__cap');
+		// The panes are the Mail tab's: each tab draws its own columns now, so the caps are read where a
+		// reader sees them rather than off one panel that used to show all three.
+		await page.click("#board-view-mail");
+		await page.waitForSelector('#board-view-panel-mail:not([hidden]) .bf-section[data-pane="waiting"]', {
+			timeout: PAINT_MS,
+		});
+		await drawn(page);
+		const captions = await heads(page, '#board-team .board-team__column[data-column="activity"] .bf-section__cap');
 		// The caption's 8px is the head's own margin, not a re-tuning of the column: the sections
 		// under it still sit on the tab's 12px, so nothing else on the page moved.
 		const sectionsBelow = await below(page, '#board-team .bf-section[data-pane="waiting"]');
@@ -317,7 +327,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("leaves one card one ground: the swimlane's, and no paper of the queue's own", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
 		// The ground is not composited, so two elements on one token compute one string: the paint
@@ -365,7 +375,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("draws one row for a session that renamed after claiming a card", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-mail");
+		await page.click("#board-view-roster");
 		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const { rows } = await census(page);
