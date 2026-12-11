@@ -103,6 +103,13 @@ describe("the page's one frame", () => {
 		expect(withoutRail).toContain("bf-app__body--single");
 	});
 
+	test("draws no width warning: both drawings fold and stack long before that sentence is true", () => {
+		// The shell's sentence names 860px, and the page has already become a band above it — a reader on a
+		// phone was told the page needs a desk it does not need (#1640).
+		expect(String(renderPage(viewOf("browse"), "aurora", frame))).not.toContain("bf-app__width-warning");
+		expect(String(renderPage(viewOf("review"), "probe", frame))).not.toContain("bf-app__width-warning");
+	});
+
 	test("puts the view's own actions after the switch, so the way between drawings never moves", () => {
 		const html = String(
 			renderPage(viewOf("review", { controls: () => raw('<button id="rv-send">send</button>') }), "probe", frame),

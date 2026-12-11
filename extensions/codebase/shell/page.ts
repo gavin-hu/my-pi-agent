@@ -206,5 +206,9 @@ export function renderPage<Input>(view: PageView<Input>, input: Input, frame: Pa
 				`${view.sheet === false ? "" : keysSheet(frame.keys)}${view.tail === undefined ? "" : String(view.tail(input))}`,
 			),
 		},
+		// Both drawings fold at 900 and stack below it — the rail becomes a band and the header gives up
+		// its line — so the shell's "needs a device width above 860px" sentence describes nothing a
+		// reader can act on here (#1640).
+		widthWarning: false,
 	});
 }
