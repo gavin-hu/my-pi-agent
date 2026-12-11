@@ -52,11 +52,6 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
   // rendered. It never travels to the server.
   var DRAFT_KEY = "bf-review-draft";
   var DRAFT_LIMIT = 131072;
-  // The record's vocabulary, mirrored here because this fragment is hand-written JS and the table
-  // that owns it (doc/notes.ts) is not in the page: an intent or scope outside these is one the save
-  // would refuse, so a restored draft carries neither.
-  var INTENTS = ["note", "refine", "ask"];
-  var SCOPES = ["block", "section", "plan"];
 
   // The open composer's block line, text, quote and caret are read by captureComposer
   // (web-draft.ts): one reading of an open field, so a reload and a live repaint restore
@@ -169,27 +164,34 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
       composer.setAttribute("data-quote", quote);
     }
     // What the reader means by it, and — for a refine — how far it reaches: the same row a saved
-    // note's editor shows, so the vocabulary is one.
-    var intents = intentRow(chosen && chosen.intent, chosen && chosen.scope, function (intent, scope) {
-      composer.setAttribute("data-intent", intent);
-      composer.setAttribute("data-scope", scope);
-      saveDraft();
-    });
-    composer.setAttribute("data-intent", intents.state.intent);
-    composer.setAttribute("data-scope", intents.state.scope);
-    composer.appendChild(intents.el);
+    // note's editor shows, so the vocabulary is one. The row's gloss and this field's own words come
+    // from the table too, so pressing Refine changes what the card asks for as well as what it is.
     var area = el("textarea", "bf-textarea");
-    area.placeholder = "Leave a note on this part of the plan (Enter to add)";
-    area.setAttribute("aria-label", "Note");
     area.maxLength = limits.note;
     if (initial) area.value = initial;
     // Every keystroke is this tab's draft, so a reload while typing costs nothing.
     area.addEventListener("input", function () { saveDraft(); });
+    var add = el("button"); add.type = "button"; add.className = "bf-btn bf-btn--primary";
+    var relabel = function (intent) {
+      var copy = intentCopy(intent);
+      add.textContent = copy.add;
+      area.placeholder = copy.hint;
+      area.setAttribute("aria-label", copy.add);
+    };
+    var intents = intentRow(chosen && chosen.intent, chosen && chosen.scope, function (intent, scope) {
+      composer.setAttribute("data-intent", intent);
+      composer.setAttribute("data-scope", scope);
+      relabel(intent);
+      saveDraft();
+    });
+    relabel(intents.state.intent);
+    composer.setAttribute("data-intent", intents.state.intent);
+    composer.setAttribute("data-scope", intents.state.scope);
+    composer.appendChild(intents.el);
     composer.appendChild(area);
     var row = el("div", "bf-composer__row");
     var cancel = el("button"); cancel.type = "button"; cancel.className = "bf-btn"; cancel.textContent = "Cancel";
     cancel.addEventListener("click", closeOpenComposer);
-    var add = el("button"); add.type = "button"; add.className = "bf-btn bf-btn--primary"; add.textContent = "Add note";
     var submit = function () {
       // A settled review takes no new note: it could never reach the plan, so adding it would
       // report "Note added" about something nobody will read.
@@ -262,11 +264,12 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
     openEdit = close;
     card.textContent = "";
     // The composer's own row, prefilled from the note: a plain note can become a directive, and a
-    // refine can change how far it reaches, without a second vocabulary.
+    // refine can change how far it reaches, without a second vocabulary. A reach the reader chose
+    // outlives a press on another answer — Refine, Note, Refine again must land where it started —
+    // so nothing here deletes it: a scope on a kind that does not read one is a field, not a fault.
     var intents = intentRow(note.intent, note.scope, function (intent, scope) {
       note.intent = intent;
       if (intent === "refine") note.scope = scope;
-      else delete note.scope;
       markDirty();
     });
     card.appendChild(intents.el);
@@ -291,7 +294,6 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
       note.text = text;
       note.intent = intents.state.intent;
       if (intents.state.intent === "refine") note.scope = intents.state.scope;
-      else delete note.scope;
       openEdit = null;
       markDirty();
       setStatus("Note updated.");

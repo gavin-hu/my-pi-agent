@@ -288,8 +288,16 @@ ${WEB_LAYER_CSS}
 .bf-note__outcome[data-state="declined"]{color:var(--warn)}
 /* The intent row: three answers, and the scope chip a refine widens. The chip is pushed to the far
    end so the three answers keep one width whatever the scope says. */
-.bf-intents{display:flex;align-items:center;gap:4px;margin:0 0 6px}
-.bf-intent[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+/* The row and its words: the pills in one line with the reach at the far end, and the kind's own
+   sentence under them — the one place a reader is told what "Refine" asks for, at the moment the
+   choice is theirs. */
+.bf-intents{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
+.bf-intents__row{display:flex;align-items:center;gap:4px}
+.bf-intents__kinds{display:inline-flex;gap:4px}
+.bf-intent[aria-checked="true"]{border-color:var(--accent);color:var(--accent)}
+/* Quiet, because it explains a control rather than competing with one, and it takes the row's own
+   measure so it cannot push a pill onto a second line. */
+.bf-intents__gloss{margin:0;font:var(--fs-xs) var(--font-ui);color:var(--muted);line-height:var(--lh-snug)}
 .bf-scope{margin-left:auto;color:var(--muted)}
 /* A quote is read at the record's own line height, not the document's: it is one line of context. */
 .bf-comment__body{line-height:var(--lh-snug)}

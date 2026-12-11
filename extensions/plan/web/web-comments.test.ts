@@ -288,7 +288,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 			await page.waitForSelector("#review-notes .bf-comment .bf-intents", { timeout: REVIEW_PAINT_MS });
 			expect(
 				await page.$$eval(
-					'#review-notes .bf-comment [data-intent="note"][aria-pressed="true"]',
+					'#review-notes .bf-comment [data-intent="note"][aria-checked="true"]',
 					(nodes) => nodes.length,
 				),
 				"the row opens on what the note is",
