@@ -16,9 +16,10 @@
  */
 
 import { raw, type Html } from "../../../lib/base/html.ts";
+import { escapeHtml } from "../../../lib/base/escape.ts";
 import { keysSheet, tabStrip, type KeyHint } from "../../../lib/surface/page/atoms.ts";
 import { pageFrame } from "../../../lib/surface/page/frame.ts";
-import { CODEBASE, VIEWS, viewHref, type View } from "./views.ts";
+import { CODEBASE, LANDING_PATH, VIEWS, viewHref, type View } from "./views.ts";
 
 /** What a view names itself by, in the identity row. */
 export interface PageSubject {
@@ -135,6 +136,19 @@ function switchStrip(input: PageFrameInput, current: View["id"]): Html {
  * One `pageFrame` call, one `appHead` inside it, one `h1`, one footer with the id a client reads, and
  * the two regions the views fill. The switch leads the controls so every page has the same way out.
  */
+/**
+ * The landing decision, as the one tag the frame writes for it.
+ *
+ * Every served page carries `script-src 'self'`, so an inline script never runs — the decision is a
+ * served file (`LANDING_PATH`, answered by the page's router), and it is **not** deferred: a deferred
+ * script paints the tree first and replaces it a frame later, which is the wrong-view paint this
+ * exists to prevent. A parser-blocking script before the page's own content is the one place that is
+ * genuinely before paint.
+ */
+function landingTag(base: string): Html {
+	return raw(`<script src="${escapeHtml(base)}${LANDING_PATH}"></script>`);
+}
+
 export function renderPage<Input>(view: PageView<Input>, input: Input, frame: PageFrameInput): Html {
 	const rail = view.rail?.(input);
 	const pane = view.pane(input);
@@ -152,7 +166,9 @@ export function renderPage<Input>(view: PageView<Input>, input: Input, frame: Pa
 			controls: raw(`<div class="bf-app__group">${shown}</div>${String(view.controls(input))}`),
 		},
 		body: {
-			...(view.before === undefined ? {} : { before: view.before(input) }),
+			// The landing first: it runs while the body is still being parsed, so the address it chooses is
+			// the address the document is read at.
+			before: raw(`${landingTag(frame.base)}${view.before === undefined ? "" : String(view.before(input))}`),
 			...(rail === undefined
 				? {}
 				: {

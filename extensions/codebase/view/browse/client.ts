@@ -332,3 +332,34 @@ ${LIVE_CLIENT_JS}})();
 
 /** The script the page serves. */
 export const CLIENT_JS = bundle(browseFragments());
+
+/**
+ * Where the landing decision lives, and why it is a file rather than a tag.
+ *
+ * Every served page carries `script-src 'self'`, so an inline script never runs: the frame cannot
+ * decide a view with a `<script>` it wrote itself, however early it puts it. A same-origin file may
+ * be loaded without `defer`, which blocks the parser at that point — before the document is painted,
+ * which is the whole requirement.
+ */
+export const LANDING_JS = `(function () {
+	try {
+		var hrefs = __HREFS__;
+		var landing = __LANDING__;
+		document.addEventListener("click", function (event) {
+			var link = event.target && event.target.closest ? event.target.closest("#cb-view a[data-value]") : null;
+			if (link) localStorage.setItem("codebase-view", link.getAttribute("data-value"));
+		});
+		var pick = localStorage.getItem("codebase-view");
+		var at = location.pathname;
+		while (at.length > 1 && at.charAt(at.length - 1) === "/") at = at.slice(0, -1);
+		if (!pick || !hrefs[pick] || at !== landing || hrefs[pick] === at) return;
+		location.replace(hrefs[pick]);
+	} catch (err) {
+		/* A browser that forbids storage still reads the page it asked for. */
+	}
+})();`;
+
+/** The landing script with this page's two facts written into it. */
+export function landingScript(hrefs: Readonly<Record<string, string>>, landing: string): string {
+	return LANDING_JS.replace("__HREFS__", JSON.stringify(hrefs)).replace("__LANDING__", JSON.stringify(landing));
+}
