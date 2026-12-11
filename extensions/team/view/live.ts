@@ -71,6 +71,11 @@ const liveTemplate = String.raw`(function () {
     // The view is the page's own truth, so its host panel is shown from here as well as by the strip:
     // a frame that paints a column the strip has hidden is a reader looking at a blank tab.
     if (host) host.hidden = false;
+    // The tab filters those columns, and the filter is the round fragment's, so a switch asks it now rather
+    // than waiting for the next frame to arrive: a tab that draws the roster's agents and queue until
+    // somebody writes is the old one-panel tab with its columns in a different order. The fragment's fills
+    // are signature-guarded, so this re-applies the filter and rebuilds nothing (#1655).
+    if (board.view && board.renderTeam) board.renderTeam(board.view);
   }
 
   board.viewName = function () {
@@ -385,7 +390,12 @@ const liveTemplate = String.raw`(function () {
     // long as the tab does and never reach the store.
     board.current = undefined;
     board.visited = {};
-    showView(new URLSearchParams(window.location.search).get("view") === "team" ? "team" : "board");
+    // The served document is the truth about which tab is open: the server read the view parameter and
+    // wrote the strip's selection, each panel's hidden attribute, and the root's own data-view, so the tab
+    // is shown from that one fact rather than from a second parse of the address - which is how the two
+    // names this page answered to before the round had three tabs (board, team) outlived them, and sent
+    // every view=mail link to the cards (#1655).
+    showView(board.viewName());
     wireChrome();
     skeletons();
     teamSkeleton();
