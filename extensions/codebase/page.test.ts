@@ -11,9 +11,9 @@ import { describe, expect, test } from "bun:test";
 import type { LoopbackHandler, LoopbackRequest, MountSource, MountSpec } from "../../lib/surface/http/index.ts";
 import { makeFixture, type Fixture } from "../../test/helpers/fixtures/file-browse.ts";
 import { graceTimer } from "../../test/helpers/fixtures/http.ts";
-import { reviewRoute } from "../../test/helpers/review-route.ts";
+import { reviewRoute, pageToken } from "../../test/helpers/review-route.ts";
 import { afterAll, beforeAll } from "bun:test";
-import { openPage, PAGE_GRACE_MS, type ReviewPart } from "./page.ts";
+import { heldReview, openPage, PAGE_GRACE_MS, type ReviewPart } from "./page.ts";
 import { DEFAULT_CONFIG } from "./config/browse.ts";
 import { handleRequest } from "./transport/browse/router.ts";
 
@@ -191,6 +191,33 @@ describe("the codebase page's mount", () => {
 		// A page with no diff at all names the command that opens one.
 		expect(reply.result.status).toBe(404);
 		expect(String(reply.result.body)).toContain("run /review");
+		await outcome.page.close();
+	});
+
+	test("serves the tree its stream while a review is open, and the diff its own", async () => {
+		const spy = mountSpy();
+		const stage = reviewRoute({});
+		const outcome = await openPage({
+			...root(),
+			mount: spy.source,
+			session: "s1",
+			handler: async () => ({ status: 200, headers: {}, body: "tree" }),
+			review: heldReview({ store: stage.store, current: stage.current }),
+		});
+		if (outcome.kind !== "served") throw new Error(outcome.reason);
+		const page = spy.handlerOf("/code");
+		const ask = (url: string) => page({ method: "GET", url, headers: { host: "127.0.0.1:4780" }, body: "" });
+
+		// The tree's spelling carries no token: the page's status is not the diff's news, and the
+		// tree has to be able to hold the page open — a view switch is a navigation.
+		const tree = await ask("/events");
+		expect(tree.result.status).toBe(200);
+		expect(tree.result.stream).toBe(true);
+		expect(tree.openSink).toBeDefined();
+		// One that names the diff's token follows the diff, and the diff's own spelling is unchanged.
+		expect((await ask(`/events?token=${pageToken(stage.store)}`)).result.status).toBe(200);
+		// A token that matches nothing is a tree viewer rather than an error: it learns no review.
+		expect((await ask("/events?token=nope")).result.status).toBe(200);
 		await outcome.page.close();
 	});
 

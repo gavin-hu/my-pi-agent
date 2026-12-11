@@ -5,9 +5,10 @@
 **Browse** and **Review** are two drawings of one working directory on the session's one port: the
 first reads the tree and its files, the second a branch, the index or the worktree as a diff you
 comment on line by line. Neither writes to your tree — a comment is a draft until you send it, and a
-send is a transcript line. Both answer at `/code`, with a switch in the row between them, and
-whichever command mounts the page first both drawings answer on it — `/review` after `/browse`
-joins it rather than asking for a stop. An older `/codebase`, `/files` or `/review` URL is dead.
+send is a transcript line. Both answer at `/code`, and the switch in the row names each drawing's
+own door — `/code/browse` and `/code/review`; the bare `/code` is the landing that re-opens the one
+you last read. Whichever command mounts the page first both answer on it, so `/review` after `/browse`
+joins it rather than asking for a stop; `/codebase`, `/files` and `/review` are dead.
 
 ## What you can do
 
@@ -84,11 +85,11 @@ review's.
 
 **The browse page.** Under `/code/`: a listing and the tree, a file page (`?raw=1` for source),
 raw bytes, the page's JSON calls, and `/code/events` for live status — one stream for both
-drawings. A changed file's `⋯` menu crosses to its diff, and only a file the
-change index names gets that link. Markdown renders with raw
-HTML allowlisted; code is tokenized for JavaScript/TypeScript, JSON, CSS, HTML, shell, Python,
-Java, YAML and SQL, in the one counted panel the review's file view draws too. An open page
-patches its tags and row markers from the stream — branch, change markers, the reload hint.
+drawings, which a tab without the diff's token still follows for the tree's frames, so a view
+switch leaves a holder. A changed file's `⋯` menu crosses to its diff, and only a file the change
+index names gets that link. Markdown renders with raw HTML allowlisted; code is tokenized for
+JavaScript/TypeScript, JSON, CSS, HTML, shell, Python, Java, YAML and SQL, in the one counted panel
+the review's file view draws too — and an open page patches its tags and rows from the stream.
 
 **What a comment anchors to.** A path, a side, and a line the comparison draws — a span's end and
 the rows it quotes — checked against the snapshot and refused once the tree moves; a send, a

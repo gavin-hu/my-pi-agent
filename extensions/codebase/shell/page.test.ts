@@ -37,7 +37,9 @@ describe("the page's one frame", () => {
 	test("draws the switch for both views, with the current one marked", () => {
 		const browse = String(renderPage(viewOf("browse"), "aurora", frame));
 		expect(browse).toContain('id="cb-view"');
-		expect(browse).toContain('href="/code"');
+		// Each view's own door, never the page's root: `/code` re-applies the view a reader last chose,
+		// so a Browse button pointed at it could be undone by the page it landed on.
+		expect(browse).toContain('href="/code/browse"');
 		expect(browse).toContain('href="/code/review"');
 		// One current: the drawing the reader is in.
 		expect(browse.match(/aria-current="page"/g)?.length).toBe(1);

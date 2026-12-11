@@ -238,7 +238,7 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 				base: href(REVIEW),
 				streams,
 				notify: {
-					review: (review) => streams.broadcast(JSON.stringify({ review }), { event: "review" }),
+					review: (review) => streams.broadcast(JSON.stringify({ review }), { event: "review", key: REVIEW.id }),
 					moved: () => streams.broadcast(JSON.stringify({ moved: true }), { event: "moved" }),
 				},
 				...(part.onSent === undefined ? {} : { onSent: part.onSent }),
@@ -272,13 +272,14 @@ export async function openPage(options: PageOptions): Promise<PageOutcome> {
 		const parsed = parseRequestUrl(request.url);
 		const token = parsed?.search.get("token") ?? "";
 		const page = reviewPart()?.store.current();
-		// A page serving a review is the review's: a subscriber without its token learns nothing,
-		// which is the rule the diff's own stream had. Without a review, anybody local may watch
-		// the status frames a tree page draws.
-		if (page !== undefined && !tokenMatches(page.token, token)) {
-			return { result: jsonError(403, "Invalid or missing token.") };
-		}
-		const record = page === undefined ? { key: BROWSE.id } : { key: REVIEW.id, token: page.token };
+		// The subscriber decides what it is, not the page: one that names the diff's token follows the
+		// diff and hears its news, and one that does not follows the tree — the page's status, and
+		// nothing a review wrote. Refusing the second is what left the tree view unable to hold the
+		// page at all, and a view switch is a navigation: the moment the page most needs a holder.
+		const record =
+			page !== undefined && tokenMatches(page.token, token)
+				? { key: REVIEW.id, token: page.token }
+				: { key: BROWSE.id };
 		if (head) return { result: { status: 200, headers: eventHeaders(), body: "" } };
 		return {
 			result: { status: 200, headers: eventHeaders(), body: "", stream: true },
