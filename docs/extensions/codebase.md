@@ -77,10 +77,10 @@ looking costs nothing, and the token rides the query. The files are the shell's 
 feedback** sends it, which also writes the one you are typing; **reply** keeps a comment under its
 comment, one level deep. It follows its own stream, so a write in one tab repaints the others, and the
 last tab leaving ends it 1.5 s later so a reload fits.
-**One file at a time.** `?file=<path>` narrows the page to one file; the head's **view file** serves the
-whole file at `/code/review/file?…&line=<n>` — only a listed path, under the reviewed checkout, in the
-kit's counted code panel. A truncated, binary or unhighlightable file says so. `n` and `p` step this
-file's hunks, `[` and `]` the review's.
+**One file at a time, in two modes.** `?file=<path>` narrows the page to one file; `&whole` draws that file's
+text in the pane the diff was in — same rail, comparison and **Send feedback** — in the kit's counted panel on
+`&line=<n>`. The head names the mode and the side the comparison ends on, and offers the other (`&side=<ref>`):
+a deleted file reads its `from` side, any other is refused. `n` and `p` step this file's hunks, `[` and `]` the review's.
 **One comparison, named.** The row names the comparison (bare `/review` is the whole change, uncommitted
 included) and the switch keeps it and the file; a crossing that would drop drafts keeps the page instead.
 
@@ -97,7 +97,7 @@ delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
 
 <img src="../../assets/screens/codebase-review.png" alt="The diff drawing: one filter head over the shared rail — filter, All/Commented, the review's progress and the file count — the three changed files as rows with their totals, the diff's full column with two draft comments under the lines they name, the comparison control naming the whole change and Send feedback at the control row's right end" width="1280" height="910">
 
-<img src="../../assets/screens/codebase-file.png" alt="The file view: the header names the file's path as the page's subject, the switch marks Review, one control row holding the wrap button, the file's whole text in the kit's counted panel with the sixth line carrying the accent bar, and the footer's comparison" width="1280" height="414">
+<img src="../../assets/screens/codebase-file.png" alt="The review page in its whole-file mode: the shared rail and the comparison still around the pane, the head naming the mode and the side it is drawn on and offering the other, the file's whole text in the kit's counted panel with the sixth line marked, and Send feedback at the control row" width="1280" height="414">
 
 ## Limits
 
@@ -107,7 +107,7 @@ delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
   the page holds a draft or a mark — one rule for `/review`, the tool and the tabs — and sent
   comments never hold it. An unsent draft stays in the tab, per line.
 - At most 200 comments of 2,000 characters, 200 changed files, and 4,000 diff lines per file —
-  the whole-file view's cap too, and it names the total when the read was whole. A conflicted file
+  the whole-file mode's cap too, and it names the total when the read was whole. A conflicted file
   is listed and says it is unmerged. A diff past its highlight budget is drawn plain, with a note.
 - With no commits yet, `staged` and `worktree` still render; `change`, `branch`, `last` and
   `uncommitted` name the commit they are missing. Long listings and diffs are truncated with the
