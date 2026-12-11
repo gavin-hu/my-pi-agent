@@ -97,7 +97,7 @@ export async function executePresent(
 			`Error: ${overCap(total)} It was not presented; call \`plan\` action \`write\` with file to group the steps, then \`present\` again.`,
 			{
 				action: "present",
-				approved: false,
+				refusal: { reason: "over-cap", message: overCap(total) },
 				plan: file.content,
 				planPath: file.path,
 				relativePath: file.relativePath,
@@ -110,11 +110,13 @@ export async function executePresent(
 			`Error: No interactive UI is available to review the plan. It is saved at ${file.relativePath}. No approval can be recorded from this session: ask the user what they want, then leave plan mode with \`plan\` action \`cancel\` — the file stays — or present it from a session with a UI.`,
 			{
 				action: "present",
-				approved: false,
+				refusal: {
+					reason: "no-ui",
+					message: `No interactive UI is available to review the plan. It is saved at ${file.relativePath}.`,
+				},
 				plan: file.content,
 				planPath: file.path,
 				relativePath: file.relativePath,
-				unavailable: true,
 			} satisfies PresentDetails,
 		);
 	}
@@ -165,11 +167,10 @@ export async function executePresent(
 			],
 			details: {
 				action: "present",
-				approved: false,
+				answer: "refined",
 				plan: decision.plan.content,
 				planPath: decision.plan.path,
 				relativePath: decision.plan.relativePath,
-				refined: true,
 				refinement: decision.refinement,
 				notes: decision.notes.length > 0 ? decision.notes : undefined,
 				...(decision.published === undefined ? {} : { published: decision.published }),
@@ -183,7 +184,7 @@ export async function executePresent(
 			],
 			details: {
 				action: "present",
-				approved: false,
+				answer: "kept",
 				plan: decision.plan.content,
 				planPath: decision.plan.path,
 				relativePath: decision.plan.relativePath,
@@ -203,11 +204,10 @@ export async function executePresent(
 			],
 			details: {
 				action: "present",
-				approved: false,
+				answer: "interrupted",
 				plan: decision.plan.content,
 				planPath: decision.plan.path,
 				relativePath: decision.plan.relativePath,
-				interrupted: true,
 			} satisfies PresentDetails,
 		};
 	}
@@ -225,11 +225,10 @@ export async function executePresent(
 			],
 			details: {
 				action: "present",
-				approved: false,
+				answer: "cancelled",
 				plan: decision.plan.content,
 				planPath: decision.plan.path,
 				relativePath: decision.plan.relativePath,
-				cancelled: true,
 			} satisfies PresentDetails,
 		};
 	}
@@ -245,8 +244,8 @@ export async function executePresent(
 		`The user approved the plan ${decision.plan.relativePath}. Nothing is written yet: that approval is a fact this session recorded, and \`approve\` is the verb that signs the file, ends plan mode, records the steps and sets the goal. Call \`plan\` action \`approve\` with the same file. If the plan changes first, present it again — a signature covers only the words it was shown.${browserNote}`,
 		{
 			action: "present",
-			approved: true,
-			signOwed: true,
+			answer: "approved",
+			signed: true,
 			plan: decision.plan.content,
 			planPath: decision.plan.path,
 			relativePath: decision.plan.relativePath,
@@ -264,11 +263,12 @@ export function setsGoal(pi: ExtensionAPI): boolean {
 /** The verdict block's heading, one per state a call can report. */
 export function headingOf(details: VerdictDetails, theme: Theme): string {
 	if (details.action === "approve") return paint(theme, "ok", `${GLYPHS.check} Plan approved`);
-	if (details.unavailable) return paint(theme, "warn", "No UI to present the plan");
-	if (details.interrupted) return paint(theme, "warn", "Plan review interrupted");
-	if (details.cancelled) return paint(theme, "warn", "Plan mode off — plan not approved");
-	if (details.approved) return paint(theme, "ok", `${GLYPHS.check} Approved — the sign is owed`);
-	if (details.refined) return paint(theme, "accent", "Refining the plan");
+	if (details.refusal?.reason === "no-ui") return paint(theme, "warn", "No UI to present the plan");
+	if (details.answer === "interrupted") return paint(theme, "warn", "Plan review interrupted");
+	if (details.answer === "cancelled") return paint(theme, "warn", "Plan mode off — plan not approved");
+	if (details.signed === true) return paint(theme, "ok", `${GLYPHS.check} Approved — the sign is owed`);
+	if (details.refusal?.reason === "over-cap") return paint(theme, "warn", "Plan over the step cap");
+	if (details.answer === "refined") return paint(theme, "accent", "Refining the plan");
 	return paint(theme, "warn", "Plan not approved");
 }
 
@@ -297,7 +297,7 @@ export function verdictText(details: VerdictDetails, expanded: boolean, theme: T
 	const planText = sanitizePlanText(details.plan);
 	const hint = planText !== "" && !expanded ? `${paint(theme, "faint", SEPARATORS.item)}${expandHint(theme)}` : "";
 	const lines: WidthLine[] = [{ text: `${headingOf(details, theme)}${summary}${hint}` }];
-	if (details.action === "present" && details.approved) {
+	if (details.action === "present" && details.signed === true) {
 		const name = basename(details.relativePath ?? details.planPath ?? "");
 		lines.push({ text: paint(theme, "meta", `${GLYPHS.delegation} plan approve ${name}`) });
 	}
@@ -306,7 +306,7 @@ export function verdictText(details: VerdictDetails, expanded: boolean, theme: T
 			text: paint(theme, "meta", `rev ${details.published.rev} published to ${details.published.url}`),
 		});
 	}
-	if (details.action === "present" && details.refined && details.refinement) {
+	if (details.action === "present" && details.answer === "refined" && details.refinement) {
 		lines.push({ text: paint(theme, "meta", `${GLYPHS.delegation} ${sanitizePlanText(details.refinement)}`) });
 	}
 	const shown = details.relativePath ?? details.planPath;

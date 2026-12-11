@@ -101,7 +101,7 @@ describe("the present action", () => {
 
 		expect(starts).toBe(0);
 		expect(aborted()).toBe(1);
-		expect(result.details).toMatchObject({ action: "present", approved: false, interrupted: true });
+		expect(result.details).toMatchObject({ action: "present", answer: "interrupted" });
 		const text = result.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
 		expect(text).toContain("Plan mode is still on");
 		// An interrupt is not a request to keep planning, so the model is not told
@@ -113,7 +113,7 @@ describe("the present action", () => {
 
 	test("records the interrupt in the result block", () => {
 		const text = textOf(
-			{ action: "present", approved: false, interrupted: true, plan: "1. Do it", relativePath: ".pi/plans/p.md" },
+			{ action: "present", answer: "interrupted", plan: "1. Do it", relativePath: ".pi/plans/p.md" },
 			false,
 			fakeTheme,
 		);

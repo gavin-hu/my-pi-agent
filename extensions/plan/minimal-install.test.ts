@@ -97,7 +97,7 @@ describe("a minimal install", () => {
 			{ action: "present", file: path },
 			planCtx({ select: "approve", cwd: root }).ctx,
 		);
-		expect((shown.details as { approved?: boolean }).approved).toBe(true);
+		expect((shown.details as { signed?: boolean }).signed).toBe(true);
 		const approved = await callTool(plan, { action: "approve", file: path }, planCtx({ cwd: root }).ctx);
 		expect((approved.details as { approved?: boolean }).approved).toBe(true);
 		const approved2 = readPlanDocument(readFileSync(path, "utf-8"));
@@ -112,7 +112,7 @@ describe("a minimal install", () => {
 		await enter(plan, runtime, root);
 		const { ctx: again, toolCalls } = planCtx({ select: "keep", confirm: true, cwd: root });
 		const reviewed = await callTool(plan, { action: "present", file: path }, again);
-		expect((reviewed.details as { approved?: boolean }).approved).toBe(false);
+		expect((reviewed.details as { answer?: string }).answer).toBe("kept");
 		expect(toolCalls).toEqual([]);
 		const reviewed2 = readPlanDocument(readFileSync(path, "utf-8"));
 		if (!reviewed2.ok) throw new Error(reviewed2.error.message);

@@ -20,7 +20,8 @@ describe("the verdict block's printer", () => {
 		const plan = ["# Plan", "## Steps", ...Array.from({ length: 20 }, (_, index) => `${index + 1}. step`)].join("\n");
 		const details = {
 			action: "approve",
-			approved: true,
+			answer: "approved",
+			signed: true,
 			plan,
 			planPath: "/x/plans/p.md",
 			relativePath: ".pi/plans/p.md",
@@ -41,7 +42,8 @@ describe("the verdict block's printer", () => {
 		const { present } = planToolWorld();
 		const details = {
 			action: "present",
-			approved: true,
+			answer: "approved",
+			signed: true,
 			plan: "# P",
 			planPath: "/x/plans/p.md",
 			relativePath: ".pi/plans/p.md",
@@ -59,11 +61,10 @@ describe("the verdict block's printer", () => {
 				{
 					details: {
 						action: "present",
-						approved: false,
+						answer: "refined",
 						plan: "hello\u001b[31mred\u001b[0m\u0007 world",
 						planPath: "/x/plans/p.md",
 						relativePath: ".pi/plans/p.md",
-						refined: true,
 						refinement: "use\u001b[2J x",
 					},
 				},

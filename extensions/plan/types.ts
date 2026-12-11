@@ -166,21 +166,38 @@ export interface WritePlanDetails {
 	bytes: number;
 }
 
+/**
+ * What a review settled, in one field.
+ *
+ * Five booleans said this before — `approved`, `refined`, `cancelled`, `interrupted`, `signOwed` — and
+ * four of them were the same question asked four ways: which of five things happened. One field cannot
+ * be true twice, so a reader never has to decide which flag wins.
+ */
+export type PresentAnswer = "approved" | "refined" | "kept" | "cancelled" | "interrupted";
+
+/** A precondition that stopped the ask before anyone answered: which one, and the sentence it earns. */
+export interface PresentRefusal {
+	reason: "over-cap" | "no-ui";
+	message: string;
+}
+
 /** Structured result carried in the `plan` tool's `details` for `action: "present"`. */
 export interface PresentDetails {
 	/** The verb this result answers. */
 	action: "present";
-	/** Whether the person's answer was an approval — which owes the sign, and writes nothing. */
-	approved: boolean;
+	/** What the review settled; absent when a precondition stopped the ask, which `refusal` says. */
+	answer?: PresentAnswer;
+	/** True when the answer was an approval: the sign is owed, and `approve` is the verb that writes it. */
+	signed?: boolean;
+	/** Why no review was held, when one was not — the reason, and the sentence the caller reads. */
+	refusal?: PresentRefusal;
 	/** The plan the review showed, read from its file. */
 	plan: string;
 	/** Absolute path of the reviewed plan file. */
 	planPath?: string;
 	/** How the path is shown: `~`-shortened. */
 	relativePath?: string;
-	/** True when the person asked to refine the plan instead of approving. */
-	refined?: boolean;
-	/** The refinement the person typed, when `refined` is true. */
+	/** The refinement the person typed, when the answer is `refined`. */
 	refinement?: string;
 	/** Notes the review carried when it approved or requested a refinement. */
 	notes?: PlanNote[];
@@ -191,14 +208,6 @@ export interface PresentDetails {
 	 * is the one the model was told about, and the transcript says so in one line.
 	 */
 	published?: { rev: string; url: string };
-	/** True when the answer was an approval, so `plan` action `approve` is what signs it. */
-	signOwed?: boolean;
-	/** True when the person left plan mode without approving the plan. */
-	cancelled?: boolean;
-	/** True when the reader interrupted the turn, so the review settled nothing. */
-	interrupted?: boolean;
-	/** True when no interactive UI was available to ask for approval. */
-	unavailable?: boolean;
 }
 
 /** Structured result carried in the `plan` tool's `details` for `action: "approve"`. */

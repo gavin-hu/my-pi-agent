@@ -40,7 +40,6 @@ describe("plan present through a review surface", () => {
 
 		const { ctx } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
 		const result = await signPlan(world, planPath, ctx);
-
 		expect(starts[0]?.canApprove).toBe(true);
 		expect(result.details).toMatchObject({ approved: true });
 	});
@@ -56,7 +55,7 @@ describe("plan present through a review surface", () => {
 
 		const { ctx } = planCtx({ select: "revise", editor: "Use a hand-written lexer instead.", cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details.refined).toBe(true);
+		expect(result.details.answer).toBe("refined");
 		expect(result.details.refinement).toBe("Use a hand-written lexer instead.");
 		expect(result.content[0].text).toContain("Use a hand-written lexer instead.");
 		expect(runtime.isEnabled()).toBe(true);
@@ -73,8 +72,8 @@ describe("plan present through a review surface", () => {
 
 		const { ctx } = planCtx({ select: "1. make step 2 smaller", cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details.refined).toBeUndefined();
-		expect(result.details.approved).toBe(false);
+		expect(result.details.answer).not.toBe("refined");
+		expect(result.details.signed).toBeUndefined();
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
@@ -89,8 +88,8 @@ describe("plan present through a review surface", () => {
 
 		const { ctx } = planCtx({ select: "   ", cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details.cancelled).toBeUndefined();
-		expect(result.details.approved).toBe(false);
+		expect(result.details.answer).not.toBe("cancelled");
+		expect(result.details.signed).toBeUndefined();
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
@@ -121,7 +120,7 @@ describe("plan present through a review surface", () => {
 			cwd: root,
 		});
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details.refined).toBe(true);
+		expect(result.details.answer).toBe("refined");
 		expect(result.details.refinement).toBe("use a hand-written lexer");
 		expect(result.content[0].text).toContain("use a hand-written lexer");
 		expect(runtime.isEnabled()).toBe(true);
@@ -135,7 +134,7 @@ describe("plan present through a review surface", () => {
 
 		const { ctx, notifications } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details.refined).toBe(true);
+		expect(result.details.answer).toBe("refined");
 		expect(result.details.refinement).toContain("make it concrete");
 		// A round of notes with no direction still asks for a revision: the model is told which shape it
 		// was handed rather than left to read a bug report with no ask in it.
@@ -159,7 +158,7 @@ describe("plan present through a review surface", () => {
 		const { ctx } = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root });
 		const result = await callTool(present, { file: planPath }, ctx);
 
-		expect(result.details.refined).toBe(true);
+		expect(result.details.answer).toBe("refined");
 		expect(result.content[0].text).toContain("asked to refine the plan");
 		expect(result.content[0].text).toContain("[refine \u00b7 plan]");
 		expect(runtime.isEnabled()).toBe(true);
@@ -181,7 +180,7 @@ describe("plan present through a review surface", () => {
 		const second = planCtx({ mode: "tui", custom: { action: "browser" }, cwd: root }).ctx;
 		const result = await callTool(present, { file: planPath }, second);
 
-		expect(result.details).toMatchObject({ approved: true });
+		expect(result.details).toMatchObject({ answer: "approved", signed: true });
 		expect(starts[0].baseline).toEqual(sectionDigests(planStepsFixture("- [ ] One")));
 		expect(starts[0].baseline).not.toEqual(sectionDigests(planStepsFixture("- [ ] Two")));
 	});
@@ -224,7 +223,7 @@ describe("plan present through a review surface", () => {
 		const result = await present.execute("call-1", { file: planPath }, controller.signal, undefined, ctx);
 
 		expect(starts).toEqual([]);
-		expect(result.details).toMatchObject({ approved: false });
+		expect(result.details).toMatchObject({ answer: "kept" });
 		expect(resultText(result)).toContain("Plan not approved");
 		expect(runtime.isEnabled()).toBe(true);
 	});
@@ -239,8 +238,8 @@ describe("plan present through a review surface", () => {
 		ctx.ui.custom = async () => (calls++ === 0 ? { action: "browser" } : { action: "keep" });
 		const result = await callTool(present, { file: planPath }, ctx);
 		expect(calls).toBe(2);
-		expect(result.details.approved).toBe(false);
-		expect(result.details.refined).toBeUndefined();
+		expect(result.details.signed).toBeUndefined();
+		expect(result.details.answer).not.toBe("refined");
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
@@ -251,7 +250,7 @@ describe("plan present through a review surface", () => {
 
 		const { ctx, customCalls, files, posted, selects, events, timeouts } = remoteCtx({ cwd: root, select: "approve" });
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details).toMatchObject({ approved: true });
+		expect(result.details).toMatchObject({ answer: "approved", signed: true });
 		expect(customCalls).toEqual([]);
 		expect(files).toEqual([{ path: planPath, name: basename(planPath) }]);
 		expect(events).toEqual(["file", "post", "select"]);
@@ -281,7 +280,7 @@ describe("plan present through a review surface", () => {
 
 		const { ctx, posted, files, editorCalls, timeouts } = remoteCtx({ cwd: root, select: "keep" });
 		const result = await callTool(present, { file: planPath }, ctx);
-		expect(result.details.approved).toBe(false);
+		expect(result.details.signed).toBeUndefined();
 		expect(runtime.isEnabled()).toBe(true);
 		expect(files).toEqual([{ path: planPath, name: basename(planPath) }]);
 		expect(posted).toHaveLength(1);
