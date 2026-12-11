@@ -26,19 +26,12 @@
  */
 
 import type { PlanDocument, PlanPromise } from "./projections.ts";
-import { hasSection, lineAttributeOf, scanDoc, sectionBodyOf } from "./scan.ts";
+import { hasSection, scanDoc } from "./scan.ts";
 import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule, sectionTitle } from "./sections.ts";
 import type { SectionRule } from "./sections.ts";
-import {
-	KIND_KEYS,
-	type PlanKind,
-	type Readings,
-	readingsOf,
-	SHAPE_RULES,
-	type ShapeReader,
-	shapeProblems,
-} from "./shape.ts";
+import { SHAPE_RULES, type ShapeReader, shapeProblems } from "./shape.ts";
 
+export { kindOf } from "./done.ts";
 export type { MarkedFile } from "./files.ts";
 export { declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./files.ts";
 export {
@@ -64,7 +57,6 @@ export {
 	type ShapeRule,
 	shapeProblems,
 } from "./shape.ts";
-
 /**
  * The same rows as `SECTION_RULES`, under the name the renderers and the ledger used first.
  *
@@ -133,10 +125,10 @@ export function contractBullets(): string[] {
  */
 export function contractSentence(): string {
 	return (
-		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order, refused by name when missing: " +
+		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order: " +
 		`\`${sectionOrderText()}\`. ` +
-		"`## Done` opens `— keeps: now → after`. " +
-		"Files are `— files:` marks under the context; `## Files` is composed from them — hand-written, `- ~ path`. Each `## Steps` item ends `— gate: <command | judged>`, and each `## Risks` bullet `— guard:`. " +
+		"`## Done` is `— keeps: now → after`, then a `- [ ]` claim each, `— run:` or `— judged`. " +
+		"Files are `— files:` marks, and `## Files` is composed from them — hand-written, `- ~ path`. Each `## Steps` item ends `— gate: <command | judged>`, each `## Risks` bullet `— guard:`. " +
 		"The promise is the document: `outcome`, `checks`, `not_doing`, `alternatives` are refused — write the section."
 	);
 }
@@ -170,27 +162,6 @@ export function sectionGaps(body: string): SectionGaps {
  */
 function holdsSection(body: string, rule: SectionRule): boolean {
 	return hasSection(body, rule.title) || (rule.legacy ?? []).some((title) => hasSection(body, title));
-}
-
-/**
- * The kind a plan declares, and the line that declared it.
- *
- * The first non-blank line of `## Verification` — the section that already holds proof — so a fix
- * or a refactor costs no heading at all: a key, a pair of readings, and the checks below it. A
- * plan whose first line is a claim declares nothing, which is the default every stored plan has.
- */
-export function kindOf(body: string): { kind: PlanKind; readings: Readings } | undefined {
-	const first = (sectionBodyOf(body, "verification") ?? "")
-		.split("\n")
-		.map((line) => line.trim())
-		.find((line) => line !== "");
-	if (first === undefined) return undefined;
-	const attribute = lineAttributeOf(first);
-	if (attribute === undefined) return undefined;
-	const kind = KIND_KEYS.find((key) => key === attribute.key);
-	if (kind === undefined) return undefined;
-	const readings = readingsOf(attribute.value);
-	return readings === undefined ? undefined : { kind, readings };
 }
 
 /**
@@ -243,26 +214,39 @@ function orderProblem(body: string): string | undefined {
 }
 
 /**
- * The gaps a schema-2 plan leaves, as rows the review draws above the document.
+ * The rows the review draws above the body: the plan's own delta, then every gap it leaves.
  *
  * A gap is a fact about the file as it reads now, derived on every draw: a hand-added `## Risks`
- * clears its row with no tool write. A missing *required* section cannot reach a review — the write
- * refuses it — so it is drawn here only for a file edited outside the tool, and says so.
+ * clears its row with no tool write. The delta is the same kind of fact — the opener's pair — and it
+ * belongs here because it is the one row a reader compares before reading any claim.
  *
- * Schema 1 has no sections to be missing, and its promise is the block the bands already draw, so
- * this answers nothing for it.
+ * Schema 1 has no sections to be missing and no opener to read, so this answers its gaps only.
  */
-export function gapBands(document: PlanDocument): BandLine[] {
+export function bandRows(document: PlanDocument): BandLine[] {
 	const gaps = sectionGaps(document.body);
 	return [
+		...declaredBand(document.promise),
 		...gaps.required.map((title) => ({ kind: "gap" as const, text: `\`## ${title}\` is required and missing` })),
 		...sectionProblems(document.body).map((text) => ({ kind: "gap" as const, text })),
 	];
 }
 
+/**
+ * The row a plan's opener draws, or none for a plan that declares nothing.
+ *
+ * One function for the two readers that need it — the band above the body, and the promise rows a
+ * page may draw — so the pair is worded once. The key is part of the text because the row has no
+ * column of labels: a reader must see whether the plan keeps something or reproduces it.
+ */
+export function declaredBand(promise: PlanPromise): BandLine[] {
+	const declared = promise.kind;
+	if (declared === undefined) return [];
+	return [{ kind: "readings", text: `${declared.key}: ${declared.readings.before} → ${declared.readings.after}` }];
+}
+
 /** A rendered band line: the text, and what kind of prompt it came from. */
 export interface BandLine {
-	kind: "outcome" | "check" | "run" | "exclusion" | "alternative" | "over" | "because" | "gap";
+	kind: "outcome" | "readings" | "check" | "run" | "exclusion" | "alternative" | "over" | "because" | "gap";
 	text: string;
 	/** The 0-based item, for the kinds that have one. */
 	index?: number;
@@ -279,7 +263,7 @@ export interface BandLine {
  * rather than as one line a surface has to clip.
  */
 export function bands(promise: PlanPromise): BandLine[] {
-	const lines: BandLine[] = [{ kind: "outcome", text: promise.outcome }];
+	const lines: BandLine[] = [{ kind: "outcome", text: promise.outcome }, ...declaredBand(promise)];
 	promise.checks.forEach((check, index) => {
 		lines.push({ kind: "check", text: check.claim, index });
 		if (check.run !== undefined) lines.push({ kind: "run", text: check.run, index });

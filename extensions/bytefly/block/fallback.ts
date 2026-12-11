@@ -13,12 +13,10 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine, stripControlChars } from "../../../lib/base/text.ts";
 import { paint } from "../../../lib/surface/tui/tokens.ts";
 import { toolCallTitle } from "../../../lib/surface/tui/tool.ts";
+import { RESULT_PREVIEW_LINES } from "./config.ts";
 
 /** Collapsed argument preview length, matching Pi's generic call header. */
 const COLLAPSED_ARGS_CHARS = 100;
-
-/** Result lines shown before the rest collapse into a note. */
-const FALLBACK_PREVIEW_LINES = 10;
 
 /** Split top-level arguments into key/value pairs, in insertion order. */
 function argumentEntries(args: unknown): Array<[string, unknown]> {
@@ -113,7 +111,7 @@ export function resultFallback(
 		.join("\n");
 	if (!text) return "";
 	const lines = text.split("\n");
-	const shown = expanded ? lines : lines.slice(0, FALLBACK_PREVIEW_LINES);
+	const shown = expanded ? lines : lines.slice(0, RESULT_PREVIEW_LINES);
 	let output = paint(theme, "toolOutput", shown.join("\n"));
 	const remaining = lines.length - shown.length;
 	if (remaining > 0) output += `\n${paint(theme, "meta", `... (${remaining} more lines)`)}`;

@@ -53,6 +53,8 @@ const MINIMAL = [
 	"",
 	"## Done",
 	"",
+	"— keeps: twenty are named → twenty are gone",
+	"",
 	"- [ ] The 20 removed are named — run: `bun test prune.test.ts`",
 	"- [ ] Nothing else changes — judged",
 	"",

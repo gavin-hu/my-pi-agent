@@ -265,7 +265,7 @@ describe("the client bundle", () => {
 		expect(BOARD_CLIENT_JS).toContain('"holds up " + card.dependents');
 		// The hints past the third are on the chip's hover and in the list, never dropped.
 		expect(BOARD_CLIENT_JS).toContain("more.title = beyond.join");
-		expect(BOARD_CLIENT_JS).toContain('el("li", "sr-only", beyond[j])');
+		expect(BOARD_CLIENT_JS).toContain('el("li", "sr-only", listed)');
 		// The note count and its age, through the same plural the rest of the page counts with;
 		// the age only when it is not the moment the stamp beside it already prints.
 		expect(BOARD_CLIENT_JS).toContain('plural(card.notes.length, "note")');

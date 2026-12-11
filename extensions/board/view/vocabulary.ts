@@ -4,7 +4,7 @@
  * The board namespace, the two periods a frame runs on, the fold thresholds, the runtime splice
  * and the two publications that follow it, the decision and reason tone tables, and then the
  * helpers themselves — a card's kind label, its age, the ids that changed between frames, the
- * cards a reader can see, and a pane's head.
+ * cards a reader can see, the cards whose hints collide, and a pane's head.
  *
  * One chunk of [`render.ts`](./render.ts)'s template, not a module of its own: `renderSource`
  * joins it with `chrome.ts`, `lanes.ts` and `frame.ts` inside one IIFE and in that order, so
@@ -211,41 +211,122 @@ __RUNTIME__
    * label spells that ratio out rather than reading a slash aloud.
    */
   /**
-   * The cards whose path hints overlap another held card's, by id.
+   * The sessions on the frame's roster that are here now, by label and by id.
+   *
+   * One reading of liveness for every surface that marks a collision, because the alternative is two
+   * answers to "who else is working here": live while the heartbeat holds, and nothing at all for a
+   * board with no bus -- which is a page that cannot say who is around, so it marks nothing.
+   *
+   * A card's owner is named by the label its write knew and by the id the bus knows, and the pair is
+   * tested both ways: a session renamed since keeps its cards marked, and a label two sessions have
+   * taken marks the one the id names.
+   */
+  function liveKeys(view) {
+    var live = {};
+    var teammates = view.teammates;
+    if (teammates === undefined) return live;
+    for (var i = 0; i < teammates.length; i++) {
+      if (teammates[i].state !== "live") continue;
+      live[teammates[i].label] = true;
+      if (teammates[i].id !== undefined) live[teammates[i].id] = true;
+    }
+    return live;
+  }
+
+  /**
+   * The pairs of held cards whose path hints nest, with the hints that do it.
    *
    * Hints are prefixes, so two cards collide when one names a path the other nests inside -- the
    * board's own matching, never string equality, because lib/surface and lib/surface/web are the same
-   * directory in the end. Only cards a roster row stands for are counted: a card nobody holds is not a
-   * collision, it is work to pick up.
+   * directory in the end. Three things are not a collision: a card nobody holds (that is work to pick
+   * up), a card naming no hints, and two cards of *one* session -- the bus grants one session a path
+   * twice, so a mark there would refuse nothing and mean nothing.
+   *
+   * One walker for both surfaces. The Team tab marks the row and the Board tab marks the hint, and a
+   * rule stated twice is a rule that answers twice.
    */
-  function pathClashes(view, live) {
+  function pathPairs(view) {
     var all = allCards(view);
-    var clash = {};
+    var live = liveKeys(view);
+    var pairs = [];
     function held(card) {
-      if (card.owner === undefined || live === undefined) return false;
+      if (card.owner === undefined) return false;
       return live[card.owner.label] === true || (card.owner.id !== undefined && live[card.owner.id] === true);
+    }
+    /** One session, by the id both cards carry where they carry one and by the name where they do not. */
+    function sameOwner(one, other) {
+      if (one.owner.id !== undefined && other.owner.id !== undefined) return one.owner.id === other.owner.id;
+      return one.owner.label === other.owner.label;
     }
     function nests(one, other) {
       return one === other || one.indexOf(other + "/") === 0 || other.indexOf(one + "/") === 0;
     }
-    function overlaps(a, b) {
-      for (var i = 0; i < a.length; i++) {
-        for (var j = 0; j < b.length; j++) if (nests(a[i], b[j])) return true;
+    /** The colliding hint pairs, one entry per hint against hint: a card may hit another twice. */
+    function shared(one, other) {
+      var hits = [];
+      for (var i = 0; i < one.paths.length; i++) {
+        for (var j = 0; j < other.paths.length; j++) {
+          if (nests(one.paths[i], other.paths[j])) hits.push([one.paths[i], other.paths[j]]);
+        }
       }
-      return false;
+      return hits;
     }
     for (var i = 0; i < all.length; i++) {
       if (!held(all[i]) || all[i].paths.length === 0) continue;
       for (var j = i + 1; j < all.length; j++) {
         if (!held(all[j]) || all[j].paths.length === 0) continue;
-        if (!overlaps(all[i].paths, all[j].paths)) continue;
-        clash[all[i].id] = (clash[all[i].id] || []).concat(all[j].id);
-        clash[all[j].id] = (clash[all[j].id] || []).concat(all[i].id);
+        if (sameOwner(all[i], all[j])) continue;
+        var hits = shared(all[i], all[j]);
+        if (hits.length > 0) pairs.push({ one: all[i], other: all[j], hints: hits });
       }
+    }
+    return pairs;
+  }
+
+  /** The cards whose path hints overlap another held card's, by id: the one chip a Team-tab row wears. */
+  function pathClashes(view) {
+    var pairs = pathPairs(view);
+    var clash = {};
+    function notePair(card, peer) {
+      var peers = clash[card] === undefined ? [] : clash[card];
+      if (peers.indexOf(peer) < 0) clash[card] = peers.concat(peer);
+    }
+    for (var i = 0; i < pairs.length; i++) {
+      notePair(pairs[i].one.id, pairs[i].other.id);
+      notePair(pairs[i].other.id, pairs[i].one.id);
     }
     return clash;
   }
   board.pathClashes = pathClashes;
+
+  /**
+   * Which of a card's hints another live session's card names too, by card id and then by hint.
+   *
+   * The Board tab marks the hint rather than the card, because a card names five paths and one of them
+   * colliding is the fact a reader acts on. Liveness is the roster's, and only the roster's: a claim
+   * file would outlive the card that earned it (this directory's claim-files.ts), so a page drawing
+   * one would name a holder for a path its card no longer names -- the gate's own sentence, kept where
+   * it decides something. This mark is dropped by the frame that reports the peer quiet.
+   */
+  function hintPeers(view) {
+    var pairs = pathPairs(view);
+    var peers = {};
+    function note(card, hint, peer) {
+      var byHint = peers[card] === undefined ? {} : peers[card];
+      var named = byHint[hint] === undefined ? [] : byHint[hint];
+      if (named.indexOf(peer) >= 0) return;
+      byHint[hint] = named.concat(peer);
+      peers[card] = byHint;
+    }
+    for (var i = 0; i < pairs.length; i++) {
+      for (var j = 0; j < pairs[i].hints.length; j++) {
+        note(pairs[i].one.id, pairs[i].hints[j][0], pairs[i].other.id);
+        note(pairs[i].other.id, pairs[i].hints[j][1], pairs[i].one.id);
+      }
+    }
+    return peers;
+  }
+  board.hintPeers = hintPeers;
 
   function paneHead(text, count, total, tone) {
     var head = el("h3", "bf-section__cap");

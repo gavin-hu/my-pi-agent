@@ -1,0 +1,190 @@
+/**
+ * `## Done`'s one grammar: what it reads, and every line it refuses.
+ *
+ * One pass answers three questions — the opener, the claims, and what else the body says — and this
+ * suite is the falsifier for the two holes it closes: a keeps line (or six) that read as nothing,
+ * and a fault that named the proof suffix where the missing thing was the bullet. The reader split
+ * is pinned here too: the write path owns the whole grammar, and only the two classes a plan written
+ * before it could earn are reported by the review.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { kindOf, scanDone } from "./done.ts";
+
+/** A plan body holding only `## Done`, so a fault's line number is the one a writer counts. */
+const section = (lines: readonly string[]): string => ["## Done", ...lines].join("\n");
+
+/** Every fault the body earns, in the words the refusal prints. */
+const faults = (markdown: string): string[] => scanDone(markdown).faults.map((fault) => fault.why);
+
+describe("what the section reads", () => {
+	test("the opener and its claims, each with its proof and its place", () => {
+		const scan = scanDone(
+			section([
+				"— keeps: `bun test` green → still green",
+				"",
+				"- [ ] Both suites pass — run: `bun test a && bun test b`",
+				"- [x] The page reads well — judged: the reviewer read it",
+			]),
+		);
+		expect(scan.faults).toEqual([]);
+		expect(scan.opener?.key).toBe("keeps");
+		expect(scan.opener?.readings).toEqual({ before: "`bun test` green", after: "still green" });
+		expect(scan.claims.map((claim) => claim.claim)).toEqual(["Both suites pass", "The page reads well"]);
+		expect(scan.claims.map((claim) => claim.index)).toEqual([1, 2]);
+		expect(scan.claims[0]?.run).toBe("bun test a && bun test b");
+		expect(scan.claims[1]?.judged).toBe("the reviewer read it");
+		expect(scan.claims[1]?.item.status).toBe("completed");
+	});
+
+	test("a claim that wraps is one claim, not the prose it wrapped from", () => {
+		const scan = scanDone(
+			section([
+				"— reproduces: it fails → it passes",
+				"",
+				"- [ ] A claim that wraps",
+				"  onto its second line — run: `bun test`",
+			]),
+		);
+		expect(scan.faults).toEqual([]);
+		expect(scan.claims).toHaveLength(1);
+		expect(scan.claims[0]?.claim).toBe("A claim that wraps onto its second line");
+		expect(scan.claims[0]?.run).toBe("bun test");
+	});
+
+	test("a heading this build stopped writing is read, not reported", () => {
+		const scan = scanDone(["## Definition of Done", "", "— keeps: a → a", "", "- [ ] One — judged"].join("\n"));
+		expect(scan.opener?.key).toBe("keeps");
+		expect(scan.faults).toEqual([]);
+	});
+
+	test("a body with no `## Done` is a missing section, not a fault here", () => {
+		expect(scanDone("# Title\n\n## Context\n\nwhy\n")).toEqual({ claims: [], faults: [] });
+	});
+});
+
+describe("every line that is not the opener or a claim", () => {
+	test("a plan with no opener is told where line 1 is", () => {
+		faults(section(["- [ ] One — judged"])).forEach((why) => {
+			expect(why).toContain("line 2 is not the opener");
+			expect(why).toContain("<what it shows now> → <what it must show after>");
+		});
+	});
+
+	test("an opener below prose is named twice, once per line", () => {
+		const said = faults(section(["The wait stops double-waiting.", "— keeps: a → b", "- [ ] One — judged"]));
+		expect(said.join(" ")).toContain("`## Done` line 2 is not the opener");
+		expect(said.join(" ")).toContain("`## Done` line 3 is a second `— keeps:`");
+	});
+
+	test("a second opener is a fault, not a line a reader keeps", () => {
+		const said = faults(section(["— keeps: a → b", "— keeps: c → d", "- [ ] One — judged"]));
+		expect(said.some((why) => why.includes("line 3 is a second `— keeps:`"))).toBe(true);
+	});
+
+	test("an opener with one reading prints the specimen it owes", () => {
+		const said = faults(section(["— keeps: the layout is unchanged", "- [ ] One — judged"]));
+		expect(said.join(" ")).toContain(
+			"names both readings, `— keeps: <what it shows now> → <what it must show after>`; this line reads `the layout is unchanged`",
+		);
+		expect(said.join(" ")).toContain("the same reading twice");
+	});
+
+	test("a dash-led line that is not the opener is told what a claim is", () => {
+		const said = faults(section(["— keeps: a → b", "— Three variants exist — judged", "- [ ] One — judged"]));
+		expect(said.some((why) => why.includes("opens with a dash"))).toBe(true);
+		// It is a dash-led line, not prose: the fix is the checkbox, and the sentence says so.
+		expect(said.join(" ")).toContain("a claim is `- [ ]");
+	});
+
+	test("a claim that is a plain bullet is told the checkbox it owes", () => {
+		const said = faults(section(["— keeps: a → b", "- One — judged"]));
+		expect(said.join(" ")).toContain("a claim is a checkbox");
+	});
+
+	test("a claim with no proof is told both spellings", () => {
+		const said = faults(section(["— keeps: a → b", "- [ ] One"]));
+		expect(said.join(" ")).toContain("a claim names its proof");
+	});
+
+	test("a nested bullet is a note, and pointed at the section that takes it", () => {
+		const said = faults(section(["— keeps: a → b", "- [ ] One — judged", "  - the detail"]));
+		expect(said.join(" ")).toContain("is a nested bullet");
+		expect(said.join(" ")).toContain("`## Steps`");
+	});
+
+	test("a fence and a table are refused, and the fenced rows are not called a table", () => {
+		const said = faults(section(["— keeps: a → b", "```text", "| a | b |", "```", "- [ ] One — judged"]));
+		expect(said.join(" ")).toContain("starts a fenced block");
+		expect(said.join(" ")).not.toContain("holds a table");
+		const table = faults(section(["— keeps: a → b", "| a | b |", "- [ ] One — judged"]));
+		expect(table.join(" ")).toContain("holds a table");
+	});
+
+	test("a `###` ends the claims and is named rather than swallowing them", () => {
+		const said = faults(section(["— keeps: a → b", "- [ ] One — judged", "### The example", "- [ ] Not a claim"]));
+		expect(said.join(" ")).toContain("is a heading");
+	});
+
+	test("`— none:` is not an answer the section takes", () => {
+		const said = faults(section(["— keeps: a → b", "— none: nothing to prove"]));
+		expect(said.join(" ")).toContain("opens with a dash");
+		expect(said.join(" ")).toContain("holds no claim");
+	});
+
+	test("only the opener is told it is not a claim", () => {
+		const said = faults(section(["— keeps: a → b"]));
+		expect(said.join(" ")).toContain("holds no claim: the opener is not a claim");
+	});
+
+	test("an empty section says so, and then says what line 1 owes", () => {
+		const said = faults(section([]));
+		expect(said.join(" ")).toContain("is empty");
+	});
+});
+
+describe("the two readers", () => {
+	/** A plan an older build wrote: claims as plain bullets, and no opener at all. */
+	const STORED = section(["- One — judged", "- Two — run: `bun test`"]);
+
+	test("the write path owns the grammar the review did not report before", () => {
+		// A signed plan is a document: the review reported the missing claim count and the table,
+		// and never re-litigated the line classes a later grammar added.
+		const scan = scanDone(STORED);
+		expect(scan.faults.length).toBeGreaterThan(0);
+		for (const fault of scan.faults) expect(fault.reader).toBe("write");
+	});
+
+	test("a stored body mixing a checkbox and a plain bullet keeps every index", () => {
+		// The projection reads every top-level item, so the write gate's checkbox requirement cannot
+		// renumber a plan already on disk: a tick, the close and the outline all count this list.
+		const scan = scanDone(section(["- One — judged", "- [ ] Two — run: `bun test`", "- [x] Three — judged"]));
+		expect(scan.claims.map((claim) => claim.index)).toEqual([1, 2, 3]);
+		expect(scan.claims.map((claim) => claim.claim)).toEqual(["One", "Two", "Three"]);
+		expect(scan.claims.map((claim) => claim.item.status)).toEqual(["pending", "pending", "completed"]);
+	});
+
+	test("the two classes a plan written before the grammar could earn are shared", () => {
+		const table = scanDone(section(["— keeps: a → b", "| a | b |", "- [ ] One — judged"])).faults.find((fault) =>
+			fault.why.includes("holds a table"),
+		);
+		expect(table?.reader).toBeUndefined();
+		const opener = scanDone(section(["— keeps: one reading", "- [ ] One — judged"])).faults.find((fault) =>
+			fault.why.includes("names both readings"),
+		);
+		expect(opener?.reader).toBeUndefined();
+	});
+});
+
+describe("the kind a plan declares", () => {
+	test("is the opener's key and pair, without its line", () => {
+		expect(kindOf(section(["— reproduces: `bun test` fails → passes", "- [ ] One — judged"]))).toEqual({
+			key: "reproduces",
+			readings: { before: "`bun test` fails", after: "passes" },
+		});
+	});
+
+	test("is nothing for a plan that declares nothing", () => {
+		expect(kindOf(section(["- [ ] One — judged"]))).toBeUndefined();
+	});
+});
