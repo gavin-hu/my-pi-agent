@@ -81,7 +81,7 @@ export interface PlanAlternative {
 /** The four things a review judges, projected from the sections a plan writes. */
 export interface PlanPromise {
 	outcome: string;
-	/** The delta the plan declares, from its `## Done` opener: `keeps` or `reproduces`, and the pair. */
+	/** The delta the plan declares, from its `## Verification` opener: `keeps` or `reproduces`, and the pair. */
 	kind?: { key: PlanKind; readings: Readings };
 	checks: PromiseCheck[];
 	not_doing: string[];

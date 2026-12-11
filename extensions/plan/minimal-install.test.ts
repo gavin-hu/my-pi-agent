@@ -51,14 +51,14 @@ const MINIMAL = [
 	"",
 	"- A plan at the boundary is kept — the prune suite names it",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: twenty are named → twenty are gone",
 	"",
 	"- [ ] The 20 removed are named — run: `bun test prune.test.ts`",
 	"- [ ] Nothing else changes — judged",
 	"",
-	"## Approach",
+	"## Steps",
 	"",
 	"- [ ] One",
 	"- [ ] Two",
@@ -134,7 +134,7 @@ describe("a minimal install", () => {
 		expect(path.endsWith(".md")).toBe(true);
 		const text = readFileSync(path, "utf-8");
 		expect(text.startsWith("# ")).toBe(true);
-		expect(text).toContain("## Approach");
+		expect(text).toContain("## Steps");
 		expect(text).toContain("__PLAN_LEDGER__");
 	});
 });

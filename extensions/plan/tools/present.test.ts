@@ -130,7 +130,7 @@ describe("plan present", () => {
 		const { enter, present, runtime, root } = planToolWorld();
 		await enterPlanThroughTool(enter, runtime, root);
 		// A hand-edited (or older-session) file can exceed the cap without the write action; it is
-		// still a schema-2 plan, so the cap is read from its `## Approach` list.
+		// still a schema-2 plan, so the cap is read from its `## Steps` list.
 		const store = plansDir(root);
 		mkdirSync(store, { recursive: true });
 		const planPath = join(store, "big.md");

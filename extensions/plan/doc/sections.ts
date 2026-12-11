@@ -8,11 +8,12 @@
  * before it, a title was the identity, the digest included the heading line, and a rename voided
  * every approval in the store.
  *
- * What each row carries is deliberately small: who it is (`id`), how it reads (`title`), what a plan
- * that omits it is told (`refusal`), another spelling a stored plan may hold (`legacy`), and whether
- * it may honestly answer with a declared absence (`optional`). What the *body* owes — the marks, the
- * claims, the steps — is `./shape.ts`'s row for the same id, held to this table by a test, because
- * the shape rules need the parser and this table must stay readable by the prompt and the refusal.
+ * What each row carries is deliberately small: who it is (`id`), how it reads (`title`), what its body
+ * owes (`rule`, with the `specimen` a writer copies), what a plan that omits it is told (`refusal`),
+ * and whether it may honestly answer with a declared absence (`optional`). One heading per section:
+ * a spelling this build does not write is not a second row, it is a plan the refusal names. What the
+ * *body* owes is still checked by `./shape.ts`, which needs the parser — this table stays readable by
+ * the prompt and the refusal, so a section added here is a section the skeleton teaches.
  *
  * Value-only: the caller brings the body.
  */
@@ -33,14 +34,6 @@ export interface SectionRule {
 	id: SectionId;
 	/** The heading a plan writes, without its hashes: `## Goal`. */
 	title: string;
-	/**
-	 * Another spelling a plan this build did not write may hold, read as this section.
-	 *
-	 * One rename is enough to need it: the step list was `## Approach` before `## Steps`, and the
-	 * stored plans that say so are signed, with their approvals keyed by the old heading. A legacy
-	 * spelling is read and never written — `write` names the title.
-	 */
-	legacy?: readonly string[];
 	/** Whether a plan may answer this section with a declared absence, `— none: why`. */
 	optional?: true;
 	/** Whether the section is derived from the surfaces' marks rather than written by the writer. */
@@ -63,11 +56,12 @@ export interface SectionRule {
  * `## Not doing` is not a section any more: the boundary is `— not-doing:` lines under the goal, where
  * the brief puts it, so the plan states one thing where it used to state two.
  *
- * The headings are one word each — `## Goal`, `## Risks`, `## Done` — because a rail 232px wide
- * reads them and a sentence there is a sentence truncated. The long spellings a plan written for
- * another tool carries (`## Goal & Non-Goals`, `## Definition of Done`) are accepted input through
- * `legacy`, and never written again; the ids are the keys, and a key that reads as prose is a key
- * someone renames.
+ * The headings are one word each — `## Goal`, `## Risks` — because a rail 232px wide reads them and
+ * a sentence there is a sentence truncated. `## Verification` is the exception the rule paid for: it
+ * was `## Done`, which collides with the board's lane, a step's own `done` and the todo list, so the
+ * section is spelled once, in the word that says what it holds, and a plan that still says `## Done`
+ * or `## Definition of Done` is refused by that name rather than read as this one. One spelling per
+ * section, and the refusal is where a stored file learns the new one.
  */
 export const SECTION_TABLE: readonly SectionRule[] = [
 	{
@@ -75,7 +69,6 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		title: "Goal",
 		rule: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
 		specimen: "It lands, and it says what it leaves out.\n\n— not-doing: nothing else moves",
-		legacy: ["Goal & Non-Goals"],
 		refusal: "one paragraph: what lands, and what this deliberately does not",
 	},
 	{
@@ -83,7 +76,6 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		title: "Context",
 		rule: "why now, what exists, what to mirror; files as `— files: ~ a.ts`",
 		specimen: "Why now, what exists, and what to mirror.\n\n— files: ~ `a.ts`",
-		legacy: ["Context & Reference Patterns"],
 		refusal: "why now, what exists, and what else was on the table",
 	},
 	{
@@ -91,7 +83,6 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		title: "Rules",
 		rule: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
 		specimen: "— none: no rule moves",
-		legacy: ["Domain Rules & State Invariants"],
 		optional: true,
 		refusal:
 			"the rules this change must not break: an invariant, a transition `A -> B`, a role, an idempotency key — or `— none: why` there are none",
@@ -101,7 +92,6 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		title: "Contracts",
 		rule: "a bullet each: type, payload, event or schema; or `— none: why`",
 		specimen: "— none: no interface moves",
-		legacy: ["Data & Interface Contracts"],
 		refusal:
 			"the types, payloads, events or schema this change settles, one bullet each — or `— none: why` nothing at the boundary moves",
 	},
@@ -110,23 +100,21 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		title: "Risks",
 		rule: "each with `— guard:`, or `— none: why`",
 		specimen: "— none: nothing to break",
-		legacy: ["Edge Cases & Failure Modes"],
 		refusal: "how it could go wrong and what would show it, or `— none: why`",
 	},
 	{
 		id: "verification",
-		title: "Done",
+		title: "Verification",
 		rule: "`— keeps:`/`— reproduces:` first as `now → after`, then a `- [ ]` claim each, `— run: <the area's command>` or `— judged`",
 		specimen: "— keeps: a → a\n\n- [ ] It shows — run: `bun test`\n- [ ] The page reads — judged",
-		legacy: ["Definition of Done"],
-		refusal: "the claims that show it is done, each `— run: `command`` or `— judged`",
+		refusal:
+			"the claims that show it is done, each `— run: `command`` or `— judged` — this section was `## Done` and `## Definition of Done` before that: write `## Verification`",
 	},
 	{
 		id: "steps",
 		title: "Steps",
 		rule: "one outcome each, `— gate:` each",
 		specimen: "- One move — gate: judged",
-		legacy: ["Execution Steps", "Approach"],
 		refusal: "the steps, one outcome per top-level item",
 	},
 	{
@@ -135,7 +123,6 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		composed: true,
 		rule: "the marks' union; or `- ~ path`",
 		specimen: "- ~ `a.ts`",
-		legacy: ["File Changes"],
 		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
 	},
 ];
@@ -160,12 +147,10 @@ export const REQUIRED_SECTIONS: readonly string[] = SECTION_TABLE.filter(
 	(row) => row.optional !== true && row.composed !== true,
 ).map((row) => row.title);
 
-/** One section's row, by title, in the spelling this build writes or one a stored plan kept. */
+/** One section's row, by the heading this build writes: the one spelling a plan may hold. */
 export function sectionRule(title: string): SectionRule | undefined {
 	const wanted = title.toLowerCase();
-	return PLAN_SECTIONS.find(
-		(row) => row.title.toLowerCase() === wanted || (row.legacy ?? []).some((old) => old.toLowerCase() === wanted),
-	);
+	return PLAN_SECTIONS.find((row) => row.title.toLowerCase() === wanted);
 }
 
 /** One section's row by identity, for a reader that holds the id and not the heading. */
@@ -183,10 +168,10 @@ export function sectionTitle(id: SectionId): string {
 	return sectionById(id)?.title ?? id;
 }
 
-/** The headings a section may be written under: this build's title, then any spelling a stored plan kept. */
+/** The heading a section is written under: this build's title, and only that one. */
 export function sectionHeadings(id: SectionId): string[] {
 	const row = sectionById(id);
-	return row === undefined ? [] : [row.title, ...(row.legacy ?? [])];
+	return row === undefined ? [] : [row.title];
 }
 
 /** Every title, in the order a plan reads. */

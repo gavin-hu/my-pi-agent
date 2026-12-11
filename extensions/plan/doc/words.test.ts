@@ -33,7 +33,7 @@ describe("sectionWords", () => {
 	});
 
 	test("a heading signs its level and its words", () => {
-		expect(sectionWords("## **Approach**\n\n- one\n")).toBe("## Approach\n\n- one");
-		expect(sectionWords("### Approach\n")).toBe("### Approach");
+		expect(sectionWords("## **Steps**\n\n- one\n")).toBe("## Steps\n\n- one");
+		expect(sectionWords("### Steps\n")).toBe("### Steps");
 	});
 });

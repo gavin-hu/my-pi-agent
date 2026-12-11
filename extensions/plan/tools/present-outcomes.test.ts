@@ -61,7 +61,7 @@ const BODY = [
 	"",
 	"- a burst — guard: the ten-pass case",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: ten pass → ten still pass",
 	"",

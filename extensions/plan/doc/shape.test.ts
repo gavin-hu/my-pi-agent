@@ -45,7 +45,7 @@ const BODY = [
 	"## Risks",
 	"- A bucket per host could leak — the suite shows it",
 	"",
-	"## Done",
+	"## Verification",
 	"— keeps: it shows → it still shows",
 	"",
 	"- [ ] It still shows — run: `bun test`.",
@@ -122,9 +122,9 @@ describe("every fault, not the first", () => {
 		expect(message).toContain("4 shape faults");
 		expect(message).toContain("`## Goal` is empty");
 		expect(message).toContain("`## Risks` states no risk");
-		expect(message).toContain("`## Done`");
+		expect(message).toContain("`## Verification`");
 		expect(message).toContain("holds a table");
-		expect(message).toContain("`## Done` holds no claim");
+		expect(message).toContain("`## Verification` holds no claim");
 	});
 
 	test("still refuses one fault in the one sentence it always used", () => {
@@ -230,26 +230,27 @@ describe("the section composed from the marks", () => {
 	});
 });
 
-describe("a plan another tool wrote", () => {
-	/** The same body, in the spellings this build no longer writes. */
-	const LEGACY = BODY.replace("## Goal", "## Goal & Non-Goals")
+describe("a plan that spells a heading this build does not write", () => {
+	/** The same body, under the headings this build no longer writes. */
+	const STORED = BODY.replace("## Goal", "## Goal & Non-Goals")
 		.replace("## Context", "## Context & Reference Patterns")
 		.replace("## Contracts", "## Data & Interface Contracts")
 		.replace("## Risks", "## Edge Cases & Failure Modes");
 
-	test("is held to the shape its sections owe, not waved through", () => {
-		// The same fault a short-headed body earns: a Contracts section written as a table.
-		const broken = LEGACY.replace(
+	test("is refused by the heading it is missing, never read as that section", () => {
+		// One spelling per section: the four stored headings are four gaps, and the refusal names the
+		// heading to write rather than translating the words that were found.
+		const said = refusalOf(STORED);
+		for (const title of ["Goal", "Context", "Contracts", "Risks"]) expect(said).toContain(`## ${title}`);
+	});
+
+	test("and the body under the old heading is not judged by the section it meant", () => {
+		// The table row is where a body's grammar lives, so a heading it does not name has no shape to
+		// break: the table written under `## Data & Interface Contracts` is a gap, not a refused shape.
+		const broken = STORED.replace(
 			"## Data & Interface Contracts",
 			"## Data & Interface Contracts\n\n| key | value |\n| --- | --- |",
 		);
-		const faults = shapeProblems(broken, "write").join(" ");
-		expect(faults).toContain("`## Contracts`");
-	});
-
-	test("is read without being taught a heading this build stopped writing", () => {
-		const said = shapeProblems(LEGACY, "write").join(" ");
-		expect(said).not.toContain("Goal & Non-Goals");
-		expect(said).not.toContain("Data & Interface Contracts");
+		expect(refusalOf(broken)).not.toContain("holds a table");
 	});
 });

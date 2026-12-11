@@ -58,7 +58,7 @@ export interface ShapeRule {
  *
  * The section and the line are carried rather than printed, because three readers print a fault — the
  * refusal `write` answers, the review's gap row, and the page — and one sentence was spelled three
- * ways: `\`## Done\` line 2 …` here, `\`## Files\` …` there. `faultText` is the one spelling.
+ * ways: `\`## Verification\` line 2 …` here, `\`## Files\` …` there. `faultText` is the one spelling.
  */
 export interface ShapeFault {
 	/** The section the fault is in, by the identity every other reader asks for. */

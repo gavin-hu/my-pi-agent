@@ -20,11 +20,11 @@ const V2_BODY = [
 	"",
 	"— not-doing: Not renaming a header",
 	"",
-	"## Approach",
+	"## Steps",
 	"",
 	"- [ ] Add the bucket",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: ten pass → ten still pass",
 	"",
@@ -107,7 +107,7 @@ describe("a schema-2 plan as a document", () => {
 		});
 	});
 
-	test("its steps are the `## Approach` list", () => {
+	test("its steps are the `## Steps` list", () => {
 		const read = readPlanDocument(v2());
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;

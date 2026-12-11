@@ -108,7 +108,7 @@ export interface DocItem {
 	/**
 	 * 0-based source line of the item's last line, its continuation folded in.
 	 *
-	 * A grammar that walks lines has to know which ones an item owns: `## Done`'s scanner reports
+	 * A grammar that walks lines has to know which ones an item owns: `## Verification`'s scanner reports
 	 * every other line as a fault, and a wrapped claim is one fact rather than the prose it wrapped.
 	 */
 	end: number;

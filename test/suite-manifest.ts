@@ -383,7 +383,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"review-gaps",
 		"document-gaps",
 		"signature",
-		"steps-section",
 		"doc/checks",
 		"doc/done",
 		"write-required",

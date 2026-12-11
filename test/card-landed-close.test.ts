@@ -9,7 +9,7 @@
  *
  * The close is derived from the plan's *body*, not from the person's answer: a claim the plan shows
  * ticked is proven, and every other claim is named by the digest of its words. So a reordered
- * `## Done` cannot re-point an old answer at a new check, and a close written before this
+ * `## Verification` cannot re-point an old answer at a new check, and a close written before this
  * format — one that named positions — still reads and survives a re-save.
  *
  * The session double is the real factory: `plan`'s own `session_start` captures the context the
@@ -47,7 +47,7 @@ afterAll(() => {
 	rmSync(ROOT, { recursive: true, force: true });
 });
 
-/** A plan whose `## Done` holds one proven claim and one that is not. */
+/** A plan whose `## Verification` holds one proven claim and one that is not. */
 const PLAN = [
 	"# Landed",
 	"",
@@ -76,14 +76,14 @@ const PLAN = [
 	"",
 	"- A card archived before any start closes nothing — the catch-up names it",
 	"",
-	"## Done",
+	"## Verification",
 	"",
 	"— keeps: the suite passes → still passes",
 	"",
 	"- [x] The suite passes — run: `bun test`",
 	"- [ ] The close names the merge — judged",
 	"",
-	"## Approach",
+	"## Steps",
 	"",
 	"- [ ] Board announces the merge",
 	"",

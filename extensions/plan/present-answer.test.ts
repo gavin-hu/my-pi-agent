@@ -56,9 +56,9 @@ function harness() {
 	return { ...fake, runtime, plan: fake.tools.get(PLAN_TOOL) };
 }
 
-/** A schema-2 plan body whose `## Approach` holds `content`. */
+/** A schema-2 plan body whose `## Steps` holds `content`. */
 /**
- * A schema-2 plan file whose `## Approach` holds `content`.
+ * A schema-2 plan file whose `## Steps` holds `content`.
  *
  * It carries a ledger because a plan that has not been saved yet still has to read as schema 2: the
  * step count a review draws comes from the schema's heading, and only the ledger says which.
@@ -90,13 +90,13 @@ function planBody(content: string): string {
 		"",
 		"- Nothing moves that the suite does not read",
 		"",
-		"## Done",
+		"## Verification",
 		"",
 		"— keeps: it passes → it still passes",
 		"",
 		"- [ ] The suites pass — run: `bun test`",
 		"",
-		"## Approach",
+		"## Steps",
 		content,
 		"",
 		"## Files",

@@ -9,11 +9,10 @@
  *   `alternatives` is refused at the tool boundary, by the sentence `MOVED_FIELDS` states, because a
  *   field and a section holding the same sentence in different words is the drift this format ends.
  *   Nothing here has to say it twice: a composer is reached by a document, never by a field.
- * - A plan a review cannot be held without is refused **before** it is written: `## Outcome`,
- *   `## Context`, a step under `## Approach`, a claim under `## Verification`, `## Not doing`.
- * - A v1 plan arrives here already migrated: `readPlanFile` transposes its promise block into the
- *   sections it names and its `## Steps` into `## Approach`, so nobody re-types a promise and the
- *   file that was signed as four fields does not keep that signature as a document.
+ * - A plan a review cannot be held without is refused **before** it is written: `## Goal`, `## Context`,
+ *   a step under `## Steps`, a claim under `## Verification`.
+ * - A v1 plan arrives here refuseable: its promise block is refused where a plan is read, so nobody
+ *   re-types a promise into a body, and a file signed as four fields keeps no signature as a document.
  */
 
 import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./ledger.ts";

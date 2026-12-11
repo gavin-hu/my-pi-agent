@@ -58,7 +58,7 @@ function harness() {
 	return { ...fake, runtime, plan: fake.tools.get(PLAN_TOOL) };
 }
 
-/** A plan body holding every required section, with `steps` as the `## Approach` list. */
+/** A plan body holding every required section, with `steps` as the `## Steps` list. */
 function planBody(steps: string): string {
 	return [
 		"## Goal",
@@ -85,13 +85,13 @@ function planBody(steps: string): string {
 		"",
 		"- A split moves a helper twice — the import sweep shows it",
 		"",
-		"## Done",
+		"## Verification",
 		"",
 		"— keeps: the write suite passes → still passes",
 		"",
 		"- [ ] The write suite passes — run: `bun test extensions/plan/write-action.test.ts`",
 		"",
-		"## Approach",
+		"## Steps",
 		steps,
 		"",
 		"## Files",
@@ -100,7 +100,7 @@ function planBody(steps: string): string {
 	].join("\n");
 }
 
-/** A complete plan whose `## Approach` list holds `count` steps. */
+/** A complete plan whose `## Steps` list holds `count` steps. */
 function planOf(count: number): string {
 	return planBody(Array.from({ length: count }, (_, index) => `- [ ] step ${index}`).join("\n"));
 }
@@ -177,7 +177,7 @@ describe("plan write", () => {
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		// No promise field was passed: the outcome is the section's paragraph and the checks are the
-		// `## Done` lines, with the ledger counting this as the first write.
+		// `## Verification` lines, with the ledger counting this as the first write.
 		expect(read.document.promise.outcome).toBe("A suite past the bar moves one capability into a file of its own.");
 		expect(read.document.promise.checks).toEqual([
 			{ claim: "The write suite passes", run: "bun test extensions/plan/write-action.test.ts" },
@@ -194,7 +194,7 @@ describe("plan write", () => {
 		const content = planBody("- [ ] one");
 		const refused: Array<[Record<string, unknown>, string]> = [
 			[{ outcome: "A store past its bound is reaped in one pass." }, "`outcome` is `## Goal` now"],
-			[{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] }, "`## Done`"],
+			[{ checks: [{ claim: "the 20 removed are printed", run: "bun test prune.test.ts" }] }, "`## Verification`"],
 			[{ not_doing: ["not changing the default"] }, "`## Goal`"],
 			[
 				{ alternatives: [{ chose: "a count bound", over: "a byte bound", because: "bytes cannot be measured" }] },

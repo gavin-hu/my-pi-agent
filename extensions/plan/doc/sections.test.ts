@@ -20,7 +20,7 @@ A note.
 
 - evidence
 
-## Done
+## Verification
 
     bun run check
 `;
@@ -28,7 +28,7 @@ A note.
 describe("extractSections", () => {
 	test("splits at headings, keeping the preamble", () => {
 		const sections = scanDoc(PLAN).sections;
-		expect(sections.map((section) => section.title)).toEqual(["Title", "Steps", "Appendix", "Done"]);
+		expect(sections.map((section) => section.title)).toEqual(["Title", "Steps", "Appendix", "Verification"]);
 		expect(sections[0]?.line).toBe(0);
 	});
 
