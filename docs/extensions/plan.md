@@ -99,8 +99,8 @@ the readers (`read`, `grep`, `find`, `ls`, `read_doc`), the trackers, `git`'s te
 `card list`/`card show`. `ask` puts one dialog in front — `Allow once`, `Allow for this session`, `No` — of a
 `git fetch` (it moves remote-tracking refs), a `web_fetch` POST (a body leaves for a third party), a
 `board`/`card` write, a `memory` note, and an MCP tool whose `readOnlyHint` sits beside a schema that names
-no file — a count like `maxFiles` and a project root like `projectPath` are not files, while `filePath` and
-`outputDir` are.
+no file — a count like `maxFiles` is not one, and neither is a key a project qualifies that ends on a place
+(`projectPath`, `workspaceFolder`, `repoRoot`), while `filePath` and `outputDir` are.
 `deny` refuses with the sentence that says why: `write`, `edit`, every shell, `worktree`, `send_wechat`, `git`'s six writing verbs, `card land`, and any verb that runs a command in a tree whatever its class says. A session with no UI answers `No`, so nothing runs unanswered; a turn's answers are its own, and a remembered yes is one entry on the branch, per call. Reads are not confined — the readers reach whatever the process can, as the Limits say — and a worktree's `guard.blockReadEscapes` is where that changes. A delegated agent runs pinned read-only. The mode is one record in a stack, and a second mode can only tighten it.
 
 ## Limits
