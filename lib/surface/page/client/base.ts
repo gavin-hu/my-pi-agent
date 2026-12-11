@@ -2,7 +2,8 @@
  * The prefix a page was served under, and its bundle's outermost splice.
  *
  * A session serves several pages on one origin, so a bundle cannot assume it owns the root: `""`
- * at the origin's root, `/files` under a mount. The attribute is read every time rather than
+ * at the origin's root, the prefix a mount serves it under otherwise. The attribute is read every
+ * time rather than
  * cached, because a fragment runs in whatever order the bundle lists it and none may depend on
  * another having run first. A page's bundle is a stack of fragments, and a fragment's helper is
  * visible only to the ones nested inside it — so this splice goes where every fragment reaches.
@@ -14,7 +15,8 @@ import { moduleSource, pageSource } from "../../../base/text.ts";
  * The prefix this page was served under, as the server wrote it on `<html data-base>`.
  *
  * A session serves several pages on one origin, so a bundle cannot assume it owns the
- * root: `""` at the origin's root, `/files` under a mount. The attribute is read every
+ * root: `""` at the origin's root, the prefix a mount serves it under otherwise. The
+ * attribute is read every
  * time rather than cached at load, because a fragment runs in whatever order the bundle
  * lists it and none of them may depend on another having run first.
  */

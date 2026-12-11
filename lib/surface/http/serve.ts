@@ -3,12 +3,14 @@
  * mount, stream, idle, close.
  *
  * A session has one port, so the socket cannot belong to a page. A page *mounts* a
- * path prefix on it — `/board`, `/files`, `/plan/<id>` — and the server owns
+ * path prefix on it — `/team`, `/code`, `/plan/<id>` — and the server owns
  * everything a request does not decide: the longest-prefix dispatch, the body cap
  * of whichever mount was reached, `HEAD` of a stream, the event-stream head and
  * the heartbeat behind it, the port retry, and a close that is safe to call
  * twice. A mount's handler is handed the request target *relative to its own
- * prefix*, so a router keeps matching the paths it always matched.
+ * prefix*, so a router keeps matching the paths it always matched. The prefixes
+ * above are the pages' — this file dispatches whatever it is handed and owns no
+ * address of its own, so a page that moves takes its prefix with it.
  *
  * The idle grace is per mount, not per socket: one page going quiet must not close
  * another's, so a mount carries its own open-stream registry and release, and the
@@ -65,7 +67,7 @@ export type LoopbackHandler = (request: LoopbackRequest) => Promise<LoopbackRepl
 
 /** One page's claim on a path prefix. */
 export interface ServedMount {
-	/** The prefix it answers under: `/board`, or `""` for the whole origin. */
+	/** The prefix it answers under: `/team`, or `""` for the whole origin. */
 	prefix: string;
 	handler: LoopbackHandler;
 	/** Largest body accepted here; absent, no body is read and a route sees `""`. */
@@ -82,7 +84,7 @@ export interface ServedMount {
 
 /** A prefix served on a running server. */
 export interface Mount {
-	/** The normalized prefix, e.g. `/board`. */
+	/** The normalized prefix, e.g. `/code`. */
 	base: string;
 	/** The port the server bound. */
 	port: number;
@@ -230,7 +232,7 @@ function once(fn: (() => void) | undefined): (() => void) | undefined {
  * Route one request: pick the mount, read, dispatch, then answer, stream, or refuse.
  *
  * A request that names a prefix without its slash is redirected to the slashed form,
- * because a page's own links are relative to its directory and `/board` is not one.
+ * because a page's own links are relative to its directory and `/team` is not one.
  */
 async function answer(
 	request: IncomingMessage,
@@ -289,7 +291,7 @@ async function answer(
 	}
 	// A stream is a request like any other, and no guard runs here: by the time a sink is
 	// attached, the mount's router has already required of this request whatever it requires
-	// of a `GET` — the token a page carries, on `/events` as on its page. A mount that asks
+	// of a `GET` — the token a page carries, on its event stream as on its page. A mount that asks
 	// for none streams none.
 	if (reply.openSink !== undefined) {
 		// The registry writes the head itself: the retry hint it carries belongs to the
