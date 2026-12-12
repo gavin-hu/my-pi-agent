@@ -197,9 +197,11 @@ drop the whole package, use Pi's `--no-extensions` or remove it from your settin
 | [Documentation site](https://gavin-hu.github.io/my-pi-agent/) | The browser edition: a home page, install and configuration, and a sidebar over every extension page. |
 | [Install](./docs/install.md) | Adding the pack, pinning a release, upgrading, and removing it. |
 | [Configuration](./docs/configuration.md) | Resolution, the settings screen, and every key with its default and bounds. |
+| [Tutorials](./docs/tutorials/README.md) | Seven walkthroughs: a task, a plan, a board, a worktree, a delegation, a browse, and WeChat. |
 | [Extension docs](./docs/extensions/) | One page per extension: what it does, how to try it, and the reference half — with a tutorial for each workflow. |
 | [Tools and commands](./docs/extensions/README.md#tools-and-commands) | Every tool and slash command the pack registers, by name, with the page that owns it. |
 | [Security](./docs/security.md) | Trust boundaries for the loopback and remote surfaces. |
+| [Troubleshooting](./docs/troubleshooting.md) | Start from the sentence your terminal printed: the cause, the fix, and the page that owns it. |
 | [Design system](./packages/pi-bytefly/lib/surface/tui/README.md) | What the colors, glyphs, and blocks on screen mean, and the rules any surface keeps. |
 | [Contributing](./CONTRIBUTING.md) | Setup, the branch flow, the checks, and the release process. |
 
