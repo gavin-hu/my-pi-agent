@@ -28,8 +28,10 @@ round admits a member's `git` and `worktree` calls, and `git` is the base's.
 - **A port only for the window.** `/team` and `/mails` are the terminal's and need nothing;
   `/board open` serves the same round at `/team` on the session's port.
 - **A join.** The tools are offered in every session and refuse with the door until
-  `/team join <name>` — a solo session's switch is `/bytefly`, and `cards` are one card per
-  file under `~/.pi/agent/repos/<repo-id>/team/` either way.
+  `/team join <name>`, a name the project states or your own word at the keyboard. Nothing is a
+  choice per session: `/bytefly` turns the extension off, and one switch covers the round — the
+  cards, the mail and the seat go together. The cards are one file each under
+  `~/.pi/agent/repos/<repo-id>/team/`.
 
 ## Learn more
 

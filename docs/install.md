@@ -84,11 +84,11 @@ the check and nothing about the session is sent, and
 
 | Cost | What brings it | Without it |
 |---|---|---|
-| a loopback port, bound while a page is open | `serve`, with `codebase`, and `board` and a plan review on it | `/browse`, `/board`, and the browser review |
+| a loopback port, bound while a page is open | `serve`, with `codebase`, and `team` and a plan review on it | `/browse`, `/board`, and the browser review |
 | a child `pi` process per delegation | `subagent` | delegation |
 | a branch and a `git` call | `worktree`, `rewind` | isolation and snapshots |
 | a network request | `web-access`, and `bytefly`'s once-a-session update check | search, fetch, and the update notice |
-| an OS notification channel | `notify` | desktop alerts |
+| an OS notification channel | `bytefly`'s `notify` setting | desktop alerts |
 | a WeChat account, long-polled | `wechat` | the chat bridge |
 | state under `~/.pi/agent/` | `memory`, `team`, `plan`, `job` | what each keeps between runs |
 
