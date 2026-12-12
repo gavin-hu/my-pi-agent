@@ -142,7 +142,10 @@ export const GLYPH_SPECS: { readonly [K in GlyphName]: GlyphFacts } = {
 	snapshot: { ink: "solid", width: "neutral", says: "a recorded state" },
 	arrow: { ink: "line", width: "ambiguous", says: "one state becomes another", also: ["separator"], prose: true },
 	parallel: { ink: "line", width: "ambiguous", says: "two steps waiting on one" },
-	times: { ink: "line", width: "ambiguous", says: "how many runs stand behind a row" },
+	// A multiplication sign as often as a mark (`2×` asset scale, `1.5×`), so like the item
+	// separator and the range dash it is prose no scan can tell from a row — and it is recorded
+	// here so a count of runs is spelled once rather than in the eight modules already drawing one.
+	times: { ink: "line", width: "ambiguous", says: "how many runs stand behind a row", prose: true },
 	conditional: { ink: "line", width: "neutral", says: "an edge a step may not take" },
 	fanOut: { ink: "line", width: "neutral", says: "one step that runs many" },
 	fanIn: { ink: "line", width: "neutral", says: "many runs feeding one step" },
