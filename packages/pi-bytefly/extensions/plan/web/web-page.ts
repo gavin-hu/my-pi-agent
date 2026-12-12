@@ -157,7 +157,8 @@ ${WEB_LAYER_CSS}
    the page's own title: the shell's head has no padding, so this is the whole inset. */
 .review-notes__title{display:flex;align-items:center;gap:var(--space-2);width:100%;min-height:44px;padding:0 var(--space-3);margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
 .review-notes__title #note-add{margin-left:auto}
-#notes-count{min-width:18px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+/* The split beside the list's length, from the same tally the rail's fact reads; hidden when empty, because a flex gap would still part it (#1674). */
+#notes-count{min-width:18px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}#notes-open{margin-left:4px;color:var(--muted);font:var(--fs-xs) var(--font-ui);font-variant-numeric:tabular-nums}#notes-open:empty{display:none}
 /* A thread's cards take the head's edge, not the shell's 16: one axis for the column. */
 #review-notes .bf-comments{padding-left:var(--space-3);padding-right:var(--space-3)}
 /* A comment field under 16px makes iOS zoom the whole page on focus. The kit's textarea inherits
@@ -562,8 +563,8 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 					// written without hunting for the block's own control. A viewer's page has neither.
 					head: raw(
 						data.role === "viewer"
-							? `<p class="review-notes__title">Notes <span id="notes-count">0</span></p>`
-							: `<p class="review-notes__title">Notes <span id="notes-count">0</span> <button type="button" class="bf-btn" id="note-add">+ note</button></p>`,
+							? `<p class="review-notes__title">Notes <span id="notes-count">0</span><span id="notes-open"></span></p>`
+							: `<p class="review-notes__title">Notes <span id="notes-count">0</span><span id="notes-open"></span> <button type="button" class="bf-btn" id="note-add">+ note</button></p>`,
 					),
 					list: raw(""),
 					foot: raw(""),
