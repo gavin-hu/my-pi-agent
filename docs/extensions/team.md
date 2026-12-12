@@ -63,35 +63,38 @@ cards and states what the lane owes — `· 2 to sign` for the pens, the pool's 
 a rule under the word, its text on the lanes' own left edge. Who is here is the chrome's presence line —
 four names and a count — and it opens the **roster sheet**: the seat pinned first, drawn even when empty
 as `no one holds the seat`, a card ringed in the accent is a turn in progress, what each session holds
-under its name, and the machines the bus has seen. **Mails** is the bus's desk, in three tracks: the
-list of what arrived (newest first, and the count it left out when the bus is deeper than the list
-spans), the selected message whole at a reading measure with `GET /api/mail?id=<id>` as the address
-it is read at, and a rail that states only what the list cannot — every recipient of a broadcast with
-its state, the card a message is about, the files it named, a sender who is no longer here. A message
-with none of those has no rail at all, and the text takes the width; a narrow window shows one track
-at a time, with `← mail` and `Esc` back to the list. A row says what the message still owes — `owes an
-answer`, `owes a start`, `nobody to read` — and a message that owes nothing wears no mark. The list's
-foot names the mail nobody holds and the door that ends it, `/mails · Unheld`, and `that message is
-gone` answers for an id the list no longer holds. `j` and `k` walk the list and open as they go. The tab
+under its name, and the machines the bus has seen. **Mails** is the bus's desk, in three panes: **who**,
+the mail that names them, and the message. Who is not mail — it is the filter over the bus's sessions,
+`everyone` first and then each session with the count that makes the pane beside it legible: the rows the
+list will draw under it, never a number from somewhere else, plus the asks it has let sit past the bound
+(`2 owed`). The list is what arrived from, to, or about that session, newest first, with the count it left
+out when the bus is deeper than it spans. With a session chosen a row stops printing the end the filter
+already states. The message is the whole of it at a reading measure, and under it the facts that place it
+— the card it is about, one press from its record, the files it named, every recipient of a broadcast with
+its state, the message it answers. Those are always drawn: a fact that needs a fourth column is a fact a
+narrow window cannot reach. A row says what the message still owes — `owes an answer`, `owes a start`,
+`nobody to read` — and the list's foot names the mail nobody holds and the door that ends it, `/mails ·
+Unheld`. `j` and `k` walk the list and open as they go; the address is the desk's whole state,
+`?view=mails&who=<session>&id=<message>`, so a pasted link or a reload lands on the same three panes.
+Below three columns the who pane is a strip over the list, and at one column the window shows one pane at
+a time, with `← mail` and `Esc` back to it. The tab
 lists and never writes: the page answers `GET` and `HEAD`, and a post is refused before the token is
-read. The two tabs are two
-bodies in one document, so a switch costs no request and moves nothing, and the address names the tab:
-`/team?view=mails` opens Mails, while the names the window answered to before it had two tabs still
-resolve — `?view=cards` and `?view=roster` open Works, and `roster` opens the roster sheet with it, so a
-link written last month is not a 404. The page writes the tab a reader switches to into the
-address, so a link copied out of the strip opens where it was copied. `/board open` serves it at `/team` on the
-session's own port, and a second session attaches to the tab already open; `/board close` ends it.
-`/board` is not an address.
+read. The two tabs are two bodies in one document, so a switch costs no request and moves nothing, and
+the address names the tab: `/team?view=mails` opens Mails, while the names the window answered to before
+it had two tabs still resolve — `?view=cards` and `?view=roster` open Works, and `roster` opens the roster
+sheet with it, so a link written last month is not a 404. The page writes the tab a reader switches to
+into the address, so a link copied out of the strip opens where it was copied. `/board open` serves it at
+`/team` on the session's own port, and a second session attaches to the tab already open; `/board close`
+ends it. `/board` is not an address.
 
-**The mail.** `team send` reaches one session by name, or `*` for every live one; `read` pages the
-inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a
-message the caller holds. `team status` prints this session's standing — its name, its mail and its
-watch — and `join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs. `join` and
-`name` take a word `team.teammates` states and ask you to confirm it, so a model cannot rename a
-session on its own word; `/mails` is the
-terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for the acts. A
-message names the card it is about (`about #1607`) and the one it answers (`replyTo`), which is how a
-debt is settled without a store of its own.
+**The mail.** `team send` reaches one session by name, or `*` for every live one; `read` pages the inbox
+and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a message
+the caller holds. `team status` prints this session's standing — its name, its mail and its watch — and
+`join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs. `join` and `name` take a word
+`team.teammates` states and ask you to confirm it, so a model cannot rename a session on its own word;
+`/mails` is the terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for
+the acts. A message names the card it is about (`about #1607`) and the one it answers (`replyTo`), which
+is how a debt is settled without a store of its own.
 
 **The seat.** One session at a time holds the pen: `/lead take` takes or renews it, `drop` gives it back,
 `steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `board.authority: lead`
@@ -128,8 +131,7 @@ flat spelling is carried in on the first read, once, without a manual step.
 | `team.teammates` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: the names a bare join draws from and the only ones the `team` tool's `join` may take, at most 20. |
 
 The names live in `bytefly.json`'s `team` section, edited by `/bytefly settings`
-([configuration](../configuration.md#team--the-projects-own-team)); the round's own switch is
-`PI_DISABLED_EXTENSIONS=team`.
+([configuration](../configuration.md#team--the-projects-own-team)); the round's own switch is `PI_DISABLED_EXTENSIONS=team`.
 
 ## Learn more
 

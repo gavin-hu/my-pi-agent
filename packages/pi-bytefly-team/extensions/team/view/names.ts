@@ -149,9 +149,21 @@ export const BOARD_CLASS = {
 	// The desk: the bus's own tab — a list, the message it opened, and the rail that says what the list
 	// cannot. The three tracks are one element's children, so a frame paints the panes and moves nothing.
 	desk: "board-desk",
+	/** The mails panel itself: the desk's height comes from here, or no pane can scroll. */
+	deskPanel: "board-desk__panel",
+	/** The who column: a filter over the bus's sessions, and the debts that make the mail legible. */
+	deskWho: "board-desk__who",
+	/** One row in it: a button that narrows the list, pressed while it is the filter in force. */
+	deskWhoRow: "board-desk__who-row",
+	deskWhoName: "board-desk__who-name",
+	/** The asks a session has let sit past the bound, in the warn ink the roster draws them in. */
+	deskWhoMark: "board-desk__who-mark",
+	/** The rows the list will draw under this row: a number that is a promise about its neighbour. */
+	deskWhoCount: "board-desk__who-count",
+	/** The who pane's own list: one row per session, and the strip it becomes when the desk narrows. */
+	deskWhoList: "board-desk__who-list",
 	deskList: "board-desk__list",
 	deskRead: "board-desk__read",
-	deskRail: "board-desk__rail",
 	/** The list's own box: one row per message, the newest at the top. */
 	deskListBody: "board-desk__list-body",
 	/** The band's own pane body: a mission group's box, under its caption. */
@@ -168,10 +180,12 @@ export const BOARD_CLASS = {
 	/** The whole body, at the desk's measure. */
 	mailWhole: "board-mail__whole",
 	mailFacts: "board-mail__facts",
+	/** The one link in that block: the card a message is about, pressed to open its record. */
+	mailFactLink: "board-mail__fact-link",
+	/** A name inside a row: it is the flex item that may be cut, so the ellipsis lands on a box. */
+	mailName: "board-mail__name",
 	/** The way back from a message to the list, at the width that shows one track at a time. */
 	mailBack: "board-mail__back",
-	/** The rail's own rows: a label and a value, one per fact the list cannot print. */
-	mailRailFacts: "board-mail__rail-facts",
 
 	// An age, wherever one is printed: a stamp the ticker keeps honest, pushed to the row's edge.
 	stamp: "board-stamp",
