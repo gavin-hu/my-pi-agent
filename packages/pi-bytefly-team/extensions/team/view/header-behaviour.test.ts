@@ -215,4 +215,16 @@ describe.skipIf(CHROME === undefined)("the card dialog's head", () => {
 		expect(Math.abs(field.y - clear.y)).toBeLessThan(Math.min(field.height, clear.height));
 		expect(clear.x).toBeGreaterThanOrEqual(field.x + field.width);
 	});
+
+	test("reports the key sheet's state on the button that opens it", async () => {
+		const page = await openPage();
+		// The third sheet trigger is the chrome's `?`: one script wires all of them, and the board's two
+		// are proven in their own suites — this is the chrome's, the same attribute from the same body.
+		expect(await page.getAttribute("#keys-open", "aria-expanded")).toBe("false");
+		await page.click("#keys-open");
+		await page.waitForSelector("#keys-dialog:not([hidden])", { timeout: PAINT_MS });
+		expect(await page.getAttribute("#keys-open", "aria-expanded")).toBe("true");
+		await page.keyboard.press("Escape");
+		expect(await page.getAttribute("#keys-open", "aria-expanded")).toBe("false");
+	});
 });
