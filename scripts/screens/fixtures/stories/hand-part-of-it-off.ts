@@ -27,10 +27,10 @@ export const HAND_PART_OF_IT_OFF: SessionFrame = {
 	input: "take the renames too, in the same pass",
 	ask: "split the retry work: one agent for the call paths, one for the tests, and tell me when both land",
 	answer:
-		"Two agents on the same fixture, one plan each. The notice is what I owe you now: the jobs " +
-		"that finished, the handoff still open, and the mail nobody has read — counted per source, " +
-		"so nothing waits on me silently.",
-	calls: ["subagent"],
+		"Two agents on the same fixture, one plan each, and the long run that checks both landed in the " +
+		"background. The notice is what I owe you now: the jobs that finished, the handoff still open, and " +
+		"the mail nobody has read — counted per source, so nothing waits on me silently.",
+	calls: ["subagent", "job", "watch"],
 	notice: HAND_OFF_NOTICE,
 	turn: { number: 4, durationMs: 96_000 },
 };

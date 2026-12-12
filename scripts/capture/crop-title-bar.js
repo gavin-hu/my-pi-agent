@@ -8,7 +8,11 @@
  * the image. This runs under `osascript -l JavaScript`, which is part of macOS,
  * so the docs script needs no extra tooling to take the strip off.
  *
- *   osascript -l JavaScript scripts/capture/crop-title-bar.js <source> <target> <window width in points> <title bar in points> <frame canvas #rrggbb>
+ *   osascript -l JavaScript scripts/capture/crop-title-bar.js <source> <target> <window width in points> <title bar in points> <bottom in points> <frame canvas #rrggbb>
+ *
+ * Both cuts are needed to make the picture the frame: the bar is chrome the window shows and the
+ * frame does not, and the bottom is whatever rows the terminal snapped to past the frame's last
+ * one. Together they leave exactly the frame's own grid in the image.
  *
  * `CGImageCreateWithImageInRect` measures from the image's top-left corner, which
  * is the strip to remove; the capture is in device pixels, so the point
@@ -22,7 +26,7 @@ ObjC.import("AppKit");
 ObjC.import("ImageIO");
 
 function run(argv) {
-	const [source, target, windowWidth, titleBar, canvas] = argv;
+	const [source, target, windowWidth, titleBar, bottom, canvas] = argv;
 	const url = $.NSURL.fileURLWithPath(source);
 	const imageSource = $.CGImageSourceCreateWithURL(url, $());
 	if (!imageSource) throw new Error(`cannot read ${source}`);
@@ -37,8 +41,14 @@ function run(argv) {
 	if (!Number.isFinite(top) || top <= 0 || top >= height) {
 		throw new Error(`cannot crop ${titleBar}pt off a ${height}px capture`);
 	}
+	// The rows the terminal had but the frame did not fill: the crop ends on the frame's last row
+	// rather than on whatever the window's bottom edge snapped to.
+	const floor = Math.round(Number(bottom ?? 0) * scale);
+	if (!Number.isFinite(floor) || floor < 0 || top + floor >= height) {
+		throw new Error(`cannot crop ${bottom}pt off the bottom of a ${height}px capture`);
+	}
 
-	const cropped = $.CGImageCreateWithImageInRect(image, $.CGRectMake(0, top, width, height - top));
+	const cropped = $.CGImageCreateWithImageInRect(image, $.CGRectMake(0, top, width, height - top - floor));
 	if (!cropped) throw new Error(`cannot crop ${source}`);
 	const bitmap = $.NSBitmapImageRep.alloc.initWithCGImage(cropped);
 	assertCanvasTop(bitmap, canvas, target);

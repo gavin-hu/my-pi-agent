@@ -18,7 +18,7 @@ import type { ToolFixture } from "./types.ts";
  * command is the family that needs no platform and no tool list — an in-place edit, whose
  * answer is `edit`.
  */
-function refusalText(command: string): string {
+function refusalLines(command: string): string {
 	const fragment = fragmentOf(command);
 	if (fragment === undefined) throw new Error(`${command} is not refused, so it cannot picture a refusal`);
 	return refusal(fragment, undefined, "darwin", []);
@@ -199,7 +199,7 @@ export const BUILTIN_FIXTURES: ToolFixture[] = [
 		args: { command: "sed -i 's/retry/backoff/' src/http.ts" },
 		result: {
 			isError: true,
-			content: [{ type: "text", text: refusalText("sed -i 's/retry/backoff/' src/http.ts") }],
+			content: [{ type: "text", text: refusalLines("sed -i 's/retry/backoff/' src/http.ts") }],
 		},
 	},
 	{
