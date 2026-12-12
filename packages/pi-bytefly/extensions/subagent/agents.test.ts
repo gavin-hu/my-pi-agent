@@ -283,7 +283,7 @@ describe("resolveMode", () => {
 
 	test("rejects an empty call", () => {
 		const result = resolveMode({});
-		expect("error" in result && result.error).toContain("Provide one mode");
+		expect(result).toEqual({ error: "Provide one mode: `agent`+`task`, `tasks`, `chain`, or `steps`." });
 	});
 
 	test("rejects mixing chain with tasks", () => {

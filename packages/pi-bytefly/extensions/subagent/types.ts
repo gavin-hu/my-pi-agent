@@ -10,8 +10,8 @@ import type { AgentToolResult, ThinkingLevel } from "@earendil-works/pi-agent-co
 import type { Message } from "@earendil-works/pi-ai";
 import type { AgentScope, AgentSource } from "./agents.ts";
 
-/** Exactly one of the three execution shapes may be requested per call. */
-export type SubagentMode = "single" | "parallel" | "chain";
+/** Exactly one of the four execution shapes may be requested per call. */
+export type SubagentMode = "single" | "parallel" | "chain" | "workflow";
 
 /** Token/cost counters accumulated from a subagent's assistant messages. */
 export interface UsageStats {
