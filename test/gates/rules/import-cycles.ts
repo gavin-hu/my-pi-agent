@@ -16,13 +16,19 @@
 import type { Law } from "../law.ts";
 import type { Tree } from "../tree.ts";
 import { withFiles } from "../tree.ts";
-import { valueCycles } from "../graph.ts";
+import { valueCycles, valueSources } from "../graph.ts";
 
 export const importCycles: Law = {
 	id: "import-cycles",
 	why: "no two source modules load each other's values, so an init-order failure is never a module that could not be read yet",
 	check(tree: Tree): string[] {
-		return valueCycles(tree).map((set) => `${set.join(" → ")} → ${set[0] ?? ""}`);
+		const modules = valueSources(tree);
+		// A cycle list cannot tell "no cycles" from "no modules", so the walk says how far it got.
+		const floor =
+			modules.length <= 100
+				? [`${modules.length} modules under extensions/ and lib/; the walk stopped resolving`]
+				: [];
+		return [...floor, ...valueCycles(tree).map((set) => `${set.join(" → ")} → ${set[0] ?? ""}`)];
 	},
 	broken(tree) {
 		return withFiles(tree, {
