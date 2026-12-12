@@ -27,20 +27,7 @@ import { sourceRoots, type Tree, withFiles } from "../tree.ts";
  * helper at a shared address for a while, and it fails the law until someone writes it down.
  */
 const OWED: Readonly<Record<string, readonly string[]>> = {
-	team: [
-		"packages/pi-bytefly/lib/base/round.ts",
-		"packages/pi-bytefly/lib/host/git/facts.ts",
-		"packages/pi-bytefly/lib/record/board/links.ts",
-		"packages/pi-bytefly/lib/record/board/pair.ts",
-		"packages/pi-bytefly/lib/record/session/client.ts",
-		"packages/pi-bytefly/lib/record/session/temps.ts",
-		"packages/pi-bytefly/lib/record/team/join.ts",
-		"packages/pi-bytefly/lib/record/team/name.ts",
-		"packages/pi-bytefly/lib/record/team/tab.ts",
-		"packages/pi-bytefly/lib/record/team/who.ts",
-		"packages/pi-bytefly/lib/record/workflow/evidence.ts",
-		"packages/pi-bytefly/lib/surface/page/names.ts",
-	],
+	team: [],
 	codebase: [],
 	plan: [],
 	subagent: [],

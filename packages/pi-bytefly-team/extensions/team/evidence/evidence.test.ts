@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "../board/card.ts";
-import type { Verification } from "../board/contract.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type RecordedRun, planEvidence, recordedRuns, reusedEvidence } from "./evidence.ts";
 
 /** A green run of `cmd` on `sha`'s tree, recorded at `at`. */

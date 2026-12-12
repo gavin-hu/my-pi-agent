@@ -14,11 +14,11 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardCard as pool } from "../../../../../test/helpers/fixtures/board-cards.ts";
-import type { Card } from "./card.ts";
-import type { Contract } from "./contract.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Contract } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { buildRound } from "./round.ts";
-import { promiseEvidence } from "./sign.ts";
-import { formatRound, roundTally } from "../team/round-text.ts";
+import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { formatRound, roundTally } from "../round/round-text.ts";
 
 const NOW = 1_000_000;
 

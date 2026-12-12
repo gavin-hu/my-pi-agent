@@ -163,7 +163,7 @@ describe("the seat and the offer", () => {
 	test("writes no tool set at all, whether or not a team holds this session", async () => {
 		// The set is the build's (#1621). Nothing in this extension adds a name or takes one away, so a
 		// loadout the host handed over comes back untouched — and what closes the surface is the sentence
-		// `lib/base/round.ts` holds: stated in the description, drawn in the line, answered at the call.
+		// `extensions/team/round/round.ts` holds: stated in the description, drawn in the line, answered at the call.
 		// The defect the old rule was written against was a `bash` that vanished for a member.
 		const host = ["read", "bash", "write"];
 		expect(await factory(false)).toEqual(host);

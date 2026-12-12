@@ -23,11 +23,11 @@
  * Pure: no I/O and no clock of its own.
  */
 
-import { type Card, dependsOf } from "./card.ts";
-import { missingContractFields } from "./contract.ts";
+import { type Card, dependsOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { missingContractFields } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type BoardIndex, blockersOf, indexOf } from "./links.ts";
-import { isUntold, liveRequest, speaks } from "./sign.ts";
-import { labelKey } from "../session/who.ts";
+import { isUntold, liveRequest, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 
 /** How long an `execute` card may go without a write before the rollup calls it `untouched`. */
 export const UNTOUCHED_MS = 30 * 60 * 1_000;

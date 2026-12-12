@@ -24,7 +24,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
+import { ROUND_CLOSED } from "./round/round.ts";
 import { laneFacts } from "./card/view.ts";
 import { reasonFor } from "./card/reason.ts";
 import { actorOf, type BoardSession } from "./card/session.ts";

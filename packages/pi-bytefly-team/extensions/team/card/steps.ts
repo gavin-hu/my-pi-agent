@@ -47,8 +47,8 @@ import { type BoardConfig } from "./config.ts";
 import { landSubject } from "./land-subject.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, penRefusal, seatTakes, spotCheckRefusal } from "./lead.ts";
 import { ownerRefusal, wipRefusal } from "./limits.ts";
-import { type BoardIndex, dependedOn, lanesText } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
-import { normalizeDepends, openDependentsOf, waitingOn } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
+import { type BoardIndex, dependedOn, lanesText } from "../board/links.ts";
+import { normalizeDepends, openDependentsOf, waitingOn } from "../board/links.ts";
 import { releasedSigns, withoutRequest, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**

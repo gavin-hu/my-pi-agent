@@ -11,8 +11,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { buildRound } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
-import { formatRound } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import { buildRound } from "./board/round.ts";
+import { formatRound } from "./round/round-text.ts";
 import type { BoardSession } from "./card/session.ts";
 import { boardHarness } from "../../../../test/helpers/board.ts";
 import { advance } from "../../../../test/helpers/board-flow.ts";

@@ -16,7 +16,7 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Card, type CardOwner } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { createDeliver, type Deliver, type DeliveryFailure } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { createDeliver, type Deliver, type DeliveryFailure } from "../session/client.ts";
 import { sameWord } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { refusal } from "./answer.ts";
 import type { CallResult, CallSeams } from "./call.ts";

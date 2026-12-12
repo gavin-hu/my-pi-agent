@@ -8,7 +8,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import { UNTOUCHED_MS } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { UNTOUCHED_MS } from "../board/round.ts";
 import { untouchedExecution } from "../../../../../test/helpers/board-execution.ts";
 import { type BoardBrowser, drawn, openBoardBrowser } from "../../../../../test/helpers/board-browser.ts";
 import { LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";

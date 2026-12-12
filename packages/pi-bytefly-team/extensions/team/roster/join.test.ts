@@ -11,7 +11,7 @@ import { removeBusRecord, sessionRecord, writeBusRecord } from "../../../../../t
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../../../../test/helpers/join-fixture.ts";
-import { type RosterSession, SESSION_TTL_MS } from "../session/roster.ts";
+import { type RosterSession, SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { NO_BUS_ERROR } from "../session/client.ts";
 import { joinTeam, onTeam, teamStatus } from "./join.ts";
 import { stateOfRecord } from "./who.ts";

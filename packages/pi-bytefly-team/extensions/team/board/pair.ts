@@ -14,9 +14,9 @@
  * process, holds an output or waits on a bound.
  */
 
-import { revParse, revParseMany, type RunGit } from "../../host/git/index.ts";
-import { short } from "../../host/git/read.ts";
-import type { Verification } from "./contract.ts";
+import { revParse, revParseMany, type RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 
 /** The tree a commit names, or `undefined` when git will not say. */
 export type TreeOfSha = (sha: string) => Promise<string | undefined>;

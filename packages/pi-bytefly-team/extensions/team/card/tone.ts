@@ -34,13 +34,13 @@
  */
 
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
-import type { DecisionKind } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import type { DecisionKind } from "../board/round.ts";
 import type { ReasonKind } from "./reason.ts";
 
 /**
  * The closed lists a row wears its words from, and the gate a card owes.
  *
- * The bodies live in `lib/record/board/round.ts` (#1553), because the round groups by the same kinds and
+ * The bodies live in `extensions/team/board/round.ts` (#1553), because the round groups by the same kinds and
  * gates; they are re-exported so every board caller keeps one import site. What stays below is the
  * *tone* — the colour a lane, a reason and a kind wear — which is this table's own.
  */
@@ -50,8 +50,8 @@ export {
 	DECISION_LABEL_JS,
 	DECISION_RANK_JS,
 	type DecisionKind,
-} from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
-export { GATES, GATE_WORD, type Gate } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+} from "../board/round.ts";
+export { GATES, GATE_WORD, type Gate } from "../board/round.ts";
 
 /**
  * The colours a lane may wear: the page's kit names them as properties, and

@@ -17,8 +17,8 @@
  * Pure: no I/O, no clock, and no state.
  */
 
-import { type Card, type FieldError, dependsOf, MAX_DEPENDS } from "./card.ts";
-import { cardRef, normalizeCardId } from "./card.ts";
+import { type Card, type FieldError, dependsOf, MAX_DEPENDS } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 
 /** The board as the graph reads it: every card, by its unpadded id. */
 export type BoardIndex = ReadonlyMap<string, Card>;

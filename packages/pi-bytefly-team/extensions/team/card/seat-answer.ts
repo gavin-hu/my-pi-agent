@@ -13,7 +13,7 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { peerNamed } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import type { Deliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { Deliver } from "../session/client.ts";
 import { namedRows, type TeammateRow, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { type Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { BoardStore } from "./door.ts";

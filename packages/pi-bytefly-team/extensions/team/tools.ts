@@ -13,9 +13,9 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { Deliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { Deliver } from "./session/client.ts";
 import { CARD_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
+import { ROUND_CLOSED } from "./round/round.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import type { VerifyRun } from "./card/answer.ts";
@@ -26,7 +26,7 @@ import { renderCardCall, renderCardResult } from "./render.ts";
 /**
  * The card's description: what the noun is, and the verbs that act on it.
  *
- * It opens with the round's rule (`lib/base/round.ts`), because the tools are registered in every session
+ * It opens with the round's rule (`extensions/team/round/round.ts`), because the tools are registered in every session
  * and the one thing a session on no team must know is that the surface is closed and where the door is.
  * The rule is stated in the description and answered at the call (`card/call.ts`), from the same
  * sentence, so a model that plans against the text and a call that arrives without it are told the same

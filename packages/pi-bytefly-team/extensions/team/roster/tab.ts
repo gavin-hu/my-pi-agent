@@ -8,8 +8,8 @@
  * owns the shape a client knows; it reaches these rows through here.
  */
 
-import { type RosterState, rosterStateOf } from "../session/roster.ts";
-import { displayName, type TeammateRow, teammateOf } from "./teammate.ts";
+import { type RosterState, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { displayName, type TeammateRow, teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 
 /** One session on the repository's bus, as the Team tab lists it. */
 export interface ViewTeammate {

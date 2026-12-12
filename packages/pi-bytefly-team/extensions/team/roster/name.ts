@@ -16,8 +16,8 @@
  * which of the two answers, and no session is left with a name nobody can resolve.
  */
 
-import { labelKey, sameWord, shortId } from "../session/who.ts";
-import type { Retirement } from "./retirement.ts";
+import { labelKey, sameWord, shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import type { Retirement } from "@gavin-hu/pi-bytefly/lib/record/team/retirement.ts";
 
 /** One session that wears a name: the id a notice reaches, and the name it answers to. */
 export interface Wearer {

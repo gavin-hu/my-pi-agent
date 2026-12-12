@@ -8,7 +8,7 @@
 
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ALARM_REASON } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { type DeliveryFailure, notDeliveredLine } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { type DeliveryFailure, notDeliveredLine } from "../session/client.ts";
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 
