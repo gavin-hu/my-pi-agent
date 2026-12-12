@@ -1,15 +1,17 @@
 /**
- * The tablist's behaviour, as the string a page splices.
+ * The two scripts a page splices: the tablist's behaviour, and the dialog's own two states.
  *
  * A tablist is four things a page must not restate — the selection read through `aria-selected`,
  * one tab stop, the panel each tab controls, the arrows in the drawn order — so the body is read
  * here rather than trusted: no type checker sees a template literal, and a page's own suite cannot
  * tell a shared body from a copy. The browser suites that drive the served page prove it runs; this
- * one proves what it says.
+ * one proves what it says. The dialog's trigger is the second half of the same rule: the element a
+ * reader presses to open a sheet is the element that reports whether it is open.
  */
 
 import { describe, expect, test } from "bun:test";
-import { tablistScript } from "./keys.ts";
+import { keysButton } from "./atoms.ts";
+import { dialogScript, tablistScript } from "./keys.ts";
 
 /** The board's wiring: the strip in its control row, exposed for the page to select from a URL. */
 const SCRIPT = tablistScript({ rootId: "board-view", globalName: "bfTabs" });
@@ -68,5 +70,37 @@ describe("the tablist's script", () => {
 	test("reads a click on the count as a click on the place", () => {
 		// The count is a child of the item, so the node a reader hits is rarely the tab itself.
 		expect(SCRIPT).toContain("event.target.closest ? event.target.closest('[role=\"tab\"]')");
+	});
+});
+
+describe("the dialog's two states", () => {
+	/** The board's palette wiring: a dialog a reader opens from the bar's prompt line. */
+	const PALETTE = dialogScript({ dialogId: "board-filter-dialog", globalName: "bfPalette" });
+
+	test("declares the closed state in the markup, so a page without a script says something true", () => {
+		// The trigger is the only element that can answer "is this open", and the sheet starts shut.
+		expect(keysButton()).toContain('aria-haspopup="dialog" aria-expanded="false"');
+	});
+
+	test("writes the state the sheet is in, at load and on every toggle", () => {
+		// A static `false` in the markup outlived the sheet it described: the script wrote `hidden`
+		// and never the state, so a reader was told the sheet was shut while it was open.
+		expect(PALETTE).toContain('trigger.setAttribute("aria-expanded", String(isOpen()));');
+		expect(PALETTE).toContain('if (trigger) trigger.setAttribute("aria-expanded", String(open));');
+	});
+
+	test("leaves a dialog with no trigger alone", () => {
+		// The card dialog is opened by a row that a frame replaces, so it names no trigger: the
+		// state is written for the one element the script was handed, and for nothing else.
+		expect(dialogScript({ dialogId: "x" })).toContain("var trigger = null;");
+		expect(() => new Function(PALETTE)).not.toThrow();
+	});
+
+	test("keeps the click with the page that opens a sheet itself", () => {
+		// The board's palette trigger sets the query, focuses the field and paints the list from its own
+		// handler, so the script owns the state alone: a second listener here would toggle it shut.
+		const own = dialogScript({ dialogId: "x", triggerId: "quick-open", pageOpens: true });
+		expect(own).toContain('trigger.setAttribute("aria-expanded", String(isOpen()));');
+		expect(own).not.toContain('trigger.addEventListener("click"');
 	});
 });

@@ -569,6 +569,11 @@ ${DIALOG_TONE_CSS}
    gap is the space between two lanes, the pressed lane's accent fill is the shape, and no box is
    drawn round an item (an edge beside a word is the one thing the house rule bans). */
 @media (max-width:420px){
+  /* The quick open and its × are one pair: at this width the tabs and the meter keep the first line
+     and the pair takes the second whole, so the field gets what the row has left and the × never
+     drops under the field it clears — 320 leaves the row 272px, and 15rem plus a 30px button is 282. */
+  .board-bar .bf-app__group:last-child{flex:1 1 100%}
+  .board-filter{width:auto;flex:1 1 8rem}
   .board-picker{flex-wrap:wrap;gap:var(--space-1)}
   .board-picker .bf-tabs__item{padding:var(--space-1) var(--space-2)}
 }
