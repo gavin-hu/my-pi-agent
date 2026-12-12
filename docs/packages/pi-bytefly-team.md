@@ -1,0 +1,38 @@
+# pi-bytefly-team — the round
+
+One extension for the work several sessions share on one repository: the board of cards, the
+mail between sessions, the claims a card takes, and the seat that signs. It was three
+extensions — `board`, `session-bus` and `team` — and is one, because a join is the
+precondition all three obey.
+
+## What it ships
+
+- [`team`](../extensions/team.md) — the round: who is here, what is on the board, and what it
+  says to its peers. The `team` tool, `card` for one card by its id, `/team`, `/board`,
+  `/lead`, `/mails`, and the window they share.
+- [`card`](../extensions/card.md) — one card's own verbs: take it, contract it, present it,
+  move it, close it.
+
+## Install
+
+```bash
+pi install npm:@gavin-hu/pi-bytefly-team
+```
+
+It depends on the base, so the install brings the shared library, `serve`, and `git` — the
+round admits a member's `git` and `worktree` calls, and `git` is the base's.
+
+## What it needs
+
+- **The base**, for the library and `serve`.
+- **A port only for the window.** `/team` and `/mails` are the terminal's and need nothing;
+  `/board open` serves the same round at `/team` on the session's port.
+- **A join.** The tools are offered in every session and refuse with the door until
+  `/team join <name>` — a solo session's switch is `/bytefly`, and `cards` are one card per
+  file under `~/.pi/agent/repos/<repo-id>/team/` either way.
+
+## Learn more
+
+- [Several sessions](../multi-session.md) — the shape the round makes, and what it does not promise.
+- [Work a board](../tutorials/first-board.md) — one feature from `backlog` to `done`.
+- [`team`](../extensions/team.md) — the lanes, the mail, the seat, and the store.

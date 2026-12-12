@@ -220,4 +220,4 @@ says which.
 - [`card`](../extensions/card.md) — one card's sixteen verbs, its contract, and its two gates.
 - [`plan`](../extensions/plan.md) — the plan the contract points at.
 - [`worktree`](../extensions/git.md) — the checkout the work is done in, and the tree the spot-check names.
-- [`session-bus`](../extensions/team.md) — the bus every sign travels on.
+- [`team`](../extensions/team.md) — the round every sign travels on.
