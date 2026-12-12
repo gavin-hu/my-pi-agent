@@ -49,7 +49,7 @@ const OWED: Readonly<Record<string, readonly string[]>> = {
 		"packages/pi-bytefly/lib/surface/page/file.ts",
 	],
 	plan: ["packages/pi-bytefly/lib/host/tool-set.ts", "packages/pi-bytefly/lib/record/board/live-plans.ts"],
-	subagent: ["packages/pi-bytefly/lib/host/pi-invocation.ts"],
+	subagent: [],
 };
 
 /** Where a module belongs, once its roots are known. */

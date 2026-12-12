@@ -553,6 +553,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	question: ["dialogs", "tools", "view/question-screen", "extension"],
 	subagent: [
 		"agents",
+		"invocation",
 		"run",
 		"render",
 		"extension",
@@ -701,7 +702,6 @@ export const LIB_SUITES: readonly string[] = [
 	"host/mode-state",
 	"record/goal/record",
 	"record/goal/replay",
-	"host/invocation",
 	"surface/tui/screen-session",
 	"host/timer",
 	"host/tool-schema",
