@@ -78,15 +78,20 @@ export interface ReviewContext {
 	/**
 	 * The owner's answer, once its response is on the wire.
 	 *
-	 * The page's doors — save, approve, exit — are one question answered one way, so the session is
-	 * resolved on the answer rather than on the route that carried it: three callbacks made the page a
-	 * second decision beside the review's, and a route could answer without the answer.
+	 * The page's doors — save, approve, refine, exit — are one question answered one way, so the
+	 * session is resolved on the answer rather than on the route that carried it: three callbacks made
+	 * the page a second decision beside the review's, and a route could answer without the answer.
+	 *
+	 * `refinement` travels with the `refined` answer only: it is the direction the reader typed in the
+	 * page's dialog, which is the round's own words rather than a note about one.
 	 */
-	onAnswer: (answer: "saved" | "approved" | "exit", notes: PlanNote[]) => void;
+	onAnswer: (answer: "saved" | "approved" | "refined" | "exit", notes: PlanNote[], refinement?: string) => void;
 }
 
-/** The notes a body held and the write's own report, or the refusal to send instead. */
-export type Settled = { response: ServeResponse } | { notes: PlanNote[]; result: Extract<SaveResult, { ok: true }> };
+/** The notes a body held, the write's own report, and any direction beside them. */
+export type Settled =
+	| { response: ServeResponse }
+	| { notes: PlanNote[]; result: Extract<SaveResult, { ok: true }>; refinement?: string };
 
 /** One stored draft: the revision it landed in, or the refusal to send instead. */
 export type Drafted = { response: ServeResponse } | { rev: string };
@@ -105,8 +110,11 @@ export interface RouteRequest {
 	 * A route must not read a body itself: the order — parse, refuse a malformed one, then
 	 * save — is what keeps a bad request from reaching the store, so it is the dispatcher's
 	 * one settle, reachable from the routes on both sides of the role split.
+	 *
+	 * `direction` says the route settles with words of its own: a body that carries none is refused
+	 * before the write, so a refine that cannot name its direction leaves the plan untouched.
 	 */
-	settle: () => Promise<Settled>;
+	settle: (direction?: boolean) => Promise<Settled>;
 	/**
 	 * Parse the body as the one draft note it carries and store it, or report the refusal.
 	 *
@@ -152,23 +160,29 @@ const REVISION = /^[A-Za-z0-9_-]{1,64}$/;
  * a save with no page to check against cannot be anchored, so it is refused rather than
  * written into whatever the file holds now.
  */
-async function settleNotes(ctx: ReviewContext, body: string): Promise<Settled> {
+async function settleNotes(ctx: ReviewContext, body: string, direction = false): Promise<Settled> {
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(body);
 	} catch {
 		return { response: jsonError(400, "The request body must be JSON.") };
 	}
-	const record = parsed as { notes?: unknown; rev?: unknown } | null;
+	const record = parsed as { notes?: unknown; rev?: unknown; refinement?: unknown } | null;
 	const notes = coerceNotes(record?.notes);
 	if (!notes) return { response: jsonError(400, "The notes are malformed.") };
 	const rev = typeof record?.rev === "string" && REVISION.test(record.rev) ? record.rev : undefined;
 	if (rev === undefined) {
 		return { response: jsonError(400, "The page did not say which revision it rendered; reload it and review again.") };
 	}
+	// A direction rides the same body, and the parser is the only place a body is read: a blank or
+	// non-string one is refused here, before the write, rather than reaching the route as an empty refine.
+	const refinement = typeof record?.refinement === "string" ? record.refinement.trim() : undefined;
+	if (direction && (refinement === undefined || refinement === "")) {
+		return { response: jsonError(400, "A refine needs the direction to take; it came empty.") };
+	}
 	const result = await ctx.save(notes, rev);
 	if (!result.ok) return { response: jsonError(result.status, result.message) };
-	return { notes, result };
+	return { notes, result, ...(refinement === undefined || refinement === "" ? {} : { refinement }) };
 }
 
 /**
@@ -259,5 +273,11 @@ export async function handleReviewRequest(
 	if (!route) return jsonError(404, "That page does not exist.");
 	const refusal = routeRefusal(route, method, headers["content-type"], caller);
 	if (refusal) return refusal;
-	return route.run({ ctx, caller, body, settle: () => settleNotes(ctx, body), draft: () => draftNote(ctx, body) });
+	return route.run({
+		ctx,
+		caller,
+		body,
+		settle: (direction) => settleNotes(ctx, body, direction),
+		draft: () => draftNote(ctx, body),
+	});
 }
