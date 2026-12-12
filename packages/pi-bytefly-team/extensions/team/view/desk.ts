@@ -1,23 +1,27 @@
 /**
  * The Mails desk: the bus's tab as a place to read, not a queue to clear.
  *
- * Three tracks, and each answers a question the other two cannot:
+ * Three panes, and each answers a question the other two cannot:
  *
- * - **The list** is what arrived, newest first, one row per message: who sent it, whether it still wants
- *   something, and the first line of what it says. It is the only track that scrolls by the reader's patience
- *   rather than by the desk's cap, and its foot states what the cap left out.
- * - **The message** is the selected one, whole, at a measure: a head of facts, a rule, then the text. The
- *   selection is the address (`?view=mails&id=`), so a link, a reload and a peer's note all open the same
- *   message.
- * - **The rail** is what the other two cannot say: every recipient of a broadcast with its state, the card a
- *   message is about, the files it named, and a sender who is no longer here. A message with none of those
- *   has no rail at all — the desk is two tracks wide and the text takes the room.
+ * - **Who** is not mail. It is the filter over the bus's sessions, and its own module — `desk-who.ts`
+ *   owns the rows, the counts they promise and the words a state is drawn by. This pane asks it for the
+ *   rows and for the rows it will draw under them, and the two halves reach each other through `board`.
+ * - **The list** is what arrived from, to, or about the selected session, newest first — one row per
+ *   message: who sent it, who it reached, what it still owes, and the first line of what it says. With
+ *   a session selected the end that is that session is not printed, because the filter already said it.
+ * - **The message** is the selected one, whole, at a measure: a head of facts, a rule, the text, and
+ *   the facts underneath that place it — the card it is about, the files it named, every recipient of a
+ *   broadcast with its state, and the message it answers. Those live here rather than in a fourth
+ *   column, because a track that is `display:none` at 1024 is a fact a reader cannot reach, and the two
+ *   the rail held were printed nowhere else.
  *
- * Nothing here writes. The page reads the bus, and marking mail read is a write: the attention mark is what
- * a message still owes, which is a fact the ledger already decided.
+ * Nothing here writes. The page reads the bus, and marking mail read is a write: the attention mark is
+ * what a message still owes, which is a fact the ledger already decided.
  *
  * Same rule as the rest of the client: every value arrives as `textContent`.
  */
+
+import { WHO_CSS } from "./desk-who.ts";
 
 /** The desk's client, spliced into the page's one body beside the other fragments. */
 export function deskJs(): string {
@@ -32,20 +36,18 @@ const deskTemplate = String.raw`(function () {
   var paneHead = board.paneHead;
   var plural = board.plural;
   var unreadableText = board.unreadableText;
+  // The aggregate row's id, published by the who pane: one literal in the bundle, and this is its reader.
+  var ALL = board.EVERYONE_ID;
 
   /** What a message still owes, in the words the row prints. "read" is nothing, and draws no chip. */
   var DEBT_WORD = { answer: "owes an answer", start: "owes a start", nobody: "nobody to read" };
 
-  /** The state a dot wears, worst first: the one a reader must act on leads. */
+  /** The state a dot wears, worst first: the one a reader must act on moves to the front. */
   var STATE_RANK = { gone: 0, quiet: 1, absent: 2, unknown: 3, live: 4 };
 
-  /** A state dot, with the word it stands for on the hover: a colour alone says nothing. */
-  function dot(state) {
-    var node = el("span", N.dot);
-    node.setAttribute("data-state", state === undefined ? "unknown" : state);
-    node.setAttribute("aria-hidden", "true");
-    node.title = state === undefined ? "the bus says nothing" : state;
-    return node;
+  /** The word this page draws a state by — the one function every column reads, never a table here. */
+  function wordFor(person) {
+    return board.wordOf(person).word;
   }
 
   /** The worst state among a message's recipients, which is the one worth a dot. */
@@ -58,24 +60,30 @@ const deskTemplate = String.raw`(function () {
     return worst;
   }
 
-  /** The desk's three tracks, once each: a frame paints them and moves nothing else. */
+  /** The desk's three panes, once each: a frame paints them and moves nothing else. */
   function tracks() {
     if (board.deskPanes !== undefined) return board.deskPanes;
     var root = document.getElementById("board-desk");
+    var who = document.getElementById("board-desk-who");
     var list = document.getElementById("board-desk-list");
     var read = document.getElementById("board-desk-read");
-    var rail = document.getElementById("board-desk-rail");
-    if (!root || !list || !read || !rail) return undefined;
-    board.deskPanes = { root: root, list: list, read: read, rail: rail };
+    if (!root || !who || !list || !read) return undefined;
+    board.deskPanes = { root: root, who: who, list: list, read: read };
     return board.deskPanes;
   }
 
-  /** Refill one track, but only when what it draws has moved: a frame leaves a reader's scroll alone. */
+  /** Refill one pane, but only when what it draws has moved: a frame leaves a reader's scroll alone. */
   function fillTrack(slot, sig, build) {
     if (slot.getAttribute("data-sig") === sig) return;
     slot.setAttribute("data-sig", sig);
     slot.textContent = "";
     build(slot);
+  }
+
+  /** The row the desk is filtered by, or the everyone row when the address names a session it no longer draws. */
+  function whoSelected(rows) {
+    for (var i = 0; i < rows.length; i++) if (rows[i].id === board.whoId) return rows[i];
+    return rows[0];
   }
 
   /** The card a message names, when the board still holds it: "about" carries the ref a card was filed under. */
@@ -97,8 +105,8 @@ const deskTemplate = String.raw`(function () {
     var name = board.nameOf(view, person);
     var address = board.addressed(view, person);
     var node = el("span", N.mailFrom);
-    node.appendChild(dot(person.state));
-    node.appendChild(document.createTextNode(name === "" ? person.label : name));
+    node.appendChild(board.deskDot(person.state));
+    node.appendChild(el("span", N.mailName, name === "" ? person.label : name));
     if (address !== name) node.title = "Addressed to " + address + ".";
     return node;
   }
@@ -106,55 +114,58 @@ const deskTemplate = String.raw`(function () {
   /** Every recipient of a broadcast, once: one name reads as one, and all (3) reads as three. */
   function recipients(view, to) {
     var node = el("span", N.mailTo);
-    node.appendChild(dot(worstOf(to)));
+    node.appendChild(board.deskDot(worstOf(to)));
     if (to.length === 1) {
       var name = board.nameOf(view, to[0]);
-      node.appendChild(document.createTextNode(name === "" ? to[0].label : name));
+      node.appendChild(el("span", N.mailName, name === "" ? to[0].label : name));
       // The address a peer sends to is never dropped: it is the hover where the name is the heading.
       var address = board.addressed(view, to[0]);
       if (address !== name) node.title = "Addressed to " + address + ".";
       return node;
     }
-    node.appendChild(document.createTextNode("all (" + to.length + ")"));
+    node.appendChild(el("span", N.mailName, "all (" + to.length + ")"));
     var names = [];
     for (var i = 0; i < to.length; i++) names.push(board.addressed(view, to[i]));
     node.title = names.join(", ");
     return node;
   }
 
-  /** Whether a message landed in this reader's own inbox: the one case a row prints no recipient for. */
-  function mine(view, message) {
-    var self = view.seat === undefined ? undefined : view.seat.self;
-    if (self === undefined) return false;
-    for (var i = 0; i < message.to.length; i++) if (message.to[i].id === self) return true;
-    return false;
-  }
-
   /** The first line of a message, which is what a row has room for: the whole of it is the reader's pane. */
   function firstLine(text) {
-    var line = String(text).split("\n")[0];
-    return line;
+    return String(text).split("\n")[0];
   }
 
-  /** One message in the list: who, what it owes, when, and the line of it a row can hold. */
-  function mailRow(view, message, selected) {
+  /**
+   * One message in the list: who, what it owes, when, and the line of it a row can hold.
+   *
+   * The scope is the who row the list is filtered by. Its own end is not printed — a column of rows that
+   * all end in the same name is a column of rows saying nothing — and a message a session sent to
+   * itself keeps both, because dropping both would leave a row that belongs to nobody.
+   *
+   * One row is the list's tab stop, not all forty: the listbox is entered where the reader is reading,
+   * and j and k walk the mark from there.
+   */
+  function mailRow(view, message, selected, scope, tabbable) {
     var row = el("li", "bf-row " + N.mail);
     row.setAttribute("data-mail", message.id);
     row.setAttribute("role", "option");
-    row.setAttribute("tabindex", "0");
+    row.setAttribute("tabindex", tabbable ? "0" : "-1");
     row.setAttribute("aria-selected", selected ? "true" : "false");
     var body = el("div", N.mailBody);
     var line = el("div", "bf-row__meta");
-    line.appendChild(who(view, message.from));
-    // A desk draws the bus, not only this session's copy: a row addressed to somebody else says so, and a
-    // broadcast says how many it reached. A message that is this reader's alone prints no recipient at all —
-    // the one case where the word would say nothing the row does not already say.
-    if (!mine(view, message)) {
+    var fromIsWho = scope.id !== ALL && message.from.id === scope.id;
+    var toIsWho = scope.id !== ALL && message.to.length === 1 && message.to[0].id === scope.id;
+    var keepBoth = fromIsWho && toIsWho;
+    var printFrom = keepBoth || !fromIsWho;
+    var printTo = keepBoth || !toIsWho;
+    if (printFrom) line.appendChild(who(view, message.from));
+    // The arrow is only the join between two ends: an arrow with nothing after it says a fact was cut.
+    if (printFrom && printTo) {
       var arrow = el("span", N.mailArrow, "\u2192");
       arrow.setAttribute("aria-hidden", "true");
       line.appendChild(arrow);
-      line.appendChild(recipients(view, message.to));
     }
+    if (printTo) line.appendChild(recipients(view, message.to));
     if (message.owed !== "read") {
       line.appendChild(chipNode({ label: DEBT_WORD[message.owed] || message.owed, tone: "muted" }));
     }
@@ -169,37 +180,86 @@ const deskTemplate = String.raw`(function () {
         event.preventDefault();
       }
       board.showMail(message.id);
+      // The narrow layout shows one pane, so opening a row hides the list the row was in: the keyboard
+      // follows the message it opened rather than staying on a node with no box.
+      followRead();
     }
     row.addEventListener("click", open);
     row.addEventListener("keydown", open);
     return row;
   }
 
+  /** After a selection: move focus into the message when the list it came from is not on screen. */
+  function followRead() {
+    var list = document.getElementById("board-desk-list");
+    var read = document.getElementById("board-desk-read");
+    if (list === null || read === null) return;
+    if (list.getClientRects().length === 0) read.focus();
+  }
+
   /**
-   * The message's own placement, under the text: the card it is about and the one it answers.
+   * The facts a message wears under its text.
    *
-   * Here rather than in the rail because it is the message's fact, not the bus's: it survives every width,
-   * and the rail is for what the *list* cannot say — who else received it, where its files are, whether the
-   * sender is still here.
+   * The rail's two — a broadcast's recipients and the files a message named — and the two that place it:
+   * the card it is about and the message it answers. One list, because a fact a reader has to reach a
+   * fourth column for is a fact the desk did not print.
    */
-  function references(view, message) {
-    var said = [];
+  function factsOf(view, message) {
+    var rows = [];
     var card = cardOf(view, message);
     if (card !== undefined) {
       var lane = board.laneOf(view, card.lane);
-      var facts = ["#" + card.id + " " + card.title];
-      facts.push(lane === undefined ? card.lane : lane.label.toLowerCase());
-      if (card.owner !== undefined) facts.push(board.nameOf(view, card.owner));
-      said.push(facts.join(" \u00b7 "));
+      var said = [lane === undefined ? card.lane : lane.label.toLowerCase()];
+      if (card.owner !== undefined) said.push(board.nameOf(view, card.owner));
+      rows.push({ label: "about", text: "#" + card.id + " " + card.title, rest: said.join(" \u00b7 "), card: card });
     } else if (message.about !== undefined) {
-      said.push("about " + message.about);
+      rows.push({ label: "about", text: String(message.about) });
     }
-    if (message.replyTo !== undefined) said.push("re: " + message.replyTo);
-    if (said.length === 0) return undefined;
-    return el("p", N.mailFacts, said.join(" \u00b7 "));
+    var paths = message.paths === undefined ? [] : message.paths;
+    if (paths.length > 0) rows.push({ label: "paths", text: paths.join(" \u00b7 ") });
+    if (message.to.length > 1) {
+      var names = [];
+      for (var i = 0; i < message.to.length; i++) {
+        names.push(board.nameOf(view, message.to[i]) + " (" + wordFor(message.to[i]) + ")");
+      }
+      rows.push({ label: "to", text: names.join(", ") });
+    }
+    if (message.replyTo !== undefined) rows.push({ label: "re", text: String(message.replyTo) });
+    return rows;
   }
 
-  /** The selected message, whole: what it is, who it is between, and the text at the desk's measure. */
+  /** The card a message is about, as the one control in the block: the record is a press away. */
+  function aboutLink(card, text) {
+    var link = el("button", N.mailFactLink, text);
+    link.type = "button";
+    link.setAttribute("data-card", card.id);
+    link.title = "Open the card this message is about";
+    link.addEventListener("click", function () {
+      board.openCard(card.id);
+    });
+    return link;
+  }
+
+  /** The facts as the labels and values a reader scans: a label, then what it says. */
+  function factsBlock(view, message) {
+    var rows = factsOf(view, message);
+    if (rows.length === 0) return undefined;
+    var list = el("dl", N.mailFacts);
+    for (var i = 0; i < rows.length; i++) {
+      list.appendChild(el("dt", "", rows[i].label));
+      var value = el("dd", "");
+      if (rows[i].card !== undefined) {
+        value.appendChild(aboutLink(rows[i].card, rows[i].text));
+        if (rows[i].rest !== "") value.appendChild(document.createTextNode(" " + rows[i].rest));
+      } else {
+        value.appendChild(document.createTextNode(rows[i].text));
+      }
+      list.appendChild(value);
+    }
+    return list;
+  }
+
+  /** The selected message, whole: what it is, who it is between, the text at the desk's measure, its facts. */
   function messagePane(view, message) {
     var head = el("div", N.mailHead);
     head.appendChild(el("span", "bf-tag", message.kind));
@@ -209,84 +269,112 @@ const deskTemplate = String.raw`(function () {
     head.appendChild(arrow);
     head.appendChild(recipients(view, message.to));
     head.appendChild(board.stamp(message.at, undefined, false));
-    var said = references(view, message);
-    // The way back is the narrow layout's whole navigation: two tracks cannot both be on a phone, so the
-    // message says what a reader presses to return to the list they came from.
+    // The way back is the narrow layout's whole navigation: one pane at a time cannot keep the list, so
+    // the message says what a reader presses to return to the list they came from.
     var back = el("button", "bf-btn " + N.mailBack, "\u2190 mail");
     back.type = "button";
     back.addEventListener("click", function () {
       board.showMail(undefined);
     });
-    return [back, head, el("p", N.mailWhole, message.text), said];
+    return [back, head, el("p", N.mailWhole, message.text), factsBlock(view, message)];
   }
 
-  /**
-   * The rail: the facts neither the list nor the message can print.
-   *
-   * A broadcast's recipients, and the files a message named — nothing else. The sender's state is the dot
-   * beside their name in the head, the card is the line under the text, and a rail that repeated either
-   * would be a third copy of a fact the reader has already read.
-   */
-  function railOf(view, message) {
-    var rows = [];
-    if (message.to.length > 1) {
-      var names = [];
-      for (var i = 0; i < message.to.length; i++) {
-        names.push(board.nameOf(view, message.to[i]) + " (" + (message.to[i].state === undefined ? "no bus" : message.to[i].state) + ")");
-      }
-      rows.push(["to", names.join(", ")]);
+  /** What the message pane prints besides the text, as the signature that says those facts moved. */
+  function readFacts(view, message) {
+    var parts = [wordFor(message.from)];
+    for (var i = 0; i < message.to.length; i++) parts.push(message.to[i].id + ":" + wordFor(message.to[i]));
+    var rows = factsOf(view, message);
+    for (var r = 0; r < rows.length; r++) {
+      parts.push(rows[r].label + "=" + rows[r].text + (rows[r].rest === undefined ? "" : "|" + rows[r].rest));
     }
-    var paths = message.paths === undefined ? [] : message.paths;
-    if (paths.length > 0) rows.push(["paths", paths.join(" \u00b7 ")]);
-    return rows;
+    return parts.join(";");
   }
 
   /**
    * One frame on the desk.
    *
-   * The three tracks have three signatures, because they move on different clocks: a message landing must not
-   * rebuild the text somebody is reading, and selecting a row must not rebuild the list it sits in.
+   * The three panes have three signatures, because they move on different clocks: a message landing must
+   * not rebuild the text somebody is reading, selecting a row must not rebuild the list it sits in, and a
+   * session going quiet must not rebuild the message — except for the facts that name it, which the read
+   * pane's own signature carries.
    */
   board.renderDesk = function (view) {
     var shell = tracks();
     if (shell === undefined) return;
+    var items = board.itemsOf(view);
     var page = view.mail === undefined ? { items: [], remaining: 0, unheld: 0 } : view.mail;
-    var items = page.items;
     var remaining = page.remaining === undefined ? 0 : page.remaining;
     var unheld = page.unheld === undefined ? 0 : page.unheld;
-    var selected = selectedOf(items);
-    // Which track the desk is showing is a fact of the desk, not of the row: the narrow layout reads it.
-    shell.root.setAttribute("data-reading", selected === undefined ? "false" : "true");
-    shell.root.setAttribute("data-rail", selected !== undefined && railOf(view, selected).length > 0 ? "true" : "false");
+    var rows = board.whoOf(view);
+    var scope = whoSelected(rows);
+    var shown = board.filteredBy(items, scope.id);
+    var addressed = selectedOf(shown);
+    // The newest message is what a desk opens on, so the third pane is never an instruction to a reader
+    // who has not clicked yet — and the closed fact is the one that stops it coming back: Esc said no.
+    var showing = addressed === undefined && board.mailClosed !== true && shown.length > 0 ? shown[0] : addressed;
+    board.whoId = scope.id;
+    board.deskMail = showing === undefined ? undefined : showing.id;
+    board.deskShown = [];
+    for (var s = 0; s < shown.length; s++) board.deskShown.push(shown[s].id);
+    shell.root.setAttribute("data-reading", showing === undefined ? "false" : "true");
 
-    var listSig = ["mail:" + items.length + "/" + remaining + "/" + unheld];
-    listSig.push("sel:" + (selected === undefined ? "-" : selected.id));
-    for (var i = 0; i < items.length; i++) {
-      listSig.push(items[i].id + ":" + items[i].owed + ":" + items[i].at + ":" + (items[i].from.state || ""));
+    var whoSig = ["who:" + scope.id + "/" + rows.length];
+    for (var w = 0; w < rows.length; w++) {
+      whoSig.push(
+        rows[w].id + ":" + rows[w].count + ":" + (rows[w].state || "") + ":" + (rows[w].mail === undefined ? "" : rows[w].mail) + ":" + (rows[w].overdue === undefined ? "" : rows[w].overdue.count)
+      );
+    }
+    fillTrack(shell.who, whoSig.join("|"), function (slot) {
+      // The head is drawn at one too: the pane keeps its own count, the way an empty lane keeps its own.
+      slot.appendChild(paneHead("who", rows.length));
+      // No bus is not an empty bus: a page that cannot say who is around says so, rather than drawing
+      // the everyone row alone as if the repository had one session.
+      if (view.teammates === undefined) {
+        slot.appendChild(el("p", N.teamEmpty, "no bus here: this page cannot say who is around \u2014 every message it holds is under everyone"));
+      }
+      var list = el("ul", N.deskWhoList);
+      for (var r = 0; r < rows.length; r++) list.appendChild(board.deskWhoRow(view, rows[r], rows[r].id === scope.id));
+      slot.appendChild(list);
+    });
+
+    var listSig = ["mail:" + shown.length + "/" + remaining + "/" + unheld + "/" + scope.id];
+    listSig.push("sel:" + (showing === undefined ? "-" : showing.id));
+    for (var i = 0; i < shown.length; i++) {
+      var ends = [];
+      for (var t = 0; t < shown[i].to.length; t++) ends.push(shown[i].to[t].id + ":" + (shown[i].to[t].state || ""));
+      listSig.push(shown[i].id + ":" + shown[i].owed + ":" + shown[i].at + ":" + (shown[i].from.state || "") + ":" + ends.join(","));
     }
     fillTrack(shell.list, listSig.join("|"), function (slot) {
       var refused = page.refused === undefined ? [] : page.refused;
       // A file this build cannot parse is not a row and not a count: it is a note under the caption,
       // drawn first, so an inbox whose only file is that one does not read as quiet.
       if (refused.length > 0) slot.appendChild(el("p", N.teamEmpty, unreadableText(refused)));
-      // The head is drawn at zero too: an empty desk says 0 under a caption, the way an empty lane keeps
-      // its own — a pane that dropped its head would read as a pane that failed to draw.
-      slot.appendChild(paneHead("Mail", items.length, items.length + remaining, remaining > 0 ? "accent" : undefined));
-      if (items.length === 0) {
-        slot.appendChild(el("p", N.teamEmpty, "no mail yet: nothing is waiting, and nothing has been said \u2014 a peer writes here with team send"));
-        return;
+      // A count under a filter is this filter's own; the total is the bus's, and a share of it would be
+      // a number this pane cannot keep, so only the everyone row states one.
+      slot.appendChild(paneHead("mail", shown.length, scope.id === ALL ? items.length + remaining : undefined, remaining > 0 ? "accent" : undefined));
+      if (shown.length > 0) {
+        var list = el("ul", N.deskListBody);
+        list.setAttribute("role", "listbox");
+        list.setAttribute("aria-label", scope.id === ALL ? "Mail, newest first" : "Mail with " + scope.name + ", newest first");
+        var at = 0;
+        for (var f = 0; f < shown.length; f++) if (showing !== undefined && showing.id === shown[f].id) at = f;
+        for (var r = 0; r < shown.length; r++) {
+          list.appendChild(mailRow(view, shown[r], showing !== undefined && showing.id === shown[r].id, scope, r === at));
+        }
+        slot.appendChild(list);
+      } else {
+        slot.appendChild(
+          el(
+            "p",
+            N.teamEmpty,
+            scope.id === ALL ? "no mail yet: nothing is waiting, and nothing has been said \u2014 a peer writes here with team send" : "nothing to or from " + scope.name + " \u2014 pick another name, or everyone"
+          )
+        );
       }
-      var list = el("ul", N.deskListBody);
-      list.setAttribute("role", "listbox");
-      list.setAttribute("aria-label", "Mail, newest first");
-      for (var r = 0; r < items.length; r++) {
-        list.appendChild(mailRow(view, items[r], selected !== undefined && selected.id === items[r].id));
-      }
-      slot.appendChild(list);
       // What the cap left out, and the mail nobody holds: the two numbers that keep a deep inbox and a
-      // pruned one from reading as a quiet desk.
+      // pruned one from reading as a quiet desk. Both count the whole bus, so under a filter they say so.
       if (remaining > 0) {
-        slot.appendChild(el("p", N.teamEmpty, plural(remaining, "older message")));
+        slot.appendChild(el("p", N.teamEmpty, plural(remaining, "older message") + (scope.id === ALL ? "" : " across the whole bus, not only " + scope.name)));
       }
       if (unheld > 0) {
         slot.appendChild(
@@ -295,59 +383,78 @@ const deskTemplate = String.raw`(function () {
       }
     });
 
-    fillTrack(shell.read, selected === undefined ? "-" : selected.id, function (slot) {
-      if (selected === undefined) {
+    fillTrack(shell.read, showing === undefined ? "-" : showing.id + ":" + readFacts(view, showing), function (slot) {
+      if (showing === undefined) {
         slot.appendChild(el("p", N.teamEmpty, "pick a message \u2014 j and k walk the list, and the id in the address opens the one you are on"));
         return;
       }
-      var parts = messagePane(view, selected);
+      var parts = messagePane(view, showing);
       for (var p = 0; p < parts.length; p++) if (parts[p]) slot.appendChild(parts[p]);
     });
 
-    var rail = selected === undefined ? [] : railOf(view, selected);
-    fillTrack(shell.rail, rail.length === 0 ? "-" : selected.id + ":" + rail.length, function (slot) {
-      if (rail.length === 0) return;
-      // The head is a word and its rule, with no count: a rail has one message's worth of facts, and a
-      // number would count the rows a reader can already see.
-      var head = el("h3", "bf-section__cap");
-      board.headDot(head);
-      head.appendChild(document.createTextNode("About"));
-      slot.appendChild(head);
-      var list = el("dl", N.mailRailFacts);
-      for (var r = 0; r < rail.length; r++) {
-        list.appendChild(el("dt", "", rail[r][0]));
-        list.appendChild(el("dd", "", rail[r][1]));
-      }
-      slot.appendChild(list);
-    });
-    // Hidden rather than empty: a rail with no rows is a column of air, and the text takes its width.
-    shell.rail.hidden = rail.length === 0;
+    // A row a reader cannot see is a row j did not walk to: one scroll per selection, never per frame —
+    // a frame that scrolled on its own would take a reader's place every time a peer wrote.
+    if (board.deskMail !== undefined && board.deskScrolled !== board.deskMail) {
+      var row = shell.list.querySelector('[data-mail="' + board.deskMail + '"]');
+      if (row !== null && row.scrollIntoView !== undefined) row.scrollIntoView({ block: "nearest" });
+      board.deskScrolled = board.deskMail;
+    }
   };
+
+  /** The address is the desk's whole state: which session, and which message, or neither. */
+  function writeAddress() {
+    var url = new URL(window.location.href);
+    if (board.whoId === undefined || board.whoId === ALL) url.searchParams.delete("who");
+    else url.searchParams.set("who", board.whoId);
+    if (board.mailId === undefined) url.searchParams.delete("id");
+    else url.searchParams.set("id", board.mailId);
+    window.history.replaceState(null, "", url.toString());
+  }
 
   /**
    * Open one message, or put the desk back to the list.
    *
    * The address is the selection: a reader copies the row they mean, and a reload lands on it. The id is
    * rewritten rather than pushed, because walking a list with j is one place in one page, not a history.
+   *
+   * Closing is a fact of its own rather than the absence of one: with the address silent the desk opens
+   * the newest message, so a close that only forgot the id would be undone by the next frame.
    */
   board.showMail = function (id) {
     board.mailId = id;
-    var url = new URL(window.location.href);
-    if (id === undefined) url.searchParams.delete("id");
-    else url.searchParams.set("id", id);
-    window.history.replaceState(null, "", url.toString());
+    board.mailClosed = id === undefined;
+    writeAddress();
     if (board.view) board.renderDesk(board.view);
+  };
+
+  /**
+   * Narrow the list to one session, or to everyone.
+   *
+   * The who is the address's other half, and the message it was showing is kept only while the new
+   * filter still holds it: a link that says "gavin's mail, message m-1" is a link that must name
+   * gavin's mail.
+   */
+  board.showWho = function (id) {
+    board.whoId = id === undefined ? ALL : id;
+    // A reader who has just chosen a partner wants that partner's mail open, not the pane they closed.
+    board.mailClosed = false;
+    var view = board.view;
+    var shown = view === undefined ? [] : board.filteredBy(board.itemsOf(view), board.whoId);
+    var keep = false;
+    for (var i = 0; i < shown.length; i++) if (shown[i].id === board.mailId) keep = true;
+    if (!keep) board.mailId = undefined;
+    writeAddress();
+    if (view !== undefined) board.renderDesk(view);
   };
 
   /** The message the desk is on, and the list it is in: the two facts the keys move between. */
   function stepMail(delta) {
-    var view = board.view;
-    var items = view === undefined || view.mail === undefined ? [] : view.mail.items;
+    var items = board.deskShown === undefined ? [] : board.deskShown;
     if (items.length === 0) return true;
     var at = -1;
-    for (var i = 0; i < items.length; i++) if (items[i].id === board.mailId) at = i;
+    for (var i = 0; i < items.length; i++) if (items[i] === board.deskMail) at = i;
     var next = at < 0 ? (delta > 0 ? 0 : items.length - 1) : (at + delta + items.length) % items.length;
-    board.showMail(items[next].id);
+    board.showMail(items[next]);
     return true;
   }
 
@@ -362,74 +469,104 @@ const deskTemplate = String.raw`(function () {
     return stepMail(delta);
   };
 
-  /** Escape on the desk: back to the list, which is the one place the narrow layout can go. */
+  /**
+   * Escape on the desk: back to the list, which is the one place the narrow layout can go.
+   *
+   * Focus goes back to the row the reader came from: at the width that shows one pane at a time the list
+   * was display:none, so the node that had the keyboard lost it along with its box.
+   */
   board.deskBack = function () {
-    if (board.viewName() !== "mails" || board.mailId === undefined) return false;
+    if (board.viewName() !== "mails" || board.deskMail === undefined) return false;
+    var back = board.deskMail;
     board.showMail(undefined);
+    var row = document.querySelector('[data-mail="' + back + '"]');
+    if (row !== null && row.getClientRects().length > 0) row.focus();
     return true;
   };
 })();`;
 
 /**
- * The desk's rules, beside its client.
+ * The desk's rules, beside its client — and the who pane's, spliced in from where that pane is written.
  *
- * Three tracks and one measure. The message pane states the measure a document reads at (68ch) and the list
- * states its own width (22rem), so a long message never draws a line a reader has to track back across; the
- * rail is 20rem of the facts the other two cannot say, and it is there only when it has one.
+ * Two panes and one measure. The list is 22rem of rows, and the message states the measure a document
+ * reads at (68ch) — so a long message never draws a line a reader has to track back across, and the pane
+ * beside it never claims a width the text does not use. The who pane's own width is stated here because
+ * the grid is: 18rem of filter, then the list, then the message.
  *
  * No `border-left` and no `border-top` anywhere: an edge in this page is a 2px rule *under* the thing it
- * heads, ink, paper, or space. The read head's rule is the one frame the message wears, and the rail's own
- * head carries the same rule at the same weight.
+ * heads, ink, paper, or space. The three heads are one box at one height — the two captions and the
+ * message's own head — because three heads across the top of a tri-pane that disagreed by 8px would read
+ * as a rendering fault.
  */
-export const DESK_CSS = String.raw`
-/* THE DESK — a list, the message it opened, and the rail that earns its width. */
-.board-desk{display:grid;grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:var(--space-4);align-items:start;height:100%;min-height:0;padding:0 0 var(--space-4)}
-.board-desk[data-rail="true"]{grid-template-columns:minmax(0,22rem) minmax(0,1fr) minmax(0,20rem)}
-.board-desk__list,.board-desk__read,.board-desk__rail{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;min-height:0;max-height:100%;overflow:auto;padding-top:var(--space-1)}
+export const DESK_CSS = `${WHO_CSS}${String.raw`
+/* THE DESK — who, the mail that names them, and the message it opened. */
+.board-desk{display:grid;grid-template-columns:minmax(0,18rem) minmax(0,22rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:var(--space-4);min-height:0;height:100%;padding:0 0 var(--space-4)}
+/* The panel is where the desk's height comes from. A pane scrolls only when the box that holds it has a
+   definite one: with the panel at auto the desk is as tall as its content, every pane's overflow never
+   fires, and the page scrolls under all three — the message riding away with the list it is beside. */
+.board-desk__panel{flex:1 1 auto;min-height:0}
+.board-desk__list,.board-desk__read{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;min-height:0;overflow:auto;padding-top:var(--space-1)}
 /* The message reads at a measure and the measure is the pane's, so the paper is the width of the text
    rather than the width of the window: nothing in this column is wider than 68 characters. */
 .board-desk__read{max-width:68ch;padding-right:var(--space-2)}
-.board-desk__rail{gap:var(--space-2)}
 .board-desk__list-body{display:flex;flex-direction:column;gap:var(--space-2);margin:0;padding:0;list-style:none}
 
-/* A row is a sender, what it owes, when, and the first line: the whole of it is the message pane's. The
-   list wears no paper — a column of tinted blocks is a board of cards, and this is a column of mail — and
-   the space between two rows is what separates them. */
+/* THE LIST — a sender, what it owes, when, and the first line: the whole of it is the message pane's.
+   The rows wear no paper until they are pointed at or opened — a column of tinted blocks is a board of
+   cards, and this is a column of mail. */
 .board-mail{flex-wrap:nowrap;align-items:baseline;min-height:var(--team-row-h);color:var(--muted);font:var(--fs-xs) var(--font-ui);cursor:pointer;--paper:transparent}
+.board-mail:hover{--paper:var(--raised)}
+.board-mail > .board-mail__body{flex:1 1 auto}
 .board-mail > .bf-row__meta{display:flex;flex-wrap:nowrap;align-items:baseline;gap:var(--space-2);min-width:0}
-.board-mail__from{display:inline-flex;align-items:center;gap:var(--space-1);max-width:11ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.board-mail__from{display:inline-flex;align-items:center;gap:var(--space-1);max-width:11ch;min-width:0;color:var(--text)}
 .board-mail__arrow{color:var(--dim)}
 .board-mail__to{display:inline-flex;align-items:center;gap:var(--space-1);min-width:0;color:var(--muted)}
+/* A name is the box that gives way, so a row's cap lands an ellipsis on a box rather than cutting a
+   flex container's text mid-word. */
+.board-mail__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The line under the sender: clipped, because a row is a reason to open the message and not the message. */
 .board-mail__text{margin:0;color:var(--muted);font:var(--fs-xs)/var(--lh-normal) var(--font-ui);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 /* The selected row is outlined and lifted on the kit's raised ground: the desk's two marks for "this one"
    are a frame and a step of paper, never a stroke on an edge. */
 .board-mail[aria-selected="true"]{outline:2px solid var(--accent);outline-offset:-2px;--paper:var(--raised)}
 
-/* THE MESSAGE — head, rule, text, and the references that place it. */
-.board-mail__head{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);padding-bottom:var(--space-2);border-bottom:2px solid var(--border);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
+/* THE MESSAGE — its head is the third column's caption: the same box, the same 2px rule under it, at the
+   same height as the two words beside it. A caption over one message would count 1, so this head states
+   the message's own identity where a caption would sit. */
+.board-mail__head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-height:calc(var(--space-6) + var(--space-1) + 2px);padding:0 var(--space-3) var(--space-1);border-bottom:2px solid var(--border);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
 .board-mail__head > .board-stamp{margin-left:auto}
+/* The three heads share one line, so this one may not wrap: the two ends elide and keep their words on
+   the hover. Below three panes the desk is two columns, the head has no line to stay on, and it wraps. */
+@media (min-width:1200px){
+  .board-mail__head{flex-wrap:nowrap}
+  .board-mail__head > .board-mail__from,.board-mail__head > .board-mail__to{flex:0 1 auto;min-width:0;max-width:none}
+}
 /* The body is the one thing on this tab a reader reads rather than scans: the text's own size, the relaxed
    leading, and the measure the pane states — never wider than 68 characters. */
 .board-mail__whole{margin:var(--space-1) 0 0;color:var(--text);font:var(--fs-sm)/var(--lh-relaxed) var(--font-ui);white-space:pre-wrap;overflow-wrap:anywhere}
-.board-mail__facts{margin:0;color:var(--dim);font:var(--fs-xs) var(--font-ui);overflow-wrap:anywhere}
-/* Two tracks cannot both be on a phone: the way back is the message's own first control, and it is drawn
-   only at the width that shows one track at a time. */
+/* The facts under the text: the rail's two, and the two that place the message. Always drawn, because a
+   fact that needs a fourth column is a fact a narrow window cannot reach. */
+.board-mail__facts{display:grid;grid-template-columns:minmax(0,4rem) minmax(0,1fr);gap:var(--space-1) var(--space-2);margin:var(--space-3) 0 0;font:var(--fs-xs) var(--font-ui)}
+.board-mail__facts dt{margin:0;color:var(--dim)}
+.board-mail__facts dd{margin:0;min-width:0;color:var(--text);overflow-wrap:anywhere}
+/* The one control in the block: the board's own affordance — ink that turns accent on the hover — never an
+   underline the rest of the page does not wear. */
+.board-mail__fact-link{appearance:none;border:0;background:none;padding:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.board-mail__fact-link:hover{color:var(--accent)}
+/* Two panes cannot both be on a phone: the way back is the message's own first control, and it is drawn
+   only at the width that shows one pane at a time. */
 .board-mail__back{display:none;align-self:flex-start}
 
-/* THE RAIL — labels over values, the same rule under its head that the message wears. */
-.board-desk__rail > .bf-section__cap{padding-bottom:var(--space-1);border-bottom:2px solid var(--border)}
-.board-mail__rail-facts{display:grid;grid-template-columns:minmax(0,4rem) minmax(0,1fr);gap:var(--space-1) var(--space-2);margin:0;font:var(--fs-xs) var(--font-ui)}
-.board-mail__rail-facts dt{margin:0;color:var(--dim);text-transform:lowercase}
-.board-mail__rail-facts dd{margin:0;min-width:0;color:var(--text);overflow-wrap:anywhere}
-
-/* The rail is the first thing to go, and the list is the second: a narrow desk is the message, whole. */
-@media (max-width:1024px){.board-desk[data-rail="true"]{grid-template-columns:minmax(0,22rem) minmax(0,1fr)}.board-desk__rail{display:none}}
+/* Below three panes the who pane is a strip over the list — its rules live beside its client, in
+   view/desk-who.ts — and the desk is the list and the message. */
+@media (max-width:1199px){
+  .board-desk{grid-template-columns:minmax(0,22rem) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .board-desk__read{max-width:none}
+}
 @media (max-width:720px){
   .board-desk{grid-template-columns:minmax(0,1fr)}
   .board-desk[data-reading="false"] .board-desk__read{display:none}
   .board-desk[data-reading="true"] .board-desk__list{display:none}
-  .board-desk__read{max-width:none}
   .board-mail__back{display:inline-flex}
 }
-`;
+`}`;
