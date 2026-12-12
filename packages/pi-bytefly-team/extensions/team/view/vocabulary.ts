@@ -45,6 +45,9 @@ export const VOCABULARY_JS = String.raw`  "use strict";
 
   var CHANGE_MS = __CHANGE_MS__;
 
+  /** How long a claimed card may go without a write before its lane calls it stranded: lib's own bound. */
+  var UNTOUCHED_MS = __UNTOUCHED_MS__;
+
   /** The same table, for the fragments painted after this one: a lane folds on its own count. */
   board.foldAt = FOLD_AT;
 
