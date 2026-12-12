@@ -64,6 +64,7 @@ export function dialogScript(options: DialogOptions): string {
     var open = force === undefined ? dialog.hidden : force;
     if (open === isOpen()) return;
     dialog.hidden = !open;
+    if (trigger) trigger.setAttribute("aria-expanded", String(open));
     if (open) {
       opener = document.activeElement;
       openerId = opener && opener.id ? opener.id : "";
@@ -80,8 +81,15 @@ export function dialogScript(options: DialogOptions): string {
     }
   }
 
+  // The state the sheet is read through is the script's, not the page's: a trigger that declared
+  // "false" in the markup said so while the sheet was open, and one that declared nothing said
+  // nothing at all. It is written here for the same reason `tablistScript` writes `aria-selected` —
+  // the element that opens a thing is the element that reports whether it is open.
   var trigger = ${trigger};
-  if (trigger) trigger.addEventListener("click", function () { toggle(); });
+  if (trigger) {
+    trigger.setAttribute("aria-expanded", String(isOpen()));
+    trigger.addEventListener("click", function () { toggle(); });
+  }
   var closer = ${closer};
   if (closer) closer.addEventListener("click", function () { toggle(false); });
   dialog.addEventListener("click", function (event) {

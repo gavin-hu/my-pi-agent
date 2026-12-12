@@ -260,7 +260,9 @@ export function keysButton(): Html {
 			variant: "icon",
 			id: "keys-open",
 			title: "Keyboard shortcuts",
-			attrs: { "aria-haspopup": "dialog" },
+			// A sheet trigger reports its own state, and it starts shut: the script keeps it true from
+			// there (`dialogScript`), and the markup says the one thing a page without a script has.
+			attrs: { "aria-haspopup": "dialog", "aria-expanded": "false" },
 		}),
 	);
 }

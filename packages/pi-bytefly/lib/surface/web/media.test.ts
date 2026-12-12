@@ -105,4 +105,20 @@ describe("the answers a page asks for", () => {
 		expect(WEB_COMPONENTS_CSS).toContain("@media (pointer:coarse){\n.bf-btn--icon{min-width:44px;min-height:44px}\n}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-btn--icon{min-width:30px;text-align:center;line-height:1}");
 	});
+
+	test("and states one target for the family, at both pointers", () => {
+		// The icon rule above fixed one variant. The switch, the boxed action and the prompt line were
+		// left at their type's own height — 21 for the prompt line, 26 for a tab — so the floor is the
+		// family's, and the two inline variants stand outside it: their box is the row's line height.
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-field--button{min-height:24px}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			"@media (pointer:coarse){\n.bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-field--button{min-height:44px}\n}",
+		);
+		// The reload is the smallest control a page draws — 14px of word with no padding — and the one
+		// action a stale page offers, so it takes the same pair beside its own rule.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-reload{appearance:none;color:var(--warn);cursor:pointer;min-height:24px}");
+		expect(WEB_COMPONENTS_CSS).toContain("@media (pointer:coarse){\n.bf-reload{min-height:44px}\n}");
+	});
 });
