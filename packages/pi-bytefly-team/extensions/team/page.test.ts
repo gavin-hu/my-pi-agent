@@ -1,10 +1,6 @@
 /**
- * The page's lifecycle over a real socket: start, serve, stop.
- *
- * The server is the shipped one on an OS-chosen port, so the cases cover what only a
- * socket can: the token in the opened URL, the document and the snapshot on the wire, a
- * write refused for every method a browser could make one with, and `close()` really
- * closing.
+ * The page's lifecycle over a real socket: start, serve, stop — the token in the opened URL, the
+ * document and the snapshot on the wire, a write refused for every method, and `close()` closing.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -125,15 +121,17 @@ describe("start", () => {
 		const { page, ctx, opened } = harness();
 		const status = servedPage(await page.start(ctx));
 		expect(status.port).toBeGreaterThan(0);
-		// The opened URL carries the credential the page needs, and nothing else does.
+		// The opened URL carries the credential the page needs, and nothing else does; the works is
+		// where the window opens, so its address names no tab.
 		expect(opened[0]).toContain("?token=");
+		expect(opened[0]).not.toContain("view=");
 		const base = status.url ?? "";
 
 		const document = await fetch(base);
 		expect(document.status).toBe(200);
 		// The toolbar names the repository the page is a board of, so the document is readable before the first frame; nothing names a seat.
 		const html = await document.text();
-		expect(html).toContain('data-view="cards"');
+		expect(html).toContain('data-view="works"');
 		expect(html).toContain('id="board-repo"');
 
 		const snapshot = JSON.parse(await (await fetch(base.replace("/?token=", "/api/board?token="))).text());
@@ -164,12 +162,14 @@ describe("start", () => {
 		await page.stop();
 	});
 
-	test("opens the roster tab when asked for it", async () => {
+	test("opens the tab it is asked for, and the default address names none", async () => {
 		const { page, ctx, opened } = harness();
-		await page.start(ctx, "roster");
-		expect(opened[0]).toContain("view=roster");
+		// The works is where the window opens, so its address carries no `?view=`; a tab that is not
+		// the one it opens on is stated, and both halves are the address a peer would be sent.
+		await page.start(ctx, "mails");
+		expect(opened[0]).toContain("&view=mails");
 		const document = await fetch(opened[0] ?? "");
-		expect(await document.text()).toContain('data-view="roster"');
+		expect(await document.text()).toContain('data-view="mails"');
 		await page.stop();
 	});
 
