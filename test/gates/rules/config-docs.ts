@@ -21,7 +21,7 @@ import { DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG } from "@gavin-hu/pi-bytefly
 import { DEFAULT_CONFIG as DEFAULT_JOB_CONFIG } from "@gavin-hu/pi-bytefly/extensions/job/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/job/watch/config.ts";
 import { DEFAULT_MEMORY_CONFIG } from "@gavin-hu/pi-bytefly/extensions/memory/config.ts";
-import { DEFAULT_SESSION_BUS_CONFIG } from "../../../extensions/team/mail/open.ts";
+import { DEFAULT_SESSION_BUS_CONFIG } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/open.ts";
 import { DEFAULT_PLAN_CONFIG } from "@gavin-hu/pi-bytefly/extensions/plan/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "@gavin-hu/pi-bytefly/extensions/git/rewind/config/config.ts";
 import { DEFAULT_SUBAGENT_CONFIG } from "@gavin-hu/pi-bytefly/extensions/subagent/config.ts";

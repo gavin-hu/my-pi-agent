@@ -265,7 +265,7 @@ const STORES: readonly StoreRow[] = [
 	{
 		location: "<agent-dir>/repos/<repo-id>/team/",
 		page: "team.md",
-		module: "extensions/team/card/door.ts",
+		module: "packages/pi-bytefly-team/extensions/team/card/door.ts",
 		constantsIn: "packages/pi-bytefly/lib/record/team/root.ts",
 		names: "team",
 	},

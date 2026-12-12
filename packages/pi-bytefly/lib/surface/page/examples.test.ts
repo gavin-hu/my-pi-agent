@@ -78,6 +78,7 @@ describe("the server's list of mounts", () => {
 			...sources("extensions"),
 			...sources("packages/pi-bytefly/extensions"),
 			...sources("packages/pi-bytefly-code/extensions"),
+			...sources("packages/pi-bytefly-team/extensions"),
 		]) {
 			const text = readFileSync(join(REPO, file), "utf8");
 			const note = (path: string): void => {

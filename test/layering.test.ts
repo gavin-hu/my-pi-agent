@@ -1,12 +1,9 @@
 /**
- * The rings: what each `lib/` module may reach, and which side answers a request.
- *
- * `lib/` is four layers — `base/`, `host/`, `record/`, `surface/` — and a module's layer is its path. Inside
- * `record/` the order is a path too, one rung per subject. So the rule is one comparison (`RINGS`, deepest
- * prefix wins) over package-relative rungs: an edge may go to its own rank or any rank below, and `REACHES`
- * names the two upward reads the tree needs. Three rules survive beside it: the bus is the floor; an extension
- * reaches the domain through `WORKFLOW_PUBLIC` only; and every `answerOn` lives in the bus, or it is an upward
- * call dressed as a request.
+ * The rings: what each `lib/` module may reach, and which side answers a request. `lib/` is four layers —
+ * `base/`, `host/`, `record/`, `surface/` — and a module's layer is its path; inside `record/` the order is a
+ * path too. The rule is one comparison (`RINGS`, deepest prefix wins) over package-relative rungs: an edge may
+ * go to its own rank or any rank below, and `REACHES` names the two upward reads. Three rules survive: the bus
+ * is the floor; an extension reaches the domain through `WORKFLOW_PUBLIC` only; and every `answerOn` lives there.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -15,7 +12,8 @@ import { join } from "node:path";
 import { posixPath } from "./helpers/files.ts";
 import { importEdges, resolveFile } from "./helpers/graph.ts";
 import { packageOf, packageRelative, packageRoots } from "./helpers/packages.ts";
-import { dirsOf, extensionsDir, filesIn, libDir, relative, repo, sourceFiles, textOf } from "./helpers/scan.ts";
+import { dirsOf, filesIn, libDir, relative, repo, sourceFiles, textOf } from "./helpers/scan.ts";
+import { extensionDirs } from "./helpers/scan.ts";
 import { ioOffenders } from "./gates/graph.ts";
 
 interface Edge {
@@ -33,11 +31,13 @@ function edgesOf(root: string): Edge[] {
 		.flatMap(edgesIn);
 }
 
-/** Every edge under `extensions/`: where an extension's reach is read. */
+/** Every edge under every package's `extensions/`: where an extension's reach is read. */
 function extensionEdges(): Edge[] {
-	return dirsOf(extensionsDir).flatMap((name) => edgesOf(join(extensionsDir, name)));
+	return extensionDirs.flatMap((root) => dirsOf(root).flatMap((name) => edgesOf(join(root, name))));
 }
 
+/** The team's own tree: its pack's `extensions/`, which holds the one extension the pack ships. */
+const TEAM = join(repo, "packages", "pi-bytefly-team", "extensions");
 /** The code pack's extensions, which is where the two served prefixes are spelled. */
 const CODED = join(repo, "packages", "pi-bytefly-code", "extensions");
 
@@ -161,7 +161,7 @@ function workflowOffenders(edges: readonly Edge[]): string[] {
 
 /** The edges under one extension that land in a place the layer matrix forbids. */
 function offenders(from: string, forbidden: readonly string[]): string[] {
-	return edgesOf(join(extensionsDir, from))
+	return edgesOf(join(TEAM, from))
 		.filter((edge) => forbidden.some((prefix) => edge.to.startsWith(prefix)))
 		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — ${from} may not reach that layer`);
 }
@@ -361,7 +361,7 @@ describe("the request matrix", () => {
 
 	/** The bus's own source, joined once: the one place a channel may be answered. */
 	function busText(): string {
-		return filesIn(join(extensionsDir, "team", "mail"))
+		return filesIn(join(TEAM, "team", "mail"))
 			.filter((file) => file.endsWith(".ts"))
 			.map(textOf)
 			.join("\n");
@@ -371,13 +371,13 @@ describe("the request matrix", () => {
 		// The caller side declares the channel; the bus answers it. A third file naming one would
 		// be either an upward listener or a second owner of the envelope, and both are the edge
 		// this matrix exists to prevent.
-		const files = [...sourceFiles(libDir), ...sourceFiles(extensionsDir)];
+		const files = [...sourceFiles(libDir), ...sourceFiles(join(TEAM, "team"))];
 		const caller = relative(join(libDir, "record", "session", "client.ts"));
 		for (const channel of CHANNELS) {
 			const stray = files
 				.filter((file) => textOf(file).includes(channel))
 				.map(relative)
-				.filter((file) => file !== caller && !file.startsWith("extensions/team/mail/"));
+				.filter((file) => file !== caller && !file.startsWith("packages/pi-bytefly-team/extensions/team/mail/"));
 			expect(stray, `${channel} is named outside the caller side and the bus`).toEqual([]);
 		}
 	});

@@ -13,19 +13,23 @@
  */
 
 import { join } from "node:path";
-import type { PageStart } from "../../extensions/team/page.ts";
-import { type BoardServer, createBoardServer } from "../../extensions/team/transport/server.ts";
-import { type WatchDirs, defaultWatchDirs } from "../../extensions/team/transport/watch.ts";
-import { type BoardPeriods, boardClientJs } from "../../extensions/team/view/client.ts";
-import { renderBoardPage } from "../../extensions/team/view/page.ts";
+import type { PageStart } from "@gavin-hu/pi-bytefly-team/extensions/team/page.ts";
+import { type BoardServer, createBoardServer } from "@gavin-hu/pi-bytefly-team/extensions/team/transport/server.ts";
+import { type WatchDirs, defaultWatchDirs } from "@gavin-hu/pi-bytefly-team/extensions/team/transport/watch.ts";
+import { type BoardPeriods, boardClientJs } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
+import { renderBoardPage } from "@gavin-hu/pi-bytefly-team/extensions/team/view/page.ts";
 import type { WaitingMail } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { readTeam } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
-import { BOARD_BASE, type PagePointer, readPointer } from "../../extensions/team/card/page-pointer.ts";
-import type { BoardSession } from "../../extensions/team/card/session.ts";
+import {
+	BOARD_BASE,
+	type PagePointer,
+	readPointer,
+} from "@gavin-hu/pi-bytefly-team/extensions/team/card/page-pointer.ts";
+import type { BoardSession } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
 import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
-import { type BoardStore } from "../../extensions/team/card/door.ts";
-import { type BoardWire, boardWire, buildView } from "../../extensions/team/card/view.ts";
+import { type BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
+import { type BoardWire, boardWire, buildView } from "@gavin-hu/pi-bytefly-team/extensions/team/card/view.ts";
 import { testMountSource } from "./serve.ts";
 
 /** The page a start served here, or a failure that says why there is none. */
@@ -196,7 +200,7 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 		const queue =
 			team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), replies: new Set<string>() });
 		// The seat, as the Team tab marks it: the lease's live holder, read the way the page reads it.
-		const { readSeat } = await import("../../extensions/team/card/seat-text.ts");
+		const { readSeat } = await import("@gavin-hu/pi-bytefly-team/extensions/team/card/seat-text.ts");
 		const lease = await readSeat(store.dir).catch(() => undefined);
 		const seat = lease?.kind === "lease" && lease.lease.leaseUntil > at ? lease.lease.holder.id : undefined;
 		// The same compaction `/board` serves: a suite that drove an uncompacted frame would be

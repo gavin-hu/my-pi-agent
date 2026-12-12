@@ -16,8 +16,8 @@ import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
-import { type BoardStore, createStore } from "../../extensions/team/card/door.ts";
-import { boardConfig } from "../../extensions/team/card/config.ts";
+import { type BoardStore, createStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
+import { boardConfig } from "@gavin-hu/pi-bytefly-team/extensions/team/card/config.ts";
 import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 
 /**

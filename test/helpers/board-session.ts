@@ -9,7 +9,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type BoardSession, openBoardSession } from "../../extensions/team/card/session.ts";
+import { type BoardSession, openBoardSession } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
 import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";
 import { createFakePi } from "./fakes.ts";

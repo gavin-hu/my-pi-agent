@@ -20,7 +20,7 @@ import type { MembershipSeams } from "@gavin-hu/pi-bytefly/lib/record/session/me
 import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
 import { type Register, type RegisterInput } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import type { JoinSession } from "@gavin-hu/pi-bytefly/lib/record/team/join.ts";
-import type { TeamStanding, TeamState } from "../../extensions/team/card/session.ts";
+import type { TeamStanding, TeamState } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
 import { registeredRecord, writeBusRecord } from "./bus.ts";
 import { stubDeferred } from "./board.ts";
 import { fakeCtx } from "./context.ts";

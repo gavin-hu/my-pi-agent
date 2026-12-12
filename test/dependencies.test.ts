@@ -1,13 +1,11 @@
 /**
- * The dependency budget: a runtime dependency must not load when an extension registers.
- *
- * The package ships eight parser and image libraries as ordinary `dependencies`, and the extension
- * entrypoint is what Pi calls on every start, so a dependency imported at module scope is paid on every
- * session; the house pattern is a dynamic `import()` inside the function that needs it. This walks each
- * entrypoint's **static** graph and fails on a `dependencies` package, with the chain that reaches it.
- *
- * The other half of a deferral is the contract: a module that reaches another through `import()` may not
- * re-declare a type that module exports — a facade cannot import a value without loading it, so it restates.
+ * The dependency budget: a runtime dependency must not load when an extension registers. The package ships
+ * parser and image libraries as ordinary `dependencies`, and the entrypoint is what Pi calls on every start, so
+ * a dependency imported at module scope is paid on every session; the house pattern is a dynamic `import()`
+ * inside the function that needs it. This walks each entrypoint's **static** graph and fails on a `dependencies`
+ * package, with the chain that reaches it. The other half of a deferral is the contract: a module that reaches
+ * another through `import()` may not re-declare a type it exports — a facade cannot import a value without
+ * loading it, so it restates.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -244,9 +242,11 @@ function ruleOf(path: string): string {
 
 /**
  * The deferrals a rule cannot express, each with the sentence that says when it loads: the entry modules are what Pi
- * calls on every start, so a static import here is the regression. The code pack's rows share a prefix.
+ * calls on every start, so a static import here is the regression. Each facet's rows share one prefix.
  */
 const CODEBASE = "packages/pi-bytefly-code/extensions/codebase";
+const TEAM = "packages/pi-bytefly-team/extensions/team";
+
 const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"extensions/wechat/bridge.ts": "the bridge loads when a bound session starts it",
 	"packages/pi-bytefly/extensions/plan/web.ts":
@@ -254,11 +254,11 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"packages/pi-bytefly/extensions/plan/review.ts": "the review gate and its TUI screen load on the first plan exit",
 	"packages/pi-bytefly/extensions/plan/plan-note.ts":
 		"a note loads inside the save that carries one, never at registration",
-	"extensions/team/page.ts": "the board page loads on the first /board",
+	[`${TEAM}/page.ts`]: "the board page loads on the first /board",
 	"packages/pi-bytefly/extensions/subagent/log.ts": "the run log is opened by the spawn, not at registration",
 	"packages/pi-bytefly/extensions/subagent/prune.ts": "the log sweep loads on the first session start",
-	"extensions/team/mail/record.ts": "the record's one writer loads when the bus starts, never at registration",
-	"extensions/team/mail/status.ts": "the rows load on the first status, board, or snapshot read",
+	[`${TEAM}/mail/record.ts`]: "the record's one writer loads when the bus starts, never at registration",
+	[`${TEAM}/mail/status.ts`]: "the rows load on the first status, board, or snapshot read",
 	[`${CODEBASE}/config/browse.ts`]: "the browse config loads when /browse opens a page",
 	[`${CODEBASE}/tree/paths.ts`]: "the browse path guard loads when /browse resolves or serves a path",
 	[`${CODEBASE}/diff/repo.ts`]: "the browse status and diff load when /browse opens a page",
