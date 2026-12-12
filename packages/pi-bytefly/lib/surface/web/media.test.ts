@@ -102,9 +102,7 @@ describe("the answers a page asks for", () => {
 		// where the 30 is (#1691). Every page that draws an icon button inherits it — browse's
 		// disclosure, the team card's closes, and the chrome's key sheet and theme toggle — and the
 		// mouse's own target is not touched by it.
-		expect(WEB_COMPONENTS_CSS).toContain(
-			"@media (pointer:coarse){\n.bf-btn--icon{min-width:44px;min-height:44px}\n}",
-		);
+		expect(WEB_COMPONENTS_CSS).toContain("@media (pointer:coarse){\n.bf-btn--icon{min-width:44px;min-height:44px}\n}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-btn--icon{min-width:30px;text-align:center;line-height:1}");
 	});
 });
