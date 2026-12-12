@@ -137,7 +137,11 @@ export const BOARD_CSS = pageSheet(`
    its heads are the landmarks in it for the whole scroll. The lane's tone is the 2px rule under the
    word and nothing else: a rail beside the head was tried and dropped — it drew the lane's role as a
    margin and made a dense board read as a stack of tabs. */
-.board-lane .bf-lane__head{position:sticky;top:0;z-index:1;background:var(--canvas)}
+/* One caption spec — gap 8, padding-bottom 4, the 2px role rule, 8 to the first row — and one
+   spine: the head's text sits on the cards' text edge, so the paper may bleed to the lane's left
+   edge while every word in the lane lines up. */
+.board-lane .bf-lane__head{position:sticky;top:0;z-index:1;background:var(--canvas);gap:var(--space-2);padding-inline:var(--space-3)}
+.board-lane .bf-lane__empty{padding-inline:var(--space-3)}
 /* The lane count is a count, not a design token: the client sets it from the snapshot and
    declares its default here, so a lane whose count never arrived is an ordinary lane
    rather than a variable nobody defines. */
@@ -183,13 +187,11 @@ export const BOARD_CSS = pageSheet(`
 ${motionAllowed(
 	".bf-lane .board-row{transition:transform var(--motion-base) var(--motion-ease),box-shadow var(--motion-base) var(--motion-ease)}\n.bf-lane .board-row:hover{transform:translateY(-2px);box-shadow:var(--shadow-1)}",
 )}
-/* The design page draws its plan card with a 2px brand rule above it, and the board's two cards that
-   are their own sheet — a plan card, whose contract is being written, and a mail row — take that rule
-   through the record's opt-in attribute. A stripe above a card reads as a state, so it stays an
-   attribute and never a default: a lane's other notes keep their paper and no line but the lane's.
-   The gradient is the kit's token, so a theme that moves a brand ink moves both rules. */
-.bf-lane .board-row[data-rule="brand"],.board-mail[data-rule="brand"]{position:relative;overflow:hidden}
-.bf-lane .board-row[data-rule="brand"]::before,.board-mail[data-rule="brand"]::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--gradient-brand)}
+/* A card that is its own sheet wears the lane's ink on its number — a plan card, whose contract is
+   being written. It used to wear a 2px stripe above itself, and a rule belongs under a thing, never
+   over one: the ink says the same fact without an edge. The record's opt-in attribute is unchanged,
+   so the mail row that took it keeps its accent paper and loses the stripe with the plan card. */
+.bf-lane .board-row[data-rule="brand"] .bf-row__id{color:var(--lane-role,var(--accent))}
 /* A card's body is the note's column: what it is, what it says, where it is, what it owes, whose
    it is — in that order, and the card ends where the last line ends. */
 .board-row__body{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
@@ -267,10 +269,11 @@ ${DECISION_WHY_CSS}
 .board-team .bf-section[data-tone="accent"]{--lane-role:var(--accent)}
 .board-team .bf-section[data-tone="danger"]{--lane-role:var(--danger)}
 /* A deck's head is the board's lane head — its line, its ink and its mark, with no rail: a caption
-   is a caption, and the lane's tone lives in the rule under the word. The line is pinned to 30px
-   because the board's is: a lane head carries a 24px fold target with a 4px pad and the 2px rule
-   under it, so a caption with nothing to press would otherwise move 8px on a tab switch. */
-.board-team .bf-section__cap{position:sticky;top:0;z-index:1;min-height:30px;align-items:center;gap:6px;padding-bottom:var(--space-1);border-bottom:2px solid var(--lane-role,var(--border));background:var(--canvas);color:var(--muted)}
+   is a caption, and the lane's tone lives in the rule under the word. The height is the lane head's,
+   written as its three parts rather than as 30: the fold target the board's head carries (24) + the
+   pad under the word (4) + the 2px rule. A caption has nothing to press, so without it the two heads
+   would move 8px apart on a tab switch — as a sum, it moves with either part instead of drifting. */
+.board-team .bf-section__cap{position:sticky;top:0;z-index:1;min-height:calc(var(--space-6) + var(--space-1) + 2px);align-items:center;gap:var(--space-2);padding:0 var(--space-3) var(--space-1);border-bottom:2px solid var(--lane-role,var(--border));background:var(--canvas);color:var(--muted)}
 /* The word is muted inside a toned pane too: a head's tone is the rule's and never the word's, so a
    pane's caption cannot be darker than the column it sits in. */
 .board-team .bf-section[data-tone] .bf-section__cap{color:var(--muted)}
@@ -284,9 +287,10 @@ ${DECISION_WHY_CSS}
 .board-team .bf-row:not(.board-row):not(.board-agent){display:flex;flex-wrap:wrap;align-content:center;align-items:center;gap:var(--space-1) var(--space-2);min-width:0;padding:var(--team-pad);background:var(--paper);border:0;border-radius:var(--radius-md);cursor:pointer}
 .board-team .bf-row:not(.board-row):focus-visible{outline:2px solid var(--accent)}
 /* The machines, as one line after the roster: a machine is where a session is, never a member, so it
-   wears no card, no monogram and no pill — the line and its ages are the whole of the fact. It sits
-   under a rule, because a reader has to see the list of sessions end. */
-.board-team__elsewhere{display:block;margin-top:var(--space-2);padding-top:var(--space-2);border-top:1px solid var(--border);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
+   wears no card, no monogram and no pill — the line, its word and its ages are the whole of the fact.
+   No rule above it: a reader sees the sessions end because the line says "elsewhere", and a rule
+   there would be an edge over a thing. */
+.board-team__elsewhere{display:block;margin-top:var(--space-4);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
 /* A person is two columns — the monogram, then everything else — so it keeps its own grid. */
 .board-team .bf-row.board-agent{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start}
 /* A lane head inside a swimlane is a deck head one level down: the same dot, no rule of its
@@ -505,9 +509,11 @@ ${DIALOG_TONE_CSS}
 /* A path is code, not a label: the owner is a tag of prose, a path is something you type. */
 .board-dialog__path{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;font-family:var(--font-mono)}
 .board-dialog__notes{display:flex;flex-direction:column;gap:var(--space-3);margin:0;padding:0;list-style:none}
-/* A rule between notes: wrapped prose used to run one note into the next. */
-.board-dialog__note{padding-top:var(--space-3);border-top:1px solid var(--border)}
-.board-dialog__note:first-child{padding-top:0;border-top:0}
+/* One rule between notes, under the note above it: wrapped prose used to run one note into the
+   next, and a rule between two things belongs under the first. Bottom edge, so the last note keeps
+   none and the first keeps no reset. */
+.board-dialog__note{padding-bottom:var(--space-3)}
+.board-dialog__note:not(:last-child){border-bottom:1px solid var(--border)}
 /* The sentence is the record, so it reads at body size on a measure, not the full 720px. */
 .board-dialog__note-text{margin:0 0 var(--space-1);max-width:68ch;font:var(--fs-base)/var(--lh-relaxed) var(--font-ui);color:var(--text);overflow-wrap:anywhere;white-space:pre-wrap}
 /* Who and when is the footnote of the note above it. */
@@ -570,14 +576,14 @@ ${DIALOG_TONE_CSS}
    that can hide the lane a reader is on. */
 @media (max-width:420px){
   .board-picker{flex-wrap:wrap;gap:var(--space-1)}
-  .board-picker .bf-tabs__item{border:1px solid var(--border);padding:5px 10px}
+  .board-picker .bf-tabs__item{border:1px solid var(--border);padding:var(--space-1) var(--space-2)}
 }
 ${reducedMotion(".board-row,.board-queue__row,.board-lane{transition:none}")}
 @media print{
   .board-lanes,.board-team__grid{grid-template-columns:minmax(0,1fr)}
   .board-row,.board-queue__row{break-inside:avoid}
-  /* Paper takes the hairline: a gradient prints as a ghost on a page whose printer dropped it. */
-  .bf-lane .board-row[data-rule="brand"]::before,.board-mail[data-rule="brand"]::before{background:var(--border)}
+  /* Paper takes the hairline: a gradient prints as a ghost on a page whose printer dropped it.
+     The stripe itself is gone — the id carries the brand ink — so only the paper rule is left. */
   /* The disclosure affordance goes; the lane's name stays with its count. */
   .board-picker{display:none!important}
   .board-lane__toggle::after{content:""}

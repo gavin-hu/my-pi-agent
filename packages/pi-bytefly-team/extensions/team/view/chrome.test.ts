@@ -337,21 +337,21 @@ describe("the agent card's paper and its turn", () => {
 		}
 	});
 
-	test("wears the design page's brand rule on its own two cards, and falls it back to paper", () => {
-		// The ornament is the page's, not the kit's: a plan card (whose sheet is a contract being written)
-		// and a mail row are each their own sheet, so each opts in through the record's one attribute.
+	test("wears the brand ink on the card's number, and paints no stripe", () => {
+		// The mark is the page's, not the kit's: a plan card (whose sheet is a contract being written)
+		// is its own sheet, so it opts in through the record's one attribute — and the fact is carried
+		// by the number's ink. A rule belongs under a thing, never over one, so the 2px stripe that
+		// used to sit above the card is gone; the mail row that shares the attribute keeps its paper.
 		expect(BOARD_CSS).toContain(
-			'.bf-lane .board-row[data-rule="brand"],.board-mail[data-rule="brand"]{position:relative;overflow:hidden}',
+			'.bf-lane .board-row[data-rule="brand"] .bf-row__id{color:var(--lane-role,var(--accent))}',
 		);
-		expect(BOARD_CSS).toContain(
-			'.bf-lane .board-row[data-rule="brand"]::before,.board-mail[data-rule="brand"]::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--gradient-brand)}',
-		);
+		expect(BOARD_CSS).not.toContain('.bf-lane .board-row[data-rule="brand"]::before');
+		expect(BOARD_CSS).not.toContain('.board-mail[data-rule="brand"]::before');
 		// The card's lift is the design page's hover, kept to a reader who has not asked for less motion.
 		expect(BOARD_CSS).toContain(".bf-lane .board-row:hover{transform:translateY(-2px);box-shadow:var(--shadow-1)}");
 		expect(BOARD_CSS).toMatch(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*board-row:hover/);
-		// Paper takes the hairline: a gradient prints as a ghost on a printer that dropped it.
-		expect(BOARD_CSS).toContain(
-			'.bf-lane .board-row[data-rule="brand"]::before,.board-mail[data-rule="brand"]::before{background:var(--border)}',
-		);
+		// A stripe that no longer exists has no print fallback either: a dead `::before` rule is worse
+		// than none, because it reads as an ornament the page forgot to draw.
+		expect(BOARD_CSS).not.toContain("::before{background:var(--border)}");
 	});
 });
