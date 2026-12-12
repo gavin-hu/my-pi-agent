@@ -91,9 +91,15 @@ describe("review router", () => {
 		// A refine is a door, not a note: the typed direction travels beside the answers, and the notes
 		// the reader wrote on the way are still written first, so a direction never costs them.
 		const answers: unknown[][] = [];
-		const { ctx, saved } = router({ onAnswer: (answer, notes, refinement) => answers.push([answer, notes, refinement]) });
+		const { ctx, saved } = router({
+			onAnswer: (answer, notes, refinement) => answers.push([answer, notes, refinement]),
+		});
 		const note = postedNote("steps", "note");
-		const response = await post(ctx, "/api/refine?token=tok", JSON.stringify({ notes: [note], refinement: " tighten it " }));
+		const response = await post(
+			ctx,
+			"/api/refine?token=tok",
+			JSON.stringify({ notes: [note], refinement: " tighten it " }),
+		);
 
 		expect(response.status).toBe(200);
 		expect(saved).toEqual([[note]]);
