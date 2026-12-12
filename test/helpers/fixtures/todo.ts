@@ -1,5 +1,5 @@
-import { TODO_NUDGE_CONTEXT_TYPE } from "../../../extensions/todo/index.ts";
-import type { Todo } from "../../../extensions/todo/types.ts";
+import { TODO_NUDGE_CONTEXT_TYPE } from "@gavin-hu/pi-bytefly/extensions/todo/index.ts";
+import type { Todo } from "@gavin-hu/pi-bytefly/extensions/todo/types.ts";
 import { toolResultEntry } from "../entries.ts";
 
 /** A stored `todo` tool-result entry, as it appears on a session branch. */

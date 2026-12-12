@@ -10,8 +10,8 @@
  * Value-only: every surface and snapshot is created per call.
  */
 
-import type { PendingWrite } from "../../../extensions/bytefly/picker/pending.ts";
-import type { Settings, WriteScope } from "../../../extensions/bytefly/picker/types.ts";
+import type { PendingWrite } from "@gavin-hu/pi-bytefly/extensions/bytefly/picker/pending.ts";
+import type { Settings, WriteScope } from "@gavin-hu/pi-bytefly/extensions/bytefly/picker/types.ts";
 import {
 	nextValue,
 	SETTING_ROWS,
@@ -19,8 +19,11 @@ import {
 	type SettingsSnapshot,
 	settingViews,
 	storedValue,
-} from "../../../extensions/bytefly/panel/settings.ts";
-import type { SettingsRuntime, SettingsSurface } from "../../../extensions/bytefly/panel/settings-runtime.ts";
+} from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/settings.ts";
+import type {
+	SettingsRuntime,
+	SettingsSurface,
+} from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/settings-runtime.ts";
 import { withLeaf } from "../config.ts";
 
 export function settingsSnapshot(overrides: Partial<SettingsSnapshot> = {}): SettingsSnapshot {

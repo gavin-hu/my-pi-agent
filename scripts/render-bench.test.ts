@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { type Component, visibleWidth } from "@earendil-works/pi-tui";
-import { createPricer } from "../extensions/bytefly/footer/price/price.ts";
+import { createPricer } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/price.ts";
 import {
 	cacheHits,
 	deterministic,

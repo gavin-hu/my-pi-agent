@@ -3,4 +3,8 @@
  */
 
 /** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
-export const row = { file: "extensions/git/rewind/transport/store.test.ts", lines: 634, setups: 8 } as const;
+export const row = {
+	file: "packages/pi-bytefly/extensions/git/rewind/transport/store.test.ts",
+	lines: 634,
+	setups: 8,
+} as const;

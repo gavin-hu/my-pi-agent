@@ -35,7 +35,7 @@ export interface Source {
 }
 
 /** The directories whose `*.test.ts` files the guard covers: the root's, and the package that holds the library. */
-const TEST_DIRS = ["extensions", "packages/pi-bytefly/lib", "scripts", "test"];
+const TEST_DIRS = ["extensions", "packages/pi-bytefly/extensions", "packages/pi-bytefly/lib", "scripts", "test"];
 
 /** The message one offending call reports. */
 function offence(path: string, line: number, budget: number): string {

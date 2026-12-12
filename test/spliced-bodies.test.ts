@@ -31,7 +31,7 @@ import { bodyAfter } from "./helpers/bundle.ts";
 import { formatAge, holeIn, moduleSource, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { BASE_MODULE_JS, CLIENT_BASE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
-import { extensionsDir, libDir, relative, sourceFiles, textOf } from "./helpers/scan.ts";
+import { extensionsDir, libDir, relative, repo, sourceFiles, textOf } from "./helpers/scan.ts";
 
 /** A declaration of a page-bound constant: its file, its first line's number, and its text. */
 interface Splice {
@@ -113,8 +113,9 @@ function bodies(): Map<string, Resolved[]> {
  */
 function sources(): Record<string, string> {
 	const found: Record<string, string> = {};
-	for (const root of [libDir, extensionsDir]) {
-		for (const file of sourceFiles(root)) found[relative(file)] = textOf(file);
+	// A row names a module inside its package, so a moved extension keeps the key it had.
+	for (const root of [libDir, extensionsDir, `${repo}/packages/pi-bytefly/extensions`]) {
+		for (const file of sourceFiles(root)) found[relative(file).replace(/^packages\/pi-bytefly\//, "")] = textOf(file);
 	}
 	return found;
 }
@@ -264,8 +265,7 @@ function unfilled(): { file: string; token: string }[] {
 	for (const root of [libDir, extensionsDir]) {
 		for (const file of sourceFiles(root)) {
 			const text = textOf(file);
-			// Only a module that splices at all is a fragment's builder: `__proto__` in a lookup table is
-			// not a token, and the uppercase spelling is what the convention already holds to.
+			// Only a module that splices at all is a fragment's builder: `__proto__` is not a token.
 			if (!text.includes(".replace(") && !text.includes('at: "__')) continue;
 			for (const match of text.matchAll(/__(?!PROTO__)[A-Z][A-Z0-9_]*__/g)) {
 				const token = match[0];
@@ -591,7 +591,7 @@ describe("the bodies a page receives", () => {
 		// And the three sites that already carry their helpers are read, so the count above is not
 		// satisfied by two empty lists.
 		const lists = new Map(declarations.map((declaration) => [declaration.file, declaration.names]));
-		expect(lists.get("packages/pi-bytefly/lib/record/board/sign.ts")).toContain("promiseDigest");
+		expect(lists.get("lib/record/board/sign.ts")).toContain("promiseDigest");
 		expect(lists.get("extensions/plan/web/web-keys.ts")).toContain("surfaceOf");
 		expect(lists.get("extensions/plan/web/web-band.ts")).toContain("bandDocument");
 	});

@@ -9,10 +9,10 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { DEFAULT_CONFIG, type JobsConfig } from "../../../extensions/job/config.ts";
-import { compareJobs, formatLogs, tailLines } from "../../../extensions/job/format.ts";
-import jobs from "../../../extensions/job/index.ts";
-import { TOOL_NAME } from "../../../extensions/job/tools.ts";
+import { DEFAULT_CONFIG, type JobsConfig } from "@gavin-hu/pi-bytefly/extensions/job/config.ts";
+import { compareJobs, formatLogs, tailLines } from "@gavin-hu/pi-bytefly/extensions/job/format.ts";
+import jobs from "@gavin-hu/pi-bytefly/extensions/job/index.ts";
+import { TOOL_NAME } from "@gavin-hu/pi-bytefly/extensions/job/tools.ts";
 import type {
 	ClaimResult,
 	Job,
@@ -24,9 +24,9 @@ import type {
 	SendResult,
 	StartOptions,
 	WaitResult,
-} from "../../../extensions/job/types.ts";
-import { createUiController } from "../../../extensions/job/ui.ts";
-import { createWaiters, waitFor } from "../../../extensions/job/waiters.ts";
+} from "@gavin-hu/pi-bytefly/extensions/job/types.ts";
+import { createUiController } from "@gavin-hu/pi-bytefly/extensions/job/ui.ts";
+import { createWaiters, waitFor } from "@gavin-hu/pi-bytefly/extensions/job/waiters.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { sanitizeUntrustedLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { createFakePi } from "../fakes.ts";

@@ -21,7 +21,7 @@ import { kitNamesIn, rule, rulesClass, sourcesUnder } from "./helpers/web-classe
 import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
 import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { BOARD_CSS } from "../extensions/team/view/styles.ts";
-import { REVIEW_CSS } from "../extensions/plan/web/web-page.ts";
+import { REVIEW_CSS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/codebase/view/review/styles.ts";
 import { BROWSE_CSS } from "../extensions/codebase/view/browse/styles.ts";
 
@@ -29,6 +29,9 @@ const root = join(import.meta.dir, "..");
 
 /** The published library, which is where the shared sheets live now. */
 const library = join(root, "packages", "pi-bytefly", "lib");
+
+/** The published extensions, which is where a page that is not a facet lives now. */
+const published = join(root, "packages", "pi-bytefly", "extensions");
 
 /** One whole `@media (max-width: <px>px){…}` block, brace-matched, or `""` when there is none. */
 function mediaBlock(css: string, px: number): string {
@@ -101,7 +104,7 @@ const PAGES: readonly ServedPage[] = [
 	},
 	{
 		page: "plan",
-		dir: join(root, "extensions/plan/web"),
+		dir: join(published, "plan/web"),
 		skip: ["web-page.ts"],
 		// The page's markup and its sheet share a file, so the sheet is read out of the text before the
 		// scan: otherwise every class the sheet rules would be "written" by the page.
@@ -246,10 +249,12 @@ describe("a served page's kit classes", () => {
 		// row here — one per page it dresses, so a fourth page cannot appear without one.
 		const manifest: string[] = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")).pi.extensions;
 		const usesKit = manifest
-			.map((entry: string) => entry.split("/")[2] ?? "")
+			.map((entry: string) => entry.split("/").at(-2) ?? "")
 			.filter((name: string) => name !== "")
 			.filter((name: string) => {
-				const dir = join(root, "extensions", name);
+				// The entry names the directory that holds its `index.ts`, wherever the package roots it.
+				const declared = manifest.find((entry) => entry.split("/").at(-2) === name) ?? "";
+				const dir = join(root, declared.replace(/\/index\.ts$/, ""));
 				return readdirSync(dir, { recursive: true })
 					.filter((file) => String(file).endsWith(".ts"))
 					.map((file) => readFileSync(join(dir, String(file)), "utf-8"))

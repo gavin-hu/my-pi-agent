@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { AgentToolResult, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { TSchema } from "typebox";
-import type { ReadResult } from "../../../extensions/file-read/schema.ts";
+import type { ReadResult } from "@gavin-hu/pi-bytefly/extensions/file-read/schema.ts";
 
 /** A scratch root for file-read tests, with an `outside/` directory and a symlink into it. */
 interface ReadFixture {

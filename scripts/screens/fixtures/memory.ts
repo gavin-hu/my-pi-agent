@@ -2,8 +2,8 @@
  * The notes the `/memory` picker lists, project scope first, and the callbacks it needs.
  */
 
-import type { MemoryEntries } from "../../../extensions/memory/format.ts";
-import type { MemoryPickerCallbacks } from "../../../extensions/memory/view/memory-picker.ts";
+import type { MemoryEntries } from "@gavin-hu/pi-bytefly/extensions/memory/format.ts";
+import type { MemoryPickerCallbacks } from "@gavin-hu/pi-bytefly/extensions/memory/view/memory-picker.ts";
 
 /** Notes the `/memory` picker lists, project scope first. */
 export const MEMORY_ENTRIES: MemoryEntries = {

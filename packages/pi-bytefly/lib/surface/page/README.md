@@ -4,7 +4,7 @@ The trust wall and the atoms, the class table, the dialog scripts, the client ru
 fragment graph that builds a page's script: the assembly, and nothing that decides how it looks.
 The look is [`../web/`](../web/); the wire is [`../stream/`](../stream/); the document is
 [`../markdown/`](../../base/markdown/). Both loopback pages are assembled here —
-[`../../extensions/plan/web/web-page.ts`](../../../../../extensions/plan/web/web-page.ts) and
+[`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts) and
 [`../../extensions/team/page.ts`](../../../../../extensions/team/page.ts) — and the module-by-module
 inventory is the `page/` row of [`../README.md`](../../README.md).
 

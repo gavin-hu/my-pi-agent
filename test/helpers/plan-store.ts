@@ -39,6 +39,6 @@ export function writeBound(cwd: string, plan: Record<string, unknown>): void {
 
 /** The plan names the store holds now, by name, sorted so the assertion is the case's. */
 export async function namesIn(dir: string): Promise<string[]> {
-	const { readPlanStore } = await import("../../extensions/plan/retention.ts");
+	const { readPlanStore } = await import("@gavin-hu/pi-bytefly/extensions/plan/retention.ts");
 	return (await readPlanStore(dir)).map((entry) => entry.name).sort();
 }

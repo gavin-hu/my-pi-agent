@@ -47,9 +47,9 @@ const FAN_OUT: Readonly<Record<string, number>> = {
 	// The merged entry's own level: the wiring beside `index.ts`, one module per seam a half owes the
 	// other (#1607). It fell to 22 when the merge landed and rose to 26 as the seams were named.
 	"extensions/team": 26,
-	"extensions/plan": 26,
+	"packages/pi-bytefly/extensions/plan": 26,
 	"packages/pi-bytefly/lib/host": 29,
-	"extensions/plan/web": 26,
+	"packages/pi-bytefly/extensions/plan/web": 26,
 };
 
 /** The kinds the bars measure: every package's own sources, and the workspace's dev tooling beside them. */

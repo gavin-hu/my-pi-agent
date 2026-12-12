@@ -8,8 +8,8 @@
  */
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import { buildReport } from "../../../extensions/context/report.ts";
-import type { BranchEntries, ContextInputs, ContextReport } from "../../../extensions/context/types.ts";
+import { buildReport } from "@gavin-hu/pi-bytefly/extensions/context/report.ts";
+import type { BranchEntries, ContextInputs, ContextReport } from "@gavin-hu/pi-bytefly/extensions/context/types.ts";
 
 /** Text of `length` characters that reads like prose rather than one repeated letter. */
 function prose(length: number, seed: string): string {

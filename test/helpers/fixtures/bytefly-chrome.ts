@@ -4,9 +4,9 @@
  */
 import { afterEach, beforeEach } from "bun:test";
 import { getKeybindings, KeybindingsManager, setKeybindings, TUI_KEYBINDINGS } from "@earendil-works/pi-tui";
-import { ByteflyHeader, type HeaderView } from "../../../extensions/bytefly/header/component.ts";
-import { registerHeader } from "../../../extensions/bytefly/header/register.ts";
-import { createUpdateState } from "../../../extensions/bytefly/update/state.ts";
+import { ByteflyHeader, type HeaderView } from "@gavin-hu/pi-bytefly/extensions/bytefly/header/component.ts";
+import { registerHeader } from "@gavin-hu/pi-bytefly/extensions/bytefly/header/register.ts";
+import { createUpdateState } from "@gavin-hu/pi-bytefly/extensions/bytefly/update/state.ts";
 import { fakeCtx } from "../context.ts";
 import { createFakePi, fakeTheme } from "../fakes.ts";
 

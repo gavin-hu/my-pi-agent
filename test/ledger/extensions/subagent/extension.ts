@@ -8,4 +8,8 @@
  */
 
 /** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
-export const row = { file: "extensions/subagent/extension.test.ts", lines: 535, setups: 14 } as const;
+export const row = {
+	file: "packages/pi-bytefly/extensions/subagent/extension.test.ts",
+	lines: 535,
+	setups: 14,
+} as const;

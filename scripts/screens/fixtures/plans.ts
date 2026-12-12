@@ -11,7 +11,7 @@
  * so the picture, the recorded fingerprint and the test's re-render are one frame.
  */
 
-import type { PlanSummary } from "../../../extensions/plan/plans.ts";
+import type { PlanSummary } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
 import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { now } from "./shared.ts";
 

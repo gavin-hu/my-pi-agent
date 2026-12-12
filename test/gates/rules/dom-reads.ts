@@ -26,6 +26,7 @@
  */
 
 import ts from "typescript";
+import { insideOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -98,15 +99,19 @@ function problemsIn(path: string, text: string): string[] {
 function scanned(tree: Tree): string[] {
 	return tree
 		.paths()
-		.filter((path) => SCANNED_ROOTS.some((root) => path.startsWith(root)))
+		.filter((path) => {
+			const row = insideOf(tree, path);
+			return SCANNED_ROOTS.some((root) => row.startsWith(root));
+		})
 		.filter((path) => path.endsWith(".ts"))
 		.filter((path) => !path.startsWith(READS_HOME))
 		.sort();
 }
 
-/** Whether a scanned file's root is one the migration has not reached. */
-function pendingRootOf(path: string): string | undefined {
-	return PENDING.find((entry) => path.startsWith(entry.root))?.root;
+/** Whether a scanned file's root is one the migration has not reached: the rows name a package-relative row. */
+function pendingRootOf(tree: Tree, path: string): string | undefined {
+	const row = insideOf(tree, path);
+	return PENDING.find((entry) => row.startsWith(entry.root))?.root;
 }
 
 export const domReads: Law = {
@@ -122,7 +127,7 @@ export const domReads: Law = {
 		for (const path of paths) {
 			const found = problemsIn(path, tree.text(path) ?? "");
 			if (found.length === 0) continue;
-			const pending = pendingRootOf(path);
+			const pending = pendingRootOf(tree, path);
 			if (pending === undefined) {
 				problems.push(...found);
 				continue;

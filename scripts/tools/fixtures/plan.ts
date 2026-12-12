@@ -11,7 +11,7 @@ import type {
 	ExitPlanModeDetails,
 	PresentDetails,
 	WritePlanDetails,
-} from "../../../extensions/plan/types.ts";
+} from "@gavin-hu/pi-bytefly/extensions/plan/types.ts";
 import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import type { ToolFixture } from "./types.ts";
 

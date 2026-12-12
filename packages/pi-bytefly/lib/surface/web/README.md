@@ -2,7 +2,7 @@
 
 The tokens, the reset and the device answers, the app shell, the `bf-*` components and the sheet
 that lays them down: the look, and nothing that assembles it. The served pages draw with it — the plan review
-([`../../extensions/plan/web/web-page.ts`](../../../../../extensions/plan/web/web-page.ts)),
+([`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts)),
 file browse ([`../../extensions/codebase/view/browse/styles.ts`](../../../../../extensions/codebase/view/browse/styles.ts))
 and the code review ([`../../extensions/codebase/view/review/styles.ts`](../../../../../extensions/codebase/view/review/styles.ts))
 — and the three directories beside this one answer the other three questions: [`../page/`](../page/)

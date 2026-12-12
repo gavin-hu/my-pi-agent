@@ -8,7 +8,7 @@
  */
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { BranchEntries, ContextInputs, ContextUsage } from "../../../extensions/context/types.ts";
+import type { BranchEntries, ContextInputs, ContextUsage } from "@gavin-hu/pi-bytefly/extensions/context/types.ts";
 
 /** The host headline used by default: 124k of 200k, which is 62%. */
 export const SAMPLE_USAGE: ContextUsage = { tokens: 124000, contextWindow: 200000, percent: 62 };

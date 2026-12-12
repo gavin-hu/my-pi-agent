@@ -16,9 +16,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { ACTION_JUDGED, POWERSHELL_TOOL, TOOL_LANES } from "../extensions/team/write-gate.ts";
-import { JOB_ACTIONS } from "../extensions/job/types.ts";
-import { WATCH_ACTIONS } from "../extensions/job/watch/types.ts";
-import { ROOT_TOOL_NAMES } from "../extensions/git/worktree/root-tools.ts";
+import { JOB_ACTIONS } from "@gavin-hu/pi-bytefly/extensions/job/types.ts";
+import { WATCH_ACTIONS } from "@gavin-hu/pi-bytefly/extensions/job/watch/types.ts";
+import { ROOT_TOOL_NAMES } from "@gavin-hu/pi-bytefly/extensions/git/worktree/root-tools.ts";
 import { GIT_ACTIONS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { GIT_TOOL, JOB_TOOL, WATCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { registeredTools } from "./helpers/registered.ts";

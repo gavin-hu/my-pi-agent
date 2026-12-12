@@ -34,7 +34,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { FOOTER_ROWS } from "../extensions/bytefly/index.ts";
+import { FOOTER_ROWS } from "@gavin-hu/pi-bytefly/extensions/bytefly/index.ts";
 
 const SESSION = "boards-live";
 const COLUMNS = 120;

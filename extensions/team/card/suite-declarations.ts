@@ -14,7 +14,11 @@
  */
 
 /** The group that declared a suite, which is what says where its file lives. */
-export type SuiteOwner = { kind: "extension"; key: string } | { kind: "lib" } | { kind: "script" } | { kind: "root" };
+export type SuiteOwner =
+	| { kind: "extension"; key: string; packaged: boolean }
+	| { kind: "lib"; packaged: boolean }
+	| { kind: "script" }
+	| { kind: "root" };
 
 /** One suite a manifest declares: the stem, and the group it sits in. */
 export interface DeclaredSuite {
@@ -24,18 +28,31 @@ export interface DeclaredSuite {
 
 /** The owner of each flat list, by the constant that holds it. */
 const FLAT_GROUPS: Readonly<Record<string, SuiteOwner>> = {
-	LIB_SUITES: { kind: "lib" },
+	LIB_SUITES: { kind: "lib", packaged: true },
 	SCRIPT_SUITES: { kind: "script" },
 	ROOT_SUITES: { kind: "root" },
 };
+
+/**
+ * The names a manifest's `PACKAGE_OF` maps to a package, read as text like everything else here: `lib`
+ * and one row per extension the base publishes. A name absent from it lives at the root.
+ */ function packagedNames(clean: string): Set<string> {
+	// An object, not an array: the rows are `name: "@gavin-hu/pi-bytefly"`, one per owner.
+	const body = /export const PACKAGE_OF[^=]*=\s*\{([\s\S]*?)\n\};/.exec(clean)?.[1] ?? "";
+	return new Set(
+		[...body.matchAll(/^\s*"?([\w-]+)"?\s*:/gm)].flatMap((match) => (match[1] === undefined ? [] : [match[1]])),
+	);
+}
 
 /** The package that publishes the library: one library, one package, and `land-hotspot.test.ts` binds this copy. */
 const LIBRARY_ROOT = "packages/pi-bytefly";
 
 /** Where a suite's file lives, one shape per owner: a copy of the manifest's, bound by `land-hotspot.test.ts`. */
 export function suiteFileOf(owner: SuiteOwner, stem: string): string {
-	if (owner.kind === "extension") return `extensions/${owner.key}/${stem}.test.ts`;
-	if (owner.kind === "lib") return `${LIBRARY_ROOT}/lib/${stem}.test.ts`;
+	const packed = owner.kind === "extension" || owner.kind === "lib" ? owner.packaged : false;
+	const prefix = packed ? `${LIBRARY_ROOT}/` : "";
+	if (owner.kind === "extension") return `${prefix}extensions/${owner.key}/${stem}.test.ts`;
+	if (owner.kind === "lib") return `${prefix}lib/${stem}.test.ts`;
 	if (owner.kind === "script") return `scripts/${stem}.test.ts`;
 	return `test/${stem}.test.ts`;
 }
@@ -54,9 +71,12 @@ export function declaredSuites(text: string): DeclaredSuite[] | undefined {
 	if (extensions === undefined) return undefined;
 	const groups = extensionGroups(extensions);
 	if (groups === undefined) return undefined;
+	const packaged = packagedNames(clean);
 	const found: DeclaredSuite[] = [];
 	for (const group of groups) {
-		for (const stem of quotedWords(group.body)) found.push({ stem, owner: { kind: "extension", key: group.key } });
+		for (const stem of quotedWords(group.body)) {
+			found.push({ stem, owner: { kind: "extension", key: group.key, packaged: packaged.has(group.key) } });
+		}
 	}
 	for (const [constant, owner] of Object.entries(FLAT_GROUPS)) {
 		// A list the text does not declare contributes nothing; `land-hotspot.test.ts` pins the four names.

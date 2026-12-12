@@ -7,8 +7,8 @@
  * the board page is done, the screenshots are being refreshed.
  */
 
-import type { Goal } from "../../../extensions/goal/types.ts";
-import type { Todo } from "../../../extensions/todo/types.ts";
+import type { Goal } from "@gavin-hu/pi-bytefly/extensions/goal/types.ts";
+import type { Todo } from "@gavin-hu/pi-bytefly/extensions/todo/types.ts";
 
 /**
  * The top rail: the objective the frame is working on.

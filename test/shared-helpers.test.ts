@@ -1,15 +1,12 @@
 /**
  * Guard: an extension must not reimplement what `lib/` owns, nor a test re-declare a helper's. Three rules:
  *
- *   1. A local declaration whose name is also exported by `lib/` is a
- *      reimplementation, unless the declaration is a reviewed exception.
- *   2. A local body identical to an exported `lib/` body, or to a body in any
- *      other file, is a copy — two extensions, two modules of one extension, or
- *      two `lib/` modules all count.
- *   3. A `*.test.ts` declaration whose name is exported by `test/helpers/**` is
- *      a re-declaration, and one whose body matches an exported helper body is a
- *      copy. Only exported helpers count: a private fixture helper cannot be
- *      imported.
+ *   1. A local declaration whose name is also exported by `lib/` is a reimplementation, unless it is a
+ *      reviewed exception.
+ *   2. A local body identical to an exported `lib/` body, or to a body in any other file, is a copy — two
+ *      extensions, two modules of one extension, or two `lib/` modules all count.
+ *   3. A `*.test.ts` declaration whose name is exported by `test/helpers/**` is a re-declaration, and one
+ *      whose body matches an exported helper body is a copy. Only exported helpers count.
  *   4. A `*.test.ts` declaration whose body matches a declaration in another test
  *      file is a duplicate. A scenario, a double, or a shaper two suites need is a
  *      fixture in `test/helpers`, where it has one owner and one shape.
@@ -360,10 +357,12 @@ function repoSources(): Source[] {
 	const files = [
 		...walkFiles(library),
 		...walkFiles(join(repo, "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly", "extensions")),
 		...walkFiles(join(repo, "scripts")),
 	].filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
 	repoSourcesCache = files.map((file) => {
-		const path = posixPath(relative(repo, file));
+		// A row names a module inside its package, so a moved extension keeps the key it always had.
+		const path = posixPath(relative(repo, file)).replace(/^packages\/pi-bytefly\//, "");
 		return sourceOf(path, readFileSync(file, "utf-8"));
 	});
 	return repoSourcesCache;
@@ -377,10 +376,11 @@ function testSources(): Source[] {
 	const files = [
 		...walkFiles(library),
 		...walkFiles(join(repo, "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly", "extensions")),
 		...walkFiles(join(repo, "test")),
 	].filter((file) => file.endsWith(".test.ts"));
 	testSourcesCache = files.map((file) => ({
-		path: posixPath(relative(repo, file)),
+		path: posixPath(relative(repo, file)).replace(/^packages\/pi-bytefly\//, ""),
 		surface: "test" as const,
 		text: readFileSync(file, "utf-8"),
 	}));

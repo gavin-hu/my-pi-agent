@@ -80,7 +80,7 @@ function shippedTests(tree: Tree): string[] {
 	const problems: string[] = [];
 	for (const pkg of packagesOf(tree)) {
 		if (pkg.root === "" || pkg.private || pkg.files.length === 0) continue;
-		if (!pkg.files.includes(EXCLUDED_SUITE)) {
+		if (!pkg.files.includes(EXCLUDED_SUITE) && !pkg.files.includes(`!${EXCLUDED_SUITE}`)) {
 			problems.push(`${pkg.name}: files must exclude ${EXCLUDED_SUITE}, or the tarball carries its suites`);
 		}
 		if (heldDir(tree, pkg.root, "fixtures/").length === 0) continue;

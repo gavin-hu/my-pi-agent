@@ -1,18 +1,18 @@
 import { join } from "node:path";
 import { utimesSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { DEFAULT_CONFIG, type WorktreeConfig } from "../../../extensions/git/worktree/config.ts";
+import { DEFAULT_CONFIG, type WorktreeConfig } from "@gavin-hu/pi-bytefly/extensions/git/worktree/config.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
-import { ENV_BRANCH, ENV_MAIN, ENV_ROOT } from "../../../extensions/git/worktree/runtime.ts";
-import { touchRecord } from "../../../extensions/git/worktree/registry.ts";
+import { ENV_BRANCH, ENV_MAIN, ENV_ROOT } from "@gavin-hu/pi-bytefly/extensions/git/worktree/runtime.ts";
+import { touchRecord } from "@gavin-hu/pi-bytefly/extensions/git/worktree/registry.ts";
 import {
 	ROOT_TOOL_NAMES,
 	type BuiltinFactory,
 	type FactoryOptions,
 	type RootToolName,
-} from "../../../extensions/git/worktree/root-tools.ts";
-import { registerWorktree } from "../../../extensions/git/worktree/index.ts";
-import { WORKTREE_TOOL, type WorktreeAction } from "../../../extensions/git/worktree/tools.ts";
+} from "@gavin-hu/pi-bytefly/extensions/git/worktree/root-tools.ts";
+import { registerWorktree } from "@gavin-hu/pi-bytefly/extensions/git/worktree/index.ts";
+import { WORKTREE_TOOL, type WorktreeAction } from "@gavin-hu/pi-bytefly/extensions/git/worktree/tools.ts";
 import { createFakePi, emitFirst } from "../fakes.ts";
 import { execP } from "../git.ts";
 import { fakeCtx } from "../context.ts";
@@ -44,7 +44,7 @@ export function testConfig(overrides: TestConfigOverrides = {}): WorktreeConfig 
 
 /** The file Pi records as the extension entry, for inactive-override checks. */
 const WORKTREE_ENTRY = realPathOfNearest(
-	fileURLToPath(new URL("../../../extensions/git/worktree/index.ts", import.meta.url)),
+	fileURLToPath(new URL("@gavin-hu/pi-bytefly/extensions/git/worktree/index.ts", import.meta.url)),
 );
 
 /** Test `createBuiltin` seam: a minimal host built-in definition. */

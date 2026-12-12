@@ -7,7 +7,7 @@
  */
 
 import { createFakePi } from "../fakes.ts";
-import { registerTools, TOOL_NAME } from "../../../extensions/question/tools.ts";
+import { registerTools, TOOL_NAME } from "@gavin-hu/pi-bytefly/extensions/question/tools.ts";
 
 /** The `question` tool as the host holds it after registration. */
 export function registeredTool() {

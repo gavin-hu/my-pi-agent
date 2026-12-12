@@ -13,10 +13,10 @@
  */
 
 import { basename } from "node:path";
-import { sectionDigests } from "../../extensions/plan/doc/digest.ts";
-import { planDeferred, type PlanRuntime } from "../../extensions/plan/runtime.ts";
+import { sectionDigests } from "@gavin-hu/pi-bytefly/extensions/plan/doc/digest.ts";
+import { planDeferred, type PlanRuntime } from "@gavin-hu/pi-bytefly/extensions/plan/runtime.ts";
 
-import type { PlanStore, PlanSummary, StoredPlan } from "../../extensions/plan/plans.ts";
+import type { PlanStore, PlanSummary, StoredPlan } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
 
 /** What the command's cases configure. */
 export interface PlanCommandOptions {

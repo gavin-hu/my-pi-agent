@@ -843,6 +843,22 @@ export const ROOT_SUITES: readonly string[] = [
  */
 export const PACKAGE_OF: Readonly<Record<string, string>> = {
 	lib: "@gavin-hu/pi-bytefly",
+	capability: "@gavin-hu/pi-bytefly",
+	bytefly: "@gavin-hu/pi-bytefly",
+	context: "@gavin-hu/pi-bytefly",
+	"file-open": "@gavin-hu/pi-bytefly",
+	"file-read": "@gavin-hu/pi-bytefly",
+	git: "@gavin-hu/pi-bytefly",
+	goal: "@gavin-hu/pi-bytefly",
+	job: "@gavin-hu/pi-bytefly",
+	memory: "@gavin-hu/pi-bytefly",
+	pending: "@gavin-hu/pi-bytefly",
+	plan: "@gavin-hu/pi-bytefly",
+	question: "@gavin-hu/pi-bytefly",
+	serve: "@gavin-hu/pi-bytefly",
+	subagent: "@gavin-hu/pi-bytefly",
+	todo: "@gavin-hu/pi-bytefly",
+	"web-access": "@gavin-hu/pi-bytefly",
 };
 
 /** The repository prefix a suite's owner lives under: the package that publishes it, or the root. */

@@ -21,7 +21,7 @@ import type {
 	SpawnOptions as HostSpawnOptions,
 	StartTokenFn,
 } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
-import type { SpawnFn as SubagentSpawnFn } from "../../extensions/subagent/types.ts";
+import type { SpawnFn as SubagentSpawnFn } from "@gavin-hu/pi-bytefly/extensions/subagent/types.ts";
 
 /** A recording stand-in for a job's stdin pipe. */
 export class FakeStdin extends EventEmitter {
