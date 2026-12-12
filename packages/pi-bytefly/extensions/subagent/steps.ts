@@ -15,6 +15,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Container, visibleWidth } from "@earendil-works/pi-tui";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { asNumber, asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { ARROW, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
@@ -154,22 +155,22 @@ export function workflowCall(
 			paint(
 				theme,
 				"faint",
-				`${GLYPHS.fanOut} ${sanitize(fan.agent)} ${GLYPHS.times}${fan.items.over}${SEPARATORS.item}${range}`,
+				`${GLYPHS.fanOut} ${oneLine(fan.agent)} ${GLYPHS.times}${fan.items.over}${SEPARATORS.item}${range}`,
 			),
 		);
 	}
 	return { label, rows };
 }
 
-/** A step id or agent as the row draws it: one line, never a control character. */
-function sanitize(value: string): string {
-	return clip(value.replace(/[\u0000-\u001f\u007f]+/g, " "), 40);
+/** A step id, agent or field as a row draws it: one line, clipped, whatever a caller passed. */
+function oneLine(value: string): string {
+	return clip(sanitizeLine(value), 40);
 }
 
 /** One reason as the skipped row prints it: `clean=true`, without the quotes a boolean never needs. */
 function reasonText(reason: { field: string; value: unknown }): string {
 	const value = typeof reason.value === "string" ? reason.value : JSON.stringify(reason.value);
-	return `${sanitize(reason.field)}=${sanitize(String(value))}`;
+	return `${oneLine(reason.field)}=${oneLine(String(value))}`;
 }
 
 /** The records a step owns, in order. */
@@ -216,11 +217,11 @@ function stepRow(
 			: status === undefined
 				? paint(theme, "meta", GLYPHS.ranNothing)
 				: statusIcon(status, theme, now);
-	const name = clip(sanitize(step.id), Math.max(ID_FLOOR, Math.floor(width / 4)));
+	const name = clip(oneLine(step.id), Math.max(ID_FLOOR, Math.floor(width / 4)));
 	const facts: string[] = [];
 	if (step.kind === "fanout")
-		facts.push(`${sanitize(step.agent)} ${GLYPHS.times}${step.children?.length ?? step.verdict?.total ?? 0}`);
-	else if (status !== undefined || step.state === "skipped") facts.push(sanitize(step.agent));
+		facts.push(`${oneLine(step.agent)} ${GLYPHS.times}${step.children?.length ?? step.verdict?.total ?? 0}`);
+	else if (status !== undefined || step.state === "skipped") facts.push(oneLine(step.agent));
 	if (step.state === "skipped") {
 		facts.push("skipped");
 		if (step.reason) facts.push(reasonText(step.reason));
@@ -413,16 +414,16 @@ function feedsLine(step: StepView): string | undefined {
 	const parts = [...(step.from ?? [])];
 	if (step.kind === "fanout") {
 		const runs = step.children?.length ?? step.verdict?.total ?? 0;
-		parts.push(`items(${sanitize(step.agent)} ${GLYPHS.times}${runs})`);
+		parts.push(`items(${oneLine(step.agent)} ${GLYPHS.times}${runs})`);
 	}
-	for (const field of step.reads ?? []) parts.push(sanitize(field));
+	for (const field of step.reads ?? []) parts.push(oneLine(field));
 	return parts.length === 0 ? undefined : `${GLYPHS.delegation} feeds: ${parts.join(", ")}`;
 }
 
 /** The step a fan-out's runs all feed, when they feed exactly one: a tail fact, never a mark. */
 function fanInLine(step: StepView, steps: readonly StepView[]): string | undefined {
 	const fed = steps.filter((other) => other.from?.includes(step.id) === true);
-	return fed.length === 1 && fed[0] ? `${GLYPHS.fanIn} fan-in: ${sanitize(fed[0].id)}` : undefined;
+	return fed.length === 1 && fed[0] ? `${GLYPHS.fanIn} fan-in: ${oneLine(fed[0].id)}` : undefined;
 }
 
 /**

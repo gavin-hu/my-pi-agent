@@ -224,6 +224,10 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// row per item at n=8 -- then 13 from the cap and the one-row-per-task grammar. 8 is the batch as
 	// a status board: one row per task, no preview, and a failure's clipped line the only body (#1391).
 	"subagent-many": 8,
+	// A workflow's rows are steps, not runs: this is a five-step graph with one fan-out, so the
+	// ceiling buys the rollup, one row per step, the fan-out's own row and the shared footer. Its
+	// size is the graph a call declares, which is why this row is here rather than a run tally (#1662).
+	"subagent-plan": 10,
 	// 5 -> 2: the widget above the editor carries the list, so the block states only where the
 	// work stands. The rail is what expanding draws.
 	todo: 2,
