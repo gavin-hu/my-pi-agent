@@ -7,7 +7,6 @@
 
 import { escapeHtml } from "../escape.ts";
 import {
-	findQuote,
 	isDigit,
 	isIdentPart,
 	isIdentStart,
@@ -16,6 +15,7 @@ import {
 	spendStep,
 	type ScanBudget,
 } from "../highlight-scan.ts";
+import { quoteRun } from "./carry.ts";
 import { span } from "./markup.ts";
 
 const YAML_LITERALS = new Set(["true", "false", "null", "yes", "no", "on", "off"]);
@@ -45,10 +45,10 @@ export function scanYaml(line: string, budget: ScanBudget): string {
 			continue;
 		}
 		if (ch === '"' || ch === "'") {
-			const end = findQuote(line, i + 1, ch);
-			if (end === -1) return out + span("string", line.slice(i));
-			out += span("string", line.slice(i, end + 1));
-			i = end + 1;
+			const run = quoteRun(line, i, ch);
+			if (run.open) return out + span("string", run.text);
+			out += span("string", run.text);
+			i = run.next;
 			head = false;
 			continue;
 		}

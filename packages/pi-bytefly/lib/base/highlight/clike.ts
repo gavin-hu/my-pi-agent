@@ -16,6 +16,7 @@ import {
 	readNumber,
 	spendStep,
 } from "../highlight-scan.ts";
+import { commentRun, quoteRun } from "./carry.ts";
 import { span, type ScanState } from "./markup.ts";
 
 export const JS_KEYWORDS = new Set([
@@ -96,11 +97,11 @@ export function scanCLike(line: string, state: ScanState, options: CLikeOptions)
 	let i = 0;
 	while (i < line.length && spendStep(state.budget)) {
 		if (state.comment) {
-			const end = line.indexOf("*/", i);
-			if (end === -1) return out + span("comment", line.slice(i));
-			out += span("comment", line.slice(i, end + 2));
+			const run = commentRun(line, i);
+			if (run.open) return out + span("comment", run.text);
+			out += span("comment", run.text);
 			state.comment = false;
-			i = end + 2;
+			i = run.next;
 			continue;
 		}
 		if (state.template) {
@@ -115,24 +116,24 @@ export function scanCLike(line: string, state: ScanState, options: CLikeOptions)
 		const next = line[i + 1];
 		if (ch === "/" && next === "/") return out + span("comment", line.slice(i));
 		if (ch === "/" && next === "*") {
-			const end = line.indexOf("*/", i + 2);
-			if (end === -1) {
+			const run = commentRun(line, i, i + 2);
+			if (run.open) {
 				state.comment = true;
-				return out + span("comment", line.slice(i));
+				return out + span("comment", run.text);
 			}
-			out += span("comment", line.slice(i, end + 2));
-			i = end + 2;
+			out += span("comment", run.text);
+			i = run.next;
 			continue;
 		}
 		if (ch === '"' || ch === "'" || ch === "`") {
-			const end = findQuote(line, i + 1, ch);
-			if (end === -1) {
+			const run = quoteRun(line, i, ch);
+			if (run.open) {
 				if (ch === "`") state.template = true;
-				return out + span("string", line.slice(i));
+				return out + span("string", run.text);
 			}
-			const text = line.slice(i, end + 1);
-			out += options.props && nextNonSpace(line, end + 1) === ":" ? span("prop", text) : span("string", text);
-			i = end + 1;
+			const prop = options.props === true && nextNonSpace(line, run.next) === ":";
+			out += span(prop ? "prop" : "string", run.text);
+			i = run.next;
 			continue;
 		}
 		if (options.annotations && ch === "@") {

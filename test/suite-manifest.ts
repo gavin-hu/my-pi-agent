@@ -663,6 +663,7 @@ export const LIB_SUITES: readonly string[] = [
 	"base/place",
 	"base/plain-door",
 	"base/highlight",
+	"base/highlight/carry",
 	"host/interaction",
 	"host/files",
 	"base/value",
