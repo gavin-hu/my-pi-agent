@@ -37,7 +37,7 @@ import { fixtureBoard, fixtureRoster, fixtureWaiting } from "../tools/fixtures/b
  */
 const READY: Record<"works" | "mails" | "roster", string> = {
 	works: "!!document.querySelector('#board-view-panel-works:not([hidden]) .board-lane .board-row')",
-	mails: "!!document.querySelector('#board-view-panel-mails:not([hidden]) .board-mail')",
+	mails: "!!document.querySelector('#board-view-panel-mails:not([hidden]) #board-desk-list .board-mail')",
 	roster: "!!document.querySelector('#board-roster-sheet:not([hidden]) .board-agent')",
 };
 

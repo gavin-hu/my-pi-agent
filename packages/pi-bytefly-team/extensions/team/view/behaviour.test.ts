@@ -244,18 +244,18 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		expect(await page.textContent('.bf-lane[data-lane="backlog"] .bf-lane__count')).toBe("1/2");
 		expect(await page.getAttribute(head("backlog"), "aria-label")).toBe("Backlog, 1 of 2");
 
-		// The round's three columns count themselves the same way, each in its own noun. They sit in three hosts now
-		// — the band, the roster sheet, the mails tab — and all three are always filled, so no tab hides one.
+		// The round's columns count themselves the same way, each in its own noun. They sit in two hosts now —
+		// the band and the roster sheet — and both are always filled, so no tab hides one.
 		await typeFilter(page, "");
 		const captions = await page.$$eval(".bf-section__cap", (nodes) =>
 			Array.from(nodes as ArrayLike<ElementLike>, (node) => node.getAttribute("aria-label") ?? ""),
 		);
-		// The page carries more sections than it once did (a needs-you queue and a waiting queue sit beside the three columns), so each caption is
-		// found by its name.
+		// The page carries more sections than it once did (a needs-you queue and the desk's list sit beside
+		// the two columns), so each caption is found by its name.
 		expect(captions.some((caption) => /^Agents, \d+ agents?$/.test(caption))).toBe(true);
 		// The band is titled for its reader, and this page's session holds no seat: the caption is the plain one.
 		expect(captions.some((caption) => /^Waiting, \d+ asks?$/.test(caption))).toBe(true);
-		expect(captions.some((caption) => /^Activity, \d+ rows?$/.test(caption))).toBe(true);
+		expect(captions.some((caption) => /^Mail, \d+ rows?$/.test(caption))).toBe(true);
 	});
 
 	test("says what a card's age is: the lane it entered, not its last write", async () => {

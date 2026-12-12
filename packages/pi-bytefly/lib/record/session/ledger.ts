@@ -78,6 +78,15 @@ export interface WaitingMail {
 	/** The card a handoff assigns, so a board can tell whether that card has moved. */
 	about?: string;
 	/**
+	 * The message this one answers, when it answers one.
+	 *
+	 * Held because a desk draws the thread: a reply that names its parent but not what that parent said
+	 * reads as a message that arrived from nowhere. Absent when the sender answered nothing.
+	 */
+	replyTo?: string;
+	/** The files the sender named, when it named any: the one fact a reader opens a message for and cannot infer. */
+	paths?: readonly string[];
+	/**
 	 * The recipients it is waiting for, in the order the files were read.
 	 *
 	 * A broadcast is one file per recipient sharing one id, so this is where the two
@@ -224,6 +233,8 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 					kind: message.kind,
 					...(message.key === undefined ? {} : { key: message.key }),
 					...(message.about === undefined ? {} : { about: message.about }),
+					...(message.replyTo === undefined ? {} : { replyTo: message.replyTo }),
+					...(message.paths === undefined ? {} : { paths: message.paths }),
 					to: [recipient],
 					text: message.text,
 					at,

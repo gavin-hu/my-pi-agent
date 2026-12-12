@@ -47,35 +47,6 @@ function addressed(page: Page): string | null {
 	return new URL(page.url()).searchParams.get("view");
 }
 
-/** One drawn box, in the page's own coordinates. */
-interface Box {
-	left: number;
-	right: number;
-	width: number;
-}
-
-/** A box and the column a tab fills it with, measured in one paint. */
-async function widths(page: Page, host: string, column: string): Promise<{ host: Box; column: Box }> {
-	return page.evaluate(
-		([host, name]) => {
-			const document = (globalThis as unknown as { document: Doc }).document;
-			const of = (selector: string): Box => {
-				const node = document.querySelector(selector) as unknown as {
-					getBoundingClientRect(): { left: number; right: number; width: number };
-				} | null;
-				if (node === null) throw new Error(`no ${selector} to measure`);
-				const rect = node.getBoundingClientRect();
-				return { left: rect.left, right: rect.right, width: rect.width };
-			};
-			return {
-				host: of(host),
-				column: of(`${host} .board-team__column[data-column="${name}"]`),
-			};
-		},
-		[host, column] as const,
-	);
-}
-
 describe.skipIf(CHROME === undefined)("the window's address", () => {
 	let board: BoardBrowser;
 
@@ -150,16 +121,30 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 		expect(addressed(page)).toBe("mails");
 	});
 
-	test("draws the Mails tab's column as wide as the pane, with no empty rail beside it", async () => {
-		// The mail column is the tab's whole body: left in a track of a three-column grid it stopped
-		// 20rem short of the window's edge with a blank band beside it.
+	test("draws the Mails desk as wide as the pane, and no rail until it has something to say", async () => {
+		// The desk is the tab's whole body: left in a track of a three-column grid it stopped 20rem short of
+		// the window's edge with a blank band beside it. It states its own tracks now, and a rail with
+		// nothing to say is hidden rather than drawn empty.
 		const page = await board.reuse();
 		await page.click("#board-view-mails");
-		await page.waitForSelector('#board-view-panel-mails:not([hidden]) .board-team__column[data-column="activity"]', {
+		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list .bf-section__cap", {
 			timeout: PAINT_MS,
 		});
-		const { host, column } = await widths(page, "#board-team", "activity");
-		expect(Math.abs(column.right - host.right)).toBeLessThan(1);
-		expect(column.width).toBeGreaterThan(host.width * 0.75);
+		const box = await page.evaluate(() => {
+			const document = (globalThis as unknown as { document: Doc }).document;
+			const of = (selector: string): { left: number; right: number; width: number } => {
+				const node = document.querySelector(selector) as unknown as {
+					getBoundingClientRect(): { left: number; right: number; width: number };
+				} | null;
+				if (node === null) throw new Error(`no ${selector} to measure`);
+				const rect = node.getBoundingClientRect();
+				return { left: rect.left, right: rect.right, width: rect.width };
+			};
+			return { desk: of("#board-desk"), list: of("#board-desk-list") };
+		});
+		// The list opens at the desk's own edge, and an empty rail is out of the document, not a column of air.
+		expect(Math.abs(box.list.left - box.desk.left)).toBeLessThan(1);
+		expect(box.list.width).toBeLessThan(box.desk.width);
+		expect(await page.isHidden("#board-desk-rail")).toBe(true);
 	});
 });

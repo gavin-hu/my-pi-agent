@@ -40,7 +40,6 @@ import { MARKDOWN_VIEW_JS, NOTE_POLICY_JS } from "@gavin-hu/pi-bytefly/lib/surfa
 import { namesScript } from "@gavin-hu/pi-bytefly/lib/surface/page/names.ts";
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { MARKDOWN_WALK_SHAPE } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
-import { ACTIVITY_LABEL_JS } from "../card/activity.ts";
 import { REASON_FOR_JS } from "../card/reason.ts";
 import { LANE_DEBT_JS } from "./debt.ts";
 import { HELD_SENTENCE_JS, RAN_CLAUSE_JS } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
@@ -50,7 +49,7 @@ import { activeJs } from "./active.ts";
 import { BOARD_CARD_JS } from "./card.ts";
 import { dialogFragment } from "./dialog.ts";
 import { BOARD_EMPTY_JS } from "./empty.ts";
-import { feedJs } from "./feed.ts";
+import { deskJs } from "./desk.ts";
 import { fleetJs } from "./fleet.ts";
 import { BOARD_KEYS_JS } from "./keys.ts";
 import { liveJs } from "./live.ts";
@@ -163,7 +162,7 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 				penHand: PEN_HAND_JS,
 			}),
 		},
-		{ name: "feed", provides: [], needs: ["N"], source: feedJs({ labels: ACTIVITY_LABEL_JS }) },
+		{ name: "desk", provides: [], needs: ["N"], source: deskJs() },
 		{ name: "team", provides: [], needs: ["N"], source: teamJs() },
 		{ name: "card", provides: [], needs: ["N"], source: BOARD_CARD_JS },
 		{ name: "empty", provides: [], source: BOARD_EMPTY_JS },

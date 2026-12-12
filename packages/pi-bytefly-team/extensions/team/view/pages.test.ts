@@ -91,15 +91,18 @@ describe("the document", () => {
 			"board-no-cards-sub",
 			"board-no-cards-hint",
 			"board-no-match-clear",
-			"board-team",
+			"board-desk",
+			"board-desk-list",
+			"board-desk-read",
+			"board-desk-rail",
 			"board-where",
 			"keys-dialog",
 			"keys-close",
 		]) {
 			expect(page, id).toContain(`id="${id}"`);
 		}
-		// A host per panel, and neither moves: the band opens the works, the mail root fills the mails (#1689).
-		expect(page).toMatch(/id="board-band"[\s\S]*id="board-view-panel-mails"[\s\S]*id="board-team"/);
+		// A host per panel, and neither moves: the band opens the works, the desk fills the mails (#1689).
+		expect(page).toMatch(/id="board-band"[\s\S]*id="board-view-panel-mails"[\s\S]*id="board-desk"/);
 	});
 
 	test("an empty board says how a card is made, in the terminal's words", () => {

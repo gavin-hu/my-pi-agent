@@ -14,6 +14,7 @@ import { LANES } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../card/tone.ts";
 import { motionAllowed, reducedMotion } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
 import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
+import { DESK_CSS } from "./desk.ts";
 
 /**
  * The width below which the board shows one lane at a time, with the lane tab rail.
@@ -452,27 +453,12 @@ ${DECISION_WHY_CSS}
    order come from the lane rules above, so this column is the board at a glance. */
 .board-team__lanes{display:flex;flex-direction:column;gap:var(--space-3);min-width:0}
 
-/* MAIL and WHAT HAPPENED — one line each, one height, the age at the foot's edge. */
+/* The band's mission pane: a group of cards under its caption, and nothing of the mail's. */
 .board-team__pane-body{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
-/* A pane's caption owns the same step a deck's does, which is what makes the two read as one kind of
-   head: the deck gives its rows 8px (the space-2 step under the caption above), so the pane's own 4px
-   gap plus this margin is the same 8px — a head a row sits no closer to than the row below it. */
-.board-team__pane-body > .bf-section__cap{margin-bottom:var(--space-1)}
-.board-team__waiting,.board-team__recent{display:flex;flex-direction:column;gap:var(--space-2);margin:0;padding:0;list-style:none}
+/* The desk's own rules live beside its client, in view/desk.ts: one subject, one file. What this sheet
+   keeps is the one fact a mail row shares with everything else — the body never sets the row's width. */
 .board-mail__body{min-width:0}
-/* A pressed row opens the message under itself: whole, wrapped, and at the row's own size, so the
-   reader stays where they pressed and a narrow window reads it in place rather than in a dialog. */
-.board-mail__open{margin:var(--space-1) 0 0;color:var(--text);font:var(--fs-xs)/var(--lh-relaxed) var(--font-ui);white-space:pre-wrap;overflow-wrap:anywhere;flex:1 0 100%}
-.board-mail,.board-event{flex-wrap:nowrap;align-items:baseline;min-height:var(--team-row-h);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
-.board-mail{--paper:var(--accent-soft)}
-.board-event{--paper:var(--raised)}
-.board-mail__from{max-width:9ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
-.board-mail__arrow{color:var(--dim)}
-.board-mail__to{display:inline-flex;align-items:center;gap:var(--space-1);min-width:0}
-.board-event__ref{color:var(--muted);font-family:var(--font-mono)}
-.board-event__what{min-width:0;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* The row's own line is the fact: an event or a message is one line, so it never wraps. */
-.board-mail > .bf-row__meta,.board-event > .bf-row__meta{display:flex;flex-wrap:nowrap;align-items:baseline;gap:var(--space-2);min-width:0}
+${DESK_CSS}
 
 /* The card dialog: the record of one card, as the questions a reader asks of it — what it
    promises, where to start, what it is tied to, what has happened, and what was said.
