@@ -95,4 +95,12 @@ describe("the dialog's two states", () => {
 		expect(dialogScript({ dialogId: "x" })).toContain("var trigger = null;");
 		expect(() => new Function(PALETTE)).not.toThrow();
 	});
+
+	test("keeps the click with the page that opens a sheet itself", () => {
+		// The board's palette trigger sets the query, focuses the field and paints the list from its own
+		// handler, so the script owns the state alone: a second listener here would toggle it shut.
+		const own = dialogScript({ dialogId: "x", triggerId: "quick-open", pageOpens: true });
+		expect(own).toContain('trigger.setAttribute("aria-expanded", String(isOpen()));');
+		expect(own).not.toContain('trigger.addEventListener("click"');
+	});
 });
