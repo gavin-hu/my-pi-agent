@@ -63,7 +63,7 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # 固定版本
 Windows、macOS 和 Linux 均可运行，完整检查套件在每个平台上都会执行。
 
 一切都是可选的，且可独立开关。没有任何东西被分叉，也没有写入任何已安装的 Pi 文件：
-Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资源，因此
+Pi 通过该包自身的 `package.json` 里的 `pi` manifest 发现这些资源，因此
 该包能像其他包一样随 Pi 一起升级。
 
 然后在 Pi 中：

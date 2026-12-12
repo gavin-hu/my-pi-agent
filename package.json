@@ -64,6 +64,7 @@
     "transcript"
   ],
   "type": "module",
+  "private": true,
   "workspaces": [
     "packages/*"
   ],
@@ -72,40 +73,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/gavin-hu/my-pi-agent.git"
-  },
-  "files": [
-    "docs/extensions/**",
-    "packages/pi-bytefly/extensions/**",
-    "packages/pi-bytefly-code/extensions/**",
-    "packages/pi-bytefly-team/extensions/**",
-    "packages/pi-bytefly-wechat/extensions/**",
-    "packages/pi-bytefly/lib/**",
-    "packages/pi-bytefly/skills/**",
-    "packages/pi-bytefly/themes/**",
-    "assets/screens/board.png",
-    "assets/screens/chrome.png",
-    "assets/screens/context.png",
-    "assets/screens/codebase-browse.png",
-    "assets/screens/codebase-file.png",
-    "assets/screens/codebase-review.png",
-    "assets/screens/job.png",
-    "assets/screens/mail.png",
-    "assets/screens/memory.png",
-    "assets/screens/plan.png",
-    "assets/screens/plans.png",
-    "assets/screens/question.png",
-    "assets/screens/rewind.png",
-    "assets/screens/session.png",
-    "assets/screens/team.png",
-    "assets/screens/todo.png",
-    "assets/screens/watch.png",
-    "assets/screens/wechat.png",
-    "assets/screens/worktree.png",
-    "!**/*.test.ts"
-  ],
-  "publishConfig": {
-    "access": "public",
-    "provenance": true
   },
   "pi": {
     "extensions": [
@@ -162,6 +129,7 @@
     "report:versions": "bun run scripts/peer-versions.ts",
     "report:notes": "bun run scripts/release-notes.ts",
     "sync:docs": "bun run scripts/docs-assets.ts",
+    "stage:packages": "bun run scripts/stage.ts",
     "migrate:config": "bun run scripts/migrate-config.ts"
   },
   "dependencies": {

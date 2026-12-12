@@ -32,6 +32,23 @@ export interface PackageManifest {
 	readonly files: readonly string[];
 	/** The runtime packages it declares, by name. */
 	readonly dependencies: readonly string[];
+	/** The version a tag publishes: what every name released together carries, `""` when it names none. */
+	readonly version: string;
+	/** `pi.skills`/`pi.themes` as written, `[]` when the manifest declares none. */
+	readonly skills: readonly string[];
+	readonly themes: readonly string[];
+	/** `pi.image` as written, `""` when the manifest names none. */
+	readonly image: string;
+	/** The peer ranges it declares, by name and range: the host packages the runtime supplies. */
+	readonly peerDependencies: Readonly<Record<string, string>>;
+	/**
+	 * `publishConfig`, or `undefined` when the manifest has none.
+	 *
+	 * It is the manifest's own claim about how it publishes — the provenance npm records and the access
+	 * a scoped name needs — so a package that ships without one ships unsigned, which a gate can say and
+	 * a registry only finds out at publish time.
+	 */
+	readonly publishConfig: { readonly access?: string; readonly provenance?: boolean } | undefined;
 }
 
 /** The string members of a value that may be an array, and nothing else. */
@@ -44,6 +61,14 @@ function stringsOf(value: unknown): string[] {
 function keysOf(value: unknown): string[] {
 	if (typeof value !== "object" || value === null) return [];
 	return Object.keys(value);
+}
+
+/** A string-keyed map's own entries, or none when the value is not one: ranges travel verbatim. */
+function rangesOf(value: unknown): Record<string, string> {
+	if (typeof value !== "object" || value === null) return {};
+	return Object.fromEntries(
+		Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+	);
 }
 
 /**
@@ -63,11 +88,18 @@ export function manifestAt(root: string, text: string | undefined): PackageManif
 	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return undefined;
 	const manifest = parsed as {
 		name?: unknown;
+		version?: unknown;
 		private?: unknown;
-		pi?: { extensions?: unknown };
+		pi?: { extensions?: unknown; skills?: unknown; themes?: unknown; image?: unknown };
 		files?: unknown;
 		dependencies?: unknown;
+		peerDependencies?: unknown;
+		publishConfig?: unknown;
 	};
+	const publishConfig =
+		typeof manifest.publishConfig === "object" && manifest.publishConfig !== null
+			? (manifest.publishConfig as { access?: unknown; provenance?: unknown })
+			: undefined;
 	return {
 		root,
 		name: typeof manifest.name === "string" ? manifest.name : "",
@@ -75,6 +107,18 @@ export function manifestAt(root: string, text: string | undefined): PackageManif
 		entries: stringsOf(manifest.pi?.extensions),
 		files: stringsOf(manifest.files),
 		dependencies: keysOf(manifest.dependencies),
+		version: typeof manifest.version === "string" ? manifest.version : "",
+		skills: stringsOf(manifest.pi?.skills),
+		themes: stringsOf(manifest.pi?.themes),
+		image: typeof manifest.pi?.image === "string" ? manifest.pi.image : "",
+		peerDependencies: rangesOf(manifest.peerDependencies),
+		publishConfig:
+			publishConfig === undefined
+				? undefined
+				: {
+						...(typeof publishConfig.access === "string" ? { access: publishConfig.access } : {}),
+						...(typeof publishConfig.provenance === "boolean" ? { provenance: publishConfig.provenance } : {}),
+					},
 	};
 }
 
