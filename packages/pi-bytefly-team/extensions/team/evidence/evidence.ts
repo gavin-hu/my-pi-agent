@@ -16,8 +16,8 @@
  * answers what an ask does with them.
  */
 
-import type { Card } from "../board/card.ts";
-import type { Verification } from "../board/contract.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 
 /** A green run this board already recorded, and the card whose record carries it. */
 export interface RecordedRun {

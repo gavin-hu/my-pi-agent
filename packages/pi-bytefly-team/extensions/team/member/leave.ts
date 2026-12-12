@@ -16,10 +16,10 @@
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { Unregister } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { Unregister } from "../session/client.ts";
 import { holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { actorOf, type SessionName, wordOf } from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
+import { actorOf, type SessionName, wordOf } from "../roster/who.ts";
 import type { TeamWindow } from "./window.ts";
 
 /**

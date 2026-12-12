@@ -12,7 +12,7 @@
 
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { JSON_SUFFIX } from "../../host/files.ts";
+import { JSON_SUFFIX } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 
 /**
  * How long a temp file may live before this sweep takes it.

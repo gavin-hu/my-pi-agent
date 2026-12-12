@@ -11,7 +11,7 @@
  *
  * What membership no longer decides is which tools exist (#1621). It is a fact about *reach* — mail,
  * claims, the seat, a card's owner — and a tool a session may not use is registered anyway and closed
- * by a sentence (`lib/base/round.ts`), answered at the call (`extensions/team/card/call.ts`). The
+ * by a sentence (`extensions/team/round/round.ts`), answered at the call (`extensions/team/card/call.ts`). The
  * list this module used to write every turn is the build's, so a reload, a resume and a crash cannot
  * disagree about what the model was told it had.
  *
@@ -39,16 +39,20 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { JOIN_DOORS } from "../../base/round.ts";
-import { messageOf } from "../../base/errors.ts";
-import { type Membership, type MembershipSeams, membershipOf } from "../session/membership.ts";
-import { type RosterSession, rosterStateOf } from "../session/roster.ts";
-import { teammateOf } from "./teammate.ts";
+import { JOIN_DOORS } from "../round/round.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import {
+	type Membership,
+	type MembershipSeams,
+	membershipOf,
+} from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
+import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
 import { stateOfRecord, type TeamState, type TeamStanding } from "./who.ts";
 import type { NamePool, Wearer } from "./name.ts";
-import { type Retirement } from "./retirement.ts";
-import { readNames } from "./team-retired.ts";
+import { type Retirement } from "@gavin-hu/pi-bytefly/lib/record/team/retirement.ts";
+import { readNames } from "@gavin-hu/pi-bytefly/lib/record/team/team-retired.ts";
 
 export type { TeamState } from "./who.ts";
 
@@ -118,7 +122,7 @@ export async function namePool(
 	// The one upgrade the old store needed, run before the names are read: every door that names a
 	// session comes through here, so a retired label cannot be offered in the turn before it lands and
 	// nothing has to remember to call a migration first. A failure leaves it for the next door.
-	const { migrateStandings } = await import("./standings-legacy.ts");
+	const { migrateStandings } = await import("@gavin-hu/pi-bytefly/lib/record/team/standings-legacy.ts");
 	await migrateStandings({ dir: store.dir, lockDir: store.lockDir(), now: session.now() }).catch(() => undefined);
 	const [rows, read] = await Promise.all([session.ownRoster(cwd), readNames(store.dir)]);
 	const config = store.config();
@@ -279,7 +283,7 @@ export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promi
 /**
  * The two doors onto the team, written once — on the floor, and re-exported here.
  *
- * They moved to `lib/base/round.ts` when the tool descriptions became a reader: a description is
+ * They moved to `extensions/team/round/round.ts` when the tool descriptions became a reader: a description is
  * registered before any store is opened, so it may import a constant from the floor and may not
  * import the roster it was first written beside. Two sentences send a reader at these doors — the
  * refusal a gated door prints, and the line a turn start draws for a session on no team — and the

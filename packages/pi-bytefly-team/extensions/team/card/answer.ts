@@ -14,11 +14,11 @@ import { type Card, type CardOwner } from "@gavin-hu/pi-bytefly/lib/record/board
 import type { Actor, NoticeField } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { toolError } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
-import type { DeliveryFailure } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { DeliveryFailure } from "../session/client.ts";
 import type { SessionPresence } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { AnyVerb } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import type { NoticeKind } from "./notice.ts";
-import type { RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import type { RoundSummary } from "../board/round.ts";
 
 /**
  * The name the bus shows for a holder's session id, when the caller could read it.

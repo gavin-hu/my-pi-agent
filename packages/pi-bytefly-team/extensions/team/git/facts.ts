@@ -9,8 +9,8 @@
  */
 
 import { dirname, resolve } from "node:path";
-import { sanitizeLine } from "../../base/text.ts";
-import type { RunGit } from "./index.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 
 /**
  * The two path answers a tree comparison reads, so a case can hand in the platform it must ask about.

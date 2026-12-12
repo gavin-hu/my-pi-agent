@@ -16,10 +16,10 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Actor, SeatStanding } from "../board/contract.ts";
-import type { SessionRecord } from "../session/record.ts";
-import { type RosterSession, sessionRow } from "../session/roster.ts";
-import { shortId } from "../session/who.ts";
+import type { Actor, SeatStanding } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
+import { type RosterSession, sessionRow } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 
 /**
  * What a line says about the team: the name this session wears, and whether mail reaches it.

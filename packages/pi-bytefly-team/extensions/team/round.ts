@@ -15,7 +15,7 @@
  * board writes nothing and binds nothing.
  *
  * The tools are the build's, not a session's (#1621): `board` and `card` are registered active in
- * every session, and what closes the surface is the sentence `lib/base/round.ts` holds — stated in
+ * every session, and what closes the surface is the sentence `extensions/team/round/round.ts` holds — stated in
  * each description, drawn in the turn line, and answered at the call (`card/call.ts`). Nothing here
  * writes the model's tool list, so a reload, a resume and a crash cannot disagree about it.
  */
@@ -23,7 +23,7 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { busLoaded, createDeliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { busLoaded, createDeliver } from "./session/client.ts";
 import { CARD_TOOL, PLAN_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Claims } from "../team/card/claims.ts";
@@ -78,12 +78,12 @@ export function createDeferred() {
 		dispatch: lazy(() => import("../team/card/dispatch.ts")),
 		ended: lazy(() => import("../team/ended.ts")),
 		enterGate: lazy(() => import("../team/enter-gate.ts")),
-		join: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/join.ts")),
+		join: lazy(() => import("./roster/join.ts")),
 		landing: lazy(() => import("../team/card/landing.ts")),
 		leadContext: lazy(() => import("../team/lead-context.ts")),
 		listing: lazy(() => import("../team/card/listing.ts")),
 		modeState: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts")),
-		name: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/name.ts")),
+		name: lazy(() => import("./roster/name.ts")),
 		notice: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/notice.ts")),
 		notices: lazy(() => import("../team/card/notices.ts")),
 		policy: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/policy.ts")),

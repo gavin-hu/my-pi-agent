@@ -18,7 +18,7 @@ import type { LandingVerdict } from "@gavin-hu/pi-bytefly-team/extensions/team/c
 import type { LandingCommit, LandingProof } from "@gavin-hu/pi-bytefly-team/extensions/team/card/landing.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
-import { indexOf } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
+import { indexOf } from "../../../packages/pi-bytefly-team/extensions/team/board/links.ts";
 import {
 	applyOp as apply,
 	createCard,

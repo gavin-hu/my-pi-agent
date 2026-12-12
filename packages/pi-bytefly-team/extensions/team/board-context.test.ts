@@ -12,7 +12,7 @@ import {
 	type ReleasePathsResult,
 	SESSION_CLAIM_REQUEST,
 	type SessionClaimRequest,
-} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+} from "./session/client.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Claims } from "./card/claims.ts";
 import { boardHarness, cardFile, takeSeatFor, type BoardToolResult } from "../../../../test/helpers/board.ts";

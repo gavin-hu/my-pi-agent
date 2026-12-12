@@ -41,7 +41,7 @@ const sessions = (now: number): RosterSession[] => [
 	{ id: "s-peer", label: "billing-peer", mode: "tui", lastSeen: now - 20_000, mail: 0 },
 	// A heartbeat older than the bus's ten-minute window: the quiet branch, whose age is a minute count.
 	// It carries a turn stamp, which is what a process that died mid-run leaves behind — and the case
-	// below holds that a stale stamp is not a session at work (`lib/record/team/tab.ts` believes a stamp only
+	// below holds that a stale stamp is not a session at work (`extensions/team/roster/tab.ts` believes a stamp only
 	// beside a fresh heartbeat).
 	{
 		id: "s-quiet",

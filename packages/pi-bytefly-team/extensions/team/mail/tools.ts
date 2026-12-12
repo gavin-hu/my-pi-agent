@@ -16,11 +16,11 @@ import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
+import { ROUND_CLOSED } from "../round/round.ts";
 import { VERBS, verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
-import type { NameAnswer } from "@gavin-hu/pi-bytefly/lib/record/team/name.ts";
+import type { NameAnswer } from "../roster/name.ts";
 import { teamPatch } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
-import { notDeliveredLine, sendOutcome } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { notDeliveredLine, sendOutcome } from "../session/client.ts";
 import {
 	askId,
 	askText,
@@ -141,7 +141,7 @@ export interface TeamDoors {
 	 * `join`/`name`: which word this session is its to take, decided by the list the cards half holds.
 	 *
 	 * `team.teammates`, the names live records wear and the names a person retired are one store's
-	 * three sets, and the rule over them is `lib/record/team/name.ts`'s — the same take `/team join`
+	 * three sets, and the rule over them is `extensions/team/roster/name.ts`'s — the same take `/team join`
 	 * runs. The mail half cannot read the store, so the wiring hands this in (`doors.ts`) and the
 	 * model's door passes `stated`, which is the one difference between it and a person's.
 	 */

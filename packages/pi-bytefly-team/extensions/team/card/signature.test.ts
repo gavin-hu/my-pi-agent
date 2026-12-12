@@ -14,7 +14,7 @@
 import { describe, expect, test } from "bun:test";
 import { type Card, signatureOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { boardCard as cardFixture } from "../../../../../test/helpers/fixtures/board-cards.ts";
-import { UNTOUCHED_MS } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { UNTOUCHED_MS } from "../board/round.ts";
 import { buildView } from "./view.ts";
 
 const NOW = 5_000;
