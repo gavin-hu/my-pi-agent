@@ -44,7 +44,7 @@ import type { RunRecord, StepView, SubagentDetails } from "./types.ts";
  * and half a graph is worse than none.
  */
 const CALL_BUDGET = 45;
-/** Step names a call row keeps before it counts the rest, as the chain's row already does. */
+/** Step names a call row keeps before it counts the rest, as the graph row already does. */
 const CALL_NAMES = 3;
 /** The columns a step's own name keeps before the row clips it, whatever the row has left. */
 const ID_FLOOR = 8;
@@ -93,17 +93,22 @@ function readWorkflow(raw: unknown): StepRequest[] | undefined {
 	return read.length === 0 ? undefined : read;
 }
 
-/** Whether two steps start from the same place, so the call draws them as siblings. */
+/**
+ * Whether two steps start from the same place, so the call draws them as siblings.
+ *
+ * No `from` at all is a place: a batch is a graph whose steps name no parent, and drawing a batch
+ * as an arrow would claim an order it does not have.
+ */
 function sameFrom(left: StepRequest, right: StepRequest): boolean {
-	return left.from.length > 0 && left.from.join(",") === right.from.join(",");
+	return left.from.join(",") === right.from.join(",");
 }
 
 /**
  * The three steps on one row: `scan ⇢ fix-a ∥ fix-b ⇢ report`.
  *
  * The edge says whether the step is guarded — `→` unconditional, `⇢` conditional — and two steps
- * off one parent are joined by `∥` rather than repeating the edge, because a graph read as a path
- * is only useful if it is short. Past three names it counts the rest.
+ * that start from the same place are joined by `∥` rather than repeating the edge, because a graph
+ * read as a path is only useful if it is short. Past three names it counts the rest.
  */
 function graphRow(steps: readonly StepRequest[]): string {
 	const shown = steps.slice(0, CALL_NAMES);
@@ -222,6 +227,11 @@ function stepRow(
 	if (step.kind === "fanout")
 		facts.push(`${oneLine(step.agent)} ${GLYPHS.times}${step.children?.length ?? step.verdict?.total ?? 0}`);
 	else if (status !== undefined || step.state === "skipped") facts.push(oneLine(step.agent));
+	// A run step's own span: the fact a reader scans before opening the block, and the one a row
+	// without it would be alone in lacking. A fan-out already carries its runs' span on its header.
+	const own = step.record === undefined ? undefined : results[step.record];
+	const span = own === undefined ? undefined : spanOf([own]);
+	if (span) facts.push(span);
 	if (step.state === "skipped") {
 		facts.push("skipped");
 		if (step.reason) facts.push(reasonText(step.reason));
@@ -450,6 +460,11 @@ export function expandedSteps(container: Container, details: SubagentDetails, th
 		);
 		const contract = contractLine(step.record === undefined ? undefined : results[step.record]);
 		if (contract) addFaintRow(container, theme, contract);
+		// A step that failed says why here too: the collapsed row clips the message, and expanding
+		// a block may never show less than the block already showed.
+		const failed = step.record === undefined ? undefined : results[step.record];
+		const error = failed === undefined ? undefined : renderError(failed, resultStatus(failed), theme);
+		if (error) addFaintRow(container, theme, error);
 		const feeds = feedsLine(step);
 		if (feeds) addFaintRow(container, theme, feeds);
 		for (const [offset, child] of (step.children ?? []).entries()) {

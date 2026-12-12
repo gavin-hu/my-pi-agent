@@ -4,16 +4,16 @@
 The child gets a fresh context window, so a broad search or a second opinion does
 not fill your conversation; only its final reply comes back.
 
-<img src="../../assets/screens/hand-off.png" alt="A `subagent parallel · 2 tasks` block in a session: `1/2 tasks · 1 failed`, the explorer that found the retry logic in 8.0s, and the worker whose run ended `Error: check failed: unresolved import` — one block for two children, each on its own rail" width="1678" height="1599">
+<img src="../../assets/screens/hand-off.png" alt="A `subagent workflow · 2 steps` block in a session: `1/2 steps · 1 failed`, the two steps drawn as `calls ∥ tests` — the explorer that found the retry logic in 8.0s, and the worker whose run ended `Error: check failed: unresolved import` — one block for two children, each on its own rail" width="1678" height="1599">
 
 
 - **Isolated by design**: each agent has its own context and an explicit tool
   allowlist, so a `worker` cannot reach back into `subagent`.
 - **Four built-ins**, no files needed: `explorer`, `planner`, `reviewer`,
   `worker`.
-- **One, many, in order, or a graph**: a single agent, up to eight in parallel (four at a
-  time), a chain where `{previous}` carries the last step's output, or a declared
-  workflow that guards a step and fans out over what an earlier one found.
+- **One, or a graph**: a single agent, or a declared graph of up to twelve steps —
+  independent roots for a batch (four at a time), `from` for the order, `when` to guard a
+  step, and `items` to run one agent per element an earlier step found.
 
 ## What you can do
 
@@ -21,13 +21,13 @@ not fill your conversation; only its final reply comes back.
 |---|---|
 | Search a codebase without filling the context | ask for an `explorer` to find it |
 | Get a review of a diff | ask for a `reviewer` |
-| Run three investigations at once | ask for parallel tasks |
-| Do steps in order | ask for a chain; each step gets the previous output |
-| Run a step only if an earlier one found something | ask for a `steps` workflow with a `when` guard |
+| Run three investigations at once | ask for three steps with no `from`, which run four at a time |
+| Do steps in order | give the second step `from: ["first"]`; `{previous}` is the first one's reply |
+| Run a step only if an earlier one found something | add a `when` guard to that step |
 | Do one thing per file an earlier step found | `items: { over: "scan.files" }` on that step |
 | Use your own agent files | `agentScope` — user, project, or both |
 | Force a delegation that cannot write or fetch | `readOnly: true` (plan mode does it for you) |
-| Give a step its own directory | `cwd` per task or step |
+| Give a step its own directory | `cwd` per step, or on a single run |
 
 ## Try it
 
@@ -43,7 +43,7 @@ subagent({ agent: "explorer", task: "Find where HTTP is retried" })
 
 The child works in its own process; the reply is the summary, with its usage.
 [Hand a task to another agent](../tutorials/first-delegate.md) walks one agent, a
-parallel batch, and a chain.
+batch of steps, and a step that waits on another.
 
 ## Reference
 
@@ -56,18 +56,18 @@ parallel batch, and a chain.
 | `reviewer` | readers, plus `bash`, which its prompt keeps to inspection | bugs, security, maintainability |
 | `worker` | read, write, edit, bash, grep, find, ls, read_doc | general execution; reports what changed |
 
-**The call.** One mode per call: `agent` + `task`; `tasks[]` for a parallel batch;
-`chain[]` for ordered steps; `steps[]` for a declared workflow. Plus optional `cwd`,
-`agentScope` (`user`/`project`/`both`), `readOnly`, and `budget` for a workflow. An
-unknown agent name is refused with the roster it resolved.
+**The call.** Two shapes, one per call: `agent` + `task` for a single run, or `steps[]` for a
+declared graph. Plus optional `cwd`, `agentScope` (`user`/`project`/`both`), `readOnly`, and
+`budget` for a graph. An unknown agent name is refused with the roster it resolved.
 
-**Bounds.** Parallel: 8 tasks, 4 at once. Chain: 8 steps, stopping at the first
-failure. What a step hands the next through `{previous}`: 24 KiB; what one result
-hands the model: 50 KiB, with the bounded record and the child's log path on the
-details. A session: 8 delegated children in flight, counted across calls by what
-each call plans to start — a batch of 8 reserves all eight, so a second call waits
-rather than doubling the pool, and a call over the eight is refused before any child
-starts. A workflow holds 4, since it never runs more than 4 at once.
+A batch and a chain were shapes of their own once and neither is one — three independent
+investigations are three steps with no `from`, and ordered steps name their parent — so `tasks[]`
+and `chain[]` are gone: a call that sends either is told the two shapes that remain.
+
+**Bounds.** A graph: 12 steps, 8 runs in one fan-out, 4 in flight at once. What a step hands the
+next through `{previous}`: 24 KiB; what one result hands the model: 50 KiB, with the bounded
+record and the log path on the details. A session holds 8 children, counted by what each call
+plans, so two graphs are the pool and a third call is refused before any child starts.
 
 **Workflows.** `steps[]` declares a graph: `from` names the steps a step waits on,
 `when` guards one, and `items` runs one agent per element of a parent's array — `{

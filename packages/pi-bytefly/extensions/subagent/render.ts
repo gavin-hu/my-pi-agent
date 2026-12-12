@@ -9,8 +9,14 @@
  * **One row per task, and the result owns it.** Pi draws the call and the result as
  * two components, so each stands alone; naming every task in both is what made this
  * block the tallest in the package, and the call's copy was the one capped at three.
- * The call keeps the mode, the count, and one row naming the agents in order where
- * the result cannot — a chain holds only the steps it has started.
+ * The call keeps the shape, the count, and — for a graph — one row of step names; the
+ * result owns what ran. A `steps` call names its graph here because the result can only
+ * name a step once it has started.
+ *
+ * The multi view (`collapsedMultiText`, `fillExpandedMulti`) draws a details with no
+ * `steps`, which since #1695 only a record written before it can be: two shapes were
+ * deleted and their records still replay through this block on `/resume`. It is the
+ * reader of that vocabulary, not a shape a call may ask for.
  *
  * The verdict leads the row because a narrow terminal is where a row fails: a wrap
  * takes the tail, so a mark at the end is the first thing lost. The preview is budgeted in rows: one
@@ -173,32 +179,11 @@ function callText(args: StreamedSubagentArgs, theme: Theme, context?: { cwd?: st
 		return paint(theme, "faint", `${SEPARATORS.item}in ${shortenPath(cwd)}`);
 	};
 	// A workflow names its graph rather than its agents: the counts lead, because they are what a
-	// narrow call line keeps when the graph row is dropped whole.
-	const workflow = workflowCall(args.steps, theme);
+	// narrow call line keeps when the graph row is dropped whole. The reader takes the call's own
+	// arguments, because that is where `steps` lives — passing the list itself hid every graph.
+	const workflow = workflowCall(args, theme);
 	if (workflow) {
 		return title + paint(theme, "label", workflow.label) + workflow.rows.map((row) => `\n${row}`).join("");
-	}
-	const chain = Array.isArray(args.chain) ? args.chain : [];
-	if (chain.length > 0) {
-		// The result names a step only once it has started, so the plan's shape — which agents, in
-		// what order — is the one thing the call line must keep. One row, whatever the count: the
-		// tasks themselves are the result's to name, and naming them here was the duplicate.
-		const names = chain.map((step) => sanitizeLine(streamedText(step, "agent") || "…"));
-		const kept = names.length > 3 ? [...names.slice(0, 3), `+${names.length - 3}`] : names;
-		return (
-			title +
-			paint(theme, "label", `chain${SEPARATORS.item}${chain.length} step${chain.length > 1 ? "s" : ""}`) +
-			`\n${paint(theme, "meta", kept.join(` ${ARROW} `))}`
-		);
-	}
-
-	const tasks = Array.isArray(args.tasks) ? args.tasks : [];
-	if (tasks.length > 0) {
-		// A parallel run reports its placeholders as soon as the tool starts, so the result names
-		// every task within a frame and the call line owes only the count.
-		return (
-			title + paint(theme, "label", `parallel${SEPARATORS.item}${tasks.length} task${tasks.length > 1 ? "s" : ""}`)
-		);
 	}
 
 	// One run: the agent is what the call asked for, and the task rides the result's row.
