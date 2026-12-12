@@ -16,7 +16,10 @@
  *
  * Each action lives in `tools/`: its execute handler and the block it draws stay
  * together, and the approval-time helpers they share live next to them. This
- * module only composes them, in the order the description names them.
+ * module only composes them, in the order the description names them — through
+ * `loadPlanActions`, which resolves the four behind a guard, so a module missing
+ * from a build is one verb's refusal by sentence rather than a tool that will not
+ * register at all.
  *
  * Without an interactive UI the actions that need one (`enter` under `plan.enter: "manual"`,
  * `present`) fail with an actionable message instead of deciding for the user.
@@ -39,11 +42,7 @@ import { contractSentence, promiseFieldRefusal } from "./doc/contract.ts";
 import { NOTE_OUTCOMES } from "./doc/notes.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
-import { callExit, executeExit, textExit } from "./tools/exit.ts";
-import { callEnter, executeEnter, textEnter } from "./tools/enter.ts";
-import { callPresent, executePresent, verdictText } from "./tools/present.ts";
 import { planRefusal } from "./tools/refusal.ts";
-import { callWrite, executeWrite, textWrite } from "./tools/write.ts";
 import type { PlanDetails } from "./types.ts";
 import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
 
@@ -99,10 +98,76 @@ function planActionOf(raw: unknown): PlanAction | undefined {
 	return typeof raw === "string" ? PLAN_ACTIONS.find((action) => action === raw) : undefined;
 }
 
+type EnterModule = typeof import("./tools/enter.ts");
+type WriteModule = typeof import("./tools/write.ts");
+type PresentModule = typeof import("./tools/present.ts");
+type ExitModule = typeof import("./tools/exit.ts");
+
+/** One action module as the guarded load hands it back: the module, or why it is not here. */
+export type Loaded<Module> = { ok: true; module: Module } | { ok: false; why: string };
+
+/** The four modules the tool composes, by the verb that reaches each. */
+export type PlanActions = {
+	enter: Loaded<EnterModule>;
+	write: Loaded<WriteModule>;
+	present: Loaded<PresentModule>;
+	exit: Loaded<ExitModule>;
+};
+
+/** How an action's module is reached; production uses the literal imports below. */
+export type PlanActionLoader = (action: PlanAction) => Promise<unknown>;
+
+/** One thunk per verb, so each spec catches its own rejection and the other three still land. */
+const ACTION_MODULES = {
+	enter: () => import("./tools/enter.ts"),
+	write: () => import("./tools/write.ts"),
+	present: () => import("./tools/present.ts"),
+	exit: () => import("./tools/exit.ts"),
+} as const;
+
+/** Load one action's module, turning a rejection into the reason its refusal names. */
+async function loadAction<Module>(load: PlanActionLoader, action: PlanAction): Promise<Loaded<Module>> {
+	try {
+		return { ok: true, module: (await load(action)) as Module };
+	} catch (error) {
+		return { ok: false, why: error instanceof Error ? error.message : String(error) };
+	}
+}
+
+/**
+ * Resolve the four action modules, each behind a guard.
+ *
+ * The modules still load at evaluation — this is a guard, not a deferral — but a rejection is
+ * caught into the map instead of thrown out of the registration: a build missing
+ * `tools/present.ts` answers `present` with a sentence and leaves the other three verbs working.
+ * `load` is a parameter so a case can inject that rejection, which is the shape `review-lazy.ts`
+ * already uses and the one `mock.module` is banned for.
+ */
+export async function loadPlanActions(
+	load: PlanActionLoader = (action) => ACTION_MODULES[action](),
+): Promise<PlanActions> {
+	const [enter, write, present, exit] = await Promise.all([
+		loadAction<EnterModule>(load, "enter"),
+		loadAction<WriteModule>(load, "write"),
+		loadAction<PresentModule>(load, "present"),
+		loadAction<ExitModule>(load, "exit"),
+	]);
+	return { enter, write, present, exit };
+}
+
+/** The map registration composes by default: resolved once, when the extension is evaluated. */
+const ACTIONS = await loadPlanActions();
+
+/** One verb whose module is missing: the module, the reason and the retry, in one sentence. */
+function unavailable(action: PlanAction, why: string) {
+	return planRefusal(action, `${action} is unavailable in this session: ${why}. Restart Pi.`);
+}
+
 export function registerTools(
 	pi: ExtensionAPI,
 	runtime: PlanRuntime,
 	web: PlanWebReview = createLazyPlanWebReview(runtime.plans, NO_SERVER_DEPS),
+	actions: PlanActions = ACTIONS,
 ): void {
 	pi.registerTool<typeof PlanParams, PlanDetails>({
 		name: PLAN_TOOL,
@@ -139,31 +204,56 @@ export function registerTools(
 			// A schema-1 promise field is a stray now, and the sentence naming the section that holds it
 			// is the retry — the plan does hold the promise, just not in a field.
 			if (stray !== undefined) return planRefusal(action, promiseFieldRefusal(Object.keys(params)) ?? stray);
+			// Each verb reads its own module out of the map: one that did not load is a refusal that
+			// names it, and the other three are untouched.
 			switch (action) {
-				case "enter":
-					return await executeEnter(runtime, ctx);
-				case "write":
-					return await executeWrite(pi, runtime, params, ctx);
-				case "present":
-					return await executePresent(pi, runtime, web, params, ctx, signal);
-				case "exit":
-					return await executeExit(runtime, ctx);
+				case "enter": {
+					const module = actions.enter;
+					return module.ok ? await module.module.executeEnter(runtime, ctx) : unavailable(action, module.why);
+				}
+				case "write": {
+					const module = actions.write;
+					return module.ok
+						? await module.module.executeWrite(pi, runtime, params, ctx)
+						: unavailable(action, module.why);
+				}
+				case "present": {
+					const module = actions.present;
+					return module.ok
+						? await module.module.executePresent(pi, runtime, web, params, ctx, signal)
+						: unavailable(action, module.why);
+				}
+				case "exit": {
+					const module = actions.exit;
+					return module.ok ? await module.module.executeExit(runtime, ctx) : unavailable(action, module.why);
+				}
 			}
 		},
 
 		renderCall(args, theme, context) {
 			const last = context?.lastComponent;
+			// A verb whose module did not load draws what a call this tool cannot name draws: one
+			// plain line, which is also the pre-fold answer at the bottom of this switch.
+			const plain = callLine(theme, last, PLAN_TOOL, "");
 			switch (planActionOf(args.action)) {
-				case "enter":
-					return callEnter(theme, last);
-				case "write":
-					return callWrite(args, theme, last);
-				case "present":
-					return callPresent(args, theme, last);
-				case "exit":
-					return callExit(theme, last);
+				case "enter": {
+					const module = actions.enter;
+					return module.ok ? module.module.callEnter(theme, last) : plain;
+				}
+				case "write": {
+					const module = actions.write;
+					return module.ok ? module.module.callWrite(args, theme, last) : plain;
+				}
+				case "present": {
+					const module = actions.present;
+					return module.ok ? module.module.callPresent(args, theme, last) : plain;
+				}
+				case "exit": {
+					const module = actions.exit;
+					return module.ok ? module.module.callExit(theme, last) : plain;
+				}
 				case undefined:
-					return callLine(theme, last, PLAN_TOOL, "");
+					return plain;
 			}
 		},
 
@@ -182,25 +272,51 @@ export function registerTools(
 				text.setText(paint(theme, "toolOutput", messageText(result)));
 				return text;
 			}
+			// A result only exists for a verb that ran, so a module that could not load was refused
+			// above; this is what the same words draw if one is ever missing anyway.
+			const unloaded = () => text.setText(paint(theme, "toolOutput", messageText(result)));
 			switch (found.action) {
-				case "enter":
-					text.setText(textEnter(found, theme));
+				case "enter": {
+					const module = actions.enter;
+					if (!module.ok) {
+						unloaded();
+						break;
+					}
+					text.setText(module.module.textEnter(found, theme));
 					break;
-				case "write":
+				}
+				case "write": {
+					const module = actions.write;
+					if (!module.ok) {
+						unloaded();
+						return text;
+					}
 					// The saved path is an identity: one token whose tail names the file, so the line
 					// takes the middle clip at the width instead of breaking mid-segment.
-					return reuseLines(context?.lastComponent, [{ text: textWrite(found, theme), clip: "middle" }]);
+					return reuseLines(context?.lastComponent, [{ text: module.module.textWrite(found, theme), clip: "middle" }]);
+				}
 				case "present": {
-					const block = verdictText(found, options.expanded, theme);
+					const module = actions.present;
+					if (!module.ok) {
+						unloaded();
+						return text;
+					}
+					const block = module.module.verdictText(found, options.expanded, theme);
 					return reuseLines(
 						context?.lastComponent,
 						block.lines,
 						block.body === undefined ? undefined : new Text(block.body),
 					);
 				}
-				case "exit":
-					text.setText(textExit(found, theme));
+				case "exit": {
+					const module = actions.exit;
+					if (!module.ok) {
+						unloaded();
+						break;
+					}
+					text.setText(module.module.textExit(found, theme));
 					break;
+				}
 			}
 			return text;
 		},
