@@ -119,6 +119,8 @@ describe("review outline", () => {
 			"fact-proof": node("fact-proof"),
 			"fact-size": node("fact-size"),
 			"comment-total": node("comment-total"),
+			"notes-count": node("notes-count"),
+			"notes-open": node("notes-open"),
 			"count-1": node("count-1"),
 			"count-8": node("count-8"),
 		};
@@ -142,8 +144,10 @@ describe("review outline", () => {
 			// The plan's own marks: one proved, one judged — a count of facts, never a ratio.
 			expect(nodes["fact-proof"]?.textContent).toBe("1 run \u00b7 1 judged");
 			expect(nodes["fact-size"]?.textContent).toBe("2 sections \u00b7 3 blocks");
-			// Four comments, three of them in a section: the one above the first heading is not.
+			// Four comments, three in a section, none settled: the head is the list's length (#1674).
 			expect(nodes["comment-total"]?.textContent).toBe("4");
+			expect(nodes["notes-count"]?.textContent).toBe("4");
+			expect(nodes["notes-open"]?.textContent).toBe("");
 			expect(nodes["count-1"]?.textContent).toBe("1");
 			expect(nodes["count-8"]?.textContent).toBe("2");
 			expect(nodes["count-8"]?.hidden).toBe(false);

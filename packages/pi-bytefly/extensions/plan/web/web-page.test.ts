@@ -9,7 +9,6 @@ import { argumentlessCalls, declaredFunctions, missingBundleBodies } from "../..
 import { islandOf, reviewPage } from "../../../../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { REVIEW_CSS, PLAN_COLLAPSE_MAX } from "./web-page.ts";
-import { paintBandCounts } from "./web-band.ts";
 import { approvalFacts } from "../review/approval.ts";
 import { kitNamesIn } from "../../../../../test/helpers/web-classes.ts";
 describe("the review's tab", () => {
@@ -150,45 +149,13 @@ describe("review page", () => {
 		expect(REVIEW_CSS).toContain("#review-view-why{display:block");
 	});
 
-	test("names each number the narrow band prints", () => {
-		// The row is also the fold's own name: "All 1/3 1" is three figures with no subject.
-		const nodes: Record<string, { text: string | null; labels: Record<string, string> }> = {
-			"band-steps": { text: "", labels: {} },
-			"band-comments": { text: "", labels: {} },
-		};
-		const scope = globalThis as unknown as { document?: unknown };
-		const before = scope.document;
-		scope.document = {
-			getElementById: (id: string) => {
-				const node = nodes[id];
-				if (node === undefined) return null;
-				return {
-					get textContent(): string {
-						return node.text ?? "";
-					},
-					set textContent(value: string) {
-						node.text = value;
-					},
-					setAttribute(name: string, value: string) {
-						node.labels[name] = value;
-					},
-				};
-			},
-		};
-		try {
-			paintBandCounts({ done: 1, total: 3 }, [{}, { resolved: true }]);
-		} finally {
-			scope.document = before;
-		}
-		expect(nodes["band-steps"]?.text).toBe("1/3");
-		expect(nodes["band-steps"]?.labels["aria-label"]).toBe("1 of 3 steps done");
-		expect(nodes["band-comments"]?.text, "the open notes, not the column's total").toBe("1");
-		expect(nodes["band-comments"]?.labels["aria-label"]).toBe("1 open note");
-	});
-
 	test("shows the review facts, the shell's rule, and the keyboard sheet", () => {
 		const html = reviewPage();
 		expect(html).toContain('id="review-facts"');
+		// The column's head is the list's length, with the open split beside it only when something is
+		// settled: two spans, so no reader takes a total for an open count (#1674).
+		expect(html).toContain('id="notes-count"');
+		expect(html).toContain('id="notes-open"');
 		// Three facts the page can measure: what a machine can prove, how long the review is, and how
 		// much has been said. The step meter that read `0/5 ticked` could not move before approval.
 		expect(html).toContain('id="fact-proof"');
