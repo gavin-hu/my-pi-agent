@@ -36,6 +36,10 @@ export const GLYPHS = {
 	rewind: "↺",
 	snapshot: "⬥",
 	arrow: "→",
+	/** Two steps off one parent: the call draws them side by side, in no ink of their own. */
+	parallel: "∥",
+	/** A count of runs behind one row: `worker ×11`, `items(worker ×2)`. */
+	times: "×",
 	/** A conditional edge: the step it points at may decide not to run. */
 	conditional: "⇢",
 	/** One step that runs many: a group header, carrying no status of its own. */
@@ -137,6 +141,8 @@ export const GLYPH_SPECS: { readonly [K in GlyphName]: GlyphFacts } = {
 	rewind: { ink: "line", width: "neutral", says: "a prompt snapshot" },
 	snapshot: { ink: "solid", width: "neutral", says: "a recorded state" },
 	arrow: { ink: "line", width: "ambiguous", says: "one state becomes another", also: ["separator"], prose: true },
+	parallel: { ink: "line", width: "ambiguous", says: "two steps waiting on one" },
+	times: { ink: "line", width: "ambiguous", says: "how many runs stand behind a row" },
 	conditional: { ink: "line", width: "neutral", says: "an edge a step may not take" },
 	fanOut: { ink: "line", width: "neutral", says: "one step that runs many" },
 	fanIn: { ink: "line", width: "neutral", says: "many runs feeding one step" },
