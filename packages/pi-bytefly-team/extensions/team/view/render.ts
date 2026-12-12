@@ -52,6 +52,7 @@ import { FRAME_JS } from "./frame.ts";
  */
 export function renderSource(values: {
 	changeMs: string;
+	untouchedMs: string;
 	lanes: string;
 	decisions: string;
 	decisionTones: string;
@@ -59,6 +60,7 @@ export function renderSource(values: {
 }): string {
 	return renderTemplate
 		.replace("__CHANGE_MS__", values.changeMs)
+		.replace("__UNTOUCHED_MS__", values.untouchedMs)
 		.replace("__LANE_COUNT__", values.lanes)
 		.replace("__DECISION_RANK__", values.decisions)
 		.replace("__DECISION_TONES__", values.decisionTones)
