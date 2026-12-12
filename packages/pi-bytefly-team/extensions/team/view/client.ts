@@ -232,9 +232,16 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			source: dialogScript({ dialogId: "board-card-dialog", closeId: "card-dialog-close", globalName: "bfCard" }),
 		},
 		{
+			// The palette's trigger opens it from the page's own handler — it sets the query, focuses the
+			// field and paints the list — so the script reports the sheet's state and takes no click.
 			name: "filterDialog",
 			provides: [],
-			source: dialogScript({ dialogId: "board-filter-dialog", globalName: "bfPalette" }),
+			source: dialogScript({
+				dialogId: "board-filter-dialog",
+				triggerId: "board-quick-open",
+				pageOpens: true,
+				globalName: "bfPalette",
+			}),
 		},
 		{
 			// The roster sheet: the members' column, kept as a sheet behind the chrome's presence line.
