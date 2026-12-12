@@ -94,7 +94,7 @@ a round promotes it, and `s` is what does. The thread survives the revision that
 rev 3: words`. The model reads them marked: `[refine · plan]` is a direction to rewrite that far, `[ask]` wants
 words on its card, an unmarked line is a note to weigh, and a state a note's kind cannot carry is refused. The
 header's second row names the section the reader is in, and `View only` on a shared link. Only that page approves,
-cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so the next `present` publishes there. A section jump moves the keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
+cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so the next `present` publishes there. That publish returns the reader's turn — a round that only writes the plan's ledger does not move its words, so the page waits on the round, not on a revision it already renders. A section jump moves the keyboard with the scroll, and `Changed` draws what a moved block replaced, struck above it.
 
 **Read-only means:** the record answers one *call*, not one tool, with `allow`, `ask` or `deny`. `allow` runs
 the readers (`read`, `grep`, `find`, `ls`, `read_doc`), the trackers, `git`'s ten reading verbs, and

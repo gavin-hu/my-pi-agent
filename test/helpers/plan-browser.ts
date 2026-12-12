@@ -49,6 +49,7 @@ export const REVIEW_PAGE: ReviewPageData = {
 	base: REVIEW_MOUNT_BASE,
 	title: "Add rate limiting",
 	path: "~/.pi/agent/plans/probe/add-rate-limiting.md",
+	round: 0,
 	blocks: [
 		{ start: 0, end: 0, kind: "heading", lines: ["# Add rate limiting"], level: 1, text: "Add rate limiting" },
 		{ start: 1, end: 1, kind: "paragraph", lines: ["Start with the token bucket."], section: "context" },

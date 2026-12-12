@@ -31,8 +31,9 @@ describe("review stream", () => {
 		await pagePost(session, "/api/feedback", { notes: [postedNote("steps", "hello")] });
 
 		// The count is the frame's news: a tab that already lists this many has nothing to fetch,
-		// and one whose island is older re-reads. One comment on a plan that had none.
-		expect(JSON.parse(await frame)).toEqual({ kind: "comment", count: 1 });
+		// and one whose island is older re-reads. One comment on a plan that had none. Every frame
+		// also carries the round it belongs to, which this review has not asked again yet.
+		expect(JSON.parse(await frame)).toEqual({ kind: "comment", count: 1, round: 0 });
 	});
 });
 
