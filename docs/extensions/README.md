@@ -7,7 +7,7 @@ opens with what you can do with it, then how to try it, then one reference half 
 commands, the keys, the limits, and the settings worth changing.
 
 - [`plan`](./plan.md) — read-only planning: investigate, save a plan, approve it before anything is written.
-- [`subagent`](./subagent.md) — delegate a task to a specialist Pi process, alone or in parallel.
+- [`subagent`](./subagent.md) — delegate a task to a specialist Pi process, alone or as a declared graph.
 - [`todo`](./todo.md) — a persistent task list with a one-line widget.
 - [`goal`](./goal.md) — a session objective kept in view and restated before each turn.
 - [`question`](./question.md) — structured questions with labelled options, answered before the turn continues.
@@ -50,7 +50,7 @@ built-in tools are not repeated here.
 | `question` | [question](./question.md) | Ask you a question with labelled options and wait for the answer. |
 | `read_doc` | [file-read](./file-read.md) | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX. |
 | `send_wechat` | [wechat](./wechat.md) | Send a text, an image, or a file to the WeChat account owner. |
-| `subagent` | [subagent](./subagent.md) | Delegate a task to a specialist Pi process, alone, in parallel, or in a chain. |
+| `subagent` | [subagent](./subagent.md) | Delegate a task to a specialist Pi process: one run, or a declared graph of steps. |
 | `team` | [team](./team.md) | Who is here, the mail between sessions, the claims a session takes, and its own standing. |
 | `todo` | [todo](./todo.md) | The task list, with one item in progress at a time. |
 | `watch` | [job](./job.md) | Tail a file or a command and match each new line against patterns. |
