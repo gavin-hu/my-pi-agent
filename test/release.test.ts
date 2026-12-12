@@ -35,8 +35,12 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix as pathPosix, relative } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { tempDir } from "./helpers/env.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
+import { packageRoots } from "./helpers/packages.ts";
 import { duplicateMechanisms } from "../scripts/changelog.ts";
+import { ALL_IN_ONE } from "../scripts/packages.ts";
+import { stage } from "../scripts/stage.ts";
 
 const repo = join(import.meta.dir, "..");
 
@@ -158,7 +162,9 @@ describe("release consistency", () => {
 	});
 });
 
-const manifest = JSON.parse(readFileSync(join(repo, "package.json"), "utf-8")) as {
+/** The staged all-in-one: what the gallery and an unpacking reader get — npm never packs above a package root. */
+const STAGED = stage(ALL_IN_ONE, tempDir("release-stage-"));
+const manifest = JSON.parse(readFileSync(join(STAGED, "package.json"), "utf-8")) as {
 	files?: string[];
 	pi?: { image?: string };
 };
@@ -222,18 +228,6 @@ function publishes(path: string): boolean {
 }
 
 describe("the published tarball", () => {
-	test("publishes every README image the gallery rewrites to the npm CDN", () => {
-		// The gallery rewrites a Markdown image and drops a raw `<img>` tag, so a preview
-		// written as HTML is GitHub's alone and one written as Markdown must be published.
-		const gallery = packagedPageImages().filter(
-			(image) => image.kind === "markdown" && ENTRY_READMES.includes(image.page),
-		);
-		const unpublished = gallery
-			.filter((image) => !publishes(image.path))
-			.map((image) => `${image.page}: ${image.path}`);
-		expect(unpublished, "add it to package.json files, or the gallery renders a 404").toEqual([]);
-	});
-
 	test("publishes every image a packaged page shows", () => {
 		// A packaged page is one the tarball carries, so its frame has to resolve inside the
 		// unpacked package: eight pages shipped a dead `<img>` while only the READMEs were read.
@@ -345,7 +339,8 @@ describe("the publish workflow", () => {
 
 	test("proves the tag is on main and the tree is that version", () => {
 		expect(commands.some((run) => run.includes("merge-base --is-ancestor"))).toBe(true);
-		expect(commands.some((run) => run.includes("require('./package.json').version"))).toBe(true);
+		// The base pack owns the number now: the root is the workspace and names no release.
+		expect(commands.some((run) => run.includes("require('./packages/pi-bytefly/package.json').version"))).toBe(true);
 	});
 
 	test("runs the checks before it publishes", () => {
@@ -378,14 +373,12 @@ describe("the publish workflow", () => {
 	});
 
 	test("refuses to publish a tarball without provenance from anywhere else", () => {
-		// `publishConfig.provenance` makes a local `npm publish` fail, so the workflow
-		// above is the only path that works rather than only the documented one.
-		const publishConfig = (
-			JSON.parse(readFileSync(join(repo, "package.json"), "utf-8")) as {
-				publishConfig?: { provenance?: boolean };
-			}
-		).publishConfig;
-		expect(publishConfig?.provenance).toBe(true);
+		// Every pack carries `publishConfig.provenance`, so a local publish fails; the root carries none,
+		// because it does not publish, and `packaging` in the gate holds both halves with a fixture.
+		const provenance = packageRoots()
+			.filter((pkg) => pkg.root !== "")
+			.map((pkg) => pkg.publishConfig?.provenance);
+		expect(provenance).toEqual([true, true, true, true]);
 	});
 });
 
