@@ -36,6 +36,16 @@ export const GLYPHS = {
 	rewind: "↺",
 	snapshot: "⬥",
 	arrow: "→",
+	/** A conditional edge: the step it points at may decide not to run. */
+	conditional: "⇢",
+	/** One step that runs many: a group header, carrying no status of its own. */
+	fanOut: "⇉",
+	/** Many runs feeding one step: a tail fact, and never a mark of its own. */
+	fanIn: "⇇",
+	/** A step that ran nothing — skipped, or never reached. `meta` ink, never `warn`. */
+	ranNothing: "–",
+	/** A contract the step's own output parsed as: the expanded block's first faint row. */
+	parsed: "⇒",
 	plan: "≡",
 	lead: "⚑",
 	/** Two sessions joined into one team: the mark the footer's first cell wears. */
@@ -127,6 +137,14 @@ export const GLYPH_SPECS: { readonly [K in GlyphName]: GlyphFacts } = {
 	rewind: { ink: "line", width: "neutral", says: "a prompt snapshot" },
 	snapshot: { ink: "solid", width: "neutral", says: "a recorded state" },
 	arrow: { ink: "line", width: "ambiguous", says: "one state becomes another", also: ["separator"], prose: true },
+	conditional: { ink: "line", width: "neutral", says: "an edge a step may not take" },
+	fanOut: { ink: "line", width: "neutral", says: "one step that runs many" },
+	fanIn: { ink: "line", width: "neutral", says: "many runs feeding one step" },
+	// A range dash as often as a mark (`chars 1–40,000`, `30–37`), so no scan can tell it from
+	// prose: recording it is what keeps `–` out of the re-typed-glyph ban rather than reddening
+	// the four modules that already draw a range.
+	ranNothing: { ink: "line", width: "ambiguous", says: "a step that ran nothing", prose: true },
+	parsed: { ink: "line", width: "ambiguous", says: "a contract a step's output parsed as" },
 	plan: { ink: "line", width: "ambiguous", says: "the plan, as a written list" },
 	lead: { ink: "solid", width: "neutral", says: "the seat is held" },
 	joined: { ink: "line", width: "neutral", says: "a session joined to a team" },
