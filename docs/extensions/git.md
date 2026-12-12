@@ -38,9 +38,7 @@ fields, so a path cannot become a flag and a ref cannot become an option.
 
 The checkout has a screen of its own, and so does the undo:
 
-<img src="../../assets/screens/worktree.png" alt="The /worktree screen: a Worktrees title rule with a count summary, a current row carrying its ahead count, a dirty row, a merged row and a stale-locked row, the focused row's path and base with the Not isolated gap under it, and the key hints" width="1680" height="576">
-
-<img src="../../assets/screens/rewind.png" alt="The /rewind screen: prompt rows newest first, a diamond marking prompts with a code snapshot, and a detail line naming the snapshot the focused prompt holds" width="1680" height="476">
+<img src="../../assets/screens/outlives.png" alt="One turn that outlives the session: a `worktree list` block naming the current chekout, a dirty one and a merged one, then a `memory add (project)` block that settles a preference for the next session — the tree and the notes both kept" width="1678" height="1599">
 
 ## Try it
 

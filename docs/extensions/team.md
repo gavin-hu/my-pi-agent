@@ -11,7 +11,6 @@ precondition all three obey.
 ![the round's window on its Works tab](../../assets/screens/board.png)
 ![the Members tab of the same window](../../assets/screens/team.png)
 ![the Mails tab of the same window](../../assets/screens/mail.png)
-![the /mails board in a terminal](../../assets/screens/session.png)
 
 - **One round per repository**: membership, cards, mail, claims and the seat live in one directory, so
   the mail count, the ringed card and the footer chip cannot disagree.
