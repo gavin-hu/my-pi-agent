@@ -22,10 +22,10 @@ how to switch one off.
 
 ## What you get
 
-19 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve: plan and
-delegate, keep your work safe, reach the world, and the chrome around it. The
+19 extensions, 6 packaged skills, and 2 themes, grouped by the package that ships them: the
+base, `@gavin-hu/pi-bytefly`, and three parts that carry one surface each. The
 [extension index](./extensions/README.md) lists every one with its tools and commands, and
-the [README](https://github.com/gavin-hu/my-pi-agent#what-you-get) carries the same catalog.
+[Packages](./packages/README.md) has what each part ships, needs, and costs.
 
 The skills (`init`, `preview`, `refactor`, `next`, `board-triage`, `doctor`) load
 on demand, and the themes (`bytefly-dark`, `bytefly-light`) are picked in `/bytefly` or in
@@ -34,6 +34,7 @@ Pi's own settings.
 ## Start here
 
 - [Install](./install.md) — add the pack, pin a release, upgrade it.
+- [Packages](./packages/README.md) — the four npm names, what each ships, what one costs.
 - [Track your first task](./tutorials/first-task.md) — the one flow every other page assumes.
 - [All tutorials](./tutorials/README.md) — seven walkthroughs, one flow each.
 - [Configuration](./configuration.md) — where a setting lives, and every key.
