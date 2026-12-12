@@ -15,10 +15,10 @@ import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 /** One binding: the key or keys, and what pressing it does. */
 export const BOARD_KEYS: readonly KeyHint[] = [
 	{ keys: ["/", "Ctrl/Cmd+K"], label: "Filter the cards, or jump to one" },
-	{ keys: ["j", "k"], label: "Next or previous card, or the next card in an open dialog" },
-	{ keys: "Enter", label: "Open the focused card, or the match you are filtering to" },
+	{ keys: ["j", "k"], label: "Next or previous card or message, or the next row in an open dialog" },
+	{ keys: "Enter", label: "Open the focused card or message, or the match you are filtering to" },
 	{ keys: "t", label: "Next tab: Works, Mails" },
-	{ keys: "Esc", label: "Close a dialog, or clear the filter" },
+	{ keys: "Esc", label: "Close a dialog, leave a message, or clear the filter" },
 	{ keys: "?", label: "This sheet" },
 ];
 
