@@ -3,6 +3,12 @@
 # environment whose review is the per-release approval, and the same checks CI
 # runs — all on the tagged tree, never on a branch head.
 #
+# One tag publishes five names: the four packs and the all-in-one that views
+# them. npm never packs above a package root, so the workflow stages each name
+# into a directory of its own (`scripts/stage.ts`) and hands npm one directory
+# per name. The base pack owns the version; the root package is the workspace
+# and publishes nothing.
+#
 # Authentication is npm trusted publishing: the job mints an OIDC token
 # (`id-token: write`) that npm exchanges for a short-lived publish credential, so
 # no publish token is stored in this repository. Provenance comes with it —
@@ -10,10 +16,11 @@
 # CI provider rather than ship an unsigned tarball.
 #
 # One-time setup, in CONTRIBUTING.md#release:
-#   - npmjs.com → the package → Settings → Trusted publishing: organization
+#   - npmjs.com → each package → Settings → Trusted publishing: organization
 #     `gavin-hu`, repository `my-pi-agent`, workflow `publish.yml`, environment
 #     `npm`, and **Allow npm publish** (configurations created after 2026-09-03
-#     default to stage-publish only).
+#     default to stage-publish only). Five names, five entries — a missing one
+#     fails that name's publish and leaves the release half-shipped.
 #   - GitHub → Settings → Environments → `npm`: a required reviewer. Without it
 #     the dispatch alone gates publishing.
 
@@ -91,9 +98,10 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: |
-          tagged=$(bun -p "require('./package.json').version")
+          # The base pack owns the number: one tag releases all five names, and the root names none.
+          tagged=$(bun -p "require('./packages/pi-bytefly/package.json').version")
           if [ "$tagged" != "$VERSION" ]; then
-            echo "::error::tag v$VERSION contains package.json $tagged"
+            echo "::error::tag v$VERSION contains packages/pi-bytefly/package.json $tagged"
             exit 1
           fi
 
@@ -117,5 +125,17 @@ jobs:
         with:
           node-version: "24"
 
+      # npm never packs above a package root, so the five tarballs are assembled first: each staged
+      # directory holds the sources its name declares and a manifest whose `workspace:` ranges are the
+      # version above. `scripts/stage.ts` writes them; nothing here decides what a package contains.
+      - name: Stage the five publishable names
+        run: bun run stage:packages --into "$RUNNER_TEMP/publish"
+
+      # One publish per staged directory, all under the same approval: the four packs first, then the
+      # all-in-one that depends on them. Every name needs its own trusted-publisher entry on npmjs —
+      # CONTRIBUTING.md#one-time-publish-setup names all five.
       - name: Publish with provenance
-        run: npm publish --provenance --registry https://registry.npmjs.org/
+        run: |
+          for staged in "$RUNNER_TEMP"/publish/*/; do
+            npm publish --provenance --registry https://registry.npmjs.org/ "${staged%/}"
+          done
