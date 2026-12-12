@@ -7,7 +7,7 @@
 
 import { escapeHtml } from "../escape.ts";
 import { isIdentPart, spendStep, type ScanBudget } from "../highlight-scan.ts";
-import { quoteRun } from "./carry.ts";
+import { commentRun, quoteRun } from "./carry.ts";
 import { span, type ScanState } from "./markup.ts";
 
 function isTagName(ch: string): boolean {
@@ -52,11 +52,11 @@ export function scanHtml(line: string, state: ScanState): string {
 	let i = 0;
 	while (i < line.length && spendStep(state.budget)) {
 		if (state.htmlComment) {
-			const end = line.indexOf("-->", i);
-			if (end === -1) return out + span("comment", line.slice(i));
-			out += span("comment", line.slice(i, end + 3));
+			const run = commentRun(line, i, i, "-->");
+			if (run.open) return out + span("comment", run.text);
+			out += span("comment", run.text);
 			state.htmlComment = false;
-			i = end + 3;
+			i = run.next;
 			continue;
 		}
 		if (state.htmlTag) {
@@ -75,13 +75,13 @@ export function scanHtml(line: string, state: ScanState): string {
 			continue;
 		}
 		if (line.startsWith("<!--", i)) {
-			const end = line.indexOf("-->", i + 4);
-			if (end === -1) {
+			const run = commentRun(line, i, i + 4, "-->");
+			if (run.open) {
 				state.htmlComment = true;
-				return out + span("comment", line.slice(i));
+				return out + span("comment", run.text);
 			}
-			out += span("comment", line.slice(i, end + 3));
-			i = end + 3;
+			out += span("comment", run.text);
+			i = run.next;
 			continue;
 		}
 		out += escapeHtml("<");
