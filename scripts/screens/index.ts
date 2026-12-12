@@ -27,6 +27,7 @@ import {
 	CONTEXT_REPORT,
 	JOBS,
 	MEMORY_CALLBACKS,
+	OPEN_THE_SESSION,
 	PLAN,
 	PLAN_BASELINE,
 	PLANS_DIR,
@@ -42,7 +43,7 @@ import {
 	WECHAT_VIEW,
 	WORKTREE_SNAPSHOT,
 } from "./fixtures/index.ts";
-import { renderHeroFrame } from "./whole-window.ts";
+import { renderSession } from "./session.ts";
 
 export interface Screen {
 	asset: string;
@@ -271,7 +272,7 @@ export const SCREENS: Record<string, Screen> = {
 		// belong above the rails.
 		bounds: { left: 80, top: 80, right: 919, bottom: 744 },
 		size: { width: 100, rows: 36 },
-		render: (width, rows) => renderHeroFrame(width, rows),
+		render: (width, rows) => renderSession(OPEN_THE_SESSION, width, rows),
 	},
 };
 
