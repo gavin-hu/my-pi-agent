@@ -436,19 +436,11 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			save,
 			draft,
 			onAnswer: (answer, notes, refinement) => {
-				// One answer, four doors: the page settles the round the same way whichever route carried
-				// it, and the session resolves on that answer rather than on the route's callback.
-				if (answer === "exit" || savedPlan === undefined) {
-					pendingResult = { status: "cancelled" };
-					return;
-				}
-				// A refine ends the page like approve, so `parked` stays false and the round closes: the
-				// model rewrites the plan from these words rather than the reader waiting on the tab.
-				if (answer === "refined") {
+				// One answer, four doors: a refine closes the page like approve and carries the round's words.
+				if (answer === "exit" || savedPlan === undefined) pendingResult = { status: "cancelled" };
+				else if (answer === "refined")
 					pendingResult = { status: "refined", plan: savedPlan, notes, refinement: refinement ?? "" };
-					return;
-				}
-				pendingResult = { status: answer, plan: savedPlan, notes };
+				else pendingResult = { status: answer, plan: savedPlan, notes };
 			},
 		};
 
