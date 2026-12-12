@@ -296,7 +296,7 @@ describe("the mission control's contracts", () => {
 		// The row is read by the team's word and the address rides on the hover, because the inbox holds
 		// the address a peer sends to; the sender is resolved the same way.
 		expect(BOARD_CLIENT_JS).toContain("names.push(board.addressed(view, to[i]));");
-		expect(BOARD_CLIENT_JS).toContain("board.nameOf(view, message.from)");
+		expect(BOARD_CLIENT_JS).toContain("board.nameOf(view, person)");
 		expect(BOARD_CLIENT_JS).toContain('node.appendChild(document.createTextNode("all (" + to.length + ")"))');
 		// The worst state among the recipients is the one the row wears, and its name is on the hover.
 		expect(BOARD_CLIENT_JS).toContain("STATE_RANK[state] &lt; STATE_RANK[worst]".replace("&lt;", "<"));

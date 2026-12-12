@@ -167,9 +167,9 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			// The desk lists what arrived — news too — newest first: the handoff, then the broadcast, whose
 			// three inboxes are one row naming them all.
 			expect(await headCount(page, "#board-desk-list .bf-section__cap")).toBe("2");
-			// A row names its recipient only when there is more than one: the desk draws this session's
-			// mail, so the single-recipient handoff is a row with no `to` line, and the broadcast is one.
-			expect(await waitingTo(page)).toEqual(["all (3)"]);
+			// A row names its recipient unless the message is this reader's alone: the desk draws the bus, so the
+			// handoff to one session says who, and the broadcast says how many it reached.
+			expect(await waitingTo(page)).toEqual([CORE.label, "all (3)"]);
 			const rows = await page.$$eval("#board-desk-list .board-mail", (nodes) => nodes.length);
 			expect(rows).toBe(2);
 		},

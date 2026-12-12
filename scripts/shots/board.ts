@@ -84,6 +84,13 @@ const DIALOG_OPEN: Record<ShotDialog, string> = {
 	card: "document.querySelector('.board-row[data-card=\"6\"] .bf-row__title').click()",
 };
 
+/**
+ * The Mails picture opens a message: a desk photographed with nothing selected is a list and a prompt, and the
+ * two facts a reader has to see — the message at its measure, and the rail that earns its width — are behind
+ * one press. The row pressed is the newest, which is the one the fixture names a card about.
+ */
+const MAIL_OPEN = "document.querySelector('#board-desk-list [data-mail=\"m-1\"]').click()";
+
 /** The URL for one shot: the server's own URL already carries the token. */
 function tabUrl(url: string, view: "works" | "mails" | "roster"): string {
 	return view === "works" ? url : `${url}&view=${view}`;
@@ -139,7 +146,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
 					// The members are a sheet behind the presence line, and `?view=roster` is the address that
 					// opens it: the shot is the works with the roster sheet over it, which is what the link means.
 					{ url: tabUrl(page.url, "roster"), name: "team", ready: READY.roster },
-					{ url: tabUrl(page.url, "mails"), name: "mail", ready: READY.mails },
+					{ url: tabUrl(page.url, "mails"), name: "mail", ready: READY.mails, before: [MAIL_OPEN] },
 				]
 			: [
 					{
