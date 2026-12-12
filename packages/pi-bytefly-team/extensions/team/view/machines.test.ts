@@ -92,17 +92,17 @@ describe.skipIf(CHROME === undefined)("the Team tab's other machines", () => {
 		await board?.close();
 	}, 120_000);
 
-	/** The Agents column's rows, as the page drew them. */
+	/** The Agents column's rows, in the roster sheet the chrome's presence line opens. */
 	async function rows(page: Page): Promise<string[]> {
-		return page.$$eval("#board-team .board-agent", (nodes) =>
+		return page.$$eval("#board-fleet .board-agent", (nodes) =>
 			Array.from(nodes as ArrayLike<ElementLike>).map((node) => node.textContent ?? ""),
 		);
 	}
 
 	test("says which machine a session is on, and keeps the machine off the roster", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const shown = await rows(page);
 		// The session is elsewhere: its row says so, in a chip a reader can scan.
@@ -113,7 +113,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's other machines", () => {
 		expect(await page.$$eval("li[data-host]", (nodes) => nodes.length)).toBe(0);
 		// The machine nobody here stands on keeps one line, with how long ago it was here. The age is the
 		// browser's own stamp, so the case holds that one is drawn rather than pinning a wall-clock value.
-		const line = await page.textContent(".board-team__elsewhere");
+		const line = await page.textContent("#board-fleet .board-team__elsewhere");
 		expect(line ?? "").toContain("rig");
 		expect(line ?? "").toMatch(/\d/);
 	});

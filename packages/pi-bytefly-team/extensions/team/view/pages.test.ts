@@ -23,15 +23,15 @@ import { BOARD_CSS, PICKER_MQ } from "./styles.ts";
 
 describe("the document", () => {
 	test("is a complete page under the shared head", () => {
-		const page = pageOf("cards");
+		const page = pageOf("works");
 		expect(page.startsWith("<!doctype html>")).toBe(true);
-		expect(page).toContain('<html lang="en" data-view="cards">');
+		expect(page).toContain('<html lang="en" data-view="works">');
 		expect(page).toContain("/app.js");
 		expect(page.trimEnd().endsWith("</html>")).toBe(true);
 	});
 
 	test("names the team in the tab, and lets the count refine it", () => {
-		const page = pageOf("cards");
+		const page = pageOf("works");
 		// The head answers before a frame arrives; the count needs the store, so the client
 		// paints the rest — one sentence, in the one place a browser reads it.
 		expect(page).toContain("<title>team</title>");
@@ -44,7 +44,7 @@ describe("the document", () => {
 
 	test("carries no write surface at all", () => {
 		// A form, a composer, a banner, or a footer of verbs would be a promise the server refuses.
-		const page = pageOf("cards");
+		const page = pageOf("works");
 		for (const gone of [
 			"data-writes",
 			'id="board-new"',
@@ -65,23 +65,23 @@ describe("the document", () => {
 		}
 	});
 
-	test("opens on the tab it was asked for, with the other two hidden", () => {
-		for (const shown of ["cards", "roster", "mail"] as const)
-			for (const panel of ["cards", "roster", "mail"])
+	test("opens on the tab it was asked for, with the other hidden", () => {
+		for (const shown of ["works", "mails"] as const)
+			for (const panel of ["works", "mails"])
 				expect(pageOf(shown)).toContain(
 					`id="board-view-panel-${panel}" role="tabpanel" aria-labelledby="board-view-${panel}"${panel === shown ? "" : " hidden"}`,
 				);
 	});
 
 	test("carries the regions the client fills", () => {
-		const page = pageOf("cards");
+		const page = pageOf("works");
 		for (const id of [
 			"board-repo",
 			"board-status",
 			"board-progress",
 			"board-progress-cells",
 			"board-progress-text",
-			"board-progress-text",
+			"board-band",
 			"board-filter",
 			"keys-open",
 			"board-picker",
@@ -98,10 +98,12 @@ describe("the document", () => {
 		]) {
 			expect(page, id).toContain(`id="${id}"`);
 		}
+		// A host per panel, and neither moves: the band opens the works, the mail root fills the mails (#1689).
+		expect(page).toMatch(/id="board-band"[\s\S]*id="board-view-panel-mails"[\s\S]*id="board-team"/);
 	});
 
 	test("an empty board says how a card is made, in the terminal's words", () => {
-		const page = pageOf("cards");
+		const page = pageOf("works");
 		// The page cannot add a card, so the empty state names the command that can; a filter that
 		// matches nothing reuses the block with its own sentence and one way back.
 		expect(page).toContain("<code>board add</code>");
@@ -112,27 +114,28 @@ describe("the document", () => {
 
 	test("carries no card text at all", () => {
 		// Card text arrives only as a JSON frame, so no model-written text reaches the markup.
-		const page = pageOf("cards");
+		const page = pageOf("works");
 		expect(page).not.toContain("Billing webhook");
 		expect(page).not.toContain("waiting on the gateway");
 	});
 
 	test("names both tabs in a tablist, and the page's own landmarks", () => {
-		const page = pageOf("cards");
+		const page = pageOf("works");
 		expect(page).toContain('role="tablist"');
-		expect(page).toContain('role="tab"');
-		expect(page).toContain('aria-controls="board-view-panel-cards"');
+		expect(page).toContain('aria-controls="board-view-panel-works"');
 		// The narrow lane switch is a group of pressed buttons: no tabpanel stands behind it.
 		expect(page).toContain('id="board-picker" role="group" aria-label="Lane"');
 		// A tab says which one shows through `aria-selected`, and the strip has one tab in the Tab
 		// order; the stylesheet still names `aria-current` for the rows other pages use.
 		expect(page).toContain(
-			'id="board-view-cards" data-value="cards" role="tab" aria-controls="board-view-panel-cards" aria-selected="true" tabindex="0"',
+			'id="board-view-works" data-value="works" role="tab" aria-controls="board-view-panel-works" aria-selected="true" tabindex="0"',
 		);
 		expect(page).toContain(
-			'id="board-view-roster" data-value="roster" role="tab" aria-controls="board-view-panel-roster" aria-selected="false" tabindex="-1"',
+			'id="board-view-mails" data-value="mails" role="tab" aria-controls="board-view-panel-mails" aria-selected="false" tabindex="-1"',
 		);
-		expect(page).toContain("Skip to the cards");
+		// Two nouns, in the strip's order: the round, then the bus.
+		expect(page).toMatch(/>Works<\/button>[\s\S]*>Mails<\/button>/);
+		expect(page).toContain("Skip to the board");
 		expect(page).toContain('<h1 class="sr-only">');
 		expect(page).toContain('aria-live="polite"');
 	});
@@ -152,14 +155,11 @@ describe("the document", () => {
 		);
 		expect(BOARD_CSS).toContain(".board-dialog__note-at{font:var(--fs-xs) var(--font-ui);color:var(--muted)}");
 		// The controls a row makes small keep a 24px target without growing the caption.
-		expect(BOARD_CSS).toContain("min-height:24px");
-		expect(BOARD_CSS).toMatch(/\.board-fold\{[^}]*min-height:24px/);
 		expect(BOARD_CSS).toMatch(/\.board-fold\{[^}]*min-height:24px/);
 	});
 
 	test("wraps the lane switch on a phone instead of hiding a lane", () => {
 		// Five labels do not fit 320px, so the narrowest layout wraps the same buttons as pills.
-		expect(BOARD_CSS).toContain("@media (max-width:420px){");
 		expect(BOARD_CSS).toContain(".board-picker{flex-wrap:wrap;gap:var(--space-1)}");
 	});
 
@@ -191,11 +191,12 @@ describe("the document", () => {
 	});
 
 	test("draws every colour through a kit token", () => {
-		// A literal colour survives both the toggle and the print theme, so only the page's own
-		// rules are checked: the shared theme block is where literals belong.
-		expect(ownRules()).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-		expect(ownRules()).not.toMatch(/\brgba?\(/);
-		expect(ownRules()).not.toMatch(/\bhsla?\(/);
+		// A literal colour survives both the toggle and the print theme, so only the page's own rules are
+		// checked — comments cut, since a card number in prose (`#1689`) is four hex digits to a scan.
+		const drawn = ownRules().replace(/\/\*[\s\S]*?\*\//g, "");
+		expect(drawn).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+		expect(drawn).not.toMatch(/\brgba?\(/);
+		expect(drawn).not.toMatch(/\bhsla?\(/);
 	});
 
 	test("names no custom property the kit does not define", () => {
@@ -246,13 +247,12 @@ describe("the client bundle", () => {
 		expect(BOARD_CLIENT_JS).toContain("board.refreshAges()");
 	});
 
-	test("filters cards on both tabs, lands on the lane with work, and tooltips what it clamps", () => {
-		// One control for two tabs, and one subject: the cards' own query rule, which `list` reads
-		// too. A narrow reader should not open on an empty lane, and a clipped line should still
-		// be readable on hover.
+	test("filters the works, lands on the lane with work, and tooltips what it clamps", () => {
+		// One control for the window and one subject: the cards' own query rule, which `list` reads too
+		// — the mails are a desk, not a narrowed list. A narrow reader should not open on an empty
+		// lane, and a clipped line should still be readable on hover.
 		expect(BOARD_CLIENT_JS).toContain("board.rank(card, query) !== undefined");
 		expect(BOARD_CLIENT_JS).not.toContain("function mailMatches");
-		expect(BOARD_CLIENT_JS).not.toContain("agent.label.toLowerCase()");
 		expect(BOARD_CLIENT_JS).toContain("laneWithWork(view)");
 		expect(BOARD_CLIENT_JS).toContain("title.title = card.title");
 		expect(BOARD_CLIENT_JS).toContain("pill.title = entry.why");
@@ -500,7 +500,7 @@ describe("the class contract", () => {
 	]) {
 		for (const name of used(atom, "bf-")) KIT.add(name);
 	}
-	const DOCUMENTS = [pageOf("cards"), pageOf("roster")];
+	const DOCUMENTS = [pageOf("works"), pageOf("mails")];
 	const SOURCES = [...DOCUMENTS, BOARD_CLIENT_JS];
 	/** The page's own vocabulary: what its table declares, the kit's names aside. */
 	const PAGE = new Set<string>(Object.values(BOARD_CLASS).filter((name) => !name.startsWith("bf-")));

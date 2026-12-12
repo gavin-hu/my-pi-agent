@@ -198,7 +198,9 @@ describe("the mission control's contracts", () => {
 
 	test("counts each column itself, a zero included, and never a share of a filtered total", () => {
 		expect(BOARD_CLIENT_JS).toContain('board.captionOf("Agents"');
-		expect(BOARD_CLIENT_JS).toContain('board.captionOf("Needs you"');
+		expect(BOARD_CLIENT_JS).toContain('board.captionOf("Agents"');
+		// The asks' head is the reader's: the seat's session reads "Needs you", every other "Waiting".
+		expect(BOARD_CLIENT_JS).toContain('mine ? "Needs you" : "Waiting"');
 		expect(BOARD_CLIENT_JS).toContain('board.captionOf("Activity"');
 		// A caption is a count, not a share — except a filtered column, whose head names what it
 		// hid ("0 of 6 asks") because the rows it would have counted are the ones missing.
@@ -268,8 +270,8 @@ describe("the mission control's contracts", () => {
 	});
 
 	test("counts the board's half from the lanes it draws, and keeps a big pool to one line", () => {
-		// One label over the lanes, and its number is their sum: a count a reader can check.
-		expect(BOARD_CLIENT_JS).toContain('"The board \\u00b7 " + active + " open"');
+		// The board's half is the lanes themselves now: the asks' column stopped drawing a second copy of
+		// the cards (#1689), so what is left to count here is the pool's own limit.
 		expect(BOARD_CLIENT_JS).toContain('var LANES = ["blocked", "execute", "plan", "backlog"];');
 		// Past the pool's limit the lane is a head, a count and a door: four arbitrary cards out of
 		// two hundred would be noise dressed as information.
@@ -283,9 +285,9 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).toContain('section.appendChild(el("p", "bf-lane__empty", lane.empty))');
 		expect(BOARD_CLIENT_JS).toContain('"nothing is owed"');
 		expect(BOARD_CLIENT_JS).toContain('"nothing has happened yet"');
-		// One sentence for the tab, with the columns folded away, when there is nothing at all.
-		expect(BOARD_CLIENT_JS).toContain("nothing here yet: no cards, no teammates and no mail");
-		expect(BOARD_CLIENT_JS).toContain("shell.grid.hidden = barren");
+		// One sentence for the mail tab, with its panes folded away, when there is nothing at all.
+		expect(BOARD_CLIENT_JS).toContain("no mail yet: nothing is waiting, and nothing has been said");
+		expect(BOARD_CLIENT_JS).toContain("shell.activity.hidden = true");
 	});
 
 	test("names a waiting row's recipient, and draws a broadcast once", () => {
@@ -346,11 +348,13 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).toContain('.querySelector(".bf-row__title")');
 	});
 
-	test("is three columns with one page scroll, and the grid is the only thing it lays out", () => {
-		expect(BOARD_CSS).toContain(
-			".board-team__grid{display:grid;grid-template-columns:minmax(0,18rem) minmax(0,1fr) minmax(0,20rem)",
-		);
-		expect(BOARD_CSS).not.toContain("board-team__queue,.board-team__roster{max-height");
+	test("draws three hosts on one page scroll, and no grid to lay them out", () => {
+		// The members' column, the asks and the mail were one grid inside one tab until #1689; they are
+		// three hosts now, each in the place it belongs, so the grid is gone and nothing re-declares it.
+		expect(BOARD_CSS).not.toContain(".board-team__grid{");
+		// The hosts wear the team's own scope, because the caption, the row and the paper rules are written
+		// once against `.board-team` and a host outside it loses the head's rule and takes the kit's.
+		for (const host of [".board-band", "#board-fleet"]) expect(BOARD_CSS, host).toContain(host);
 		// The kit's class vocabulary is still the only one it wears, and every name it declares is drawn.
 		for (const name of Object.values(BOARD_CLASS).filter((value) => value.startsWith("board-team"))) {
 			expect(BOARD_CSS, name).toContain(`.${name}`);

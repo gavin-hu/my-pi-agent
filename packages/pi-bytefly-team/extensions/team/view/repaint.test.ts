@@ -361,13 +361,13 @@ describe.skipIf(CHROME === undefined)("a frame", () => {
 
 	test("draws the queue from the rollup the frame named by id", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
+		// The asks are the band at the top of the works, so the tab the page opens on shows them: no switch to reach them.
+		await page.waitForSelector("#board-band .board-queue__row", { timeout: PAINT_MS });
 		// The queue is built from the rollup, and the rollup on the wire is a list of card ids: a row
 		// can only be drawn if `paintFrame` expanded those names against the lanes the same frame
 		// carries. The seed's one ask is a contract nobody has read, so its title is what proves the
 		// card itself arrived rather than a name nothing resolved.
-		const drawn = await page.$$eval("#board-team .board-queue__row", (nodes) =>
+		const drawn = await page.$$eval("#board-band .board-queue__row", (nodes) =>
 			Array.from(nodes as ArrayLike<ElementLike>, (node) => (node.textContent ?? "").trim()),
 		);
 		expect(drawn.some((text) => text.includes("Round totals at the boundary"))).toBe(true);
