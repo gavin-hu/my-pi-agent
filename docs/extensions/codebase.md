@@ -1,14 +1,15 @@
 # codebase — your checkout in a browser: one page, two drawings
 
+> Ships in [`@gavin-hu/pi-bytefly-code`](../packages/pi-bytefly-code.md).
+
 <img src="../../assets/screens/codebase-browse.png" alt="The tree drawing: the switch with Browse current and Review counting 3, the quick open beside it, the file tree in the rail with fold all at its foot, and the listing — .git, docs, src and the three files — with the footer naming the root" width="1280" height="446">
 
 **Browse** and **Review** are two drawings of one working directory on the session's one port: the
 first reads the tree and its files, the second a branch, the index or the worktree as a diff you
-comment on line by line. Neither writes to your tree — a comment is a draft until you send it, and a
-send is a transcript line. Both answer at `/code`, and the switch in the row names each drawing's
-own door — `/code/browse` and `/code/review`; the bare `/code` is the landing that re-opens the one
-you last read. Whichever command mounts the page first both answer on it, so `/review` after `/browse`
-joins it rather than asking for a stop; `/codebase`, `/files` and `/review` are dead.
+comment on line by line. Neither writes to your tree: a comment is a draft until you send it. Both
+answer at `/code`, and the row's switch names each door — `/code/browse` and `/code/review` — while
+the bare `/code` re-opens the one you last read. Whichever mounts it first owns it, so `/review`
+after `/browse` joins it; `/codebase` and `/files` are dead.
 
 ## What you can do
 
@@ -60,8 +61,7 @@ feedback** in the review page and the session's next turn opens with one line fr
 **Commands.** `/browse` starts at the working directory, `/browse <path>` at a subdirectory (a path
 outside is refused), `/browse @<file>` on that file's page — the `@` and any quotes unwrapped.
 `/browse status` prints the root and URL; `/browse stop` closes it. `/review` takes a preset name,
-or none for the default. Both need `git`, `serve` and a local browser; without `serve` the tool
-says the session has no port.
+or none for the default. Both need `git`, `serve` and a local browser; without `serve`, no port.
 
 **The six comparisons.** A scope is two ends — `from → to`, each a revision, the index or the
 working tree. `change` (the default) is the branch's commits and everything uncommitted as one
