@@ -111,7 +111,7 @@ ${appHead({
 })}
 <main class="bf-app__main ${N.main}" id="main" tabindex="-1">
   <section class="${N.panel}" id="board-view-panel-works" role="tabpanel" aria-labelledby="board-view-works"${view === "works" ? "" : " hidden"}>
-    <div class="${N.band}" id="board-band"></div>
+    <div class="${N.band} ${N.team}" id="board-band"></div>
     ${tabStrip({ mode: "filter", id: "board-picker", label: "Lane", items: null, className: N.picker })}
     <div class="${N.lanes}" id="board-lanes"></div>
     <div class="bf-empty ${N.noCards}" id="board-no-cards" hidden>
@@ -196,10 +196,10 @@ ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
   <div class="bf-dialog__panel ${N.dialogPanel}" role="dialog" aria-modal="true" aria-labelledby="board-roster-title" tabindex="-1">
     <div class="bf-dialog__head ${N.dialogHead}">
       <h2 id="board-roster-title">here</h2>
-      <span class="bf-dialog__owner" id="board-roster-count"></span>
+      <span class="${N.dialogState}" id="board-roster-count"></span>
       <button type="button" class="bf-btn bf-btn--icon" id="board-roster-close" aria-label="Close">×</button>
     </div>
-    <div class="bf-dialog__body ${N.dialogBody}" id="board-fleet"></div>
+    <div class="bf-dialog__body ${N.dialogBody} ${N.team}" id="board-fleet"></div>
   </div>
 </div>
 
