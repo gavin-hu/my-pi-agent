@@ -7,7 +7,7 @@
 
 import { escapeHtml } from "../escape.ts";
 import { isDigit, isIdentPart, isIdentStart, readNumber, spendStep } from "../highlight-scan.ts";
-import { quoteRun } from "./carry.ts";
+import { commentRun, quoteRun } from "./carry.ts";
 import { span, type ScanState } from "./markup.ts";
 
 const PYTHON_KEYWORDS = new Set([
@@ -54,11 +54,11 @@ export function scanPython(line: string, state: ScanState): string {
 	let i = 0;
 	while (i < line.length && spendStep(state.budget)) {
 		if (state.tripleQuote.length > 0) {
-			const end = line.indexOf(state.tripleQuote, i);
-			if (end === -1) return out + span("string", line.slice(i));
-			out += span("string", line.slice(i, end + 3));
+			const run = commentRun(line, i, i, state.tripleQuote);
+			if (run.open) return out + span("string", run.text);
+			out += span("string", run.text);
 			state.tripleQuote = "";
-			i = end + 3;
+			i = run.next;
 			continue;
 		}
 		const ch = line[i];
@@ -67,13 +67,13 @@ export function scanPython(line: string, state: ScanState): string {
 		if (ch === '"' || ch === "'") {
 			const triple = ch.repeat(3);
 			if (line.startsWith(triple, i)) {
-				const end = line.indexOf(triple, i + 3);
-				if (end === -1) {
+				const run = commentRun(line, i, i + 3, triple);
+				if (run.open) {
 					state.tripleQuote = triple;
-					return out + span("string", line.slice(i));
+					return out + span("string", run.text);
 				}
-				out += span("string", line.slice(i, end + 3));
-				i = end + 3;
+				out += span("string", run.text);
+				i = run.next;
 				continue;
 			}
 			const run = quoteRun(line, i, ch);
