@@ -306,6 +306,9 @@ export const BOARD_CARD_JS = String.raw`(function () {
     // the one handler and the button needs none.
     var title = el("button", "bf-row__title", card.title);
     title.type = "button";
+    // It opens the card's record, and it says so: the sheet writes its state on the element that
+    // opened it, and only an element declaring a popup is written to.
+    title.setAttribute("aria-haspopup", "dialog");
     // The id outlives the node: a frame rebuilds a lane when any face in it moves, and a dialog
     // opened from this button is restored to the card by looking the id up again.
     title.id = "card-title-" + card.id;
