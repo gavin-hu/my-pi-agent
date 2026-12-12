@@ -185,7 +185,6 @@ export function renderPlanFrame(
 	// Nothing is closed here: the composer is a layer beside the document, so a frame replaces the
 	// blocks and leaves the card that is being written in alone. The client re-places it afterwards.
 	const scrollTop = planEl.scrollTop;
-	const threadsScroll = threadsEl === planEl ? scrollTop : threadsEl.scrollTop;
 	planEl.replaceChildren();
 	if (threadsEl !== planEl) threadsEl.replaceChildren();
 	/**
@@ -314,8 +313,12 @@ export function renderPlanFrame(
 		threadsEl,
 		deps.notes().filter((note) => note.line === undefined || anchored[note.line] !== true),
 	);
+	// The column's slack: the room measurePads' pass needs to bring its deepest thread to the top,
+	// sized there rather than here because it depends on where the cards landed.
+	if (threadsEl !== planEl) threadsEl.appendChild(el("div", "bf-notes__tail"));
 	planEl.scrollTop = scrollTop;
-	if (threadsEl !== planEl) threadsEl.scrollTop = threadsScroll;
+	// The column's scroll is not restored here: it is driven from this box after the frame, so a
+	// restore would be a second owner of the same number (see measurePads and syncColumn).
 	// The DOM was rebuilt, so the active block's class is gone; restore it in place rather
 	// than scrolling, so the keyboard resumes where the reviewer was.
 	const activeIndex = deps.activeIndex();
@@ -349,5 +352,120 @@ export function renderPlanFrame(
 	return installed;
 }
 
-/** The block renderer as source, for the client bundle. */
-export const WEB_PLAN_JS = [promiseBand, renderPlanFrame].map(pageSource).join("\n\n");
+/** A box as a distance read needs it: the rect, the height it shows, and the content it scrolls. */
+interface ScrollBox {
+	getBoundingClientRect(): { top: number; left: number };
+	clientHeight: number;
+	scrollHeight: number;
+	scrollTop: number;
+}
+
+/** What a pad writes: the one inline property that sets a distance. */
+interface Sized {
+	style: { height: string };
+	previousElementSibling: ClientNode | null;
+}
+
+/**
+ * A node's place in its own box's content: the viewport distance folded back through that box's
+ * scroll, so neither a viewport origin nor either box's scroll can leak into a distance.
+ */
+function contentTop(node: ClientNode, box: ScrollBox): number {
+	const rect = (node as unknown as ScrollBox).getBoundingClientRect();
+	return rect.top - box.getBoundingClientRect().top + box.scrollTop;
+}
+
+/** Whether the column is beside the pane, which is the layout its pads belong to. */
+function besidePane(planEl: ScrollBox, notesList: ScrollBox): boolean {
+	return notesList.getBoundingClientRect().left > planEl.getBoundingClientRect().left + 1;
+}
+
+/**
+ * The distance the column must put before each thread, measured in content space.
+ *
+ * The two boxes are laid out at different heights — the column's head row sits between its top and its
+ * content — so a pad is a content distance with that layout offset taken out: its block's top in the
+ * plan's content, minus the difference between the boxes' own tops, minus the thread's top in the
+ * column's content. Both boxes' tops are viewport positions that scroll cannot move, so neither
+ * `scrollTop` enters the arithmetic, and the same heights come out at every scroll position: a measure
+ * is owed by a repaint or a resize and never by a scroll.
+ *
+ * The tail carries the slack the drive needs: the column follows the plan one pixel for one, so it must
+ * be able to scroll as far as the plan can. Both are cleared when the column is stacked, where it is a
+ * row of its own that scrolls itself and there are no rows to line up — the predicate is the layout's
+ * own, not a probe of who is scrolling.
+ */
+function measurePads(planEl: ClientNode | null, notesList: ClientNode | null): void {
+	if (!planEl || !notesList) return;
+	const pane = planEl as unknown as ScrollBox;
+	const column = notesList as unknown as ScrollBox;
+	if (column.clientHeight === 0) return;
+	const pads = notesList.querySelectorAll(".bf-notes__pad");
+	const tail = notesList.querySelector(".bf-notes__tail") as unknown as Sized | null;
+	if (!besidePane(pane, column)) {
+		for (let flush = 0; flush < pads.length; flush += 1) {
+			const pad = pads[flush];
+			if (pad) (pad as unknown as Sized).style.height = "";
+		}
+		if (tail) tail.style.height = "";
+		return;
+	}
+	const offset = column.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+	const boxes = notesList.querySelectorAll(".bf-comments[data-line]");
+	for (let index = 0; index < boxes.length; index += 1) {
+		const box = boxes[index];
+		if (!box) continue;
+		const pad = (box as unknown as Sized).previousElementSibling;
+		if (!pad || pad.className !== "bf-notes__pad") continue;
+		const block = planEl.querySelector('.bf-block[data-line="' + box.getAttribute("data-line") + '"]');
+		if (!block) continue;
+		const padStyle = (pad as unknown as Sized).style;
+		const was = Number.parseFloat(padStyle.height) || 0;
+		const want = contentTop(block, pane) - offset;
+		const now = contentTop(box, column);
+		padStyle.height = `${Math.max(0, Math.round(was + (want - now)))}px`;
+	}
+	if (tail) {
+		tail.style.height = "";
+		const spare = pane.scrollHeight - pane.clientHeight - (column.scrollHeight - column.clientHeight);
+		tail.style.height = `${Math.max(0, spare)}px`;
+	}
+}
+
+/**
+ * The plan's position picks the column's, one pixel for one.
+ *
+ * measurePads gives each thread its block's content y (less the layout offset between the boxes), so
+ * the column's content is the plan's content on the same ruler and the map from one scroll to the
+ * other is the identity,
+ *
+ *   columnTop = planTop   clamped to [0, scrollHeight - clientHeight]
+ *
+ * There are no anchors and no pieces: a card a pad clamped into place keeps the offset it was drawn
+ * with, and every card moves by what the plan moves by. The clamp is the column's two ends, and the
+ * tail measurePads writes is what lets the low end reach the plan's last line.
+ *
+ * A reader cannot fight it: the box has no scrollbar of its own beside the pane, so this is the only
+ * writer of that number.
+ */
+function syncColumn(planEl: ClientNode | null, notesList: ClientNode | null): void {
+	if (!planEl || !notesList) return;
+	const pane = planEl as unknown as ScrollBox;
+	const column = notesList as unknown as ScrollBox;
+	if (column.clientHeight === 0) return;
+	// Stacked, there is one box, and the reader scrolls it: nothing to drive.
+	if (!besidePane(pane, column)) return;
+	writeColumn(column, pane.scrollTop);
+}
+
+/** The one write: clamped to the box, and skipped when it would say what it already says. */
+function writeColumn(column: ScrollBox, target: number): void {
+	const range = Math.max(0, column.scrollHeight - column.clientHeight);
+	const next = Math.max(0, Math.min(Math.round(target), range));
+	if (next !== column.scrollTop) column.scrollTop = next;
+}
+
+/** The block renderer and the column's two passes, with the helpers they read, for the client bundle. */
+export const WEB_PLAN_JS = [promiseBand, renderPlanFrame, contentTop, besidePane, measurePads, writeColumn, syncColumn]
+	.map(pageSource)
+	.join("\n\n");

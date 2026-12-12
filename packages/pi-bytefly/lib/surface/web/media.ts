@@ -17,11 +17,11 @@ export const WEB_MEDIA_CSS = `/* A printed page is not a viewport: the shell un-
 /* A table prints whole: no scroller, and no edge fade — the cover layers would paint two false
    edges onto the paper, where nothing is out of view. */
 .bf-md .md-table-wrap{overflow:visible!important;background-image:none!important}
-/* Paper takes the plain inks: a clipped gradient prints as a ghost on a page whose printer dropped
-   it, so the wordmark is the text colour and the three rules that wear the gradient draw the
-   hairline instead. */
-.bf-wordmark{background:none!important;-webkit-text-fill-color:currentColor;color:var(--text)}
-.bf-brand__rule,.bf-md hr,.bf-record[data-rule="brand"]::before{background:var(--border)!important}
+/* Paper takes the plain inks: a gradient prints as a ghost on a page whose printer dropped it, so
+   the rules that wear it draw the hairline instead. Two of the three can: a document's hr and a
+   record's brand stripe are in the body, while the rule under the mark sits in the head this block
+   has just hidden — naming it here was a selector no paper could ever match. */
+.bf-md hr,.bf-record[data-rule="brand"]::before{background:var(--border)!important}
 .bf-dialog__panel{box-shadow:var(--shadow-2)!important}
 }
 /* A reader who asked for less motion loses the glow and any lift with it: both are ornament, and an
@@ -44,10 +44,9 @@ a{color:LinkText}
    Canvas over text, so the shadow layers go and the table keeps its own scroll. */
 .bf-md .md-table-wrap{background-image:none}
 .bf-tabs--fill .bf-tabs__item:where([aria-pressed="true"],[aria-selected="true"]){forced-color-adjust:none;background:Highlight;color:HighlightText}
-/* A gradient is a colour the system cannot restate, so the three ornaments that wear one name the
-   system's text colour instead: the wordmark reads as the page's ink, and each rule is a line the
-   reader can still see. */
-.bf-wordmark{background:none;-webkit-text-fill-color:CanvasText;color:CanvasText}
+/* A gradient is a colour the system cannot restate, so the ornaments that wear one name the
+   system's text colour instead and each is a line the reader can still see. Text is the system's
+   already, so the wordmark asks for nothing. */
 .bf-brand__rule,.bf-md hr,.bf-record[data-rule="brand"]::before{background:CanvasText}
 .bf-dialog__panel{box-shadow:none}
 }`;

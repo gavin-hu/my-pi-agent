@@ -239,10 +239,42 @@ ${WEB_CONFIRM_JS}
     if (fold && window.matchMedia && window.matchMedia("(max-width:" + folds[foldId] + "px)").matches) fold.open = false;
   }
   setupShortcuts();
-  // The thread's pad is a height measured from the pane, so a pane that scrolls under a still column
-  // leaves every card beside the wrong block. One pass per frame follows it; a stacked column (a
-  // phone) measures nothing, so it costs one guarded call and writes no pads.
-  watchThreads(planEl);
+  // The plan's scroll is the column's position: one drive per frame follows it, and a stacked column
+  // (a phone) is a row of its own that scrolls itself, so the drive is a guarded no-op there.
+  var columnFrame = 0;
+  if (planEl) {
+    planEl.addEventListener("scroll", function () {
+      if (columnFrame) return;
+      columnFrame = window.requestAnimationFrame(function () {
+        columnFrame = 0;
+        syncColumn(planEl, notesList);
+      });
+    });
+  }
+  // A reshaped window changes every distance the column was placed by, and a font that lands after
+  // the first paint moves the blocks: both owe a measure, and the drive after it.
+  function remeasure() {
+    measurePads(planEl, notesList);
+    syncColumn(planEl, notesList);
+  }
+  window.addEventListener("resize", remeasure);
+  window.addEventListener("load", remeasure);
+  // A card a focus move asks for may sit below the fold, and the column takes no wheel of its own:
+  // the focus is what brings it into the box, since overflow hidden is still scrollable in script.
+  // The plan's next scroll takes the box back.
+  if (notesList) {
+    notesList.addEventListener("focusin", function (event) {
+      var target = event.target;
+      var card = target && target.closest ? target.closest(".bf-comment") : null;
+      if (!card) return;
+      var box = notesList.getBoundingClientRect();
+      var own = card.getBoundingClientRect();
+      if (own.top >= box.top && own.bottom <= box.bottom) return;
+      var range = Math.max(0, notesList.scrollHeight - notesList.clientHeight);
+      var next = Math.max(0, Math.min(notesList.scrollTop + own.top - box.top - 8, range));
+      if (next !== notesList.scrollTop) notesList.scrollTop = next;
+    });
+  }
   renderAll();
   if (role !== "viewer")
     reopenComposer(composer(), restoredTyping, { saved: saved, approved: approved, closed: closed }, blocks());`;

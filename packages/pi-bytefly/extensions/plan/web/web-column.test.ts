@@ -1,0 +1,215 @@
+/**
+ * The notes column's position alongside the plan.
+ *
+ * Two scroll boxes, one document: a note's y is its block's y, so the column is driven from the plan's
+ * scroll rather than scrolled by a reader. The cases here are the ones that were wrong when the pad
+ * carried a scroll position instead of a distance — a card that stopped following once its block left
+ * the column's top, and a column a wheel could desync — plus the stacked row, where there is one box
+ * and the reader owns it.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import {
+	launchReviewBrowser,
+	mountReview,
+	openPlanTab,
+	reviewNote,
+	REVIEW_CHROME,
+	REVIEW_PAGE,
+	REVIEW_PAINT_MS,
+} from "../../../../../test/helpers/plan-browser.ts";
+import type { TestBrowser } from "../../../../../test/helpers/browser.ts";
+import { reviewSuite } from "../../../../../test/helpers/fixtures/plan-web.ts";
+
+let browser: TestBrowser;
+// The suite's own afterEach closes every review a case opened; this file writes none through `start`.
+reviewSuite();
+
+beforeAll(async () => {
+	browser = await launchReviewBrowser();
+}, 30_000);
+afterAll(async () => {
+	await browser?.close();
+}, 30_000);
+
+/** One viewport state of the page: where each thread and its block sit, and what the column shows. */
+interface ColumnState {
+	planScroll: number;
+	columnScroll: number;
+	overflow: string;
+	threads: Array<{ line: number; cardTop: number; blockTop: number; pad: number }>;
+}
+
+/**
+ * The states a case reads: each scroll target, in order, after two frames so the drive has run.
+ *
+ * Serialized into the page, so the document arrives through `globalThis` by name — this project's
+ * TypeScript has no DOM lib, the same reason the other page suites write their probes this way.
+ */
+function states(targets: readonly number[]): string {
+	return `(function (targets) {
+	var plan = document.getElementById("plan");
+	var list = document.querySelector("#review-notes .bf-aside__list");
+	function frame() {
+		return new Promise(function (resolve) {
+			requestAnimationFrame(function () { requestAnimationFrame(resolve); });
+		});
+	}
+	function read() {
+		var threads = [].map.call(document.querySelectorAll("#review-notes .bf-comments[data-line]"), function (box) {
+			var line = box.getAttribute("data-line");
+			var block = document.querySelector('#plan .bf-block[data-line="' + line + '"]');
+			var pad = box.previousElementSibling;
+			return {
+				line: Number(line),
+				cardTop: Math.round(box.getBoundingClientRect().top),
+				blockTop: block ? Math.round(block.getBoundingClientRect().top) : -1,
+				pad: pad ? Math.round(pad.getBoundingClientRect().height) : 0
+			};
+		});
+		return {
+			planScroll: Math.round(plan.scrollTop),
+			columnScroll: Math.round(list.scrollTop),
+			overflow: getComputedStyle(list).overflowY,
+			threads: threads
+		};
+	}
+	return (async function () {
+		var out = [];
+		for (var index = 0; index < targets.length; index += 1) {
+			plan.scrollTop = targets[index];
+			await frame();
+			out.push(read());
+		}
+		return out;
+	})();
+})(${JSON.stringify(targets)})`;
+}
+
+/** A plan taller than any of the widths: sixty blocks, notes near the top, middle and bottom. */
+const TALL = {
+	...REVIEW_PAGE,
+	blocks: Array.from({ length: 60 }, (_, index) => ({
+		start: index,
+		end: index,
+		...(index === 0
+			? { kind: "heading" as const, level: 1, text: "Part one", lines: [] }
+			: { kind: "paragraph" as const, lines: [`Line ${index + 1} of a plan long enough to scroll.`] }),
+		section: "context",
+	})),
+	outline: [{ id: "s-0", line: 0, level: 1, text: "Part one" }],
+	notes: [
+		reviewNote(2, "A note on the third line."),
+		reviewNote(25, "A note in the middle."),
+		reviewNote(45, "A note low down."),
+	],
+};
+
+const SCROLLS = [0, 400, 800, 1200, 1600, 2000] as const;
+
+describe.skipIf(REVIEW_CHROME === undefined)("the column beside the plan", () => {
+	for (const width of [1440, 1280, 1000]) {
+		test(`keeps every card beside its block at ${width}`, async () => {
+			// The bug this replaces: the pad was clamped at 0, so once a block scrolled above the column's
+			// top its card parked at that top and the column never moved again — the plan scrolled, the
+			// notes did not. A card is now either on its block's line, or as close as a pad that cannot be
+			// negative allows, and it keeps moving with the plan either way.
+			const tall = await mountReview(TALL);
+			const page = await openPlanTab(browser, tall.url, { width, height: 900 });
+			try {
+				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				const rows = (await page.evaluate(states(SCROLLS))) as ColumnState[];
+				expect(
+					rows.map((row) => row.planScroll),
+					"the page took every scroll",
+				).toEqual([...SCROLLS]);
+				const drift = rows.flatMap((row) =>
+					row.threads.flatMap((thread) => {
+						const delta = thread.cardTop - thread.blockTop;
+						// A clamped pad is the one honest miss: the card is drawn as high as the column's
+						// content goes, never above it.
+						if (thread.pad === 0) return delta >= -1 ? [] : [`line ${thread.line} at ${row.planScroll}: ${delta}`];
+						return Math.abs(delta) <= 1 ? [] : [`line ${thread.line} at ${row.planScroll}: ${delta}`];
+					}),
+				);
+				expect(drift, "every card sits on its block's line").toEqual([]);
+				// The dead zone: the top card must keep moving up once its block is above the column's
+				// top. Parked, it would read the same number at every scroll from 400 on.
+				const top = rows.map((row) => row.threads[0]?.cardTop ?? 0);
+				expect(top[1], `the top card follows the plan down, ${top[0]} → ${top[1]}`).toBeLessThan(top[0] ?? 0);
+				expect(top.at(-1), `and it does not stop, ${top[1]} → ${top.at(-1)}`).toBeLessThan(top[1] ?? 0);
+			} finally {
+				await page.goto("about:blank");
+				await page.close();
+				await tall.close();
+			}
+		});
+	}
+
+	test("is driven, not scrolled: a stray scroll of the column is undone by the plan's", async () => {
+		// The column has no scrollbar beside the pane, and its scrollTop is the plan's. A write from
+		// anywhere else — the reader's wheel on a page that still had one, a focus move — is overwritten
+		// by the next plan scroll, so two views of one document cannot disagree.
+		const tall = await mountReview(TALL);
+		const page = await openPlanTab(browser, tall.url, { width: 1280, height: 900 });
+		try {
+			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+			const after = (await page.evaluate(`(function () {
+				var plan = document.getElementById("plan");
+				var list = document.querySelector("#review-notes .bf-aside__list");
+				list.scrollTop = 260;
+				plan.scrollTop = 600;
+				return new Promise(function (resolve) {
+					requestAnimationFrame(function () { requestAnimationFrame(function () {
+						resolve({
+							overflow: getComputedStyle(list).overflowY,
+							planScroll: Math.round(plan.scrollTop),
+							columnScroll: Math.round(list.scrollTop),
+							delta: [].map.call(document.querySelectorAll("#review-notes .bf-comments[data-line]"), function (box) {
+								var block = document.querySelector('#plan .bf-block[data-line="' + box.getAttribute("data-line") + '"]');
+								return block ? Math.round(box.getBoundingClientRect().top - block.getBoundingClientRect().top) : 0;
+							})
+						});
+					}); });
+				});
+			})()`)) as { overflow: string; planScroll: number; columnScroll: number; delta: number[] };
+			expect(after.overflow, "the column carries no scrollbar beside the pane").toBe("hidden");
+			expect(after.columnScroll, "the drive owns the column's scroll").toBe(after.planScroll);
+			// A pad at 0 is the clamp again: every card is on its block's line or drawn as high as the
+			// column's content allows, which at this scroll is only the notes above the viewport.
+			expect(
+				after.delta.filter((delta) => delta < -1),
+				"no card is drawn above its block",
+			).toEqual([]);
+		} finally {
+			await page.goto("about:blank");
+			await page.close();
+			await tall.close();
+		}
+	});
+
+	test("is a row of its own under the plan, with no pads and its own scrollbar", async () => {
+		// Stacked, the two boxes scroll apart and there is nothing to line up, so the pads are cleared
+		// and the reader scrolls the row. The layout predicate is the column's left edge against the
+		// plan's, which is why this width is the one that clears instead of writing.
+		const tall = await mountReview(TALL);
+		const page = await openPlanTab(browser, tall.url, { width: 390, height: 900 });
+		try {
+			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+			const rows = (await page.evaluate(states([0, 600]))) as ColumnState[];
+			expect(rows[0]?.overflow, "a stacked column scrolls itself").toBe("auto");
+			expect(
+				rows.flatMap((row) => row.threads.map((thread) => thread.pad)),
+				"a stacked column draws flush",
+			).toEqual(rows.flatMap((row) => row.threads.map(() => 0)));
+			expect(
+				rows.map((row) => row.columnScroll),
+				"the plan's scroll does not drive the row",
+			).toEqual([0, 0]);
+		} finally {
+			await page.goto("about:blank");
+			await page.close();
+			await tall.close();
+		}
+	});
+});

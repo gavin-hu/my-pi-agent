@@ -80,12 +80,13 @@ notes, `Esc` keep planning, `x` exit without approving, `w` the page, `n`/`p` ju
 and approves nothing. A draft is the reader's until they send it, so `Esc` and `x` refuse while one is unsent.
 Notes are drawn once, after the plan's own words: each row says what became of it (`rev 3 applied`, `open`,
 `draft`), and the scroll row carries the count.
-
 **Browser review.** `w` opens the plan as a page. `r` refines the whole plan: the composer opens with the refine
 kind and the plan reach chosen, filed where you were reading — a direction is a note that reaches further, so the
 sheet names both keys. Select words and press `c` — or `+` beside a paragraph, or `+ note` in the column — and the
 card opens under that text: `Note` argues, `Refine` directs with a scope (block, section, plan) and `Ask` returns
-words; the row explains the pressed one, and `Edit` reopens all three. A note is written the moment you add it, so
+words; the row explains the pressed one, and `Edit` reopens all three. Beside the plan the notes column rides the
+plan's own scroll rather than carrying a scrollbar of its own — a note's line is the line of the block it is on —
+and under 860 the column is a row under the document, where it scrolls itself. A note is written the moment you add it, so
 the other surface reads the same plan and a reload restores what you have not sent: the card wears `✎ draft` until
 a round promotes it, and `s` is what does. The thread survives
 the revision that answers it — each note comes back `applied in rev 3`, `declined in rev 3: why` or `answered in
