@@ -82,7 +82,8 @@ ${widthWarning()}
 ${appHead({
 	product: "team",
 	subject: { id: "board-repo", label: input.repo, title: input.root },
-	facts: raw(`<button type="button" class="bf-btn ${N.presence}" id="board-presence" aria-haspopup="dialog" aria-expanded="false" title="Who is on this bus, what each holds, and the machines">here</button>
+	facts:
+		raw(`<button type="button" class="bf-btn ${N.presence}" id="board-presence" aria-haspopup="dialog" aria-expanded="false" title="Who is on this bus, what each holds, and the machines">here</button>
     ${liveChip({ id: "board-status", label: "connecting…" })}
     ${reloadChip({ title: "Run /board again if this does not clear" })}`),
 	controlsClass: N.bar,
