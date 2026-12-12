@@ -122,11 +122,11 @@ ${appHead({
       <button type="button" class="bf-btn" id="board-no-match-clear" hidden>Clear filter</button>
     </div>
   </section>
-  <section class="${N.panel}" id="board-view-panel-mails" role="tabpanel" aria-labelledby="board-view-mails"${view === "mails" ? "" : " hidden"}>
-    <div class="${N.team} ${N.desk}" id="board-desk" data-reading="false" data-rail="false">
+  <section class="${N.panel} ${N.deskPanel}" id="board-view-panel-mails" role="tabpanel" aria-labelledby="board-view-mails"${view === "mails" ? "" : " hidden"}>
+    <div class="${N.team} ${N.desk}" id="board-desk" data-reading="false">
+      <section class="${N.deskWho}" id="board-desk-who" aria-label="Who"></section>
       <section class="${N.deskList}" id="board-desk-list" aria-label="Mail"></section>
-      <section class="${N.deskRead}" id="board-desk-read" aria-label="Message"></section>
-      <section class="${N.deskRail}" id="board-desk-rail" aria-label="About this message" hidden></section>
+      <section class="${N.deskRead}" id="board-desk-read" aria-label="Message" tabindex="-1"></section>
     </div>
   </section>
 </main>
