@@ -22,6 +22,12 @@ import { type BoardWire, boardWire, buildView, type TeammateRow } from "./card/v
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {
 	store: BoardStore;
+	/**
+	 * The session this page is served as, from the mount, so a frame can title the band for its reader.
+	 *
+	 * Absent in a suite that builds a frame without a mount, which reads the shared title.
+	 */
+	self?: string;
 	now: () => number;
 	/**
 	 * The bus as one pass read it: the teammates, and the queue that same read drew.
@@ -114,6 +120,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			where: context.store.where(),
 			limits: config.wip,
 			...(seat === undefined ? {} : { seat }),
+			...(context.self === undefined ? {} : { self: context.self }),
 			...(seatLapsedAt === undefined ? {} : { seatLapsedAt }),
 			authority: config.authority,
 			waiting,

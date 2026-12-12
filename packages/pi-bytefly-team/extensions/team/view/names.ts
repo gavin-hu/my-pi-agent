@@ -34,6 +34,10 @@ export const BOARD_CLASS = {
 	matchOwner: "board-match__owner",
 	noCards: "board-no-cards",
 	skeleton: "board-skeleton",
+	// The band above the lanes: the head the seat reads first, and the facts line under each row.
+	band: "board-band",
+	// The chrome's presence line: four names, then a count, and the sheet it opens.
+	presence: "board-presence",
 
 	// One lane: a head with a tone rule, then rows.
 	lanes: "board-lanes",
