@@ -1,11 +1,63 @@
 /**
- * The review's deliberate endings: one confirmation for Save, Post and Back to Pi.
+ * The review's deliberate endings, as markup and as behaviour: the three dialogs the page draws —
+ * the approval confirmation, the one Save and Back to Pi share, and the refine that asks for words.
  *
- * A fragment of the same IIFE `web-client.ts` ships (`WEB_CONFIRM_JS` is interpolated into
- * `REVIEW_CLIENT_JS`). The dialog markup and its runtime are the page's; what an action asks,
- * and what it runs once answered, live here. `dirty` is the only fact that gates a prompt:
- * with nothing the file does not have, the action runs as it always did.
+ * `WEB_CONFIRM_JS` is a fragment of the same IIFE `web-client.ts` ships. The dialogs' markup and the
+ * shared runtime are the page's; what an action asks, and what it runs once answered, are here, so a
+ * dialog's sentence and its button can be read in one place. `dirty` is the only fact that gates a
+ * prompt: with nothing the file does not have, the action runs as it always did.
  */
+
+import type { ApprovalEffects } from "../types.ts";
+import { approvalFacts } from "../review/approval.ts";
+
+/**
+ * The approval confirmation. Approving leaves plan mode and runs the plan, which cannot be undone from
+ * the page, so it is one deliberate dialog rather than the header button's single click. The shared
+ * `bf-dialog` styles and runtime supply the backdrop, the Tab trap, and `Esc`.
+ */
+export function approveDialog(approval: ApprovalEffects, notes: number): string {
+	// The consequences are the screen's sentence, from the screen's function (`approvalFacts`): the page
+	// frames it as a dialog and the footer as an inline question, and a reader is quoted one price.
+	return `<div class="bf-dialog" id="approve-dialog" hidden>
+<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="approve-title">
+<div class="bf-dialog__head"><h2 id="approve-title">Approve and run the plan?</h2></div>
+<div class="bf-dialog__body"><p>${approvalFacts(approval, notes)}</p><p>Pi leaves plan mode and starts the work. The comments you added are saved with the plan.</p><p class="bf-dialog__hint">Choose <strong>Approve &amp; run</strong> to go ahead, or <strong>Cancel</strong> to keep reviewing.</p></div>
+<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="approve-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="approve-confirm">Approve &amp; run</button></div>
+</div>
+</div>`;
+}
+
+/**
+ * The one confirmation the page's own actions share: Save and Back to Pi open it while the review has
+ * comments the file does not have. The client sets the title, sentence and accept label per action; the
+ * cancel button is also the dialog's close, so Keep reviewing is the safe default the runtime focuses.
+ */
+export function confirmDialog(): string {
+	return `<div class="bf-dialog" id="confirm-dialog" hidden>
+<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+<div class="bf-dialog__head"><h2 id="confirm-title">Save and send?</h2></div>
+<div class="bf-dialog__body"><p id="confirm-body"></p></div>
+<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="confirm-cancel">Keep reviewing</button><button type="button" class="bf-btn bf-btn--primary" id="confirm-accept">Save and send</button></div>
+</div>
+</div>`;
+}
+
+/**
+ * The refine dialog: the page's fourth door, and the only one that asks for words.
+ *
+ * A direction is not a note, so it is not the composer: no block, no kind row, no quote chip, and
+ * nothing kept between openings. The button is the submit because Enter in a text field is a newline.
+ */
+export function refineDialog(): string {
+	return `<div class="bf-dialog" id="refine-dialog" hidden>
+<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="refine-title">
+<div class="bf-dialog__head"><h2 id="refine-title">Refine the plan?</h2></div>
+<div class="bf-dialog__body"><p>Pi rewrites the plan from what you write here. The comments you added are saved with it.</p><label class="bf-dialog__label" for="refine-text">What should change?</label><textarea class="bf-textarea bf-dialog__text" id="refine-text" rows="4" maxlength="2000"></textarea></div>
+<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="refine-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="refine-send">Refine</button></div>
+</div>
+</div>`;
+}
 
 export const WEB_CONFIRM_JS = String.raw`  var pendingConfirm = null;
 

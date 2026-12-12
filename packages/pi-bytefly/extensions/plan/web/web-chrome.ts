@@ -54,6 +54,8 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     // none of these three is a stream state.
     var settled = approved || saved || closed;
     if (approved) paintLive(stateEl, "success", "approved" + suffix);
+    // A refine ends the page without approving it, so it takes the closed flag and its own word.
+    else if (refined) paintLive(stateEl, "", "refined" + suffix);
     else if (saved) paintLive(stateEl, "success", "saved" + suffix);
     else if (closed) paintLive(stateEl, "", "closed" + suffix);
     else paintLiveState(stateEl, liveState, suffix);
