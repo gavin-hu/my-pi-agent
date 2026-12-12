@@ -12,6 +12,7 @@ import { raw } from "../../base/html.ts";
 import { docHead, markIcon } from "../page/atoms.ts";
 import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS } from "../page/theme.ts";
 import { coarsePointer, hoverless, motionAllowed, reducedMotion, WEB_MEDIA_CSS } from "./media.ts";
+import { WEB_COMPONENTS_CSS } from "./components.ts";
 
 describe("the tab's own answer", () => {
 	test("follows the appearance the page shows, not the one the system is in", () => {
@@ -93,5 +94,17 @@ describe("the answers a page asks for", () => {
 		expect(WEB_MEDIA_CSS).not.toContain(".review-");
 		expect(WEB_MEDIA_CSS).not.toContain(".board-");
 		expect(WEB_MEDIA_CSS).not.toContain(".browse-");
+	});
+
+	test("and the kit answers a finger for its own icon button", () => {
+		// The rule a finger needs sits in the components layer beside the rule a mouse needs, because a
+		// layer beats specificity: no shell or page rule can widen the 30px box, so the 44 is stated
+		// where the 30 is (#1691). Every page that draws an icon button inherits it — browse's
+		// disclosure, the team card's closes, and the chrome's key sheet and theme toggle — and the
+		// mouse's own target is not touched by it.
+		expect(WEB_COMPONENTS_CSS).toContain(
+			"@media (pointer:coarse){\n.bf-btn--icon{min-width:44px;min-height:44px}\n}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-btn--icon{min-width:30px;text-align:center;line-height:1}");
 	});
 });
