@@ -13,7 +13,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { jobBurst } from "@gavin-hu/pi-bytefly/extensions/job/index.ts";
-import { mailBurst } from "../extensions/team/mail/notice.ts";
+import { mailBurst } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/notice.ts";
 import { clipText, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import {
 	PENDING_COLLECT_CHANNEL,

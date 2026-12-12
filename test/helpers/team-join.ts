@@ -8,7 +8,7 @@
  * retirement, and no directory of slots.
  */
 
-import { registerCommands, TEAM_COMMAND } from "../../extensions/team/member/commands.ts";
+import { registerCommands, TEAM_COMMAND } from "@gavin-hu/pi-bytefly-team/extensions/team/member/commands.ts";
 import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
 import { teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import {

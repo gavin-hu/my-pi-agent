@@ -14,7 +14,7 @@
 import { expect } from "bun:test";
 import { createEditToolDefinition } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { registerRound as board } from "../../extensions/team/round.ts";
+import { registerRound as board } from "@gavin-hu/pi-bytefly-team/extensions/team/round.ts";
 import bytefly from "@gavin-hu/pi-bytefly/extensions/bytefly/index.ts";
 import codebase from "@gavin-hu/pi-bytefly-code/extensions/codebase/index.ts";
 import fileOpen from "@gavin-hu/pi-bytefly/extensions/file-open/index.ts";
@@ -24,7 +24,7 @@ import jobs from "@gavin-hu/pi-bytefly/extensions/job/index.ts";
 import memory from "@gavin-hu/pi-bytefly/extensions/memory/index.ts";
 import planMode from "@gavin-hu/pi-bytefly/extensions/plan/index.ts";
 import question from "@gavin-hu/pi-bytefly/extensions/question/index.ts";
-import { registerMail as sessionBus } from "../../extensions/team/mail/register.ts";
+import { registerMail as sessionBus } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/register.ts";
 import subagent from "@gavin-hu/pi-bytefly/extensions/subagent/index.ts";
 import todo from "@gavin-hu/pi-bytefly/extensions/todo/index.ts";
 import webAccess from "@gavin-hu/pi-bytefly/extensions/web-access/index.ts";

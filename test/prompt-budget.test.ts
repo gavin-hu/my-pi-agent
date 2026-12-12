@@ -14,13 +14,17 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { buildBoardContext, MAX_CONTEXT_CARDS, MAX_CONTEXT_CHARS } from "../extensions/team/board-context.ts";
+import {
+	buildBoardContext,
+	MAX_CONTEXT_CARDS,
+	MAX_CONTEXT_CHARS,
+} from "@gavin-hu/pi-bytefly-team/extensions/team/board-context.ts";
 import {
 	buildLeadContext,
 	LEAD_CONTEXT_MARKER,
 	MAX_LEAD_CHARS,
 	MAX_LEAD_LINES,
-} from "../extensions/team/lead-context.ts";
+} from "@gavin-hu/pi-bytefly-team/extensions/team/lead-context.ts";
 import { buildGoalContext, GOAL_CONTEXT_MARKER } from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";
 import { PLAN_MODE_MARKER, planModeContext } from "@gavin-hu/pi-bytefly/extensions/plan/index.ts";
 import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";

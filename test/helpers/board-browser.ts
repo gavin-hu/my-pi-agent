@@ -18,11 +18,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
-import type { BoardPeriods } from "../../extensions/team/view/client.ts";
-import { boardConfig } from "../../extensions/team/card/config.ts";
+import type { BoardPeriods } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
+import { boardConfig } from "@gavin-hu/pi-bytefly-team/extensions/team/card/config.ts";
 import { MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { type BoardStore, createStore } from "../../extensions/team/card/door.ts";
+import { type BoardStore, createStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { guarded, launchBrowser, SUITE_VIEWPORT } from "./browser.ts";
 import { type PageDisplay, serveBoardPage } from "./board-page.ts";
 

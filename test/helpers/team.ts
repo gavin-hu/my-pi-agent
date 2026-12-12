@@ -11,15 +11,19 @@
  * bus: a suite that means a leave or a join records it instead.
  */
 
-import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/team/member/commands.ts";
+import {
+	registerCommands,
+	TEAM_COMMAND,
+	type Announce,
+} from "@gavin-hu/pi-bytefly-team/extensions/team/member/commands.ts";
 import type { Register, Unregister } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";
 import { stubDeferred } from "./board.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { TeamDeferred, TeamWindow } from "../../extensions/team/member/window.ts";
-import type { BoardSession } from "../../extensions/team/card/session.ts";
+import type { TeamDeferred, TeamWindow } from "@gavin-hu/pi-bytefly-team/extensions/team/member/window.ts";
+import type { BoardSession } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
 import { stubSession } from "./board.ts";
 
 /** The board's stub record plus the two modules only the round's own doors load. */

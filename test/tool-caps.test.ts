@@ -55,7 +55,7 @@ import {
 	MAX_PATHS as MAX_SESSION_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
-} from "../extensions/team/mail/protocol.ts";
+} from "@gavin-hu/pi-bytefly-team/extensions/team/mail/protocol.ts";
 import { MAX_CONTENT, MAX_PLAN_PATH } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
 import { type Verbs, verbsOf } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { MAX_OBJECTIVE } from "@gavin-hu/pi-bytefly/extensions/goal/schema.ts";

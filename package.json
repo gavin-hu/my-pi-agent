@@ -78,6 +78,7 @@
     "docs/extensions/**",
     "packages/pi-bytefly/extensions/**",
     "packages/pi-bytefly-code/extensions/**",
+    "packages/pi-bytefly-team/extensions/**",
     "packages/pi-bytefly/lib/**",
     "packages/pi-bytefly/skills/**",
     "packages/pi-bytefly/themes/**",
@@ -124,7 +125,7 @@
       "./packages/pi-bytefly/extensions/memory/index.ts",
       "./packages/pi-bytefly/extensions/context/index.ts",
       "./packages/pi-bytefly/extensions/capability/index.ts",
-      "./extensions/team/index.ts",
+      "./packages/pi-bytefly-team/extensions/team/index.ts",
       "./extensions/wechat/index.ts",
       "./packages/pi-bytefly/extensions/bytefly/index.ts"
     ],
@@ -165,6 +166,7 @@
   "dependencies": {
     "@gavin-hu/pi-bytefly": "workspace:*",
     "@gavin-hu/pi-bytefly-code": "workspace:*",
+    "@gavin-hu/pi-bytefly-team": "workspace:*",
     "exceljs": "^4.4.0",
     "fast-xml-parser": "^5.11.2",
     "fflate": "^0.8.3",

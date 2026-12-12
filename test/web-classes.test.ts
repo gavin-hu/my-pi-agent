@@ -20,7 +20,7 @@ import { join } from "node:path";
 import { kitNamesIn, rule, rulesClass, sourcesUnder } from "./helpers/web-classes.ts";
 import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
 import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
-import { BOARD_CSS } from "../extensions/team/view/styles.ts";
+import { BOARD_CSS } from "@gavin-hu/pi-bytefly-team/extensions/team/view/styles.ts";
 import { REVIEW_CSS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import {
 	REVIEW_CSS as CODE_REVIEW_CSS,
@@ -38,6 +38,9 @@ const published = join(root, "packages", "pi-bytefly", "extensions");
 
 /** The code pack's extensions, whose two pages are served from here since the split. */
 const coded = join(root, "packages", "pi-bytefly-code", "extensions");
+
+/** The team pack's, which the board's page is served from. */
+const teamed = join(root, "packages", "pi-bytefly-team", "extensions");
 
 /** One whole `@media (max-width: <px>px){…}` block, brace-matched, or `""` when there is none. */
 function mediaBlock(css: string, px: number): string {
@@ -103,7 +106,7 @@ interface ServedPage {
 const PAGES: readonly ServedPage[] = [
 	{
 		page: "team",
-		dir: join(root, "extensions/team/view"),
+		dir: join(teamed, "team/view"),
 		skip: ["styles.ts"],
 		css: BOARD_CSS,
 		exceptions: [],

@@ -17,7 +17,7 @@ import { ContextComponent } from "@gavin-hu/pi-bytefly/extensions/context/view/c
 import { RewindListComponent } from "@gavin-hu/pi-bytefly/extensions/git/rewind/view/rewind-tui.ts";
 import { TodoListComponent } from "@gavin-hu/pi-bytefly/extensions/todo/view/todo-screen.ts";
 import { WatchListComponent } from "@gavin-hu/pi-bytefly/extensions/job/watch/view/watch-screen.ts";
-import { SessionListComponent } from "../../extensions/team/mail/view/session-list.ts";
+import { SessionListComponent } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/view/session-list.ts";
 import { WorktreeListComponent } from "@gavin-hu/pi-bytefly/extensions/git/worktree/screen.ts";
 import { StatusScreenComponent } from "../../extensions/wechat/view/status-screen.ts";
 import { pageColors, setThemeInstance, theme } from "../theme.ts";

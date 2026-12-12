@@ -35,7 +35,7 @@ import { pageColors, readPageColors, repo, setThemeInstance, theme } from "./the
 const THEME_JSON = join(repo, "packages", "pi-bytefly", "themes", "bytefly-dark.json");
 import { FIXTURES } from "./tools/fixtures/index.ts";
 import { galleryHtml, registeredToolNames, renderingFor, renderings } from "./tools/index.ts";
-import { planForContract } from "../extensions/team/card/artifact.ts";
+import { planForContract } from "@gavin-hu/pi-bytefly-team/extensions/team/card/artifact.ts";
 import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";

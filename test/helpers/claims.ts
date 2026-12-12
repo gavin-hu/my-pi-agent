@@ -6,8 +6,8 @@
  */
 
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { Claims } from "../../extensions/team/card/claims.ts";
-import type { MutateResult } from "../../extensions/team/card/door.ts";
+import type { Claims } from "@gavin-hu/pi-bytefly-team/extensions/team/card/claims.ts";
+import type { MutateResult } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import type { ClaimPathsResult, ReleasePathsResult } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 
 /** The context a seam call takes, and none of the cases reads. */
