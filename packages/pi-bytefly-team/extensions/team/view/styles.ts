@@ -307,18 +307,19 @@ ${DECISION_WHY_CSS}
 /* A lane head inside a swimlane is a deck head one level down: the same dot, no rule of its
    own, because the deck above it already carries the line. */
 .board-team .bf-lane__head{border-bottom:0;margin:0;font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--muted)}
-.board-team__grid{display:grid;grid-template-columns:minmax(0,18rem) minmax(0,1fr) minmax(0,20rem);gap:var(--space-5);align-items:start;min-width:0}
-/* The Mails tab draws one column, so it takes the grid's whole width: with the agents and the queue hidden,
-   grid auto-placement puts the activity column in the first 18rem track and leaves the rest of a desktop
-   window empty - the tab was never seen at a desk wide enough to show it (card 1655). Stated here, against the
-   grid's own tracks, and keyed off the document's data-view attribute, which live.ts writes and page.ts
-   renders: two attributes and a class against the queries' one class, so one rule holds at every width
-   instead of a second query that the next tab would have to be added to. */
-html[data-view="mail"] .board-team__grid{grid-template-columns:minmax(0,1fr)}
-/* The Members tab draws two columns, so the third track is a rail nothing stands in: the queue would stop
-   20rem short of the window's edge with a blank band beside it. The width the queue gets is the whole of
-   what is left, which is what the column asks for anyway - it is the queue's measure, not a cap. */
-html[data-view="roster"] .board-team__grid{grid-template-columns:minmax(0,18rem) minmax(0,1fr)}
+/* The band above the lanes: the head the seat reads first, and the ask rows under it. Its paper is the
+   page's own plane — the band is not a card and not a lane — so it states no background and no frame; the
+   caption above the rows is a head like any other, and the 2px rule under it is the one edge. */
+/* The presence line in the chrome: four names, then the count, and the sheet it opens. It is a button
+   because it opens one, and it sits with the live chip rather than beside the tabs: it is a fact about
+   this bus, not a place on the page. */
+.board-presence{max-width:22rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+.board-presence:hover{color:var(--text)}
+/* The sheet's column is the roster: the agents' rows are two columns of their own, and the sheet gives
+   them the dialog's own padding rather than a card's plane. */
+#board-fleet{min-width:0}
+#board-roster-sheet .bf-dialog__panel{max-width:34rem;width:100%}
+.board-band{margin-bottom:var(--space-5);min-width:0}
 /* A column's first child is its caption, and a caption is a head: it owns the 8px under its rule,
    the step a lane head gives its rows. Every box under it is a section at the tab's own 12px, and
    the first one sits on the caption's margin rather than on a step of its own. */
@@ -553,17 +554,11 @@ ${DIALOG_TONE_CSS}
   .board-lane[data-empty="true"],.board-lane[data-folded="true"]{flex:1 1 auto}
   .board-lane[hidden]{display:none}
   .board-picker{display:flex}
-  /* Three columns need a wide window: below this the agents and the moving work share the
-     row, and the activity rail drops beneath both. */
-  .board-team__grid{grid-template-columns:minmax(0,18rem) minmax(0,1fr)}
-  .board-team__column[data-column="activity"]{grid-column:1 / -1}
+  /* The band and the mail column are one column each now: a third of a window is a width, not a grid,
+     so nothing here arranges hosts beside one another (#1689). */
+  .board-band{margin-bottom:var(--space-4)}
 }
 @media (max-width:860px){
-  .board-team__grid{grid-template-columns:minmax(0,1fr)}
-  /* One column is the whole ladder's answer at this width, whatever tab is showing: the two rules under
-     the grid above are the wide layout, and a view's own tracks are the last thing a phone needs. */
-  html[data-view="mail"] .board-team__grid,html[data-view="roster"] .board-team__grid{grid-template-columns:minmax(0,1fr)}
-  .board-team__column[data-column="activity"]{grid-column:auto}
   /* A state can no longer sit on the row's line on a phone, so it wraps under the name. */
   .board-agent__head{flex-wrap:wrap}
 }
@@ -591,7 +586,7 @@ ${DIALOG_TONE_CSS}
 }
 ${reducedMotion(".board-row,.board-queue__row,.board-lane{transition:none}")}
 @media print{
-  .board-lanes,.board-team__grid{grid-template-columns:minmax(0,1fr)}
+  .board-lanes{grid-template-columns:minmax(0,1fr)}
   .board-row,.board-queue__row{break-inside:avoid}
   /* The disclosure affordance goes; the lane's name stays with its count. */
   .board-picker{display:none!important}

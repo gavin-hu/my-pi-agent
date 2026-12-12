@@ -19,7 +19,9 @@ import { parseArgs as parseCodebaseArgs } from "./shots/codebase.ts";
 import { CARDS, parseArgs as parseCardArgs } from "./shots/cards.ts";
 import { frameFingerprint, frameLines, readFrames } from "./screens/frames.ts";
 import { SCREENS } from "./screens/index.ts";
-import { CHROME_SNAPSHOT, HERO_CALLS, HERO_INPUT, HERO_TOKENS } from "./screens/whole-window.ts";
+import type { Screen } from "./screens/index.ts";
+import { shotSize } from "./screens/surface.ts";
+import { CHROME_SNAPSHOT, HERO_CALLS, HERO_INPUT, HERO_TOKENS } from "./screens/fixtures/stories/open-the-session.ts";
 import { cacheHitRateOf } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/collect/entries.ts";
 import { CURRENCY_DEFAULTS, DEFAULT_RATES_USD } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/config.ts";
 import { createPricer } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/price.ts";
@@ -70,13 +72,14 @@ describe("docs screenshots", () => {
 		}
 	});
 
-	test("a sized frame is no taller than its window rows", () => {
-		// A frame longer than the window scrolls the terminal, which silently clips
-		// the header line out of the capture.
+	test("a frame fits the window a capture gives it", () => {
+		// A frame longer than the window scrolls the terminal, which silently clips the header
+		// line out of the capture. The window is the shot's own geometry — a surface's pin where it
+		// has one, its measured height where it does not — so this is the number that matters.
 		for (const [name, screen] of Object.entries(FRAMES)) {
-			if (!screen.size) continue;
-			const lines = screen.render(screen.size.width, screen.size.rows);
-			expect(lines.length, `${name} (${screen.size.width}x${screen.size.rows})`).toBeLessThanOrEqual(screen.size.rows);
+			const size = shotSize(screen);
+			const lines = screen.render(size.width, size.rows);
+			expect(lines.length, `${name} (${size.width}x${size.rows})`).toBeLessThanOrEqual(size.rows);
 		}
 	});
 
@@ -94,21 +97,28 @@ describe("docs screenshots", () => {
 		// The hero is embedded in the root README, so it is the frame that must not
 		// quietly lose its guard.
 		expect(Object.keys(recorded)).toContain("chrome");
-		for (const [name, fingerprint] of Object.entries(recorded)) {
+		for (const [name, record] of Object.entries(recorded)) {
 			const screen = FRAMES[name];
 			expect(screen?.asset, `${name} is recorded and is still a screen`).toBe(name);
-			if (screen?.size === undefined) continue;
-			const { width, rows } = screen.size;
-			const lines = frameLines(screen, width, rows);
+			if (screen === undefined) continue;
+			const size = shotSize(screen);
+			const lines = frameLines(screen, size.width, size.rows);
 			const frame = frameFingerprint(lines);
 			// A hash says only that something moved, which is no help to whoever reads a
 			// red job; the frame it just drew is what they need, and it is already here.
-			if (frame !== fingerprint) {
+			if (frame !== record.fingerprint) {
 				for (const [index, line] of lines.entries()) console.log(`${name}|${index}|${JSON.stringify(line)}`);
 			}
 			expect(frame, `assets/screens/${screen.asset}.png is behind the frame: bun run capture:screens ${name}`).toBe(
-				fingerprint,
+				record.fingerprint,
 			);
+			// The grid is the other half: a frame that grew a row while printing the same words
+			// hashes the same and fills a different picture.
+			if (record.rows !== undefined) {
+				expect(lines.length, `${name} is ${lines.length} rows where the picture recorded ${record.rows}`).toBe(
+					record.rows,
+				);
+			}
 		}
 	});
 
@@ -116,21 +126,22 @@ describe("docs screenshots", () => {
 		// Every claim in the frame is re-derived here from the frame's own content or the
 		// shipped tables: a picture whose footer is about cost cannot print a cost the code
 		// would not, and a window cannot omit the slot a session types into.
-		const size = SCREENS.chrome?.size ?? { width: 0, rows: 0 };
-		expect(size).toEqual({ width: 100, rows: 36 });
-		const lines = SCREENS.chrome?.render(size.width, size.rows) ?? [];
+		const size = shotSize(SCREENS.chrome as Screen);
+		expect(size).toEqual({ width: 100, rows: 46 });
+		const lines = frameLines(SCREENS.chrome, size.width, size.rows);
 		// The frame fills the window it is captured in: a shorter one leaves its spare
 		// cells at the bottom of the picture, where nothing accounts for them.
 		expect(lines.length).toBe(size.rows);
 
-		// Three blank rows sit above the Goal rail, and the row above them is the turn rule:
-		// the gap is where a short transcript leaves the window's spare rows.
+		// The spare rows a short transcript leaves sit between the turn rule and the rails, and the
+		// row directly above the Goal rail is one of them: the window is one size for every frame,
+		// so the gap is where a frame's own length stops rather than a number chosen per frame.
 		const goal = lines.findIndex((line) => stripTerminalSequences(line).startsWith("Goal ·"));
-		expect(goal).toBeGreaterThan(3);
-		for (const row of [1, 2, 3]) {
-			expect(stripTerminalSequences(lines[goal - row] ?? "x").trim(), `row ${row} above Goal`).toBe("");
-		}
-		expect(stripTerminalSequences(lines[goal - 4] ?? "")).toContain("turn 3");
+		expect(goal).toBeGreaterThan(4);
+		expect(stripTerminalSequences(lines[goal - 1] ?? "x").trim(), "the row above Goal").toBe("");
+		const rule = lines.findIndex((line) => stripTerminalSequences(line).includes("turn 3"));
+		expect(rule).toBeGreaterThan(0);
+		expect(rule).toBeLessThan(goal);
 
 		// The composer is between the rails and the footer, with no live-cursor markers left
 		// in a still.
@@ -174,9 +185,9 @@ describe("docs screenshots", () => {
 			JOB_RECORDS.map((job) => `exit ${job.exitCode ?? 0}`),
 		);
 		for (const call of HERO_CALLS) expect(renderingFor(call), call).toBeDefined();
-		const rule = lines.find((line) => stripTerminalSequences(line).includes("turn 3"));
+		const turnRule = lines.find((line) => stripTerminalSequences(line).includes("turn 3"));
 		const calls: number = HERO_CALLS.length;
-		expect(rule).toContain(` ${calls} tool${calls === 1 ? "" : "s"} `);
+		expect(turnRule).toContain(` ${calls} tool${calls === 1 ? "" : "s"} `);
 
 		// Nothing in the frame claims a version: the header prints the package's current one,
 		// so a rail naming a version could contradict it.
@@ -188,7 +199,7 @@ describe("docs screenshots", () => {
 	test("the seat is drawn on the name it belongs to, and the turn is the seat's", () => {
 		// The seat is a place the session chose, so its flag is accent — and it sits beside the teammate's
 		// name on the place line, not as a mode word on the row below, because one fact is stated once.
-		const size = SCREENS.chrome?.size ?? { width: 0, rows: 0 };
+		const size = shotSize(SCREENS.chrome as Screen);
 		const lines = frameLines(SCREENS.chrome, size.width, size.rows);
 		const prose = lines.map((line) => stripTerminalSequences(line)).join("\n");
 		const place = lines.find((line) =>
@@ -209,7 +220,7 @@ describe("docs screenshots", () => {
 		expect(palette.size).toBeGreaterThan(5);
 
 		for (const [name, screen] of Object.entries(FRAMES)) {
-			const size = screen.size ?? { width: 100, rows: 30 };
+			const size = shotSize(screen);
 			const drawn = new Set(
 				[
 					...frameLines(screen, size.width, size.rows)

@@ -24,6 +24,7 @@ import sizes from "./helpers/picture-sizes.json" with { type: "json" };
 import { repo } from "../scripts/theme.ts";
 import { auditFrames, isFailure } from "../scripts/screens/audit.ts";
 import { frameFingerprint, frameLines, readFrames } from "../scripts/screens/frames.ts";
+import { shotSize } from "../scripts/screens/surface.ts";
 import { SCREENS, type Screen } from "../scripts/screens/index.ts";
 import { syncDocsAssets } from "../scripts/docs-assets.ts";
 
@@ -152,7 +153,11 @@ describe("the screens' own record", () => {
 			screens: SCREENS,
 			recorded: readFrames(),
 			existing: (asset) => existsSync(join(repo, "assets", "screens", `${asset}.png`)),
-			render: (screen: Screen) => frameLines(screen, screen.size?.width ?? 100, screen.size?.rows ?? 30),
+			draw: (screen: Screen) => {
+				const size = shotSize(screen);
+				const lines = frameLines(screen, size.width, size.rows);
+				return { lines, width: size.width, rows: lines.length };
+			},
 			fingerprint: frameFingerprint,
 			compare,
 		});

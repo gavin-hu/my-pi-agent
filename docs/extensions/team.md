@@ -9,9 +9,8 @@ They were three extensions — `board`, `session-bus` and `team` — and are one
 precondition all three obey.
 
 ![the round's window on its Works tab](../../assets/screens/board.png)
-![the Members tab of the same window](../../assets/screens/team.png)
+![the roster sheet over the Works tab](../../assets/screens/team.png)
 ![the Mails tab of the same window](../../assets/screens/mail.png)
-![the /mails board in a terminal](../../assets/screens/session.png)
 
 - **One round per repository**: membership, cards, mail, claims and the seat live in one directory, so
   the mail count, the ringed card and the footer chip cannot disagree.
@@ -54,20 +53,26 @@ one line per queue: `unplanned`, `unapproved`, `unreviewed`, `blocked`, `untold`
 whose record has stopped, naming the cards and the verb that takes them back (`card release 1, 2 from
 kate`). `/team <label>` answers for one member.
 
-**The window.** One window, three tabs. **Works** is the lanes and the card dialog: a lane head counts its
+**The window.** One window, two tabs, and the address names the one you are on. **Works** is the round:
+the band at the top, then the lanes and the card dialog. The band is what waits on this reader — the asks
+that reached this session's inbox and the cards a pen owes — and its head is the reader's: a session
+holding the seat reads **NEEDS YOU**, every other reads **WAITING**. A lane head counts its
 cards and states what the lane owes — `· 2 to sign` for the pens, the pool's own split `· 2 ready ·
 1 shelved`, `· 1 to sweep` on Done — and a lane holding claimed work ends with one line that judges it,
 `stranded 2 · oldest 26h`, absent on a lane with nothing wrong. Every head is drawn one way: its role as
-a rule under the word, its text on the lanes' own left edge. **Members** is who is here and what they are
-on — the seat pinned first, drawn even when empty as `no one holds the seat`, a card ringed in the accent
-is a turn in progress, and each ask in its queue prints the lane its card is in; **Mails** is what
+a rule under the word, its text on the lanes' own left edge. Who is here is the chrome's presence line —
+four names and a count — and it opens the **roster sheet**: the seat pinned first, drawn even when empty
+as `no one holds the seat`, a card ringed in the accent is a turn in progress, what each session holds
+under its name, and the machines the bus has seen. **Mails** is what
 arrived: the queue waiting on this
 session and the history behind it, each row opening its message under the row — whole, wrapped, and in
 the reader's place rather than in a dialog — with `GET /api/mail?id=<id>` as the address one message can
 be read at, and `that message is gone` for one the list no longer holds. The tab lists and never writes:
-the page answers `GET` and `HEAD`, and a post is refused before the token is read. The tabs filter one
-root, so a switch rebuilds nothing and costs no request, and the address names the tab: `/team?view=mail`
-opens Mails and `?view=roster` opens Members, while the page writes the tab a reader switches to into the
+the page answers `GET` and `HEAD`, and a post is refused before the token is read. The two tabs are two
+bodies in one document, so a switch costs no request and moves nothing, and the address names the tab:
+`/team?view=mails` opens Mails, while the names the window answered to before it had two tabs still
+resolve — `?view=cards` and `?view=roster` open Works, and `roster` opens the roster sheet with it, so a
+link written last month is not a 404. The page writes the tab a reader switches to into the
 address, so a link copied out of the strip opens where it was copied. `/board open` serves it at `/team` on the
 session's own port, and a second session attaches to the tab already open; `/board close` ends it.
 `/board` is not an address.

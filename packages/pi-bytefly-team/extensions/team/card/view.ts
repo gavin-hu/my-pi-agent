@@ -128,25 +128,15 @@ export const WAITING_LIMIT = 6;
 export interface ViewWaitingPage {
 	messages: ViewWaiting[];
 	dropped: number;
-	/**
-	 * How many messages sit only in inboxes no session record holds, counted apart from `dropped`.
-	 *
-	 * Not debts the pane was too small for: these are copies nothing on this machine can read again
-	 * until a session resumes that id, and the bus's own `Unheld` scope ends them — `/mails`, or
-	 * `team discard` off a dock. The pane draws none of them and says the number instead.
-	 */
+	/** Messages sitting only in inboxes no record holds: the pane draws none, and says the number. */
 	unheld: number;
 	/** Message files the queue cannot draw, because this build cannot parse them. */
 	refused?: readonly string[];
 }
 
 /**
- * One card as the page meets it: the stored card, plus the two answers it would
- * otherwise compute for itself.
- *
- * Both are derived from the board, not stored on the card, so a client that did the
- * same work would be a second copy of a rule — and the copies drift, which is how the
- * page came to disagree with the tool about what a card waits for.
+ * One card as the page meets it: the stored card, plus the two answers it would otherwise compute for
+ * itself — both derived from the board, so the page cannot drift from the tool that wrote them.
  */
 export interface ViewCard extends Card {
 	/** The priority it acts on: a card that never set one is ordinary. */
@@ -229,10 +219,12 @@ export interface BoardView {
 	/** The machines on the bus that are not this one; absent when the bus has recorded none. */
 	machines?: ViewMachine[];
 	/**
-	 * The board's seat: who holds it, when it went free, and the hand it grants — always present, because
-	 * a page needs the authority whether or not anybody ever took the office (#1329).
+	 * The board's seat: who holds it, when it went free, the hand it grants, and who is reading — always
+	 * present, because a page needs the authority whether or not anybody ever took the office (#1329).
+	 * The reader rides here because the two are one question: a band titles itself `Needs you` to the
+	 * seat's own session and `Waiting` to every other (#1689).
 	 */
-	seat: { holder?: string; lapsedAt?: number; authority: BoardAuthority };
+	seat: { holder?: string; lapsedAt?: number; authority: BoardAuthority; self?: string };
 	/**
 	 * Mail nobody has read, oldest first, at most the reader's cap — and the count of what
 	 * that cap left out, so a deep queue does not draw like a quiet one.
@@ -351,6 +343,8 @@ export interface ViewInput {
 	waiting?: WaitingPage;
 	/** The lease's holder id, absent when nobody holds it: the Team tab pins that row and marks it `lead`. */
 	seat?: string;
+	/** The session this page is served by, from the page's own mount; absent reads the shared title. */
+	self?: string;
 	/** When the lease ran out, for a page that draws a vacant seat — a stamp, not a phrase. */
 	seatLapsedAt?: number;
 	/** The hand `board.authority` grants; absent reads the default, which is the keyboard. */
@@ -399,6 +393,7 @@ export function buildView(input: ViewInput): BoardView {
 	const seat: BoardView["seat"] = {
 		...(input.seat === undefined ? {} : { holder: input.seat }),
 		...(input.seatLapsedAt === undefined ? {} : { lapsedAt: input.seatLapsedAt }),
+		...(input.self === undefined ? {} : { self: input.self }),
 		authority: input.authority ?? DEFAULT_AUTHORITY,
 	};
 	const teammates =
@@ -481,6 +476,8 @@ export function buildView(input: ViewInput): BoardView {
 			`|gone:${[...gone].sort().join(",")}` +
 			// A lease lapsing moves no card and no roster row, and the column's whole vacancy turns on it.
 			`|seat:${seat.holder === undefined ? "" : seat.holder}:${seat.lapsedAt === undefined ? "" : seat.lapsedAt}` +
+			// Who is reading moves the band's title and nothing else; absent reads the shared one.
+			(input.self === undefined ? "" : `|self:${input.self}`) +
 			machinesSuffix(machines),
 		repo: input.repo,
 		root: input.root,

@@ -235,6 +235,17 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			provides: [],
 			source: dialogScript({ dialogId: "board-filter-dialog", globalName: "bfPalette" }),
 		},
+		{
+			// The roster sheet: the members' column, kept as a sheet behind the chrome's presence line.
+			name: "rosterSheet",
+			provides: [],
+			source: dialogScript({
+				dialogId: "board-roster-sheet",
+				closeId: "board-roster-close",
+				triggerId: "board-presence",
+				globalName: "bfRosterSheet",
+			}),
+		},
 		{ name: "keysDialog", provides: [], source: keysDialogScript("keys-open") },
 		{
 			name: "start",

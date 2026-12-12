@@ -30,7 +30,10 @@ async function main(): Promise<void> {
 		process.stdout.write(frame(screen, width, rows));
 		const readyIndex = args.indexOf("--ready");
 		const ready = readyIndex >= 0 ? args[readyIndex + 1] : undefined;
-		if (ready) writeFileSync(ready, "");
+		// The grid the *terminal* has, not the one the frame was asked for: the capture crops the
+		// difference off the bottom, so the picture ends on the frame's last row whatever the
+		// window snapped to.
+		if (ready) writeFileSync(ready, `${process.stdout.columns ?? 0}x${process.stdout.rows ?? 0}`);
 		if (args.includes("--hold")) {
 			// A bare pending promise does not keep the event loop alive, so hold the
 			// frame with a long timer until the capture kills the process.

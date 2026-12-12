@@ -34,6 +34,10 @@ export const BOARD_CLASS = {
 	matchOwner: "board-match__owner",
 	noCards: "board-no-cards",
 	skeleton: "board-skeleton",
+	// The band above the lanes: the head the seat reads first, and the facts line under each row.
+	band: "board-band",
+	// The chrome's presence line: four names, then a count, and the sheet it opens.
+	presence: "board-presence",
 
 	// One lane: a head with a tone rule, then rows.
 	lanes: "board-lanes",
@@ -94,9 +98,8 @@ export const BOARD_CLASS = {
 	dialogNoteAt: "board-dialog__note-at",
 	dialogNoteText: "board-dialog__note-text",
 
-	// The Team tab: three columns — the agents, the work that is moving, what arrived.
+	// The bus, as the mails tab draws it — the panes, and the agents' column the roster's sheet keeps.
 	team: "board-team",
-	teamGrid: "board-team__grid",
 	teamColumn: "board-team__column",
 	teamEmpty: "board-team__empty",
 	teamSkeleton: "board-team__skeleton",

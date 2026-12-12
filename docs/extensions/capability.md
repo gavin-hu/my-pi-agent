@@ -1,13 +1,13 @@
 # capability — the model's tools first, and a question when something is missing
 
 A model that cannot find a tool does not stop: it writes forty lines of Python in
-a shell, in a language your repository does not use, and answers a slightly
-different question. This extension keeps the model on its tools: it refuses a
-shell *program* at the call, and answers with the install line, or a question to
-you.
+a shell, in a language your repository does not use, and answers a different
+question. This extension keeps it on its tools: it refuses a shell *program* at
+the call, and answers with the install line, or a question to you. It never runs
+a tool on the model's behalf — it **refuses** what is not one of its tools, and
+**names** what would be.
 
-It never runs a tool on the model's behalf. It **refuses** what is not one of
-those things, and **names** what would be.
+<img src="../../assets/screens/reach.png" alt="One session answering what the model can reach: a `sed -i` call refused inside `bash` with one red rail and the gate's own three lines — what the call was, `use edit, or write for a new file`, and the door out via `question` or `/capability snippets` — beside the three tools it names instead, `read_doc`, `open_path` and `web_fetch`, with the turn rule counting four tools" width="1678" height="1599">
 
 ## What you can do
 
