@@ -17,28 +17,20 @@
  * page with no picture.
  */
 
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { auditFrames, auditOutput, derivativeWarning, isFailure } from "./screens/audit.ts";
-import { coverage, coverageOutput, isCoverageFailure, type CoverageInput } from "./screens/coverage.ts";
-import { siteImages } from "./docs-assets.ts";
-import { frameFingerprint, frameLines, readFrames } from "./screens/frames.ts";
-import { SCREENS, type Screen } from "./screens/index.ts";
-import { extensionOwners } from "./screens/stories.ts";
-import { shotSize } from "./screens/surface.ts";
-
-/** The repository, resolved from this file rather than the cwd. */
-const REPO = dirname(import.meta.dir);
+import { coverage, coverageOutput, isCoverageFailure } from "./screens/coverage.ts";
+import { frameFingerprint, readFrames } from "./screens/frames.ts";
+import { SCREENS } from "./screens/index.ts";
+import { CAPTURE_PLATFORM, FRAMES_DIR, draw, readCoverageInput } from "./screens/inventory.ts";
 
 /** Where the pictures and the record beside them live. */
-const FRAMES = join(REPO, "assets", "screens");
+const FRAMES = FRAMES_DIR;
 
 /** The front page's hero: the picture, and the derivative encoded from it by the same capture. */
 const HERO_PNG = "chrome.png";
 const HERO_WEBP = "chrome.webp";
-
-/** These frames are drawn for macOS alone: the header spells the platform's own option-key word. */
-const CAPTURE_PLATFORM = "darwin";
 
 /** A file's modification time, or `undefined` when it is not there. */
 function mtime(path: string): number | undefined {
@@ -47,67 +39,6 @@ function mtime(path: string): number | undefined {
 	} catch {
 		return undefined;
 	}
-}
-
-/**
- * The asset stems on disk that could be a capability's picture.
- *
- * `assets/screens` only: a block under `assets/tools/` is the tool gallery's, shot by
- * `capture:tool-pngs` and held to its own record, so calling one an orphan would be the report
- * asking a story to claim a picture that pictures a tool rather than a page. A derivative
- * (`chrome.webp`) is not a picture either.
- */
-function assetsOnDisk(): string[] {
-	const dir = join(REPO, "assets", "screens");
-	if (!existsSync(dir)) return [];
-	return readdirSync(dir)
-		.filter((name) => name.endsWith(".png"))
-		.map((name) => name.slice(0, -4));
-}
-
-/** The capability a site page belongs to, and the asset stems its own page shows. */
-function shownPerPage(): { byCapability: Map<string, string[]>; anywhere: Set<string> } {
-	const byCapability = new Map<string, string[]>();
-	const anywhere = new Set<string>();
-	for (const reference of siteImages(join(REPO, "docs"))) {
-		const stem = reference.path.replace(/^assets\/(?:screens|tools)\//, "").replace(/\.png$/, "");
-		if (!reference.path.endsWith(".png")) continue;
-		anywhere.add(stem);
-		const capability = /^extensions\/(.+)\.md$/.exec(reference.page)?.[1];
-		if (capability === undefined || capability === "README") continue;
-		byCapability.set(capability, [...(byCapability.get(capability) ?? []), stem]);
-	}
-	return { byCapability, anywhere };
-}
-
-/**
- * Draw a frame the way the capture would, so the comparison is the capture's own frame.
- *
- * The `rows` recorded is the height the frame *filled*, not the window it was drawn in: the
- * window is the registry's decision (`size`), while the filled height is the half a component
- * moves by gaining a line, which is the drift a picture cannot show.
- */
-function draw(screen: Screen): { lines: string[]; width: number; rows: number } {
-	const size = shotSize(screen);
-	const lines = frameLines(screen, size.width, size.rows);
-	return { lines, width: size.width, rows: lines.length };
-}
-
-/** The coverage half's inputs, read from the tree. */
-function coverageInput(): CoverageInput {
-	const pages = shownPerPage();
-	return {
-		screens: SCREENS,
-		recorded: readFrames(),
-		owners: extensionOwners(REPO),
-		shown: pages.byCapability,
-		shownAnywhere: pages.anywhere,
-		exists: (shot) => existsSync(join(REPO, "assets", shot.kind === "tool" ? "tools" : "screens", `${shot.name}.png`)),
-		assets: assetsOnDisk(),
-		draw,
-		fingerprint: frameFingerprint,
-		compare: process.platform === CAPTURE_PLATFORM,
-	};
 }
 
 function main(): void {
@@ -134,7 +65,7 @@ function main(): void {
 	const framesFailed = rows.some((row) => isFailure(row.verdict));
 	let coverageFailed = false;
 	if (args.includes("--coverage")) {
-		const capabilityRows = coverage(coverageInput());
+		const capabilityRows = coverage(readCoverageInput());
 		lines.push("", ...coverageOutput(capabilityRows, { compare }));
 		coverageFailed = args.includes("--strict") && capabilityRows.some((row) => isCoverageFailure(row));
 	}

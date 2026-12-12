@@ -1,39 +1,38 @@
 /**
  * The errands the pack answers, and the frames that prove them (dev tooling).
  *
- * A docs page is a capability. This table says what a person is *doing* when they open
- * that page, and which pictures honestly show it — the one fact nothing else in the tree
- * states. Two things follow from it, and both are why it exists:
+ * A docs page is a capability. This table says what a person is *doing* when they open that
+ * page, and which pictures honestly show it — the one fact nothing else in the tree states.
  *
- * - a shot's `proves` is a list, so one window proves as many capabilities as the frame
- *   can show. The plan that added this table traded nine single-purpose pictures for
- *   three windows that prove nine capabilities between them;
- * - a capability in no shot is a page with no picture, which `coverage.ts` reports as a
- *   row rather than an absence nobody notices.
+ * Two rules, both learned by applying them:
  *
- * The package is never typed here. `packages/<pack>/extensions/<x>/` owns capability `x`,
- * and a capability that has no directory of its own — the board's `card` tool, which lives
- * inside the team extension — is found as `packages/<pack>/extensions/<ext>/<x>/` when
- * `docs/extensions/<x>.md` exists. `extensionOwners` reads both, and `coverage.ts` compares
- * what it finds against the capabilities these stories claim.
+ * - **a shot proves a list of capabilities**, so one window proves as many as it can honestly
+ *   show. The nine pages that had no picture are proved by three windows;
+ * - **a capability's picture is a window, not a component.** A frame is the session a person
+ *   meets it in — the turn that drew the block, the dialog over the composer, the report where
+ *   the editor was — so there is no poster of one component in a window of its own. What cannot
+ *   be a window is a browser drawing, and those are `page` shots.
  *
- * What is *not* here: a frame's size (the registry's business, `index.ts`), its fingerprint
- * (the record's, `frames.ts`), and its asset path (`assets/screens/<name>.png` for a frame
- * this tooling draws, `assets/tools/<name>.png` for a tool block `capture:tool-pngs`
- * already wrote, and the same stem either way for a browser page `capture:board` and its
- * siblings wrote). A lighter copy such as `chrome.webp` is a derivative of its shot, not a
- * shot.
+ * The package is never typed here. `packages/<pack>/extensions/<x>/` owns capability `x`, and a
+ * capability with no directory of its own — the board's `card` tool, which lives inside the team
+ * extension — is found as `packages/<pack>/extensions/<ext>/<x>/` when `docs/extensions/<x>.md`
+ * exists. `extensionOwners` reads both, and `coverage.ts` compares what it finds against the
+ * capabilities these stories claim.
+ *
+ * What is *not* here: a frame's size (the registry's, `index.ts`), its fingerprint (the record's,
+ * `frames.ts`), and its asset path (`assets/screens/<name>.png` for a frame this tooling draws,
+ * `assets/tools/<name>.png` for a tool block `capture:tool-pngs` wrote, and the same stem either
+ * way for a page `capture:board` and its siblings wrote). A lighter copy such as `chrome.webp`
+ * is a derivative of its shot, not a shot.
  */
 
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-/** What a picture is: a window this tooling draws, or one another command already wrote. */
+/** What a picture is: a window this tooling draws, or one another command already shot. */
 export type ShotKind =
-	/** A whole session window around one story: header, one turn, the rails, the footer. */
+	/** A whole session window: header, one turn, the rails, the footer or a panel. */
 	| "session"
-	/** One component in a window of its own, sized to what it draws. */
-	| "surface"
 	/** A browser drawing: the board, a plan review, a codebase view. */
 	| "page"
 	/** A tool block under `assets/tools/`, shot by `capture:tool-pngs`. */
@@ -61,69 +60,44 @@ export interface Story {
 /**
  * The stories in reading order: the base pack's day first, then the two packs a session
  * reaches for, then the phone. A story's package is the one that owns its first extension,
- * so this order is also the order the report and the sheet print.
+ * so this order is also the order the report prints.
  */
 export const STORIES: readonly Story[] = [
 	{
 		id: "open-the-session",
 		want: "I open a session and it already shows me what I am working on",
 		extensions: ["bytefly", "goal", "todo"],
-		shots: [
-			{ name: "chrome", kind: "session", proves: ["bytefly", "goal", "todo"] },
-			{ name: "todo", kind: "surface", proves: ["todo"] },
-		],
+		shots: [{ name: "chrome", kind: "session", proves: ["bytefly", "goal", "todo"] }],
 	},
 	{
 		id: "it-asks-instead-of-guessing",
 		want: "It asks me instead of guessing at what I meant",
 		extensions: ["question"],
-		shots: [{ name: "question", kind: "surface", proves: ["question"] }],
+		shots: [{ name: "question", kind: "session", proves: ["question"] }],
 	},
 	{
 		id: "decide-before-writing",
 		want: "I decide before the model writes anything",
 		extensions: ["plan"],
-		shots: [
-			{ name: "plan", kind: "surface", proves: ["plan"] },
-			{ name: "plans", kind: "surface", proves: ["plan"] },
-			{ name: "plan-review", kind: "page", proves: ["plan"] },
-		],
+		shots: [{ name: "plan-review", kind: "page", proves: ["plan"] }],
 	},
 	{
 		id: "see-where-the-window-goes",
 		want: "I see what is eating my context before it runs out",
 		extensions: ["context"],
-		shots: [{ name: "context", kind: "surface", proves: ["context"] }],
-	},
-	{
-		id: "long-work-reports-back",
-		want: "I start something long and it tells me when it lands",
-		extensions: ["job"],
-		shots: [
-			{ name: "job", kind: "surface", proves: ["job"] },
-			{ name: "watch", kind: "surface", proves: ["job"] },
-		],
+		shots: [{ name: "context", kind: "session", proves: ["context"] }],
 	},
 	{
 		id: "hand-part-of-it-off",
-		want: "I hand part of the work to another agent and keep the thread",
-		extensions: ["subagent", "pending"],
-		shots: [{ name: "hand-off", kind: "session", proves: ["subagent", "pending"] }],
+		want: "I hand part of it off, keep the thread, and I am told when it lands",
+		extensions: ["subagent", "pending", "job"],
+		shots: [{ name: "hand-off", kind: "session", proves: ["subagent", "pending", "job"] }],
 	},
 	{
-		id: "my-notes-outlive-it",
-		want: "What I decided last week is still here",
-		extensions: ["memory"],
-		shots: [{ name: "memory", kind: "surface", proves: ["memory"] }],
-	},
-	{
-		id: "the-repo-waits",
-		want: "My checkout is untouched while the model works, and I can undo it",
-		extensions: ["git"],
-		shots: [
-			{ name: "worktree", kind: "surface", proves: ["git"] },
-			{ name: "rewind", kind: "surface", proves: ["git"] },
-		],
+		id: "what-outlives-the-turn",
+		want: "What I decided, and the tree I decided it in, both survive the session",
+		extensions: ["memory", "git"],
+		shots: [{ name: "outlives", kind: "session", proves: ["git", "memory"] }],
 	},
 	{
 		id: "what-it-may-touch",
@@ -139,7 +113,6 @@ export const STORIES: readonly Story[] = [
 			{ name: "board", kind: "page", proves: ["team", "serve"] },
 			{ name: "team", kind: "page", proves: ["team"] },
 			{ name: "mail", kind: "page", proves: ["team"] },
-			{ name: "session", kind: "surface", proves: ["team"] },
 		],
 	},
 	{
@@ -165,7 +138,7 @@ export const STORIES: readonly Story[] = [
 		id: "my-phone-asks",
 		want: "My phone can ask the same session",
 		extensions: ["wechat"],
-		shots: [{ name: "wechat", kind: "surface", proves: ["wechat"] }],
+		shots: [{ name: "wechat", kind: "session", proves: ["wechat"] }],
 	},
 ];
 
@@ -210,8 +183,8 @@ export interface Owners {
  * The extension walk is the fact: `packages/<pack>/extensions/<x>/` is capability `x`. A
  * capability with no directory of its own is a tool area inside an extension — the board's
  * `card` sits at `packages/pi-bytefly-team/extensions/team/card/` — and it counts only when
- * `docs/extensions/<x>.md` exists, because an extension's own subdirectories (`mail`,
- * `seat`, `view`) are parts of that extension rather than capabilities.
+ * `docs/extensions/<x>.md` exists, because an extension's own subdirectories (`mail`, `seat`,
+ * `view`) are parts of that extension rather than capabilities.
  */
 export function extensionOwners(root: string, siteDir = join(root, "docs")): Owners {
 	const packages = join(root, "packages");
@@ -245,7 +218,10 @@ export function packageOf(capability: string, owners: Owners): string | undefine
 }
 
 /** The stories grouped by the package that owns their first extension, in reading order. */
-export function storiesByPackage(owners: Owners, stories: readonly Story[] = STORIES): Array<{
+export function storiesByPackage(
+	owners: Owners,
+	stories: readonly Story[] = STORIES,
+): Array<{
 	pkg: string;
 	stories: Story[];
 }> {

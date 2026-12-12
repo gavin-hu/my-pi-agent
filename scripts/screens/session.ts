@@ -13,12 +13,12 @@
  */
 
 import { getMarkdownTheme, VERSION } from "@earendil-works/pi-coding-agent";
-import { Editor, Markdown, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { Editor, Markdown } from "@earendil-works/pi-tui";
 import { renderLine } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/render/layout.ts";
 import { buildLines } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/render/lines.ts";
 import type { StatusSnapshot } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/types.ts";
 import { ByteflyHeader } from "@gavin-hu/pi-bytefly/extensions/bytefly/header/component.ts";
-import { nameplate } from "@gavin-hu/pi-bytefly/extensions/bytefly/message/format.ts";
+import { styleMessage } from "@gavin-hu/pi-bytefly/extensions/bytefly/message/format.ts";
 import { NoticeComponent } from "@gavin-hu/pi-bytefly/extensions/bytefly/notice/component.ts";
 import { DEFAULT_HOST_PAD } from "@gavin-hu/pi-bytefly/extensions/bytefly/pad.ts";
 import { SeparatorComponent } from "@gavin-hu/pi-bytefly/extensions/bytefly/separator/component.ts";
@@ -41,9 +41,19 @@ export interface SessionFrame {
 	/**
 	 * What is half-typed in the composer. A still has no cursor, so the frame should not
 	 * pretend the line is empty: the next request is what a reader can tell about where the
-	 * session is going, and it follows from the rails above it.
+	 * session is going, and it follows from the rails above it. A frame that shows a dialog or a
+	 * report instead has no composer, so this is absent rather than empty.
 	 */
-	input: string;
+	input?: string;
+	/**
+	 * A panel in the slot the composer keeps, drawn instead of it.
+	 *
+	 * The host draws a custom component over the editor, and two things a session does are
+	 * only ever a panel: a dialog it waits on, and a report it opened. A window whose panel is
+	 * that component is the whole picture of the capability, so neither needs a poster of its
+	 * own component in a window of its own.
+	 */
+	panel?: (width: number) => string[];
 	/** What the person asked. */
 	ask: string;
 	/** The answer, drawn as the assistant's own prose so its inline code is styled. */
@@ -87,15 +97,17 @@ function sessionBody(frame: SessionFrame, width: number): { lines: string[]; rai
 	const pad = DEFAULT_HOST_PAD;
 	const lines: string[] = [];
 
-	// The user message: the nameplate the pack draws above it, then the prompt, wrapped at the
-	// width the pad leaves — a real terminal wraps a long ask rather than letting it run off the
-	// frame, and the widest story here is one sentence a reader types.
-	const plate = nameplate(width - pad * 2);
-	if (plate) lines.push(...new Markdown(plate, pad, 0, getMarkdownTheme()).render(width));
-	const asked = wrapTextWithAnsi(frame.ask, Math.max(1, width - pad * 2)).map((line) =>
-		`${" ".repeat(pad)}${theme.fg("text", line)}`,
-	);
-	lines.push("", ...asked, "");
+	// The user message, drawn by the shipped transformer: `styleMessage` prepends the nameplate and
+	// hands back Markdown, and Pi's own component parses and colours it. Rendering the label and the
+	// body by hand was the bug — the picture's block was this file's idea of a user message rather
+	// than the one a session draws, so its width, its wrapping and any Markdown in the ask differed.
+	const styled = styleMessage(frame.ask, {
+		messageType: "user",
+		isStreaming: false,
+		// What the component is given: the terminal's columns, less the two margins it pads with.
+		availableWidth: width - pad * 2,
+	});
+	lines.push(...new Markdown(styled, pad, 0, getMarkdownTheme()).render(width), "");
 	lines.push(...new Markdown(frame.answer, pad, 0, getMarkdownTheme()).render(width), "");
 
 	// Each call is the tool gallery's own block, built at the width the pad leaves and placed
@@ -143,12 +155,13 @@ export function renderSession(frame: SessionFrame, width: number, rows: number):
 	// The editor, the rails, and the footer are the window's bottom — in that order, which is
 	// the stack Pi keeps — so the spare rows sit between the turn rule and the rails, where a
 	// short transcript leaves them.
-	const editor = editorLines(width, frame.input);
+	const editor = frame.panel ? frame.panel(width) : editorLines(width, frame.input ?? "");
 	const footer = footerLines(frame.snapshot, width);
-	// A blank row belongs under the header and under the footer: a real window does not run
-	// its first message into the hint rows, and its bottom edge is not a line of text.
-	const gaps = 2;
+	// One blank row belongs under the header: a real window does not run its first message into
+	// the hint rows. Nothing sits under the footer — the window's edge is the footer's own edge,
+	// and a blank row there was a row of the picture spent on margin a capture already has.
+	const gaps = 1;
 	const spare = rows - gaps - header.length - body.lines.length - body.rails.length - editor.length - footer.length;
 	for (let i = 0; i < spare; i++) body.lines.push("");
-	return [...header, "", ...body.lines, ...body.rails, ...editor, ...footer, ""];
+	return [...header, "", ...body.lines, ...body.rails, ...editor, ...footer];
 }

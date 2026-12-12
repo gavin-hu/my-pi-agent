@@ -87,7 +87,7 @@ const HERO_ANSWER = "One signature owed (#6), one decision parked (#3), one card
 export const HERO_INPUT = "sign #6, then hand #5 to jack";
 
 /** The tool calls the frame draws, in order: the turn rule counts this list, not a number. */
-export const HERO_CALLS = ["board-round-line", "card"] as const;
+export const HERO_CALLS = ["board-round-line", "board-round", "card"] as const;
 
 /**
  * The top rail: the objective the frame is working on.

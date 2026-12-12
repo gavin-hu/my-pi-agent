@@ -1,60 +1,42 @@
 {
   "card": {
-    "fingerprint": "8b4a2c8545db8b2a",
+    "fingerprint": "06725c203c2b898a",
     "width": 100,
-    "rows": 30
+    "rows": 46
   },
   "chrome": {
-    "fingerprint": "e0ae15d5656c23ef"
+    "fingerprint": "5fe97fd54955e236",
+    "width": 100,
+    "rows": 46
   },
   "context": {
-    "fingerprint": "43dd741b3a6a8bca"
+    "fingerprint": "1b64d0fbc70ba6d4",
+    "width": 100,
+    "rows": 46
   },
   "hand-off": {
-    "fingerprint": "237e9c83966abd19",
+    "fingerprint": "fccf47680a86bdb8",
     "width": 100,
-    "rows": 35
+    "rows": 46
   },
-  "job": {
-    "fingerprint": "f0b0715b0357f3e3",
+  "outlives": {
+    "fingerprint": "4b3083445368374a",
     "width": 100,
-    "rows": 12
-  },
-  "memory": {
-    "fingerprint": "0569bc6420d19daa"
-  },
-  "plan": {
-    "fingerprint": "16a9ce0c5de5aa1b"
-  },
-  "plans": {
-    "fingerprint": "d10d88cd7cdfefca"
+    "rows": 46
   },
   "question": {
-    "fingerprint": "865e7e5221e48dd9",
+    "fingerprint": "cca9b369154dce6b",
     "width": 100,
-    "rows": 15
+    "rows": 46
   },
   "reach": {
-    "fingerprint": "4946f8f745e5df92",
+    "fingerprint": "bb0dbfa8a86823fb",
     "width": 100,
-    "rows": 42
-  },
-  "rewind": {
-    "fingerprint": "2c02e14bfbede826"
-  },
-  "session": {
-    "fingerprint": "d1f59db8d9e125d4"
-  },
-  "todo": {
-    "fingerprint": "ee775a2288a78365"
-  },
-  "watch": {
-    "fingerprint": "e0caf5223fe89e9e"
+    "rows": 46
   },
   "wechat": {
-    "fingerprint": "6b2da3726ac809b7"
-  },
-  "worktree": {
-    "fingerprint": "6201023285a97e4a"
+    "fingerprint": "797e1e98afa48ab3",
+    "width": 100,
+    "rows": 46
   }
 }

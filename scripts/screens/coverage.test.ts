@@ -14,7 +14,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { capabilitiesOf, extensionOwners, shotsOf, STORIES, storiesByPackage } from "./stories.ts";
-import { SCREENS } from "./index.ts";
+import { SCREENS, SESSION_WINDOW } from "./index.ts";
 import { repo } from "../theme.ts";
 
 /** Every page under `docs/extensions/`, as a capability stem: the four packs' twenty. */
@@ -60,25 +60,28 @@ describe("the spine", () => {
 		expect(groups.flatMap((group) => group.stories)).toEqual([...STORIES]);
 	});
 
-	test("pins every session frame at its own height, so it neither clips nor empties", () => {
-		// A session fills the window it is handed, so its pin is a promise: the frame's content is
-		// exactly that many rows. Drawn for one row the renderer pads nothing, so a session's own
-		// length is what comes back — and that is the number the pin has to be, or the picture has
-		// a clipped turn at its top or empty cells under its footer.
+	test("shoots every session frame in one window, tall enough for the tallest", () => {
+		// A reader compares pictures, so two frames in two window sizes read as two terminals. One
+		// window serves the set; the tallest content — the context report — sets it, and every other
+		// frame fills the difference with spare rows where a live window leaves them.
 		const sessions = shotsOf().filter((shot) => shot.kind === "session");
 		expect(sessions.length).toBeGreaterThan(0);
 		for (const shot of sessions) {
 			const screen = SCREENS[shot.name];
 			expect(screen, `${shot.name} is a session shot with a frame`).toBeDefined();
 			if (screen === undefined) continue;
-			const rows = screen.size?.rows ?? 0;
-			const natural = screen.render(screen.size?.width ?? 100, 1).length;
-			// At least its content: a session pinned shorter than it draws scrolls, and the capture
-			// then keeps the tail of the frame and drops the header. And no more than the front
-			// door's three spare rows, which its own case below accounts for by name — a frame with
-			// a dozen spare rows in its middle is a poster with a hole where a rail would be.
-			const spare = shot.name === "chrome" ? 3 : 0;
-			expect(rows, `${shot.name} draws ${natural} rows and is pinned at ${rows}`).toBe(natural + spare);
+			expect(screen.size, `${shot.name} uses the set's window`).toEqual({ ...SESSION_WINDOW });
+			// Drawn for one row the renderer pads nothing, so a session's own length comes back: it
+			// must fit the window, or the capture keeps the frame's tail and drops its header.
+			const natural = screen.render(screen.size.width, 1).length;
+			expect(natural, `${shot.name} draws ${natural} rows into ${screen.size.rows}`).toBeLessThanOrEqual(
+				screen.size.rows,
+			);
+			// And it fills the window: a frame whose transcript stops halfway leaves a gap a reader
+			// reads as a mistake, so every one of these earns the rows it is given.
+			expect(natural, `${shot.name} fills only ${natural} of ${screen.size.rows} rows`).toBeGreaterThan(
+				screen.size.rows - 6,
+			);
 		}
 	});
 

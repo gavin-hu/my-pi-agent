@@ -159,9 +159,12 @@ describe("the report", () => {
 	});
 
 	test("names the platform instead of a verdict column where it cannot compare", () => {
-		const out = auditOutput(audit({ chrome: screen("chrome") }, { chrome: record("the old frame") }, { compare: false }), {
-			compare: false,
-		}).join("\n");
+		const out = auditOutput(
+			audit({ chrome: screen("chrome") }, { chrome: record("the old frame") }, { compare: false }),
+			{
+				compare: false,
+			},
+		).join("\n");
 		expect(out).toContain("nothing is compared on this platform");
 		expect(out).toContain("option+enter");
 		expect(out).toContain("every recorded screen is fresh.");

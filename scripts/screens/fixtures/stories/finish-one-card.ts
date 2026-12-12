@@ -18,6 +18,6 @@ export const FINISH_ONE_CARD: SessionFrame = {
 		"#5 is mine until the run is presented: the contract names what it will not do, and the " +
 		"verify it owes is the gate's own command. #6 is the same work one step on, so `present` " +
 		"asks for the pen there — the seat signs, and `land` merges it for me.",
-	calls: ["card-take", "card-present"],
+	calls: ["board-round-line", "card-take", "card-contract", "card-present", "card-hand", "board-gated"],
 	turn: { number: 5, durationMs: 128_000 },
 };

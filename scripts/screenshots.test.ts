@@ -127,20 +127,21 @@ describe("docs screenshots", () => {
 		// shipped tables: a picture whose footer is about cost cannot print a cost the code
 		// would not, and a window cannot omit the slot a session types into.
 		const size = shotSize(SCREENS.chrome as Screen);
-		expect(size).toEqual({ width: 100, rows: 36 });
+		expect(size).toEqual({ width: 100, rows: 46 });
 		const lines = frameLines(SCREENS.chrome, size.width, size.rows);
 		// The frame fills the window it is captured in: a shorter one leaves its spare
 		// cells at the bottom of the picture, where nothing accounts for them.
 		expect(lines.length).toBe(size.rows);
 
-		// Three blank rows sit above the Goal rail, and the row above them is the turn rule:
-		// the gap is where a short transcript leaves the window's spare rows.
+		// The spare rows a short transcript leaves sit between the turn rule and the rails, and the
+		// row directly above the Goal rail is one of them: the window is one size for every frame,
+		// so the gap is where a frame's own length stops rather than a number chosen per frame.
 		const goal = lines.findIndex((line) => stripTerminalSequences(line).startsWith("Goal ·"));
-		expect(goal).toBeGreaterThan(3);
-		for (const row of [1, 2, 3]) {
-			expect(stripTerminalSequences(lines[goal - row] ?? "x").trim(), `row ${row} above Goal`).toBe("");
-		}
-		expect(stripTerminalSequences(lines[goal - 4] ?? "")).toContain("turn 3");
+		expect(goal).toBeGreaterThan(4);
+		expect(stripTerminalSequences(lines[goal - 1] ?? "x").trim(), "the row above Goal").toBe("");
+		const rule = lines.findIndex((line) => stripTerminalSequences(line).includes("turn 3"));
+		expect(rule).toBeGreaterThan(0);
+		expect(rule).toBeLessThan(goal);
 
 		// The composer is between the rails and the footer, with no live-cursor markers left
 		// in a still.
@@ -184,9 +185,9 @@ describe("docs screenshots", () => {
 			JOB_RECORDS.map((job) => `exit ${job.exitCode ?? 0}`),
 		);
 		for (const call of HERO_CALLS) expect(renderingFor(call), call).toBeDefined();
-		const rule = lines.find((line) => stripTerminalSequences(line).includes("turn 3"));
+		const turnRule = lines.find((line) => stripTerminalSequences(line).includes("turn 3"));
 		const calls: number = HERO_CALLS.length;
-		expect(rule).toContain(` ${calls} tool${calls === 1 ? "" : "s"} `);
+		expect(turnRule).toContain(` ${calls} tool${calls === 1 ? "" : "s"} `);
 
 		// Nothing in the frame claims a version: the header prints the package's current one,
 		// so a rail naming a version could contradict it.
