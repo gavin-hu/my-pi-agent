@@ -8,19 +8,20 @@
  * reads the result rather than trusting the order.
  */
 export const WEB_IDENTITY_CSS = `.bf-brand{position:relative;display:inline-flex;align-items:baseline;gap:var(--space-2);font:var(--fw-semibold) var(--fs-base) var(--font-ui);letter-spacing:-.01em;white-space:nowrap}
-.bf-mark{display:inline-block;width:18px;height:18px;flex:0 0 18px;align-self:center}
+.bf-mark{display:inline-block;width:var(--brand-mark);height:calc(var(--brand-mark)/2);flex:0 0 var(--brand-mark);align-self:center}
 .bf-mark__top{fill:var(--accent)}
 .bf-mark__bottom{fill:var(--signature)}
 /* The mark's rule is the signature's first home: out of flow under the mark, so an identity
    row that wraps at 860 cannot stretch it into a bar beside the path. It is the brand gradient at
-   the mark's own width, which is the same two ink families the rule used to draw as two hard stops. */
-.bf-brand__rule{position:absolute;left:0;top:100%;margin-top:4px;width:18px;height:2px;background:var(--gradient-brand)}
-/* The wordmark is the gradient clipped to the glyphs, and its colour is the fallback: a reader whose
-   browser cannot clip text — or whose media dropped the gradient in media.ts — reads --text on the
-   page's plane, never an empty rectangle. It wears --gradient-brand, whose every stop is a var and
-   therefore clears AA on both canvases; the v3 sheet's second gradient is gone with the fixed core
-   it was aimed at. */
-.bf-wordmark{color:var(--text);background:var(--gradient-brand);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+   the mark's own width, and both numbers are the token and the step: the 18px copy it used to
+   restate was a second size that drifted from the box above it. */
+.bf-brand__rule{position:absolute;inset-inline-start:0;top:100%;margin-top:var(--space-1);width:var(--brand-mark);height:2px;background:var(--gradient-brand)}
+/* The wordmark is the page's own ink, and the gradient stays in the rule the reader can see whole.
+   The clip it used to wear put --signature — 3.75:1 on the dark canvas, the pair tokens.ts cites
+   for canvas-on-signature — through the middle of a 15px word. A logotype is exempt from 1.4.3, so
+   that was never a conformance bug; it was the nameplate reading dimmer in its middle than at its
+   ends, at the one size a header is read at. Two inks in the mark, three in the line under it. */
+.bf-wordmark{color:var(--text)}
 .bf-title{margin:0;font-weight:var(--fw-semibold);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bf-context{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The page's subject: the identity row's splitter, and the one label it truncates. RTL keeps the

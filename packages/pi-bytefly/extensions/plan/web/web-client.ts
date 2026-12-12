@@ -336,10 +336,12 @@ ${WEB_ROW_JS}
     });
     sectionWatch = renderPlanFrame(planFrame(), watchSections, sectionWatch);
     // The card is a layer's, not the document's: the frame rebuilt the words it points at, so it is
-    // placed again from the offsets it kept rather than closed and lost. The column's spacers are
-    // measured here too, after the blocks they line up with exist.
+    // placed again from the offsets it kept rather than closed and lost.
     repositionComposer();
-    alignThreads();
+    // The column: its distances first, then the position the plan's scroll picks. The frame rebuilt the
+    // threads, so both are owed after it — the drive reads what the measure wrote.
+    measurePads(planEl, notesList);
+    syncColumn(planEl, notesList);
     syncView();
   }
 

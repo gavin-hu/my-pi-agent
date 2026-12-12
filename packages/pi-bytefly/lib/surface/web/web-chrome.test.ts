@@ -26,14 +26,39 @@ describe("the chrome's atoms", () => {
 		// leaving it under the mark.
 		const mark = rule(WEB_COMPONENTS_CSS, ".bf-brand__rule{");
 		expect(mark).toContain("position:absolute");
-		expect(mark).toContain("width:18px;height:2px");
+		// Pinned with a logical side: the identity row is the one thing in the kit that handles rtl
+		// (`bf-context--subject`), and a `left` under it would hang off the wrong end of the lockup.
+		expect(mark).toContain("inset-inline-start:0");
+		expect(mark).not.toContain("left:");
+		// One size and one gap, both read from where they are stated: the rule was a second 18px and a
+		// literal 4px, so a mark retuned by its token left a rule of the old width under a new mark.
+		expect(mark).toContain("width:var(--brand-mark);height:2px");
+		expect(mark).toContain("margin-top:var(--space-1)");
 		// The rule wears the palette's own three inks, in the order the design draws its title: the brand's
-		// blue, the signature, and the warm anchor that closes the line. Text clips to the same gradient,
-		// because every stop is a var and therefore clears AA on both canvases.
+		// blue, the signature, and the warm anchor that closes the line.
 		expect(mark).toContain("var(--gradient-brand)");
 		expect(WEB_THEME_CSS).toContain(
 			"--gradient-brand:linear-gradient(135deg,var(--accent),var(--signature) 60%,var(--sand))",
 		);
+	});
+
+	test("keeps the mark on whole pixels, and the wordmark in the page's ink", () => {
+		// A 4x2 grid in a 32px box is an 8px unit and a 4px half-block — whole pixels at 1x, where the
+		// 18px box gave a 4.5px unit and put every column edge and half-block on a half pixel. The box is
+		// the grid's own 2:1 aspect, so the ink fills it instead of being letterboxed into 9px of an 18px
+		// cell, which is what put the rule 8.5px under the ink where the CSS asked for 4.
+		expect(WEB_THEME_CSS).toContain("--brand-mark:32px");
+		const mark = rule(WEB_COMPONENTS_CSS, ".bf-mark{");
+		expect(mark).toContain("width:var(--brand-mark);height:calc(var(--brand-mark)/2)");
+		expect(mark).toContain("flex:0 0 var(--brand-mark)");
+		// The wordmark is the page's ink and the gradient is the rule's. The clip it wore put --signature —
+		// 3.75:1 on the dark canvas, the pair `tokens.ts` cites — through the middle of a 15px word. A
+		// logotype is exempt from 1.4.3, so this is a legibility ruling rather than a floor, and the suite
+		// asserts the paint that ships instead of a ratio it would have to bend to state.
+		const wordmark = rule(WEB_COMPONENTS_CSS, ".bf-wordmark{");
+		expect(wordmark).toContain("color:var(--text)");
+		expect(wordmark).not.toContain("background");
+		expect(wordmark).not.toContain("text-fill-color");
 	});
 
 	test("renders the live line with its state word, glyph, hooks, and start state", () => {
