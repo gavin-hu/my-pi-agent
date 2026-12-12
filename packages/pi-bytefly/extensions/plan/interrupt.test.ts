@@ -96,6 +96,10 @@ describe("the present action", () => {
 				starts += 1;
 				return undefined;
 			},
+			// A review with no page open: the interrupt is answered at the screen, so both facts the
+			// loop asks a page for say so rather than leaving the seam undefined.
+			parkedFor: () => false,
+			closeFor: async () => {},
 		} as unknown as PlanWebReview;
 		const result = await executePresent(pi, runtime, web, { file: saved.path }, ctx, undefined);
 
