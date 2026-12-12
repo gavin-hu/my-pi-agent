@@ -85,7 +85,6 @@ name, so a module's import direction is its own location rather than a row in a 
 | [`host/tool-names.ts`](./host/tool-names.ts) | Tool names two extensions must agree on, so a rename breaks the build. |
 | [`host/tool-result.ts`](./host/tool-result.ts) | Tool results and their details: `textResult`, `details`, `structuredContent`, `failedResult`, `isError`, `toolError`, `errorResult`, `toolResultDetails`. |
 | [`host/tool-schema.ts`](./host/tool-schema.ts) | The tool-schema helpers: `StringEnum`, `TUnsafe`. |
-| [`host/tool-set.ts`](./host/tool-set.ts) | The active tool set and the mode narrowing it: `createToolSetNarrowings`, `Narrowing`, `ToolSetNarrowings`, `ToolSetHost`. |
 | [`host/usage.ts`](./host/usage.ts) | Usage counters: `USAGE_COUNTERS`, `UsageCounter`, `UsageCounts`, `zeroUsage`. |
 | [`surface/diff/`](./surface/diff/) | The change vocabulary a diff page reads, in four modules: [`surface/diff/modes.ts`](./surface/diff/modes.ts), [`surface/diff/parse.ts`](./surface/diff/parse.ts), [`surface/diff/status.ts`](./surface/diff/status.ts), [`surface/diff/render.ts`](./surface/diff/render.ts), [`base/highlight.ts`](./base/highlight.ts) |
 | [`host/git/`](./host/git/) | Shared git plumbing: [`host/git/runner.ts`](./host/git/runner.ts), [`host/git/read.ts`](./host/git/read.ts), [`host/git/facts.ts`](./host/git/facts.ts), [`host/git/index.ts`](./host/git/index.ts) |
@@ -104,7 +103,6 @@ name, so a module's import direction is its own location rather than a row in a 
 | [`record/board/card.ts`](./record/board/card.ts) | The card record and its boundary: `Card`, the field caps, the `normalize*` rules, the id's spelling, `isOwner`, priority, `matchesQuery`, `laneSince`, `CLOSE_BY_INSTRUCTION`. |
 | [`record/board/mark.ts`](./record/board/mark.ts) | What kind of work a card is, and whether it breaks an existing user: `CARD_TYPES`, `normalizeType`, `normalizeBreaking`, `breakingOf`, `PRIORITIES`, `normalizePriority`, `priorityOf`, `priorityRank`. |
 | [`record/board/pile.ts`](./record/board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
-| [`record/board/live-plans.ts`](./record/board/live-plans.ts) | `livePlanPaths`, `boardBesidePlanStore`. |
 | [`record/board/settings.ts`](./record/board/settings.ts) | The `board` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `readTeamConfig`, `BoardWaiver`, `DEFAULT_WAIVER`, `normalizeWaiver`, `readWaiverSetting`. |
 | [`record/board/lane.ts`](./record/board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
 | [`record/board/contract.ts`](./record/board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |
