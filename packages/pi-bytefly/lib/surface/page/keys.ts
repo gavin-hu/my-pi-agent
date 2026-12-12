@@ -6,6 +6,12 @@ export interface DialogOptions {
 	closeId?: string;
 	/** Id of the page's trigger button, when the dialog opens from one. */
 	triggerId?: string;
+	/**
+	 * Whether the page opens this sheet from its own handler, so the trigger reports the state but
+	 * takes no click from this script. The board's palette is the one: its trigger sets the query,
+	 * focuses the field and paints the list, which is the page's work and not a toggle.
+	 */
+	pageOpens?: boolean;
 	/** Property to expose on `window`, so the page can open and close it. */
 	globalName?: string;
 }
@@ -28,6 +34,9 @@ const FOCUSABLE =
 export function dialogScript(options: DialogOptions): string {
 	const trigger = options.triggerId ? `document.getElementById("${options.triggerId}")` : "null";
 	const closer = options.closeId ? `document.getElementById("${options.closeId}")` : "null";
+	const click = options.pageOpens
+		? `// The page's own handler opens this sheet: the trigger reports the state, and takes no click here.`
+		: `trigger.addEventListener("click", function () { toggle(); });`;
 	const expose = options.globalName
 		? `window.${options.globalName} = {
     open: function () { toggle(true); },
@@ -83,12 +92,12 @@ export function dialogScript(options: DialogOptions): string {
 
   // The state the sheet is read through is the script's, not the page's: a trigger that declared
   // "false" in the markup said so while the sheet was open, and one that declared nothing said
-  // nothing at all. It is written here for the same reason `tablistScript` writes `aria-selected` —
+  // nothing at all. It is written here for the same reason tablistScript writes aria-selected —
   // the element that opens a thing is the element that reports whether it is open.
   var trigger = ${trigger};
   if (trigger) {
     trigger.setAttribute("aria-expanded", String(isOpen()));
-    trigger.addEventListener("click", function () { toggle(); });
+    ${click}
   }
   var closer = ${closer};
   if (closer) closer.addEventListener("click", function () { toggle(false); });

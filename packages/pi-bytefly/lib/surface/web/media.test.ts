@@ -118,7 +118,9 @@ describe("the answers a page asks for", () => {
 		);
 		// The reload is the smallest control a page draws — 14px of word with no padding — and the one
 		// action a stale page offers, so it takes the same pair beside its own rule.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-reload{appearance:none;color:var(--warn);cursor:pointer;min-height:24px}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-reload{appearance:none;color:var(--warn);cursor:pointer;min-height:24px}",
+		);
 		expect(WEB_COMPONENTS_CSS).toContain("@media (pointer:coarse){\n.bf-reload{min-height:44px}\n}");
 	});
 });
