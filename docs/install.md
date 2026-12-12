@@ -47,14 +47,8 @@ Skills and Settings, `/` filters, and `Esc` closes.
 
 `@gavin-hu/my-pi-agent` is the all-in-one: nineteen extensions, six skills, two themes,
 one install. It carries four packs, and each of them also publishes on its own when you
-want one part and nothing else:
-
-| Package | What it adds |
-| --- | --- |
-| `@gavin-hu/pi-bytefly` | The base: the shared library, the skills, the two themes, and the sixteen extensions everything else builds on — `serve`, `question`, `todo`, `goal`, `plan`, `subagent`, `job`, `pending`, `web-access`, `file-read`, `git`, `file-open`, `memory`, `context`, `capability`, `bytefly`. |
-| `@gavin-hu/pi-bytefly-code` | `codebase`: the repository as a page you browse, diff and comment on. |
-| `@gavin-hu/pi-bytefly-team` | `team`: the board, the round, and the mail across sessions. |
-| `@gavin-hu/pi-bytefly-wechat` | `wechat`: the bridge between a session and your own WeChat account. |
+want one part and nothing else — [Packages](./packages/README.md) is the page per package,
+with what each one ships, what it needs beside it, and what it costs.
 
 A part depends on the base, so installing one installs the library it needs:
 
@@ -90,13 +84,13 @@ the check and nothing about the session is sent, and
 
 | Cost | What brings it | Without it |
 |---|---|---|
-| a loopback port, bound while a page is open | `serve`, with `codebase`, and `board` and a plan review on it | `/browse`, `/board`, and the browser review |
+| a loopback port, bound while a page is open | `serve`, with `codebase`, and `team` and a plan review on it | `/browse`, `/board`, and the browser review |
 | a child `pi` process per delegation | `subagent` | delegation |
 | a branch and a `git` call | `worktree`, `rewind` | isolation and snapshots |
 | a network request | `web-access`, and `bytefly`'s once-a-session update check | search, fetch, and the update notice |
-| an OS notification channel | `notify` | desktop alerts |
+| an OS notification channel | `bytefly`'s `notify` setting | desktop alerts |
 | a WeChat account, long-polled | `wechat` | the chat bridge |
-| state under `~/.pi/agent/` | `memory`, `board`, `plan`, `session-bus`, `job` | what each keeps between runs |
+| state under `~/.pi/agent/` | `memory`, `team`, `plan`, `job` | what each keeps between runs |
 
 `PI_OFFLINE` turns off the update check alone, without switching `bytefly` off.
 
@@ -116,8 +110,8 @@ What a shape needs, for three of them:
 | If you want | Keep | Turn off |
 |---|---|---|
 | plan first, change nothing by accident | `plan`, `todo`, `goal`, `question` | the browser surfaces, `wechat`, `subagent` |
-| one window, hand edits, a safe undo | `plan`, `worktree`, `rewind` | `serve`, `codebase`, `board`, `team`, `session-bus` |
-| a team on one repository | `session-bus`, `board`, `team`, `serve` | `wechat`, `web-access`, `subagent` |
+| one window, hand edits, a safe undo | `plan`, `worktree`, `rewind` | `serve`, `codebase`, `team` |
+| a team on one repository | `team`, `serve` | `wechat`, `web-access`, `subagent` |
 
 Three things hold when a part is off:
 
@@ -125,10 +119,9 @@ Three things hold when a part is off:
   sentence naming the extension rather than binding a rival socket.
 - **The files stay.** Settings live in `bytefly.json`, and notes, cards, plans, and jobs
   are files under the agent directory, so switching one back on finds what it saw before.
-- **Some parts need another.** The board's page needs `serve` for its port, and the lead's
-  round needs `session-bus`. With the bus off the cards are still files and `board` still
-  reads and writes them, but `team`'s verbs refuse and a sign is recorded without being
-  announced to the card's owner.
+- **Some parts need another.** The board's page needs `serve` for its port, and the round is
+  one switch: with `team` off the cards, the mail and the seat go with it. A build that names
+  the older `board` or `session-bus` switch still closes the half each one owned.
 
 ## Learn more
 

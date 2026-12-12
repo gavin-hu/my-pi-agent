@@ -30,6 +30,7 @@ import {
 import type { ApprovalEffects, ReviewRole } from "../types.ts";
 import { approvalFacts } from "../review/approval.ts";
 import { reviewHints, reviewKeys } from "./web-keys.ts";
+import { reviewFacts } from "./web-outline.ts";
 import type { ReviewPageData } from "./web-payload.ts";
 
 // The island's two types live with the code that builds it (`web-payload.ts`); they are
@@ -70,9 +71,10 @@ ${WEB_LAYER_CSS}
 .bf-review.bf-md{overflow-x:hidden;overflow-y:auto}
 /* Sticky header: the kit's toolbar says who the page is of and how it is doing, and the
    control row under it holds the page's own actions (the kit's shape; see lib/surface/web/README.md). */
-/* The subject is the plan's title, so it is read from its head — the kit cuts a path's head
-   because a path ends in the folder being read, and a title ends in nothing. */
-.review-bar .bf-context--subject{direction:ltr;text-align:left}
+/* The subject is the plan's title, so it is read from its head — the kit cuts a path's head, and a
+   title ends in nothing. The kit's ink is a path's (13px mono, --dim); here the line is the page's
+   name, the loudest thing in the row after the mark, and the path ink stays in the footer (#1676). */
+.review-bar .bf-context--subject{direction:ltr;text-align:left;font:var(--fw-semibold) var(--fs-base)/20px var(--font-ui);color:var(--text)}
 /* The review's state sentence is longer than a stream's, so the pill may shrink inside the
    toolbar instead of overflowing it. */
 .review-bar .bf-live{max-width:100%}
@@ -81,9 +83,9 @@ ${WEB_LAYER_CSS}
    styles it through the toolbar rather than wearing a class of its own. */
 .review-bar .bf-status{max-width:42ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .review-bar .bf-status:empty{display:none}
-/* The finish block: what this page's own decisions do, in the reader's role. One or two
-   button names in the text colour, and the sentence around them quiet. */
-.review-finish{margin:0;padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-snug)}
+/* The finish block: what this page's own decisions do, in the reader's role. No frame — it sat in the
+   rail's head as the only boxed thing on the page, above the outline it exists to show (#1680). */
+.review-finish{margin:0 0 var(--space-2);padding:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-snug)}
 .review-finish strong{color:var(--text);font-weight:var(--fw-semibold)}
 /* Review panel: the facts that role is owed, the view switch with its caption and count, the
    reader's finish block, the section outline, then the keys. */
@@ -157,7 +159,8 @@ ${WEB_LAYER_CSS}
    the page's own title: the shell's head has no padding, so this is the whole inset. */
 .review-notes__title{display:flex;align-items:center;gap:var(--space-2);width:100%;min-height:44px;padding:0 var(--space-3);margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
 .review-notes__title #note-add{margin-left:auto}
-#notes-count{min-width:18px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+/* The split beside the list's length, from the same tally the rail's fact reads; hidden when empty, because a flex gap would still part it (#1674). */
+#notes-count{min-width:18px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}#notes-open{margin-left:4px;color:var(--muted);font:var(--fs-xs) var(--font-ui);font-variant-numeric:tabular-nums}#notes-open:empty{display:none}
 /* A thread's cards take the head's edge, not the shell's 16: one axis for the column. */
 #review-notes .bf-comments{padding-left:var(--space-3);padding-right:var(--space-3)}
 /* A comment field under 16px makes iOS zoom the whole page on focus. The kit's textarea inherits
@@ -202,9 +205,9 @@ ${WEB_LAYER_CSS}
 .bf-promise__text{overflow-wrap:break-word}
 .bf-promise__run{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
 /* The thread hangs under the row it is about, indented with the sub-lines it sits beside. */
-/* The document: the wide column centred, with a comment rail in its left margin, and the text
-   inside it stopping at the kit's reading measure — a plan's sentences are read, its tables and
-   rows are compared. */
+/* The document: the wide column centred, with a comment rail in its left margin. The block is as wide
+   as the page's column and states no width of its own: the kit removed the pair of caps it used to
+   carry (#1522), so what a reader sees here is the page's column, and the gutter holds the thread. */
 .bf-review>.bf-block{position:relative;width:100%;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
 /* The kit gaps one list from the next, which would put a blank line between every two steps: a
    run is drawn item by block, so its items sit flush and the gap belongs to the item that ends
@@ -213,9 +216,10 @@ ${WEB_LAYER_CSS}
 .bf-review>.bf-block[data-run-end]>ul,.bf-review>.bf-block[data-run-end]>ol{margin:0 0 1em}
 /* A line the file already spells as two cells — a claim and the proof that shows it, a mark and the
    path it changes — is drawn as a row rather than as prose: the proof is a column at the measure's
-   right, never a suffix on the claim. A page too narrow for both stacks it under, which is the same
-   collapse the terminal's review makes, because both read the primitive's own narrow form. */
-.bf-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);column-gap:var(--space-3);align-items:baseline}
+   right, never a suffix on the claim. The proof's column is its own text's width up to a 42% cap, so a
+   claim is not held at 414px by a two-word verdict; past the cap the proof wraps inside it, which is
+   the same collapse the terminal's review makes, because both read the primitive's own narrow form. */
+.bf-row{display:grid;grid-template-columns:minmax(0,1fr) fit-content(42%);column-gap:var(--space-3);align-items:baseline}
 .bf-row__cell{min-width:0;overflow-wrap:break-word}
 .bf-row__cell--proof{color:var(--muted)}
 /* A mark is a column watch, not a field: it sits at the left edge with the path beside it, one fact
@@ -349,16 +353,32 @@ ${WEB_NOTES_ROWS_CSS}
    thumb needs whether the shell has collapsed or not. One rule, outside the desk's own rhythm —
    the base row is 32, so this only raises it to 44. */
 ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}")}
+/* The rest of a finger's targets (#1678). The block's plus button keeps its 24px disc: it sits in a
+   26px rail with a 34px gutter in front of the text, so a 44px disc would sit on the first 10px of
+   the sentence it comments on. Its hit area grows instead — the ring reaches over the gutter, where
+   nothing is written — and the ink, its radius and the text's margin are all unchanged. The four
+   below are boxes with room to grow, so they grow.
+   The chrome's two buttons are here rather than in the shell, where they belong by subject, because
+   .bf-btn--icon states min-width:30px in the components layer and a layer beats specificity: a shell
+   rule cannot widen that box, a page rule laid down after the layers can. */
+${coarsePointer(
+	`.bf-block__add{position:relative}
+.bf-block__add::after{content:"";position:absolute;inset:-10px}
+.bf-comment__actions .bf-btn,#note-add,.review-more__summary,.bf-tabs__item{min-height:44px}
+.review-bar .bf-app__chrome .bf-btn{min-width:44px;min-height:44px}`,
+)}
 @media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 .bf-review{padding:var(--space-4) 18px 80px}
 }
 /* The toolbar keeps the kit's row at every width: the subject takes a row of its own when
    the line cannot hold it, and the page's actions stay in their own bar. */
-/* The row's left half says where the reader is: one clipped line, mono and quiet — a fact, not a
-   control, so it takes no tab stop and never competes with the verbs at the row's other end. */
-.review-where{min-width:0;flex-wrap:nowrap;align-items:center}
+/* The row's left half says where the reader is: one line, mono and quiet — a fact, not a control, so
+   it takes no tab stop and never competes with the verbs at the row's other end. It takes the row's
+   free width: capped at 24ch it read "§ Cache the price tabl…" with ~600px empty beside it (#1679),
+   and the full name is its title attribute, which the painter has always set. */
+.review-where{flex:1 1 auto;min-width:0;flex-wrap:nowrap;align-items:center}
 .review-where__role{font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--muted)}
-#reading-section{min-width:0;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-xs) var(--font-mono);color:var(--muted)}
+#reading-section{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-xs) var(--font-mono);color:var(--muted)}
 #reading-section:empty{display:none}
 ${motionAllowed(".bf-block{transition:background var(--motion-fast) var(--motion-ease)}")}
 
@@ -465,7 +485,6 @@ ${tabStrip({
 	],
 })}
 <p class="review-note" id="review-note"><span id="review-note-view" aria-live="polite"></span> <span id="review-view-why" hidden></span></p>
-${finishBlock(data.role, data.canApprove)}
 </div>`
 		: undefined;
 	const railList = `<nav class="review-nav" aria-labelledby="outline-title"><p class="review-nav__title" id="outline-title">Sections</p><ul id="outline-list"></ul></nav>`;
@@ -542,7 +561,7 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 								summary: raw(band),
 								head: raw(railHead ?? ""),
 								list: raw(railList),
-								foot: raw(reviewHints(data.role, data.canApprove)),
+								foot: raw(`${finishBlock(data.role, data.canApprove)}\n${reviewHints(data.role, data.canApprove)}`),
 							},
 						}
 					: {}),
@@ -562,8 +581,8 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 					// written without hunting for the block's own control. A viewer's page has neither.
 					head: raw(
 						data.role === "viewer"
-							? `<p class="review-notes__title">Notes <span id="notes-count">0</span></p>`
-							: `<p class="review-notes__title">Notes <span id="notes-count">0</span> <button type="button" class="bf-btn" id="note-add">+ note</button></p>`,
+							? `<p class="review-notes__title">Notes <span id="notes-count">0</span><span id="notes-open"></span></p>`
+							: `<p class="review-notes__title">Notes <span id="notes-count">0</span><span id="notes-open"></span> <button type="button" class="bf-btn" id="note-add">+ note</button></p>`,
 					),
 					list: raw(""),
 					foot: raw(""),
@@ -575,24 +594,5 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 }
 
 /**
- * The review facts panel: the step progress an owner or a viewer is owed — approval is what
- * an owner's list is seeded from, and a viewer is reading the same steps — and the comment
- * total. Static placeholders; the client fills them from the blocks it rendered and skips a
- * fact the markup does not carry.
+ * The review facts panel lives in `web-outline.ts`, beside the painter that fills it.
  */
-function reviewFacts(data: ReviewPageData): string {
-	// A step has no done state before approval, so the row that said `0/5 ticked` was a meter that
-	// could not move. These three can: how many checks a machine can prove, how long the review is,
-	// and how much has been said. The client keeps them true as notes are added and a revision lands.
-	const checks = data.promise.filter((line) => line.kind === "check").length;
-	const run = new Set(data.promise.filter((line) => line.kind === "run").map((line) => line.index)).size;
-	const judged = Math.max(0, checks - run);
-	const proof = checks === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
-	const size = `${data.outline.length} sections \u00b7 ${data.blocks.length} blocks`;
-	const notes = data.notes.length;
-	return `<div class="review-facts" id="review-facts">
-<div class="review-fact"><span>Proof</span><span class="review-fact__value" id="fact-proof">${proof}</span></div>
-<div class="review-fact"><span>Size</span><span class="review-fact__value" id="fact-size">${size}</span></div>
-<div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">${notes}</span></div>
-</div>`;
-}

@@ -90,8 +90,8 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 
 ## Adding an extension
 
-1. Add the entrypoint to the `extensions` list in
-   [`package.json`](./package.json)'s `pi` manifest.
+1. Add the entrypoint to the `pi` manifest of the pack that owns it, and to the root
+   [`package.json`](./package.json) beside it.
 2. Add the capability suites to [`test/suite-manifest.ts`](./test/suite-manifest.ts) and
    write them (see [`test/README.md`](./test/README.md)).
 3. Write `docs/extensions/<name>.md` on the page template below, and list it in
@@ -197,8 +197,10 @@ is the changelog section.
 
 Publishing runs in
 [`../.github/workflows/publish.yml`](./.github/workflows/publish.yml): a dispatch of the
-tag, an environment approval, the same checks CI runs, and `npm publish --provenance`.
-No npm publish token is stored anywhere — the job
+tag, an environment approval, the same checks CI runs, and `npm publish --provenance` for
+each name `bun run stage:packages` wrote first, since npm never packs above a package root
+([`scripts/README.md`](./scripts/README.md)). No npm publish token is
+stored anywhere — the job
 authenticates with npm trusted publishing (OIDC). Read
 [one-time setup](#one-time-publish-setup) before releasing.
 
@@ -210,7 +212,8 @@ authenticates with npm trusted publishing (OIDC). Read
      `Removed`, `Fixed`, `Security` — with nothing empty. `test/release.test.ts` fails a
      repeated, out-of-order, unknown, or empty subsection, and a second bullet opening on one
      scope with the same sentence as the first.
-   - Bump `version` in [`../package.json`](./package.json), move the `Unreleased` entries
+   - Bump `version` in [`../packages/pi-bytefly/package.json`](./packages/pi-bytefly/package.json) —
+     every name carries it — and move the `Unreleased` entries
      in [`../CHANGELOG.md`](./CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, leave
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.
    - Bump the `@vX.Y.Z` pin in both entry READMEs in the same commit — they are the only
@@ -241,8 +244,8 @@ authenticates with npm trusted publishing (OIDC). Read
    rm section.md
    ```
 
-   `report:notes` prints the `## [X.Y.Z]` section with its heading and exits non-zero when
-   the version has none, so a mistyped version fails before `gh` runs.
+   `report:notes` exits non-zero when the version has no section, so a mistyped version fails
+   before `gh` runs.
 
 6. Dispatch the publish, only after the user approves that specific run — a publish is
    irreversible and public, and approval for an earlier release does not carry over. The
@@ -253,29 +256,27 @@ authenticates with npm trusted publishing (OIDC). Read
    gh run watch "$(gh run list --workflow publish.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
    ```
 
-   The run checks out `vX.Y.Z` and publishes with `--provenance`. There is no local
-   publish path: `publishConfig.provenance` is `true`, so a developer-machine publish
-   fails instead of shipping an unsigned tarball. `publishConfig.access` is `public`, and
-   the workflow names the registry explicitly: a machine whose default registry is a
-   read-only mirror (`registry.npmmirror.com`) serves reads but rejects a publish with
-   `E401`.
+   The run checks out `vX.Y.Z` and publishes with `--provenance`. There is no local publish
+   path: `publishConfig.provenance` is `true` in every pack, so a developer-machine publish
+   fails instead of shipping an unsigned tarball. `publishConfig.access` is `public`, and the
+   workflow names the registry explicitly.
 
-GitHub marks the newest creation date as "Latest": after releasing an older version, run
-`gh release edit vX.Y.Z --latest` on the newest tag, which a draft does not change.
+After releasing an older version, run `gh release edit vX.Y.Z --latest` on the newest tag,
+which a draft does not change.
 
 If the tagged tree is broken and nothing is published yet, move the tag onto the fix
 (`git push --force-with-lease origin vX.Y.Z`, then recreate the notes) — the tag is the
-artifact. After a dispatch the version is public, so the fix is the next version, and read
-that window first: one that has accumulated feature bullets is a mis-numbered minor, not
-the patch its number claims.
+artifact. After a dispatch the version is public, so the fix is the next version; read that
+window first, because one with feature bullets is a mis-numbered minor.
 
 ### One-time publish setup
 
-1. **npmjs.com** → the package → Settings → Trusted publishing → GitHub Actions:
+1. **npmjs.com** → each package → Settings → Trusted publishing → GitHub Actions:
    organization `gavin-hu`, repository `my-pi-agent`, workflow `publish.yml`, environment
    `npm`, and tick **Allow npm publish** — an entry created after 2026-09-03 defaults to
-   stage-publish only and would reject the workflow. The first publish must succeed within
-   two days of saving, or the entry expires and has to be recreated, first publish and all.
+   stage-publish only and would reject the workflow. The first
+   publish must succeed within two days of saving, or the entry expires and has to be
+   recreated, first publish and all.
 2. **GitHub** → Settings → Environments → create `npm` and add a required reviewer. That
    reviewer is the per-release approval, and the workflow names the version twice, so a
    dispatch copied from the previous release fails on the confirmation.

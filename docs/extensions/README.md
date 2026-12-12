@@ -1,7 +1,8 @@
 # Extensions
 
 One page per extension, in the order the
-[catalog](https://github.com/gavin-hu/my-pi-agent#what-you-get) lists them. Every page
+[catalog](https://github.com/gavin-hu/my-pi-agent#what-you-get) lists them. The catalog's headings
+name the package that ships each page, and [Packages](../packages/README.md) has the four. Every page
 opens with what you can do with it, then how to try it, then one reference half — the
 commands, the keys, the limits, and the settings worth changing.
 
@@ -14,16 +15,16 @@ commands, the keys, the limits, and the settings worth changing.
 - [`pending`](./pending.md) — one notice for what the session owes the model: a count per source, and the command that expands it.
 - [`capability`](./capability.md) — the model's tools first, and one question instead of a script.
 - [`serve`](./serve.md) — the session's one loopback server, shared by every browser surface.
-- [`team`](./team.md) — the round: who is here, what is on the board, and what it says to its peers.
 - [`git`](./git.md) — the repository as one surface: sixteen verbs, an isolated checkout, and the undo.
 - [`context`](./context.md) — see where the context window goes, and compact from the report.
 - [`memory`](./memory.md) — durable cross-session notes as human-editable markdown.
 - [`web-access`](./web-access.md) — search the web and fetch a page as readable text.
-- [`codebase`](./codebase.md) — the working directory as a page: the tree at `/browse`, a diff at `/review`, commented line by line.
 - [`file-read`](./file-read.md) — extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX.
 - [`file-open`](./file-open.md) — open or reveal a file or directory in the OS-native app.
-- [`wechat`](./wechat.md) — bridge one WeChat conversation to the live session.
 - [`bytefly`](./bytefly.md) — the visible layer: header, footer, transcript blocks, and the control center.
+- [`team`](./team.md) — the round: who is here, what is on the board, and what it says to its peers.
+- [`codebase`](./codebase.md) — the working directory as a page: the tree at `/browse`, a diff at `/review`, commented line by line.
+- [`wechat`](./wechat.md) — bridge one WeChat conversation to the live session.
 
 The template every page follows is
 [`CONTRIBUTING.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/CONTRIBUTING.md#writing-an-extension-page).
