@@ -311,7 +311,7 @@ is the ledger, and `test/tool-rows.test.ts` enforces it: every package fixture's
 80 columns is a ceiling, and an entry that rises is a review decision rather than a gate's.
 `edit` is the one built-in in the ledger, because its diff is the one body this package
 draws (`extensions/bytefly/block/diff.ts`); Pi's other renderers stay unmeasured so a
-ceiling here cannot pin the host's release cadence. It covers 45 blocks, and `edit` is the tallest at 12.
+ceiling here cannot pin the host's release cadence. It covers 46 blocks, and `edit` is the tallest at 12.
 
 `plainRule` / `titleRule` draw the rule a block or a screen is framed with, and a
 renderer composes its body from the kit rather than printing rows of its own.
