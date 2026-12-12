@@ -7,7 +7,12 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { PUBLISHED, type Manifest, pathsOf, smoke, smokeProblems } from "./packages-smoke.ts";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ALL_IN_ONE, PUBLISHED } from "./packages.ts";
+import { type Manifest, manifestProblems, pathsOf, smoke, smokeProblems } from "./packages-smoke.ts";
+import { stage } from "./stage.ts";
 
 const MANIFEST: Manifest = {
 	name: "@gavin-hu/pi-bytefly-code",
@@ -115,6 +120,35 @@ describe("what a tarball gets wrong", () => {
 	});
 });
 
+describe("what a staged manifest gets wrong", () => {
+	const SIGNED: Manifest = {
+		name: "@gavin-hu/pi-bytefly-team",
+		dependencies: { "@gavin-hu/pi-bytefly": "0.34.0" },
+		publishConfig: { access: "public", provenance: true },
+	};
+
+	test("says nothing when the manifest is signed and names no workspace range", () => {
+		expect(manifestProblems(SIGNED)).toEqual([]);
+	});
+
+	test("refuses a tarball that would publish unsigned", () => {
+		// The root's own case until this change: a manifest with no `publishConfig` could only publish
+		// from a machine that added the flag by hand.
+		expect(manifestProblems({ name: "team" })).toEqual([
+			"team: staged without publishConfig.provenance, so a publish would be unsigned",
+			"team: staged without publishConfig.access public, so the publish would be refused",
+		]);
+	});
+
+	test("refuses a range no registry knows", () => {
+		// What every facet shipped until now: `workspace:*` is a repository range, and npm refuses it.
+		const manifest: Manifest = { ...SIGNED, dependencies: { "@gavin-hu/pi-bytefly": "workspace:*" } };
+		expect(manifestProblems(manifest)).toEqual([
+			"@gavin-hu/pi-bytefly-team: depends on @gavin-hu/pi-bytefly at workspace:*, a range no registry knows",
+		]);
+	});
+});
+
 describe("the five names this workspace publishes", () => {
 	test("is four packs and the all-in-one that carries them", () => {
 		expect(PUBLISHED.map((pkg) => pkg.name)).toEqual([
@@ -124,6 +158,35 @@ describe("the five names this workspace publishes", () => {
 			"@gavin-hu/pi-bytefly-wechat",
 			"@gavin-hu/my-pi-agent",
 		]);
+	});
+
+	test("stages the all-in-one from the four pack directories", () => {
+		// Three of the five tarballs cannot be packed where their sources live, so the base's view is the
+		// table: one entry per surface, and the packs it reads them from beside it.
+		const all = PUBLISHED.find((pkg) => pkg.allInOne !== undefined);
+		expect(all?.root).toBe("packages/pi-bytefly");
+		expect(all?.allInOne?.carries).toEqual([
+			"packages/pi-bytefly-code",
+			"packages/pi-bytefly-team",
+			"packages/pi-bytefly-wechat",
+		]);
+	});
+
+	test("stages the all-in-one's nineteen surfaces in the order the root declares", async () => {
+		// The root's `pi.extensions` is the git install's list, so the tarball reuses it rather than
+		// keeping a second order: nineteen entries, the chrome last, each one a directory of its own.
+		const into = mkdtempSync(join(tmpdir(), "pi-stage-order-"));
+		try {
+			const dir = stage(ALL_IN_ONE, into);
+			const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf-8")) as Manifest;
+			const entries = (manifest.pi?.extensions ?? []).map((entry) => entry.split("/").at(-2));
+			expect(entries).toHaveLength(19);
+			expect(entries.at(-1)).toBe("bytefly");
+			expect(new Set(entries).size).toBe(19);
+			for (const entry of manifest.pi?.extensions ?? []) expect(existsSync(join(dir, entry))).toBe(true);
+		} finally {
+			rmSync(into, { recursive: true, force: true });
+		}
 	});
 
 	test("carries exactly what each manifest names", async () => {

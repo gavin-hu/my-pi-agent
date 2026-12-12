@@ -70,7 +70,7 @@ version and publish from the same tag.
 
 Everything is optional and independently toggleable. Nothing is forked, and no
 installed Pi file is written to: Pi discovers the resources through the `pi`
-manifest in [`package.json`](./package.json), so the pack upgrades with Pi like
+manifest in the package's own `package.json`, so the pack upgrades with Pi like
 any other.
 
 Then, from inside Pi:

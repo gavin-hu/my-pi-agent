@@ -16,6 +16,10 @@
     "themes/**",
     "!**/*.test.ts"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "dependencies": {
     "exceljs": "^4.4.0",
     "fast-xml-parser": "^5.11.2",
