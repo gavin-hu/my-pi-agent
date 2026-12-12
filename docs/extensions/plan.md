@@ -2,7 +2,7 @@
 
 Plan mode keeps the session read-only, then hands you a plan to approve.
 
-<img src="../../assets/screens/plan.png" alt="The terminal plan review on a plan from this repository's own store: a Plan Review title rule naming the plan file, the plan's title, its claim and context as prose, its not-doing lines, a scroll gauge naming the section and the visible line range, and the Esc/a/c/r/w, scroll, and section-jump hints" width="2000" height="1620">
+<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing the pack's own sample plan: a title bar naming the plan with the live chip, the comment count, the shortcut key and the theme toggle; the page's own actions in a second header row under it; a rail leading with the plan's proof and its size; and the plan's sections in the body" width="1280" height="3303">
 
 On that screen `◼` is a done step, `◻` a pending one, a dot marks what changed, and a `?` row above the body is a required section a hand edit removed. Nothing in your tree is written until you approve — no file, no command, no commit, the plan file aside. A `board`/`card` write, a `memory` note or a `git fetch` asks once; what changes the tree is refused.
 ## What you can do
@@ -45,8 +45,6 @@ call — an answer already given is not re-described by another verb.
 shared by its worktrees, each replaced revision kept beside it, five deep. `/plans` shows it in four lanes,
 newest first. Two things keep a plan: a card that still names it, and a review tab open in this session.
 Re-save under the same name: a contract write would point the card at a new file and drop its approval.
-
-<img src="../../assets/screens/plans.png" alt="The /plans board: a header rule naming the Unsigned lane with that lane's 16 kB at its right edge; a strip of four lane counts — Unsigned 4, Approved 2, Closed 1, Unrecorded 1; four plan rows with the focused one accented, each carrying its step progress and age; the focused file's stem and size; and the hint row of Esc, Enter, d, s, S, r, Tab and scroll keys" width="1680" height="496">
 
 **The plan file.** Its title, the eight sections below in this order, then one HTML comment: the ledger, which no
 renderer draws and no person edits. It holds the digest, the approval, the close and the notes a review filed.

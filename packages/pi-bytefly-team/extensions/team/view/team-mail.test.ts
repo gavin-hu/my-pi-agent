@@ -58,7 +58,7 @@ const message = (fields: Partial<BusMessage> & { id: string; to: string; toLabel
 /** The running total on a card's mail chip, or 0 when the card carries none. */
 async function cardMail(page: Page, label: string): Promise<number> {
 	const text = await page.textContent(
-		`#board-team .board-agent:has(.board-agent__name:text-is("${label}")) .board-agent__mail`,
+		`#board-fleet .board-agent:has(.board-agent__name:text-is("${label}")) .board-agent__mail`,
 	);
 	const counted = /^(\d+)/.exec(text ?? "");
 	return counted === null ? 0 : Number(counted[1]);
@@ -68,7 +68,7 @@ async function cardMail(page: Page, label: string): Promise<number> {
 async function cardRefused(page: Page, label: string): Promise<string> {
 	const chips =
 		(await page.textContent(
-			`#board-team .board-agent:has(.board-agent__name:text-is("${label}")) .board-agent__chips`,
+			`#board-fleet .board-agent:has(.board-agent__name:text-is("${label}")) .board-agent__chips`,
 		)) ?? "";
 	const refused = /(\d+ unreadable files?)/.exec(chips);
 	return refused === null ? "" : refused[1];
@@ -246,8 +246,8 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 		"a row a reader presses opens its message where they are, and a frame leaves it open",
 		async () => {
 			const page = await board.reuse();
-			// The tab the rows live on: the queue is drawn in the Mail pane, and a press needs it visible.
-			await page.click("#board-view-mail");
+			// The tab the rows live on: the queue is drawn in the mails column, and a press needs it visible.
+			await page.click("#board-view-mails");
 			await page.waitForSelector("#board-team [data-pane=waiting] .board-mail", { timeout: PAINT_MS });
 			const id = await page.getAttribute("#board-team [data-pane=waiting] .board-mail", "data-mail");
 			expect(id).toBeTruthy();

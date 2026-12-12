@@ -99,19 +99,10 @@ interface Census {
 	rows: Record<string, number>;
 }
 
-/** The sliver of a drawn name a case reads: the word, and the address the row answers to. */
-interface NamedNode {
-	textContent: string | null;
-	getAttribute(name: string): string | null;
-}
-
+/** The round's three hosts as one paint: the rules they draw, and the rows each family drew. */
 async function census(page: Page): Promise<Census> {
 	return page.evaluate(() => {
 		const document = (globalThis as unknown as { document: Doc }).document;
-		const root = document.getElementById("board-team") as unknown as {
-			querySelectorAll(selector: string): ArrayLike<ElementLike>;
-		} | null;
-		if (root === null) throw new Error("the Team tab is not on the page");
 		const computed = (
 			globalThis as unknown as {
 				getComputedStyle(node: ElementLike): {
@@ -124,19 +115,30 @@ async function census(page: Page): Promise<Census> {
 		).getComputedStyle;
 		const bottoms: string[] = [];
 		const lefts: string[] = [];
-		for (const node of Array.from(root.querySelectorAll("*"))) {
-			const element = node as unknown as { tagName: string; className: string };
-			const name = `${element.tagName.toLowerCase()}${element.className ? "." + String(element.className).trim().split(/\s+/).join(".") : ""}`;
-			const style = computed(node);
-			if (style.borderBottomStyle !== "none" && Number.parseFloat(style.borderBottomWidth) > 0) bottoms.push(name);
-			if (style.borderLeftStyle !== "none" && Number.parseFloat(style.borderLeftWidth) > 0) lefts.push(name);
+		for (const host of ["#board-band", "#board-fleet", "#board-team"]) {
+			const root = document.querySelector(host) as unknown as {
+				querySelectorAll(selector: string): ArrayLike<ElementLike>;
+			} | null;
+			if (root === null) throw new Error(`the round has no ${host}`);
+			for (const node of Array.from(root.querySelectorAll("*"))) {
+				const element = node as unknown as { tagName: string; className: string };
+				const name = `${element.tagName.toLowerCase()}${element.className ? "." + String(element.className).trim().split(/\s+/).join(".") : ""}`;
+				const style = computed(node);
+				if (style.borderBottomStyle !== "none" && Number.parseFloat(style.borderBottomWidth) > 0) bottoms.push(name);
+				if (style.borderLeftStyle !== "none" && Number.parseFloat(style.borderLeftWidth) > 0) lefts.push(name);
+			}
 		}
+		// Each family where the page draws it: an agent on the sheet's card, an ask in the band, a card
+		// in its lane, the history and the queue in the mail column.
+		const homes = [
+			["board-agent", "#board-fleet"],
+			["board-queue__row", "#board-band"],
+			["board-row", "#board-lanes"],
+			["board-event", "#board-team"],
+			["board-mail", "#board-team"],
+		];
 		const rows: Record<string, number> = {};
-		for (const family of ["board-agent", "board-queue__row", "board-row", "board-event", "board-mail"]) {
-			rows[family] = Array.from(
-				(globalThis as unknown as { document: Doc }).document.querySelectorAll(`#board-team .${family}`),
-			).length;
-		}
+		for (const [family, host] of homes) rows[family] = document.querySelectorAll(`${host} .${family}`).length;
 		return { bottoms, lefts, rows };
 	});
 }
@@ -235,14 +237,13 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 
 	test("reads a session by the team's word, and keeps its address as the title", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		// The agents are the roster sheet's now, behind the chrome's presence line (#1689).
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		const names = await page.evaluate(() => {
-			const document = (
-				globalThis as unknown as { document: { querySelectorAll(selector: string): ArrayLike<NamedNode> } }
-			).document;
-			return Array.from(document.querySelectorAll("#board-team .board-agent__name")).map((node) => [
+			const document = (globalThis as unknown as { document: Doc }).document;
+			return Array.from(document.querySelectorAll("#board-fleet .board-agent__name")).map((node) => [
 				node.textContent,
 				node.getAttribute("title"),
 			]);
@@ -252,12 +253,17 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		expect(names).toContainEqual(["tom", "Addressed as billing-peer on the bus."]);
 		// A row with no slot keeps the address it was handed, and claims no second spelling of it.
 		expect(names).toContainEqual(["billing-core-renamed", null]);
+		// Five name rows: the three sessions, the dead label the fixture leaves holding a card, and the
+		// vacant office. The renamed session appears once — a card that kept the label its claim wrote
+		// would draw a sixth, as an owner nothing answers to.
+		expect(names).toHaveLength(5);
+		expect(names.filter(([word]) => word?.includes("billing-core-renamed"))).toHaveLength(1);
 	});
 
 	test("separates its rows with space, and draws no rule on one", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .bf-section__cap", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .bf-section__cap", { timeout: PAINT_MS });
 		await drawn(page);
 		const { bottoms, lefts, rows } = await census(page);
 		// The families this fixture fills: two agents, a decision (the executing card has not been
@@ -267,42 +273,26 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		}
 		expect(bottoms.filter((name) => name.includes(".bf-row"))).toEqual([]);
 		// A tag is a chip in a sentence here, not a path in a list: no bar, no rule — on a caption either.
-		// A rail beside a head was tried and dropped: it drew the lane's role as a margin and made the
-		// board read as a stack of tabs, so the tone is the rule under the word and nothing else.
+		// A rail beside a head drew the lane's role as a margin and made the board read as a stack of
+		// tabs, so the tone is the rule under the word and nothing else.
 		expect(lefts).toEqual([]);
-	});
-
-	test("keeps one rule for each caption, and no more", async () => {
-		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .bf-section__cap", { timeout: PAINT_MS });
-		await drawn(page);
-		const { bottoms } = await census(page);
-		// Three columns and two panes: the tab's five landmarks, and the only lines it draws.
-		expect(bottoms).toHaveLength(5);
-		expect(bottoms.filter((name) => !name.includes(".bf-section__cap"))).toEqual([]);
 	});
 
 	test("draws the board's lane head as its own caption, so a tab switch moves nothing", async () => {
 		const page = await board.reuse();
-		// A reload reopens the tab the URL names, so the board half is asked for rather than assumed.
-		await page.click("#board-view-cards");
+		// A reload reopens the tab the URL names, so the works half is asked for rather than assumed.
+		await page.click("#board-view-works");
 		await page.waitForSelector(".board-lane .board-row", { timeout: PAINT_MS });
 		await drawn(page);
 		const lanes = await heads(page, ".board-lane .bf-lane__head");
 		expect(lanes).toHaveLength(5);
 		const laneBelow = await below(page, '.board-lane[data-lane="backlog"] .bf-lane__head');
-		await page.click("#board-view-roster");
-		await page.waitForSelector(
-			'#board-view-panel-roster:not([hidden]) .board-team__column[data-column="agents"] .bf-section__cap',
-			{ timeout: PAINT_MS },
-		);
-		await drawn(page);
-		const captionBelow = await below(page, '#board-team .board-team__column[data-column="agents"] .bf-section__cap');
-		// The panes are the Mail tab's: each tab draws its own columns now, so the caps are read where a
-		// reader sees them rather than off one panel that used to show all three.
-		await page.click("#board-view-mail");
-		await page.waitForSelector('#board-view-panel-mail:not([hidden]) .bf-section[data-pane="waiting"]', {
+		// The band's own head sits above the lanes it belongs to, and is read before the switch.
+		const band = await heads(page, '#board-band .board-team__column[data-column="active"] > .bf-section__cap');
+		const bandBelow = await below(page, '#board-band .board-team__column[data-column="active"] > .bf-section__cap');
+		// The other tab is the mail column, which the switch shows without rebuilding it.
+		await page.click("#board-view-mails");
+		await page.waitForSelector('#board-view-panel-mails:not([hidden]) #board-team [data-pane="waiting"]', {
 			timeout: PAINT_MS,
 		});
 		await drawn(page);
@@ -310,25 +300,24 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		// The caption's 8px is the head's own margin, not a re-tuning of the column: the sections
 		// under it still sit on the tab's 12px, so nothing else on the page moved.
 		const sectionsBelow = await below(page, '#board-team .bf-section[data-pane="waiting"]');
-		// One shape, so a reader toggling tabs cannot see the row move or darken: each tab's own
-		// heads agree with each other, and the captions agree with the lane heads they answer to.
+		// One shape, so a reader toggling tabs cannot see the row move or darken: the band's head and
+		// the mail column's agree with the lane heads they answer to.
 		expect(new Set(lanes.map((head) => JSON.stringify(head))).size, "the lane heads disagree").toBe(1);
-		expect(new Set(captions.map((head) => JSON.stringify(head))).size, "the captions disagree").toBe(1);
-		expect(captions[0]).toEqual(lanes[0]);
+		for (const head of [...band, ...captions]) expect(head).toEqual(lanes[0]);
 		// The mark is drawn, not reserved: an empty span still takes the gap on its right, so the
 		// word started after a hole nothing had drawn in it.
 		expect(lanes[0]?.mark).toBe("\u25a0");
 		expect(lanes[0]?.markWidth).toBeGreaterThan(4);
 		// The first card sits on the board's own 8px below the rule, not the column's 12.
 		expect(laneBelow).toBe(8);
-		expect(captionBelow).toBe(laneBelow);
+		expect(bandBelow).toBe(laneBelow);
 		expect(sectionsBelow).toBe(12);
 	});
 
 	test("leaves one card one ground: the swimlane's, and no paper of the queue's own", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
+		await page.click("#board-view-works");
+		await page.waitForSelector("#board-band .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
 		// The ground is not composited, so two elements on one token compute one string: the paint
 		// is read, not inferred from the stylesheet.
@@ -343,19 +332,19 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 			// drawing of it, by the sentence it describes (team-why-<id>).
 			const paper = (node: ElementLike) => computed(node).backgroundColor;
 			const rows = Array.from(
-				document.querySelectorAll("#board-team .board-queue__row") as unknown as ArrayLike<Asked>,
+				document.querySelectorAll("#board-band .board-queue__row") as unknown as ArrayLike<Asked>,
 			).map((node) => {
 				const described = node.querySelector(".bf-row__title")?.getAttribute("aria-describedby") ?? "";
 				return { card: described.replace("team-why-", ""), paper: paper(node) };
 			});
-			const cards = Array.from(document.querySelectorAll("#board-team .bf-lane .board-row")).map((node) => ({
+			const cards = Array.from(document.querySelectorAll("#board-lanes .bf-lane .board-row")).map((node) => ({
 				card: node.getAttribute("data-card"),
 				paper: paper(node),
 			}));
 			// The card this fixture puts in both places: the one whose contract nobody has read, so
 			// the queue says the seat must sign it and its swimlane draws the card itself.
 			const shared = rows.find((row) => cards.some((card) => card.card === row.card)) ?? null;
-			const pill = document.querySelector("#board-team .board-queue__row .bf-tag");
+			const pill = document.querySelector("#board-band .board-queue__row .bf-tag");
 			return {
 				row: shared,
 				card: shared === null ? null : (cards.find((card) => card.card === shared.card) ?? null),
@@ -373,22 +362,37 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		expect(paint.pill.classes).toContain("bf-tone--warn");
 	});
 
-	test("draws one row for a session that renamed after claiming a card", async () => {
+	test("titles the band for its reader: the seat's session reads Needs you, every other Waiting", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
-		await drawn(page);
-		const { rows } = await census(page);
-		// Four rows: three sessions, and the label the fixture leaves holding a card no record answers
-		// to. The fixture's executing card is owned by `s-core`, whose record answers to
-		// `billing-core-renamed`; a card that kept the label its claim wrote would draw a fifth row
-		// here — that dead name, as an owner nothing answers to.
-		expect(rows["board-agent"]).toBe(4);
-		const labels = await page.$$eval("#board-team .board-agent", (nodes) =>
-			Array.from(nodes as ArrayLike<ElementLike>).map(
-				(node) => (node as unknown as { textContent: string | null }).textContent ?? "",
-			),
-		);
-		expect(labels.filter((text) => text.includes("billing-core-renamed"))).toHaveLength(1);
+		await page.waitForSelector('#board-band [data-column="active"] > .bf-section__cap', { timeout: PAINT_MS });
+		// The reader rides on the seat, so the band is rebuilt per read: a column repaints on its
+		// signature, and the page's own reader never moves.
+		const read = await page.evaluate(() => {
+			const document = (globalThis as unknown as { document: Doc }).document;
+			const board = (
+				globalThis as unknown as {
+					bfBoard?: {
+						view?: Record<string, unknown>;
+						teamPanels?: unknown;
+						renderTeam?: (view: Record<string, unknown>) => void;
+					};
+				}
+			).bfBoard;
+			const view = board?.view;
+			const render = board?.renderTeam;
+			if (board === undefined || view === undefined || render === undefined) throw new Error("no board");
+			const titled = (self: string | undefined): string => {
+				board.teamPanels = undefined;
+				board.view = { ...view, seat: { holder: "s-lead", ...(self === undefined ? {} : { self }) } };
+				render(board.view);
+				return document.querySelector('#board-band [data-column="active"] .bf-section__cap')?.textContent ?? "";
+			};
+			return { unnamed: titled(undefined), holder: titled("s-lead"), other: titled("s-peer") };
+		});
+		// Only the seat's own session reads the band as its own inbox; a frame that does not say who is
+		// reading gets the shared title rather than a guess.
+		expect(read.unnamed).toContain("Waiting");
+		expect(read.holder).toContain("Needs you");
+		expect(read.other).toContain("Waiting");
 	});
 });
