@@ -120,6 +120,11 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
     var sections = Array.isArray(data.outline) ? data.outline : [];
     return promiseEntries().concat(sections);
   }
+  /** The round this page's island answers; a page from a build before the round holds none. */
+  function currentRound() {
+    return typeof data.round === "number" ? data.round : -1;
+  }
+
   var stream = null;
 
   var planEl = document.getElementById("plan");

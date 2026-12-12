@@ -138,6 +138,14 @@ export interface ReviewPageData {
 	 * saved yet, and a plan that changed underneath drops them instead.
 	 */
 	rev: string;
+	/**
+	 * Which round of this review the island answers: the session's count when the page was built.
+	 *
+	 * The page compares it with the round a frame carries, which is how a parked page knows the
+	 * reviewer's turn came back. The revision cannot answer that: a round's write lands in the plan's
+	 * ledger, and `pageRevision` hashes the body alone.
+	 */
+	round: number;
 }
 
 /** What one island build reads. */
@@ -148,6 +156,8 @@ export interface ReviewPayloadInput {
 	path: string;
 	/** The plan as stored, feedback markers included. */
 	content: string;
+	/** Which round of this review the page is being built for; absent reads as the first. */
+	round?: number;
 	/** The section digests the previous review showed, so this page can mark what moved. */
 	baseline?: readonly SectionDigest[];
 	/**
@@ -285,6 +295,9 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		// What the page keys this tab's unsaved draft on, and what every save posts back: the
 		// revision this page rendered, computed the way the save guard computes it.
 		rev: pageRevision(input.content),
+		// The ask this island answers, kept beside `rev` and not the same fact: one says whether to
+		// repaint, the other whether the reader's turn is back.
+		round: input.round ?? 0,
 		canApprove: role === "owner" && input.canApprove,
 		// A page that cannot approve still carries the facts: the dialog is absent, and a viewer's page
 		// says nothing it would have to take back.
@@ -407,6 +420,9 @@ export function parseFrame(data: string | undefined): ReviewFrame | undefined {
 	const kind = parsed.kind;
 	if (kind !== "plan" && kind !== "comment" && kind !== "closed") return undefined;
 	const frame: ReviewFrame = { kind };
+	if ("round" in parsed && typeof parsed.round === "number" && Number.isFinite(parsed.round) && parsed.round >= 0) {
+		frame.round = parsed.round;
+	}
 	if ("rev" in parsed && typeof parsed.rev === "string" && parsed.rev !== "") frame.rev = parsed.rev;
 	if ("count" in parsed && typeof parsed.count === "number" && Number.isFinite(parsed.count) && parsed.count >= 0) {
 		frame.count = parsed.count;
@@ -424,9 +440,15 @@ export function parseFrame(data: string | undefined): ReviewFrame | undefined {
  *
  * A note another tab settles changes no comment's number and no word of the plan, so a page that
  * already lists the count is not re-read for it; the tab that settled it is the one that asked.
+ *
+ * The round comes first, because it is the one fact that is news about the *ask* rather than about the
+ * document: a later round is a page's turn returning however little the plan moved, and a round the
+ * page already holds is not news even when a revision it never read is named beside it.
  */
-export function frameIsNews(frame: ReviewFrame, held: { rev: string; count: number }): boolean {
+export function frameIsNews(frame: ReviewFrame, held: { rev: string; count: number; round?: number }): boolean {
 	if (frame.kind === "closed") return true;
+	// A page from before the round existed holds none, and every round it is then told of is later.
+	if (frame.round !== undefined && frame.round > (held.round ?? -1)) return true;
 	if (frame.kind === "plan") return frame.rev === undefined || frame.rev !== held.rev;
 	return frame.count === undefined || frame.count !== held.count;
 }
