@@ -52,6 +52,14 @@ export function dialogScript(options: DialogOptions): string {
   var opener = null;
   /** The id the opener carried, which outlives the node a frame may replace. */
   var openerId = "";
+  /**
+   * The element the state is written on, which is the trigger that opened the sheet.
+   *
+   * It is not `opener`: focus goes back to the row the reader opened from, while the state follows
+   * the card on screen — a walk from card to card moves one and not the other, and merging them
+   * would send focus to the last card read rather than the first.
+   */
+  var stamped = null;
 
   function isOpen() {
     return !dialog.hidden;
@@ -69,24 +77,46 @@ export function dialogScript(options: DialogOptions): string {
     if (panel && panel.getClientRects && panel.getClientRects().length > 0) nodes.unshift(panel);
     return nodes;
   }
+  /** The state, written on the element that opened the sheet — when it says it opens one. */
+  function stamp(element, open) {
+    if (element && element.setAttribute && element.hasAttribute("aria-haspopup"))
+      element.setAttribute("aria-expanded", String(open));
+  }
   function toggle(force) {
     var open = force === undefined ? dialog.hidden : force;
+    // A walk from card to card opens a sheet that is already open, so the state moves with the
+    // reader here, above the early return that second open would otherwise take: the row on
+    // screen is the expanded one, and the row left behind is collapsed.
+    if (open && isOpen()) {
+      if (document.activeElement !== stamped) {
+        stamp(stamped, false);
+        stamped = document.activeElement;
+        stamp(stamped, true);
+      }
+      return;
+    }
     if (open === isOpen()) return;
     dialog.hidden = !open;
     if (trigger) trigger.setAttribute("aria-expanded", String(open));
     if (open) {
       opener = document.activeElement;
       openerId = opener && opener.id ? opener.id : "";
+      stamped = opener;
+      stamp(stamped, true);
       var first = focusables()[0];
       if (first) first.focus();
-    } else if (opener) {
-      // A frame can replace the node that opened this — the board rebuilds a lane when a card in
-      // it moves — so a detached opener is looked up again by id, and focus returns to the card
-      // rather than to the document.
-      var target = opener.isConnected === false && openerId !== "" ? document.getElementById(openerId) : opener;
-      if (target && target.focus) target.focus();
-      opener = null;
-      openerId = "";
+    } else {
+      stamp(stamped, false);
+      stamped = null;
+      if (opener) {
+        // A frame can replace the node that opened this — the board rebuilds a lane when a card in
+        // it moves — so a detached opener is looked up again by id, and focus returns to the card
+        // rather than to the document.
+        var target = opener.isConnected === false && openerId !== "" ? document.getElementById(openerId) : opener;
+        if (target && target.focus) target.focus();
+        opener = null;
+        openerId = "";
+      }
     }
   }
 

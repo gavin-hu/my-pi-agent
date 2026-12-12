@@ -103,4 +103,16 @@ describe("the dialog's two states", () => {
 		expect(own).toContain('trigger.setAttribute("aria-expanded", String(isOpen()));');
 		expect(own).not.toContain('trigger.addEventListener("click"');
 	});
+
+	test("states the sheet on the trigger that opened it, and moves it on a walk", () => {
+		// A dialog with many triggers names none of them: the state goes on the element that opened
+		// it, and only when that element declares a popup — an open from the body writes nothing.
+		expect(PALETTE).toContain('element.hasAttribute("aria-haspopup")');
+		expect(PALETTE).toContain("stamped = document.activeElement;");
+		// The walk opens a sheet that is already open, so the re-stamp sits above the early return:
+		// written after it, row one would stay expanded while the dialog shows card five.
+		const walk = PALETTE.indexOf("if (open && isOpen())");
+		expect(walk).toBeGreaterThan(-1);
+		expect(walk).toBeLessThan(PALETTE.indexOf("if (open === isOpen()) return;"));
+	});
 });
