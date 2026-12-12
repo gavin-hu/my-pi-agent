@@ -271,19 +271,26 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 
 	test("names every note figure, and the band's row still fits a phone", async () => {
 		// The band's two chips name their numbers now, so the row is ~35px wider at 390: it must still fit
-		// the phone rather than scroll sideways, and the figures a reader can see at once must agree.
+		// the phone rather than scroll sideways, and the five figures a reader can see at once must agree.
 		const local = await mountReview({
 			...REVIEW_PAGE,
-			notes: [reviewNote(1, "mine to settle"), reviewNote(4, "the other one")],
+			notes: [reviewNote(1, "mine to settle"), reviewNote(3, "a third"), reviewNote(4, "the other one")],
 		});
 		const page = await openPlanTab(browser, local.url, { width: 390, height: 844 });
 		try {
 			await page.waitForSelector("#review-notes .bf-comment", { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent("#band-steps")).toBe("1/3 steps");
-			expect(await page.textContent("#band-comments")).toBe("2 open");
-			expect(await page.textContent("#comment-total")).toBe("2");
-			expect(await page.textContent("#notes-count")).toBe("2");
+			expect(await page.textContent("#band-comments")).toBe("3 open");
+			expect(await page.textContent("#comment-total")).toBe("3");
+			expect(await page.textContent("#notes-count")).toBe("3");
 			expect(await page.textContent("#notes-open"), "nothing is settled, so no split").toBe("");
+			// One settles: two open, one resolved, and every figure moves with the same tally.
+			await page.click(".bf-comment__actions .bf-btn");
+			expect(await page.textContent("#band-comments")).toBe("2 open");
+			expect(await page.textContent("#comment-total")).toBe("2 open · 1 resolved");
+			expect(await page.textContent("#notes-count")).toBe("3");
+			expect(await page.textContent("#notes-open")).toBe("· 2 open");
+			expect(await page.textContent(".bf-live__text"), "the header counts the open ones").toContain("2 open notes");
 			const overflow = await page.evaluate(
 				"document.documentElement.scrollWidth - document.documentElement.clientWidth",
 			);
