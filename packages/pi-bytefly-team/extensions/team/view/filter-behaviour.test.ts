@@ -103,14 +103,19 @@ describe.skipIf(CHROME === undefined)("the quick open", () => {
 
 	test("opens on the bar's prompt line", async () => {
 		const page = await openPage();
+		// The bar's prompt line is a sheet trigger, so it reports the sheet's state: `false` before the
+		// click, `true` while the palette is up, and `false` again once Esc has closed it.
+		expect(await page.getAttribute("#board-quick-open", "aria-expanded")).toBe("false");
 		await page.click("#board-quick-open");
 		await drawn(page);
 		expect(await paletteOpen(page)).toBe(true);
+		expect(await page.getAttribute("#board-quick-open", "aria-expanded")).toBe("true");
 		// The field, not the panel: a palette that opens without the keyboard in it is one a
 		// reader has to click into before typing.
 		expect(await focused(page)).toBe("board-filter");
 		await page.keyboard.press("Escape");
 		expect(await paletteOpen(page)).toBe(false);
+		expect(await page.getAttribute("#board-quick-open", "aria-expanded")).toBe("false");
 	});
 
 	test("opens on /, and on Ctrl/Cmd+K", async () => {

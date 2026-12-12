@@ -567,6 +567,9 @@ ${DIALOG_TONE_CSS}
 /* Five lane names do not fit a phone: the tab rail wraps rather than a horizontal scroller
    that can hide the lane a reader is on. */
 @media (max-width:420px){
+  /* The quick open and its × are one pair, and 320 leaves the row 272px: the field's 15rem plus the
+     button beside it is more than that, so the field takes what is left and the two keep one line. */
+  .board-filter{width:auto;flex:1 1 8rem}
   .board-picker{flex-wrap:wrap;gap:var(--space-1)}
   .board-picker .bf-tabs__item{border:1px solid var(--border);padding:var(--space-1) var(--space-2)}
 }
