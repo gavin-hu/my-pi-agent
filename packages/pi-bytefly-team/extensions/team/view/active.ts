@@ -532,7 +532,7 @@ __PEN_HAND__
         // and the ones only the seat can sign say so on the row. So the seat's session reads "Needs
         // you", and every other session reads "Waiting", which is the truth of a band whose pen is
         // one reader's.
-        var mine = view.self !== undefined && view.self === view.seat.holder;
+        var mine = view.seat.self !== undefined && view.seat.self === view.seat.holder;
         slot.appendChild(board.captionOf(mine ? "Needs you" : "Waiting", shown.length, "ask", decisions.length));
         var pane = el("section", "bf-section " + N.paneBody);
         pane.setAttribute("data-pane", "needs-you");
