@@ -103,12 +103,19 @@ one of the three shadows and nothing else; a literal blur fails the same test a 
 **Three ornaments, and the shape they come from.** `themes/bytefly-design.html` states the product's
 shape, and it arrives here as tokens rather than as spellings: `--radius-pill` for the ends of a pill
 (the theme toggle's track, a count), the ladder's `--radius-sm|md|lg` at the page's own 8/12/20 for
-everything else, `--gradient-brand` for the brand's line — the wordmark's clip, the rule above a
+everything else, `--gradient-brand` for the brand's line — the rule under the mark, the rule above a
 record that asked for one, a document's `hr` — and `--shadow-glow` for a float that is the product's.
 The gradient is three `var()` stops and no literal, so a theme that moves a brand ink moves every
 ornament that wears it; paper and `forced-colors` fall each one back to a token, in `media.ts`.
 A record's 2px brand rule is opt-in (`[data-rule="brand"]`), because a stripe above a sheet in a
 dense list reads as a state rather than as a brand.
+
+The wordmark is not one of the three: it is the page's own ink, and the gradient stops at the rule
+under the mark. A clip put `--signature` — 3.75:1 on the dark canvas — through the middle of a 15px
+word, which a logotype is exempt from rather than passing; the lockup read dimmer in its middle than
+at its ends at the one size a header is read at. The mark's box is `--brand-mark` and nothing else:
+a 4x2 grid whose unit is a quarter of it, so 32px is an 8px unit and a 4px half-block, whole pixels
+at 1x, and the rule under it takes the same token for its width and `--space-1` for its gap.
 
 **The face is part of the role.** `--font-ui` carries every label, control and heading, and
 `--font-mono` is kept for what *is* code — a command, a card id, a file path, a key — because a

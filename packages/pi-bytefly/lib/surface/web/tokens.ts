@@ -145,6 +145,12 @@ const SCALES =
 	"--lh-tight:1.25;--lh-snug:1.4;--lh-normal:1.5;--lh-relaxed:1.6;" +
 	"--fw-normal:400;--fw-medium:500;--fw-semibold:600;--fw-bold:700;--fw-extrabold:800;" +
 	"--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-7:32px;--space-8:48px;" +
+	// The brand mark's box, and the one number the lockup's geometry comes from: the mark is a 4x2
+	// grid, so 32px is an 8px unit and a 4px half-block — both whole pixels at 1x, where the 4.5px unit
+	// an 18px box gave put every column edge and every half-block on a half pixel. The box is the grid's
+	// own 2:1 aspect, so nothing is letterboxed and the rule under it lands `--space-1` below the ink
+	// rather than 8.5px below a box the ink never filled.
+	"--brand-mark:32px;" +
 	// One chrome row: the rail's head and the pane's head share this height, so the hairline under them
 	// lands on one y and reads as one rule across the window instead of two at two heights. It is the
 	// rail's head at its own padding, which is why the rows below do not give theirs up.

@@ -26,16 +26,15 @@ describe("the media every page inherits", () => {
 	});
 
 	test("drops the brand's ornaments where the medium cannot draw them", () => {
-		// A gradient is not a colour a forced-colours mode or a printer can restate, and a clipped one
-		// prints as a ghost. So the wordmark falls back to the page's ink, the three rules that wear the
-		// gradient draw a hairline instead, and the glow goes — a fallback that ships is the proof the
-		// ornament was never the only way to read the thing.
-		expect(WEB_MEDIA_CSS).toContain(".bf-wordmark{background:none!important;-webkit-text-fill-color:currentColor");
+		// A gradient is not a colour a forced-colours mode or a printer can restate. So the three rules
+		// that wear it draw a hairline instead, and the glow goes — a fallback that ships is the proof the
+		// ornament was never the only way to read the thing. The wordmark is the page's ink in both, so it
+		// asks for no rule of its own: a fallback for a clip it no longer wears would be dead CSS.
+		expect(WEB_MEDIA_CSS).not.toContain(".bf-wordmark");
 		expect(WEB_MEDIA_CSS).toContain(
 			'.bf-brand__rule,.bf-md hr,.bf-record[data-rule="brand"]::before{background:var(--border)!important}',
 		);
 		expect(WEB_MEDIA_CSS).toContain(".bf-dialog__panel{box-shadow:var(--shadow-2)!important}");
-		expect(WEB_MEDIA_CSS).toContain(".bf-wordmark{background:none;-webkit-text-fill-color:CanvasText");
 		expect(WEB_MEDIA_CSS).toContain(
 			'.bf-brand__rule,.bf-md hr,.bf-record[data-rule="brand"]::before{background:CanvasText}',
 		);
