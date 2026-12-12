@@ -137,16 +137,15 @@ export interface PlanWebReview {
 	current(): PlanReviewSession | undefined;
 	/**
 	 * Whether a page a save parked is still open: a reader waiting for a revision, which the next
-	 * `present` for that file answers rather than re-asking in the terminal. Optional for a double.
+	 * `present` for that file answers rather than re-asking in the terminal. Required, because the
+	 * review routes on it: a seam that could omit it answers "no page is waiting" for one that is.
 	 */
-	parkedFor?(path: string): boolean;
+	parkedFor(path: string): boolean;
 	/**
-	 * End every page kept open for one plan: a decision that leaves the page behind.
-	 *
-	 * Optional because a review that never parks — a double, a build with no rounds — has no page to
-	 * end, and a caller that required it would make every such seam spell an empty promise.
+	 * End every page kept open for one plan. Required with it: a review with no page owes an empty
+	 * promise rather than a seam that may be missing the verb.
 	 */
-	closeFor?(path: string): Promise<void>;
+	closeFor(path: string): Promise<void>;
 	/** Stop every running session (session shutdown). */
 	closeAll(): Promise<void>;
 }
@@ -229,6 +228,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	 * than on the interface, because a caller has no business reviving a page.
 	 */
 	const revivable = new Map<PlanReviewSession, (plan: StoredPlan, options: PlanReviewOptions) => void>();
+	/** The parked page on one plan, or nothing: the ask and the publish read this one expression. */
+	const parkedOn = (path: string) => [...revivable].find(([one]) => one.parked === true && one.path === path);
 	/** The close seam: a review server stops behind the deadline, never on the host's clock. */
 	const teardown = createTeardown();
 
@@ -243,12 +244,11 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	const start = async (cwd: string, plan: StoredPlan, options: PlanReviewOptions = {}): Promise<PlanStart> => {
 		// A page a save parked is still open on this plan: the next ask about the same file is the
 		// same review, so the revision goes to that tab instead of a second mount beside it.
-		if (options.mode !== "view") {
-			for (const [session, revive] of revivable) {
-				if (!session.parked || session.path !== plan.path) continue;
-				revive(plan, options);
-				return { kind: "open", session, revived: { rev: pageRevision(plan.content) } };
-			}
+		const waiting = options.mode === "view" ? undefined : parkedOn(plan.path);
+		if (waiting !== undefined) {
+			const [session, revive] = waiting;
+			revive(plan, options);
+			return { kind: "open", session, revived: { rev: pageRevision(plan.content) } };
 		}
 		// The prefix this call took, so a throw after the mount gives it back rather than leaving
 		// `/plan/<id>` answering nobody with its poll ticker running for the session's life.
@@ -570,8 +570,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	const current = (): PlanReviewSession | undefined => [...sessions].at(-1);
 
 	/** Whether a parked page is still open on this plan, which is what a publish asks first. */
-	const parkedFor = (path: string): boolean =>
-		[...revivable.keys()].some((one) => one.parked === true && one.path === path);
+	const parkedFor = (path: string): boolean => parkedOn(path) !== undefined;
 
 	/**
 	 * End a page this session kept open for a plan.

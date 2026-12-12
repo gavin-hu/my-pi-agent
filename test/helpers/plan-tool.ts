@@ -284,6 +284,8 @@ export function planSavingWeb(notes: PlanNote[]): PlanWebReview {
 			},
 		}),
 		current: () => undefined,
+		parkedFor: () => false,
+		closeFor: async () => {},
 		closeAll: async () => {},
 	};
 }
@@ -301,6 +303,8 @@ export function planCancellingWeb(): PlanWebReview {
 			},
 		}),
 		current: () => undefined,
+		parkedFor: () => false,
+		closeFor: async () => {},
 		closeAll: async () => {},
 	};
 }
@@ -322,6 +326,8 @@ export function planApprovingWeb(notes: PlanNote[]): { web: PlanWebReview; start
 			};
 		},
 		current: () => undefined,
+		parkedFor: () => false,
+		closeFor: async () => {},
 		closeAll: async () => {},
 	};
 	return { web, starts };
