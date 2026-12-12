@@ -6,15 +6,7 @@
  */
 
 import { escapeHtml } from "../escape.ts";
-import {
-	findQuote,
-	isDigit,
-	isIdentPart,
-	isIdentStart,
-	readNumber,
-	spendStep,
-	type ScanBudget,
-} from "../highlight-scan.ts";
+import { isDigit, isIdentPart, isIdentStart, readNumber, spendStep, type ScanBudget } from "../highlight-scan.ts";
 import { quoteRun } from "./carry.ts";
 import { span } from "./markup.ts";
 
