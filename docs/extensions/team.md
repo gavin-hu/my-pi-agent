@@ -1,5 +1,7 @@
 # team — the round: who is here, what is on the board, what it says
 
+> Ships in [`@gavin-hu/pi-bytefly-team`](../packages/pi-bytefly-team.md).
+
 Every session on a repository works the same round, so the first question before a card is *who else is
 holding one*, and the second is *what did somebody just say*. This extension is both: `/team` prints
 who is here, `card` works the cards, `team` carries the mail, and `/lead` moves the seat that signs.

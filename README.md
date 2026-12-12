@@ -85,11 +85,13 @@ Then, from inside Pi:
 
 ## What you get
 
-19 extensions, 6 packaged skills, and 2 themes, grouped by the work they serve.
-Each extension's own page in `docs/extensions/` has the full tool
+19 extensions, 6 packaged skills, and 2 themes, grouped by the package that ships them:
+the base, `@gavin-hu/pi-bytefly` — published too as `my-pi-agent` — and three parts that
+carry one surface each. [Packages](./docs/packages/README.md) has what each one ships, what it
+needs, and what it costs. Each extension's own page in `docs/extensions/` has the full tool
 and command surface, opening with its capabilities.
 
-### Plan and delegate
+### Base — plan and delegate
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
@@ -102,31 +104,46 @@ and command surface, opening with its capabilities.
 | [`pending`](./docs/extensions/pending.md) | — | A count per source for pending work, and how to expand it. |
 | [`capability`](./docs/extensions/capability.md) | `/capability` | The roster in front of the model, and a refusal instead of a script. |
 | [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |
-| [`team`](./docs/extensions/team.md) | `team`, `card`, `/board`, `/lead`, `/team`, `/mails` (screen) | The round: who is here, what is on the board, and what it says to its peers. |
 | [`git`](./docs/extensions/git.md) | `git`, `worktree`, `/worktree` (screen, `enter\|exit\|prune`), `--worktree`, `/rewind`, `↺ N` chip | The repository as one surface: sixteen verbs, an isolated checkout, and the undo. |
 | [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
 
-### Keep your work safe
+### Base — keep your work safe
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
 | [`memory`](./docs/extensions/memory.md) | `memory`, `/memory` | Durable cross-session notes as markdown you can edit. |
 
-### Reach the world
+### Base — reach the world
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
 | [`web-access`](./docs/extensions/web-access.md) | `web_search`, `web_fetch` | Search the web and fetch pages as text, with paging and `find`. |
-| [`codebase`](./docs/extensions/codebase.md) | `/browse`, `code_review`, `/review` | The working directory as a page: the tree, and a diff you comment line by line. |
 | [`file-read`](./docs/extensions/file-read.md) | `read_doc` | Extract text from a PDF, DOCX, DOC, ODT, RTF, or XLSX, paged. |
 | [`file-open`](./docs/extensions/file-open.md) | `/open`, `open_path` | Open or reveal a file or directory in the OS app. |
-| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | Bridge a WeChat chat to the session: message in, answer out. |
 
-### Chrome and upkeep
+### Base — chrome and upkeep
 
 | Extension | Tools and commands | What it does |
 |---|---|---|
 | [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with `settings`, `skills`, `update`, `upgrade` subcommands) | Header, footer, blocks, settings and notifications, plus `bytefly.json`. |
+
+### Team — the round
+
+| Extension | Tools and commands | What it does |
+|---|---|---|
+| [`team`](./docs/extensions/team.md) | `team`, `card`, `/board`, `/lead`, `/team`, `/mails` (screen) | The round: who is here, what is on the board, and what it says to its peers. |
+
+### Code — the repository page
+
+| Extension | Tools and commands | What it does |
+|---|---|---|
+| [`codebase`](./docs/extensions/codebase.md) | `/browse`, `code_review`, `/review` | The working directory as a page: the tree, and a diff you comment line by line. |
+
+### WeChat — the bridge
+
+| Extension | Tools and commands | What it does |
+|---|---|---|
+| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | Bridge a WeChat chat to the session: message in, answer out. |
 
 ### Skills
 
