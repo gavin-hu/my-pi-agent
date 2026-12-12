@@ -54,6 +54,7 @@ import {
 	usageLine,
 } from "./format.ts";
 import { COLLAPSED_ERROR_MAX, COLLAPSED_ITEM_COUNT, COLLAPSED_TEXT_LINES, type SubagentArgs } from "./schema.ts";
+import { collapsedStepsText, expandedSteps, workflowCall } from "./steps.ts";
 import { isFailedResult } from "./stream.ts";
 import type { RecordItem, RunRecord, SubagentDetails } from "./types.ts";
 
@@ -140,7 +141,15 @@ export interface SubagentCallContext {
  * later reject, so the call line reads every one defensively and never throws: a
  * throwing renderer makes Pi fall back to its own generic call line.
  */
-export type StreamedSubagentArgs = Partial<Record<keyof SubagentArgs, unknown>>;
+export type StreamedSubagentArgs = Partial<Record<keyof SubagentArgs, unknown>> & {
+	/**
+	 * The workflow a call requested, if it requested one: a field of its own rather than a schema
+	 * field, because the shape belongs to the orchestration that dispatches it. Until that lands,
+	 * nothing produces it but a fixture — so the renderer reads it defensively, and the model is
+	 * offered no fourth mode it could not run.
+	 */
+	workflow?: unknown;
+};
 
 /** One field of a partially-streamed element, or undefined when it has not arrived. */
 function streamedText(element: unknown, key: "agent" | "task" | "cwd"): string | undefined {
@@ -171,6 +180,12 @@ function callText(args: StreamedSubagentArgs, theme: Theme, context?: { cwd?: st
 		if (typeof cwd !== "string" || !cwd || cwd === context?.cwd) return "";
 		return paint(theme, "faint", `${SEPARATORS.item}in ${shortenPath(cwd)}`);
 	};
+	// A workflow names its graph rather than its agents: the counts lead, because they are what a
+	// narrow call line keeps when the graph row is dropped whole.
+	const workflow = workflowCall(args.workflow, theme);
+	if (workflow) {
+		return title + paint(theme, "label", workflow.label) + workflow.rows.map((row) => `\n${row}`).join("");
+	}
 	const chain = Array.isArray(args.chain) ? args.chain : [];
 	if (chain.length > 0) {
 		// The result names a step only once it has started, so the plan's shape — which agents, in
@@ -379,7 +394,7 @@ export function renderSubagentResult(
 ): Component {
 	const now = options.now ?? Date.now();
 	const details = toolDetails<SubagentDetails>(result.details);
-	if (!details || details.results.length === 0) {
+	if (!details || (details.results.length === 0 && details.steps === undefined)) {
 		syncElapsedTimer(false, context);
 		const text = reuseText(context?.lastComponent);
 		if (!details) {
@@ -400,7 +415,9 @@ export function renderSubagentResult(
 	if (options.expanded) {
 		const container = context?.lastComponent instanceof Container ? context.lastComponent : new Container();
 		container.clear();
-		if (details.mode === "single") {
+		if (details.steps !== undefined) {
+			expandedSteps(container, details, theme, now);
+		} else if (details.mode === "single") {
 			addExpandedResult(container, details.results[0], theme, getMarkdownTheme(), now, undefined, isPartial);
 		} else {
 			fillExpandedMulti(container, details, theme, now);
@@ -409,9 +426,11 @@ export function renderSubagentResult(
 	}
 
 	const body = reuseBuilding(context?.lastComponent, (width) =>
-		details.mode === "single"
-			? collapsedSingleText(details.results[0], theme, isPartial, now, width)
-			: collapsedMultiText(details, theme, now, width),
+		details.steps === undefined
+			? details.mode === "single"
+				? collapsedSingleText(details.results[0], theme, isPartial, now, width)
+				: collapsedMultiText(details, theme, now, width)
+			: collapsedStepsText(details, theme, now, width),
 	);
 	return body;
 }

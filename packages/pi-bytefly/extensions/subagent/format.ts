@@ -334,7 +334,7 @@ export function taskRow(
 	let row = statusIcon(status, theme, now);
 	let spent = 1;
 	if (index !== undefined) {
-		const number = `${index}.`;
+		const number = typeof index === "string" ? index : `${index}.`;
 		row += ` ${paint(theme, "meta", number)}`;
 		spent += visibleWidth(number) + 1;
 	}
