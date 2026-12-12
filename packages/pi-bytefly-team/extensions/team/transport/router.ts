@@ -83,12 +83,12 @@ export async function handleBoardRequest(
 	if (pathname === PING_PATH) return jsonResponse(200, { ok: true });
 	if (pathname === SNAPSHOT_PATH) return jsonResponse(200, await ctx.view());
 	if (pathname === MAIL_PATH) {
-		// The reader: one message the queue named, with its body whole. A read, so it is a GET, and it can only
-		// answer for the mail this page draws — a message past the pane's cap is the count the pane prints, not a
+		// The reader: one message the desk lists, with its body whole. A read, so it is a GET, and it can only
+		// answer for the mail this page draws — a message past the list's cap is the count the list prints, not a
 		// row a reader could have pressed.
 		const id = search.get("id");
-		const waiting = (await ctx.view()).waiting?.messages ?? [];
-		const found = id === null ? undefined : waiting.find((message) => message.id === id);
+		const listed = (await ctx.view()).mail?.items ?? [];
+		const found = id === null ? undefined : listed.find((message) => message.id === id);
 		if (found === undefined) return jsonError(404, GONE);
 		return jsonResponse(200, found);
 	}

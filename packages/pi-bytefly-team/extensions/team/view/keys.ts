@@ -110,6 +110,9 @@ export const BOARD_KEYS_JS = String.raw`(function () {
           board.closeCard();
           return;
         }
+        // The desk is the next ring out: a selected message goes back to its list, which is the one
+        // place the narrow layout can be, before the filter is asked about.
+        if (board.deskBack !== undefined && board.deskBack()) return;
         // What is left for Escape is the filter: a field with text loses it, and the field
         // itself then gives the keyboard back to the page. The keys sheet and the card
         // dialog are above this, in the order a reader is likely to be inside them.
@@ -136,10 +139,14 @@ export const BOARD_KEYS_JS = String.raw`(function () {
       } else if (event.key === "j") {
         if (sheet) return;
         event.preventDefault();
+        // On the mails tab the desk owns these two keys: it draws no cards, so walking them would move
+        // focus onto a node the hidden panel is keeping.
+        if (board.deskWalk !== undefined && board.deskWalk(1)) return;
         step(1);
       } else if (event.key === "k") {
         if (sheet) return;
         event.preventDefault();
+        if (board.deskWalk !== undefined && board.deskWalk(-1)) return;
         step(-1);
       } else if (event.key === "t") {
         if (modal) return;

@@ -1,11 +1,11 @@
 /**
- * The mail the Waiting pane declines to draw: copies sitting in an inbox no session record holds.
+ * The mail the desk declines to draw: copies sitting in an inbox no session record holds.
  *
  * Two facts decide it, and they are proved apart. The ledger says which copies have a reader
  * (`held`, over real files, because it is a property of a directory); `buildView` spends that to keep
- * the pane's six slots for debts somebody can answer, and counts what it left out so the fragment can
- * name it. The paste is the page's own — `signature.test.ts` proves a frame is pushed only when the
- * signature moves, and this suite proves what moves it.
+ * the desk's slots for mail somebody can answer, and counts what it left out so the list can name it.
+ * The paste is the page's own — `signature.test.ts` proves a frame is pushed only when the signature
+ * moves, and this suite proves what moves it.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -19,7 +19,7 @@ import {
 	type WaitingMail,
 } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { buildView } from "./view.ts";
+import { buildView, MAIL_LIMIT } from "./view.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -61,33 +61,31 @@ const view = (messages: readonly WaitingMail[], sessions?: readonly RosterSessio
 		where: WHERE,
 		repo: REPO,
 		root: ROOT,
-		waiting: { messages: [...messages], replies: new Set<string>() },
+		queue: { messages: [...messages], replies: new Set<string>() },
 		...(sessions === undefined ? {} : { roster: [...sessions] }),
 	});
 
 describe("the copy no record holds", () => {
-	test("is drawn as no debt at all, and counted for the line under the queue", () => {
+	test("is drawn as no row at all, and counted for the line under the list", () => {
 		const held = mail("m-held", [{ id: "s-core", label: "billing-core", held: true }]);
 		const unheld = mail("m-nobody", [{ id: "s-pruned", label: "ops-pruned", held: false }]);
 		const drawn = view([unheld, held], roster("s-core"));
-		expect(drawn.waiting.messages.map((message) => message.id)).toEqual(["m-held"]);
-		expect(drawn.waiting.unheld).toBe(1);
-		// The count is the drawn rows: a pruned copy is not a row the caption can be short of.
-		expect(drawn.waiting.dropped).toBe(0);
+		expect(drawn.mail.items.map((message) => message.id)).toEqual(["m-held"]);
+		expect(drawn.mail.unheld).toBe(1);
+		// The count is the drawn rows: a pruned copy is not a row the cap can be short of.
+		expect(drawn.mail.remaining).toBe(0);
 	});
 
-	test("keeps the pane's six slots for debts somebody can answer", () => {
-		// Six copies nobody holds, in front of the one ask a live peer owes: before this, debris spent
-		// every slot WAITING_LIMIT has and the ask was what the pane counted as dropped.
-		const pruned = Array.from({ length: 6 }, (_, index) =>
+	test("spends none of the desk's slots, so a run of debris cannot bury the mail somebody owes", () => {
+		const pruned = Array.from({ length: MAIL_LIMIT }, (_, index) =>
 			mail(`m-pruned-${index}`, [{ id: `s-gone-${index}`, label: `ops-${index}`, held: false }]),
 		);
 		const ask = mail("m-ask", [{ id: "s-core", label: "billing-core", held: true }]);
 		const drawn = view([...pruned, ask], roster("s-core"));
-		expect(drawn.waiting.messages.map((message) => message.id)).toEqual(["m-ask"]);
-		expect(drawn.waiting.messages[0]?.owed).toBe("answer");
-		expect(drawn.waiting.dropped).toBe(0);
-		expect(drawn.waiting.unheld).toBe(6);
+		expect(drawn.mail.items.map((message) => message.id)).toEqual(["m-ask"]);
+		expect(drawn.mail.items[0]?.owed).toBe("answer");
+		expect(drawn.mail.remaining).toBe(0);
+		expect(drawn.mail.unheld).toBe(MAIL_LIMIT);
 	});
 
 	test("draws a broadcast whose copies are held, and counts one whose copies are all unheld", () => {
@@ -100,36 +98,36 @@ describe("the copy no record holds", () => {
 			{ id: "s-pruned-2", label: "ops-pruned-2", held: false },
 		]);
 		const drawn = view([both, nobody], roster("s-core"));
-		// One copy is somebody's, so the send is a debt — and the unheld recipient is still named.
-		expect(drawn.waiting.messages.map((message) => message.to.map((to) => to.id))).toEqual([["s-core", "s-pruned"]]);
-		expect(drawn.waiting.unheld).toBe(1);
+		// One copy is somebody's, so the send is a message — and the unheld recipient is still named.
+		expect(drawn.mail.items.map((message) => message.to.map((to) => to.id))).toEqual([["s-core", "s-pruned"]]);
+		expect(drawn.mail.unheld).toBe(1);
 	});
 
 	test("reads a recipient that says nothing about holding as it always did", () => {
 		// A page assembled by hand — or a frame from a build before the flag — says nothing, and silence
 		// is not "nobody's mail": the row draws.
 		const drawn = view([mail("m-quiet", [{ id: "s-core", label: "billing-core" }])], roster("s-core"));
-		expect(drawn.waiting.messages.map((message) => message.id)).toEqual(["m-quiet"]);
-		expect(drawn.waiting.unheld).toBe(0);
+		expect(drawn.mail.items.map((message) => message.id)).toEqual(["m-quiet"]);
+		expect(drawn.mail.unheld).toBe(0);
 	});
 
 	test("moves the frame when only the count of pruned copies moves", () => {
 		const ask = mail("m-ask", [{ id: "s-core", label: "billing-core", held: true }]);
 		const pruned = mail("m-pruned", [{ id: "s-pruned", label: "ops-pruned", held: false }]);
 		// The row is the same and the card set is the same, so nothing but the new term can push this:
-		// a record the bus pruned is news the pane draws, and its absence is news too.
+		// a record the bus pruned is news the desk counts, and its absence is news too.
 		expect(view([pruned, ask], roster("s-core")).sig).not.toBe(view([ask], roster("s-core")).sig);
 	});
 
-	test("is not a death: a held inbox whose process stopped stays a debt", () => {
+	test("is not a death: a held inbox whose process stopped stays a message, and owes nobody", () => {
 		// A session resumed on that id can still read it, so the row keeps its place and wears `nobody`.
 		const gone = mail("m-dead", [{ id: "s-dead", label: "ops-gone", held: true }]);
 		const drawn = view(
 			[gone],
 			[{ id: "s-dead", label: "ops-gone", mode: "tui", lastSeen: NOW, pid: 999_999_998, mail: 0 }],
 		);
-		expect(drawn.waiting.messages[0]?.owed).toBe("nobody");
-		expect(drawn.waiting.unheld).toBe(0);
+		expect(drawn.mail.items[0]?.owed).toBe("nobody");
+		expect(drawn.mail.unheld).toBe(0);
 	});
 });
 

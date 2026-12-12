@@ -164,7 +164,7 @@ describe("the reader", () => {
 				where: "board/abc123",
 				repo: "my-pi-agent",
 				root: "/Users/someone/my-pi-agent",
-				waiting: {
+				queue: {
 					messages: [
 						{
 							id: "m-1",
@@ -249,7 +249,7 @@ describe("the snapshot", () => {
 		const response = await handleBoardRequest(ctx, "GET", url("/api/board"), SAME_ORIGIN);
 		expect(response.status).toBe(200);
 		expect(JSON.parse(String(response.body ?? "{}"))).toMatchObject({
-			sig: "4:1|waiting:/0|skipped:|untold:|requested:|untouched:|gone:|seat::",
+			sig: "4:1|mail:/0|skipped:|untold:|requested:|untouched:|gone:|seat::",
 			total: 1,
 		});
 	});
