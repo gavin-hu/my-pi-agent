@@ -39,6 +39,14 @@ export const WEB_CONTROL_CSS = `/* A button is an action, and v4 gives it an ins
    card's closes, the chrome's key sheet and theme toggle) kept the mouse's 30px target. The query
    is media.ts's, so the wording has one home and no family spells it. */
 ${coarsePointer(".bf-btn--icon{min-width:44px;min-height:44px}")}
+/* The target is the family's, not one variant's. Measured from the tokens, an icon button is 21 (13px
+   of glyph at the pinned line-height 1, plus 4+4), a prompt line 21, and the reload 14 — so the
+   shortest controls in a header were the ones a reader presses. The floor is a pointer's 24 wherever
+   the reader points, and a finger's 44 through the same query above. The two inline variants stay
+   out, and for one reason: their box is the row's own line height, so a floor would lift a Copy, a
+   reply or a Delete out of the row it acts on. */
+.bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-field--button{min-height:24px}
+${coarsePointer(".bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-field--button{min-height:44px}")}
 /* The inline action: a row's Copy, Resolve or Delete sits inside the row's own line height, so
    it is the button at the size of the text it acts on rather than the page's control size. */
 .bf-btn--sm{padding:1px 8px;font-size:var(--fs-xs)}

@@ -7,6 +7,8 @@
  * to the element's default and no page could paint a warn tag. `tone.test.ts` boots a browser and
  * reads the result rather than trusting the order.
  */
+import { coarsePointer } from "../media.ts";
+
 export const WEB_IDENTITY_CSS = `.bf-brand{position:relative;display:inline-flex;align-items:baseline;gap:var(--space-2);font:var(--fw-semibold) var(--fs-base) var(--font-ui);letter-spacing:-.01em;white-space:nowrap}
 .bf-mark{display:inline-block;width:var(--brand-mark);height:calc(var(--brand-mark)/2);flex:0 0 var(--brand-mark);align-self:center}
 .bf-mark__top{fill:var(--accent)}
@@ -39,7 +41,10 @@ export const WEB_IDENTITY_CSS = `.bf-brand{position:relative;display:inline-flex
 .bf-live{color:var(--accent)}
 .bf-live__glyph{font-size:9px;line-height:1}
 .bf-live__text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bf-reload{appearance:none;color:var(--warn);cursor:pointer}
+.bf-reload{appearance:none;color:var(--warn);cursor:pointer;min-height:24px}
+/* The reload is the smallest control a page draws — 12px of word with no padding is 14 — and it is
+   the one action a stale page offers, so it takes the family's pointer floor and a finger's 44. */
+${coarsePointer(".bf-reload{min-height:44px}")}
 .bf-reload:hover{color:var(--warn);text-decoration:underline}
 /* One tone set, worn by a tag, a row's reason, or a lane's mark: a glyph carries the state and
    the colour only agrees with it, so nothing is encoded by hue alone. It sits below the three
