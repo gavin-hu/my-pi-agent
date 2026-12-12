@@ -45,6 +45,7 @@ function webThatReports(report: boolean): PlanWebReview {
 			};
 		},
 		current: () => undefined,
+		parkedFor: () => false,
 		closeFor: async () => {},
 		closeAll: async () => {},
 	};

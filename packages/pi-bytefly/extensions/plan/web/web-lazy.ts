@@ -7,8 +7,8 @@
  * `web.ts` once, and `closeAll` on shutdown only closes a review that was already
  * opened, so a session that never reviewed a plan imports none of the server.
  *
- * The synchronous read (`current`) answers `undefined` until the module is loaded,
- * which is the truth: no review can be open before a load.
+ * The synchronous reads (`current`, `parkedFor`) answer from what is already loaded, which is the
+ * truth: no review can be open before a load.
  *
  * `start` forwards the answer unchanged — a `refused` arm is the loaded module's reason, and a
  * load that throws is still a throw, so this proxy neither swallows nor renames either one.
@@ -44,11 +44,15 @@ export function createLazyPlanWebReview(
 	return {
 		start: async (cwd, plan, options) => (await review.get()).start(cwd, plan, options),
 		current: () => review.peek()?.current(),
+		// The fact the ask routes on, so it is the one member this proxy cannot leave out: a parked page
+		// is a reader waiting for the revision, and answering "none" sends `present` to the terminal
+		// screen behind their back. Peek, because an ask before any review must not import the server
+		// to learn that no page is open.
+		parkedFor: (path) => review.peek()?.parkedFor(path) === true,
 		// A closed page is a decided review: a plan's pages end with the decision, so this one
 		// reaches the loaded review the same way the shutdown does — never a load of its own.
 		closeFor: async (path) => {
-			const opened = review.peek();
-			if (opened !== undefined) await opened.closeFor?.(path);
+			await review.peek()?.closeFor(path);
 		},
 		// Shutdown must not start a load: a review that never opened has nothing to close.
 		closeAll: async () => {
