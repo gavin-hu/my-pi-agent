@@ -6,6 +6,9 @@ card — `list` reads the board, `add` opens one, `sweep` sets finished cards as
 sixteen each take an `id`, `4` or `#4`. A call with an id is a card's verb; a call without one is the
 collection's, and the tool tells them apart by the verb rather than by the fields.
 
+<img src="../../assets/screens/card.png" alt="Two of a card's verbs in one turn: `card take #5` with its rail reading `#5 plan · Invoice totals round the wrong way · gavin`, then `card present #6` reading `#6 plan · Round invoice totals at the boundary · gavin` — the id, the lane, the title and the owner on every call" width="1678" height="1080">
+
+
 
 - **One card, one file**, and one lane at a time — `backlog`, `plan`, `execute`, `blocked`, `done` — with one
   transition between any two that are adjacent.

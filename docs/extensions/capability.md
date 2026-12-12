@@ -7,6 +7,9 @@ shell *program* at the call, and answers with the install line, or a question to
 you.
 
 It never runs a tool on the model's behalf. It **refuses** what is not one of
+
+<img src="../../assets/screens/reach.png" alt="One session answering what the model can reach: a `sed -i` call refused inside `bash` with one red rail and the gate's own three lines — what the call was, `use edit, or write for a new file`, and the door out via `question` or `/capability snippets` — beside the three tools it names instead, `read_doc`, `open_path` and `web_fetch`, with the turn rule counting four tools" width="1678" height="1524">
+
 those things, and **names** what would be.
 
 ## What you can do
