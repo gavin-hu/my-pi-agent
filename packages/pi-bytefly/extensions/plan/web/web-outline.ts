@@ -18,6 +18,7 @@
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import { notesTally } from "./web-band.ts";
+import type { ReviewPageData } from "./web-payload.ts";
 
 /** One entry of the page's `outline` island: a heading, its line, and whether it moved. */
 export interface OutlineEntry {
@@ -345,6 +346,31 @@ export function renderFacts(
 		node.textContent = String(value + 1);
 		node.hidden = false;
 	}
+}
+
+/**
+ * The review facts panel's markup: the step progress an owner or a viewer is owed — approval is what
+ * an owner's list is seeded from, and a viewer is reading the same steps — and the comment total.
+ *
+ * It lives here, beside `renderFacts` that fills the same three ids from the page's own blocks and
+ * notes: the markup and its painter are one subject, and a region's markup belongs with its region
+ * rather than in the frame that assembles them (#1678's split of web-page.ts).
+ */
+export function reviewFacts(data: ReviewPageData): string {
+	// A step has no done state before approval, so the row that said `0/5 ticked` was a meter that
+	// could not move. These three can: how many checks a machine can prove, how long the review is,
+	// and how much has been said. The client keeps them true as notes are added and a revision lands.
+	const checks = data.promise.filter((line) => line.kind === "check").length;
+	const run = new Set(data.promise.filter((line) => line.kind === "run").map((line) => line.index)).size;
+	const judged = Math.max(0, checks - run);
+	const proof = checks === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
+	const size = `${data.outline.length} sections \u00b7 ${data.blocks.length} blocks`;
+	const notes = data.notes.length;
+	return `<div class="review-facts" id="review-facts">
+<div class="review-fact"><span>Proof</span><span class="review-fact__value" id="fact-proof">${proof}</span></div>
+<div class="review-fact"><span>Size</span><span class="review-fact__value" id="fact-size">${size}</span></div>
+<div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">${notes}</span></div>
+</div>`;
 }
 
 /** The section list, the facts beside it, and the pass that marks where the reader is. */

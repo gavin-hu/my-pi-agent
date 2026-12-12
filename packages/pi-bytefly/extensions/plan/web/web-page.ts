@@ -30,6 +30,7 @@ import {
 import type { ApprovalEffects, ReviewRole } from "../types.ts";
 import { approvalFacts } from "../review/approval.ts";
 import { reviewHints, reviewKeys } from "./web-keys.ts";
+import { reviewFacts } from "./web-outline.ts";
 import type { ReviewPageData } from "./web-payload.ts";
 
 // The island's two types live with the code that builds it (`web-payload.ts`); they are
@@ -350,6 +351,20 @@ ${WEB_NOTES_ROWS_CSS}
    thumb needs whether the shell has collapsed or not. One rule, outside the desk's own rhythm —
    the base row is 32, so this only raises it to 44. */
 ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}")}
+/* The rest of a finger's targets (#1678). The block's plus button keeps its 24px disc: it sits in a
+   26px rail with a 34px gutter in front of the text, so a 44px disc would sit on the first 10px of
+   the sentence it comments on. Its hit area grows instead — the ring reaches over the gutter, where
+   nothing is written — and the ink, its radius and the text's margin are all unchanged. The four
+   below are boxes with room to grow, so they grow.
+   The chrome's two buttons are here rather than in the shell, where they belong by subject, because
+   .bf-btn--icon states min-width:30px in the components layer and a layer beats specificity: a shell
+   rule cannot widen that box, a page rule laid down after the layers can. */
+${coarsePointer(
+	`.bf-block__add{position:relative}
+.bf-block__add::after{content:"";position:absolute;inset:-10px}
+.bf-comment__actions .bf-btn,#note-add,.review-more__summary,.bf-tabs__item{min-height:44px}
+.review-bar .bf-app__chrome .bf-btn{min-width:44px;min-height:44px}`,
+)}
 @media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 .bf-review{padding:var(--space-4) 18px 80px}
 }
@@ -576,24 +591,5 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 }
 
 /**
- * The review facts panel: the step progress an owner or a viewer is owed — approval is what
- * an owner's list is seeded from, and a viewer is reading the same steps — and the comment
- * total. Static placeholders; the client fills them from the blocks it rendered and skips a
- * fact the markup does not carry.
+ * The review facts panel lives in `web-outline.ts`, beside the painter that fills it.
  */
-function reviewFacts(data: ReviewPageData): string {
-	// A step has no done state before approval, so the row that said `0/5 ticked` was a meter that
-	// could not move. These three can: how many checks a machine can prove, how long the review is,
-	// and how much has been said. The client keeps them true as notes are added and a revision lands.
-	const checks = data.promise.filter((line) => line.kind === "check").length;
-	const run = new Set(data.promise.filter((line) => line.kind === "run").map((line) => line.index)).size;
-	const judged = Math.max(0, checks - run);
-	const proof = checks === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
-	const size = `${data.outline.length} sections \u00b7 ${data.blocks.length} blocks`;
-	const notes = data.notes.length;
-	return `<div class="review-facts" id="review-facts">
-<div class="review-fact"><span>Proof</span><span class="review-fact__value" id="fact-proof">${proof}</span></div>
-<div class="review-fact"><span>Size</span><span class="review-fact__value" id="fact-size">${size}</span></div>
-<div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">${notes}</span></div>
-</div>`;
-}
