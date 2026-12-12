@@ -177,18 +177,22 @@ describe("the kit's grammar", () => {
 		// a component is the fork this holds. The pill is a token too — a page names the shape, never a
 		// number — so what this refuses is the per-chip class and the literal radius, not the token.
 		expect(WEB_COMPONENTS_CSS).not.toContain("999px");
-		expect(WEB_COMPONENTS_CSS).toMatch(/box-shadow:var\(--shadow-(?:1|2)\)/);
+		expect(WEB_COMPONENTS_CSS).toMatch(/box-shadow:(?:inset 0 0 0 1px var\(--inset-[a-z]+\),)?var\(--shadow-(?:1|2)\)/);
 		// Every shadow in the sheet names a token, never a colour and a blur — and since v4 that includes
-		// the inset ladder, which is how a container draws a hairline without a border box.
+		// the inset ladder, which is how a container draws a hairline without a border box, and the one
+		// float that carries an elevation beside its frame.
 		for (const shadow of WEB_COMPONENTS_CSS.matchAll(/box-shadow:([^;}]+)/g)) {
-			expect(shadow[1], shadow[1]).toMatch(/^(?:var\(--shadow-[12]\)|inset 0 0 0 1px var\(--inset-[a-z]+\))$/);
+			expect(shadow[1], shadow[1]).toMatch(
+				/^(?:none|var\(--shadow-[12]\)|inset 0 0 0 1px var\(--inset-[a-z]+\),var\(--shadow-2\)|inset 0 0 0 1px var\(--inset-[a-z]+\))$/,
+			);
 		}
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-chip");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-segmented");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-progress");
-		// The one shape a label sits in: a count is the pill today — v4 moves it to the badge step in the
-		// geometry commit, where the chip and the state scale part company.
-		expect(rule(WEB_COMPONENTS_CSS, ".bf-badge{")).toContain("border-radius:var(--radius-pill)");
+		// The count is the ladder's badge step now, and the pill belongs to the thinking scale: a label
+		// and a level can never be mistaken for one another.
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-badge{")).toContain("border-radius:var(--radius-badge)");
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-badge--pill");
 	});
 
 	test("draws a tag as a glyph and a word, with no rail and no box around them", () => {
@@ -261,12 +265,14 @@ describe("the kit's grammar", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-tabs__count{");
 	});
 
-	test("draws the record as a flat sheet, named by its head, and a rule above it only on request", () => {
-		// A record is a tint and a hairline on the page's own plane: nothing floats under it, so it
-		// takes no elevation. The head names the record; a stripe above it would read as a state, so
-		// the design page's brand rule arrives as one opt-in attribute and the flat default stands.
-		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).toContain("border:1px solid var(--border)");
-		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).not.toContain("box-shadow");
+	test("draws the record as a raised sheet, named by its head, and a rule above it only on request", () => {
+		// A record sits on the raised plane with the container step of the inset ladder: v4 draws its
+		// card as a plane and a hairline, never as a box, and nothing floats under it, so it takes no
+		// elevation. The head names the record; a stripe above it would read as a state, so the design
+		// page's brand rule arrives as one opt-in attribute and the flat default stands.
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).toContain("box-shadow:inset 0 0 0 1px var(--inset-container)");
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).toContain("background:var(--raised)");
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).not.toContain("border:1px solid");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-record::before");
 		// The opt-in: one attribute, the brand gradient, and no rule on a record that did not ask.
 		expect(rule(WEB_COMPONENTS_CSS, '.bf-record[data-rule="brand"]::before{')).toContain(

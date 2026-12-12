@@ -32,7 +32,7 @@ describe("the kind on the card face", () => {
 		expect(BOARD_CLIENT_JS).toContain('el("span", "bf-row__breaking", "breaking")');
 		// A kind is a field the card carries: a word, not a second pill, and no colour of its
 		// own — so the one pill on a row stays the person.
-		expect(BOARD_CSS).toMatch(/\.bf-row__kind\{[^}]*color:var\(--dim\)/);
+		expect(BOARD_CSS).toMatch(/\.bf-row__kind\{[^}]*color:var\(--muted\)/);
 		expect(BOARD_CSS).not.toMatch(/\.bf-row__kind\{[^}]*border:/);
 		expect(BOARD_CSS).not.toMatch(/\.bf-row__kind\{[^}]*color:var\(--(warn|danger|accent)\)/);
 		// Breaking is the half a release must say out loud, so it is the coloured one.

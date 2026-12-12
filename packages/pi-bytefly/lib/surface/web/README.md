@@ -193,15 +193,16 @@ the control row.
 `bf-` marks the kit: brand and mark, toolbar and `bf-spacer`, title, context, buttons
 (`--primary`, `--ghost`, `--icon`, `--danger`, `--sm` for one inside a line of text) and the
 theme toggle, tags and their tones, tabs, field and input (`--button` is the prompt line a control
-wears when it opens one), textarea, panel, gauge, status, note, badge, empty state,
-dialog (head, body, actions, status, input, list, option), shortcut sheet and `bf-kbd`,
+wears when it opens one), textarea, panel, gauge, status, note, badge and its four tones, thinking,
+empty state, dialog (head, body, actions, status, input, list, option), shortcut sheet and `bf-kbd`,
 tree, crumbs, table and sort, record, row, lane, section, outline, live state and reload, code,
 diff (its hunk head and changed line), media, Markdown body, comment, composer, and quote chip.
 
-The kit is nine families, one file each under [`components/`](./components/): identity (the lockup
+The kit is ten families, one file each under [`components/`](./components/): identity (the lockup
 and its states), control (what a reader acts with), panel (what a thing sits in), outline (how a
 document's sections are listed beside it), listing (how a list is drawn), code (how code is read),
-diff (how a comparison is read), prose (how a document reads) and comment (how a comment is written).
+diff (how a comparison is read), prose (how a document reads), comment (how a comment is written)
+and thinking (the reasoning scale's seven levels as pills).
 [`components.ts`](./components.ts) composes them in the sheet's order; a rule that needs
 another family's selector is the drift the split exists to make visible.
 

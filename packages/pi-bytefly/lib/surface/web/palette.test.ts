@@ -213,16 +213,15 @@ describe("web tokens", () => {
 	});
 
 	test("keeps the accent where it is a border or a fill rather than a label", () => {
-		// The pressed button still says pressed in colour — the accent draws its border — and the
-		// primary button fills with it, which is the pairing the case above this file already holds.
+		// The pressed button still says pressed in colour — the accent washes it — and the primary button
+		// fills with the signature, which is the brand's fill and the page's own primary. The label on
+		// that fill is --on-signature: the canvas colour would be dark-on-violet at 3.75:1.
 		const pressed = WEB_COMPONENTS_CSS.slice(
 			WEB_COMPONENTS_CSS.indexOf('.bf-btn[aria-pressed="true"]{'),
 			WEB_COMPONENTS_CSS.indexOf("}", WEB_COMPONENTS_CSS.indexOf('.bf-btn[aria-pressed="true"]{')),
 		);
-		expect(pressed).toContain("border-color:var(--accent)");
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-btn--primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}",
-		);
+		expect(pressed).toContain("background:var(--accent-soft)");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-btn--primary{background:var(--signature);box-shadow:none;color:var(--on-signature)");
 	});
 
 	test("keeps the dim role readable where it carries text", () => {

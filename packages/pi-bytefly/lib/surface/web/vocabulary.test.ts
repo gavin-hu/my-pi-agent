@@ -81,6 +81,7 @@ const TERMS: readonly Term[] = [
 	{ root: "bf-tabs", word: "tabs" },
 	{ root: "bf-tag", word: "tags" },
 	{ root: "bf-textarea", word: "textarea" },
+	{ root: "bf-thinking", word: "thinking" },
 	{ root: "bf-title", word: "title" },
 	{ root: "bf-tree", word: "tree" },
 	// `bf-wordmark` draws the glyph beside the wordmark, so the sentence's "brand and mark" is the
