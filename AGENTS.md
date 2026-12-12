@@ -1,7 +1,9 @@
 # AGENTS.md
 
-`@gavin-hu/my-pi-agent` is one Pi package — extensions, skills, and themes — loaded from
-the `pi` manifest in `package.json`, which the package publishes as source: no build step.
+`@gavin-hu/my-pi-agent` is one Pi package — extensions, skills, and themes — the all-in-one
+over four packs. The root `package.json`'s `pi` manifest is the git-install surface; on npm
+five names are staged out of `packages/pi-bytefly` by `scripts/stage.ts`, which is the only
+step between the sources and a tarball.
 
 [`CONTRIBUTING.md`](./CONTRIBUTING.md) owns the workflow — branch flow, checks, commit
 format, page templates, tool fields, one doc per audience, release — and
