@@ -1,11 +1,7 @@
 /**
- * Contract guard between the Settings catalogue and the config loaders it shows.
- *
- * The screen cannot import another extension's normalizer, so a row states the loader's default and its
- * own rule, and only this test proves the two agree: it fails when a loader key is neither a row nor
- * declared JSON-only, when a declaration names a key the loader lacks, or when a row's default or rule
- * disagrees with the loader's clamp. Bounds come from probing each normalizer with an extreme value, and
- * every count below is built from `SETTING_ROWS` — the catalogue both READMEs and the page state.
+ * Contract guard between the Settings catalogue and the config loaders it shows: the screen cannot import
+ * another extension's normalizer, so a row states the loader's default and rule, and only this test proves
+ * the two agree. Every count below is built from `SETTING_ROWS`, the catalogue both READMEs state.
  */
 
 import { readFileSync } from "node:fs";
@@ -34,11 +30,14 @@ import {
 	DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG,
 	normalizeConfig as normalizeFileReadConfig,
 } from "@gavin-hu/pi-bytefly/extensions/file-read/config.ts";
-import { DEFAULT_REVIEW_CONFIG, normalizeReviewConfig } from "../extensions/codebase/config/review.ts";
+import {
+	DEFAULT_REVIEW_CONFIG,
+	normalizeReviewConfig,
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/review.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG,
 	normalizeConfig as normalizeFileBrowseConfig,
-} from "../extensions/codebase/config/browse.ts";
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/browse.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_JOB_CONFIG,
 	normalizeConfig as normalizeJobConfig,

@@ -12,11 +12,11 @@
  * `NO_DEFAULT` lists the documented keys that deliberately have no default.
  */
 
-import { DEFAULT_REVIEW_CONFIG } from "../../../extensions/codebase/config/review.ts";
+import { DEFAULT_REVIEW_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/review.ts";
 import { DEFAULT_CHROME_CONFIG } from "@gavin-hu/pi-bytefly/extensions/bytefly/chrome.ts";
 import { DEFAULT_BYTEFLY_CONFIG } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/config.ts";
 import { DEFAULT_NOTIFY_CONFIG } from "@gavin-hu/pi-bytefly/extensions/bytefly/notify/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG } from "../../../extensions/codebase/config/browse.ts";
+import { DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/browse.ts";
 import { DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG } from "@gavin-hu/pi-bytefly/extensions/file-read/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_JOB_CONFIG } from "@gavin-hu/pi-bytefly/extensions/job/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/job/watch/config.ts";

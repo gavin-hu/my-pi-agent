@@ -4,12 +4,9 @@
  * `lib/` is four layers — `base/`, `host/`, `record/`, `surface/` — and a module's layer is its path. Inside
  * `record/` the order is a path too, one rung per subject. So the rule is one comparison (`RINGS`, deepest
  * prefix wins) over package-relative rungs: an edge may go to its own rank or any rank below, and `REACHES`
- * names the two upward reads the tree needs. The path is the table.
- *
- * Three rules survive beside it: the bus is the floor; an extension reaches the domain through its public
- * modules only (`WORKFLOW_PUBLIC`); and every `answerOn` lives in the bus, or it is an upward call dressed as
- * a request. Every edge comes from `graph.ts`'s `importEdges`, which parses: a specifier in prose is not an
- * import, and a type-only or deferred one still is.
+ * names the two upward reads the tree needs. Three rules survive beside it: the bus is the floor; an extension
+ * reaches the domain through `WORKFLOW_PUBLIC` only; and every `answerOn` lives in the bus, or it is an upward
+ * call dressed as a request.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -40,6 +37,9 @@ function edgesOf(root: string): Edge[] {
 function extensionEdges(): Edge[] {
 	return dirsOf(extensionsDir).flatMap((name) => edgesOf(join(extensionsDir, name)));
 }
+
+/** The code pack's extensions, which is where the two served prefixes are spelled. */
+const CODED = join(repo, "packages", "pi-bytefly-code", "extensions");
 
 /** Every relative import in one file, resolved to a repository-relative path. */
 function edgesIn(file: string): Edge[] {
@@ -110,8 +110,8 @@ function reaches(edge: Edge): boolean {
 }
 
 /**
- * Every edge the rings refuse: an import that goes up, or a path in no ring at all. A suite is exempt, and a
- * pure list is the seam a case hands the violation this tree does not have.
+ * Every edge the rings refuse: an import that goes up, or a path in no ring at all. A suite is exempt; a pure
+ * list is the seam a case hands the violation this tree does not have.
  */
 function ringOffenders(edges: readonly Edge[]): string[] {
 	return edges.flatMap((edge) => {
@@ -333,14 +333,14 @@ describe("the rings", () => {
 		// Two pages answer on the session's one origin, and each prefix is mounted only while its
 		// own page is open: a link across them 404s whenever the other page is not serving. One row
 		// per pair — a page that starts naming a third prefix adds its line.
-		const OWNED: ReadonlyArray<{ owner: string; foreign: string }> = [
-			{ owner: "codebase/transport/review", foreign: "/files" },
-			{ owner: "codebase/transport/browse", foreign: "/review" },
+		const OWNED: ReadonlyArray<{ dir: string; foreign: string }> = [
+			{ dir: join(CODED, "codebase/transport/review"), foreign: "/files" },
+			{ dir: join(CODED, "codebase/transport/browse"), foreign: "/review" },
 		];
 		// Source can spell it with either quote or inside a template, so all three count.
 		const spellings = (foreign: string): string[] => [`"${foreign}`, `'${foreign}`, `\`${foreign}`];
-		const stray = OWNED.flatMap(({ owner, foreign }) =>
-			sourceFiles(join(extensionsDir, owner))
+		const stray = OWNED.flatMap(({ dir, foreign }) =>
+			sourceFiles(dir)
 				.filter((file) => spellings(foreign).some((spelling) => textOf(file).includes(spelling)))
 				.map((file) => `${relative(file)} spells ${foreign}, which another page owns`),
 		);

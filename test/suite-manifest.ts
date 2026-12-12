@@ -19,8 +19,6 @@
  * what they are called.
  */
 
-import { packageRoots } from "./helpers/packages.ts";
-
 export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	team: [
 		"archive",
@@ -344,6 +342,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/browse/client",
 		"view/browse/file-page",
 		"view/browse/head-menu",
+		"view/browse/host-shape",
 		"view/browse/markdown",
 		"view/browse/page",
 		"view/browse/palette",
@@ -368,6 +367,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/review/rail-row",
 		"view/review/threads",
 		"view/review/writes",
+		"view/pages",
 	],
 	"file-open": ["extension"],
 	goal: ["format", "tools", "runtime", "record", "replay", "extension"],
@@ -740,7 +740,6 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/tui/tail-result",
 	"surface/tui/tool",
 	"surface/web/app-head",
-	"surface/web/markdown",
 	"surface/web/media",
 	"surface/web/sheet",
 	"surface/web/shell",
@@ -749,7 +748,6 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/web/web-chrome",
 	"surface/web/tone",
 	"surface/page/bundle",
-	"surface/page/bundle-pages",
 	"surface/page/client/dom",
 	"surface/page/examples",
 	"surface/page/keys",
@@ -837,36 +835,35 @@ export const ROOT_SUITES: readonly string[] = [
 
 /** Every declared suite as a repo-relative path, sorted. */
 /**
- * Which package publishes each suite's owner, by npm name. Empty until a move splits the tree: an
- * owner absent here publishes from the root package, which is where all of them live today. `lib` is
- * the library's own key, because `LIB_SUITES` names modules rather than an extension.
+ * The directory that publishes each suite's owner. An owner absent here publishes from the root
+ * package, which is where the facets still live. `lib` is the library's own key, because `LIB_SUITES`
+ * names modules rather than an extension.
  */
 export const PACKAGE_OF: Readonly<Record<string, string>> = {
-	lib: "@gavin-hu/pi-bytefly",
-	capability: "@gavin-hu/pi-bytefly",
-	bytefly: "@gavin-hu/pi-bytefly",
-	context: "@gavin-hu/pi-bytefly",
-	"file-open": "@gavin-hu/pi-bytefly",
-	"file-read": "@gavin-hu/pi-bytefly",
-	git: "@gavin-hu/pi-bytefly",
-	goal: "@gavin-hu/pi-bytefly",
-	job: "@gavin-hu/pi-bytefly",
-	memory: "@gavin-hu/pi-bytefly",
-	pending: "@gavin-hu/pi-bytefly",
-	plan: "@gavin-hu/pi-bytefly",
-	question: "@gavin-hu/pi-bytefly",
-	serve: "@gavin-hu/pi-bytefly",
-	subagent: "@gavin-hu/pi-bytefly",
-	todo: "@gavin-hu/pi-bytefly",
-	"web-access": "@gavin-hu/pi-bytefly",
+	lib: "packages/pi-bytefly",
+	capability: "packages/pi-bytefly",
+	bytefly: "packages/pi-bytefly",
+	context: "packages/pi-bytefly",
+	"file-open": "packages/pi-bytefly",
+	"file-read": "packages/pi-bytefly",
+	git: "packages/pi-bytefly",
+	goal: "packages/pi-bytefly",
+	job: "packages/pi-bytefly",
+	memory: "packages/pi-bytefly",
+	pending: "packages/pi-bytefly",
+	plan: "packages/pi-bytefly",
+	question: "packages/pi-bytefly",
+	serve: "packages/pi-bytefly",
+	subagent: "packages/pi-bytefly",
+	todo: "packages/pi-bytefly",
+	"web-access": "packages/pi-bytefly",
+	codebase: "packages/pi-bytefly-code",
 };
 
 /** The repository prefix a suite's owner lives under: the package that publishes it, or the root. */
 function prefixOf(owner: string): string {
-	const name = PACKAGE_OF[owner];
-	if (name === undefined) return "";
-	const pkg = packageRoots().find((entry) => entry.name === name);
-	return pkg === undefined || pkg.root === "" ? "" : `${pkg.root}/`;
+	const dir = PACKAGE_OF[owner];
+	return dir === undefined ? "" : `${dir}/`;
 }
 
 export function declaredSuiteFiles(): string[] {

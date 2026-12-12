@@ -22,8 +22,11 @@ import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/compone
 import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { BOARD_CSS } from "../extensions/team/view/styles.ts";
 import { REVIEW_CSS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
-import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/codebase/view/review/styles.ts";
-import { BROWSE_CSS } from "../extensions/codebase/view/browse/styles.ts";
+import {
+	REVIEW_CSS as CODE_REVIEW_CSS,
+	REVIEW_NARROW_PX,
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/review/styles.ts";
+import { BROWSE_CSS } from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/browse/styles.ts";
 
 const root = join(import.meta.dir, "..");
 
@@ -32,6 +35,9 @@ const library = join(root, "packages", "pi-bytefly", "lib");
 
 /** The published extensions, which is where a page that is not a facet lives now. */
 const published = join(root, "packages", "pi-bytefly", "extensions");
+
+/** The code pack's extensions, whose two pages are served from here since the split. */
+const coded = join(root, "packages", "pi-bytefly-code", "extensions");
 
 /** One whole `@media (max-width: <px>px){…}` block, brace-matched, or `""` when there is none. */
 function mediaBlock(css: string, px: number): string {
@@ -116,7 +122,7 @@ const PAGES: readonly ServedPage[] = [
 	},
 	{
 		page: "codebase/review",
-		dir: join(root, "extensions/codebase/view/review"),
+		dir: join(coded, "codebase/view/review"),
 		// The diff body is `lib/surface/diff`'s markup and the file body is `lib/surface/page/file.ts`'s:
 		// the page supplies the diff's rules, so both are read as this page's other writers.
 		extraSources: [join(library, "surface/diff")],
@@ -127,7 +133,7 @@ const PAGES: readonly ServedPage[] = [
 	},
 	{
 		page: "codebase/browse",
-		dir: join(root, "extensions/codebase/view/browse"),
+		dir: join(coded, "codebase/view/browse"),
 		// The file page's body is the same module's markup now, so the guard reads it as this page's
 		// second writer too — the file, not the ring, which also draws the frame and the strip's door.
 		extraFiles: [join(library, "surface/page/file.ts")],

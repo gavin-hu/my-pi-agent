@@ -7,9 +7,8 @@
  *      extensions, two modules of one extension, or two `lib/` modules all count.
  *   3. A `*.test.ts` declaration whose name is exported by `test/helpers/**` is a re-declaration, and one
  *      whose body matches an exported helper body is a copy. Only exported helpers count.
- *   4. A `*.test.ts` declaration whose body matches a declaration in another test
- *      file is a duplicate. A scenario, a double, or a shaper two suites need is a
- *      fixture in `test/helpers`, where it has one owner and one shape.
+ *   4. A `*.test.ts` declaration whose body matches a declaration in another test file is a duplicate — a
+ *      scenario, a double, or a shaper two suites need is a fixture in `test/helpers`.
  *
  * Bodies are compared as normalized token sequences, comments and whitespace
  * removed, with a small token floor. The guards catch a copy in the pull request
@@ -358,11 +357,12 @@ function repoSources(): Source[] {
 		...walkFiles(library),
 		...walkFiles(join(repo, "extensions")),
 		...walkFiles(join(repo, "packages", "pi-bytefly", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-code", "extensions")),
 		...walkFiles(join(repo, "scripts")),
 	].filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
 	repoSourcesCache = files.map((file) => {
 		// A row names a module inside its package, so a moved extension keeps the key it always had.
-		const path = posixPath(relative(repo, file)).replace(/^packages\/pi-bytefly\//, "");
+		const path = posixPath(relative(repo, file)).replace(/^packages\/pi-bytefly(-[a-z]+)?\//, "");
 		return sourceOf(path, readFileSync(file, "utf-8"));
 	});
 	return repoSourcesCache;

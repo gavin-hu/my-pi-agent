@@ -6,7 +6,11 @@
  * assertion lives here once rather than in each file that opens one.
  */
 
-import { presetScope, type ReviewPreset, type ReviewScope } from "../../extensions/codebase/diff/scope.ts";
+import {
+	presetScope,
+	type ReviewPreset,
+	type ReviewScope,
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/scope.ts";
 
 /** The comparison a preset names, against a resolved default branch — `main` unless a case says otherwise. */
 export function comparisonOf(preset: ReviewPreset, defaultRef = "main"): ReviewScope {

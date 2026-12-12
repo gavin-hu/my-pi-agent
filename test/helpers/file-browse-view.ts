@@ -11,8 +11,8 @@
  * needs stays in that suite; one the family shares is here.
  */
 
-import type { DirEntry, Listing, TreeNode } from "../../extensions/codebase/tree/files.ts";
-import type { FileView } from "../../extensions/codebase/tree/files.ts";
+import type { DirEntry, Listing, TreeNode } from "@gavin-hu/pi-bytefly-code/extensions/codebase/tree/files.ts";
+import type { FileView } from "@gavin-hu/pi-bytefly-code/extensions/codebase/tree/files.ts";
 import type { ChangedFile } from "@gavin-hu/pi-bytefly/lib/surface/diff/status.ts";
 import { changeDirs } from "@gavin-hu/pi-bytefly/lib/surface/diff/status.ts";
 import {
@@ -21,9 +21,13 @@ import {
 	type FilePage,
 	renderDirectoryPage,
 	renderFilePage,
-} from "../../extensions/codebase/view/browse/html.ts";
-import { closeHtmlSink, createHtmlSink, sanitizeHtmlBlock } from "../../extensions/codebase/view/browse/raw-html.ts";
-import type { LinkBase } from "../../extensions/codebase/view/browse/urls.ts";
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/browse/html.ts";
+import {
+	closeHtmlSink,
+	createHtmlSink,
+	sanitizeHtmlBlock,
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/browse/raw-html.ts";
+import type { LinkBase } from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/browse/urls.ts";
 
 /** The served root the pages print in their header and footer. */
 export const ROOT_LABEL = "/srv/aurora";

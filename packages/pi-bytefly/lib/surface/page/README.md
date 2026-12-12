@@ -59,7 +59,7 @@ statements rely on.
 
 Four pages splice the kit *inside* their one closure, so those fragments are `into` the page's own
 and their top-level graph is one node; the board is the page that exercises the order, because its
-class table binds `N` before the nine fragments that read it. [`bundle-pages.test.ts`](./bundle-pages.test.ts)
+class table binds `N` before the nine fragments that read it. [`packages/pi-bytefly-code/extensions/codebase/view/pages.test.ts`](../../../../pi-bytefly-code/extensions/codebase/view/pages.test.ts)
 runs each served script against a document that holds none of its markup, and refuses a page's list
 without the fragment that binds what it reads.
 
@@ -251,7 +251,7 @@ where they mean the same thing; the browse tree is one tab stop with arrows, and
 ## Tests
 
 [`bundle.test.ts`](./bundle.test.ts) holds the graph's refusals on fragments written for the case,
-and [`bundle-pages.test.ts`](./bundle-pages.test.ts) the four served scripts that are bundles. A
+and [`packages/pi-bytefly-code/extensions/codebase/view/pages.test.ts`](../../../../pi-bytefly-code/extensions/codebase/view/pages.test.ts) the four served scripts that are bundles. A
 module page is not in that table — nothing there resolves an `import` — so the plan review's guards
 sit with its own script: the import block pinned, the kit names its body reads, and a browser suite
 that boots the served page. The kit's own

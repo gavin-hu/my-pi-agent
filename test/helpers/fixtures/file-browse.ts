@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { openPage, type Page, type PageOptions } from "../../../extensions/codebase/page.ts";
-import { BROWSE, viewHref } from "../../../extensions/codebase/shell/views.ts";
+import { openPage, type Page, type PageOptions } from "@gavin-hu/pi-bytefly-code/extensions/codebase/page.ts";
+import { BROWSE, viewHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/shell/views.ts";
 import type { FakePi } from "../fakes.ts";
 import { fakeCtx } from "../context.ts";
 import { testMountSource } from "../serve.ts";

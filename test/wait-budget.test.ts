@@ -1,11 +1,8 @@
-/** Wait-budget guard: the deadlines a test states, the fixed waits it may not take, and the named
- * windows that are allowed to read as a clock.
- *
- * A budget bounds only a *failure*, never a passing case's speed, so a literal under the floor buys
- * nothing and a fixed wait buys less: it asserts the machine was fast enough. Hooks state their own
- * budget because bun's 5 s default drops a browser suite whole, and rules are read on the AST because
- * a call's predicate nests its own parentheses. `settle` is the helper's yield and `settle(20)` a
- * sleep, read through the import from `helpers/process.ts` — a dozen other modules export one too. */
+/** Wait-budget guard: the deadlines a test states, the fixed waits it may not take, and the named windows
+ * allowed to read as a clock. A budget bounds only a *failure*, never a passing case's speed, so a literal
+ * under the floor buys nothing and a fixed wait buys less: it asserts the machine was fast enough. Hooks
+ * state their own budget because bun's 5 s default drops a browser suite whole, and rules are read on the
+ * AST because a call's predicate nests its parentheses. */
 
 import { readFileSync } from "node:fs";
 import { join, relative as relativePath } from "node:path";
@@ -13,6 +10,7 @@ import { describe, expect, test } from "bun:test";
 import ts from "typescript";
 import { CASE_BUDGET_MS, REPORT_MARGIN_MS, SPAWN_WATCHDOG_MS } from "./helpers/budget.ts";
 import { BROWSER_SUITES } from "./helpers/browser-suites.ts";
+import { sourceDirs } from "./helpers/scan.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 import { waitFor } from "./helpers/process.ts";
 import { CONTENTION_HINT, type WaitTimeout, waitTimeoutMessage } from "./helpers/wait-site.ts";
@@ -34,8 +32,9 @@ export interface Source {
 	text: string;
 }
 
-/** The directories whose `*.test.ts` files the guard covers: the root's, and the package that holds the library. */
-const TEST_DIRS = ["extensions", "packages/pi-bytefly/extensions", "packages/pi-bytefly/lib", "scripts", "test"];
+const TEST_DIRS = [...sourceDirs("extensions"), ...sourceDirs("lib"), join(repo, "scripts"), join(repo, "test")].map(
+	(dir) => relativePath(repo, dir),
+);
 
 /** The message one offending call reports. */
 function offence(path: string, line: number, budget: number): string {

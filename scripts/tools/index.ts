@@ -43,7 +43,7 @@ import { SeparatorComponent } from "@gavin-hu/pi-bytefly/extensions/bytefly/sepa
 import { nameplate } from "@gavin-hu/pi-bytefly/extensions/bytefly/message/format.ts";
 import { registerRound as board } from "../../extensions/team/round.ts";
 import bytefly from "@gavin-hu/pi-bytefly/extensions/bytefly/index.ts";
-import codebase from "../../extensions/codebase/index.ts";
+import codebase from "@gavin-hu/pi-bytefly-code/extensions/codebase/index.ts";
 import fileOpen from "@gavin-hu/pi-bytefly/extensions/file-open/index.ts";
 import fileRead from "@gavin-hu/pi-bytefly/extensions/file-read/index.ts";
 import git from "@gavin-hu/pi-bytefly/extensions/git/index.ts";
