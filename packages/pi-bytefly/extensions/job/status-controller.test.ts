@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { coloringTheme, fakeTheme } from "../../../../../test/helpers/fakes.ts";
+import { coloringTheme, fakeTheme } from "../../../../test/helpers/fakes.ts";
 import { createStatusController, type StatusChip } from "./status-controller.ts";
 
 interface RecordingUi {
