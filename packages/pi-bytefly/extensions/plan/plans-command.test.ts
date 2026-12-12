@@ -47,6 +47,7 @@ function fakeWeb() {
 			};
 		},
 		current: () => undefined,
+		parkedFor: () => false,
 		closeFor: async () => {},
 		closeAll: async () => {},
 	};
