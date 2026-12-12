@@ -4,7 +4,7 @@
 The child gets a fresh context window, so a broad search or a second opinion does
 not fill your conversation; only its final reply comes back.
 
-<img src="../../assets/screens/hand-off.png" alt="A `subagent parallel · 2 tasks` block in a session: `1/2 tasks · 1 failed`, the explorer that found the retry logic in 8.0s, and the worker whose run ended `Error: check failed: unresolved import` — one block for two children, each on its own rail" width="1678" height="1264">
+<img src="../../assets/screens/hand-off.png" alt="A `subagent parallel · 2 tasks` block in a session: `1/2 tasks · 1 failed`, the explorer that found the retry logic in 8.0s, and the worker whose run ended `Error: check failed: unresolved import` — one block for two children, each on its own rail" width="1678" height="1599">
 
 
 - **Isolated by design**: each agent has its own context and an explicit tool
