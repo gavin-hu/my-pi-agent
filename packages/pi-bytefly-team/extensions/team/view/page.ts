@@ -123,7 +123,11 @@ ${appHead({
     </div>
   </section>
   <section class="${N.panel}" id="board-view-panel-mails" role="tabpanel" aria-labelledby="board-view-mails"${view === "mails" ? "" : " hidden"}>
-    <div class="${N.team}" id="board-team"></div>
+    <div class="${N.team} ${N.desk}" id="board-desk" data-reading="false" data-rail="false">
+      <section class="${N.deskList}" id="board-desk-list" aria-label="Mail"></section>
+      <section class="${N.deskRead}" id="board-desk-read" aria-label="Message"></section>
+      <section class="${N.deskRail}" id="board-desk-rail" aria-label="About this message" hidden></section>
+    </div>
   </section>
 </main>
 ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}

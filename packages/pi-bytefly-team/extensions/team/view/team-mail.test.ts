@@ -74,14 +74,25 @@ async function cardRefused(page: Page, label: string): Promise<string> {
 	return refused === null ? "" : refused[1];
 }
 
-/** The line the Waiting pane prints for the mail files this build cannot parse. */
-async function refusedLine(page: Page): Promise<string> {
-	return ((await page.textContent("#board-team [data-pane=waiting] .board-team__empty")) ?? "").trim();
+/** One element's text, or "" when the page draws none: `page.textContent` would wait a row out. */
+async function drawnText(page: Page, selector: string): Promise<string> {
+	return (
+		(
+			await page.$$eval(selector, (nodes) =>
+				Array.from(nodes as ArrayLike<{ textContent: string | null }>, (node) => (node.textContent ?? "").trim()),
+			)
+		)[0] ?? ""
+	);
 }
 
-/** Every sentence the Waiting pane prints under its rows: the refused files, and the mail nobody holds. */
+/** The line the desk prints for the mail files this build cannot parse. */
+async function refusedLine(page: Page): Promise<string> {
+	return drawnText(page, "#board-desk-list .board-team__empty");
+}
+
+/** Every sentence the desk prints under its rows: the refused files, the cap, and the mail nobody holds. */
 async function paneLines(page: Page): Promise<string[]> {
-	return page.$$eval("#board-team [data-pane=waiting] .board-team__empty", (nodes) =>
+	return page.$$eval("#board-desk-list .board-team__empty", (nodes) =>
 		Array.from(nodes as ArrayLike<{ textContent: string | null }>, (node) => (node.textContent ?? "").trim()),
 	);
 }
@@ -91,11 +102,21 @@ async function headCount(page: Page, selector: string): Promise<string> {
 	return (await page.textContent(`${selector} .bf-section__count`)) ?? "";
 }
 
-/** The recipients the Waiting pane names, in the order it draws them. */
+/** The recipients the list names, in the order it draws them. */
 async function waitingTo(page: Page): Promise<string[]> {
-	return page.$$eval("#board-team [data-pane=waiting] .board-mail__to", (nodes) =>
+	return page.$$eval("#board-desk-list .board-mail__to", (nodes) =>
 		Array.from(nodes as ArrayLike<{ textContent: string | null }>, (node) => node.textContent ?? ""),
 	);
+}
+
+/** One row's own debt chip, or "" when it owes nothing. */
+async function owedChip(page: Page, id: string): Promise<string> {
+	return drawnText(page, `#board-desk-list [data-mail="${id}"] .bf-tag`);
+}
+
+/** The message pane's own recipient line: the one place a single-recipient row is named. */
+async function readTo(page: Page): Promise<string> {
+	return drawnText(page, "#board-desk-read .board-mail__to");
 }
 
 let board: BoardBrowser;
@@ -136,17 +157,21 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 	}, CASE_MS);
 
 	test(
-		"counts every untold file on its card and draws only what is owed in the queue",
+		"counts every untold file on its card and lists each send once",
 		async () => {
 			const page = await board.reuse();
 			// Each card counts what waits for it: the broadcast copy plus, for the handoff's recipient, one more.
 			expect(await cardMail(page, LEAD.label)).toBe(1);
 			expect(await cardMail(page, CORE.label)).toBe(2);
 			expect(await cardMail(page, PEER.label)).toBe(1);
-			// The broadcast was delivered to three readers who still answer, so it is news and no row;
-			// the handoff is a debt, and it names the one session that owes it.
-			expect(await headCount(page, "#board-team [data-pane=waiting] .bf-section__cap")).toBe("1");
-			expect(await waitingTo(page)).toEqual([CORE.label]);
+			// The desk lists what arrived — news too — newest first: the handoff, then the broadcast, whose
+			// three inboxes are one row naming them all.
+			expect(await headCount(page, "#board-desk-list .bf-section__cap")).toBe("2");
+			// A row names its recipient only when there is more than one: the desk draws this session's
+			// mail, so the single-recipient handoff is a row with no `to` line, and the broadcast is one.
+			expect(await waitingTo(page)).toEqual(["all (3)"]);
+			const rows = await page.$$eval("#board-desk-list .board-mail", (nodes) => nodes.length);
+			expect(rows).toBe(2);
 		},
 		CASE_MS,
 	);
@@ -185,27 +210,30 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 	test(
 		"names the inbox's owner rather than the label the file carries",
 		async () => {
-			// An inbox belongs to one session id, and a row is resolved by the recipient's id; a pane that
-			// believed the file's own `toLabel` would name somebody the card does not count, so one debt
-			// would read as waiting for a session holding nothing.
+			// An inbox belongs to one session id, and a row is resolved by the recipient's id; a desk that
+			// believed the file's own `toLabel` would name somebody the card does not count, so one message
+			// would read as addressed to a session holding nothing.
 			await landMessage(
 				bus,
 				message({ id: "m-drift", kind: "ask", key: "drift", to: idOf(CORE), toLabel: PEER.label }),
 				clock.now() - 10_000,
 			);
 			const page = await board.reuse();
-			expect(await waitingTo(page)).toContain(CORE.label);
-			expect(await waitingTo(page)).not.toContain(PEER.label);
+			await page.click("#board-view-mails");
+			await page.click('#board-desk-list [data-mail="m-drift"]');
+			await page.waitForSelector("#board-desk-read .board-mail__whole", { timeout: PAINT_MS });
+			expect(await readTo(page)).toBe(CORE.label);
+			expect(await readTo(page)).not.toBe(PEER.label);
 		},
 		CASE_MS,
 	);
 
 	test(
-		"leaves a copy nobody holds out of the queue, and names it under the rows",
+		"leaves a copy nobody holds out of the list, and names it under the rows",
 		async () => {
 			// An inbox whose record the bus pruned: the file is still on disk and no session can read it
-			// again. The pane drew it as a `nobody to read` row that spent one of its six slots, and the
-			// bus's own `Unheld` scope is where a person ends it (#1491).
+			// again. The desk draws no row for it — nobody can answer it — and the bus's own `Unheld`
+			// scope is where a person ends it (#1491).
 			await landMessage(
 				bus,
 				message({ id: "m-pruned", to: "s-pruned", toLabel: "ops-pruned", kind: "ask" }),
@@ -213,9 +241,9 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			);
 			const page = await board.reuse();
 			expect(await waitingTo(page)).not.toContain("ops-pruned");
-			// The caption counts the rows the pane drew, and the row that is not drawn is not one of them.
-			const rows = await page.$$eval("#board-team [data-pane=waiting] .bf-row", (nodes) => nodes.length);
-			expect(Number(await headCount(page, "#board-team [data-pane=waiting] .bf-section__cap"))).toBe(rows);
+			// The caption counts the rows the list drew, and the row that is not drawn is not one of them.
+			const rows = await page.$$eval("#board-desk-list .board-mail", (nodes) => nodes.length);
+			expect(Number(await headCount(page, "#board-desk-list .bf-section__cap"))).toBe(rows);
 			expect(await paneLines(page)).toContain("1 message in an inbox nobody holds \u2014 /mails \u00b7 Unheld ends it");
 		},
 		CASE_MS,
@@ -224,54 +252,54 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 	test(
 		"settles a debt when a reply names the ask, by its key or by its id",
 		async () => {
-			// The bus's own rule, drawn: an answer names the ask it answers, so the row leaves the pane
-			// without anybody deleting a file — the file stays, and it is news on the recipient's card.
+			// The bus's own rule, drawn: an answer names the ask it answers, so the row stops owing without
+			// anybody deleting a file — the message stays in the list, and its chip is what leaves.
 			const asked = message({ id: "m-ask", kind: "ask", key: "ask-key", to: idOf(CORE), toLabel: CORE.label });
 			await landMessage(bus, asked, clock.now() - 20_000);
 			const before = await board.reuse();
-			expect(await waitingTo(before)).toContain(CORE.label);
-			const head = await headCount(before, "#board-team [data-pane=waiting] .bf-section__cap");
+			expect(await owedChip(before, "m-ask")).toBe("owes an answer");
 			await landMessage(
 				bus,
 				message({ id: "m-reply", to: idOf(CORE), toLabel: CORE.label, replyTo: "ask-key" }),
 				clock.now() - 5_000,
 			);
 			const after = await board.reuse();
-			expect(Number(await headCount(after, "#board-team [data-pane=waiting] .bf-section__cap"))).toBe(Number(head) - 1);
+			expect(await owedChip(after, "m-ask")).toBe("");
 		},
 		CASE_MS,
 	);
 
 	test(
-		"a row a reader presses opens its message where they are, and a frame leaves it open",
+		"a row a reader presses opens its message beside the list, and a frame leaves it open",
 		async () => {
 			const page = await board.reuse();
-			// The tab the rows live on: the queue is drawn in the mails column, and a press needs it visible.
+			// The tab the rows live on: the desk is the mails panel's whole body, and a press needs it visible.
 			await page.click("#board-view-mails");
-			await page.waitForSelector("#board-team [data-pane=waiting] .board-mail", { timeout: PAINT_MS });
-			const id = await page.getAttribute("#board-team [data-pane=waiting] .board-mail", "data-mail");
+			await page.waitForSelector("#board-desk-list .board-mail", { timeout: PAINT_MS });
+			const id = await page.getAttribute("#board-desk-list .board-mail", "data-mail");
 			expect(id).toBeTruthy();
-			const row = `#board-team [data-mail="${String(id)}"]`;
-			// The row the reader pressed is the row that opens: the whole body lands under it, not in a dialog.
+			const row = `#board-desk-list [data-mail="${String(id)}"]`;
+			// The row a reader presses is the one the message pane holds: the whole body, at the desk's
+			// measure, not in a dialog and not folded under the row.
 			await page.click(row);
-			await page.waitForSelector(`${row} .board-mail__open`, { timeout: PAINT_MS });
-			expect(await page.getAttribute(row, "aria-expanded")).toBe("true");
-			// A frame that rebuilds the pane re-opens it: the open id is the board's, not a class the paint eats.
+			await page.waitForSelector("#board-desk-read .board-mail__whole", { timeout: PAINT_MS });
+			expect(await page.getAttribute(row, "aria-selected")).toBe("true");
+			// The selection is the address, so the message a reader is on is the message a link names.
+			expect(new URL(page.url()).searchParams.get("id")).toBe(String(id));
+			// A frame rebuilds the list without taking it away: the id is the board's, not a class the paint eats.
 			await landMessage(
 				bus,
 				message({ id: "m-while-open", to: idOf(CORE), toLabel: CORE.label, kind: "handoff" }),
 				clock.now() - 1_000,
 			);
 			await awaitFrame(page, { after: (await frames(page)) - 1 });
-			await page.waitForSelector(`${row} .board-mail__open`, { timeout: PAINT_MS });
-			// And a second press folds it.
-			await page.click(row);
+			await page.waitForSelector("#board-desk-read .board-mail__whole", { timeout: PAINT_MS });
+			expect(await page.getAttribute(row, "aria-selected")).toBe("true");
+			// And Escape puts the desk back on its list, which is the one place the narrow layout can go.
+			await page.keyboard.press("Escape");
 			await page.waitForFunction(
-				(selector) =>
-					(globalThis as unknown as { document: { querySelector(s: string): unknown } }).document.querySelector(
-						selector,
-					) === null,
-				`${row} .board-mail__open`,
+				() => (globalThis as unknown as { location: { search: string } }).location.search.includes("id=") === false,
+				undefined,
 				{ timeout: PAINT_MS },
 			);
 		},

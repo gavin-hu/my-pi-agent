@@ -128,19 +128,20 @@ describe.skipIf(BOARD_CHROME === undefined)("a session's name, on every surface 
 		"names the mail's recipient by the team's name, and keeps the address on its hover",
 		async () => {
 			const page = await board.reuse();
-			// The pane is inside the hidden Team tab, so it is on the document and not visible: a row that
-			// waits for visibility waits forever on the Board tab.
-			await page.waitForSelector("#board-team [data-pane=waiting] .board-mail__to", {
-				state: "attached",
-				timeout: CASE_MS,
-			});
-			expect((await page.textContent("#board-team [data-pane=waiting] .board-mail__to"))?.trim()).toBe(NAME);
-			expect(await page.getAttribute("#board-team [data-pane=waiting] .board-mail__to", "title")).toBe(
+			// The desk is inside the hidden Mails tab, so its rows are on the document and not visible: a node
+			// that waits for visibility waits forever on the Works tab. A single-recipient row names no
+			// recipient — the desk draws this session's mail — so the message itself is the surface read.
+			await page.waitForSelector('#board-desk-list [data-mail="m-hand"]', { state: "attached", timeout: CASE_MS });
+			await page.click("#board-view-mails");
+			await page.click('#board-desk-list [data-mail="m-hand"]');
+			await page.waitForSelector("#board-desk-read .board-mail__to", { timeout: CASE_MS });
+			expect((await page.textContent("#board-desk-read .board-mail__to"))?.trim()).toBe(NAME);
+			expect(await page.getAttribute("#board-desk-read .board-mail__to", "title")).toBe(
 				`Addressed to ${NAME} (${ADDRESS}).`,
 			);
 			// The sender has no slot in this fixture, so it keeps the word its record carries: a name is
 			// not invented for a session the board's standings say nothing about.
-			expect((await page.textContent("#board-team [data-pane=waiting] .board-mail__from"))?.trim()).toBe(LEAD.label);
+			expect((await page.textContent("#board-desk-read .board-mail__from"))?.trim()).toBe(LEAD.label);
 		},
 		CASE_MS,
 	);

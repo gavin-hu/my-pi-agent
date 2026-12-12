@@ -63,12 +63,18 @@ cards and states what the lane owes — `· 2 to sign` for the pens, the pool's 
 a rule under the word, its text on the lanes' own left edge. Who is here is the chrome's presence line —
 four names and a count — and it opens the **roster sheet**: the seat pinned first, drawn even when empty
 as `no one holds the seat`, a card ringed in the accent is a turn in progress, what each session holds
-under its name, and the machines the bus has seen. **Mails** is what
-arrived: the queue waiting on this
-session and the history behind it, each row opening its message under the row — whole, wrapped, and in
-the reader's place rather than in a dialog — with `GET /api/mail?id=<id>` as the address one message can
-be read at, and `that message is gone` for one the list no longer holds. The tab lists and never writes:
-the page answers `GET` and `HEAD`, and a post is refused before the token is read. The two tabs are two
+under its name, and the machines the bus has seen. **Mails** is the bus's desk, in three tracks: the
+list of what arrived (newest first, and the count it left out when the bus is deeper than the list
+spans), the selected message whole at a reading measure with `GET /api/mail?id=<id>` as the address
+it is read at, and a rail that states only what the list cannot — every recipient of a broadcast with
+its state, the card a message is about, the files it named, a sender who is no longer here. A message
+with none of those has no rail at all, and the text takes the width; a narrow window shows one track
+at a time, with `← mail` and `Esc` back to the list. A row says what the message still owes — `owes an
+answer`, `owes a start`, `nobody to read` — and a message that owes nothing wears no mark. The list's
+foot names the mail nobody holds and the door that ends it, `/mails · Unheld`, and `that message is
+gone` answers for an id the list no longer holds. `j` and `k` walk the list and open as they go. The tab
+lists and never writes: the page answers `GET` and `HEAD`, and a post is refused before the token is
+read. The two tabs are two
 bodies in one document, so a switch costs no request and moves nothing, and the address names the tab:
 `/team?view=mails` opens Mails, while the names the window answered to before it had two tabs still
 resolve — `?view=cards` and `?view=roster` open Works, and `roster` opens the roster sheet with it, so a
