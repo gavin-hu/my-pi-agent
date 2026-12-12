@@ -3,10 +3,10 @@
  *
  * Starts the shipped `createBoardServer` over a fixture board — the same router,
  * snapshot, client bundle, and stylesheet `/team` serves — and writes full-page
- * PNGs of each of the three tabs, so the design can be reviewed as an image instead
- * of a description. Each tab is opened through its own address (`?view=`), which is
+ * PNGs of each of the three pictures, so the design can be reviewed as an image instead
+ * of a description. Each picture is opened through its own address (`?view=`), which is
  * what a capture and a peer's link have in common, and a run whose pictures are not
- * three distinct files fails rather than writing one tab three times. Nothing here names a real checkout: the store is a temporary
+ * three distinct files fails rather than writing one picture three times. Nothing here names a real checkout: the store is a temporary
  * directory and the paths are this repository's own directories.
  *
  *   bun run capture:board [--width 1280] [--scale 1] [--theme light|dark]
@@ -86,8 +86,9 @@ const DIALOG_OPEN: Record<ShotDialog, string> = {
 
 /**
  * The Mails picture opens a message: a desk photographed with nothing selected is a list and a prompt, and the
- * two facts a reader has to see — the message at its measure, and the rail that earns its width — are behind
- * one press. The row pressed is the newest, which is the one the fixture names a card about.
+ * facts a reader has to see — the message whole at its reading measure, and the ones that place it: the card
+ * it is about, the files it named, who else it reached — are behind one press. The row pressed is the newest,
+ * which is the one the fixture names a card about.
  */
 const MAIL_OPEN = "document.querySelector('#board-desk-list [data-mail=\"m-1\"]').click()";
 
