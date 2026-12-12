@@ -1,298 +1,111 @@
 /**
- * The frames the docs screenshots are drawn around (dev tooling).
+ * The frames this tooling draws, one entry per session window (dev tooling).
  *
- * One entry per screen: an asset stem, a window title, and a renderer that builds
- * the real component around a fixture, so a capture shows the product rather than
- * a mock and a test can render every frame without a window. The capture itself
- * lives in `../capture/`, and the command that drives both is `../screenshots.ts`.
+ * Every frame here is a whole session: the header, one turn, the rails under it, and the footer.
+ * A capability is proved where a person meets it — in a window — rather than by a poster of one
+ * component in a window of its own, so a frame carries several capabilities at once and the set
+ * of pictures stays small. What a frame proves is in `stories.ts`; what it looks like is here.
+ *
+ * The four browser drawings (the board, a plan review, a codebase view) are not frames: they are
+ * pages other commands shoot, and `stories.ts` names them the same way.
  */
 
-import { JobListComponent } from "@gavin-hu/pi-bytefly/extensions/job/view/jobs-screen.ts";
-import { MemoryPickerComponent } from "@gavin-hu/pi-bytefly/extensions/memory/view/memory-picker.ts";
-import { PlanIndexComponent } from "@gavin-hu/pi-bytefly/extensions/plan/plan-index.ts";
-import { PlanViewComponent } from "@gavin-hu/pi-bytefly/extensions/plan/render/tui.ts";
-import { reviewModel } from "@gavin-hu/pi-bytefly/extensions/plan/review/model.ts";
-import { askViaTui } from "@gavin-hu/pi-bytefly/extensions/question/view/question-screen.ts";
-import { ContextComponent } from "@gavin-hu/pi-bytefly/extensions/context/view/context-report.ts";
-import { RewindListComponent } from "@gavin-hu/pi-bytefly/extensions/git/rewind/view/rewind-tui.ts";
-import { TodoListComponent } from "@gavin-hu/pi-bytefly/extensions/todo/view/todo-screen.ts";
-import { WatchListComponent } from "@gavin-hu/pi-bytefly/extensions/job/watch/view/watch-screen.ts";
-import { SessionListComponent } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/view/session-list.ts";
-import { WorktreeListComponent } from "@gavin-hu/pi-bytefly/extensions/git/worktree/screen.ts";
-import { StatusScreenComponent } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/view/status-screen.ts";
-import { pageColors, setThemeInstance, theme } from "../theme.ts";
+import { pageColors } from "../theme.ts";
 import { frameLines } from "./frames.ts";
+import { renderSession, type SessionFrame } from "./session.ts";
 import {
-	BUS_BOARD,
-	CONTEXT_REPORT,
-	JOBS,
-	MEMORY_CALLBACKS,
-	PLAN,
-	PLAN_BASELINE,
-	PLANS_DIR,
-	PLAN_SUMMARIES,
-	QUESTIONS,
-	REWIND_POINTS,
-	SCREEN_TUI,
+	FINISH_ONE_CARD,
+	HAND_PART_OF_IT_OFF,
+	IT_ASKS_INSTEAD_OF_GUESSING,
+	MY_PHONE_ASKS,
+	OPEN_THE_SESSION,
+	SEE_WHERE_THE_WINDOW_GOES,
+	THE_REPO_WAITS,
 	WINDOW_BOUNDS,
-	noop,
-	now,
-	TODOS,
-	WATCHES,
-	WECHAT_VIEW,
-	WORKTREE_SNAPSHOT,
+	WHAT_IT_MAY_TOUCH,
 } from "./fixtures/index.ts";
-import { renderHeroFrame } from "./whole-window.ts";
 
 export interface Screen {
 	asset: string;
 	title: string;
 	/**
-	 * Terminal window bounds in logical points. A screen sets its own when the
-	 * default window is too short for its body or one column too narrow.
+	 * Terminal window bounds in logical points, when the frame needs a specific one. A session
+	 * frame's window is sized from its own grid (`size`), so none of them sets bounds.
 	 */
 	bounds?: typeof WINDOW_BOUNDS;
 	/**
-	 * Frame size to render instead of the window's live size. Terminal.app has a
-	 * minimum window width and snaps a resize to whole cells, so a screen that
-	 * budgets rows or wraps a hint row would otherwise capture at whatever size
-	 * the window happened to reach.
+	 * The frame's grid: its columns, and the rows it fills.
+	 *
+	 * A session fills the window it is handed, so its rows are the window — and they are the
+	 * frame's content height, which the suite proves rather than a comment about a row count.
 	 */
-	size?: { width: number; rows: number };
+	size: { width: number; rows: number };
 	render(width: number, rows: number): string[];
 }
 
+/**
+ * The window every session frame is shot in.
+ *
+ * One height for the whole set, because a reader compares pictures: two frames of one product in
+ * two window sizes read as two terminals. The rows are the tallest content any frame draws —
+ * `context` reports where the window went — and every other frame fills the difference the way a
+ * live window does, with the spare rows between the turn rule and the composer.
+ */
+export const SESSION_WINDOW = { width: 100, rows: 46 } as const;
+
+/** One session window: the same renderer and the same window for every frame, which is the point. */
+function session(frame: SessionFrame): Screen {
+	return {
+		asset: "",
+		title: "",
+		size: { ...SESSION_WINDOW },
+		render: (width, height) => renderSession(frame, width, height),
+	};
+}
+
+/** The frames, each named and titled for its window. */
 export const SCREENS: Record<string, Screen> = {
-	todo: {
-		asset: "todo",
-		title: "π - my-pi-agent · /todos",
-		bounds: { left: 80, top: 80, right: 920, bottom: 350 },
-		size: { width: 100, rows: 13 },
-		render: (width, rows) =>
-			new TodoListComponent(
-				() => TODOS,
-				theme,
-				noop,
-				noop,
-				() => rows,
-			).render(width),
-	},
-	question: {
-		asset: "question",
-		title: "π - my-pi-agent · question",
-		render: renderQuestion,
-	},
-	job: {
-		asset: "job",
-		title: "π - my-pi-agent · /jobs",
-		render: (width, rows) =>
-			new JobListComponent(
-				() => JOBS,
-				theme,
-				{ sessionId: () => "s1", logs: () => ({ lines: [] }), drop: async (job) => `Dropped ${job.id}.` },
-				noop,
-				noop,
-				() => rows,
-			).render(width),
-	},
-	plan: {
-		asset: "plan",
-		title: "π - my-pi-agent · plan exit",
-		// Wide enough for the whole hint row, and tall enough for the 44 rows the frame draws — the
-		// window needs one more row than the frame, because a frame that fills its window exactly
-		// leaves the scroll row and the hint row on one another in the capture. The body reaches the
-		// `## Approach` checklist under the plan's own opening sections; the frame size is fixed so
-		// the capture never depends on the resize.
-		bounds: { left: 80, top: 80, right: 1080, bottom: 922 },
-		size: { width: 120, rows: 44 },
-		render: (width, rows) => {
-			setThemeInstance(theme);
-			return new PlanViewComponent({
-				plan: PLAN,
-				model: reviewModel({ content: PLAN.content, baseline: PLAN_BASELINE }),
-				theme,
-				onClose: noop,
-				requestRender: noop,
-				viewportRows: () => rows,
-			}).render(width);
-		},
-	},
-	plans: {
-		asset: "plans",
-		title: "π - my-pi-agent · /plans",
-		// The store board: the lane strip and the rule that names the lane, four rows, the focused
-		// row's detail line and the hint row — twelve lines, so the window is sized to the frame rather
-		// than leaving spare cells under its closing rule. Pinned, because a sized screen is the only
-		// one whose frame `captureScreen` records a fingerprint for — the drift a picture cannot report.
-		bounds: { left: 80, top: 80, right: 920, bottom: 360 },
-		size: { width: 100, rows: 12 },
-		render: (width, rows) => {
-			setThemeInstance(theme);
-			return new PlanIndexComponent({
-				summaries: PLAN_SUMMARIES,
-				dir: PLANS_DIR,
-				theme,
-				// A capture sends no key, so every verb here is the screen's shape rather than a
-				// behaviour: the keys the hint row names are the store's, and the frame shows them.
-				onSelect: noop,
-				onClose: noop,
-				reload: async () => PLAN_SUMMARIES,
-				requestRender: noop,
-				onDelete: async () => ({ removed: 1 }),
-				onSweep: async () => ({ report: "Swept this store: nothing to remove." }),
-				// The frozen clock every fixture is drawn through, so the ages in the picture are the
-				// ages the recorded fingerprint covers.
-				now: () => now,
-				viewportRows: () => rows,
-			}).render(width);
-		},
-	},
-	rewind: {
-		asset: "rewind",
-		title: "π - my-pi-agent · /rewind",
-		// The frame is its header, summary, five prompts, the detail line and the hint:
-		// 13 rows, so the window is sized to it rather than leaving a third of the
-		// poster empty below the closing rule.
-		bounds: { left: 80, top: 80, right: 920, bottom: 350 },
-		size: { width: 100, rows: 13 },
-		render: (width, rows) =>
-			new RewindListComponent({
-				points: REWIND_POINTS,
-				theme,
-				onClose: noop,
-				requestRender: noop,
-				viewportRows: () => rows,
-			}).render(width),
-	},
-	context: {
-		asset: "context",
-		title: "π - my-pi-agent · /context",
-		bounds: { left: 80, top: 80, right: 920, bottom: 640 },
-		size: { width: 100, rows: 30 },
-		render: (width, rows) =>
-			new ContextComponent({
-				theme,
-				report: CONTEXT_REPORT,
-				read: () => CONTEXT_REPORT,
-				isIdle: () => true,
-				compact: noop,
-				close: noop,
-				requestRender: noop,
-				viewportRowsSource: () => rows,
-			}).render(width),
-	},
-	watch: {
-		asset: "watch",
-		title: "π - my-pi-agent · /watchers",
-		bounds: { left: 80, top: 80, right: 920, bottom: 330 },
-		size: { width: 100, rows: 11 },
-		render: (width, rows) =>
-			new WatchListComponent(
-				() => WATCHES,
-				theme,
-				{ lines: () => undefined, drop: async (watch) => `Dropped ${watch.id}.` },
-				noop,
-				noop,
-				() => rows,
-			).render(width),
-	},
-	session: {
-		asset: "session",
-		title: "π - my-pi-agent · /mails",
-		// One scope at a time: the strip counts all three, four mail rows fill the body, and the ask under
-		// the cursor is the row `Enter` answers. Thirteen rows, so the window is sized to the frame rather
-		// than leaving the poster empty below its closing rule.
-		bounds: { left: 80, top: 80, right: 1000, bottom: 350 },
-		size: { width: 100, rows: 13 },
-		render: (width, rows) =>
-			new SessionListComponent({
-				board: BUS_BOARD,
-				theme,
-				callbacks: {
-					toggleWatch: async () => "Inbox watch off.",
-					releaseClaim: async () => true,
-					discard: async (ids) => ({ discarded: [...ids], kept: [] }),
-					reply: async (message) => `Replied to ${message.fromLabel}.`,
-					removeRecord: async (id) => `Removed ${id}'s record.`,
-				},
-				onClose: noop,
-				requestRender: noop,
-				now: () => now,
-				viewportRowsSource: () => rows,
-			}).render(width),
-	},
-	worktree: {
-		asset: "worktree",
-		title: "π - my-pi-agent · /worktree",
-		bounds: { left: 80, top: 80, right: 920, bottom: 400 },
-		size: { width: 100, rows: 16 },
-		render: (width, rows) =>
-			new WorktreeListComponent({
-				snapshot: WORKTREE_SNAPSHOT,
-				theme,
-				requestRender: noop,
-				onDone: noop,
-				reload: async () => WORKTREE_SNAPSHOT,
-				prune: async () => "Pruned 1 worktree",
-				mode: "auto",
-				viewportRowsSource: () => rows,
-			}).render(width),
-	},
-	memory: {
-		asset: "memory",
-		title: "π - my-pi-agent · /memory",
-		bounds: { left: 80, top: 80, right: 920, bottom: 330 },
-		size: { width: 100, rows: 11 },
-		render: (width, rows) =>
-			new MemoryPickerComponent(SCREEN_TUI, theme, MEMORY_CALLBACKS, noop, noop, () => rows).render(width),
-	},
-	wechat: {
-		asset: "wechat",
-		title: "π - my-pi-agent · /wechat",
-		bounds: { left: 80, top: 80, right: 920, bottom: 400 },
-		// One conversation: the body is the connection facts, the turn, and its prompt.
-		size: { width: 100, rows: 12 },
-		render: (width) =>
-			new StatusScreenComponent({
-				theme,
-				view: () => WECHAT_VIEW,
-				onClose: noop,
-				requestRender: noop,
-			}).render(width),
-	},
 	chrome: {
+		...session(OPEN_THE_SESSION),
 		asset: "chrome",
 		title: "π - my-pi-agent · chrome",
-		// The bounds give 102x36 cells in the capture profile; the pinned size keeps a
-		// hint row from wrapping, and the two spare columns keep the footer off the
-		// window edge where the crop can shave it. The rows fill the window: a frame
-		// shorter than the window leaves its spare cells at the bottom, where nothing
-		// in the picture accounts for them, and the spare rows the frame does draw
-		// belong above the rails.
-		bounds: { left: 80, top: 80, right: 919, bottom: 744 },
-		size: { width: 100, rows: 36 },
-		render: (width, rows) => renderHeroFrame(width, rows),
+	},
+	reach: {
+		...session(WHAT_IT_MAY_TOUCH),
+		asset: "reach",
+		title: "π - my-pi-agent · reach",
+	},
+	"hand-off": {
+		...session(HAND_PART_OF_IT_OFF),
+		asset: "hand-off",
+		title: "π - my-pi-agent · hand-off",
+	},
+	card: {
+		...session(FINISH_ONE_CARD),
+		asset: "card",
+		title: "π - my-pi-agent · card",
+	},
+	question: {
+		...session(IT_ASKS_INSTEAD_OF_GUESSING),
+		asset: "question",
+		title: "π - my-pi-agent · question",
+	},
+	context: {
+		...session(SEE_WHERE_THE_WINDOW_GOES),
+		asset: "context",
+		title: "π - my-pi-agent · context",
+	},
+	outlives: {
+		...session(THE_REPO_WAITS),
+		asset: "outlives",
+		title: "π - my-pi-agent · outlives",
+	},
+	wechat: {
+		...session(MY_PHONE_ASKS),
+		asset: "wechat",
+		title: "π - my-pi-agent · wechat",
 	},
 };
-
-/** Render the question dialog by capturing the component `ctx.ui.custom` builds. */
-
-function renderQuestion(width: number, rows: number): string[] {
-	let component: { render(w: number): string[] } | undefined;
-	const tui = { requestRender: noop, terminal: { rows, columns: width } };
-	const ctx = {
-		ui: {
-			custom: (
-				factory: (tui: unknown, theme: unknown, keybindings: unknown, done: unknown) => { render(w: number): string[] },
-			) =>
-				new Promise(() => {
-					component = factory(tui, theme, undefined, noop);
-				}),
-		},
-	};
-	void askViaTui(ctx as never, QUESTIONS);
-	return component ? component.render(width) : [];
-}
 
 /** The ANSI frame for one screen, sized to the live terminal or the overrides. */
 export function frame(screen: Screen, width: number, rows: number): string {

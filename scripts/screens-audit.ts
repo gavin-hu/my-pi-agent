@@ -1,32 +1,36 @@
 /**
- * Which picture is behind the renderer: `bun run verify:screens` (dev tooling).
+ * Which picture is behind the renderer, and which capability is behind a picture:
+ * `bun run verify:screens` (dev tooling).
  *
- * Reads `frames.json`, draws each pinned frame through the same frozen clock a capture uses, and
- * prints the report `screens/audit.ts` builds: a row per screen, the two fingerprints when they
- * disagree, and one `bun run capture:screens <name>` per picture that needs shooting. Read-only —
- * the only module that writes a fingerprint is the capture, and a record written without a window
- * would be a green claim over a stale picture.
+ * Two tables, because there are two questions. The frame table is `screens/audit.ts`: every
+ * registered screen, the fingerprint `frames.json` recorded for it, the one the renderer draws
+ * now, and one `capture:screens` command per picture that needs shooting. The coverage table is
+ * `screens/coverage.ts`: every capability, the story that proves it, the shots that claim it, and
+ * the six facts that can be wrong about that — no picture, a picture no page shows, a frame behind
+ * the record, a missing asset, two shots of one thing, an asset nothing claims.
  *
- * Exit 1 when a picture is behind, missing, or a record names no screen; 0 otherwise, which
- * includes a platform that cannot draw these frames (`option+enter` on macOS, `alt+enter`
- * elsewhere) — an audit that cannot see is not an audit that failed.
+ * Read-only. The only module that writes a fingerprint is the capture, and a record written
+ * without a window would be a green claim over a stale picture.
+ *
+ * Exit 1 when a picture is behind or missing, or a record names no screen; `--coverage` adds the
+ * capability table, and `--strict` lets its rows fail the run too — which is how the gate holds a
+ * page with no picture.
  */
 
 import { existsSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { auditFrames, auditOutput, derivativeWarning, isFailure } from "./screens/audit.ts";
-import { frameFingerprint, frameLines, readFrames } from "./screens/frames.ts";
-import { SCREENS, type Screen } from "./screens/index.ts";
+import { coverage, coverageOutput, isCoverageFailure } from "./screens/coverage.ts";
+import { frameFingerprint, readFrames } from "./screens/frames.ts";
+import { SCREENS } from "./screens/index.ts";
+import { CAPTURE_PLATFORM, FRAMES_DIR, draw, readCoverageInput } from "./screens/inventory.ts";
 
-/** Where the pictures and the record beside them live, resolved from this file rather than the cwd. */
-const FRAMES = join(dirname(import.meta.dir), "assets", "screens");
+/** Where the pictures and the record beside them live. */
+const FRAMES = FRAMES_DIR;
 
 /** The front page's hero: the picture, and the derivative encoded from it by the same capture. */
 const HERO_PNG = "chrome.png";
 const HERO_WEBP = "chrome.webp";
-
-/** These frames are drawn for macOS alone: the header spells the platform's own option-key word. */
-const CAPTURE_PLATFORM = "darwin";
 
 /** A file's modification time, or `undefined` when it is not there. */
 function mtime(path: string): number | undefined {
@@ -38,14 +42,18 @@ function mtime(path: string): number | undefined {
 }
 
 function main(): void {
+	const args = process.argv.slice(2);
+	const unknown = args.filter((arg) => arg !== "--coverage" && arg !== "--strict");
+	if (unknown.length > 0) {
+		console.error(`unknown option ${unknown.join(", ")}; the flags are --coverage and --strict`);
+		process.exit(1);
+	}
 	const compare = process.platform === CAPTURE_PLATFORM;
-	const recorded = readFrames();
 	const rows = auditFrames({
 		screens: SCREENS,
-		recorded,
+		recorded: readFrames(),
 		existing: (asset) => existsSync(join(FRAMES, `${asset}.png`)),
-		// A screen without a pinned size has no frame to draw, and `judge` has already said so.
-		render: (screen: Screen) => frameLines(screen, screen.size?.width ?? 100, screen.size?.rows ?? 30),
+		draw,
 		fingerprint: frameFingerprint,
 		compare,
 	});
@@ -53,8 +61,16 @@ function main(): void {
 	const lines = auditOutput(rows, { compare });
 	const derivative = derivativeWarning(mtime(join(FRAMES, HERO_PNG)), mtime(join(FRAMES, HERO_WEBP)));
 	if (derivative !== undefined) lines.push(derivative);
+
+	const framesFailed = rows.some((row) => isFailure(row.verdict));
+	let coverageFailed = false;
+	if (args.includes("--coverage")) {
+		const capabilityRows = coverage(readCoverageInput());
+		lines.push("", ...coverageOutput(capabilityRows, { compare }));
+		coverageFailed = args.includes("--strict") && capabilityRows.some((row) => isCoverageFailure(row));
+	}
 	process.stdout.write(`${lines.join("\n")}\n`);
-	process.exit(rows.some((row) => isFailure(row.verdict)) ? 1 : 0);
+	process.exit(framesFailed || coverageFailed ? 1 : 0);
 }
 
 if (import.meta.main) main();
