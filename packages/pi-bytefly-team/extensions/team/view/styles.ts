@@ -162,6 +162,11 @@ export const BOARD_CSS = pageSheet(`
    because "3/3" read exactly like "1/3" until it did. */
 .board-lane__signs{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}
 .board-lane__signs[hidden]{display:none}
+/* The lane's foot: what is wrong with it, under the cards it could not fix. One line, on the spine,
+   and no rule — the count is the ink that carries, and a healthy lane draws nothing at all. */
+.board-lane__foot{margin:var(--space-2) 0 0;padding-inline:var(--space-3);color:var(--muted);font:var(--fs-xs) var(--font-ui);line-height:var(--lh-normal)}
+.board-lane__foot[hidden]{display:none}
+.board-lane__foot-count{color:var(--warn);font-variant-numeric:tabular-nums}
 .bf-lane__count[data-tone="warn"]{color:var(--warn)}
 
 /* A card is a note: a tinted rectangle with no edge drawn round it, set off from its
