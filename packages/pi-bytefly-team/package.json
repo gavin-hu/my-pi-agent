@@ -13,6 +13,10 @@
     "extensions/**",
     "!**/*.test.ts"
   ],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
   "dependencies": {
     "@gavin-hu/pi-bytefly": "workspace:*"
   },

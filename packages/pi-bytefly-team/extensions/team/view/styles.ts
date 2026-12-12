@@ -162,13 +162,15 @@ export const BOARD_CSS = pageSheet(`
    because "3/3" read exactly like "1/3" until it did. */
 .board-lane__signs{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}
 .board-lane__signs[hidden]{display:none}
-/* The lane's foot: what is wrong with it, under the cards it could not fix. One line, on the spine,
-   and no rule — the count is the ink that carries, and a healthy lane draws nothing at all. */
+/* The pool's split and what a sweep can take: counts on the head they judge, nowrap and ellipsised
+   so a long clause cannot grow the sticky 30px line a caption is measured against. */
+.board-lane__split,.board-lane__sweep{flex:0 1 auto;min-width:0;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.board-lane__split[hidden],.board-lane__sweep[hidden]{display:none}
 .board-lane__foot{margin:var(--space-2) 0 0;padding-inline:var(--space-3);color:var(--muted);font:var(--fs-xs) var(--font-ui);line-height:var(--lh-normal)}
 .board-lane__foot[hidden]{display:none}
 .board-lane__foot-count{color:var(--warn);font-variant-numeric:tabular-nums}
-/* The lane a card is in, in the board's own colour: the word the lane head prints, so the needs-you
-   column points into the board it previews. Ink, not an edge — no chip, no border, no control. */
+/* The lane a card is in, in the board's colour: the lane head's word, so the column points into
+   the board. Ink, not an edge — no chip, no border, no control. */
 .board-lane-word{color:var(--lane-role,var(--muted));font:var(--fs-xs) var(--font-ui);white-space:nowrap}
 .bf-lane__count[data-tone="warn"]{color:var(--warn)}
 

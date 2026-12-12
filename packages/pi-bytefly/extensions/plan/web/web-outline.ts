@@ -17,6 +17,8 @@
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import { notesTally } from "./web-band.ts";
+import type { ReviewPageData } from "./web-payload.ts";
 
 /** One entry of the page's `outline` island: a heading, its line, and whether it moved. */
 export interface OutlineEntry {
@@ -317,17 +319,20 @@ export function renderFacts(
 	if (size)
 		size.textContent = `${entries.length} sections \u00b7 ${doc.querySelectorAll("#plan .bf-block").length} blocks`;
 	const total = doc.getElementById("comment-total");
-	if (total) {
-		// Open first, because a settled note is history: "3 open · 2 resolved" says what is
-		// left to answer, and the resolved half stays because the file keeps it.
-		const settled = notes.filter((note) => note.resolved === true).length;
-		const open = notes.length - settled;
-		total.textContent = settled === 0 ? String(open) : open + " open \u00b7 " + settled + " resolved";
-	}
-	// The column's own head counts every note it draws, resolved ones included: it is the list's
-	// length, while the rail's fact says how many are still open.
+	// The rail's fact answers what is left, open first: "3 open · 2 resolved" says what is still the
+	// reader's to answer, and the resolved half stays because the file keeps it.
+	const tally = notesTally(notes);
+	if (total)
+		total.textContent =
+			tally.resolved === 0 ? String(tally.open) : `${tally.open} open \u00b7 ${tally.resolved} resolved`;
+	// The column's head answers how many the list holds — it draws one card per note, resolved ones
+	// included — so its number is the total, and the open split stands beside it only when something
+	// is settled. A total beside an "open" that equals it is noise, and an "open" without the total
+	// beside three cards reads as a note gone missing (#1674).
 	const column = doc.getElementById("notes-count");
-	if (column) column.textContent = String(notes.length);
+	if (column) column.textContent = String(tally.total);
+	const openNotes = doc.getElementById("notes-open");
+	if (openNotes) openNotes.textContent = tally.resolved === 0 ? "" : `\u00b7 ${tally.open} open`;
 	for (const line of Object.keys(counters)) {
 		const node = counters[Number(line)];
 		if (node) node.hidden = true;
@@ -341,6 +346,31 @@ export function renderFacts(
 		node.textContent = String(value + 1);
 		node.hidden = false;
 	}
+}
+
+/**
+ * The review facts panel's markup: the step progress an owner or a viewer is owed — approval is what
+ * an owner's list is seeded from, and a viewer is reading the same steps — and the comment total.
+ *
+ * It lives here, beside `renderFacts` that fills the same three ids from the page's own blocks and
+ * notes: the markup and its painter are one subject, and a region's markup belongs with its region
+ * rather than in the frame that assembles them (#1678's split of web-page.ts).
+ */
+export function reviewFacts(data: ReviewPageData): string {
+	// A step has no done state before approval, so the row that said `0/5 ticked` was a meter that
+	// could not move. These three can: how many checks a machine can prove, how long the review is,
+	// and how much has been said. The client keeps them true as notes are added and a revision lands.
+	const checks = data.promise.filter((line) => line.kind === "check").length;
+	const run = new Set(data.promise.filter((line) => line.kind === "run").map((line) => line.index)).size;
+	const judged = Math.max(0, checks - run);
+	const proof = checks === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
+	const size = `${data.outline.length} sections \u00b7 ${data.blocks.length} blocks`;
+	const notes = data.notes.length;
+	return `<div class="review-facts" id="review-facts">
+<div class="review-fact"><span>Proof</span><span class="review-fact__value" id="fact-proof">${proof}</span></div>
+<div class="review-fact"><span>Size</span><span class="review-fact__value" id="fact-size">${size}</span></div>
+<div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">${notes}</span></div>
+</div>`;
 }
 
 /** The section list, the facts beside it, and the pass that marks where the reader is. */

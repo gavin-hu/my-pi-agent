@@ -38,18 +38,15 @@ const REPO = join(import.meta.dir, "..");
 /** The published library, where every module under `lib/` lives now. */
 const LIBRARY = join(REPO, "packages", "pi-bytefly", "lib");
 
-/** Every entry Pi is handed, from the root manifest: the list a budget or a deferral is counted over. */
-const ENTRIES = manifestEntries(REPO);
-
-interface PackageJson {
-	dependencies?: Record<string, string>;
-}
-
-const PACKAGE = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")) as PackageJson;
+/** The packages that publish, the workspace root aside: they hand Pi every entry and every dependency. */
+const PACKS = packageRoots().filter((pkg) => pkg.root !== "");
+/** Every entry Pi is handed, as the packs declare them: the list a budget or a deferral is counted over. */
+const ENTRIES = PACKS.flatMap((pkg) => manifestEntries(join(REPO, pkg.root)));
 
 /** The workspace's own packages are the tree's code, not runtime dependencies: the split asks an entry to import the library statically. */
 const WORKSPACE = new Set(packageRoots().map((pkg) => pkg.name));
-const DEPENDENCIES = new Set(Object.keys(PACKAGE.dependencies ?? {}).filter((name) => !WORKSPACE.has(name)));
+/** What a pack declares as a runtime dependency, by name: the set a static import at registration is judged by. */
+const DEPENDENCIES = new Set(PACKS.flatMap((pkg) => pkg.dependencies).filter((name) => !WORKSPACE.has(name)));
 
 /**
  * A dependency allowed to load at registration, with the reason it must: a new exception is a reviewable sentence.

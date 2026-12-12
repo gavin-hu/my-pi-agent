@@ -197,6 +197,12 @@ describe("the package manifest", () => {
 			entries: ["./extensions/codebase/index.ts"],
 			files: ["extensions/**", "!**/*.test.ts"],
 			dependencies: ["@gavin-hu/pi-bytefly"],
+			version: "",
+			skills: [],
+			themes: [],
+			image: "",
+			peerDependencies: {},
+			publishConfig: undefined,
 		});
 	});
 
@@ -211,6 +217,12 @@ describe("the package manifest", () => {
 			entries: [],
 			files: [],
 			dependencies: [],
+			version: "",
+			skills: [],
+			themes: [],
+			image: "",
+			peerDependencies: {},
+			publishConfig: undefined,
 		});
 	});
 

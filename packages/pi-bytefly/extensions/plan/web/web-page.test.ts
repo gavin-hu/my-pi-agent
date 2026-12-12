@@ -9,7 +9,6 @@ import { argumentlessCalls, declaredFunctions, missingBundleBodies } from "../..
 import { islandOf, reviewPage } from "../../../../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { REVIEW_CSS, PLAN_COLLAPSE_MAX } from "./web-page.ts";
-import { paintBandCounts } from "./web-band.ts";
 import { approvalFacts } from "../review/approval.ts";
 import { kitNamesIn } from "../../../../../test/helpers/web-classes.ts";
 describe("the review's tab", () => {
@@ -143,6 +142,14 @@ describe("review page", () => {
 		expect(markup).not.toContain("UNIQUE_PLAN_TEXT");
 	});
 
+	test("gives a finger's targets a thumb's width, in the layer that beats the kit's", () => {
+		// .bf-btn--icon states min-width:30px in the components layer, and a layer beats specificity:
+		// the chrome's two boxes only grow in a rule the page lays down after the layers (#1678).
+		expect(REVIEW_CSS).toContain("@media (pointer:coarse){");
+		expect(REVIEW_CSS).toContain('.bf-block__add::after{content:"";position:absolute;inset:-10px}');
+		expect(REVIEW_CSS).toContain(".review-bar .bf-app__chrome .bf-btn{min-width:44px;min-height:44px}");
+	});
+
 	test("gives the disabled view's reason a line of its own", () => {
 		// The line under the switch says what the view hid, and the reason says why a segment is off.
 		// Both lived in one paragraph separated by a space, so the Comments view read "33 hidden No
@@ -150,45 +157,13 @@ describe("review page", () => {
 		expect(REVIEW_CSS).toContain("#review-view-why{display:block");
 	});
 
-	test("names each number the narrow band prints", () => {
-		// The row is also the fold's own name: "All 1/3 1" is three figures with no subject.
-		const nodes: Record<string, { text: string | null; labels: Record<string, string> }> = {
-			"band-steps": { text: "", labels: {} },
-			"band-comments": { text: "", labels: {} },
-		};
-		const scope = globalThis as unknown as { document?: unknown };
-		const before = scope.document;
-		scope.document = {
-			getElementById: (id: string) => {
-				const node = nodes[id];
-				if (node === undefined) return null;
-				return {
-					get textContent(): string {
-						return node.text ?? "";
-					},
-					set textContent(value: string) {
-						node.text = value;
-					},
-					setAttribute(name: string, value: string) {
-						node.labels[name] = value;
-					},
-				};
-			},
-		};
-		try {
-			paintBandCounts({ done: 1, total: 3 }, [{}, { resolved: true }]);
-		} finally {
-			scope.document = before;
-		}
-		expect(nodes["band-steps"]?.text).toBe("1/3");
-		expect(nodes["band-steps"]?.labels["aria-label"]).toBe("1 of 3 steps done");
-		expect(nodes["band-comments"]?.text, "the open notes, not the column's total").toBe("1");
-		expect(nodes["band-comments"]?.labels["aria-label"]).toBe("1 open note");
-	});
-
 	test("shows the review facts, the shell's rule, and the keyboard sheet", () => {
 		const html = reviewPage();
 		expect(html).toContain('id="review-facts"');
+		// The column's head is the list's length, with the open split beside it only when something is
+		// settled: two spans, so no reader takes a total for an open count (#1674).
+		expect(html).toContain('id="notes-count"');
+		expect(html).toContain('id="notes-open"');
 		// Three facts the page can measure: what a machine can prove, how long the review is, and how
 		// much has been said. The step meter that read `0/5 ticked` could not move before approval.
 		expect(html).toContain('id="fact-proof"');
@@ -278,8 +253,27 @@ describe("the page's chrome", () => {
 		expect(REVIEW_CSS).toContain("@media (max-width:1180px){");
 		expect(REVIEW_CSS).not.toContain(".bf-app__sidebar{position:static");
 		expect(REVIEW_CSS).toContain(".review-nav__title{display:none}");
-		// A title is read from its head, unlike the paths the kit cuts; one page rule says so.
-		expect(REVIEW_CSS).toContain(".review-bar .bf-context--subject{direction:ltr;text-align:left}");
+		// A title is read from its head, unlike the paths the kit cuts, and it is the page's name: the
+		// kit's path ink is 13px mono --dim, so the review restates the type here (#1676).
+		expect(REVIEW_CSS).toContain(".review-bar .bf-context--subject{direction:ltr;text-align:left;");
+		expect(REVIEW_CSS).toContain("font:var(--fw-semibold) var(--fs-base)/20px var(--font-ui);color:var(--text)}");
+	});
+
+	test("gives the reading line the row, and the rail's finish sentence its foot", () => {
+		// Capped at 24ch it read "§ Cache the price tabl…" with ~600px empty beside it; the full name
+		// was already its title, so only the cap was the defect (#1679). The finish sentence left the
+		// rail's head — where it was the page's only boxed thing — for the foot (#1680).
+		expect(REVIEW_CSS).toContain(".review-where{flex:1 1 auto;min-width:0;");
+		expect(REVIEW_CSS).not.toContain("max-width:24ch");
+		expect(REVIEW_CSS).toContain(".review-finish{margin:0 0 var(--space-2);padding:0;");
+		expect(REVIEW_CSS, "no frame on the one sentence").not.toContain(
+			".review-finish{margin:0 0 var(--space-2);padding:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-snug);border",
+		);
+		const html = reviewPage();
+		const foot = html.slice(html.indexOf('class="bf-rail__foot"'));
+		expect(foot, "the sentence is the foot's, under the outline").toContain('class="review-finish"');
+		expect(foot, "and the key hints follow it").toContain('class="review-hints"');
+		expect(html.slice(0, html.indexOf('class="bf-rail__foot"'))).not.toContain('class="review-finish"');
 	});
 
 	test("wears the kit's inline button instead of sizing its own", () => {

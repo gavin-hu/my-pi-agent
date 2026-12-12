@@ -332,3 +332,69 @@ test("keeps a settled card's ink, rather than fading it under AA", () => {
 	expect(REVIEW_CSS).not.toContain(".bf-comment--resolved .bf-comment__quote");
 	expect(REVIEW_CSS).toContain(".bf-comment--resolved .bf-comment__body{color:var(--muted)}");
 });
+
+describe.skipIf(REVIEW_CHROME === undefined)("a finger's targets", () => {
+	interface Finger {
+		add: { h: number; up: boolean };
+		actions: number;
+		note: number;
+		more: number;
+		switchItem: number;
+		help: { w: number; h: number };
+		theme: { w: number; h: number };
+	}
+
+	/**
+	 * Every target, measured in the page. The plus button is read as a finger meets it: a point 8px
+	 * outside its ink that its `::after` ring has to own (#1678).
+	 */
+	const MEASURE = `(function () {
+		function box(selector) { var n = document.querySelector(selector); if (!n) return { w: 0, h: 0 }; var r = n.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) }; }
+		var add = box(".bf-block__add");
+		var node = document.querySelector(".bf-block__add");
+		var up = false;
+		if (node) { var r = node.getBoundingClientRect(); var at = document.elementFromPoint(r.left - 8, r.top + r.height / 2); up = !!(at && at.closest && at.closest(".bf-block__add")); }
+		return { add: { h: add.h, up: up }, actions: box(".bf-comment__actions .bf-btn").h, note: box("#note-add").h, more: box("#review-more > summary").h, switchItem: box("#review-view .bf-tabs__item").h, help: box("#keys-open"), theme: box(".bf-app__chrome .bf-btn") };
+	})()`;
+
+	test("gives every control a thumb's width at 390, and leaves a mouse at 24", async () => {
+		// `pointer:coarse` is what the fix rides on, so the tab is a touch context, not a narrow one.
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(3, "name the ceiling")] });
+		const touch = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+		const desk = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+		try {
+			await touch.goto(local.url, { waitUntil: "load" });
+			await touch.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+			// The view switch lives in the fold, which is shut at boot on a phone.
+			await touch.click("#review-sections > summary");
+			const finger = (await touch.evaluate(MEASURE)) as Finger;
+			expect(finger.add.h, "the block's + keeps its 24px ink").toBe(24);
+			expect(finger.add.up, "and its ring owns a point 8px outside it").toBe(true);
+			for (const [name, value] of Object.entries({
+				actions: finger.actions,
+				note: finger.note,
+				more: finger.more,
+				switchItem: finger.switchItem,
+				help: finger.help.h,
+				theme: finger.theme.h,
+			})) {
+				expect(value, `${name} is a thumb's height`).toBeGreaterThanOrEqual(44);
+			}
+			expect(finger.help.w, "the help box is square enough to hit").toBeGreaterThanOrEqual(44);
+			expect(finger.theme.w, "and so is the theme's").toBeGreaterThanOrEqual(44);
+			// The same page with a mouse is the page it was: 24px ink, 24px buttons, no ring.
+			await desk.goto(local.url, { waitUntil: "load" });
+			await desk.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+			const mouse = (await desk.evaluate(MEASURE)) as Finger;
+			expect(mouse.add.h, "a mouse keeps the 24px disc").toBe(24);
+			expect(mouse.add.up, "and no ring: the gutter is the sentence's").toBe(false);
+			expect(mouse.actions, "a card's action is 24 tall for a mouse").toBe(24);
+		} finally {
+			await touch.goto("about:blank");
+			await touch.close();
+			await desk.goto("about:blank");
+			await desk.close();
+			await local.close();
+		}
+	});
+});

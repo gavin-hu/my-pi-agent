@@ -15,7 +15,7 @@ still owes and says so once — a count per source, and the command that expands
 | What you want | What to do |
 |---|---|
 | See what finished without paging through rows | Nothing: the turn's first line counts it, e.g. `job: 24 background jobs finished` |
-| Read the details of what was counted | Run the command named on the line — `` `job logs <id>` ``, `` `session read` ``, `` `watch matches <id>` ``, `code_review` with action `comments` |
+| Read the details of what was counted | Run the command named on the line — `` `job logs <id>` ``, `` `team read` ``, `` `watch matches <id>` ``, `code_review` with action `comments` |
 | Be interrupted by one outcome and not the rest | Opt that outcome into waking you: `job --wake`, `watch --wake`, or a session-bus inbox in `wake` mode |
 | Turn the reporting off | Switch the extension off — see [Settings](#settings) |
 
@@ -39,7 +39,7 @@ What reports through it, and what each line carries:
 |---|---|---|
 | `job` | `N background jobs finished` | `` `job logs <id>` ``, or `job list` for the table |
 | `watch` | `N watched lines matched` | `` `watch matches <id>` `` |
-| `session-bus` | `1 handoff`, `N new messages` | `session read` |
+| `session-bus` | `1 handoff`, `N new messages` | `team read` |
 | `code-review` | `N review comments sent` | `code_review` with action `comments` |
 
 The notice is one custom message of type `my-pi-agent/notice`, so the transcript
@@ -68,7 +68,7 @@ have already said an outage, and forgetting that on a `/resume` costs one extra 
 ## Limits
 
 - A source is only counted once per turn. Mail you have been told about but have not
-  read is not repeated on the next turn; `session read` is how you check.
+  read is not repeated on the next turn; `team read` is how you check.
 - An outcome that arrives mid-turn waits for the run to settle before it can wake you,
   and an interrupted run is not woken again for it.
 - A source that cannot report is no reason to interrupt you: its line arrives at the
@@ -86,5 +86,5 @@ Nothing to configure. Switch it off with `PI_DISABLED_EXTENSIONS=pending`, in
 ## Learn more
 
 - [`job`](./job.md) — the two verbs that most often owe something, jobs and watchers.
-- [`session-bus`](./team.md) — mail and handoffs between panes.
+- [`team`](./team.md) — mail and handoffs between panes.
 - [Context and prompt budget](./context.md) — why a count beats a burst.

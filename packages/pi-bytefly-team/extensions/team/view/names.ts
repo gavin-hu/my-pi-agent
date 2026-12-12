@@ -45,6 +45,8 @@ export const BOARD_CLASS = {
 	laneFoot: "board-lane__foot",
 	laneFootCount: "board-lane__foot-count",
 	laneWord: "board-lane-word",
+	laneSplit: "board-lane__split",
+	laneSweep: "board-lane__sweep",
 
 	// One row: the card's body, its facts, and its paths.
 	row: "board-row",

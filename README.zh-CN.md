@@ -63,7 +63,7 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # 固定版本
 Windows、macOS 和 Linux 均可运行，完整检查套件在每个平台上都会执行。
 
 一切都是可选的，且可独立开关。没有任何东西被分叉，也没有写入任何已安装的 Pi 文件：
-Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资源，因此
+Pi 通过该包自身的 `package.json` 里的 `pi` manifest 发现这些资源，因此
 该包能像其他包一样随 Pi 一起升级。
 
 然后在 Pi 中：
@@ -77,10 +77,12 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 ## 包含内容
 
-19 个扩展、6 个随包技能，以及 2 个主题，按它们所服务的工作分组。
+19 个扩展、6 个随包技能，以及 2 个主题，按发布它们的包分组：基础包 `@gavin-hu/pi-bytefly`
+—— 也以 `my-pi-agent` 发布 —— 以及各自只带一个界面的三个部分包。
+[包一览](./docs/packages/README.md) 写明每个包带什么、需要什么、代价是什么。
 每个扩展在 `docs/extensions/` 下的页面提供完整的工具与命令说明，并以能力表开头。
 
-### 规划与委派
+### 基础包 —— 规划与委派
 
 | 扩展 | 工具与命令 | 说明 |
 |---|---|---|
@@ -93,31 +95,46 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 | [`pending`](./docs/extensions/pending.md) | — | 把作业、匹配、邮件与审阅意见合成一条通知：按来源计数，并给出展开它的命令。 |
 | [`capability`](./docs/extensions/capability.md) | `/capability` | 让模型先用手上的工具，用一句拒绝代替一段脚本。 |
 | [`serve`](./docs/extensions/serve.md) | — | 本会话唯一的 loopback 服务，`/board`、`/browse` 与 plan review 共用一个端口。 |
-| [`team`](./docs/extensions/team.md) | `team`、`card`、`/board`、`/lead`、`/team`、`/mails`（屏幕） | 轮次：谁在场、看板上有什么，以及它对同伴说了什么。 |
 | [`git`](./docs/extensions/git.md) | `git`, `worktree`, `/worktree` (screen), `/worktree enter\|exit\|prune`, `--worktree`, `/rewind`, `↺ N` 标记 | 仓库即一个界面：十六个动词、隔离的工作区，以及回退。 |
 | [`context`](./docs/extensions/context.md) | `/context` | 显示上下文窗口的去向，并从报告中触发压缩。 |
 
-### 保护你的工作
+### 基础包 —— 保护你的工作
 
 | 扩展 | 工具与命令 | 说明 |
 |---|---|---|
 | [`memory`](./docs/extensions/memory.md) | `memory`, `/memory` | 跨会话的持久笔记，以可读、可改的 Markdown 保存。 |
 
-### 连通外部世界
+### 基础包 —— 连通外部世界
 
 | 扩展 | 工具与命令 | 说明 |
 |---|---|---|
 | [`web-access`](./docs/extensions/web-access.md) | `web_search`, `web_fetch` | 搜索网络并把页面抓取为可读文本，支持分页、`find` 与 SSRF 检查。 |
-| [`codebase`](./docs/extensions/codebase.md) | `/browse`, `code_review`, `/review` | 把工作目录变成页面：文件树，以及可以逐行留言的 diff。 |
 | [`file-read`](./docs/extensions/file-read.md) | `read_doc` | 在进程内从本地 PDF、DOCX、DOC、ODT、RTF 或 XLSX 提取文本，支持分页。 |
 | [`file-open`](./docs/extensions/file-open.md) | `/open`, `open_path` | 用操作系统原生应用打开或定位文件/目录。 |
-| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | 把一段微信聊天桥接到实时会话：入站消息进入，回答流式返回。 |
 
-### 界面与维护
+### 基础包 —— 界面与维护
 
 | 扩展 | 工具与命令 | 说明 |
 |---|---|---|
 | [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly`（`settings`、`skills`、`update`、`upgrade` 子命令） | 可见的那一层：头部、页脚、转录块、设置界面、通知 —— 以及每个扩展都会读取的配置 `bytefly.json`。 |
+
+### 团队包 —— 轮次
+
+| 扩展 | 工具与命令 | 说明 |
+|---|---|---|
+| [`team`](./docs/extensions/team.md) | `team`、`card`、`/board`、`/lead`、`/team`、`/mails`（屏幕） | 轮次：谁在场、看板上有什么，以及它对同伴说了什么。 |
+
+### 代码包 —— 仓库即页面
+
+| 扩展 | 工具与命令 | 说明 |
+|---|---|---|
+| [`codebase`](./docs/extensions/codebase.md) | `/browse`, `code_review`, `/review` | 把工作目录变成页面：文件树，以及可以逐行留言的 diff。 |
+
+### 微信包 —— 桥
+
+| 扩展 | 工具与命令 | 说明 |
+|---|---|---|
+| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | 把一段微信聊天桥接到实时会话：入站消息进入，回答流式返回。 |
 
 ### 技能
 
@@ -181,9 +198,11 @@ PI_DISABLED_EXTENSIONS=todo,job pi -e .
 | [文档站点](https://gavin-hu.github.io/my-pi-agent/) | 浏览器版本：首页、安装与配置，以及覆盖每个扩展页面的侧边栏。 |
 | [安装](./docs/install.md) | 添加本包、固定版本、升级与移除。 |
 | [配置](./docs/configuration.md) | 解析规则、设置界面，以及每个键的默认值与取值范围。 |
+| [教程](./docs/tutorials/README.md) | 七篇演练：一个任务、一份计划、一块看板、一个 worktree、一次委派、一次浏览，以及微信。 |
 | [扩展文档](./docs/extensions/) | 每个扩展一页：它做什么、如何上手，以及参考部分；每个工作流各配一篇教程。 |
 | [工具与命令](./docs/extensions/README.md#tools-and-commands) | 本包注册的每个工具、斜杠命令与界面，按名称列出，并指向拥有它的页面。 |
 | [安全](./docs/security.md) | 回环与远程界面的信任边界。 |
+| [故障排查](./docs/troubleshooting.md) | 从终端打印的那句话开始：原因、修复方法，以及写着它的那个页面。 |
 | [设计系统](./packages/pi-bytefly/lib/surface/tui/README.md) | 屏幕上的颜色、字形与区块各表示什么，以及任何界面都要遵守的规则。 |
 | [参与贡献](./CONTRIBUTING.md) | 本地设置、分支流程、检查项与发布流程。 |
 

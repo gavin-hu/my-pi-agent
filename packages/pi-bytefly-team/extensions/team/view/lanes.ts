@@ -50,11 +50,12 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
    * punctuation between two numbers. The heading therefore names itself from the same
    * facts -- "Plan, 1 of 3" -- and the pill keeps the shape.
    */
-  function headLabel(lane, shown, owed) {
+  function headLabel(lane, shown, owed, spoken) {
     var signs = owed === undefined || owed === 0 ? "" : ", " + owed + " waiting on a signature";
-    if (shown !== undefined) return lane.label + ", " + shown + " of " + lane.cards.length + signs;
-    if (lane.limit !== undefined) return lane.label + ", " + lane.count + " of " + lane.limit + signs;
-    return lane.label + ", " + plural(lane.count, "card") + signs;
+    var more = spoken === undefined || spoken === "" ? "" : ", " + spoken;
+    if (shown !== undefined) return lane.label + ", " + shown + " of " + lane.cards.length + more + signs;
+    if (lane.limit !== undefined) return lane.label + ", " + lane.count + " of " + lane.limit + more + signs;
+    return lane.label + ", " + plural(lane.count, "card") + more + signs;
   }
 
   /** The lane section for one lane, created once and then reused. */
@@ -77,6 +78,10 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
     // The pens a pulled lane is waiting on, beside its count: a lane can be half full and hold
     // nothing but signatures, and the pill alone cannot say that.
     head.appendChild(el("span", N.laneSigns));
+    // The pool's shape, and what a sweep can take: facts about this lane's own cards from the groups
+    // the frame computes, printed only where they have something to say.
+    head.appendChild(el("span", N.laneSplit));
+    head.appendChild(el("span", N.laneSweep));
     section.appendChild(head);
     var list = el("ol", N.laneList);
     list.id = "lane-" + lane.key;
@@ -151,9 +156,36 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
           signs.textContent = owed === 0 ? "" : "\u00b7 " + owed + " to sign";
           signs.hidden = owed === 0;
         }
+        // What the pool is made of, and what a sweep can take: two groups the frame computes and no
+        // lane could show. Scoped to their own lane — a sweep count over Execute would be a lie —
+        // and silent at zero, like every other clause on this head.
+        var roundOf = view.round || {};
+        var split = section.querySelector("." + N.laneSplit);
+        var splitSaid = "";
+        if (split) {
+          var ready = lane.key === "backlog" ? (roundOf.ready || []).length : 0;
+          var shelved = lane.key === "backlog" ? (roundOf.shelved || []).length : 0;
+          var parts = [];
+          if (ready > 0) parts.push(ready + " ready");
+          if (shelved > 0) parts.push(shelved + " shelved");
+          splitSaid = parts.join(", ");
+          split.textContent = parts.length === 0 ? "" : " \u00b7 " + splitSaid;
+          split.hidden = parts.length === 0;
+        }
+        var sweep = section.querySelector("." + N.laneSweep);
+        var sweepSaid = "";
+        if (sweep) {
+          var sweepable = lane.key === "done" ? (roundOf.archivable || []).length : 0;
+          if (sweepable > 0) sweepSaid = sweepable + " to sweep";
+          sweep.textContent = sweepSaid === "" ? "" : " \u00b7 " + sweepSaid;
+          sweep.hidden = sweepSaid === "";
+        }
         // The visible pill and the spoken name come from the same numbers, so a filtered lane
         // says "1 of 2" rather than reading as a board of one card.
-        if (head) head.setAttribute("aria-label", headLabel(lane, filtered ? shown.length : undefined, owed));
+        if (head) {
+          var spoken = [splitSaid, sweepSaid].filter(function (said) { return said !== ""; }).join(", ");
+          head.setAttribute("aria-label", headLabel(lane, filtered ? shown.length : undefined, owed, spoken));
+        }
       }
       var none = section.querySelector(".bf-lane__empty");
       if (none) {

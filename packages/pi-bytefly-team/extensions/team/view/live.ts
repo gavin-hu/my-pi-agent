@@ -249,8 +249,10 @@ const liveTemplate = String.raw`(function () {
     }
     view.round = {
       owners: owners,
+      // The rollup's groups, expanded to the cards they name. unassigned is not here: it is the
+      // pool's remainder (count minus ready minus shelved), so sending it would be the frame doing
+      // arithmetic the page can do, for a group nothing reads.
       ready: expand(round.ready),
-      unassigned: expand(round.unassigned),
       shelved: expand(round.shelved),
       unplanned: expand(round.unplanned),
       unapproved: expand(round.unapproved),

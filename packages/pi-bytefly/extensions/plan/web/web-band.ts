@@ -41,20 +41,44 @@ function bandDocument(): BandDocument {
 	return (globalThis as unknown as { document: BandDocument }).document;
 }
 
+/** One list's three numbers, as every figure on the page reads them. */
+export interface NotesTally {
+	total: number;
+	open: number;
+	resolved: number;
+}
+
+/**
+ * The page's one note arithmetic.
+ *
+ * Four figures ask about the same list — the header's chip, the band's chip, the rail's fact and the
+ * notes column's head — and each used to divide it itself, which is how "2 open notes" and "Notes 3"
+ * came to sit 300px apart on one screen (#1674). They read this instead: `open` is what the review
+ * still has to answer, `resolved` is the history the file keeps, and `total` is the list's length,
+ * which is what a column headed "Notes" draws one card per.
+ */
+export function notesTally(notes: readonly { resolved?: boolean }[]): NotesTally {
+	let resolved = 0;
+	for (const note of notes) if (note.resolved === true) resolved += 1;
+	return { total: notes.length, open: notes.length - resolved, resolved };
+}
+
 /**
  * The row's two counts. A plan with no Steps section has no progress to show, so that chip is
  * blank rather than `0/0` — the rail hides that row for the same reason. Each chip names its own
- * number, because the row is one line of figures and the subject of each is not on the page.
+ * number in its text, because the row is one line of figures and the subject of each is not on the
+ * page: `1/3` beside the view chip read as a pager, and a bare `2` could have been anything (#1675).
+ * The aria-label keeps the sentence a screen reader hears.
  */
 export function paintBandCounts(steps: BandSteps, notes: readonly { resolved?: boolean }[]): void {
 	const doc = bandDocument();
-	const open = notes.filter((note) => note.resolved !== true).length;
+	const tally = notesTally(notes);
 	const progress = doc.getElementById("band-steps");
 	const said = doc.getElementById("band-comments");
-	if (progress) progress.textContent = steps.total === 0 ? "" : `${steps.done}/${steps.total}`;
+	if (progress) progress.textContent = steps.total === 0 ? "" : `${steps.done}/${steps.total} steps`;
 	if (progress) progress.setAttribute?.("aria-label", `${steps.done} of ${steps.total} steps done`);
-	if (said) said.textContent = String(open);
-	if (said) said.setAttribute?.("aria-label", open === 1 ? "1 open note" : `${open} open notes`);
+	if (said) said.textContent = `${tally.open} open`;
+	if (said) said.setAttribute?.("aria-label", tally.open === 1 ? "1 open note" : `${tally.open} open notes`);
 }
 
 /** The row's view chip, in the words the switch itself uses. */
@@ -63,5 +87,5 @@ export function paintBandView(label: string | null): void {
 	if (view && label) view.textContent = label;
 }
 
-/** The band's painters, as source for the client bundle. */
-export const WEB_BAND_JS = [bandDocument, paintBandCounts, paintBandView].map(pageSource).join("\n\n");
+/** The band's painters and the page's one tally, as source for the client bundle. */
+export const WEB_BAND_JS = [notesTally, bandDocument, paintBandCounts, paintBandView].map(pageSource).join("\n\n");

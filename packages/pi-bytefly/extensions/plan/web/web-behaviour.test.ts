@@ -251,12 +251,51 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 			// Settled: the body stays — a quote is not stored, so the text is the record.
 			expect(await page.textContent(".bf-comment--resolved .bf-comment__body")).toBe("mine to settle");
 			expect(await page.textContent("#comment-total")).toBe("1 open · 1 resolved");
+			// The other three figures follow the same tally: the header counts the open one, the band's
+			// chip says so in words, and the column's head keeps the list's length with the split beside
+			// it — no figure can answer "how many notes" differently from another (#1674).
+			expect(await page.textContent("#notes-count")).toBe("2");
+			expect(await page.textContent("#notes-open")).toBe("· 1 open");
+			expect(await page.textContent("#band-comments")).toBe("1 open");
+			expect(await page.textContent(".bf-live__text")).toContain("1 open note");
 			// Reopen puts it back.
 			await page.click(".bf-comment__actions .bf-btn");
 			expect(await page.$eval(".bf-comment", (node) => node.className)).not.toContain("bf-comment--resolved");
 			expect(await page.textContent("#comment-total")).toBe("2");
 		} finally {
 			// The tab outlives this case's mount: park it before the server goes.
+			await page.goto("about:blank");
+			await local.close();
+		}
+	});
+
+	test("names every note figure, and the band's row still fits a phone", async () => {
+		// The band's two chips name their numbers now, so the row is ~35px wider at 390: it must still fit
+		// the phone rather than scroll sideways, and the five figures a reader can see at once must agree.
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			notes: [reviewNote(1, "mine to settle"), reviewNote(3, "a third"), reviewNote(4, "the other one")],
+		});
+		const page = await openPlanTab(browser, local.url, { width: 390, height: 844 });
+		try {
+			await page.waitForSelector("#review-notes .bf-comment", { timeout: REVIEW_PAINT_MS });
+			expect(await page.textContent("#band-steps")).toBe("1/3 steps");
+			expect(await page.textContent("#band-comments")).toBe("3 open");
+			expect(await page.textContent("#comment-total")).toBe("3");
+			expect(await page.textContent("#notes-count")).toBe("3");
+			expect(await page.textContent("#notes-open"), "nothing is settled, so no split").toBe("");
+			// One settles: two open, one resolved, and every figure moves with the same tally.
+			await page.click(".bf-comment__actions .bf-btn");
+			expect(await page.textContent("#band-comments")).toBe("2 open");
+			expect(await page.textContent("#comment-total")).toBe("2 open · 1 resolved");
+			expect(await page.textContent("#notes-count")).toBe("3");
+			expect(await page.textContent("#notes-open")).toBe("· 2 open");
+			expect(await page.textContent(".bf-live__text"), "the header counts the open ones").toContain("2 open notes");
+			const overflow = await page.evaluate(
+				"document.documentElement.scrollWidth - document.documentElement.clientWidth",
+			);
+			expect(overflow, "the wider chips do not push the page sideways").toBe(0);
+		} finally {
 			await page.goto("about:blank");
 			await local.close();
 		}

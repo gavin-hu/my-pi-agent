@@ -1,5 +1,7 @@
 # wechat — one conversation, on the phone
 
+> Ships in [`@gavin-hu/pi-bytefly-wechat`](../packages/pi-bytefly-wechat.md).
+
 The bridge connects one WeChat account to one Pi session: a message from the chat
 starts a turn in the terminal, the answer streams back, and both sides share one
 transcript, one context, and one toolset. Only the account's owner is answered.

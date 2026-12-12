@@ -1,12 +1,12 @@
 # card — the board, and one card by the id most verbs name
 
-A card is one feature on the round: its lane, its owner, what it waits on, the contract it promises and
-the notes that explain it. `card` is both tools the work needs since #1607: three verbs name no card
-— `list`, `add`, `sweep` — and the other sixteen take an `id`. A call with an id is a card's verb, one
-without is the collection's: the verb tells them apart, not the fields.
+> Ships in [`@gavin-hu/pi-bytefly-team`](../packages/pi-bytefly-team.md).
+
+A card is one feature on the round: its lane, its owner, what it waits on, the contract it promises and the
+notes that explain it. `card` is both tools the work needs since #1607: `list`, `add` and `sweep` name no
+card, and the other sixteen take an `id` — a call with an id is a card's verb, one without is the collection's.
 
 <img src="../../assets/screens/card.png" alt="Two of a card's verbs in one turn: `card take #5` with its rail reading `#5 plan · Invoice totals round the wrong way · gavin`, then `card present #6` reading `#6 plan · Round invoice totals at the boundary · gavin` — the id, the lane, the title and the owner on every call" width="1678" height="1599">
-
 
 - **One card, one file**, and one lane at a time — `backlog`, `plan`, `execute`, `blocked`, `done` — with one
   transition between any two that are adjacent.

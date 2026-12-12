@@ -79,11 +79,12 @@ describe("the fragments' bodies", () => {
 	test("renders the frame it was sent, with the rollup's names expanded before anything draws", () => {
 		// A frame carries every card once, in its lane, and the rollup groups by id. The expansion is
 		// one place, in `paintFrame`, so no fragment reads a name where it expects a card — and a
-		// bundle that lost it would draw an empty queue with every static check green.
+		// bundle that lost it would draw an empty queue with every static check green. `unassigned` is
+		// the one group not expanded: it is the pool's remainder, arithmetic the page does itself.
 		expect(BOARD_CLIENT_JS).toContain("board.render(hydrate(view));");
+		expect(BOARD_CLIENT_JS).not.toContain("unassigned: expand(round.unassigned)");
 		for (const group of [
 			"ready",
-			"unassigned",
 			"shelved",
 			"unplanned",
 			"unapproved",
