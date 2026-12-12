@@ -239,6 +239,10 @@ ${WEB_CONFIRM_JS}
     if (fold && window.matchMedia && window.matchMedia("(max-width:" + folds[foldId] + "px)").matches) fold.open = false;
   }
   setupShortcuts();
+  // The thread's pad is a height measured from the pane, so a pane that scrolls under a still column
+  // leaves every card beside the wrong block. One pass per frame follows it; a stacked column (a
+  // phone) measures nothing, so it costs one guarded call and writes no pads.
+  watchThreads(planEl);
   renderAll();
   if (role !== "viewer")
     reopenComposer(composer(), restoredTyping, { saved: saved, approved: approved, closed: closed }, blocks());`;

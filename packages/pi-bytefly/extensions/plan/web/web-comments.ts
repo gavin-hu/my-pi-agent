@@ -499,9 +499,18 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
    * spacer before a thread is given the height that puts the thread's top where its block's top sits,
    * measured from the column's own box. A hidden column measures nothing — a drawer that is shut, a
    * phone before its sheet opens — and the next frame tries again rather than writing a wrong height.
+   *
+   * A column stacked *under* the pane has no rows to line up at all: the two boxes scroll apart, so
+   * the pane's own geometry became a pad and pushed every card out of a 320px box. The tether is the
+   * desk's, so a stacked column draws its cards flush.
    */
   function alignThreads() {
     if (!planEl || !notesList || !notesList.clientHeight) return;
+    var pads = notesList.querySelectorAll(".bf-notes__pad");
+    if (notesList.getBoundingClientRect().left <= planEl.getBoundingClientRect().left + 1) {
+      for (var flush = 0; flush < pads.length; flush += 1) pads[flush].style.height = "";
+      return;
+    }
     var columnTop = notesList.getBoundingClientRect().top - (notesList.scrollTop || 0);
     var boxes = notesList.querySelectorAll(".bf-comments[data-line]");
     for (var i = 0; i < boxes.length; i += 1) {
@@ -515,6 +524,26 @@ export const WEB_COMMENTS_JS = String.raw`  function commentsBoxAfter(wrap) {
       var height = parseFloat(pad.style.height) || 0;
       pad.style.height = Math.max(0, Math.round(height + (want - now))) + "px";
     }
+  }
+
+  /**
+   * Follow the pane's scroll: one alignment per frame while the reader moves it.
+   *
+   * The pad is the block's height, so a pane that scrolls under a still column left every card
+   * beside the wrong row — the tether pointing at whatever had scrolled into its place. One pass
+   * rides the frame the browser is already drawing rather than the scroll event's own cadence, and
+   * a pass that the next frame supersedes is the same pass: the guard is that there is at most one.
+   */
+  var threadFrame = 0;
+  function watchThreads(pane) {
+    if (!pane) return;
+    pane.addEventListener("scroll", function () {
+      if (threadFrame) return;
+      threadFrame = window.requestAnimationFrame(function () {
+        threadFrame = 0;
+        alignThreads();
+      });
+    });
   }
 
   /**
