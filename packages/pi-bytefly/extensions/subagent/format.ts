@@ -68,7 +68,7 @@ export function formatUsageStats(usage: Partial<UsageStats>, model?: string): st
 		.join(SEPARATORS.item);
 }
 
-/** Sum usage across results, for the chain/parallel totals line. */
+/** Sum usage across results, for a block's totals line. */
 export function aggregateUsage(results: readonly { usage: UsageStats }[]): Partial<UsageStats> {
 	const counters = zeroUsage();
 	let turns = 0;
@@ -226,8 +226,8 @@ export function formatToolCall(toolName: string, args: Record<string, unknown>, 
  * How one run is drawn: its verdict, its row, its error, and the footer a block ends on.
  *
  * These live here rather than beside the renderer that used them first, because two renderers now
- * read them — the three modes' block and the workflow's step view — and a view may not import
- * another view. Nothing moved a character: `render.test.ts` and `tool-rows.test.ts` pin every string.
+ * read them — a run's own block and the graph's step view — and a view may not import another
+ * view. Nothing moved a character: `render.test.ts` and `tool-rows.test.ts` pin every string.
  */
 
 /** A run's state, as the mark column reads it. */
