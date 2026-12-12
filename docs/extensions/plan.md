@@ -78,20 +78,19 @@ notes, `Esc` keep planning, `x` exit without approving, `w` the page, `n`/`p` ju
 and approves nothing. A draft is the reader's until they send it, so `Esc` and `x` refuse while one is unsent.
 Notes are drawn once, after the plan's own words: each row says what became of it (`rev 3 applied`, `open`,
 `draft`), and the scroll row carries the count.
-**Browser review.** `w` opens the plan as a page. The row holds the review's four doors, strongest disposition
-first: `Approve & run` (`a`, behind its own confirmation), `Refine` (`r`), `Save feedback` (`s`) and `Back to Pi`
-(`Esc`, which folds into the row's More menu on a phone). Refine opens a dialog of its own — not the composer — and
-posts its own answer: the words you type are the round's `refinement`, the comments you added are saved with them,
-and the page closes so Pi can rewrite from the direction. Nothing is filed as a note. Select words and press `c` — or
-`+` beside a paragraph, or `+ note` in the column — and the card opens under that text: `Note` argues and `Ask`
-returns words (a direction is the row's verb, not a note's kind), the row explains the pressed one, and `Edit`
-reopens both. A note written before Refine became the page's verb still reads: its card wears `REFINE · this plan`,
-and editing it offers the page's two kinds. Beside the plan the notes column rides the
+**Browser review.** `w` opens the plan as a page. Its row holds four doors, strongest first: `Approve & run` (`a`,
+behind its own confirmation), `Refine` (`r`), `Save feedback` (`s`) and `Back to Pi` (`Esc`, which folds into More
+on a phone). Refine opens a dialog of its own and posts its own answer: the words are the round's `refinement`,
+the notes you added are saved with them, and the page closes so Pi rewrites from the direction — a direction is
+never filed as a note. Select words and press `c` — or `+` beside a paragraph, or `+ note` in the column — and the
+card opens under that text: `Note` argues and `Ask` returns words (a direction is the row's verb, not a note's
+kind), the row explains the pressed one, and `Edit` reopens both. A note written before Refine became the page's
+verb still reads: its card wears `REFINE · this plan`, and editing it offers the page's two kinds. Beside the plan the
+notes column rides the
 plan's own scroll rather than carrying a scrollbar of its own — a note's line is the line of the block it is on —
 and under 860 the column is a row under the document, where it scrolls itself. A note is written the moment you add it, so
 the other surface reads the same plan and a reload restores what you have not sent: the card wears `✎ draft` until
-a round promotes it, and `s` is what does. The thread survives
-the revision that answers it — each note comes back `applied in rev 3`, `declined in rev 3: why` or `answered in
+a round promotes it, and `s` is what does. The thread survives the revision that answers it — each note comes back `applied in rev 3`, `declined in rev 3: why` or `answered in
 rev 3: words`. The model reads them marked: `[refine · plan]` is a direction to rewrite that far, `[ask]` wants
 words on its card, an unmarked line is a note to weigh, and a state a note's kind cannot carry is refused. The
 header's second row names the section the reader is in, and `View only` on a shared link. Only that page approves,
