@@ -30,6 +30,7 @@
  * the gate and the kit cannot disagree about what "apart" means.
  */
 
+import { themePath } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -250,8 +251,7 @@ function marked(one: string, other: string): { mark: string } | undefined {
 }
 
 /** One palette's problems, in the words a reader can act on. */
-function themeProblems(name: string, theme: Theme): string[] {
-	const page = `themes/${name}.json`;
+function themeProblems(page: string, theme: Theme): string[] {
 	const inks = inksOf(theme);
 	const problems: string[] = [];
 	const missing = ROLES.filter(({ role }) => !inks.has(role));
@@ -275,8 +275,7 @@ function themeProblems(name: string, theme: Theme): string[] {
 }
 
 /** One palette's categorical problems: two hues a reader cannot tell apart are one category. */
-function hueProblems(name: string, theme: Theme): string[] {
-	const page = `themes/${name}.json`;
+function hueProblems(page: string, theme: Theme): string[] {
 	const inks = huesOf(theme);
 	const missing = HUES.filter(({ role }) => !inks.has(role));
 	if (missing.length > 0) {
@@ -304,13 +303,14 @@ export const paletteDistinctness: Law = {
 	check(tree: Tree): string[] {
 		const problems: string[] = [];
 		for (const name of THEMES) {
-			const raw = tree.text(`themes/${name}.json`);
+			const page = themePath(tree, name);
+			const raw = tree.text(page);
 			if (raw === undefined) {
-				problems.push(`themes/${name}.json: the palette is gone`);
+				problems.push(`${page}: the palette is gone`);
 				continue;
 			}
-			problems.push(...themeProblems(name, JSON.parse(raw) as Theme));
-			problems.push(...hueProblems(name, JSON.parse(raw) as Theme));
+			problems.push(...themeProblems(page, JSON.parse(raw) as Theme));
+			problems.push(...hueProblems(page, JSON.parse(raw) as Theme));
 		}
 		for (const path of tree.paths()) {
 			if (!path.startsWith(COMPONENTS) || !path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
@@ -322,9 +322,10 @@ export const paletteDistinctness: Law = {
 		// The collision this law was written for, put back: the mark returns to the brand's own ink, so the
 		// fly and the identity are one colour under two names — no hue between them and no luminance step.
 		const name = "bytefly-dark";
-		const theme = JSON.parse(tree.text(`themes/${name}.json`) ?? "{}") as Theme;
+		const page = themePath(tree, name);
+		const theme = JSON.parse(tree.text(page) ?? "{}") as Theme;
 		const brand = theme.vars.accent;
 		if (brand !== undefined) theme.vars.accentAlt = brand;
-		return withFiles(tree, { [`themes/${name}.json`]: JSON.stringify(theme) });
+		return withFiles(tree, { [page]: JSON.stringify(theme) });
 	},
 };

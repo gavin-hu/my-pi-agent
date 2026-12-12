@@ -9,16 +9,20 @@
  */
 
 import type { MarkdownTheme } from "@earendil-works/pi-tui";
-import { sectionDigests } from "../../extensions/plan/doc/digest.ts";
-import { planStepSummary } from "../../extensions/plan/doc/projections.ts";
-import { reviewModel } from "../../extensions/plan/review/model.ts";
-import { PlanViewComponent, type PlanViewAction, type PlanViewOptions } from "../../extensions/plan/render/tui.ts";
-import type { PlanViewMode } from "../../extensions/plan/render/hints.ts";
-import type { NoteDraft } from "../../extensions/plan/render/note-composer.ts";
+import { sectionDigests } from "@gavin-hu/pi-bytefly/extensions/plan/doc/digest.ts";
+import { planStepSummary } from "@gavin-hu/pi-bytefly/extensions/plan/doc/projections.ts";
+import { reviewModel } from "@gavin-hu/pi-bytefly/extensions/plan/review/model.ts";
+import {
+	PlanViewComponent,
+	type PlanViewAction,
+	type PlanViewOptions,
+} from "@gavin-hu/pi-bytefly/extensions/plan/render/tui.ts";
+import type { PlanViewMode } from "@gavin-hu/pi-bytefly/extensions/plan/render/hints.ts";
+import type { NoteDraft } from "@gavin-hu/pi-bytefly/extensions/plan/render/note-composer.ts";
 import { fakeMarkdownTheme, fakeTheme } from "./fakes.ts";
-import type { StoredPlan } from "../../extensions/plan/plans.ts";
+import type { StoredPlan } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
 
-import type { ApprovalEffects } from "../../extensions/plan/types.ts";
+import type { ApprovalEffects } from "@gavin-hu/pi-bytefly/extensions/plan/types.ts";
 
 /** The demo plan the fixtures render under. */
 const DEMO_PATH = "~/.pi/agent/plans/a1f9c02/2026-10-08-1530-demo.md";

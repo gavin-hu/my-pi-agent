@@ -19,13 +19,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import { GOAL_ENTRY_TYPE, type Goal } from "../../lib/record/goal/record.ts";
-import { lastGoal } from "../../lib/record/goal/replay.ts";
-import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
-import { toolResultDetails } from "../../lib/host/tool-result.ts";
-import { lastList } from "../../lib/record/todo/replay.ts";
-import goal from "../../extensions/goal/index.ts";
-import todo from "../../extensions/todo/index.ts";
+import { GOAL_ENTRY_TYPE, type Goal } from "@gavin-hu/pi-bytefly/lib/record/goal/record.ts";
+import { lastGoal } from "@gavin-hu/pi-bytefly/lib/record/goal/replay.ts";
+import { GOAL_TOOL, TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { toolResultDetails } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { lastList } from "@gavin-hu/pi-bytefly/lib/record/todo/replay.ts";
+import goal from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";
+import todo from "@gavin-hu/pi-bytefly/extensions/todo/index.ts";
 import { tempDir } from "../helpers/env.ts";
 import { openSession } from "../kernel/session.ts";
 

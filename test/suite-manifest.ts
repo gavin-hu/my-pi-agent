@@ -12,6 +12,11 @@
  * Nothing here decides what a run executes: `bun test` discovers the files, and
  * `bun test <dir>` takes a slice. This is the declaration the layout gate compares
  * against, so a suite that is not named here is a file the next session cannot find.
+ *
+ * The four tables keep the shape they have, including their names: `extensions/team/card/suite-declarations.ts`
+ * reads this file as text, and the land door holds that reader to `declaredSuiteFiles()` exactly. A package
+ * arrives through `PACKAGE_OF` instead, which changes where an owner's suites are resolved from rather than
+ * what they are called.
  */
 
 export const EXTENSION_SUITES: Record<string, readonly string[]> = {
@@ -51,6 +56,11 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"card/proven-remove",
 		"card/reason",
 		"card/reclaim",
+		"card/record-current-review",
+		"card/record-lane",
+		"card/record-lock",
+		"card/record-round-text",
+		"card/record-tab",
 		"card/refusal-order",
 		"card/replanned-sign",
 		"card/resign",
@@ -206,6 +216,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/queue-row-facts",
 		"view/repaint",
 		"view/run-row-behaviour",
+		"view/served",
 		"view/tabs",
 		"view/team",
 		"view/team-mail",
@@ -337,6 +348,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/browse/client",
 		"view/browse/file-page",
 		"view/browse/head-menu",
+		"view/browse/host-shape",
 		"view/browse/markdown",
 		"view/browse/page",
 		"view/browse/palette",
@@ -361,6 +373,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/review/rail-row",
 		"view/review/threads",
 		"view/review/writes",
+		"view/pages",
 	],
 	"file-open": ["extension"],
 	goal: ["format", "tools", "runtime", "record", "replay", "extension"],
@@ -615,27 +628,22 @@ export const LIB_SUITES: readonly string[] = [
 	"record/board/card-ended",
 	"record/board/contract",
 	"record/board/mark",
-	"record/board/lane",
 	"record/board/live-plans",
-	"record/board/lock",
 	"record/board/pile",
 	"record/board/sign",
 	"record/board/round",
 	"record/board/links",
-	"record/board/current-review",
 	"record/board/pool-ready",
 	"record/team/join",
 	"record/team/open",
 	"record/team/root",
 	"record/team/join-record",
 	"record/team/name",
-	"record/team/round-text",
 	"record/team/round-text-history",
 	"record/team/seat",
 	"record/team/standings-legacy",
 	"record/team/who",
 	"record/team/retirement",
-	"record/team/tab",
 	"record/team/team-retired",
 	"host/bus-request",
 	"surface/browser",
@@ -733,7 +741,6 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/tui/tail-result",
 	"surface/tui/tool",
 	"surface/web/app-head",
-	"surface/web/markdown",
 	"surface/web/media",
 	"surface/web/sheet",
 	"surface/web/shell",
@@ -742,7 +749,6 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/web/web-chrome",
 	"surface/web/tone",
 	"surface/page/bundle",
-	"surface/page/bundle-pages",
 	"surface/page/client/dom",
 	"surface/page/examples",
 	"surface/page/keys",
@@ -768,6 +774,7 @@ export const SCRIPT_SUITES: readonly string[] = [
 	"gate-lock",
 	"load-bench",
 	"palette",
+	"packages-smoke",
 	"plan-shot",
 	"profiles",
 	"screenshots",
@@ -794,14 +801,11 @@ export const ROOT_SUITES: readonly string[] = [
 	"card-landed-close",
 	"changelog-growth",
 	"command-doors",
-	"deferrals",
 	"dependencies",
-	"docs-parity",
 	"doctor-skill",
 	"effects",
 	"extension-docs",
 	"extension-load",
-	"fixtures",
 	"gates/graph",
 	"gates/laws",
 	"gates/markdown",
@@ -820,7 +824,6 @@ export const ROOT_SUITES: readonly string[] = [
 	"settings-coverage",
 	"shared-helpers",
 	"site-docs",
-	"skill-bank",
 	"slots",
 	"spliced-bodies",
 	"theme",
@@ -833,12 +836,46 @@ export const ROOT_SUITES: readonly string[] = [
 ];
 
 /** Every declared suite as a repo-relative path, sorted. */
+/**
+ * The directory that publishes each suite's owner. An owner absent here publishes from the root
+ * package, which is where the facets still live. `lib` is the library's own key, because `LIB_SUITES`
+ * names modules rather than an extension.
+ */
+export const PACKAGE_OF: Readonly<Record<string, string>> = {
+	lib: "packages/pi-bytefly",
+	capability: "packages/pi-bytefly",
+	bytefly: "packages/pi-bytefly",
+	context: "packages/pi-bytefly",
+	"file-open": "packages/pi-bytefly",
+	"file-read": "packages/pi-bytefly",
+	git: "packages/pi-bytefly",
+	goal: "packages/pi-bytefly",
+	job: "packages/pi-bytefly",
+	memory: "packages/pi-bytefly",
+	pending: "packages/pi-bytefly",
+	plan: "packages/pi-bytefly",
+	question: "packages/pi-bytefly",
+	serve: "packages/pi-bytefly",
+	subagent: "packages/pi-bytefly",
+	todo: "packages/pi-bytefly",
+	"web-access": "packages/pi-bytefly",
+	codebase: "packages/pi-bytefly-code",
+	team: "packages/pi-bytefly-team",
+	wechat: "packages/pi-bytefly-wechat",
+};
+
+/** The repository prefix a suite's owner lives under: the package that publishes it, or the root. */
+function prefixOf(owner: string): string {
+	const dir = PACKAGE_OF[owner];
+	return dir === undefined ? "" : `${dir}/`;
+}
+
 export function declaredSuiteFiles(): string[] {
 	return [
 		...Object.entries(EXTENSION_SUITES).flatMap(([name, suites]) =>
-			suites.map((suite) => `extensions/${name}/${suite}.test.ts`),
+			suites.map((suite) => `${prefixOf(name)}extensions/${name}/${suite}.test.ts`),
 		),
-		...LIB_SUITES.map((suite) => `lib/${suite}.test.ts`),
+		...LIB_SUITES.map((suite) => `${prefixOf("lib")}lib/${suite}.test.ts`),
 		...SCRIPT_SUITES.map((suite) => `scripts/${suite}.test.ts`),
 	].sort();
 }

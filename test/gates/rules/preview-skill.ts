@@ -12,11 +12,17 @@
  */
 
 import { drifted, type Row } from "../../helpers/ratchet.ts";
+import { skillsRoot } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
 /** The skill this law is about. */
-const DIR = "skills/preview";
+const NAME = "preview";
+
+/** The skill's own directory, in whichever package ships it. */
+function dirOf(tree: Tree): string {
+	return `${skillsRoot(tree)}/${NAME}`;
+}
 
 /** Measured ceilings, which may only fall. */
 const CAPS: readonly Row[] = [
@@ -64,8 +70,8 @@ const SHEET = ["opt-", "met", "shot id", "four"];
 function references(tree: Tree): string[] {
 	return tree
 		.paths()
-		.filter((path) => path.startsWith(`${DIR}/references/`) && path.endsWith(".md"))
-		.map((path) => path.slice(`${DIR}/references/`.length))
+		.filter((path) => path.startsWith(`${dirOf(tree)}/references/`) && path.endsWith(".md"))
+		.map((path) => path.slice(`${dirOf(tree)}/references/`.length))
 		.sort();
 }
 
@@ -73,74 +79,80 @@ export const previewSkill: Law = {
 	id: "preview-skill",
 	why: "the `preview` skill stays inside its caps, runs its steps in order, promises a pick or a markup, and names nothing this repository alone has",
 	check(tree: Tree): string[] {
-		const skill = tree.text(`${DIR}/SKILL.md`) ?? "";
-		const capture = tree.text(`${DIR}/references/capture.md`) ?? "";
-		const sheet = tree.text(`${DIR}/references/sheet.md`) ?? "";
+		const skill = tree.text(`${dirOf(tree)}/SKILL.md`) ?? "";
+		const capture = tree.text(`${dirOf(tree)}/references/capture.md`) ?? "";
+		const sheet = tree.text(`${dirOf(tree)}/references/sheet.md`) ?? "";
 		const problems: string[] = [];
 
 		// The caps, as a ratchet: one line over is the drift, and a shrink needs no edit.
-		const measured = new Map(CAPS.map((row) => [row.key, (tree.text(`${DIR}/${row.key}`) ?? "").split("\n").length]));
+		const measured = new Map(
+			CAPS.map((row) => [row.key, (tree.text(`${dirOf(tree)}/${row.key}`) ?? "").split("\n").length]),
+		);
 		for (const key of drifted(CAPS, measured, "atMost")) {
 			const row = CAPS.find((cap) => cap.key === key);
-			problems.push(`${DIR}/${key}: ${measured.get(key) ?? 0} > ${row?.height ?? 0} (${row?.why ?? ""})`);
+			problems.push(`${dirOf(tree)}/${key}: ${measured.get(key) ?? 0} > ${row?.height ?? 0} (${row?.why ?? ""})`);
 		}
 		const drafting = CAPS.reduce((sum, cap) => sum + (measured.get(cap.key) ?? 0), 0);
 		if (drafting > DRAFTING_BUDGET) {
 			problems.push(
-				`${DIR}: a round reads ${drafting} lines against ${DRAFTING_BUDGET}; a file that grows owes its lines to one that shrank`,
+				`${dirOf(tree)}: a round reads ${drafting} lines against ${DRAFTING_BUDGET}; a file that grows owes its lines to one that shrank`,
 			);
 		}
 
 		const description = /description: "([^"]*)"/.exec(skill)?.[1] ?? "";
-		if (description.length === 0) problems.push(`${DIR}/SKILL.md: the frontmatter states a description`);
+		if (description.length === 0) problems.push(`${dirOf(tree)}/SKILL.md: the frontmatter states a description`);
 		if (description.length > DESCRIPTION_LIMIT) {
-			problems.push(`${DIR}/SKILL.md: the description is ${description.length} chars, the cap is ${DESCRIPTION_LIMIT}`);
+			problems.push(
+				`${dirOf(tree)}/SKILL.md: the description is ${description.length} chars, the cap is ${DESCRIPTION_LIMIT}`,
+			);
 		}
 
 		const carried = references(tree);
-		if (carried.length === 0) problems.push(`${DIR}: the skill carries no reference, so every claim below is vacuous`);
+		if (carried.length === 0)
+			problems.push(`${dirOf(tree)}: the skill carries no reference, so every claim below is vacuous`);
 		const linked = [
 			...new Set([...skill.matchAll(/\]\(\.\/references\/([^)\s]+)\)/g)].map((match) => match[1] ?? "")),
 		].sort();
 		if (linked.join(",") !== carried.join(",")) {
 			problems.push(
-				`${DIR}/SKILL.md: links ${linked.join(", ") || "no reference"}, the skill carries ${carried.join(", ")}`,
+				`${dirOf(tree)}/SKILL.md: links ${linked.join(", ") || "no reference"}, the skill carries ${carried.join(", ")}`,
 			);
 		}
 		for (const file of carried) {
-			if (tree.text(`${DIR}/references/${file}`) === undefined) {
-				problems.push(`${DIR}/references/${file} is linked and missing`);
+			if (tree.text(`${dirOf(tree)}/references/${file}`) === undefined) {
+				problems.push(`${dirOf(tree)}/references/${file} is linked and missing`);
 			}
 		}
 
 		const at = STEPS.map((step) => skill.indexOf(step));
-		if (at.includes(-1)) problems.push(`${DIR}/SKILL.md: a step is missing, so the pass no longer runs whole`);
+		if (at.includes(-1)) problems.push(`${dirOf(tree)}/SKILL.md: a step is missing, so the pass no longer runs whole`);
 		else if (at.some((position, index) => index > 0 && position < (at[index - 1] ?? 0))) {
-			problems.push(`${DIR}/SKILL.md: the pass is about to be reordered, and the shot would precede the frame`);
+			problems.push(`${dirOf(tree)}/SKILL.md: the pass is about to be reordered, and the shot would precede the frame`);
 		}
 
 		const unspoken = INTERFACE.filter((word) => !skill.includes(word));
-		if (unspoken.length > 0) problems.push(`${DIR}/SKILL.md: the reply stops promising ${unspoken.join(", ")}`);
+		if (unspoken.length > 0) problems.push(`${dirOf(tree)}/SKILL.md: the reply stops promising ${unspoken.join(", ")}`);
 		const unmet = NEIGHBOURS.filter((name) => !skill.includes(name));
-		if (unmet.length > 0) problems.push(`${DIR}/SKILL.md: a neighbour this skill never mentions (${unmet.join(", ")})`);
+		if (unmet.length > 0)
+			problems.push(`${dirOf(tree)}/SKILL.md: a neighbour this skill never mentions (${unmet.join(", ")})`);
 
 		const unstated = CONTRACT.filter((word) => !capture.includes(word));
 		if (unstated.length > 0)
-			problems.push(`${DIR}/references/capture.md: a rule no round can read (${unstated.join(", ")})`);
+			problems.push(`${dirOf(tree)}/references/capture.md: a rule no round can read (${unstated.join(", ")})`);
 		const unread = SHEET.filter((word) => !sheet.includes(word));
-		if (unread.length > 0) problems.push(`${DIR}/references/sheet.md: a sheet without ${unread.join(", ")}`);
+		if (unread.length > 0) problems.push(`${dirOf(tree)}/references/sheet.md: a sheet without ${unread.join(", ")}`);
 
 		const offenders = CAPS.map((cap) => cap.key).filter((key) =>
-			THIS_REPOSITORY.some((token) => (tree.text(`${DIR}/${key}`) ?? "").includes(token)),
+			THIS_REPOSITORY.some((token) => (tree.text(`${dirOf(tree)}/${key}`) ?? "").includes(token)),
 		);
 		if (offenders.length > 0) {
-			problems.push(`${DIR}: a packaged skill must run where these do not exist (${offenders.join(", ")})`);
+			problems.push(`${dirOf(tree)}: a packaged skill must run where these do not exist (${offenders.join(", ")})`);
 		}
 		return problems;
 	},
 	broken(tree: Tree): Tree {
 		// One reference unlinked: a fact no round would read, which is the drift a shrink leaves behind.
-		const skill = tree.text(`${DIR}/SKILL.md`) ?? "";
-		return withFiles(tree, { [`${DIR}/SKILL.md`]: skill.replace("](./references/sheet.md)", ")") });
+		const skill = tree.text(`${dirOf(tree)}/SKILL.md`) ?? "";
+		return withFiles(tree, { [`${dirOf(tree)}/SKILL.md`]: skill.replace("](./references/sheet.md)", ")") });
 	},
 };

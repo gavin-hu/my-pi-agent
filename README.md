@@ -61,6 +61,13 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # a pinned release
 cleanly. Windows, macOS, and Linux all work, and the full check suite runs on each
 in CI.
 
+That is the all-in-one. The pack is also published as four parts —
+[`pi-bytefly`](./docs/install.md#one-package-or-a-part-of-it) (the library, skills, themes
+and sixteen extensions), `pi-bytefly-code`, `pi-bytefly-team`, and `pi-bytefly-wechat` —
+so a session can install one surface instead of all of them. A page-bearing part also wants
+the base, which owns the session's `serve`; the install page says which. All five carry one
+version and publish from the same tag.
+
 Everything is optional and independently toggleable. Nothing is forked, and no
 installed Pi file is written to: Pi discovers the resources through the `pi`
 manifest in [`package.json`](./package.json), so the pack upgrades with Pi like
@@ -129,17 +136,17 @@ advertised to the model, and its instructions load only when the task matches
 
 | Skill | What it does |
 |---|---|
-| [`init`](./skills/init/SKILL.md) | Creates or updates the instruction file Pi reads, through an interview and a reviewed plan. |
-| [`preview`](./skills/preview/SKILL.md) | Renders real UI options and returns the one you pick. |
-| [`refactor`](./skills/refactor/SKILL.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
-| [`next`](./skills/next/SKILL.md) | Suggests what to do next from this conversation, or the tree when empty. |
-| [`board-triage`](./skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
-| [`doctor`](./skills/doctor/SKILL.md) | Checks the live session and this package for what is broken or degraded. |
+| [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | Creates or updates the instruction file Pi reads, through an interview and a reviewed plan. |
+| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | Renders real UI options and returns the one you pick. |
+| [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
+| [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | Suggests what to do next from this conversation, or the tree when empty. |
+| [`board-triage`](./packages/pi-bytefly/skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
+| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | Checks the live session and this package for what is broken or degraded. |
 
 ### Themes
 
-[`bytefly-dark`](./themes/bytefly-dark.json) is a GitHub-inspired dark palette
-and [`bytefly-light`](./themes/bytefly-light.json) its light companion, with
+[`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) is a GitHub-inspired dark palette
+and [`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) its light companion, with
 optional automatic light/dark switching. Installing the pack does not change
 your theme: pick one through `/settings` → **Theme** (or `/bytefly settings` →
 **Theme**), or set `"theme"` in Pi's `settings.json` to
@@ -173,7 +180,7 @@ settings screen walkthrough, and every section's keys with their type, default,
 and bounds.
 
 Every extension is on by default. To load the pack without some of them, name them
-in `PI_DISABLED_EXTENSIONS` (the directory names under [`extensions/`](./extensions/)):
+in `PI_DISABLED_EXTENSIONS` (the directory names under [`packages/`](./packages/)):
 
 ```bash
 PI_DISABLED_EXTENSIONS=todo,job pi -e .
@@ -193,7 +200,7 @@ drop the whole package, use Pi's `--no-extensions` or remove it from your settin
 | [Extension docs](./docs/extensions/) | One page per extension: what it does, how to try it, and the reference half — with a tutorial for each workflow. |
 | [Tools and commands](./docs/extensions/README.md#tools-and-commands) | Every tool and slash command the pack registers, by name, with the page that owns it. |
 | [Security](./docs/security.md) | Trust boundaries for the loopback and remote surfaces. |
-| [Design system](./lib/surface/tui/README.md) | What the colors, glyphs, and blocks on screen mean, and the rules any surface keeps. |
+| [Design system](./packages/pi-bytefly/lib/surface/tui/README.md) | What the colors, glyphs, and blocks on screen mean, and the rules any surface keeps. |
 | [Contributing](./CONTRIBUTING.md) | Setup, the branch flow, the checks, and the release process. |
 
 ## Contributing

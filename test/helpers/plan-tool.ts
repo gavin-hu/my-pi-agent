@@ -21,15 +21,15 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, expect } from "bun:test";
-import { asRecord } from "../../lib/base/value.ts";
-import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
-import { PLAN_ENTER_ONCE } from "../../lib/host/mode-entry.ts";
-import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
-import { readPlanDocument } from "../../extensions/plan/doc/projections.ts";
-import { sectionText } from "../../extensions/plan/doc/scan.ts";
-import { createPlanPolicy } from "../../extensions/plan/policy.ts";
-import { createPlanRuntime, PLAN_TOOL, type PlanRuntime } from "../../extensions/plan/runtime.ts";
-import { registerTools } from "../../extensions/plan/tools.ts";
+import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { GOAL_TOOL, TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { PLAN_ENTER_ONCE } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
+import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
+import { readPlanDocument } from "@gavin-hu/pi-bytefly/extensions/plan/doc/projections.ts";
+import { sectionText } from "@gavin-hu/pi-bytefly/extensions/plan/doc/scan.ts";
+import { createPlanPolicy } from "@gavin-hu/pi-bytefly/extensions/plan/policy.ts";
+import { createPlanRuntime, PLAN_TOOL, type PlanRuntime } from "@gavin-hu/pi-bytefly/extensions/plan/runtime.ts";
+import { registerTools } from "@gavin-hu/pi-bytefly/extensions/plan/tools.ts";
 import { toolRenderContext } from "./fakes.ts";
 import { useEnv } from "./env.ts";
 import { makePlanPi, planCtx } from "./fixtures/plan.ts";
@@ -46,12 +46,12 @@ import type {
 import type { Component } from "@earendil-works/pi-tui";
 import type { Static } from "typebox";
 
-import type { PlanNote } from "../../extensions/plan/ledger.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/extensions/plan/ledger.ts";
 
-import type { PlanParams } from "../../extensions/plan/tools.ts";
+import type { PlanParams } from "@gavin-hu/pi-bytefly/extensions/plan/tools.ts";
 
-import type { PlanAction, PlanDetails } from "../../extensions/plan/types.ts";
-import type { PlanReviewOptions, PlanWebReview } from "../../extensions/plan/web.ts";
+import type { PlanAction, PlanDetails } from "@gavin-hu/pi-bytefly/extensions/plan/types.ts";
+import type { PlanReviewOptions, PlanWebReview } from "@gavin-hu/pi-bytefly/extensions/plan/web.ts";
 
 import type { ExecResult } from "./git.ts";
 

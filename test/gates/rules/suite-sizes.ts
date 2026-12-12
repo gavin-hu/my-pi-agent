@@ -29,8 +29,8 @@ interface NamedSuite {
 	setups: number;
 }
 
-/** The row a ledger module states, as the one shape it is allowed. */
-const ROW = /export const row = \{ file: "([^"]+)", lines: (\d+), setups: (\d+) \} as const;/;
+/** The row a ledger module states, as the one shape it is allowed — one line or wrapped by the formatter. */
+const ROW = /export const row = \{\s*file: "([^"]+)",\s*lines: (\d+),\s*setups: (\d+),?\s*\} as const;/;
 
 /** Every ledger module the tree holds, with the row it states or the reason it states none. */
 function readLedger(tree: Tree): { named: Record<string, NamedSuite>; problems: string[] } {

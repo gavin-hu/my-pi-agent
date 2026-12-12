@@ -15,7 +15,7 @@
  * away from a second name for one colour.
  */
 
-import { ratio } from "../../lib/base/colour.ts";
+import { ratio } from "@gavin-hu/pi-bytefly/lib/base/colour.ts";
 
 /** Body text: WCAG AA for normal-size text, 4.5:1. */
 export const AA = 4.5;

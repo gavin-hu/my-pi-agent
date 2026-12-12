@@ -10,6 +10,7 @@
  */
 
 import { headingsOf, sectionOf, tablesOf } from "../../helpers/docs.ts";
+import { skillsRoot } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -19,13 +20,14 @@ const USER_SECTIONS = ["What you can do", "Try it", "Reference", "Limits", "Lear
 /** A page stays short; the skill's own instructions carry the depth. */
 const USER_PAGE_LINES = 120;
 
-/** Every packaged skill: a directory under `skills/` carrying a `SKILL.md`. */
+/** Every packaged skill: a directory carrying a `SKILL.md`, under whichever package ships it. */
 function skillNames(tree: Tree): string[] {
+	const root = `${skillsRoot(tree)}/`;
 	return tree
 		.paths()
-		.filter((path) => path.startsWith("skills/") && path.endsWith("/SKILL.md"))
-		.map((path) => path.slice("skills/".length, -"/SKILL.md".length))
-		.filter((name) => !name.includes("/"))
+		.filter((path) => path.startsWith(root) && path.endsWith("/SKILL.md"))
+		.map((path) => path.slice(root.length, -"/SKILL.md".length))
+		.filter((name) => name !== "" && !name.includes("/"))
 		.sort();
 }
 
@@ -63,7 +65,7 @@ function pageProblems(tree: Tree, name: string): string[] {
 		problems.push(`${page}: ${text.split("\n").length} lines; the skill's own instructions carry the depth`);
 	}
 	if (!text.includes(`/skill:${name}`)) problems.push(`${page}: the page never names the command that starts it`);
-	const instructions = tree.text(`skills/${name}/SKILL.md`) ?? "";
+	const instructions = tree.text(`${skillsRoot(tree)}/${name}/SKILL.md`) ?? "";
 	if (instructions.includes("disable-model-invocation") && !text.includes("disable-model-invocation")) {
 		problems.push(`${page}: the page never says the model cannot start it`);
 	}

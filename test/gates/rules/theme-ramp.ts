@@ -9,6 +9,7 @@
  * floor a neighbouring pair owes and `QUIET` is the ordering the grey tail owes instead of a distance.
  */
 
+import { themePath } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -94,8 +95,7 @@ function inkOf(theme: Theme, token: string): string | undefined {
 }
 
 /** One palette's problems, in the words a reader can act on. */
-function themeProblems(name: string, theme: Theme): string[] {
-	const page = `themes/${name}.json`;
+function themeProblems(page: string, theme: Theme): string[] {
 	const problems: string[] = [];
 	for (let index = 1; index < HOT.length; index++) {
 		const below = HOT[index - 1] ?? "";
@@ -140,21 +140,23 @@ export const themeRamp: Law = {
 		if (Math.abs(span - 100) > 1)
 			problems.push(`the ramp metric spans ${span.toFixed(1)}, not 100: the step checks below prove nothing`);
 		for (const name of THEMES) {
-			const raw = tree.text(`themes/${name}.json`);
+			const page = themePath(tree, name);
+			const raw = tree.text(page);
 			if (raw === undefined) {
-				problems.push(`themes/${name}.json: the palette is gone`);
+				problems.push(`${page}: the palette is gone`);
 				continue;
 			}
-			problems.push(...themeProblems(name, JSON.parse(raw) as Theme));
+			problems.push(...themeProblems(page, JSON.parse(raw) as Theme));
 		}
 		return problems;
 	},
 	broken(tree: Tree): Tree {
 		// Two neighbouring steps drawn in one ink: the plateau a reader cannot tell from a tier.
 		const name = "bytefly-dark";
-		const theme = JSON.parse(tree.text(`themes/${name}.json`) ?? "{}") as Theme;
+		const page = themePath(tree, name);
+		const theme = JSON.parse(tree.text(page) ?? "{}") as Theme;
 		const first = theme.colors.thinkingMinimal;
 		if (first !== undefined) theme.colors.thinkingLow = first;
-		return withFiles(tree, { [`themes/${name}.json`]: JSON.stringify(theme) });
+		return withFiles(tree, { [page]: JSON.stringify(theme) });
 	},
 };

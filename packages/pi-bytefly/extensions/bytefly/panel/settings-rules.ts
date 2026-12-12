@@ -1,0 +1,74 @@
+/**
+ * The rule a text row states: what a value must be for the row to store it.
+ *
+ * A rule lives beside the catalogue but not inside it, because each row's arithmetic is one
+ * paragraph and the two together would push the catalogue past the module bar. Every limit here is the loader's own — the WIP range and the
+ * team's cap — so a value the screen accepts is a value the loader keeps, and
+ * `test/settings-coverage.test.ts` holds the pair together.
+ */
+
+import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import { MAX_TEAMMATES } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
+
+/** What a text row accepts, checked before a write so the file cannot hold less. */
+export interface TextRule {
+	/** Longest accepted value, in the units the loader slices with. */
+	maxLength: number;
+	/** Why `raw` cannot be stored, or `undefined` when it can. */
+	validate?: (raw: string) => string | undefined;
+}
+
+/**
+ * A text rule for a whole number inside an inclusive range: the board's three WIP limits, at the
+ * `1..MAX_WIP` the loader clamps to, so the screen cannot save a number the board would shorten.
+ */
+export function countRule(min: number, max: number): TextRule {
+	return {
+		maxLength: 2,
+		validate(raw) {
+			const text = raw.trim();
+			if (!/^\d+$/.test(text)) return `Use a whole number, ${min} to ${max}.`;
+			const value = Number(text);
+			if (value < min || value > max) return `Out of range: ${min} to ${max}.`;
+			return undefined;
+		},
+	};
+}
+
+/**
+ * A text rule for the team: labels, comma separated.
+ *
+ * The rule is the loader's, stated in the screen's words: a name is a label, so it is one line of
+ * at most `MAX_LABEL` and the list holds at most `MAX_TEAMMATES`; a name stated twice is refused
+ * because a team is a set. An empty list is allowed — it is how a project says its team is nobody,
+ * which is what the footer draws nothing for — so the only things to refuse are a name too long
+ * and a repeat.
+ */
+export function teammatesRule(): TextRule {
+	return {
+		// Every name at its longest, with the separator it would follow.
+		maxLength: MAX_TEAMMATES * (MAX_LABEL + 2),
+		validate(raw) {
+			const names = splitList(raw);
+			const long = names.find((name) => name.length > MAX_LABEL);
+			if (long !== undefined) return overLimit(`a teammate name "${long}"`, long.length, MAX_LABEL);
+			if (names.length > MAX_TEAMMATES) return `A team holds at most ${MAX_TEAMMATES} names.`;
+			if (new Set(names).size !== names.length) return "A teammate is named twice.";
+			return undefined;
+		},
+	};
+}
+
+/**
+ * A row's list value: the comma-separated text the editor holds, as the names it states.
+ *
+ * Lower-cased and trimmed on the way in, because a name is addressed without case and the
+ * file should read the way the vocabulary spells it.
+ */
+export function splitList(raw: string): string[] {
+	return raw
+		.split(",")
+		.map((entry) => entry.trim().toLowerCase())
+		.filter((entry) => entry !== "");
+}

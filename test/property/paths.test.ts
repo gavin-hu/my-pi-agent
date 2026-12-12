@@ -13,7 +13,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { join, resolve } from "node:path";
-import { isInside, posixPath } from "../../lib/base/path.ts";
+import { isInside, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { rng, SEEDS, text } from "./generators.ts";
 
 /** What a POSIX or Windows caller can put in a path, both separators and the awkward pieces. */

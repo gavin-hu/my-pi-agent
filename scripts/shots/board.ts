@@ -22,7 +22,7 @@ import { basename, dirname, resolve } from "node:path";
 import { parseShotArgs, runCli } from "../cli.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 import { serveBoardPage } from "../../test/helpers/board-page.ts";
-import { takeSeat } from "../../extensions/team/card/seat-text.ts";
+import { takeSeat } from "@gavin-hu/pi-bytefly-team/extensions/team/card/seat-text.ts";
 import { LEAD } from "../tools/fixtures/board-store.ts";
 import { fixtureBoard, fixtureRoster, fixtureWaiting } from "../tools/fixtures/board-store.ts";
 

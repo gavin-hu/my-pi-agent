@@ -10,23 +10,27 @@
  */
 
 import { afterEach, expect } from "bun:test";
-import type { RepeatTimer } from "../../../lib/host/timer.ts";
+import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { testMountSource } from "../serve.ts";
-import { LEDGER_SCHEMA, type PlanNote, renderLedger } from "../../../extensions/plan/ledger.ts";
-import type { PlacedNote } from "../../../extensions/plan/doc/notes.ts";
-import { withPlanNotes } from "../../../extensions/plan/plan-note.ts";
-import type { PlanStore, StoredPlan } from "../../../extensions/plan/plans.ts";
-import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "../../../extensions/plan/web/web-client.ts";
-import { WEB_OUTLINE_JS } from "../../../extensions/plan/web/web-outline.ts";
-import { renderReviewPage, type ReviewPageData } from "../../../extensions/plan/web/web-page.ts";
-import { handleReviewRequest, type ReviewContext, type SaveResult } from "../../../extensions/plan/web/web-router.ts";
-import type { LoopbackRequest, ServeResponse } from "../../../lib/surface/http/index.ts";
+import { LEDGER_SCHEMA, type PlanNote, renderLedger } from "@gavin-hu/pi-bytefly/extensions/plan/ledger.ts";
+import type { PlacedNote } from "@gavin-hu/pi-bytefly/extensions/plan/doc/notes.ts";
+import { withPlanNotes } from "@gavin-hu/pi-bytefly/extensions/plan/plan-note.ts";
+import type { PlanStore, StoredPlan } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
+import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-client.ts";
+import { WEB_OUTLINE_JS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-outline.ts";
+import { renderReviewPage, type ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
+import {
+	handleReviewRequest,
+	type ReviewContext,
+	type SaveResult,
+} from "@gavin-hu/pi-bytefly/extensions/plan/web/web-router.ts";
+import type { LoopbackRequest, ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import {
 	createPlanWebReview,
 	type PlanReviewOptions,
 	type PlanReviewSession,
 	type PlanWebReviewDeps,
-} from "../../../extensions/plan/web.ts";
+} from "@gavin-hu/pi-bytefly/extensions/plan/web.ts";
 
 /**
  * One note as the island carries it: the record, and the line the plan places it under.
@@ -350,11 +354,11 @@ export function fakeClientDom(): {
  * page does, minus the browser.
  */
 export function shippedRenderOutline(): ReturnType<typeof fakeClientDom> & {
-	renderOutline: typeof import("../../../extensions/plan/web/web-outline.ts").renderOutline;
+	renderOutline: typeof import("@gavin-hu/pi-bytefly/extensions/plan/web/web-outline.ts").renderOutline;
 } {
 	const dom = fakeClientDom();
 	const runtime = new Function("el", `${WEB_OUTLINE_JS}\nreturn { renderOutline: renderOutline };`)(dom.build) as {
-		renderOutline: typeof import("../../../extensions/plan/web/web-outline.ts").renderOutline;
+		renderOutline: typeof import("@gavin-hu/pi-bytefly/extensions/plan/web/web-outline.ts").renderOutline;
 	};
 	return { ...dom, renderOutline: runtime.renderOutline };
 }

@@ -16,6 +16,7 @@
 
 import ts from "typescript";
 import { BROWSER_SUITES } from "../../helpers/browser-suites.ts";
+import { insideOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -82,7 +83,10 @@ function networkidleProblems(path: string, text: string): string[] {
 function guardedSources(tree: Tree): string[] {
 	return tree
 		.paths()
-		.filter((path) => SCANNED_ROOTS.some((root) => path.startsWith(root)))
+		.filter((path) => {
+			const row = insideOf(tree, path);
+			return SCANNED_ROOTS.some((root) => row.startsWith(root));
+		})
 		.filter((path) => path.endsWith(".test.ts") || path.startsWith("test/helpers/"))
 		.filter((path) => path.endsWith(".ts"));
 }
@@ -93,7 +97,7 @@ const BOOT_IMPORT = /test\/helpers\/(?:browser|board-browser|plan-browser|review
 /** The extension suites that import a boot helper, sorted. */
 function bootingSuites(tree: Tree): string[] {
 	return guardedSources(tree)
-		.filter((path) => path.startsWith("extensions/") && path.endsWith(".test.ts"))
+		.filter((path) => insideOf(tree, path).startsWith("extensions/") && path.endsWith(".test.ts"))
 		.filter((path) => BOOT_IMPORT.test(tree.text(path) ?? ""))
 		.sort();
 }
@@ -106,11 +110,14 @@ export const browserBudget: Law = {
 		const sources = guardedSources(tree);
 		// A walk that found nothing would make the scan below vacuous.
 		if (sources.length === 0) problems.push("no suite or helper was found, so the wait scan proves nothing");
-		for (const path of sources) problems.push(...networkidleProblems(path, tree.text(path) ?? ""));
+		// Reported by the row inside its package, so a suite that moves between packages keeps its entry.
+		const full = new Map(sources.map((path) => [insideOf(tree, path), path]));
+		for (const [row, path] of full) problems.push(...networkidleProblems(row, tree.text(path) ?? ""));
 
 		// A file-level pin is a promise too: once the card lands, the entry has to go with the floor.
 		for (const entry of NETWORKIDLE_EXCEPTIONS) {
-			if (!(tree.text(entry.path) ?? "").includes("networkidle")) {
+			const path = full.get(entry.path);
+			if (path === undefined || !(tree.text(path) ?? "").includes("networkidle")) {
 				problems.push(`${entry.path}: no networkidle left; drop the entry with the card it names`);
 			}
 		}

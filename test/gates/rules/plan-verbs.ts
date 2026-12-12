@@ -12,7 +12,7 @@
  * one. `PLAN_ACTIONS` is imported, never copied, so the law cannot drift from the schema it guards.
  */
 
-import { PLAN_ACTIONS } from "../../../extensions/plan/runtime.ts";
+import { PLAN_ACTIONS } from "@gavin-hu/pi-bytefly/extensions/plan/runtime.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 

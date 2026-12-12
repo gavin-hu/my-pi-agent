@@ -6,7 +6,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { NotifySeams } from "../../../extensions/bytefly/notify/dispatch.ts";
+import type { NotifySeams } from "@gavin-hu/pi-bytefly/extensions/bytefly/notify/dispatch.ts";
 
 /** What a scenario hands the case: the live seams, and the session they ran under. */
 export interface NotifyHarness {

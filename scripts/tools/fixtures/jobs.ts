@@ -5,7 +5,7 @@
  * a finished turn's summary rather than a single settled call.
  */
 
-import type { JobRecord } from "../../../extensions/job/types.ts";
+import type { JobRecord } from "@gavin-hu/pi-bytefly/extensions/job/types.ts";
 import type { ToolFixture } from "./types.ts";
 import { CWD } from "./workspace.ts";
 

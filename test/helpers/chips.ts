@@ -11,7 +11,7 @@
  * paints one as a side effect and has no clear of its own to call.
  */
 
-import { setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 
 /** A target that draws nothing: the record is the only thing this call is about. */
 const QUIET = { setStatus: (): void => undefined };

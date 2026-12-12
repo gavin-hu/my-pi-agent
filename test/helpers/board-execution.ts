@@ -8,9 +8,9 @@
  * signature — at times in the past, so the age the page prints is the case's and not the wall clock's.
  */
 
-import type { Card } from "../../lib/record/board/card.ts";
-import type { Actor } from "../../lib/record/board/contract.ts";
-import { personActor } from "../../lib/record/board/sign.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { LEAD } from "./board-fixture.ts";
 import type { BoardBrowser } from "./board-browser.ts";
 

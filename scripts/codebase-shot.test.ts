@@ -12,8 +12,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { presetScope } from "../extensions/codebase/diff/scope.ts";
-import { ENV_ROOT } from "../lib/host/env.ts";
+import { presetScope } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/scope.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { withEnv } from "../test/helpers/env.ts";
 import { buildFixture, fixtureReview } from "./shots/codebase.ts";
 

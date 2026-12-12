@@ -7,13 +7,13 @@
  */
 
 import { expect } from "bun:test";
-import pkg from "../../../package.json";
-import type { NoticeDetails } from "../../../lib/host/notice.ts";
-import { type UpdateCacheEntry, updateCacheKey } from "../../../extensions/bytefly/update/cache.ts";
-import type { PackageUpdate } from "../../../extensions/bytefly/update/types.ts";
-import type { UpdateSuppression } from "../../../extensions/bytefly/update/suppress.ts";
-import { registerUpdate, type UpdateCache } from "../../../extensions/bytefly/update/register.ts";
-import { createUpdateState } from "../../../extensions/bytefly/update/state.ts";
+import pkg from "../../../packages/pi-bytefly/package.json";
+import type { NoticeDetails } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
+import { type UpdateCacheEntry, updateCacheKey } from "@gavin-hu/pi-bytefly/extensions/bytefly/update/cache.ts";
+import type { PackageUpdate } from "@gavin-hu/pi-bytefly/extensions/bytefly/update/types.ts";
+import type { UpdateSuppression } from "@gavin-hu/pi-bytefly/extensions/bytefly/update/suppress.ts";
+import { registerUpdate, type UpdateCache } from "@gavin-hu/pi-bytefly/extensions/bytefly/update/register.ts";
+import { createUpdateState } from "@gavin-hu/pi-bytefly/extensions/bytefly/update/state.ts";
 import { fakeCtx } from "../context.ts";
 import { makeFakePi } from "../fakes.ts";
 import { settle } from "../process.ts";
@@ -34,7 +34,7 @@ export function noticeOf(customMessages: Array<{ message: UpdateNotice }>): Upda
 }
 
 export const OWN: PackageUpdate = {
-	source: "@gavin-hu/my-pi-agent",
+	source: "@gavin-hu/pi-bytefly",
 	displayName: pkg.name,
 	type: "npm",
 	scope: "user",
@@ -46,7 +46,7 @@ export const OTHER: PackageUpdate = {
 	scope: "project",
 };
 export const UPDATES: PackageUpdate[] = [
-	{ source: "@gavin-hu/my-pi-agent", displayName: "@gavin-hu/my-pi-agent", type: "npm", scope: "user" },
+	{ source: "@gavin-hu/pi-bytefly", displayName: "@gavin-hu/pi-bytefly", type: "npm", scope: "user" },
 ];
 export const NEWER = "99.0.0";
 export const NOW = 1_767_225_600_000;

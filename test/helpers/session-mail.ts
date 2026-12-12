@@ -11,8 +11,8 @@ import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { scratchDir } from "./env.ts";
 import type { makeTempTracker } from "./git.ts";
-import type { BusMessage } from "../../lib/record/session/mail.ts";
-import { MAIL_DIR_NAME } from "../../lib/record/session/layout.ts";
+import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { MAIL_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 
 /** One message file in one inbox, landing at a stated mtime so a queue's order is stated too. */
 export function landMessage(

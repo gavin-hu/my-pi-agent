@@ -16,7 +16,7 @@ import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
 /** The page that quotes the ledger. */
-const PAGE = "lib/surface/tui/README.md";
+const PAGE = "packages/pi-bytefly/lib/surface/tui/README.md";
 
 /** The tallest entry, and how many entries the ledger holds: the two numbers the page states. */
 function ledgerFacts(): { count: number; tallest: readonly [string, number] } {

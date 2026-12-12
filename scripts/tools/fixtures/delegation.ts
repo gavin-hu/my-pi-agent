@@ -5,7 +5,7 @@
  * so the fixture carries the run records, not a prose result.
  */
 
-import type { RecordItem, RunRecord } from "../../../extensions/subagent/types.ts";
+import type { RecordItem, RunRecord } from "@gavin-hu/pi-bytefly/extensions/subagent/types.ts";
 import type { ToolFixture } from "./types.ts";
 import { CWD } from "./workspace.ts";
 

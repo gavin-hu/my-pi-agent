@@ -1,25 +1,19 @@
 /**
- * The rings: what each `lib/` module may reach, and which side answers a request.
- *
- * `lib/` is four layers — `base/`, `host/`, `record/`, `surface/` — and a module's layer is its path.
- * Inside `record/` the order is a path too, one rung per subject. So the rule is one comparison
- * (`RINGS`, deepest prefix wins): an edge may go to its own rank or any rank below, and `REACHES`
- * names the two upward reads the tree needs. There is no table of allowed pairs, because the path is
- * the table.
- *
- * Three rules survive beside it: the bus is the floor, importing no workflow rule and no extension; an
- * extension reaches the domain through its public modules only (`WORKFLOW_PUBLIC`), because a rule
- * loaded onto a tool's path is a gate the surface installed for itself; and the runtime matrix — every
- * `answerOn` lives in the bus, or it is an upward call dressed as a request. Every edge comes from
- * `graph.ts`'s `importEdges`, which parses rather than scans: a specifier in a comment or a string is
- * not an import, and a type-only or deferred one still is.
+ * The rings: what each `lib/` module may reach, and which side answers a request. `lib/` is four layers —
+ * `base/`, `host/`, `record/`, `surface/` — and a module's layer is its path; inside `record/` the order is a
+ * path too. The rule is one comparison (`RINGS`, deepest prefix wins) over package-relative rungs: an edge may
+ * go to its own rank or any rank below, and `REACHES` names the two upward reads. Three rules survive: the bus
+ * is the floor; an extension reaches the domain through `WORKFLOW_PUBLIC` only; and every `answerOn` lives there.
  */
 
 import { describe, expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { posixPath } from "./helpers/files.ts";
 import { importEdges, resolveFile } from "./helpers/graph.ts";
-import { dirsOf, extensionsDir, filesIn, libDir, relative, repo, sourceFiles, textOf } from "./helpers/scan.ts";
+import { packageOf, packageRelative, packageRoots } from "./helpers/packages.ts";
+import { dirsOf, filesIn, libDir, relative, repo, sourceFiles, textOf } from "./helpers/scan.ts";
+import { extensionDirs } from "./helpers/scan.ts";
 import { ioOffenders } from "./gates/graph.ts";
 
 interface Edge {
@@ -37,10 +31,15 @@ function edgesOf(root: string): Edge[] {
 		.flatMap(edgesIn);
 }
 
-/** Every edge under `extensions/`: where an extension's reach is read. */
+/** Every edge under every package's `extensions/`: where an extension's reach is read. */
 function extensionEdges(): Edge[] {
-	return dirsOf(extensionsDir).flatMap((name) => edgesOf(join(extensionsDir, name)));
+	return extensionDirs.flatMap((root) => dirsOf(root).flatMap((name) => edgesOf(join(root, name))));
 }
+
+/** The team's own tree: its pack's `extensions/`, which holds the one extension the pack ships. */
+const TEAM = join(repo, "packages", "pi-bytefly-team", "extensions");
+/** The code pack's extensions, which is where the two served prefixes are spelled. */
+const CODED = join(repo, "packages", "pi-bytefly-code", "extensions");
 
 /** Every relative import in one file, resolved to a repository-relative path. */
 function edgesIn(file: string): Edge[] {
@@ -52,44 +51,45 @@ function edgesIn(file: string): Edge[] {
 	});
 }
 
-/** One ring: the directory that is its name, its height, and the sentence a reader gets. */
+/** One rung of the library: `lib/base/` as a package spells it, its height, and its sentence. */
 interface Ring {
-	prefix: string;
-	/** Its height, low to high. A module may reach its own height and every one below it. */
+	/** Package-relative, so the ladder is written once rather than once per package. */
+	dir: string;
+	/** Its height, low to high: a module may reach its own height and every one below it. */
 	rank: number;
 	why: string;
 }
 
-/**
- * The rings, low to high, as paths; a deeper prefix wins. `lib/record/` itself has no row on purpose:
- * every module sits in a rung, so a file left directly in it is in no ring at all — the failure a
- * reader should see, rather than a bar it quietly inherits.
- */
+/** The rings, low to high, as package-relative directories; a deeper prefix wins. `lib/record/` has no row on purpose. */
 const RINGS: readonly Ring[] = [
-	{ prefix: "lib/base/", rank: 0, why: "the floor" },
-	{ prefix: "lib/host/", rank: 1, why: "the platform" },
-	{ prefix: "lib/record/session/", rank: 2, why: "the bus's floor" },
-	{ prefix: "lib/record/store/", rank: 3, why: "the bus's disk" },
-	{ prefix: "lib/record/goal/", rank: 4, why: "the goal" },
-	{ prefix: "lib/record/todo/", rank: 4, why: "the list" },
-	{ prefix: "lib/record/plans/", rank: 4, why: "the plan store" },
-	{ prefix: "lib/record/board/", rank: 5, why: "the record" },
-	{ prefix: "lib/record/team/", rank: 6, why: "the vocabulary" },
-	{ prefix: "lib/record/workflow/", rank: 7, why: "the domain" },
-	{ prefix: "lib/surface/", rank: 8, why: "the surface" },
+	{ dir: "lib/base/", rank: 0, why: "the floor" },
+	{ dir: "lib/host/", rank: 1, why: "the platform" },
+	{ dir: "lib/record/session/", rank: 2, why: "the bus's floor" },
+	{ dir: "lib/record/store/", rank: 3, why: "the bus's disk" },
+	{ dir: "lib/record/goal/", rank: 4, why: "the goal" },
+	{ dir: "lib/record/todo/", rank: 4, why: "the list" },
+	{ dir: "lib/record/plans/", rank: 4, why: "the plan store" },
+	{ dir: "lib/record/board/", rank: 5, why: "the record" },
+	{ dir: "lib/record/team/", rank: 6, why: "the vocabulary" },
+	{ dir: "lib/record/workflow/", rank: 7, why: "the domain" },
+	{ dir: "lib/surface/", rank: 8, why: "the surface" },
 ];
 
-/** The ring a repository path sits in: the deepest prefix that names it, and nothing for a stray. */
-function ringOf(path: string): Ring | undefined {
-	let found: Ring | undefined;
+/** The ring a repository path sits in: the deepest rung of the package that holds it, with its repository prefix. */
+function ringOf(path: string): (Ring & { prefix: string }) | undefined {
+	const root = packageOf(path)?.root ?? "";
+	const inside = packageRelative(path);
+	let found: (Ring & { prefix: string }) | undefined;
 	for (const ring of RINGS) {
-		if (!path.startsWith(ring.prefix)) continue;
-		if (found === undefined || ring.prefix.length > found.prefix.length) found = ring;
+		if (!inside.startsWith(ring.dir)) continue;
+		if (found === undefined || ring.dir.length > found.dir.length) {
+			found = { ...ring, prefix: root === "" ? ring.dir : `${root}/${ring.dir}` };
+		}
 	}
 	return found;
 }
 
-/** The only upward reads: the platform's one data table, and the record's one floor module. A named path, not a prefix, so a third fails. */
+/** The only upward reads: the platform's one data table, and the record's one floor module. A named rung-relative path, not a prefix, so a third fails. */
 const REACHES: readonly { from: string; to: string; why: string }[] = [
 	{
 		from: "lib/host/",
@@ -103,18 +103,15 @@ const REACHES: readonly { from: string; to: string; why: string }[] = [
 	},
 ];
 
-/** Whether one edge is one the tree keeps by name rather than by height. */
+/** Whether one edge is one the tree keeps by name rather than by height, read inside its package. */
 function reaches(edge: Edge): boolean {
-	return REACHES.some((row) => edge.file.startsWith(row.from) && edge.to === row.to);
+	const from = packageRelative(edge.file);
+	return REACHES.some((row) => from.startsWith(row.from) && packageRelative(edge.to) === row.to);
 }
 
 /**
- * Every edge the rings refuse, in the ring's own words: an import that goes up, or a path in no ring
- * at all. A suite is exempt — proving a composition through the thing it composes is what a suite is
- * for, and a suite is in no entry's graph.
- *
- * Pure over a list so a case can hand it the violation this tree does not have: a gate whose tree
- * holds no wrong value has to be shown biting by construction, or it is green because nothing tried.
+ * Every edge the rings refuse: an import that goes up, or a path in no ring at all. A suite is exempt; a pure
+ * list is the seam a case hands the violation this tree does not have.
  */
 function ringOffenders(edges: readonly Edge[]): string[] {
 	return edges.flatMap((edge) => {
@@ -128,10 +125,14 @@ function ringOffenders(edges: readonly Edge[]): string[] {
 	});
 }
 
-/** The edges the rings read: every ring's own directory, once each. */
+/** The edges the rings read: every ring's own directory, once per package that has it. */
 function ringEdges(): Edge[] {
-	const roots = [...new Set(RINGS.map((ring) => join(repo, ring.prefix)))];
-	return roots.flatMap((root) => edgesOf(root));
+	const roots = packageRoots().flatMap((pkg) =>
+		RINGS.map((ring) => join(repo, pkg.root === "" ? ring.dir : `${pkg.root}/${ring.dir}`)).filter((dir) =>
+			existsSync(dir),
+		),
+	);
+	return [...new Set(roots)].flatMap((root) => edgesOf(root));
 }
 
 /**
@@ -160,7 +161,7 @@ function workflowOffenders(edges: readonly Edge[]): string[] {
 
 /** The edges under one extension that land in a place the layer matrix forbids. */
 function offenders(from: string, forbidden: readonly string[]): string[] {
-	return edgesOf(join(extensionsDir, from))
+	return edgesOf(join(TEAM, from))
 		.filter((edge) => forbidden.some((prefix) => edge.to.startsWith(prefix)))
 		.map((edge) => `${edge.file}:${edge.line}: imports ${edge.to} — ${from} may not reach that layer`);
 }
@@ -199,14 +200,12 @@ function specifiersUnder(dir: string): Specified[] {
 
 describe("the rings", () => {
 	test("every edge stays at its own rank or goes down", () => {
-		// The tree's own edges, read from the three rings' directories. One refusal here is a module
-		// filed in the wrong ring or an import that reaches over the one it belongs to.
+		// One refusal here is a module filed in the wrong ring, or an import that reaches over its own.
 		expect(ringOffenders(ringEdges())).toEqual([]);
 	});
 
 	test("the order bites upward at every rank, and leaves a downward edge, a suite and both exceptions alone", () => {
-		// The list is the gate, so each step is shown refusing one edge of its own: a rank nobody has
-		// seen fire is a rank the tree never tried.
+		// The list is the gate: each step is shown refusing one edge of its own, so no rank passes unseen.
 		expect(ringOffenders([{ file: "lib/base/text.ts", line: 4, to: "lib/host/config.ts" }])).toEqual([
 			"lib/base/text.ts:4: imports lib/host/config.ts — the floor is below the platform",
 		]);
@@ -245,13 +244,13 @@ describe("the rings", () => {
 
 	test("every named read still names the edge it is for", () => {
 		// An exception nobody takes is a path that moved, so the list is read against the tree.
-		const reached = new Set(ringEdges().map((edge) => edge.to));
+		const reached = new Set(ringEdges().map((edge) => packageRelative(edge.to)));
 		expect(REACHES.filter((row) => !reached.has(row.to)).map((row) => row.to)).toEqual([]);
 	});
 
 	test("the floor knows no Pi, and that rule bites while leaving a suite and the platform alone", () => {
 		// A floor that knew the host's API would load the runtime onto every entry that reads a value.
-		expect(piOffenders(specifiersUnder("lib/base"))).toEqual([]);
+		expect(piOffenders(specifiersUnder(posixPath(`${relative(libDir)}/base`)))).toEqual([]);
 		expect(piOffenders([{ file: "lib/base/text.ts", line: 4, specifier: "@earendil-works/pi-ai" }])).toEqual([
 			"lib/base/text.ts:4: names @earendil-works/pi-ai — the floor knows no Pi",
 		]);
@@ -264,7 +263,7 @@ describe("the rings", () => {
 	});
 
 	test("the floor holds no I/O, and that rule bites while leaving the platform and a suite alone", () => {
-		expect(ioOffenders(specifiersUnder("lib/base"))).toEqual([]);
+		expect(ioOffenders(specifiersUnder(posixPath(`${relative(libDir)}/base`)))).toEqual([]);
 		expect(ioOffenders([{ file: "lib/base/text.ts", line: 4, specifier: "node:fs/promises" }])).toEqual([
 			"lib/base/text.ts:4: names node:fs/promises — the floor holds no I/O; put it in host/",
 		]);
@@ -334,14 +333,14 @@ describe("the rings", () => {
 		// Two pages answer on the session's one origin, and each prefix is mounted only while its
 		// own page is open: a link across them 404s whenever the other page is not serving. One row
 		// per pair — a page that starts naming a third prefix adds its line.
-		const OWNED: ReadonlyArray<{ owner: string; foreign: string }> = [
-			{ owner: "codebase/transport/review", foreign: "/files" },
-			{ owner: "codebase/transport/browse", foreign: "/review" },
+		const OWNED: ReadonlyArray<{ dir: string; foreign: string }> = [
+			{ dir: join(CODED, "codebase/transport/review"), foreign: "/files" },
+			{ dir: join(CODED, "codebase/transport/browse"), foreign: "/review" },
 		];
 		// Source can spell it with either quote or inside a template, so all three count.
 		const spellings = (foreign: string): string[] => [`"${foreign}`, `'${foreign}`, `\`${foreign}`];
-		const stray = OWNED.flatMap(({ owner, foreign }) =>
-			sourceFiles(join(extensionsDir, owner))
+		const stray = OWNED.flatMap(({ dir, foreign }) =>
+			sourceFiles(dir)
 				.filter((file) => spellings(foreign).some((spelling) => textOf(file).includes(spelling)))
 				.map((file) => `${relative(file)} spells ${foreign}, which another page owns`),
 		);
@@ -362,7 +361,7 @@ describe("the request matrix", () => {
 
 	/** The bus's own source, joined once: the one place a channel may be answered. */
 	function busText(): string {
-		return filesIn(join(extensionsDir, "team", "mail"))
+		return filesIn(join(TEAM, "team", "mail"))
 			.filter((file) => file.endsWith(".ts"))
 			.map(textOf)
 			.join("\n");
@@ -372,12 +371,13 @@ describe("the request matrix", () => {
 		// The caller side declares the channel; the bus answers it. A third file naming one would
 		// be either an upward listener or a second owner of the envelope, and both are the edge
 		// this matrix exists to prevent.
-		const files = [...sourceFiles(libDir), ...sourceFiles(extensionsDir)];
+		const files = [...sourceFiles(libDir), ...sourceFiles(join(TEAM, "team"))];
+		const caller = relative(join(libDir, "record", "session", "client.ts"));
 		for (const channel of CHANNELS) {
 			const stray = files
 				.filter((file) => textOf(file).includes(channel))
 				.map(relative)
-				.filter((file) => file !== "lib/record/session/client.ts" && !file.startsWith("extensions/team/mail/"));
+				.filter((file) => file !== caller && !file.startsWith("packages/pi-bytefly-team/extensions/team/mail/"));
 			expect(stray, `${channel} is named outside the caller side and the bus`).toEqual([]);
 		}
 	});

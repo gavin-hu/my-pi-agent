@@ -10,25 +10,46 @@
  * own worker, and nothing here is written after the first read.
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { posixPath, walkFiles } from "./files.ts";
+import { packageRoots } from "./packages.ts";
+import { repo } from "./root.ts";
 
-/** The repository root, posix-normalized so a sliced path compares on every host. */
-export const repo = posixPath(join(import.meta.dir, "..", ".."));
+export { repo };
 
 /** `test/`, which holds the package-level contracts and the shared helpers. */
 export const testDir = posixPath(join(repo, "test"));
+
+/** The root package's extensions directory. `lib` lives in a package now, so `libDir` is that package's. */
 export const extensionsDir = posixPath(join(repo, "extensions"));
-export const libDir = posixPath(join(repo, "lib"));
+
+/**
+ * The one `lib/` the checkout holds, wherever the package that roots it sits. A walk that once spelled
+ * the repository's own `lib/` reads the published library instead.
+ */
+export const libDir = sourceDirs("lib")[0] ?? posixPath(join(repo, "lib"));
 export const scriptsDir = posixPath(join(repo, "scripts"));
+
+/** Every package's source directory by this name that the checkout holds, in package order: the root's first. */
+export function sourceDirs(name: string): string[] {
+	return packageRoots()
+		.map((pkg) => posixPath(join(repo, pkg.root === "" ? name : `${pkg.root}/${name}`)))
+		.filter((dir) => existsSync(dir));
+}
+
+/** Every package's `extensions/`: the trees an extension walk starts from. */
+export const extensionDirs: string[] = sourceDirs("extensions");
+
+/** Every package's `lib/`: the trees a shared-module walk starts from. */
+export const libDirs: string[] = sourceDirs("lib");
 
 /**
  * Every directory whose capability suites the banned-pattern scan covers.
- * `extensions/` is enumerated so a new extension is covered automatically;
- * `lib/` is included explicitly.
+ * Each package's `extensions/` is enumerated so a new extension is covered automatically;
+ * every package's `lib/` is included explicitly.
  */
-export const SCANNED_DIRS: string[] = [...dirsOf(extensionsDir).map((name) => join(extensionsDir, name)), libDir];
+export const SCANNED_DIRS: string[] = [...extensionDirs.flatMap(dirsOf), ...libDirs];
 
 /** The dirs whose plain source the banned-pattern scan covers: `scripts/` is dev tooling, and shipped nowhere. */
 export const SOURCE_DIRS: string[] = [...SCANNED_DIRS, scriptsDir];

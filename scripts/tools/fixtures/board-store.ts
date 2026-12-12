@@ -19,19 +19,19 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Card } from "../../../lib/record/board/card.ts";
-import { planForContract } from "../../../extensions/team/card/artifact.ts";
-import { provedPlan } from "../../../extensions/team/card/proof.ts";
-import { boardConfig, type BoardConfig } from "../../../extensions/team/card/config.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../../lib/record/board/settings.ts";
-import { personActor } from "../../../lib/record/board/sign.ts";
-import type { CardOp } from "../../../extensions/team/card/answer.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
-import type { CardType, Priority } from "../../../lib/record/board/mark.ts";
-import type { RosterSession } from "../../../lib/record/session/roster.ts";
-import type { WaitingMail } from "../../../lib/record/session/ledger.ts";
-import { type BoardStore, createStore } from "../../../extensions/team/card/door.ts";
-import { resolvePlanArg } from "../../../lib/record/plans/paths.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { planForContract } from "@gavin-hu/pi-bytefly-team/extensions/team/card/artifact.ts";
+import { provedPlan } from "@gavin-hu/pi-bytefly-team/extensions/team/card/proof.ts";
+import { boardConfig, type BoardConfig } from "@gavin-hu/pi-bytefly-team/extensions/team/card/config.ts";
+import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import type { CardOp } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { CardType, Priority } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { WaitingMail } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import { type BoardStore, createStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
+import { resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { fixturePlanName, fixturePlanPath } from "./board.ts";
 
 /**

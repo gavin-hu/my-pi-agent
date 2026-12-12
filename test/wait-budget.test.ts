@@ -1,11 +1,8 @@
-/** Wait-budget guard: the deadlines a test states, the fixed waits it may not take, and the named
- * windows that are allowed to read as a clock.
- *
- * A budget bounds only a *failure*, never a passing case's speed, so a literal under the floor buys
- * nothing and a fixed wait buys less: it asserts the machine was fast enough. Hooks state their own
- * budget because bun's 5 s default drops a browser suite whole, and rules are read on the AST because
- * a call's predicate nests its own parentheses. `settle` is the helper's yield and `settle(20)` a
- * sleep, read through the import from `helpers/process.ts` — a dozen other modules export one too. */
+/** Wait-budget guard: the deadlines a test states, the fixed waits it may not take, and the named windows
+ * allowed to read as a clock. A budget bounds only a *failure*, never a passing case's speed, so a literal
+ * under the floor buys nothing and a fixed wait buys less: it asserts the machine was fast enough. Hooks
+ * state their own budget because bun's 5 s default drops a browser suite whole, and rules are read on the
+ * AST because a call's predicate nests its parentheses. */
 
 import { readFileSync } from "node:fs";
 import { join, relative as relativePath } from "node:path";
@@ -13,6 +10,7 @@ import { describe, expect, test } from "bun:test";
 import ts from "typescript";
 import { CASE_BUDGET_MS, REPORT_MARGIN_MS, SPAWN_WATCHDOG_MS } from "./helpers/budget.ts";
 import { BROWSER_SUITES } from "./helpers/browser-suites.ts";
+import { sourceDirs } from "./helpers/scan.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 import { waitFor } from "./helpers/process.ts";
 import { CONTENTION_HINT, type WaitTimeout, waitTimeoutMessage } from "./helpers/wait-site.ts";
@@ -34,8 +32,9 @@ export interface Source {
 	text: string;
 }
 
-/** The directories whose `*.test.ts` files the guard covers. */
-const TEST_DIRS = ["extensions", "lib", "scripts", "test"];
+const TEST_DIRS = [...sourceDirs("extensions"), ...sourceDirs("lib"), join(repo, "scripts"), join(repo, "test")].map(
+	(dir) => relativePath(repo, dir),
+);
 
 /** The message one offending call reports. */
 function offence(path: string, line: number, budget: number): string {
@@ -336,7 +335,7 @@ describe("fixed sleeps", () => {
 		]);
 		// `settle` is also exported by a dozen modules that take a body, a link or an answer.
 		const other =
-			'import { settle } from "../lib/surface/http/compress.ts";\nconst seen = settle(buffered(body), "gzip", "GET");';
+			'import { settle } from "@gavin-hu/pi-bytefly/lib/surface/http/compress.ts";\nconst seen = settle(buffered(body), "gzip", "GET");';
 		expect(fixedSleepProblems({ path: "example.test.ts", text: other })).toEqual([]);
 	});
 });
@@ -366,7 +365,7 @@ function readPageSuite(path: string): string {
 	return PAGE_SUITE;
 }
 
-const pageTestFile = join(repo, "extensions", "team", "page.test.ts");
+const pageTestFile = join(repo, "packages", "pi-bytefly-team", "extensions", "team", "page.test.ts");
 const pageHelper = join(repo, "test", "helpers", "board-page.ts");
 describe("the run's clocks", () => {
 	test("one case budget, and a spawn watchdog that leaves it room to report", () => {
@@ -428,13 +427,13 @@ describe("a wait that ran out", () => {
 			what: "names the suite and test that waited, with the line it waited on",
 			timeout: expired(stackOf(`${pageTestFile}:3:9`)),
 			read: readPageSuite,
-			contains: '"a board page > closes on its grace" (extensions/team/page.test.ts:3)',
+			contains: '"a board page > closes on its grace" (packages/pi-bytefly-team/extensions/team/page.test.ts:3)',
 		},
 		{
 			what: "keeps walking to the test when a helper issued the wait",
 			timeout: expired(stackOf(`${pageHelper}:88:5`, `${pageTestFile}:3:9`)),
 			read: readPageSuite,
-			contains: '"a board page > closes on its grace" (extensions/team/page.test.ts:3)',
+			contains: '"a board page > closes on its grace" (packages/pi-bytefly-team/extensions/team/page.test.ts:3)',
 		},
 		{
 			what: "falls back to the site when no test frame appears",
@@ -445,7 +444,7 @@ describe("a wait that ran out", () => {
 			what: "says so when a test file line sits outside every title",
 			timeout: expired(stackOf(`${pageTestFile}:1:1`)),
 			read: () => 'import { test } from "bun:test";\n',
-			contains: "extensions/team/page.test.ts:1 (no enclosing test found), predicate:",
+			contains: "packages/pi-bytefly-team/extensions/team/page.test.ts:1 (no enclosing test found), predicate:",
 		},
 		{
 			what: "names no site at all when the stack carries none",

@@ -53,6 +53,13 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # 固定版本
 `git` 需在 `PATH` 上，供 [`worktree`](./docs/extensions/git.md) 与
 [`rewind`](./docs/extensions/git.md) 使用；其余部分会优雅降级或禁用，
 
+这是全量包。整包也按四个部分发布——
+[`pi-bytefly`](./docs/install.md#one-package-or-a-part-of-it)（库、技能、主题与十六个扩展）、
+`pi-bytefly-code`、`pi-bytefly-team` 与 `pi-bytefly-wechat`——
+因此一个会话可以只安装某一个方面，而不必装上全部。带页面的部分还需要基础包，
+因为会话的 `serve` 在基础包里；安装页写明了哪些需要。五个名称共享同一个版本，
+并从同一个标签发布。
+
 Windows、macOS 和 Linux 均可运行，完整检查套件在每个平台上都会执行。
 
 一切都是可选的，且可独立开关。没有任何东西被分叉，也没有写入任何已安装的 Pi 文件：
@@ -118,17 +125,17 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 | 技能 | 说明 |
 |---|---|
-| [`init`](./skills/init/SKILL.md) | 通过交互式访谈与先审阅的计划，创建或更新 Pi 实际读取的指令文件。 |
-| [`preview`](./skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回你选定的那一个。 |
-| [`refactor`](./skills/refactor/SKILL.md) | 审计重复代码、过大模块、耦合与结构漂移，并把你选定的重构带到完成。 |
-| [`next`](./skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
-| [`board-triage`](./skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级的波次计划，只读，不写任何东西。 |
-| [`doctor`](./skills/doctor/SKILL.md) | 检查实时会话与本包中损坏或退化的部分，只报告，不写入任何东西。 |
+| [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | 通过交互式访谈与先审阅的计划，创建或更新 Pi 实际读取的指令文件。 |
+| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回你选定的那一个。 |
+| [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | 审计重复代码、过大模块、耦合与结构漂移，并把你选定的重构带到完成。 |
+| [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
+| [`board-triage`](./packages/pi-bytefly/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级的波次计划，只读，不写任何东西。 |
+| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | 检查实时会话与本包中损坏或退化的部分，只报告，不写入任何东西。 |
 
 ### 主题
 
-[`bytefly-dark`](./themes/bytefly-dark.json) 是 GitHub 风格的深色调色板，
-[`bytefly-light`](./themes/bytefly-light.json) 是其浅色搭档，并支持可选的自动
+[`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) 是 GitHub 风格的深色调色板，
+[`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) 是其浅色搭档，并支持可选的自动
 浅色/深色切换。安装本包不会改变你的主题：通过 `/settings` → **Theme**（或
 `/bytefly settings` → **Theme**）选择，
 或在 Pi 的 `settings.json` 中把 `"theme"` 设为 `"bytefly-light/bytefly-dark"`
@@ -157,7 +164,7 @@ notice 提示 `pi update --extensions`；Pi 自身的新版本则提示 `pi upda
 以及每个 section 的键、类型、默认值和取值范围。
 
 所有扩展默认都开启。若要在加载整包时排除一些扩展，在 `PI_DISABLED_EXTENSIONS`
-中列出它们的名字（即 [`extensions/`](./extensions/) 下的目录名）：
+中列出它们的名字（即 [`packages/`](./packages/) 下的扩展目录名）：
 
 ```bash
 PI_DISABLED_EXTENSIONS=todo,job pi -e .
@@ -177,7 +184,7 @@ PI_DISABLED_EXTENSIONS=todo,job pi -e .
 | [扩展文档](./docs/extensions/) | 每个扩展一页：它做什么、如何上手，以及参考部分；每个工作流各配一篇教程。 |
 | [工具与命令](./docs/extensions/README.md#tools-and-commands) | 本包注册的每个工具、斜杠命令与界面，按名称列出，并指向拥有它的页面。 |
 | [安全](./docs/security.md) | 回环与远程界面的信任边界。 |
-| [设计系统](./lib/surface/tui/README.md) | 屏幕上的颜色、字形与区块各表示什么，以及任何界面都要遵守的规则。 |
+| [设计系统](./packages/pi-bytefly/lib/surface/tui/README.md) | 屏幕上的颜色、字形与区块各表示什么，以及任何界面都要遵守的规则。 |
 | [参与贡献](./CONTRIBUTING.md) | 本地设置、分支流程、检查项与发布流程。 |
 
 ## 参与贡献

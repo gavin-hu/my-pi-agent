@@ -12,8 +12,13 @@
  */
 
 import { createServer } from "node:net";
-import { hasErrorCode, messageOf } from "../../lib/base/errors.ts";
-import { type HttpMount, type MountSource, type ServedServer, serveHttp } from "../../lib/surface/http/index.ts";
+import { hasErrorCode, messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import {
+	type HttpMount,
+	type MountSource,
+	type ServedServer,
+	serveHttp,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 
 /**
  * Whether `port` is free on loopback right now; the probe holds it only for the bind.

@@ -7,7 +7,7 @@
  * `lib/interaction.ts`.
  */
 
-import { INTERACTION_TURN_KEY, type InteractionChannel } from "../../lib/host/interaction.ts";
+import { INTERACTION_TURN_KEY, type InteractionChannel } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { fakeCtx, type FakeCtxOptions, type FakeCtxResult } from "./context.ts";
 
 /**

@@ -16,9 +16,10 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { tempDir } from "./helpers/env.ts";
+import { existsSync } from "node:fs";
 import { posixPath } from "./helpers/files.ts";
 import { importEdges, resolveFile, staticSpecifiers } from "./helpers/graph.ts";
-import { dirsOf, extensionsDir, filesIn, libDir, repo, sourceFiles, textOf } from "./helpers/scan.ts";
+import { dirsOf, extensionDirs, filesIn, libDir, repo, sourceFiles, textOf } from "./helpers/scan.ts";
 
 /** The entry an `extensions/…` path belongs to: `extensions/<name>`, or nothing outside `extensions/`. */
 function entryOf(path: string): string | undefined {
@@ -39,10 +40,12 @@ function areaOf(path: string): string {
 
 describe("extension boundaries", () => {
 	test("no extension imports another, and no area imports a sibling", () => {
-		const names = dirsOf(extensionsDir);
+		const names = extensionDirs.flatMap(dirsOf);
 		const offenders: string[] = [];
 		for (const name of names) {
-			for (const file of filesIn(join(extensionsDir, name))) {
+			for (const file of extensionDirs
+				.filter((root) => existsSync(join(root, name)))
+				.flatMap((root) => filesIn(join(root, name)))) {
 				if (!file.endsWith(".ts")) continue;
 				const source = file.slice(repo.length + 1);
 				for (const edge of importEdges(file)) {
@@ -53,7 +56,7 @@ describe("extension boundaries", () => {
 					const owner = entryOf(target);
 					// Outside `extensions/` is `lib/` or the test tree, and both are `lib/`'s to share.
 					if (owner === undefined || owner === entryOf(source)) continue;
-					const sibling = names.find((other) => other !== name && target.startsWith(`${extensionsDir}/${other}/`));
+					const sibling = names.find((other) => other !== name && target.includes(`/${other}/`));
 					if (sibling !== undefined) {
 						offenders.push(
 							`${source}:${edge.line}: imports extensions/${sibling} (${edge.specifier}); share it through lib/`,

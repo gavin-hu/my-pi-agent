@@ -1,10 +1,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { registerRewind } from "../../../extensions/git/rewind/index.ts";
-import type { RunGit } from "../../../extensions/git/rewind/transport/git.ts";
-import type { SnapshotInput } from "../../../extensions/git/rewind/transport/snapshot.ts";
-import { META_MARKER } from "../../../extensions/git/rewind/transport/store.ts";
-import type { Snapshot } from "../../../extensions/git/rewind/types.ts";
+import { registerRewind } from "@gavin-hu/pi-bytefly/extensions/git/rewind/index.ts";
+import type { RunGit } from "@gavin-hu/pi-bytefly/extensions/git/rewind/transport/git.ts";
+import type { SnapshotInput } from "@gavin-hu/pi-bytefly/extensions/git/rewind/transport/snapshot.ts";
+import { META_MARKER } from "@gavin-hu/pi-bytefly/extensions/git/rewind/transport/store.ts";
+import type { Snapshot } from "@gavin-hu/pi-bytefly/extensions/git/rewind/types.ts";
 import { useEnv } from "../env.ts";
 import { createFakePi, emit, type FakePi } from "../fakes.ts";
 import { execP } from "../git.ts";

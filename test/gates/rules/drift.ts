@@ -10,7 +10,7 @@
 import { RESERVED_PATHS, type StorageHome } from "../storage.ts";
 import { drifted, type Row, total } from "../../helpers/ratchet.ts";
 import type { Law } from "../law.ts";
-import { type Tree, withFiles } from "../tree.ts";
+import { kindDirs, type Tree, withFiles } from "../tree.ts";
 
 /** The catalog's two ceilings, which may only fall. */
 const CATALOG_WORDS = 565;
@@ -173,7 +173,7 @@ export const drift: Law = {
 		}
 
 		const source = tree.text("docs/configuration.md") ?? "";
-		const known = new Set(dirsUnder(tree, "extensions/"));
+		const known = new Set(kindDirs(tree, "extensions/").flatMap((prefix) => dirsUnder(tree, prefix)));
 		const project = tableWith(source, ["Path", "Holds", "Written by", "Safe to delete"]);
 		const agent = tableWith(source, ["Path", "Holds", "Written by", "Mode"]);
 		if (project === undefined) problems.push("docs/configuration.md: the project `.pi` table is gone");

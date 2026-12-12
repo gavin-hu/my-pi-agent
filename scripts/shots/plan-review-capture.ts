@@ -12,12 +12,12 @@
  */
 
 import { basename } from "node:path";
-import { planBlocks } from "../../extensions/plan/blocks.ts";
-import { planDigest, reviewText } from "../../extensions/plan/doc/digest.ts";
-import type { PlanNote } from "../../extensions/plan/ledger.ts";
-import { composeSchemaTwo } from "../../extensions/plan/plan-compose.ts";
-import { withPlanNotes } from "../../extensions/plan/plan-note.ts";
-import { PlanStore, StoredPlan } from "../../extensions/plan/plans.ts";
+import { planBlocks } from "@gavin-hu/pi-bytefly/extensions/plan/blocks.ts";
+import { planDigest, reviewText } from "@gavin-hu/pi-bytefly/extensions/plan/doc/digest.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/extensions/plan/ledger.ts";
+import { composeSchemaTwo } from "@gavin-hu/pi-bytefly/extensions/plan/plan-compose.ts";
+import { withPlanNotes } from "@gavin-hu/pi-bytefly/extensions/plan/plan-note.ts";
+import { PlanStore, StoredPlan } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
 
 /** The comment a `--post` capture writes, so the frame names what it shows. */
 export const POST_COMMENT = "Posted from this link.";

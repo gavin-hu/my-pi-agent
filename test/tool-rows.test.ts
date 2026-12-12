@@ -14,7 +14,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { initTheme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPH_SEQUENCES, GLYPHS } from "../lib/surface/tui/glyphs.ts";
+import { GLYPH_SEQUENCES, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { FIXTURES, type ToolFixture } from "../scripts/tools/fixtures/index.ts";
 import { fixtureState } from "../scripts/tools/fixtures/state.ts";
 import { ALL_EXTENSIONS_ENV, useEnv } from "./helpers/env.ts";

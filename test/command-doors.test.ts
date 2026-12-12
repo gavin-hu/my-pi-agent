@@ -26,10 +26,10 @@
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { walkFiles } from "./helpers/files.ts";
-import { posixPath } from "../lib/base/path.ts";
+import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { sectionOf, tablesOf } from "./helpers/docs.ts";
-import { extensionsDir, filesIn, libDir, relative, repo, textOf } from "./helpers/scan.ts";
-import { CARD_VERBS } from "../lib/record/workflow/actions.ts";
+import { extensionDirs, filesIn, libDir, relative, repo, textOf } from "./helpers/scan.ts";
+import { CARD_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 
 /** A written door: the front of a backticked span, its word, then the span's end or the space its arguments follow. */
 const DOOR = /^\/([a-z][a-z0-9-]*)(?=$| )/;
@@ -94,7 +94,7 @@ const NOT_A_DOOR: ReadonlyMap<string, string> = new Map([
 	["var", "a POSIX path root the fixture's symlink note names"],
 	[
 		"cancel",
-		"a verb of the WeChat chat (`SLASH_COMMANDS` in extensions/wechat/commands/slash.ts), typed in a chat window",
+		"a verb of the WeChat chat (`SLASH_COMMANDS` in packages/pi-bytefly-wechat/extensions/wechat/commands/slash.ts), typed in a chat window",
 	],
 	["help", "a verb of the WeChat chat, not a Pi command"],
 	["history", "a verb of the WeChat chat, not a Pi command"],
@@ -139,7 +139,9 @@ function toolWordsOf(line: string): Array<[string, string]> {
  * at the four Markdown homes so it never descends into an installed package.
  */
 function proseFiles(): string[] {
-	const areas = ["docs", "lib", "scripts", "skills", "test"].map((area) => join(repo, area));
+	const areas = ["docs", "scripts", "test", "packages/pi-bytefly/lib", "packages/pi-bytefly/skills"].map((area) =>
+		join(repo, area),
+	);
 	const roots = ["AGENTS.md", "CONTRIBUTING.md", "README.md", "README.zh-CN.md"].map((name) => join(repo, name));
 	return [...areas.flatMap((dir) => walkFiles(dir)), ...roots].filter(
 		(file) => file.endsWith(".md") && !file.endsWith("CHANGELOG.md"),
@@ -149,7 +151,7 @@ function proseFiles(): string[] {
 /** The prose this scan reads: the docs, plus every `.ts` under `extensions/` and `lib/` — tests included. */
 function scannedFiles(): string[] {
 	const docs = walkFiles(join(repo, "docs"));
-	const code = [extensionsDir, libDir].flatMap((root) => filesIn(root));
+	const code = [...extensionDirs, libDir].flatMap((root) => filesIn(root));
 	return [...docs, ...code].filter((file) => file.endsWith(".md") || file.endsWith(".ts"));
 }
 

@@ -14,22 +14,22 @@
 import { expect } from "bun:test";
 import { createEditToolDefinition } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { registerRound as board } from "../../extensions/team/round.ts";
-import bytefly from "../../extensions/bytefly/index.ts";
-import codebase from "../../extensions/codebase/index.ts";
-import fileOpen from "../../extensions/file-open/index.ts";
-import fileRead from "../../extensions/file-read/index.ts";
-import goal from "../../extensions/goal/index.ts";
-import jobs from "../../extensions/job/index.ts";
-import memory from "../../extensions/memory/index.ts";
-import planMode from "../../extensions/plan/index.ts";
-import question from "../../extensions/question/index.ts";
-import { registerMail as sessionBus } from "../../extensions/team/mail/register.ts";
-import subagent from "../../extensions/subagent/index.ts";
-import todo from "../../extensions/todo/index.ts";
-import webAccess from "../../extensions/web-access/index.ts";
-import wechat from "../../extensions/wechat/index.ts";
-import { registerTools as registerWorktreeTools } from "../../extensions/git/worktree/tools.ts";
+import { registerRound as board } from "@gavin-hu/pi-bytefly-team/extensions/team/round.ts";
+import bytefly from "@gavin-hu/pi-bytefly/extensions/bytefly/index.ts";
+import codebase from "@gavin-hu/pi-bytefly-code/extensions/codebase/index.ts";
+import fileOpen from "@gavin-hu/pi-bytefly/extensions/file-open/index.ts";
+import fileRead from "@gavin-hu/pi-bytefly/extensions/file-read/index.ts";
+import goal from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";
+import jobs from "@gavin-hu/pi-bytefly/extensions/job/index.ts";
+import memory from "@gavin-hu/pi-bytefly/extensions/memory/index.ts";
+import planMode from "@gavin-hu/pi-bytefly/extensions/plan/index.ts";
+import question from "@gavin-hu/pi-bytefly/extensions/question/index.ts";
+import { registerMail as sessionBus } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/register.ts";
+import subagent from "@gavin-hu/pi-bytefly/extensions/subagent/index.ts";
+import todo from "@gavin-hu/pi-bytefly/extensions/todo/index.ts";
+import webAccess from "@gavin-hu/pi-bytefly/extensions/web-access/index.ts";
+import wechat from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/index.ts";
+import { registerTools as registerWorktreeTools } from "@gavin-hu/pi-bytefly/extensions/git/worktree/tools.ts";
 import { createFakePi } from "./fakes.ts";
 
 /** Every extension that registers a tool with a renderer, as the gallery does. */

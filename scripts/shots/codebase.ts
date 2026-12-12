@@ -19,16 +19,19 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { DEFAULT_REVIEW_CONFIG } from "../../extensions/codebase/config/review.ts";
-import { newHref, wholeHref } from "../../extensions/codebase/transport/review/links.ts";
-import { createReviewCurrent, type ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
-import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
-import { heldReview, openPage } from "../../extensions/codebase/page.ts";
-import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
-import { BROWSE, REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
-import { presetScope } from "../../extensions/codebase/diff/scope.ts";
+import { DEFAULT_REVIEW_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/review.ts";
+import { newHref, wholeHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/links.ts";
+import {
+	createReviewCurrent,
+	type ReviewCurrent,
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/current.ts";
+import { createReviewStore } from "@gavin-hu/pi-bytefly-code/extensions/codebase/comment/store.ts";
+import { heldReview, openPage } from "@gavin-hu/pi-bytefly-code/extensions/codebase/page.ts";
+import { DEFAULT_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/browse.ts";
+import { BROWSE, REVIEW, viewHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/shell/views.ts";
+import { presetScope } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/scope.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
-import { ENV_ROOT } from "../../lib/host/env.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 
@@ -70,7 +73,7 @@ export function parseArgs(argv: string[]): ShotOptions {
 }
 
 /** The base every capture starts from: one file, committed. */
-const GATEWAY = `import { serve } from "../../extensions/team/transport/server.ts";
+const GATEWAY = `import { serve } from "@gavin-hu/pi-bytefly-team/extensions/team/transport/server.ts";
 
 /** Start the gateway on the configured port. */
 export function start(port: number): void {
@@ -79,8 +82,8 @@ export function start(port: number): void {
 `;
 
 /** The branch the review reads: a guard added to `start`, and a new module. */
-const GATEWAY_AFTER = `import { serve } from "../../extensions/team/transport/server.ts";
-import { limitOf } from "../../extensions/team/card/limits.ts";
+const GATEWAY_AFTER = `import { serve } from "@gavin-hu/pi-bytefly-team/extensions/team/transport/server.ts";
+import { limitOf } from "@gavin-hu/pi-bytefly-team/extensions/team/card/limits.ts";
 
 /** Start the gateway on the configured port. */
 export function start(port: number): void {

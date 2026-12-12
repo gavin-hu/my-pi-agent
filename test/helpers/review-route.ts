@@ -8,19 +8,24 @@
  * refusal leaves the state a case can read.
  */
 
-import type { ReviewReader, ReviewSnapshot } from "../../extensions/codebase/diff/read.ts";
-import type { ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
+import type { ReviewReader, ReviewSnapshot } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/read.ts";
+import type { ReviewCurrent } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/current.ts";
 import {
 	createReviewStore,
 	NO_PAGE,
 	type ReviewComment,
 	type ReviewStore,
-} from "../../extensions/codebase/comment/store.ts";
-import { type ReviewScope, scopeLabel } from "../../extensions/codebase/diff/scope.ts";
-import { REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/comment/store.ts";
+import { type ReviewScope, scopeLabel } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/scope.ts";
+import { REVIEW, viewHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/shell/views.ts";
 import { comparisonOf } from "./review-scope.ts";
-import { createReviewHandler } from "../../extensions/codebase/transport/review/router.ts";
-import type { LoopbackHandler, LoopbackReply, LoopbackRequest, ServeResponse } from "../../lib/surface/http/index.ts";
+import { createReviewHandler } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/router.ts";
+import type {
+	LoopbackHandler,
+	LoopbackReply,
+	LoopbackRequest,
+	ServeResponse,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 
 /** The loopback headers every case sends, unless it is testing the envelope. */
 const LOCAL = { host: "127.0.0.1:4781" };

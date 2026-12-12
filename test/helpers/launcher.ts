@@ -7,7 +7,7 @@
  * no tab opened holds one of these instead of starting a browser.
  */
 
-import type { BrowserCommand, Launch, LauncherChild } from "../../lib/surface/browser.ts";
+import type { BrowserCommand, Launch, LauncherChild } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 
 /** A child that fires nothing until the case says so. */
 export class FakeChild implements LauncherChild {

@@ -7,7 +7,12 @@
  */
 
 import type { PackageSource, PathMetadata, QuietStartup } from "@earendil-works/pi-coding-agent";
-import type { Discovery, ResourceItem, Settings, SettingsStore } from "../../../extensions/bytefly/picker/types.ts";
+import type {
+	Discovery,
+	ResourceItem,
+	Settings,
+	SettingsStore,
+} from "@gavin-hu/pi-bytefly/extensions/bytefly/picker/types.ts";
 
 interface ItemOverrides {
 	path?: string;
