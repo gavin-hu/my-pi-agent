@@ -1,6 +1,7 @@
 {
   "groups": [
     "Start here",
+    "Packages",
     "Tutorials",
     "Skills",
     "Plan and delegate",
@@ -50,6 +51,36 @@
       "title": "All extensions",
       "group": "Start here",
       "summary": "One page per extension, plus every tool and slash command the pack registers."
+    },
+    {
+      "path": "packages/README.md",
+      "title": "All packages",
+      "group": "Packages",
+      "summary": "The four npm names the pack publishes: what each ships, what one costs, and which page owns it."
+    },
+    {
+      "path": "packages/pi-bytefly.md",
+      "title": "pi-bytefly",
+      "group": "Packages",
+      "summary": "The base: the shared library, the skills, the themes, and the sixteen extensions everything else builds on."
+    },
+    {
+      "path": "packages/pi-bytefly-code.md",
+      "title": "pi-bytefly-code",
+      "group": "Packages",
+      "summary": "codebase alone: the checkout served as a tree at /browse and a diff at /review."
+    },
+    {
+      "path": "packages/pi-bytefly-team.md",
+      "title": "pi-bytefly-team",
+      "group": "Packages",
+      "summary": "team alone: the board of cards, the mail between sessions, and the seat that signs."
+    },
+    {
+      "path": "packages/pi-bytefly-wechat.md",
+      "title": "pi-bytefly-wechat",
+      "group": "Packages",
+      "summary": "wechat alone: one WeChat conversation bridged to the session, from a paired account."
     },
     {
       "path": "tutorials/README.md",
