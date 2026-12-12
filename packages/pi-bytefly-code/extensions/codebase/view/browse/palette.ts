@@ -110,6 +110,9 @@ export const PALETTE_CLIENT_JS = `	// Quick open: a fuzzy path palette backed by
 	function openPalette() {
 		buildPalette();
 		paletteBackdrop.hidden = false;
+		// The trigger reports what it opened: this palette builds its own backdrop rather than
+		// going through the kit's dialog script, so the state is stated here beside the flip.
+		if (quickOpenButton) quickOpenButton.setAttribute("aria-expanded", "true");
 		document.body.classList.add("palette-open");
 		paletteInput.value = "";
 		renderResults([], "Searching…");
@@ -120,6 +123,7 @@ export const PALETTE_CLIENT_JS = `	// Quick open: a fuzzy path palette backed by
 	function closePalette() {
 		if (!paletteBackdrop) return;
 		paletteBackdrop.hidden = true;
+		if (quickOpenButton) quickOpenButton.setAttribute("aria-expanded", "false");
 		document.body.classList.remove("palette-open");
 		if (quickOpenButton) quickOpenButton.focus();
 	}
