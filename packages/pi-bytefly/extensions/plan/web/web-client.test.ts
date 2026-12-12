@@ -135,6 +135,9 @@ describe("review client", () => {
 		const view = clientFunction("syncView");
 		expect(view).toContain("paintBandView(");
 		expect(clientFunction("paintBandView")).toContain('getElementById("band-view")');
+		// The header's count is the open ones, and it says so: a bare "3 notes" beside a column headed
+		// "Notes 3" read as a note gone missing, because the column counts the settled ones too.
+		expect(clientFunction("updateState")).toContain('" open note"');
 	});
 
 	test("puts the tab stop back after it rebuilds the block it was in", () => {

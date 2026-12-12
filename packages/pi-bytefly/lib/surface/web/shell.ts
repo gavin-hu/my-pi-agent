@@ -266,12 +266,22 @@ export const WEB_NOTES_CSS = notesColumn();
  * The notes column's rows on a small window.
  *
  * The page's collapse states two rows at its own width, and it is laid down after this sheet, so the
- * shares are a later word rather than a rule the collapse would overwrite: the pane keeps 45% of the
- * body, the notes at most 55% and scroll inside, and an empty column is only its head row.
+ * shares are a later word rather than a rule the collapse would overwrite. The body is a column
+ * here, not a grid of shares: the notes take the height they need — a head row and its cards — up to
+ * 45%, and the pane keeps everything else, with 45% as the floor the six-note case needs so a full
+ * column cannot collapse the plan. Both numbers are the body's, so the worst case is the band plus
+ * 90%. A flat share gave one card a column of air under it while the plan — the thing being read —
+ * kept 45% of a phone and cut a line in half.
  */
 export const WEB_NOTES_ROWS_CSS = `@media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
-.bf-app__body--notes{grid-template-rows:auto minmax(45%,1fr) minmax(0,55%)}
-.bf-app__body--notes:has(> .bf-app__aside .bf-aside__list:empty){grid-template-rows:auto minmax(0,1fr) auto}
+.bf-app__body--notes{display:flex;flex-direction:column}
+.bf-app__body--notes>.bf-app__main{flex:1 1 auto;min-height:45%}
+.bf-app__body--notes>.bf-app__aside{flex:0 1 auto;min-height:0;max-height:45%}
+/* An opened outline is what the reader asked for, so the band takes a real share of the body while it
+   is open and the notes step aside — they are the one part nobody is navigating. The plan keeps its
+   floor either way, because a fold that left no document to look at would be a page, not a fold. */
+.bf-app__body--notes:has(> .bf-app__sidebar[open])>.bf-app__sidebar{flex:0 0 auto;max-height:40vh}
+.bf-app__body--notes:has(> .bf-app__sidebar[open])>.bf-app__aside{max-height:25%}
 }`;
 
 /**
