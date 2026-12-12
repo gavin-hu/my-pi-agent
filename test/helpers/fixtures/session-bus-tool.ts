@@ -10,7 +10,8 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { createSessionBus, type SessionBus } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/runtime.ts";
-import { registerTools } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/tools.ts";
+import { registerTools, type TeamDoors } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/tools.ts";
+import { closedDoors } from "@gavin-hu/pi-bytefly-team/extensions/team/doors.ts";
 import { fakePane } from "../bus.ts";
 import { fakeCtx } from "../context.ts";
 import { createFakePi } from "../fakes.ts";
@@ -46,6 +47,37 @@ interface BusToolSession {
 	tool: SessionTool;
 }
 
+/** What a case may state about the door and the person the join asks. */
+interface BusToolOptions {
+	/** The round's doors: absent is a build whose cards are off, which no tool door can name a session in. */
+	doors?: TeamDoors;
+	/** The person's answer to the first `ui.confirm`; `undefined` is no answer at all. */
+	confirm?: boolean;
+	/** Whether a person is here at all: `false` is a print or rpc turn, where nobody can be asked. */
+	hasUI?: boolean;
+}
+
+/**
+ * A name door over a stated list: the fixture's own take, so a case states the team it means.
+ *
+ * Deliberately dumber than `lib/record/team/name.ts` — this is the boundary a tool case asserts
+ * (a stated name passes, anything else is refused, nothing is left to draw), and the real rule has
+ * its own suite, `name.test.ts`, where the wearers and the retirements are.
+ */
+export function nameDoors(teammates: readonly string[]): TeamDoors {
+	return {
+		...closedDoors(),
+		name: async (_ctx, wanted) => {
+			if (wanted !== undefined) {
+				return teammates.includes(wanted)
+					? { kind: "take", name: wanted }
+					: { kind: "refused", error: `the team's names are ${teammates.join(", ")}` };
+			}
+			return teammates[0] === undefined ? { kind: "unnamed" } : { kind: "take", name: teammates[0] };
+		},
+	};
+}
+
 /** One session on a bus of its own directory, named as Pi names it. */
 export function busToolSession(
 	dir: string,
@@ -54,6 +86,8 @@ export function busToolSession(
 	name: string,
 	/** Entries the branch carries, so a case can put a session in a mode (#835's seat). */
 	entries: readonly unknown[] = [],
+	/** The doors a name is decided by, and the person a join asks. */
+	options: BusToolOptions = {},
 ): BusToolSession {
 	// One bus is one pane, and membership is keyed on the process: two peers sharing one pane would be
 	// a single session wearing two ids, which is the confusion the bus no longer makes.
@@ -66,11 +100,17 @@ export function busToolSession(
 	});
 	const fake = createFakePi();
 	fake.pi.setSessionName(name);
-	registerTools(fake.pi, bus);
+	registerTools(fake.pi, bus, options.doors);
 	const tool = fake.tools.get("team");
 	if (!tool) throw new Error("team tool not registered");
-	const ctx = fakeCtx({ cwd: root, sessionId: id, sessionName: name, branch: entries as never })
-		.ctx as ExtensionContext;
+	const ctx = fakeCtx({
+		cwd: root,
+		sessionId: id,
+		sessionName: name,
+		branch: entries as never,
+		...(options.confirm === undefined ? {} : { confirm: options.confirm }),
+		...(options.hasUI === undefined ? {} : { hasUI: options.hasUI }),
+	}).ctx as ExtensionContext;
 	return { bus, ctx, tool: tool as SessionTool, pi: fake.pi };
 }
 
