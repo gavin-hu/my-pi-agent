@@ -125,4 +125,20 @@ describe("a review's rounds", () => {
 		await review.closeFor?.(PATH);
 		expect(review.current()).toBeUndefined();
 	});
+
+	test("closeFor spares a view of the same plan", async () => {
+		// A `/plans` read is not that review's tab: a decision about the plan ends the review's pages,
+		// and a page that only reads keeps reading. The map names the pages that can be asked again,
+		// and a view can never park — which is what tells the two apart here.
+		const { review, session, plan } = await startWithStore({}, {}, PLAN);
+		const view = await review.start("/repo", plan, { mode: "view" });
+		if (view.kind !== "open") throw new Error(view.reason);
+		expect(review.current()).toBe(view.session);
+
+		await review.closeFor(PATH);
+		// The review is over and the read is the page still standing.
+		expect((await session.done).status).toBe("cancelled");
+		expect(review.current()).toBe(view.session);
+		expect(review.parkedFor(PATH)).toBe(false);
+	});
 });
