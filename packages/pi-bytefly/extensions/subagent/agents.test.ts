@@ -12,7 +12,7 @@ import {
 import { finishedEvent } from "./accounting.ts";
 import { DEFAULT_SUBAGENT_CONFIG, loadSubagentConfig, normalizeSubagentConfig } from "./config.ts";
 import { buildAgentArgs, getPiInvocation, READ_ONLY_TOOLS } from "./invocation.ts";
-import { MAX_CHAIN_STEPS, MAX_PARALLEL_TASKS, resolveMode, SubagentParams } from "./schema.ts";
+import { MAX_WORKFLOW_STEPS, resolveMode, SubagentParams } from "./schema.ts";
 import { emptyUsage } from "./stream.ts";
 import type { SingleResult } from "./types.ts";
 import { tempDir as makeTempDir, withAgentDir } from "../../../../test/helpers/env.ts";
@@ -268,31 +268,32 @@ describe("SubagentParams", () => {
 
 describe("resolveMode", () => {
 	const task = (agent: string) => ({ agent, task: "do a thing" });
+	const step = (agent: string, id: string) => ({ id, agent, task: "do a thing" });
 
 	test("detects single mode from agent + task", () => {
 		expect(resolveMode({ agent: "explorer", task: "find it" })).toEqual({ mode: "single" });
 	});
 
-	test("detects parallel mode from tasks", () => {
-		expect(resolveMode({ tasks: [task("explorer"), task("planner")] })).toEqual({ mode: "parallel" });
-	});
-
-	test("detects chain mode from chain", () => {
-		expect(resolveMode({ chain: [task("explorer"), task("planner")] })).toEqual({ mode: "chain" });
+	test("detects the workflow from steps", () => {
+		expect(resolveMode({ steps: [step("explorer", "a"), step("planner", "b")] })).toEqual({ mode: "workflow" });
 	});
 
 	test("rejects an empty call", () => {
 		const result = resolveMode({});
-		expect(result).toEqual({ error: "Provide one mode: `agent`+`task`, `tasks`, `chain`, or `steps`." });
+		expect(result).toEqual({ error: "Provide one mode: `agent`+`task`, or `steps`." });
 	});
 
-	test("rejects mixing chain with tasks", () => {
-		const result = resolveMode({ chain: [task("explorer")], tasks: [task("planner")] });
-		expect("error" in result && result.error).toContain("not both");
+	test("refuses the two shapes the surface no longer has", () => {
+		// `tasks` and `chain` are what `steps` already declares (#1695): a batch is N roots and a
+		// chain is a line of them. A call reaching for either is told the surface, not translated.
+		const retired = { tasks: [task("explorer")], chain: [task("explorer")] } as unknown as Parameters<
+			typeof resolveMode
+		>[0];
+		expect(resolveMode(retired)).toEqual({ error: "Provide one mode: `agent`+`task`, or `steps`." });
 	});
 
-	test("rejects mixing a single agent with tasks", () => {
-		const result = resolveMode({ agent: "explorer", task: "x", tasks: [task("planner")] });
+	test("rejects mixing a single agent with steps", () => {
+		const result = resolveMode({ agent: "explorer", task: "x", steps: [step("planner", "a")] });
 		expect("error" in result && result.error).toContain("not both");
 	});
 
@@ -301,22 +302,18 @@ describe("resolveMode", () => {
 		expect("error" in result).toBe(true);
 	});
 
-	test("enforces the parallel task cap even when schema validation is bypassed", () => {
-		const tooMany = new Array(MAX_PARALLEL_TASKS + 1).fill(null).map(() => task("explorer"));
-		const rejected = resolveMode({ tasks: tooMany });
-		expect("error" in rejected && rejected.error).toContain(`Max is ${MAX_PARALLEL_TASKS}`);
-
-		const atCap = new Array(MAX_PARALLEL_TASKS).fill(null).map(() => task("explorer"));
-		expect(resolveMode({ tasks: atCap })).toEqual({ mode: "parallel" });
+	test("rejects a budget with no steps to spend it on", () => {
+		const result = resolveMode({ agent: "explorer", task: "x", budget: { runs: 2 } });
+		expect("error" in result && result.error).toContain("`budget` caps a `steps` call");
 	});
 
-	test("enforces the chain step cap even when schema validation is bypassed", () => {
-		const tooMany = new Array(MAX_CHAIN_STEPS + 1).fill(null).map(() => task("explorer"));
-		const rejected = resolveMode({ chain: tooMany });
-		expect("error" in rejected && rejected.error).toContain(`Max is ${MAX_CHAIN_STEPS}`);
+	test("enforces the step cap even when schema validation is bypassed", () => {
+		const tooMany = new Array(MAX_WORKFLOW_STEPS + 1).fill(null).map((_, index) => step("explorer", `s${index}`));
+		const rejected = resolveMode({ steps: tooMany });
+		expect("error" in rejected && rejected.error).toContain(`Max is ${MAX_WORKFLOW_STEPS}`);
 
-		const atCap = new Array(MAX_CHAIN_STEPS).fill(null).map(() => task("explorer"));
-		expect(resolveMode({ chain: atCap })).toEqual({ mode: "chain" });
+		const atCap = new Array(MAX_WORKFLOW_STEPS).fill(null).map((_, index) => step("explorer", `s${index}`));
+		expect(resolveMode({ steps: atCap })).toEqual({ mode: "workflow" });
 	});
 });
 

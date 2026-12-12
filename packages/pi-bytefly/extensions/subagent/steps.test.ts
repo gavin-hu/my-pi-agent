@@ -10,6 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { Container } from "@earendil-works/pi-tui";
+import { ARROW } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { LinesAtWidth } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { assistantMessage, runRecord } from "../../../../test/helpers/fixtures/subagent.ts";
 import { fakeTheme } from "../../../../test/helpers/fakes.ts";
@@ -33,7 +34,7 @@ function failed(agent: string, message = "check failed"): RunRecord {
 
 /** A details whose whole graph is the steps a test hands it. */
 function details(steps: StepView[], results: RunRecord[], budget?: WorkflowBudget): SubagentDetails {
-	return { mode: "chain", results, steps, total: steps.length, ...(budget === undefined ? {} : { budget }) };
+	return { mode: "workflow", results, steps, total: steps.length, ...(budget === undefined ? {} : { budget }) };
 }
 
 /** The collapsed view's rows, at a width. */
@@ -205,12 +206,40 @@ describe("the law: the call degrades rather than clips", () => {
 		expect((call?.rows.length ?? 0) + 1).toBeLessThanOrEqual(3);
 	});
 
-	test("names past the third are counted, as the chain's row already counts them", () => {
+	test("names past the third are counted, as a call's row counts them", () => {
 		const many = workflowCall({ steps: ["a", "b", "c", "d", "e"].map((id) => ({ id, agent: "worker" })) }, theme);
 		expect(many?.rows[0]).toContain("+2");
 	});
 
-	test("a request that is not a workflow draws nothing, so the other three shapes own the call", () => {
+	test("two steps that name no parent are siblings, and a parented step follows an arrow", () => {
+		// A batch is what `tasks[]` used to be, and its steps have no order to draw: the row says
+		// `∥`, where `from` says `→`. One arrow for the whole graph was the retired shape's claim.
+		const batch = workflowCall(
+			{
+				steps: [
+					{ id: "calls", agent: "explorer" },
+					{ id: "tests", agent: "worker" },
+				],
+			},
+			theme,
+		);
+		expect(batch?.rows[0]).toContain("calls");
+		expect(batch?.rows[0]).toContain("tests");
+		expect(batch?.rows[0]).not.toContain(ARROW);
+
+		const chained = workflowCall(
+			{
+				steps: [
+					{ id: "find", agent: "explorer" },
+					{ id: "fix", agent: "worker", from: ["find"] },
+				],
+			},
+			theme,
+		);
+		expect(chained?.rows[0]).toContain(ARROW);
+	});
+
+	test("a request that is not a graph draws nothing, so the single run owns the call", () => {
 		expect(workflowCall(undefined, theme)).toBeUndefined();
 		expect(workflowCall({ steps: [] }, theme)).toBeUndefined();
 		expect(workflowCall({ steps: [{ agent: "worker" }] }, theme)).toBeUndefined();

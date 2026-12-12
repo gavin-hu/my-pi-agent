@@ -558,7 +558,6 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"failure-output",
 		"log",
 		"spawn",
-		"chain",
 		"sanitize",
 		"discovery",
 		"refusal",

@@ -79,49 +79,26 @@ describe("renderSubagentCall", () => {
 		expect(text).not.toContain("\u001b");
 	});
 
-	test("parallel mode shows the count and no task list", () => {
-		// The result reports a placeholder per task as soon as the tool starts, so the call owes only the
-		// count: naming the tasks here too is what made the block the tallest in the package.
-		const tasks = [
-			{ agent: "explorer", task: "a" },
-			{ agent: "planner", task: "b" },
+	test("a graph draws its label and its step names, and no task", () => {
+		// The result names a step only once it has started, so the call line keeps the shape.
+		const steps = [
+			{ id: "find", agent: "explorer", task: "a" },
+			{ id: "fix", agent: "worker", task: "b", from: ["find"] },
 		];
-		expect(render(renderSubagentCall({ tasks }, theme))).toBe("subagent parallel · 2 tasks");
+		const lines = render(renderSubagentCall({ steps }, theme)).split("\n");
+		expect(lines[0]).toContain("workflow · 2 steps");
+		expect(lines[1]).toContain("find");
+		expect(lines[1]).toContain("fix");
+		expect(lines[1]).not.toContain("a");
 	});
 
-	test("the chain's shape row carries no indent of its own", () => {
-		// The tool-block frame indents everything after the headline by `BODY_INDENT`.
-		const chain = [
-			{ agent: "explorer", task: "a" },
-			{ agent: "planner", task: "b" },
-		];
-		const lines = render(renderSubagentCall({ chain }, theme)).split("\n");
-		expect(lines).toHaveLength(2);
-		expect(lines[1]?.startsWith("explorer")).toBe(true);
-		expect(lines[1]).toContain("planner");
-	});
-
-	test("keeps a chain's plan to one row and counts the agents it dropped", () => {
-		// `MAX_CHAIN_STEPS` is eight: a row per step would be eight rows of the block's ten.
-		const chain = Array.from({ length: 8 }, (_, index) => ({ agent: `agent${index}`, task: `task ${index}` }));
-		const lines = render(renderSubagentCall({ chain }, theme)).split("\n");
-		expect(lines).toHaveLength(2);
-		expect(lines[0]).toContain("chain · 8 steps");
-		expect(lines[1]).toContain("agent0");
-		expect(lines[1]).toContain("+5");
-		expect(lines[1]).not.toContain("agent7");
-	});
-
-	test("chain mode names the agents in order and no task", () => {
-		const chain = [
-			{ agent: "explorer", task: "find {previous}" },
-			{ agent: "worker", task: "build" },
-		];
-		const text = render(renderSubagentCall({ chain }, theme));
-		expect(text).toContain("chain · 2 steps");
-		expect(text).toContain("explorer");
-		expect(text).toContain("worker");
-		expect(text).not.toContain("{previous}");
+	test("draws no shape for the two keys the schema no longer takes", () => {
+		// `tasks` and `chain` are refused before a spawn (#1695). A renderer that still drew them
+		// would teach a shape the call cannot make, so they read as absent — the single run's line.
+		for (const retired of [{ tasks: [{ agent: "explorer", task: "a" }] }, { chain: [{ agent: "explorer" }] }]) {
+			const text = render(renderSubagentCall({ ...retired, agent: "explorer", task: "go" }, theme));
+			expect(text).toBe("subagent explorer");
+		}
 	});
 
 	test("notes a per-task cwd that differs from the session cwd", () => {
@@ -143,14 +120,14 @@ describe("renderSubagentCall", () => {
 		const partials: (StreamedSubagentArgs | undefined)[] = [
 			undefined,
 			{},
-			{ chain: [] },
-			{ tasks: [] },
-			{ chain: "nope" },
-			{ tasks: {} },
-			{ chain: [{}] },
-			{ tasks: [{}] },
-			{ chain: [{ agent: 1, task: null, cwd: 2 }] },
-			{ tasks: [{ task: "x" }, null] },
+			{ steps: [] },
+			{ steps: {} },
+			{ steps: "nope" },
+			{ steps: [{}] },
+			{ steps: [{ agent: 1, task: null, cwd: 2 }] },
+			{ steps: [null] },
+			{ steps: [{ id: 1, agent: "explorer", from: "scan" }] },
+			{ steps: [{ id: "scan", items: { over: 1 } }] },
 			{ agent: 1, task: 2, readOnly: "yes" },
 		];
 		for (const args of partials) {
@@ -158,16 +135,16 @@ describe("renderSubagentCall", () => {
 		}
 	});
 
-	test("reads a step whose fields have not arrived as a placeholder", () => {
-		const text = render(renderSubagentCall({ chain: [{}] }, theme));
-		expect(text).toContain("chain · 1 step");
-		expect(text.split("\n")[1]).toBe("…");
+	test("reads a step whose agent has not arrived as a placeholder", () => {
+		const text = render(renderSubagentCall({ steps: [{ id: "scan" }] }, theme));
+		expect(text).toContain("workflow · 1 step");
+		expect(text.split("\n")[1]).toBe("scan");
 	});
 
 	test("reads a list that is not an array as absent", () => {
-		const text = render(renderSubagentCall({ chain: "nope", agent: "explorer", task: "go" }, theme));
+		const text = render(renderSubagentCall({ steps: "nope", agent: "explorer", task: "go" }, theme));
 		expect(text).toContain("explorer");
-		expect(text).not.toContain("chain ·");
+		expect(text).not.toContain("workflow ·");
 	});
 
 	test("reuses the slot Text", () => {
@@ -179,6 +156,10 @@ describe("renderSubagentCall", () => {
 });
 
 describe("renderSubagentResult", () => {
+	// Most of these draw a details with no `steps`: the multi view, one row per run. Since #1695
+	// only a record written before it can be that — `mode: "parallel"` or `"chain"`, no `steps` —
+	// so those cases are the resumed transcript's own, and `steps.test.ts` covers the block a
+	// `steps` call draws today.
 	test("collapsed single success shows output and usage", () => {
 		const text = viewText({ mode: "single", results: [single()] });
 		expect(text).toContain("✓");
