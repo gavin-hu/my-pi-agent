@@ -1,0 +1,239 @@
+/**
+ * What npm would publish, written out as a directory per name.
+ *
+ * npm never packs above the package root, so three of the five tarballs cannot be produced where their
+ * sources live: the all-in-one's nineteen entries are spread over four package directories, and every
+ * facet's manifest says `"@gavin-hu/pi-bytefly": "workspace:*"` — a range npm refuses outside the
+ * repository. Staging is the one place both are answered: it copies the sources each name declares
+ * into a tree of its own, writes the manifest npm will read, and rewrites the workspace range to the
+ * exact version the tag names.
+ *
+ * The base pack is the authority for the version, and the all-in-one takes the base's shared fields —
+ * license, author, repository, peers, `publishConfig`, skills, themes, image — because it owns no
+ * directory to carry them. Everything else about a pack is the pack's own manifest, copied untouched:
+ * a second copy of a fact is what this change removes, not what it adds.
+ *
+ * The all-in-one ships no `lib/`. Every one of its entries names the library by its bare specifier
+ * (`@gavin-hu/pi-bytefly/lib/…`), which resolves through the dependency it declares — so a copy of the
+ * library inside the tarball would be weight nothing loads.
+ *
+ * It does ship the pages a reader opens and the pictures they load: the two entry READMEs the npm
+ * gallery renders, the extension pages beside them, and every image those pages name — derived from
+ * the pages themselves, so a screenshot no page shows cannot ride along and one a page shows cannot
+ * be left behind.
+ */
+
+import {
+	cpSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	readdirSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, posix } from "node:path";
+import { ALL_IN_ONE, BASE, PUBLISHED, type Publishable, stageDir } from "./packages.ts";
+
+/** The repository root: this module sits in `scripts/`. */
+const REPO = join(import.meta.dir, "..");
+
+/** A manifest, as the fields this script reads and writes: everything else travels as it was. */
+export interface Manifest {
+	readonly name: string;
+	/** The released number a tag names; absent on a fixture written to be judged for something else. */
+	readonly version?: string;
+	readonly description?: string;
+	readonly type?: string;
+	readonly license?: string;
+	readonly author?: string;
+	readonly repository?: { readonly type: string; readonly url: string };
+	readonly files?: readonly string[];
+	readonly dependencies?: Readonly<Record<string, string>>;
+	readonly peerDependencies?: Readonly<Record<string, string>>;
+	readonly publishConfig?: Readonly<Record<string, unknown>>;
+	readonly pi?: {
+		readonly extensions?: readonly string[];
+		readonly skills?: readonly string[];
+		readonly themes?: readonly string[];
+		readonly image?: string;
+	};
+}
+
+/** One package's manifest, as the checkout holds it. */
+export function manifestOf(root: string): Manifest {
+	return JSON.parse(readFileSync(join(REPO, root, "package.json"), "utf-8")) as Manifest;
+}
+
+/** The version every name publishes: the base pack's, since one tag releases all five. */
+function baseVersion(): string {
+	const version = manifestOf(BASE).version;
+	if (version === undefined) throw new Error(`${BASE}: the base manifest names no version`);
+	return version;
+}
+
+/** A range as npm must see it: a workspace's own is the version the tag publishes. */
+function exact(dependencies: Readonly<Record<string, string>>, version: string): Record<string, string> {
+	return Object.fromEntries(
+		Object.entries(dependencies).map(([name, range]) => [name, range === "workspace:*" ? version : range]),
+	);
+}
+
+/** Every path to copy from one directory: the subtrees a tarball carries, and never a suite. */
+function copyTree(from: string, to: string): void {
+	if (!existsSync(from)) return;
+	cpSync(from, to, {
+		recursive: true,
+		filter: (source) => !source.endsWith(".test.ts") && !source.split("/").includes("node_modules"),
+	});
+}
+
+/** One pack, as it stands: its own manifest, its own sources, and the base's version. */
+function stagePack(pkg: Publishable, into: string): string {
+	const dir = stageDir(into, pkg.name);
+	rmSync(dir, { recursive: true, force: true });
+	mkdirSync(dir, { recursive: true });
+	for (const kind of ["extensions", "lib", "skills", "themes"]) copyTree(join(REPO, pkg.root, kind), join(dir, kind));
+	const own = manifestOf(pkg.root);
+	const version = baseVersion();
+	const manifest: Manifest = {
+		...own,
+		version,
+		dependencies: exact(own.dependencies ?? {}, version),
+	};
+	writeFileSync(join(dir, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+	return dir;
+}
+
+/** The directory a surface's entry sits in, over the base and every pack the all-in-one carries. */
+function surfaceOwner(surface: string, carries: readonly string[]): string | undefined {
+	for (const root of [BASE, ...carries]) {
+		if (existsSync(join(REPO, root, "extensions", surface, "index.ts"))) return root;
+	}
+	return undefined;
+}
+
+/**
+ * The surfaces the all-in-one lists, in the order the root manifest declares them.
+ *
+ * That list is the one a `pi install git:…` reads, so deriving the tarball's from it keeps a single
+ * order in the tree: the gate holds the root's list to the packs' union, and `bytefly` last.
+ */
+function listedSurfaces(): string[] {
+	const root = JSON.parse(readFileSync(join(REPO, "package.json"), "utf-8")) as { pi?: { extensions?: string[] } };
+	return (root.pi?.extensions ?? []).map((entry) => entry.split("/").at(-2) ?? entry);
+}
+
+/** The markdown image and the raw `<img src>` a page loads a picture through. */
+const MARKDOWN_IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/gu;
+const HTML_IMAGE = /<img[^>]+src="([^"]+)"/gu;
+const PICTURE = /\.(?:png|jpe?g|gif|svg|webp)$/iu;
+
+/** Every page the all-in-one ships: the two entry READMEs, then the extension pages beside them. */
+function shippedPages(): string[] {
+	const pages = ["README.md", "README.zh-CN.md"].filter((page) => existsSync(join(REPO, page)));
+	const extensions = join(REPO, "docs", "extensions");
+	if (existsSync(extensions)) {
+		for (const name of readdirSync(extensions).sort()) {
+			if (name.endsWith(".md")) pages.push(`docs/extensions/${name}`);
+		}
+	}
+	return pages;
+}
+
+/** Every picture a shipped page loads, as a path from the package root. */
+export function shippedPictures(): string[] {
+	const found = new Set<string>();
+	for (const page of shippedPages()) {
+		const text = readFileSync(join(REPO, page), "utf-8");
+		for (const pattern of [MARKDOWN_IMAGE, HTML_IMAGE]) {
+			for (const match of text.matchAll(pattern)) {
+				const target = match[1];
+				if (target === undefined || !PICTURE.test(target) || /^(?:https?:|\/\/|\/)/iu.test(target)) continue;
+				found.add(posix.normalize(posix.join(posix.dirname(page), target)));
+			}
+		}
+	}
+	return [...found].sort();
+}
+
+/** The all-in-one's manifest: the base's shared fields, the packs' entries, and no library copy. */
+function allInOneManifest(pictures: readonly string[]): Manifest {
+	const base = manifestOf(BASE);
+	const version = baseVersion();
+	const view = ALL_IN_ONE.allInOne;
+	if (view === undefined) throw new Error(`${ALL_IN_ONE.name}: the all-in-one names no view`);
+	const carried = [BASE, ...view.carries].map((root) => {
+		const pkg = PUBLISHED.find((entry) => entry.root === root);
+		if (pkg === undefined) throw new Error(`${root}: carried by ${ALL_IN_ONE.name} and no published name`);
+		return [pkg.name, version];
+	});
+	return {
+		name: ALL_IN_ONE.name,
+		version,
+		description: view.description,
+		type: base.type,
+		license: base.license,
+		author: base.author,
+		repository: base.repository,
+		files: ["extensions/**", "skills/**", "themes/**", "docs/extensions/**", ...pictures, "!**/*.test.ts"],
+		dependencies: Object.fromEntries(carried),
+		peerDependencies: base.peerDependencies,
+		publishConfig: base.publishConfig,
+		pi: {
+			extensions: listedSurfaces().map((surface) => `./extensions/${surface}/index.ts`),
+			skills: base.pi?.skills,
+			themes: base.pi?.themes,
+			image: base.pi?.image,
+		},
+	};
+}
+
+/** The all-in-one, assembled: every pack's surfaces under one `extensions/`, the base's skills and themes. */
+function stageAllInOne(into: string): string {
+	const dir = stageDir(into, ALL_IN_ONE.name);
+	rmSync(dir, { recursive: true, force: true });
+	mkdirSync(dir, { recursive: true });
+	const view = ALL_IN_ONE.allInOne;
+	if (view === undefined) throw new Error(`${ALL_IN_ONE.name}: the all-in-one names no view`);
+	for (const surface of listedSurfaces()) {
+		const owner = surfaceOwner(surface, view.carries);
+		if (owner === undefined) throw new Error(`${ALL_IN_ONE.name}: ${surface} is in no pack this name carries`);
+		copyTree(join(REPO, owner, "extensions", surface), join(dir, "extensions", surface));
+	}
+	for (const kind of ["skills", "themes"]) copyTree(join(REPO, BASE, kind), join(dir, kind));
+	copyTree(join(REPO, "docs", "extensions"), join(dir, "docs", "extensions"));
+	const pictures = shippedPictures();
+	for (const picture of pictures) {
+		const from = join(REPO, picture);
+		if (!existsSync(from)) continue;
+		mkdirSync(dirname(join(dir, picture)), { recursive: true });
+		cpSync(from, join(dir, picture));
+	}
+	writeFileSync(join(dir, "package.json"), `${JSON.stringify(allInOneManifest(pictures), null, 2)}\n`);
+	return dir;
+}
+
+/** Write one name's publishable tree and answer its directory. */
+export function stage(pkg: Publishable, into: string): string {
+	mkdirSync(into, { recursive: true });
+	return pkg.allInOne === undefined ? stagePack(pkg, into) : stageAllInOne(into);
+}
+
+/** Every published name, staged into one directory: what a publish run hands npm, name by name. */
+export function stageAll(into: string = mkdtempSync(join(tmpdir(), "pi-stage-"))): readonly string[] {
+	return PUBLISHED.map((pkg) => stage(pkg, into));
+}
+
+if (import.meta.main) {
+	const at = process.argv.indexOf("--into");
+	const asked = at === -1 ? undefined : process.argv[at + 1];
+	if (asked !== undefined && (!existsSync(asked) || !statSync(asked).isDirectory())) {
+		mkdirSync(asked, { recursive: true });
+	}
+	const staged = stageAll(asked);
+	for (const dir of staged) console.log(dir);
+}
