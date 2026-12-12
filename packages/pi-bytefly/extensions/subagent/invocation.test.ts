@@ -6,11 +6,11 @@
 
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { getPiInvocation, getScriptInvocation, type PiRuntime } from "./pi-invocation.ts";
+import { getPiInvocation, getScriptInvocation, type PiRuntime } from "./invocation.ts";
 
 describe("getPiInvocation", () => {
 	/** A path that exists, standing in for Pi's own entry script. */
-	const SCRIPT = join(import.meta.dir, "pi-invocation.ts");
+	const SCRIPT = join(import.meta.dir, "invocation.ts");
 
 	/** Process facts, defaulting to a plain Node run of the entry script. */
 	function runtime(overrides: Partial<PiRuntime> = {}): PiRuntime {
