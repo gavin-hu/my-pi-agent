@@ -485,28 +485,40 @@ export function reviewSuite() {
 		return session;
 	}
 
+	/**
+	 * One plan on an in-memory store, with the deps that serve it.
+	 *
+	 * A suite that stands something in front of the review — the lazy proxy — starts the page through
+	 * that seam rather than beside it, so the store and the deps that reach a socket are handed out
+	 * instead of spent inside `startWithStore`.
+	 */
+	function parts(plan = "# Plan\n- [ ] one\n- [ ] two\n") {
+		const { store, content, rewrite, remove } = fakeStore(plan);
+		const deps: PlanWebReviewDeps = {
+			open: () => {},
+			token: () => "tok",
+			mount: testMountSource(),
+			session: () => "s1",
+		};
+		return { store, deps, plan: stored(sealed(content())), content, rewrite, remove };
+	}
+
 	/** A started review plus the store handles its own start would hide: drive one plan twice. */
 	async function startWithStore(
 		deps: Partial<PlanWebReviewDeps> = {},
 		options: PlanReviewOptions = {},
 		plan = "# Plan\n- [ ] one\n- [ ] two\n",
 	) {
-		const { store, content, rewrite, remove } = fakeStore(plan);
-		const review = createPlanWebReview(store, {
-			open: () => {},
-			token: () => "tok",
-			mount: testMountSource(),
-			session: () => "s1",
-			...deps,
-		});
+		const made = parts(plan);
+		const review = createPlanWebReview(made.store, { ...made.deps, ...deps });
 		reviews.push(review);
-		const started = await review.start("/repo", stored(sealed(content())), options);
+		const started = await review.start("/repo", made.plan, options);
 		if (started.kind === "refused") throw new Error(started.reason);
 		const { session } = started;
-		return { review, session, content, store, rewrite, remove };
+		return { review, session, content: made.content, store: made.store, rewrite: made.rewrite, remove: made.remove };
 	}
 
-	return { start, startWithStore };
+	return { start, startWithStore, parts };
 }
 
 /** One review route, on the page's own mount: `…/plan/<id>/api/feedback?token=…`. */
