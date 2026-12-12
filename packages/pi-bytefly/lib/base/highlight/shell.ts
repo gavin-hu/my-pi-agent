@@ -15,6 +15,7 @@ import {
 	spendStep,
 	type ScanBudget,
 } from "../highlight-scan.ts";
+import { quoteRun } from "./carry.ts";
 import { span } from "./markup.ts";
 
 const SHELL_KEYWORDS = new Set([
@@ -51,6 +52,7 @@ export function scanShell(line: string, budget: ScanBudget): string {
 		const ch = line[i];
 		if (ch === "#") return out + span("comment", line.slice(i));
 		if (ch === "'") {
+			// POSIX single quotes admit no escapes, so this is not `quoteRun`: a backslash is text here.
 			const end = line.indexOf("'", i + 1);
 			if (end === -1) return out + span("string", line.slice(i));
 			out += span("string", line.slice(i, end + 1));
@@ -58,10 +60,10 @@ export function scanShell(line: string, budget: ScanBudget): string {
 			continue;
 		}
 		if (ch === '"' || ch === "`") {
-			const end = findQuote(line, i + 1, ch);
-			if (end === -1) return out + span("string", line.slice(i));
-			out += span("string", line.slice(i, end + 1));
-			i = end + 1;
+			const run = quoteRun(line, i, ch);
+			if (run.open) return out + span("string", run.text);
+			out += span("string", run.text);
+			i = run.next;
 			continue;
 		}
 		if (ch === "$") {

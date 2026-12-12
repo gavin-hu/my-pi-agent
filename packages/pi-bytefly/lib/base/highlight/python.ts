@@ -6,7 +6,8 @@
  */
 
 import { escapeHtml } from "../escape.ts";
-import { findQuote, isDigit, isIdentPart, isIdentStart, readNumber, spendStep } from "../highlight-scan.ts";
+import { isDigit, isIdentPart, isIdentStart, readNumber, spendStep } from "../highlight-scan.ts";
+import { quoteRun } from "./carry.ts";
 import { span, type ScanState } from "./markup.ts";
 
 const PYTHON_KEYWORDS = new Set([
@@ -75,10 +76,10 @@ export function scanPython(line: string, state: ScanState): string {
 				i = end + 3;
 				continue;
 			}
-			const end = findQuote(line, i + 1, ch);
-			if (end === -1) return out + span("string", line.slice(i));
-			out += span("string", line.slice(i, end + 1));
-			i = end + 1;
+			const run = quoteRun(line, i, ch);
+			if (run.open) return out + span("string", run.text);
+			out += span("string", run.text);
+			i = run.next;
 			continue;
 		}
 		if (ch === "@") {

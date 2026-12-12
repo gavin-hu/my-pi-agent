@@ -6,7 +6,8 @@
  */
 
 import { escapeHtml } from "../escape.ts";
-import { findQuote, isIdentPart, spendStep, type ScanBudget } from "../highlight-scan.ts";
+import { isIdentPart, spendStep, type ScanBudget } from "../highlight-scan.ts";
+import { quoteRun } from "./carry.ts";
 import { span, type ScanState } from "./markup.ts";
 
 function isTagName(ch: string): boolean {
@@ -26,10 +27,10 @@ function scanTagTail(line: string, from: number, budget: ScanBudget): { html: st
 		if (ch === ">") return { html: out + escapeHtml(">"), i: i + 1, closed: true };
 		if (ch === "/" && line[i + 1] === ">") return { html: out + escapeHtml("/>"), i: i + 2, closed: true };
 		if (ch === '"' || ch === "'") {
-			const end = findQuote(line, i + 1, ch);
-			if (end === -1) return { html: out + span("string", line.slice(i)), i: line.length, closed: false };
-			out += span("string", line.slice(i, end + 1));
-			i = end + 1;
+			const run = quoteRun(line, i, ch);
+			if (run.open) return { html: out + span("string", run.text), i: run.next, closed: false };
+			out += span("string", run.text);
+			i = run.next;
 			continue;
 		}
 		if (isAttrName(ch)) {

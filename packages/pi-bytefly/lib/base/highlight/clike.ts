@@ -16,6 +16,7 @@ import {
 	readNumber,
 	spendStep,
 } from "../highlight-scan.ts";
+import { quoteRun } from "./carry.ts";
 import { span, type ScanState } from "./markup.ts";
 
 export const JS_KEYWORDS = new Set([
@@ -125,14 +126,14 @@ export function scanCLike(line: string, state: ScanState, options: CLikeOptions)
 			continue;
 		}
 		if (ch === '"' || ch === "'" || ch === "`") {
-			const end = findQuote(line, i + 1, ch);
-			if (end === -1) {
+			const run = quoteRun(line, i, ch);
+			if (run.open) {
 				if (ch === "`") state.template = true;
-				return out + span("string", line.slice(i));
+				return out + span("string", run.text);
 			}
-			const text = line.slice(i, end + 1);
-			out += options.props && nextNonSpace(line, end + 1) === ":" ? span("prop", text) : span("string", text);
-			i = end + 1;
+			const prop = options.props === true && nextNonSpace(line, run.next) === ":";
+			out += span(prop ? "prop" : "string", run.text);
+			i = run.next;
 			continue;
 		}
 		if (options.annotations && ch === "@") {
