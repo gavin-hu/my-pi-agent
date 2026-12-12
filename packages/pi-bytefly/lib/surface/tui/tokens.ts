@@ -67,7 +67,15 @@ export type TuiRole =
 	/** A tool call's own name: the transcript block's only accent. */
 	| "toolTitle"
 	/** A tool result's body text. */
-	| "toolOutput";
+	| "toolOutput"
+	/**
+	 * A person's own message: the warm anchor.
+	 *
+	 * The design's human ink, which the theme states once as `sand` and Pi reaches through
+	 * `customMessageLabel` — the one slot a message author is labelled in. A decision rather than a
+	 * verdict, and never a `hue`, because it says who spoke rather than what kind of thing it is.
+	 */
+	| "human";
 
 /** Role -> theme color. The single place the kit names a Pi token. */
 export const TUI_TOKENS: Readonly<Record<TuiRole, ThemeColor>> = {
@@ -90,6 +98,7 @@ export const TUI_TOKENS: Readonly<Record<TuiRole, ThemeColor>> = {
 	hue5: "warning",
 	toolTitle: "toolTitle",
 	toolOutput: "toolOutput",
+	human: "customMessageLabel",
 };
 
 /** Paint `text` in a role's color. */
