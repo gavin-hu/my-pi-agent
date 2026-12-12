@@ -48,7 +48,7 @@ const OWED: Readonly<Record<string, readonly string[]>> = {
 		"packages/pi-bytefly/lib/surface/diff/status.ts",
 		"packages/pi-bytefly/lib/surface/page/file.ts",
 	],
-	plan: ["packages/pi-bytefly/lib/host/tool-set.ts", "packages/pi-bytefly/lib/record/board/live-plans.ts"],
+	plan: [],
 	subagent: [],
 };
 

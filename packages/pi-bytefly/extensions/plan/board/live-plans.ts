@@ -30,9 +30,9 @@
  */
 
 import { relative } from "node:path";
-import { isContainedPlan, resolvePlanArg } from "../plans/paths.ts";
-import { boardPaths } from "./path.ts";
-import { scanPile } from "./pile.ts";
+import { isContainedPlan, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import { boardPaths } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
+import { scanPile } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
 
 /**
  * The names in `planDir` that a card in this board's round still waits on.
