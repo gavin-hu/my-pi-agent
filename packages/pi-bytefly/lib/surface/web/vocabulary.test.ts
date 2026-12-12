@@ -253,7 +253,9 @@ describe("the document's rules", () => {
 		// the same fold — the shape moved, the geometry did not. The proof that the box lands there is
 		// measured on a served page (`extensions/codebase/view/browse/breakpoints.test.ts`), because a
 		// string cannot say where a box landed.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:1px solid var(--border);border-radius:var(--radius-sm)");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container);border-radius:var(--radius-control)",
+		);
 		expect(WEB_COMPONENTS_CSS).not.toContain("margin-left:calc(-2px - var(--space-4))");
 		expect(WEB_COMPONENTS_CSS).toContain("white-space:pre-wrap");
 	});

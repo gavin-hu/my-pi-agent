@@ -34,16 +34,17 @@ const THEMES: Record<"dark" | "light", ThemeDocument> = {
 const MAPPED: ReadonlyArray<readonly [token: string, variable: string]> = [
 	["--canvas", "canvas"],
 	["--surface", "canvasSubtle"],
+	["--raised", "canvasRaised"],
+	["--border-muted", "borderMuted"],
 	["--text", "text"],
 	["--muted", "muted"],
 	["--dim", "dim"],
 	["--accent", "accent"],
-	["--accent-alt", "accentAlt"],
-	["--accent-2", "code"],
+	["--signature", "signature"],
+	["--sand", "sand"],
 	["--success", "success"],
 	["--warn", "warning"],
 	["--danger", "danger"],
-	["--search-soft", "searchBg"],
 	["--success-soft", "successBg"],
 	["--danger-soft", "errorBg"],
 ];
@@ -262,7 +263,7 @@ describe("web tokens", () => {
 	// colours. The floors and the waiver table come from the law, so the gate and the kit agree.
 	const ROLE_TOKENS: ReadonlyArray<readonly [string, string]> = [
 		["brand", "--accent"],
-		["fly", "--accent-alt"],
+		["fly", "--signature"],
 		["ok", "--success"],
 		["warn", "--warn"],
 		["stop", "--danger"],
@@ -327,10 +328,10 @@ describe("web tokens", () => {
 	});
 
 	test("gives the mark the violet, and no status colour", () => {
-		// The brand's second hue is the fly on the byte: the mark's two rows are the accent and the violet,
-		// which is why `--accent-alt` is painted at all in the kit.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-mark__bottom{fill:var(--accent-alt)}");
+		// The brand's second hue is the fly on the byte: the mark's two rows are the accent and the
+		// signature, which is why `--signature` is painted at all in the kit.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-mark__bottom{fill:var(--signature)}");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-mark__bottom{fill:var(--warn)}");
-		for (const { variable } of ROLES.filter(({ role }) => role === "fly")) expect(variable).toBe("accentAlt");
+		for (const { variable } of ROLES.filter(({ role }) => role === "fly")) expect(variable).toBe("signature");
 	});
 });

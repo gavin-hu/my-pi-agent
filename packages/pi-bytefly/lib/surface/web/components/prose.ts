@@ -44,7 +44,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md p>code:first-child{padding-left:0}
 .bf-md li{margin:.25em 0}
 .bf-md li>ul,.bf-md li>ol{margin:.25em 0 0}
-.bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--text);background:var(--md-code);border:1px solid var(--border);border-radius:var(--radius-pill);padding:.1em .4em}
+.bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--md-code);background:var(--code-plane);box-shadow:inset 0 0 0 1px var(--inset-chip);border-radius:var(--radius-xs);padding:.1em .4em}
 /* A fence's row folds at its spaces: a long command, a path, or a table drawn in a fence reads to
    the card's edge and continues on the next line, where before it left the reader scrolling a box
    with no visible end. The overflow stays for the row that has no space in it at all — it has
@@ -61,7 +61,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    with a rail. The rail said "this is code" on a page that had no frame around it; the frame says it
    once, and the fence's own label sits inside that edge. The row still folds at its spaces (below),
    which is behaviour and not shape. */
-.bf-md pre{border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
+.bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container);border-radius:var(--radius-control);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--code-plane);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
 .bf-md pre code{background:none;padding:0}
 /* A fence that declared a language says which one, above the box and on the box's own left edge:
    the border plus the padding is where its ink starts, so the caption starts there too. A fence with
@@ -91,7 +91,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    the pane instead, and the wrapper scrolls it; a table that still fits is left alone. */
 @container (width <= 600px){.bf-md td{min-width:14em}}
 .bf-md th,.bf-md td{border:0;border-bottom:1px solid var(--border);padding:5px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}
-.bf-md thead th{background:var(--md-code);border-bottom:2px solid var(--accent);font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--text);letter-spacing:.02em;text-transform:uppercase}
+.bf-md thead th{background:var(--code-plane);border-bottom:2px solid var(--accent);font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--text);letter-spacing:.02em;text-transform:uppercase}
 .bf-md th{white-space:nowrap}
 .bf-md th code,.bf-md td code{white-space:nowrap}
 .bf-md .md-left{text-align:left}
@@ -105,7 +105,7 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md summary{cursor:pointer;font-weight:var(--fw-medium)}
 .bf-md figure{margin:0 0 1em}
 .bf-md figcaption{color:var(--muted);font-size:var(--fs-sm)}
-.bf-md kbd{display:inline-block;padding:0 5px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--md-code);font:var(--fs-xs)/1.6 var(--font-mono);color:var(--text)}
+.bf-md kbd{display:inline-block;padding:0 5px;box-shadow:inset 0 0 0 1px var(--inset-chip);border-radius:var(--radius-xs);background:var(--code-plane);font:var(--fs-xs)/1.6 var(--font-mono);color:var(--text)}
 /* A mark is the highlighter's paper, not the selection wash: --accent-soft already means "selected"
    on a nav row and on a card's face. */
 .bf-md mark{background:var(--search-soft);color:inherit;padding:0 .1em}
