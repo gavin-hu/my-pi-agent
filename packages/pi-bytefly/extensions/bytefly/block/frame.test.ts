@@ -138,7 +138,7 @@ function hits(count: number): ToolRenderers {
 }
 
 /** What a tool's result block draws, over a base that lists `count` rows. */
-function listed(tool: string, count: number, expanded = false, width = 80): string[] {
+function listed(tool: string, count: number, expanded = false, width = 80): readonly string[] {
 	const wrapped = frame()(tool, () => hits(count));
 	return wrapped
 		.renderResult({ content: [], details: {} }, { expanded, isPartial: false }, fakeTheme, toolRenderContext())
