@@ -380,11 +380,14 @@ ${WEB_ROW_JS}
       clearDraft: clearDraft,
       markClean: function () { dirty = false; },
       markParked: markParked,
-      markSettled: function (kind) {
-        if (kind === "saved") saved = true;
-        else if (kind === "approved") approved = true;
-        else closed = true;
-      },
+  markSettled: function (kind) {
+    if (kind === "saved") saved = true;
+    else if (kind === "approved") approved = true;
+    else closed = true;
+    // A refine ends the page like a close — nothing more is written, the stream stops — and keeps its
+    // own word for the chip, so "refined" is not reported as a closed review.
+    if (kind === "refined") refined = true;
+  },
       settleStream: settleStream,
       lockActions: lockActions,
       updateState: updateState,
@@ -401,6 +404,12 @@ ${WEB_ROW_JS}
 
   function approve() {
     approveReview(settlement());
+  }
+
+  // The dialog's submit, and the fallback a page without the dialog script takes: one direction for
+  // the whole plan, posted beside the notes the reader already wrote.
+  function postRefine(words) {
+    refineReview(settlement(), String(words === undefined ? "" : words));
   }
 
   function cancel() {

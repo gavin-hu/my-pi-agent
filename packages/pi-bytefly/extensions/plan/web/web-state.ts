@@ -63,6 +63,7 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   var saved = false;
   var approved = false;
   var closed = false;
+  var refined = false;
   var dirty = false;
   /** Whether the single keys answer; the ? sheet's toggle sets it, and a reload reads it. */
   var shortcutsOn = true;
@@ -130,6 +131,7 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   var announceEl = document.getElementById("review-announce");
   var stateEl = document.getElementById("review-state");
   var approveButton = document.getElementById("approve");
+  var refineButton = document.getElementById("refine");
   var saveButton = document.getElementById("save");
   var cancelButton = document.getElementById("cancel");
   var outlineList = document.getElementById("outline-list");

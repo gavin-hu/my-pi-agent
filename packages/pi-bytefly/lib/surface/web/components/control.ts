@@ -5,6 +5,8 @@
  * A button's 2px bottom edge is the click, so a label can never be mistaken for a tag; the field is
  * a prompt line rather than a box, because a row of them is a form and this kit has no forms.
  */
+import { coarsePointer } from "../media.ts";
+
 export const WEB_CONTROL_CSS = `/* A button is an action, and v4 gives it an inset frame rather than a box: the hairline is the
    interactive step of the ladder, so the shape reads as something a reader can press without a
    border box being drawn around a word. The face is the UI's, and the label is a word — not a
@@ -30,6 +32,13 @@ export const WEB_CONTROL_CSS = `/* A button is an action, and v4 gives it an ins
 .bf-theme-toggle{border-radius:var(--radius-pill);padding:0 10px;background:var(--surface)}
 .bf-theme-toggle:hover{background:var(--accent-soft)}
 .bf-btn--icon{min-width:30px;text-align:center;line-height:1}
+/* A finger's target is stated here rather than in a page's sheet, and that placement is the whole
+   of card 1691: .bf-btn--icon sits in the components layer, a cascade layer outranks specificity, so
+   no shell or page rule can widen this box — card 1678 had to restate 44 in the plan page's own block
+   for that reason, and every other page that draws an icon button (browse's disclosure, the team
+   card's closes, the chrome's key sheet and theme toggle) kept the mouse's 30px target. The query
+   is media.ts's, so the wording has one home and no family spells it. */
+${coarsePointer(".bf-btn--icon{min-width:44px;min-height:44px}")}
 /* The inline action: a row's Copy, Resolve or Delete sits inside the row's own line height, so
    it is the button at the size of the text it acts on rather than the page's control size. */
 .bf-btn--sm{padding:1px 8px;font-size:var(--fs-xs)}

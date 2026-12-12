@@ -487,6 +487,19 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 				...(run.published === undefined ? {} : { published: run.published }),
 			};
 		}
+		if (result.status === "refined") {
+			// The page's own dialog: the direction is the round's words, not a note about them, so it
+			// reaches the model the way a direction typed at the screen does — the paragraph first,
+			// then whatever notes the reader wrote beside it.
+			return {
+				action: "refine",
+				plan: result.plan,
+				refinement: withNotes(result.refinement, result.notes),
+				notes: result.notes,
+				direction: true,
+				...(run.published === undefined ? {} : { published: run.published }),
+			};
+		}
 		// Cancelled or the tab closed: the file may have been rewritten underneath,
 		// so re-read it before showing the screen again, and end any page left for it.
 		await web.closeFor?.(plan.path);
