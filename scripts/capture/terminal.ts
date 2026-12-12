@@ -13,13 +13,14 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, rmSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pollUntil, sleep } from "../poll.ts";
 import { pageColors, repo } from "../theme.ts";
 import { WINDOW_BOUNDS } from "../screens/fixtures/index.ts";
 import { frameFingerprint, frameLines, recordFrame } from "../screens/frames.ts";
+import { shotSize } from "../screens/surface.ts";
 import type { Screen } from "../screens/index.ts";
 
 /** A temporary Terminal profile that matches the theme's canvas, deleted after. */
@@ -56,9 +57,9 @@ export function deleteProfile(): void {
 
 /** Open one Terminal window running the render. */
 function openWindow(name: string, ready: string, screen: Screen): void {
-	const bounds = screen.bounds ?? WINDOW_BOUNDS;
-	const size = screen.size ? ` --width ${screen.size.width} --rows ${screen.size.rows}` : "";
-	const command = `cd ${shellQuote(repo)} && ${shellQuote(process.execPath)} ${shellQuote(join(repo, "scripts", "screenshots.ts"))} render ${name}${size} --hold --ready ${shellQuote(ready)}`;
+	const size = shotSize(screen);
+	const bounds = screen.bounds ?? boundsFor(size);
+	const command = `cd ${shellQuote(repo)} && ${shellQuote(process.execPath)} ${shellQuote(join(repo, "scripts", "screenshots.ts"))} render ${name} --width ${size.width} --rows ${size.rows} --hold --ready ${shellQuote(ready)}`;
 	// The bounds are set before the render starts: the frame is drawn to the
 	// terminal's own columns and rows, so a window resized after it would clip or
 	// wrap a frame that had already measured the old geometry.
@@ -107,7 +108,48 @@ function shellQuote(value: string): string {
 	return `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
-/** Stop the held render for `name`, so its Terminal window is no longer busy. */
+/**
+ * The cell a Terminal window at the capture profile draws, in points.
+ *
+ * Measured once, from the `chrome` screen's own window: its 102×36 grid fills 839×664 points,
+ * title bar already cropped out of the frame. Every other window is sized from it, so a frame
+ * measured at 13 rows gets a window 13 rows tall instead of a hand-picked rectangle that has to
+ * be re-guessed whenever the body moves.
+ */
+const CELL = { width: 839 / 102, height: 664 / 36 } as const;
+
+/** The window a frame of `size` needs, before Terminal snaps it to whole cells. */
+function boundsFor(size: { width: number; rows: number }): typeof WINDOW_BOUNDS {
+	const left = 80;
+	const top = 80;
+	// No spare row: the picture is the window, so a row of window the frame does not fill is a
+	// row of the picture that says nothing — which is exactly what a blank line under the footer
+	// looked like. Two spare columns stay, because the crop can shave the right edge.
+	return {
+		left,
+		top,
+		right: left + Math.ceil((size.width + 2) * CELL.width),
+		bottom: top + Math.ceil(size.rows * CELL.height),
+	};
+}
+
+/**
+ * Refuse a window too small for the frame it holds.
+ *
+ * A frame drawn for more rows than the window has scrolls, and the capture then shows the tail of
+ * it with the header missing — a wrong picture that looks like a right one. The numbers are
+ * printed because they are the whole fix: the window and the frame disagree.
+ */
+function assertFits(id: number, size: { width: number; rows: number }): void {
+	const bounds = windowBounds(id);
+	const columns = Math.floor((bounds.right - bounds.left) / CELL.width);
+	const rows = Math.floor((bounds.bottom - bounds.top) / CELL.height);
+	if (columns >= size.width && rows >= size.rows) return;
+	throw new Error(
+		`Terminal window ${id} is ${columns}x${rows} cells and the frame is ${size.width}x${size.rows}; ` +
+			"resize it in `bounds` or shrink the frame",
+	);
+}
 function killRender(name: string): void {
 	try {
 		execFileSync("pkill", ["-f", `screenshots.ts render ${name} --hold`], { stdio: "ignore" });
@@ -116,10 +158,28 @@ function killRender(name: string): void {
 	}
 }
 
-/** Wait for the render to report its first frame, up to `timeoutMs`. */
-async function waitForFile(path: string, timeoutMs: number): Promise<void> {
-	const reached = await pollUntil(() => existsSync(path) || undefined, { timeoutMs, intervalMs: 100 });
+/**
+ * Wait for the render to report its first frame, and read the grid the terminal has.
+ *
+ * The render writes `${columns}x${rows}` there: the window Terminal snapped to, which is not
+ * the grid the frame asked for. The capture crops the difference off the bottom — a window a row
+ * taller than its frame is a picture with a blank row under the footer.
+ */
+async function waitForFile(path: string, timeoutMs: number): Promise<{ columns: number; rows: number }> {
+	const reached = await pollUntil(
+		() => {
+			try {
+				const text = readFileSync(path, "utf-8").trim();
+				const [columns, rows] = text.split("x").map((part) => Number.parseInt(part, 10));
+				return columns !== undefined && rows !== undefined && columns > 0 && rows > 0 ? { columns, rows } : undefined;
+			} catch {
+				return undefined;
+			}
+		},
+		{ timeoutMs, intervalMs: 100 },
+	);
 	if (reached === undefined) throw new Error(`Timed out waiting for ${path}`);
+	return reached;
 }
 
 /** A window's screen rectangle, in points. */
@@ -150,7 +210,7 @@ function windowBounds(id: number): WindowBounds {
  * No Terminal profile switch suppresses that segment, and it repeats the capture
  * command's path in every image, so the strip is cut off afterwards.
  */
-async function captureWindow(id: number, out: string): Promise<void> {
+async function captureWindow(id: number, out: string, bottomPoints: number): Promise<void> {
 	const bounds = windowBounds(id);
 	const width = bounds.right - bounds.left;
 	if (width <= 0) throw new Error(`Terminal window ${id} has no width`);
@@ -160,7 +220,7 @@ async function captureWindow(id: number, out: string): Promise<void> {
 		for (let attempt = 0; attempt < 6; attempt++) {
 			try {
 				execFileSync("screencapture", ["-l", String(id), "-o", "-x", full], { stdio: ["ignore", "ignore", "pipe"] });
-				cropTitleBar(full, out, width);
+				cropTitleBar(full, out, width, bottomPoints);
 				return;
 			} catch (error) {
 				lastError = error;
@@ -173,8 +233,8 @@ async function captureWindow(id: number, out: string): Promise<void> {
 	throw lastError;
 }
 
-/** Cut Terminal's title bar off a window capture into `out`. */
-function cropTitleBar(source: string, out: string, windowWidth: number): void {
+/** Cut Terminal's title bar, and any row the frame did not fill, off a window capture. */
+function cropTitleBar(source: string, out: string, windowWidth: number, bottomPoints: number): void {
 	execFileSync(
 		"osascript",
 		[
@@ -185,10 +245,35 @@ function cropTitleBar(source: string, out: string, windowWidth: number): void {
 			out,
 			String(windowWidth),
 			String(TITLE_BAR_POINTS),
+			String(bottomPoints),
 			pageColors.background,
 		],
 		{ stdio: ["ignore", "ignore", "pipe"] },
 	);
+}
+
+/**
+ * How much of the window's bottom to drop, in points.
+ *
+ * The terminal's own grid is known (the render wrote it) and so is the window's height, so the
+ * cell is the window's cropped height over its rows, and every row the frame did not fill is a
+ * row to cut. Zero when the frame fills the window, which is the case a guess at the cell size
+ * never reliably reached.
+ */
+function spareBottomPoints(
+	id: number,
+	frame: { width: number; rows: number },
+	terminal: { columns: number; rows: number },
+): number {
+	if (terminal.columns < frame.width) {
+		throw new Error(`the terminal is ${terminal.columns} columns and the frame is ${frame.width}; widen the window`);
+	}
+	if (terminal.rows < frame.rows) {
+		throw new Error(`the terminal is ${terminal.rows} rows and the frame is ${frame.rows}; heighten the window`);
+	}
+	const bounds = windowBounds(id);
+	const cropped = bounds.bottom - bounds.top - TITLE_BAR_POINTS;
+	return (cropped / terminal.rows) * (terminal.rows - frame.rows);
 }
 
 export async function captureScreen(name: string, screen: Screen): Promise<void> {
@@ -198,15 +283,17 @@ export async function captureScreen(name: string, screen: Screen): Promise<void>
 	let id: number | undefined;
 	try {
 		// Capture only once the frame has replaced the shell's command echo.
-		await waitForFile(ready, 15_000);
+		const terminal = await waitForFile(ready, 15_000);
 		id = await waitForWindow(screen.title, 5_000);
+		const size = shotSize(screen);
+		assertFits(id, size);
 		const out = join(repo, "assets", "screens", `${screen.asset}.png`);
-		await captureWindow(id, out);
+		await captureWindow(id, out, spareBottomPoints(id, size, terminal));
 		// The picture cannot prove what it shows — two captures of one frame differ
 		// by antialiasing — so the frame that was on screen is recorded beside it,
 		// and a renderer change nobody recaptured fails the test that reads it.
-		const size = screen.size;
-		if (size) recordFrame(name, frameFingerprint(frameLines(screen, size.width, size.rows)));
+		const lines = frameLines(screen, size.width, size.rows);
+		recordFrame(name, { fingerprint: frameFingerprint(lines), width: size.width, rows: lines.length });
 		console.log(`assets/screens/${screen.asset}.png`);
 	} finally {
 		killRender(name);
