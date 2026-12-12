@@ -294,10 +294,30 @@ export function themePath(tree: Tree, name: string): string {
 	return found ?? `themes/${name}.json`;
 }
 
-/** Whether a path is a module the runtime loads: a source file under `extensions/` or `lib/`. */
-function isValueSource(path: string): boolean {
+/**
+ * Whether a path is a module the runtime loads: a source file under `extensions/` or `lib/`.
+ *
+ * Read through `insideOf`, like every other rule that names a kind: the tree is repo-relative
+ * (`packages/<pkg>/…`), so a filter asking for a bare `lib/` prefix answers no module at all — which
+ * is what this one did until #1704, leaving `import-cycles` green over an empty walk.
+ */
+function isValueSource(tree: Tree, path: string): boolean {
 	if (!path.endsWith(".ts") || path.endsWith(".test.ts") || path.endsWith(".d.ts")) return false;
-	return path.startsWith("extensions/") || path.startsWith("lib/");
+	const inside = insideOf(tree, path);
+	return inside.startsWith("extensions/") || inside.startsWith("lib/");
+}
+
+/**
+ * Every module the runtime loads, as {@link valueCycles} walks them.
+ *
+ * Exported so a law can hold a floor over what was walked: a cycle list cannot tell "no cycles" from
+ * "no modules", and a law that passes over an empty walk is the bug #1704 fixes.
+ */
+export function valueSources(tree: Tree): string[] {
+	return tree
+		.paths()
+		.filter((path) => isValueSource(tree, path))
+		.sort();
 }
 
 /**
@@ -315,7 +335,7 @@ function isValueSource(path: string): boolean {
  * the same line twice on one tree.
  */
 export function valueCycles(tree: Tree): string[][] {
-	const paths = tree.paths().filter(isValueSource).sort();
+	const paths = valueSources(tree);
 	const graph = new Map<string, string[]>();
 	for (const path of paths) {
 		const targets: string[] = [];

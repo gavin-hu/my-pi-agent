@@ -288,7 +288,10 @@ describe("the kit's grammar", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(
 			'.bf-tabs__item:where([aria-current="page"],[aria-selected="true"],[aria-pressed="true"]){--ink:var(--accent);--weight:var(--fw-semibold)}',
 		);
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-tabs__item+.bf-tabs__item{border-left:1px solid var(--border)}");
+		// A separator is the seam this case used to pin: the space of each item's own padding
+		// is what tells two of them apart, and an edge drawn beside a word is the one form the
+		// house rule bans — no border-left, no border-top — so the paint refuses it here.
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-tabs__item+.bf-tabs__item");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-tabs__count{");
 	});
 
