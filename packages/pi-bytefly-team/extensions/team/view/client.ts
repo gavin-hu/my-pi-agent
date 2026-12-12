@@ -26,6 +26,7 @@ import {
 import { MATCH_RANK_JS } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { HAND_WORDS_JS } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { LANES } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { UNTOUCHED_MS } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
 import { PEN_HAND_JS, SPEAKS_JS } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { INLINE_MARKDOWN_JS } from "@gavin-hu/pi-bytefly/lib/base/markdown/inline.ts";
 import { unreadableText } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
@@ -41,6 +42,7 @@ import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts"
 import { MARKDOWN_WALK_SHAPE } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
 import { ACTIVITY_LABEL_JS } from "../card/activity.ts";
 import { REASON_FOR_JS } from "../card/reason.ts";
+import { LANE_DEBT_JS } from "./debt.ts";
 import { HELD_SENTENCE_JS, RAN_CLAUSE_JS } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 import { skippedText } from "../card/skipped.ts";
 import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS } from "../card/tone.ts";
@@ -121,6 +123,7 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			into: { host: "render", at: "__SPEAKS__" },
 		},
 		{ name: "reason", provides: ["reasonFor"], source: REASON_FOR_JS, into: { host: "render", at: "__REASON__" } },
+		{ name: "laneDebt", provides: ["laneDebt"], source: LANE_DEBT_JS, into: { host: "render", at: "__LANE_DEBT__" } },
 		{ name: "held", provides: ["heldSentence"], source: HELD_SENTENCE_JS, into: { host: "render", at: "__HELD__" } },
 		{ name: "age", provides: ["formatAge"], source: FORMAT_AGE_JS, into: { host: "render", at: "__AGE__" } },
 		{ name: "ageWords", provides: ["ageWords"], source: AGE_WORDS_JS, into: { host: "render", at: "__AGE_WORDS__" } },
@@ -134,6 +137,7 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 			needs: renderBodies.flatMap((body) => body.provides),
 			source: renderSource({
 				changeMs: String(periods.changeMs),
+				untouchedMs: String(UNTOUCHED_MS),
 				lanes: String(LANES.length),
 				decisions: DECISION_RANK_JS,
 				decisionTones: DECISION_TONE_JS,

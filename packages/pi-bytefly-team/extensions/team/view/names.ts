@@ -42,6 +42,8 @@ export const BOARD_CLASS = {
 	// The pens a pulled lane waits on, beside its count: the lane's own fact, so the lane's own name.
 	laneSigns: "board-lane__signs",
 	laneList: "bf-lane__list",
+	laneFoot: "board-lane__foot",
+	laneFootCount: "board-lane__foot-count",
 
 	// One row: the card's body, its facts, and its paths.
 	row: "board-row",
