@@ -221,11 +221,12 @@ function awaiting(): { promise: Promise<PlanReviewResult>; resolve(result: PlanR
 export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): PlanWebReview {
 	const sessions = new Set<PlanReviewSession>();
 	/**
-	 * How a parked page answers the next ask, per session.
+	 * How a parked page answers the next ask, per session: a review, never a view, which cannot park.
 	 *
 	 * A save leaves the page standing between rounds, and the session that owns it is the only thing
 	 * that knows how to point it at the revision the model just wrote. Kept beside the set rather
-	 * than on the interface, because a caller has no business reviving a page.
+	 * than on the interface, because a caller has no business reviving a page — and a closed page
+	 * leaves it, so what it names is what can still be asked.
 	 */
 	const revivable = new Map<PlanReviewSession, (plan: StoredPlan, options: PlanReviewOptions) => void>();
 	/** The parked page on one plan, or nothing: the ask and the publish read this one expression. */
@@ -250,8 +251,6 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			revive(plan, options);
 			return { kind: "open", session, revived: { rev: pageRevision(plan.content) } };
 		}
-		// The prefix this call took, so a throw after the mount gives it back rather than leaving
-		// `/plan/<id>` answering nobody with its poll ticker running for the session's life.
 		let taken: HttpMount | undefined;
 		try {
 			return await serve(cwd, plan, options, (mount) => {
@@ -271,9 +270,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		onMount: (mount: HttpMount) => void,
 	): Promise<PlanStart> => {
 		const { signal } = options;
-		// A view is a page that reads: it mints a `viewer` token, which every write route in the
-		// table refuses because no route's access is a viewer's, and it never approves. A
-		// review is everything it was.
+		// A view is a page that reads: it mints a `viewer` token, which no write route accepts, and it
+		// never approves. A review is everything it was.
 		const viewing = options.mode === "view";
 		let canApprove = !viewing && options.canApprove === true;
 		// What this round compares against: the previous review's sections and words, so the page can
@@ -493,8 +491,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			closed = true;
 			if (signal && abortHandler) signal.removeEventListener("abort", abortHandler);
 			sessions.delete(session);
-			// `finish` ends every open stream with its last frame, so it runs before
-			// the set is cleared rather than after it.
+			revivable.delete(session);
 			finish({ status: "cancelled" });
 			stopTicker();
 			streams.clear();
@@ -550,7 +547,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			roundId += 1;
 			announce({ kind: "plan", rev: pageRevision(watch.text()) });
 		};
-		revivable.set(session, revive);
+		// A view never parks, and the abort arm above may already have closed this page: neither is named.
+		if (!viewing && !closed) revivable.set(session, revive);
 
 		// The tab is the step, so the switch does not gate it — only the turn's locality does. The
 		// failure is reported when it happens, not read back off the session: a launcher fails on
@@ -581,7 +579,9 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 	 */
 	const closeFor = async (path: string): Promise<void> => {
 		for (const session of [...sessions]) {
-			if (session.path === path) await session.close();
+			// A view is a read, not that review's tab: the map names what can still be asked.
+			if (session.path !== path || !revivable.has(session)) continue;
+			await session.close();
 		}
 	};
 

@@ -515,7 +515,15 @@ export function reviewSuite() {
 		const started = await review.start("/repo", made.plan, options);
 		if (started.kind === "refused") throw new Error(started.reason);
 		const { session } = started;
-		return { review, session, content: made.content, store: made.store, rewrite: made.rewrite, remove: made.remove };
+		return {
+			review,
+			session,
+			plan: made.plan,
+			content: made.content,
+			store: made.store,
+			rewrite: made.rewrite,
+			remove: made.remove,
+		};
 	}
 
 	return { start, startWithStore, parts };
