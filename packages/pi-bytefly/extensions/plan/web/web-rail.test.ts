@@ -220,13 +220,14 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 				pipColour: string;
 				railBackground: string;
 			};
-			// The order a reader meets the rail in: state, the switch under its caption, the help,
-			// the outline, then the keys.
+			// The order a reader meets the rail in: state, the switch under its caption, the outline, the
+			// sentence about the actions, then the keys — the sentence moved to the foot, where it reads as
+			// the footnote it is instead of a box over the outline the rail exists to show (#1680).
 			expect(rail.facts.bottom, "the state leads the rail").toBeLessThanOrEqual(rail.caption?.top ?? -1);
 			expect(rail.caption?.bottom, "the caption sits on the switch").toBeLessThanOrEqual(rail.view.top);
-			expect(rail.view.bottom).toBeLessThanOrEqual(rail.finish.top);
-			expect(rail.finish.top).toBeLessThan(rail.navTitle.top);
-			expect(rail.navTitle.top).toBeLessThan(rail.hints.top);
+			expect(rail.view.bottom).toBeLessThanOrEqual(rail.navTitle.top);
+			expect(rail.navTitle.top, "the outline comes before the sentence").toBeLessThan(rail.finish.top);
+			expect(rail.finish.top).toBeLessThan(rail.hints.top);
 			expect(rail.captionText).toBe("Show in the plan");
 			expect(rail.groupName, "the group is named by the caption a reader can see").toBe("review-view-label");
 			// One geometry: the row that carries the progress is the row that carries the count.
@@ -238,8 +239,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 			expect(pressedRatio, `the pressed label draws at ${pressedRatio}:1`).toBeGreaterThanOrEqual(4.5);
 			// No rule between the parts: the rail parts its head from its list with air alone.
 			expect(rail.seamWidth, "the head is closed by air, not a rule").toBe(0);
-			expect(rail.head.bottom - rail.finish.bottom, "the help ends above the gap").toBeGreaterThanOrEqual(12);
 			expect(rail.navTitle.top - rail.head.bottom, "the outline starts below the head").toBeGreaterThanOrEqual(8);
+			expect(rail.finish.top, "the sentence is the foot's, under the head").toBeGreaterThan(rail.head.bottom);
 		} finally {
 			await review.close();
 		}
