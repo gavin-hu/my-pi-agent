@@ -13,7 +13,7 @@
  */
 
 import { getMarkdownTheme, VERSION } from "@earendil-works/pi-coding-agent";
-import { Editor, Markdown } from "@earendil-works/pi-tui";
+import { Editor, Markdown, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { renderLine } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/render/layout.ts";
 import { buildLines } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/render/lines.ts";
 import type { StatusSnapshot } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/types.ts";
@@ -87,10 +87,15 @@ function sessionBody(frame: SessionFrame, width: number): { lines: string[]; rai
 	const pad = DEFAULT_HOST_PAD;
 	const lines: string[] = [];
 
-	// The user message: the nameplate the pack draws above it, then the prompt.
+	// The user message: the nameplate the pack draws above it, then the prompt, wrapped at the
+	// width the pad leaves — a real terminal wraps a long ask rather than letting it run off the
+	// frame, and the widest story here is one sentence a reader types.
 	const plate = nameplate(width - pad * 2);
 	if (plate) lines.push(...new Markdown(plate, pad, 0, getMarkdownTheme()).render(width));
-	lines.push("", `${" ".repeat(pad)}${theme.fg("text", frame.ask)}`, "");
+	const asked = wrapTextWithAnsi(frame.ask, Math.max(1, width - pad * 2)).map((line) =>
+		`${" ".repeat(pad)}${theme.fg("text", line)}`,
+	);
+	lines.push("", ...asked, "");
 	lines.push(...new Markdown(frame.answer, pad, 0, getMarkdownTheme()).render(width), "");
 
 	// Each call is the tool gallery's own block, built at the width the pad leaves and placed

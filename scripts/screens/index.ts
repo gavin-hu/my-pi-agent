@@ -25,6 +25,8 @@ import { frameLines } from "./frames.ts";
 import {
 	BUS_BOARD,
 	CONTEXT_REPORT,
+	FINISH_ONE_CARD,
+	HAND_PART_OF_IT_OFF,
 	JOBS,
 	MEMORY_CALLBACKS,
 	OPEN_THE_SESSION,
@@ -41,6 +43,7 @@ import {
 	TODOS,
 	WATCHES,
 	WECHAT_VIEW,
+	WHAT_IT_MAY_TOUCH,
 	WORKTREE_SNAPSHOT,
 } from "./fixtures/index.ts";
 import { renderSession } from "./session.ts";
@@ -54,12 +57,11 @@ export interface Screen {
 	 */
 	bounds?: typeof WINDOW_BOUNDS;
 	/**
-	 * Frame size to render instead of the window's live size. Terminal.app has a
-	 * minimum window width and snaps a resize to whole cells, so a screen that
-	 * budgets rows or wraps a hint row would otherwise capture at whatever size
-	 * the window happened to reach.
+	 * The frame's geometry. The columns are the terminal's; the rows are a session's window
+	 * it fills, or a surface's viewport — and a surface without one is measured, so its
+	 * picture ends where its last line does rather than where a comment hoped.
 	 */
-	size?: { width: number; rows: number };
+	size?: { width: number; rows?: number };
 	render(width: number, rows: number): string[];
 }
 
@@ -260,6 +262,24 @@ export const SCREENS: Record<string, Screen> = {
 				onClose: noop,
 				requestRender: noop,
 			}).render(width),
+	},
+	"hand-off": {
+		asset: "hand-off",
+		title: "π - my-pi-agent · hand-off",
+		size: { width: 100, rows: 35 },
+		render: (width, rows) => renderSession(HAND_PART_OF_IT_OFF, width, rows),
+	},
+	reach: {
+		asset: "reach",
+		title: "π - my-pi-agent · reach",
+		size: { width: 100, rows: 42 },
+		render: (width, rows) => renderSession(WHAT_IT_MAY_TOUCH, width, rows),
+	},
+	card: {
+		asset: "card",
+		title: "π - my-pi-agent · card",
+		size: { width: 100, rows: 35 },
+		render: (width, rows) => renderSession(FINISH_ONE_CARD, width, rows),
 	},
 	chrome: {
 		asset: "chrome",

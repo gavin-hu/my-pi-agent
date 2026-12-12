@@ -20,6 +20,7 @@ import { pollUntil, sleep } from "../poll.ts";
 import { pageColors, repo } from "../theme.ts";
 import { WINDOW_BOUNDS } from "../screens/fixtures/index.ts";
 import { frameFingerprint, frameLines, recordFrame } from "../screens/frames.ts";
+import { shotSize } from "../screens/surface.ts";
 import type { Screen } from "../screens/index.ts";
 
 /** A temporary Terminal profile that matches the theme's canvas, deleted after. */
@@ -56,9 +57,9 @@ export function deleteProfile(): void {
 
 /** Open one Terminal window running the render. */
 function openWindow(name: string, ready: string, screen: Screen): void {
-	const bounds = screen.bounds ?? WINDOW_BOUNDS;
-	const size = screen.size ? ` --width ${screen.size.width} --rows ${screen.size.rows}` : "";
-	const command = `cd ${shellQuote(repo)} && ${shellQuote(process.execPath)} ${shellQuote(join(repo, "scripts", "screenshots.ts"))} render ${name}${size} --hold --ready ${shellQuote(ready)}`;
+	const size = shotSize(screen);
+	const bounds = screen.bounds ?? boundsFor(size);
+	const command = `cd ${shellQuote(repo)} && ${shellQuote(process.execPath)} ${shellQuote(join(repo, "scripts", "screenshots.ts"))} render ${name} --width ${size.width} --rows ${size.rows} --hold --ready ${shellQuote(ready)}`;
 	// The bounds are set before the render starts: the frame is drawn to the
 	// terminal's own columns and rows, so a window resized after it would clip or
 	// wrap a frame that had already measured the old geometry.
@@ -107,7 +108,47 @@ function shellQuote(value: string): string {
 	return `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
-/** Stop the held render for `name`, so its Terminal window is no longer busy. */
+/**
+ * The cell a Terminal window at the capture profile draws, in points.
+ *
+ * Measured once, from the `chrome` screen's own window: its 102×36 grid fills 839×664 points,
+ * title bar already cropped out of the frame. Every other window is sized from it, so a frame
+ * measured at 13 rows gets a window 13 rows tall instead of a hand-picked rectangle that has to
+ * be re-guessed whenever the body moves.
+ */
+const CELL = { width: 839 / 102, height: 664 / 36 } as const;
+
+/** The window a frame of `size` needs, before Terminal snaps it to whole cells. */
+function boundsFor(size: { width: number; rows: number }): typeof WINDOW_BOUNDS {
+	const left = 80;
+	const top = 80;
+	// Two spare columns and one spare row: Terminal rounds up, and a frame that fills its window
+	// exactly leaves the scroll row and the capture's last row on top of one another.
+	return {
+		left,
+		top,
+		right: left + Math.ceil((size.width + 2) * CELL.width),
+		bottom: top + Math.ceil((size.rows + 1) * CELL.height),
+	};
+}
+
+/**
+ * Refuse a window too small for the frame it holds.
+ *
+ * A frame drawn for more rows than the window has scrolls, and the capture then shows the tail of
+ * it with the header missing — a wrong picture that looks like a right one. The numbers are
+ * printed because they are the whole fix: the window and the frame disagree.
+ */
+function assertFits(id: number, size: { width: number; rows: number }): void {
+	const bounds = windowBounds(id);
+	const columns = Math.floor((bounds.right - bounds.left) / CELL.width);
+	const rows = Math.floor((bounds.bottom - bounds.top) / CELL.height);
+	if (columns >= size.width && rows >= size.rows) return;
+	throw new Error(
+		`Terminal window ${id} is ${columns}x${rows} cells and the frame is ${size.width}x${size.rows}; ` +
+			"resize it in `bounds` or shrink the frame",
+	);
+}
 function killRender(name: string): void {
 	try {
 		execFileSync("pkill", ["-f", `screenshots.ts render ${name} --hold`], { stdio: "ignore" });
@@ -200,13 +241,15 @@ export async function captureScreen(name: string, screen: Screen): Promise<void>
 		// Capture only once the frame has replaced the shell's command echo.
 		await waitForFile(ready, 15_000);
 		id = await waitForWindow(screen.title, 5_000);
+		assertFits(id, shotSize(screen));
 		const out = join(repo, "assets", "screens", `${screen.asset}.png`);
 		await captureWindow(id, out);
 		// The picture cannot prove what it shows — two captures of one frame differ
 		// by antialiasing — so the frame that was on screen is recorded beside it,
 		// and a renderer change nobody recaptured fails the test that reads it.
-		const size = screen.size;
-		if (size) recordFrame(name, frameFingerprint(frameLines(screen, size.width, size.rows)));
+		const size = shotSize(screen);
+		const lines = frameLines(screen, size.width, size.rows);
+		recordFrame(name, { fingerprint: frameFingerprint(lines), width: size.width, rows: lines.length });
 		console.log(`assets/screens/${screen.asset}.png`);
 	} finally {
 		killRender(name);
