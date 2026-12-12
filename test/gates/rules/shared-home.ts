@@ -8,24 +8,51 @@
  * So the placement is not a judgement a reviewer makes; it is the graph. This law asks each entry, each
  * dev script and each suite what it reaches, and names every module whose answer is "evidence of one
  * owner and nothing else". Three distinctions decide it: a *reach is not a load* (a dynamic import and
- * an `import type` count), a *script keeps a module in `lib/`* (moving what dev tooling imports into an
- * extension would invert the tooling), and a *suite is a destination, not a keep* (a module only a gate
- * reaches owes a move to `test/`, not a deletion).
+ * an `import type` count), a *script keeps what it names itself* (its own specifier is its subject,
+ * while what its fixtures reach is the fixtures' graph — counting that let one screenshot suite answer
+ * for 24 modules), and a *suite is a destination, not a keep* (a module only a gate reaches owes a move
+ * to `test/`, not a deletion).
  */
 
 import { entryName } from "../../helpers/graph.ts";
-import { entriesOf, insideOf, reach } from "../graph.ts";
+import { edgesOf, entriesOf, insideOf, reach, resolveSpecifier } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { sourceRoots, type Tree, withFiles } from "../tree.ts";
 
 /**
- * The modules that owe a move today: none. A row is a debt, keyed by where the module belongs — an
- * extension name, `test` for the gates' own library, or `none` for a module nothing reaches — and
- * membership is exact and may only fall, so this table's job now is to stay empty. A new row is a
- * deliberate decision to keep a private helper at a shared address for a while, and it fails the law
- * until someone writes it down.
+ * The modules that owe a move today: the 22 the arm names once a script's closure stops answering for
+ * it (#1696). A row is a debt, keyed by where the module belongs — an extension name, `test` for the
+ * gates' own library, or `none` for a module nothing reaches — and membership is exact and may only
+ * fall, so this table's job is to stay empty. A new row is a deliberate decision to keep a private
+ * helper at a shared address for a while, and it fails the law until someone writes it down.
  */
-const OWED: Readonly<Record<string, readonly string[]>> = {};
+const OWED: Readonly<Record<string, readonly string[]>> = {
+	team: [
+		"packages/pi-bytefly/lib/base/round.ts",
+		"packages/pi-bytefly/lib/host/git/facts.ts",
+		"packages/pi-bytefly/lib/record/board/links.ts",
+		"packages/pi-bytefly/lib/record/board/pair.ts",
+		"packages/pi-bytefly/lib/record/session/client.ts",
+		"packages/pi-bytefly/lib/record/session/temps.ts",
+		"packages/pi-bytefly/lib/record/team/join.ts",
+		"packages/pi-bytefly/lib/record/team/name.ts",
+		"packages/pi-bytefly/lib/record/team/tab.ts",
+		"packages/pi-bytefly/lib/record/team/who.ts",
+		"packages/pi-bytefly/lib/record/workflow/evidence.ts",
+		"packages/pi-bytefly/lib/surface/page/names.ts",
+	],
+	codebase: [
+		"packages/pi-bytefly/lib/surface/diff/modes.ts",
+		"packages/pi-bytefly/lib/surface/diff/parse.ts",
+		"packages/pi-bytefly/lib/surface/diff/render.ts",
+		"packages/pi-bytefly/lib/surface/diff/status.ts",
+		"packages/pi-bytefly/lib/surface/page/file.ts",
+	],
+	plan: ["packages/pi-bytefly/lib/host/tool-set.ts", "packages/pi-bytefly/lib/record/board/live-plans.ts"],
+	subagent: ["packages/pi-bytefly/lib/host/pi-invocation.ts"],
+	wechat: ["packages/pi-bytefly/lib/surface/qr.ts"],
+	job: ["packages/pi-bytefly/lib/surface/tui/status-controller.ts"],
+};
 
 /** Where a module belongs, once its roots are known. */
 type Home = "shared" | "script" | "sole" | "gate" | "none";
@@ -36,19 +63,28 @@ interface Verdict {
 	readonly place?: string;
 }
 
-/** Which roots reach a module: the entries that name it, whether a script does, and which suites. */
+/**
+ * Which roots reach a module: the entries that name it, whether a script reaches it, whether a script
+ * names it itself, and which suites.
+ */
 interface Reach {
 	readonly entries: ReadonlySet<string>;
 	readonly script: boolean;
+	readonly direct: boolean;
 	readonly gates: ReadonlySet<string>;
 }
 
-/** Where one module belongs, from the roots that reach it. */
+/**
+ * Where one module belongs, from the roots that reach it. Two entries settle it; past that, the one
+ * script reach that keeps a module is the script's own specifier, since a script's closure is the
+ * fixture graph it drags in rather than the thing it is about.
+ */
 function homeOf(reached: Reach | undefined): Verdict {
 	const entries = reached?.entries.size ?? 0;
 	if (entries >= 2) return { home: "shared" };
-	if (reached?.script === true) return { home: "script" };
+	if (reached?.direct === true) return { home: "script" };
 	if (entries === 1) return { home: "sole", place: [...(reached?.entries ?? [])][0] };
+	if (reached?.script === true) return { home: "script" };
 	const [place] = [...(reached?.gates ?? [])].sort();
 	return place === undefined ? { home: "none" } : { home: "gate", place };
 }
@@ -65,6 +101,7 @@ function placeOfSuite(tree: Tree, path: string): string | undefined {
 interface Slot {
 	entries: Set<string>;
 	script: boolean;
+	direct: boolean;
 	gates: Set<string>;
 }
 
@@ -72,7 +109,7 @@ interface Slot {
 function slotFor(map: Map<string, Slot>, path: string): Slot {
 	const seen = map.get(path);
 	if (seen !== undefined) return seen;
-	const fresh: Slot = { entries: new Set<string>(), script: false, gates: new Set<string>() };
+	const fresh: Slot = { entries: new Set<string>(), script: false, direct: false, gates: new Set<string>() };
 	map.set(path, fresh);
 	return fresh;
 }
@@ -87,7 +124,13 @@ function reaches(tree: Tree): Map<string, Reach> {
 	const scripts = tree
 		.paths()
 		.filter((path) => path.startsWith("scripts/") && path.endsWith(".ts") && !path.endsWith(".test.ts"));
-	for (const script of scripts) for (const path of reach(tree, script)) slotFor(map, path).script = true;
+	for (const script of scripts) {
+		for (const edge of edgesOf(tree, script)) {
+			const path = resolveSpecifier(tree, script, edge.specifier);
+			if (path !== undefined) slotFor(map, path).direct = true;
+		}
+		for (const path of reach(tree, script)) slotFor(map, path).script = true;
+	}
 	const suites = tree
 		.paths()
 		.filter((path) => path.endsWith(".test.ts"))
@@ -148,7 +191,7 @@ function orphanFile(tree: Tree): Tree {
 
 export const sharedHome: Law = {
 	id: "shared-home",
-	why: "a `lib/` module one entry reaches, a script alone reaches, or only a gate reaches is named in `OWED` at the place it owes a move to",
+	why: "a `lib/` module one entry reaches, unless a script names it itself, or a module only a gate reaches, is named in `OWED` at the place it owes a move to",
 	check(tree: Tree): string[] {
 		const problems: string[] = [];
 		const byModule = verdicts(tree, reaches(tree));
