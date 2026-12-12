@@ -556,6 +556,10 @@ export const DESK_CSS = `${WHO_CSS}${String.raw`
 /* Two panes cannot both be on a phone: the way back is the message's own first control, and it is drawn
    only at the width that shows one pane at a time. */
 .board-mail__back{display:none;align-self:flex-start}
+/* The message pane takes focus when the narrow layout hides the list it was opened from, so the keyboard
+   lands where the eye already is. It is a pane, not a control: the ring a browser draws for it is a frame
+   around the whole message that reads as a mark, and a pane states focus by what it shows. */
+.board-desk__read:focus{outline:none}
 
 /* Below three panes the who pane is a strip over the list — its rules live beside its client, in
    view/desk-who.ts — and the desk is the list and the message. */
