@@ -41,10 +41,10 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   // and their tones are the kit's table, so a reader sees the same ones on every served page.
   function updateState() {
     if (!stateEl) return;
-    // The count is the *open* notes, which is what the rail's fact leads with and what a reader is
-    // left to answer — and it says so. A bare "3 notes" beside a column headed "Notes 3" read as a
-    // note gone missing, because the column counts the settled ones too.
-    var count = notes.filter(function (note) { return note.resolved !== true; }).length;
+    // The count is the *open* notes — what a reader is left to answer — and it says so: the one
+    // tally divides the list (web-band.ts's notesTally), so this chip, the band's, the rail's fact
+    // and the column's head cannot disagree about how many notes there are (#1674).
+    var count = notesTally(notes).open;
     var suffix = " \u00b7 " + count + (count === 1 ? " open note" : " open notes");
     if (dirty && !saved && !approved && !closed) suffix += " \u00b7 unsaved";
     // Parked is not settled: the review is still this page's, and who has it is the one fact the

@@ -17,6 +17,7 @@
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import { notesTally } from "./web-band.ts";
 
 /** One entry of the page's `outline` island: a heading, its line, and whether it moved. */
 export interface OutlineEntry {
@@ -317,17 +318,20 @@ export function renderFacts(
 	if (size)
 		size.textContent = `${entries.length} sections \u00b7 ${doc.querySelectorAll("#plan .bf-block").length} blocks`;
 	const total = doc.getElementById("comment-total");
-	if (total) {
-		// Open first, because a settled note is history: "3 open · 2 resolved" says what is
-		// left to answer, and the resolved half stays because the file keeps it.
-		const settled = notes.filter((note) => note.resolved === true).length;
-		const open = notes.length - settled;
-		total.textContent = settled === 0 ? String(open) : open + " open \u00b7 " + settled + " resolved";
-	}
-	// The column's own head counts every note it draws, resolved ones included: it is the list's
-	// length, while the rail's fact says how many are still open.
+	// The rail's fact answers what is left, open first: "3 open · 2 resolved" says what is still the
+	// reader's to answer, and the resolved half stays because the file keeps it.
+	const tally = notesTally(notes);
+	if (total)
+		total.textContent =
+			tally.resolved === 0 ? String(tally.open) : `${tally.open} open \u00b7 ${tally.resolved} resolved`;
+	// The column's head answers how many the list holds — it draws one card per note, resolved ones
+	// included — so its number is the total, and the open split stands beside it only when something
+	// is settled. A total beside an "open" that equals it is noise, and an "open" without the total
+	// beside three cards reads as a note gone missing (#1674).
 	const column = doc.getElementById("notes-count");
-	if (column) column.textContent = String(notes.length);
+	if (column) column.textContent = String(tally.total);
+	const openNotes = doc.getElementById("notes-open");
+	if (openNotes) openNotes.textContent = tally.resolved === 0 ? "" : `\u00b7 ${tally.open} open`;
 	for (const line of Object.keys(counters)) {
 		const node = counters[Number(line)];
 		if (node) node.hidden = true;
