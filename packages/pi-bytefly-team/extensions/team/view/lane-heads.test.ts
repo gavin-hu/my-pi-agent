@@ -17,6 +17,7 @@ import type { Page } from "playwright-core";
 import {
 	type BoardBrowser,
 	BOARD_CHROME as CHROME,
+	drawn,
 	openBoardBrowser,
 } from "../../../../../test/helpers/board-browser.ts";
 import { LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
@@ -166,5 +167,78 @@ describe.skipIf(CHROME === undefined)("the lane head on the served page", () => 
 		// At the cap the count wears warn; a lane owing nothing says nothing rather than "0 to sign".
 		expect(await page.getAttribute(`${plan} .bf-lane__count`, "data-tone")).toBe("warn");
 		expect(await page.getAttribute('.bf-lane[data-lane="backlog"] .board-lane__signs', "hidden")).not.toBeNull();
+	});
+
+	test("states the pool's split and what a sweep can take, and speaks both", async () => {
+		// The frame is injected rather than seeded: the clauses only read `view.round`, and the branch
+		// this proves is the drawing, not the round — which `round.test.ts` already holds. Two pools and
+		// three sweepable cards, so every positive word below comes from a number the case chose.
+		const page = await board.reuse();
+		await drawn(page);
+		const read = await page.evaluate(() => {
+			const dom = globalThis as unknown as {
+				document: { querySelectorAll(selector: string): ArrayLike<unknown> };
+				bfBoard?: {
+					view?: { round?: Record<string, unknown[]> };
+					render?: (view: unknown) => void;
+				};
+			};
+			const board = dom.bfBoard;
+			const view = board?.view;
+			if (board === undefined || view === undefined) throw new Error("no board to paint");
+			view.round = { ...(view.round ?? {}), ready: [{}, {}], shelved: [{}], archivable: [{}, {}, {}] };
+			board.render?.(view);
+			const round = view.round ?? {};
+			type Span = { textContent: string | null; getAttribute(name: string): string | null };
+			const lanes = Array.from(dom.document.querySelectorAll(".bf-lane.board-lane"), (node) => {
+				const lane = node as unknown as {
+					getAttribute(name: string): string | null;
+					querySelector(selector: string): Span | null;
+				};
+				const span = (selector: string) => {
+					const found = lane.querySelector(selector);
+					if (found === null) return null;
+					return { text: (found.textContent ?? "").trim(), hidden: found.getAttribute("hidden") !== null };
+				};
+				return {
+					key: lane.getAttribute("data-lane") ?? "",
+					split: span(".board-lane__split"),
+					sweep: span(".board-lane__sweep"),
+					label: lane.querySelector(".bf-lane__head")?.getAttribute("aria-label") ?? "",
+				};
+			});
+			return {
+				hasUnassigned: Object.prototype.hasOwnProperty.call(round, "unassigned"),
+				ready: (round.ready ?? []).length,
+				shelved: (round.shelved ?? []).length,
+				archivable: (round.archivable ?? []).length,
+				lanes,
+			};
+		});
+		// The pool's remainder is arithmetic the page can do, so the frame stopped sending it.
+		expect(read.hasUnassigned, "the frame sends no unassigned group").toBe(false);
+		// And the fixture the page painted had to be replaced, or only the silent half would run.
+		expect(read.shelved, "the injected frame parks a pool card").toBe(1);
+		expect(read.archivable, "the injected frame finishes cards nobody waits on").toBe(3);
+		for (const lane of read.lanes) {
+			expect(lane.split, `${lane.key} has a split span`).not.toBeNull();
+			expect(lane.sweep, `${lane.key} has a sweep span`).not.toBeNull();
+			// Neither clause speaks over a lane it does not judge.
+			if (lane.key !== "backlog") expect(lane.split?.hidden, `${lane.key} states no pool`).toBe(true);
+			if (lane.key !== "done") expect(lane.sweep?.hidden, `${lane.key} is not swept`).toBe(true);
+		}
+		const backlog = read.lanes.find((lane) => lane.key === "backlog");
+		const split = [read.ready > 0 ? `${read.ready} ready` : "", read.shelved > 0 ? `${read.shelved} shelved` : ""]
+			.filter((said) => said !== "")
+			.join(", ");
+		// The head prints exactly the groups the frame carries, and says nothing where they are empty.
+		if (split === "") expect(backlog?.split?.hidden, "an empty pool states nothing").toBe(true);
+		else expect(backlog?.split?.text ?? "", "the pool states its own split").toContain(split);
+		const done = read.lanes.find((lane) => lane.key === "done");
+		if (read.archivable === 0) expect(done?.sweep?.hidden, "nothing to sweep states nothing").toBe(true);
+		else expect(done?.sweep?.text ?? "", "done states what a sweep may take").toContain(`${read.archivable} to sweep`);
+		// And the spoken label carries the same words the head draws, not a second account of them.
+		if (split !== "") expect(backlog?.label ?? "").toContain(split);
+		if (read.archivable > 0) expect(done?.label ?? "").toContain(`${read.archivable} to sweep`);
 	});
 });
