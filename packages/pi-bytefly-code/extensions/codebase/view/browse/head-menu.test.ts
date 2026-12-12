@@ -111,4 +111,39 @@ describe.skipIf(CHROME === undefined)("the card head's menu", () => {
 			await page.close();
 		}
 	});
+
+	test("gives the disclosure a thumb's width on a finger, and the mouse's box under a mouse", async () => {
+		// The trigger is `bf-btn bf-btn--icon`, and the kit states an icon button's target where it
+		// states the mouse's: the finger's 44 is a coarse-pointer rule in the components layer (#1691).
+		// This page had no rule of its own for it, which is why its box stayed 30 on a touch screen —
+		// so the case reads the rendered box rather than the sheet: a rule a page never wrote cannot
+		// be the proof that the page grew.
+		if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
+		const finger = await browser.newPage({
+			viewport: { width: PHONE, height: 800 },
+			deviceScaleFactor: 1,
+			hasTouch: true,
+		});
+		const desk = await browser.newPage({ viewport: { width: PHONE, height: 800 }, deviceScaleFactor: 1 });
+		try {
+			const url = new URL("view/README.md", server.url).toString();
+			await finger.goto(url, { waitUntil: "load" });
+			await finger.waitForSelector(TRIGGER, { state: "visible" });
+			const touched = await finger.locator(TRIGGER).boundingBox();
+			expect(Math.round(touched?.width ?? 0), "a thumb gets 44 across").toBeGreaterThanOrEqual(44);
+			expect(Math.round(touched?.height ?? 0), "and 44 down").toBeGreaterThanOrEqual(44);
+
+			await desk.goto(url, { waitUntil: "load" });
+			await desk.waitForSelector(TRIGGER, { state: "visible" });
+			const moused = await desk.locator(TRIGGER).boundingBox();
+			// The glyph is wider than the kit's 30px floor, so a mouse's box is 33 here; the fact this page
+			// can pin is that the finger's rule did not leak into it (the plan page pins the 30 exactly).
+			expect(Math.round(moused?.width ?? 0), "a mouse keeps a box under the finger's 44").toBeLessThan(44);
+		} finally {
+			await finger.goto("about:blank");
+			await finger.close();
+			await desk.goto("about:blank");
+			await desk.close();
+		}
+	});
 });
