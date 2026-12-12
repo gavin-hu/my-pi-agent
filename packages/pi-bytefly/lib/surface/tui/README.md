@@ -208,6 +208,15 @@ The vocabulary a reader meets most:
 | `⑂` | A worktree. |
 | `↺` | A rewind: the prompt snapshot it returns to. |
 | `⬥` | A recorded state. |
+| `→` | An edge that always runs: one state becomes another. |
+| `⇢` | An edge a step may not take: its predicate can still say no. |
+| `∥` | Two steps waiting on one, drawn side by side. |
+| `⇉` | One step that runs many: a fan-out's group header. |
+| `⇇` | Many runs feeding one step: a fan-out's tail fact. |
+| `–` | A step that ran nothing: skipped, or never reached. |
+| `⇒` | A contract a step's output parsed as. |
+| `↳` | What a step feeds, and work handed to another agent. |
+| `×` | How many runs stand behind one row. |
 | `\` | A code row that continues below, under the same mark. |
 
 Four rules hold the vocabulary together; `lib/surface/tui/glyphs.test.ts` gates two of them:
@@ -303,7 +312,7 @@ is the ledger, and `test/tool-rows.test.ts` enforces it: every package fixture's
 80 columns is a ceiling, and an entry that rises is a review decision rather than a gate's.
 `edit` is the one built-in in the ledger, because its diff is the one body this package
 draws (`extensions/bytefly/block/diff.ts`); Pi's other renderers stay unmeasured so a
-ceiling here cannot pin the host's release cadence. It covers 45 blocks, and `edit` is the tallest at 12.
+ceiling here cannot pin the host's release cadence. It covers 46 blocks, and `edit` is the tallest at 12.
 
 `plainRule` / `titleRule` draw the rule a block or a screen is framed with, and a
 renderer composes its body from the kit rather than printing rows of its own.
