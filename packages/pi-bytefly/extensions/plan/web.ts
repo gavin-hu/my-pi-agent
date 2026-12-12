@@ -44,6 +44,8 @@ import { createTokens } from "./web/web-tokens.ts";
 export type PlanReviewResult =
 	| { status: "saved"; plan: StoredPlan; notes: PlanNote[] }
 	| { status: "approved"; plan: StoredPlan; notes: PlanNote[] }
+	/** A direction typed in the page's dialog: the round's own words, beside the notes it wrote. */
+	| { status: "refined"; plan: StoredPlan; notes: PlanNote[]; refinement: string }
 	| { status: "cancelled" };
 
 /** A running review the caller awaits and then closes. */
@@ -433,11 +435,17 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			page,
 			save,
 			draft,
-			onAnswer: (answer, notes) => {
-				// One answer, three doors: the page settles the round the same way whichever route carried
+			onAnswer: (answer, notes, refinement) => {
+				// One answer, four doors: the page settles the round the same way whichever route carried
 				// it, and the session resolves on that answer rather than on the route's callback.
 				if (answer === "exit" || savedPlan === undefined) {
 					pendingResult = { status: "cancelled" };
+					return;
+				}
+				// A refine ends the page like approve, so `parked` stays false and the round closes: the
+				// model rewrites the plan from these words rather than the reader waiting on the tab.
+				if (answer === "refined") {
+					pendingResult = { status: "refined", plan: savedPlan, notes, refinement: refinement ?? "" };
 					return;
 				}
 				pendingResult = { status: answer, plan: savedPlan, notes };
