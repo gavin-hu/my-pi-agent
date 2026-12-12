@@ -1,13 +1,12 @@
 /**
- * The Needs you column as one list of the seat's own moves, over the four lanes that hold open
- * cards, measured in the browser.
+ * The asks band at the top of the Works tab: the seat's own moves as one list, measured in the
+ * browser.
  *
  * What this suite pins is the rule the redesign is: a row exists only for a move nobody else can
- * finish, so the column can never count another person's obligation, and every open card is drawn
- * exactly once — the defect it replaces drew ten cards fourteen times and read `14` over a board
- * whose seat owed nothing. Both sides of every comparison come off the page or the store, so a
- * case cannot pass while the layout drifts under a number written here. It needs a browser; where
- * the machine has none the suite skips, naming PI_CHROME.
+ * finish, so the band can never count another person's obligation. Both sides of every comparison
+ * come off the page or the store, so a case cannot pass while the layout drifts under a number
+ * written here. The lanes below the band belong to the board's own suite, not a second copy drawn
+ * in this column. It needs a browser; where the machine has none the suite skips, naming PI_CHROME.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -24,7 +23,6 @@ import {
 	type BoardBrowser,
 	drawn,
 	openBoardBrowser,
-	typeFilter,
 } from "../../../../../test/helpers/board-browser.ts";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
 import { waitFor } from "../../../../../test/helpers/process.ts";
@@ -48,11 +46,7 @@ interface TeamDoc {
 	getElementById(id: string): Node | null;
 }
 
-/** The four lanes the column carries, in the order it reads them. */
-const LANES = ["blocked", "execute", "plan", "backlog"];
-
-/**
- * The bus's records, so the fixture's orphan is the ask it means to be.
+/** The bus's records, so the fixture's orphan is the ask it means to be.
  *
  * `ops-gone` is the label the fixture leaves holding a card, and a pid above every host's range is
  * what makes a record gone; without a roster the page cannot know, and the card is only a plan.
@@ -63,46 +57,26 @@ const roster = (now: number): RosterSession[] => [
 	{ id: "s-gone", label: "ops-gone", mode: "tui", lastSeen: now - 5_000, pid: 999_999_998, mail: 0 },
 ];
 
-/** What the column drew: its caption, its list, the lanes, and the label over them. */
+/** What the band drew: its caption, its list, its fold, and the sentence an empty list says. */
 interface Column {
 	caption: string;
 	asks: number;
 	fold: string;
-	lanes: Array<{ key: string; count: number; cards: number; note: string }>;
-	label: string;
 	empty: string;
 }
 
 const column = (page: Page): Promise<Column> =>
 	page.evaluate(() => {
 		const document = (globalThis as unknown as { document: TeamDoc }).document;
-		const root = document.querySelector('#board-team [data-column="active"]');
-		if (root === null) throw new Error("the middle column is not on the page");
+		const band = document.querySelector('#board-band [data-column="active"]');
+		if (band === null) throw new Error("the band is not on the page");
 		const text = (selector: string) => document.querySelector(selector)?.textContent ?? "";
-		const lanes = Array.from(root.querySelectorAll(".board-team__lanes > [data-lane]")).map((lane) => ({
-			key: lane.getAttribute("data-lane") ?? "",
-			count: Number(lane.querySelector(".bf-lane__count")?.textContent ?? "0"),
-			cards: lane.querySelectorAll(".board-row").length,
-			note: lane.querySelector(".board-fold")?.textContent ?? "",
-		}));
 		return {
-			caption: text('#board-team [data-column="active"] > .bf-section__cap'),
-			asks: root.querySelectorAll("#team-asks .board-queue__row").length,
-			fold: text('#board-team [data-fold="needs-you"]'),
-			lanes,
-			label: text("#board-team .board-team__board"),
-			empty: text("#board-team .board-queue > .board-team__empty"),
+			caption: text('#board-band [data-column="active"] > .bf-section__cap'),
+			asks: band.querySelectorAll("#team-asks .board-queue__row").length,
+			fold: text('#board-band [data-fold="needs-you"]'),
+			empty: text("#board-band .board-queue > .board-team__empty"),
 		};
-	});
-
-/** Every `data-card` the middle column drew, in document order: the lanes, not the ask rows. */
-const drawnCards = (page: Page): Promise<string[]> =>
-	page.evaluate(() => {
-		const document = (globalThis as unknown as { document: TeamDoc }).document;
-		return Array.from(
-			document.querySelectorAll('#board-team [data-column="active"] [data-card]'),
-			(node) => node.getAttribute("data-card") ?? "",
-		);
 	});
 
 /** One ask's row as a case reads it, and the card it names. */
@@ -152,41 +126,31 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		await board?.close();
 	}, HOOK_MS);
 
-	test("draws each open card once, under one caption and one list", async () => {
+	test("draws each ask once, under one caption and one list", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
+		await page.click("#board-view-works");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
-		const cards = await board.store.list();
-		const open = cards
-			.filter((card) => card.lane !== "done")
-			.map((card) => String(card.id))
-			.sort();
-		const drew = (await drawnCards(page)).sort();
-		// The invariant the redesign is: a card is drawn once on this tab. The ask row above it is a
-		// line about the card — it carries no data-card, only team-why-<id> — and that is the
-		// difference the old queue erased when ten cards were drawn fourteen times.
-		expect(new Set(drew).size).toBe(drew.length);
-		expect(drew).toEqual(open);
 		const asked = (await askRows(page)).map((row) => row.card);
+		// An ask row is a line about a card, not the card: it carries no data-card, only
+		// team-why-<id>, and each card the band names is named once.
+		expect(asked).not.toContain("");
 		expect(new Set(asked).size).toBe(asked.length);
 		expect(asked.length).toBeGreaterThan(0);
 		const seen = await column(page);
 		// One caption, and one list under it: the bands are gone, so no second head sits inside.
-		expect(seen.caption).toContain("Needs you");
+		// No seat is taken for this page, so its session is not the holder and the caption reads
+		// "Waiting"; the seat's own session reads "Needs you", which is `self` against the holder.
+		expect(seen.caption).toContain("Waiting");
+		expect(seen.caption).not.toContain("Needs you");
 		expect(seen.caption).not.toContain("Unclaimed");
 		expect(seen.caption).not.toContain("Stalled");
-		expect(seen.lanes.map((lane) => lane.key)).toEqual(LANES);
-		expect(seen.asks).toBeGreaterThan(0);
-		// The caption's count is what the column asks, and the label over the lanes is their sum:
-		// both numbers can be read off the page against the rows they count.
-		const sum = seen.lanes.reduce((total, lane) => total + lane.count, 0);
-		expect(seen.label).toBe("The board \u00b7 " + sum + " open");
+		expect(seen.asks).toBe(asked.length);
 	});
 
 	test("files only the moves the seat can finish, and says each in a pill", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
+		await page.click("#board-view-works");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		const filed = await askRows(page);
 		// The fixture's two asks: a complete contract nobody has read, and a card left in a session
@@ -215,7 +179,7 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 
 	test("asks for a silent execution, and not for one being written to", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
+		await page.click("#board-view-works");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		// The fixture's executing card was written to a moment ago, so the seat owes it nothing — and
 		// the set it is excluded from has to have a member, or the exclusion proves nothing.
@@ -243,39 +207,9 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		expect(quiet.at).toBeLessThan(clock.now() - UNTOUCHED_MS);
 	});
 
-	test("keeps a pool past its limit to one line, and still reaches a card by filter", async () => {
-		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector('#board-team [data-lane="backlog"]', { timeout: PAINT_MS });
-		// The fixture's pool is small enough to draw, so a card of it is on the page.
-		const small = await column(page);
-		const pool = small.lanes.find((lane) => lane.key === "backlog");
-		expect(pool?.cards).toBeGreaterThan(0);
-		// Past the limit the lane is its head, its count and a door: four arbitrary cards out of two
-		// hundred are noise dressed as information.
-		const titles: string[] = [];
-		for (let index = 0; index < 11; index++) {
-			const card = await board.store.create(
-				{ title: "Pool card " + index, paths: ["src/pool"] },
-				LEAD,
-				clock.now() + index,
-			);
-			titles.push(card.title);
-		}
-		await waitFor(async () => (await column(page)).lanes.find((lane) => lane.key === "backlog")?.cards === 0, PAINT_MS);
-		const big = (await column(page)).lanes.find((lane) => lane.key === "backlog");
-		expect(big?.count).toBe(13);
-		expect(big?.note).toBe("13 cards in the pool \u2014 see them on the Board");
-		// The filter is a question about a card, so a narrowed pool draws its matches instead.
-		await typeFilter(page, titles[0] ?? "");
-		await waitFor(async () => (await column(page)).lanes.find((lane) => lane.key === "backlog")?.cards === 1, PAINT_MS);
-		await typeFilter(page, "");
-		await drawn(page);
-	});
-
 	test("folds the list at five rows, and says how many are behind the control", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
+		await page.click("#board-view-works");
 		await page.waitForSelector("#team-asks .board-queue__row", { timeout: PAINT_MS });
 		// Counted before the writes: the board is the suite's, and an earlier case may have left an
 		// ask of its own.
@@ -305,10 +239,10 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 			// seat's own column could not say so, and listed gates it could not sign (#1329).
 			expect(row.said).toBe("contract ready \u2014 needs approval \u00b7 a person");
 		}
-		await page.click('#board-team [data-fold="needs-you"]');
+		await page.click('#board-band [data-fold="needs-you"]');
 		await waitFor(async () => (await column(page)).asks === before + 6, PAINT_MS);
 		expect((await column(page)).fold).toBe("Show fewer");
-		await page.click('#board-team [data-fold="needs-you"]');
+		await page.click('#board-band [data-fold="needs-you"]');
 		await waitFor(async () => (await column(page)).asks === 5, PAINT_MS);
 	});
 
@@ -328,15 +262,12 @@ describe.skipIf(CHROME === undefined)("the Needs you column", () => {
 		});
 		try {
 			const page = await quiet.reuse();
-			await page.click("#board-view-roster");
-			await page.waitForSelector("#board-team .board-team__board", { timeout: PAINT_MS });
+			await page.click("#board-view-works");
+			await page.waitForSelector('#board-band [data-pane="needs-you"]', { timeout: PAINT_MS });
 			await drawn(page);
 			const seen = await column(page);
 			expect(seen.asks).toBe(0);
 			expect(seen.empty).toBe("nothing to sign");
-			// The lanes still draw, and an empty lane that has a neighbour keeps only its count.
-			expect(seen.lanes.map((lane) => lane.key)).toEqual(LANES);
-			expect(seen.lanes.filter((lane) => lane.cards === 0).length).toBeGreaterThan(0);
 		} finally {
 			await quiet.close();
 		}

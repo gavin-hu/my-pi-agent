@@ -78,7 +78,7 @@ const factsOf = (page: Page): Promise<Facts[]> =>
 		const style = (globalThis as unknown as { getComputedStyle(n: unknown): { fontSize: string } }).getComputedStyle;
 		const box = (node: Boxed) => node.getBoundingClientRect();
 		const round = (value: number) => Math.round(value * 10) / 10;
-		return Array.from(document.querySelectorAll("#board-team .board-queue__row"), (node) => {
+		return Array.from(document.querySelectorAll("#board-band .board-queue__row"), (node) => {
 			const row = node as unknown as Boxed;
 			const why = row.querySelector(".board-queue__why");
 			const size = (selector: string) => {
@@ -119,8 +119,8 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 	for (const width of [1280, 1440] as const) {
 		test(`sets one type on the facts line at ${width}`, async () => {
 			const page = await board.reuse();
-			await page.click("#board-view-roster");
-			await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
+			await page.click("#board-view-works");
+			await page.waitForSelector("#board-band .board-queue__row", { timeout: PAINT_MS });
 			await page.setViewportSize({ width, height: 900 });
 			await drawn(page);
 			const rows = await factsOf(page);
@@ -154,8 +154,8 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 
 		test(`starts every reason at one x at ${width}`, async () => {
 			const page = await board.reuse();
-			await page.click("#board-view-roster");
-			await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
+			await page.click("#board-view-works");
+			await page.waitForSelector("#board-band .board-queue__row", { timeout: PAINT_MS });
 			await page.setViewportSize({ width, height: 900 });
 			await drawn(page);
 			const xs = (await factsOf(page)).flatMap((row) => (row.why === null ? [] : [row.why.x]));
@@ -168,12 +168,12 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 
 	test("says the owner's state in the resolver's words, on both columns that print it", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-owner", { timeout: PAINT_MS });
+		await page.click("#board-view-works");
+		await page.waitForSelector("#board-band .board-owner", { timeout: PAINT_MS });
 		const read = await page.evaluate(() => {
 			const document = (globalThis as unknown as { document: Doc }).document;
 			const text = (node: Boxed | null) => (node?.textContent ?? "").trim();
-			const cells = Array.from(document.querySelectorAll("#board-team .board-queue__row .board-owner"), (node) => {
+			const cells = Array.from(document.querySelectorAll("#board-band .board-queue__row .board-owner"), (node) => {
 				const cell = node as unknown as Boxed;
 				const dot = cell.querySelector(".board-dot");
 				return {
@@ -184,7 +184,7 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 					name: cell.getAttribute?.("aria-label") ?? "",
 				};
 			});
-			const pills = Array.from(document.querySelectorAll("#board-team .board-agent"), (node) => {
+			const pills = Array.from(document.querySelectorAll("#board-fleet .board-agent"), (node) => {
 				const card = node as unknown as Boxed;
 				const pill = card.querySelector(".board-agent__state");
 				return {
@@ -235,8 +235,8 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 
 	test("gives a phone the reason a full line", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
+		await page.click("#board-view-works");
+		await page.waitForSelector("#board-band .board-queue__row", { timeout: PAINT_MS });
 		await page.setViewportSize({ width: 420, height: 900 });
 		await drawn(page);
 		const rows = await factsOf(page);
@@ -255,8 +255,8 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 
 	test("names the lane its card is in, in that lane's own word and colour", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
+		await page.click("#board-view-works");
+		await page.waitForSelector("#board-band .board-queue__row", { timeout: PAINT_MS });
 		await drawn(page);
 		const read = await page.evaluate(() => {
 			const dom = globalThis as unknown as {
@@ -264,7 +264,7 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 				getComputedStyle(n: unknown): { color: string };
 			};
 			const style = dom.getComputedStyle;
-			const rows = Array.from(dom.document.querySelectorAll("#board-team .board-queue__row"), (node) => {
+			const rows = Array.from(dom.document.querySelectorAll("#board-band .board-queue__row"), (node) => {
 				const row = node as unknown as Boxed;
 				const word = row.querySelector(".board-lane-word");
 				if (word === null) return undefined;
