@@ -61,7 +61,7 @@ const view = (messages: readonly WaitingMail[], sessions?: readonly RosterSessio
 		where: WHERE,
 		repo: REPO,
 		root: ROOT,
-		waiting: { messages: [...messages], replies: new Set<string>() },
+		queue: { messages: [...messages], replies: new Set<string>() },
 		...(sessions === undefined ? {} : { roster: [...sessions] }),
 	});
 

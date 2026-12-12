@@ -164,7 +164,7 @@ describe("the reader", () => {
 				where: "board/abc123",
 				repo: "my-pi-agent",
 				root: "/Users/someone/my-pi-agent",
-				waiting: {
+				queue: {
 					messages: [
 						{
 							id: "m-1",
