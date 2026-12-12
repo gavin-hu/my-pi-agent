@@ -6,7 +6,23 @@
  * synthetic: the gallery ships in the repo.
  */
 
+import { refusal } from "@gavin-hu/pi-bytefly/extensions/capability/packet.ts";
+import { fragmentOf } from "@gavin-hu/pi-bytefly/extensions/capability/shape.ts";
 import type { ToolFixture } from "./types.ts";
+
+/**
+ * The gate's own refusal for one command, in the product's words.
+ *
+ * The text is not written here: `fragmentOf` decides what the call is and `refusal` builds the
+ * three lines, so a picture of a refusal cannot promise a door the gate does not open. The
+ * command is the family that needs no platform and no tool list — an in-place edit, whose
+ * answer is `edit`.
+ */
+function refusalText(command: string): string {
+	const fragment = fragmentOf(command);
+	if (fragment === undefined) throw new Error(`${command} is not refused, so it cannot picture a refusal`);
+	return refusal(fragment, undefined, "darwin", []);
+}
 
 /** One entry per built-in tool surface, in gallery order. */
 export const BUILTIN_FIXTURES: ToolFixture[] = [
@@ -173,6 +189,17 @@ export const BUILTIN_FIXTURES: ToolFixture[] = [
 					text: [" 64 pass", " 0 fail", "Ran 64 tests across 9 files. [1.02s]"].join("\n"),
 				},
 			],
+		},
+	},
+	{
+		name: "bash-refused",
+		tool: "bash",
+		group: "builtin",
+		label: "the gate's refusal: an in-place edit, and the door out",
+		args: { command: "sed -i 's/retry/backoff/' src/http.ts" },
+		result: {
+			isError: true,
+			content: [{ type: "text", text: refusalText("sed -i 's/retry/backoff/' src/http.ts") }],
 		},
 	},
 	{
