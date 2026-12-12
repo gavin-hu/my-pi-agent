@@ -308,6 +308,15 @@ __PEN_HAND__
     var kind = kindLabel(card);
     if (kind !== undefined) labels.appendChild(kind);
     facts.appendChild(labels);
+    // Where the card is: the lane's own word, in the lane's role, so the column points into the board
+    // it previews. Outside the labels track, which keeps the sentences starting at one x, and plain
+    // text — the title above is still the row's only control.
+    var lane = board.laneOf(view, card.lane);
+    if (lane !== undefined) {
+      var where = el("span", N.laneWord, "\u00b7 " + lane.label + " \u00b7");
+      where.setAttribute("data-lane", card.lane);
+      facts.appendChild(where);
+    }
     // The row's own sentence, always: the head names the move, the row says why it is here, and
     // the title is described by the line under it.
     // The sentence the row exists for, and whose move it is: a gate named without the hand that
