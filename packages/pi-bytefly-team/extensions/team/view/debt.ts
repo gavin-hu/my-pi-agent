@@ -11,10 +11,13 @@
  *   what a backlog is, and a parked card's reason is its own sentence, so neither is a fault a foot
  *   may raise. `unclaimed` therefore names an anomaly the record forbids (a claimed lane with no
  *   owner) rather than the pool.
- * - **No age the record did not record.** `oldest` is the greatest `since` among the cards that
+ * - **No age the record did not record.** `oldest` is the *earliest* lane entry among the cards that
  *   carry one — the view's own field, filled from `laneSince` — and `undefined` when a lane's cards
- *   all predate the transition log. `updatedAt` is a different fact and would be wrong exactly when
- *   a card is being worked on (`lib/record/board/card.ts:275-282` says so in the same words).
+ *   all predate the transition log. Earliest, because the age the foot prints is how long the
+ *   longest-sitting card has been here, so the moment has to be the smallest one; the same sense as
+ *   `lib/record/team/tab.ts`'s "the oldest one's age". `updatedAt` is a different fact and would be
+ *   wrong exactly when a card is being worked on (`lib/record/board/card.ts:275-282` says so in the
+ *   same words).
  *
  * Pure, clockless and argument-fed: `now` and `untouchedMs` come in, so the transcript can ask it
  * its own clock's question and the body carries no import to drift from.
