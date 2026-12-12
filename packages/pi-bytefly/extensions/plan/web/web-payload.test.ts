@@ -221,6 +221,7 @@ describe("the frame codec", () => {
 		const frames: ReviewFrame[] = [
 			{ kind: "plan", rev: "a1b2c3d4e5f6" },
 			{ kind: "comment", count: 3 },
+			{ kind: "plan", rev: "a1b2c3d4e5f6", round: 2 },
 			{ kind: "closed" },
 		];
 		for (const frame of frames) {
@@ -253,6 +254,10 @@ describe("the frame codec", () => {
 		expect(parseFrame('{"kind":"plan","rev":""}')).toEqual({ kind: "plan" });
 		expect(parseFrame('{"kind":"plan","rev":5}')).toEqual({ kind: "plan" });
 		expect(parseFrame('{"kind":"comment","count":-1}')).toEqual({ kind: "comment" });
+		// A round is a count too: the page compares it with its own, so a negative or non-numeric one
+		// is dropped and the frame falls back to the revision it does carry.
+		expect(parseFrame('{"kind":"plan","round":-1}')).toEqual({ kind: "plan" });
+		expect(parseFrame('{"kind":"plan","round":"2"}')).toEqual({ kind: "plan" });
 		expect(parseFrame('{"kind":"comment","count":2.5,"rev":"ab"}')).toEqual({
 			kind: "comment",
 			count: 2.5,
@@ -284,5 +289,21 @@ describe("what a frame tells a page that already holds something", () => {
 	test("a close is always news, because it is the page's last frame", () => {
 		expect(frameIsNews({ kind: "closed" }, held)).toBe(true);
 		expect(frameIsNews({ kind: "closed" }, { rev: "", count: 0 })).toBe(true);
+	});
+
+	test("a later round is news however little the document moved", () => {
+		// The bug this replaces: a save's write lands in the plan's ledger, which does not move the
+		// revision — so a round that answered the notes announced the revision the page already
+		// rendered, the page never un-parked, and the terminal waited on a round nobody could press.
+		const inRound = { ...held, round: 1 };
+		expect(frameIsNews({ kind: "plan", rev: held.rev, round: 2 }, inRound)).toBe(true);
+		// Inside the round this page holds, the document is still the question: a plan about to be
+		// rendered from a different revision is news however the round reads.
+		expect(frameIsNews({ kind: "plan", rev: "ffffffffffff", round: 1 }, inRound)).toBe(true);
+		expect(frameIsNews({ kind: "plan", rev: held.rev, round: 1 }, inRound)).toBe(false);
+		// A frame from before the round existed falls back to the revision, so an older page still
+		// refetches — and an island that holds no round reads every round as later than its own.
+		expect(frameIsNews({ kind: "plan", rev: held.rev }, inRound)).toBe(false);
+		expect(frameIsNews({ kind: "plan", rev: held.rev, round: 1 }, held)).toBe(true);
 	});
 });

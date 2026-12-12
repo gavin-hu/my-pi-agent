@@ -56,7 +56,15 @@ export interface ReviewCaller {
  */
 export interface ReviewFrame {
 	kind: "comment" | "plan" | "closed";
-	/** The revision the page should now render: a plan frame's news. */
+	/**
+	 * Which round of this review the frame belongs to: the session's count, stamped on every frame.
+	 *
+	 * This is the ask's own fact, and it is the one a parked page waits for. A round's write lands in
+	 * the plan's ledger, which does not move the revision below — so "the revision is new" cannot say
+	 * "the reviewer's turn is back", and a page that read it that way waited forever.
+	 */
+	round?: number;
+	/** The revision the page should now render: a plan frame's news, for the repaint. */
 	rev?: string;
 	/** How many comments the plan now carries: a comment frame's news. */
 	count?: number;
