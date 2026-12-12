@@ -129,12 +129,12 @@ advertised to the model, and its instructions load only when the task matches
 
 | Skill | What it does |
 |---|---|
-| [`init`](./skills/init/SKILL.md) | Creates or updates the instruction file Pi reads, through an interview and a reviewed plan. |
-| [`preview`](./skills/preview/SKILL.md) | Renders real UI options and returns the one you pick. |
-| [`refactor`](./skills/refactor/SKILL.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
-| [`next`](./skills/next/SKILL.md) | Suggests what to do next from this conversation, or the tree when empty. |
-| [`board-triage`](./skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
-| [`doctor`](./skills/doctor/SKILL.md) | Checks the live session and this package for what is broken or degraded. |
+| [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | Creates or updates the instruction file Pi reads, through an interview and a reviewed plan. |
+| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | Renders real UI options and returns the one you pick. |
+| [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
+| [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | Suggests what to do next from this conversation, or the tree when empty. |
+| [`board-triage`](./packages/pi-bytefly/skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
+| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | Checks the live session and this package for what is broken or degraded. |
 
 ### Themes
 

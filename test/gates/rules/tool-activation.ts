@@ -14,6 +14,7 @@
  * mode, whose fact outlives a turn and which the person can see and leave.
  */
 
+import { insideOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { EXTENSION_ROOTS, SCANNED_ROOTS, sourcePaths, type Tree, withFiles } from "../tree.ts";
 
@@ -21,7 +22,7 @@ import { EXTENSION_ROOTS, SCANNED_ROOTS, sourcePaths, type Tree, withFiles } fro
 const HOST_OWNED = new Set(["extensions/git/worktree/root-tools.ts"]);
 
 /** The one writer of the active set: a mode that narrows the file tools, and says so. */
-const SET_WRITERS = new Set(["packages/pi-bytefly/lib/host/tool-set.ts"]);
+const SET_WRITERS = new Set(["lib/host/tool-set.ts"]);
 
 /** A registration that starts inactive. */
 const INACTIVE = /defaultActive:\s*false/;
@@ -33,14 +34,16 @@ const WRITES = /setActiveTools\s*\(/;
 function offences(tree: Tree, path: string): string[] {
 	const text = tree.text(path);
 	if (text === undefined) return [];
+	// The lists name a module inside its package, so a moved extension is the same answer to both.
+	const row = insideOf(tree, path);
 	const found: string[] = [];
-	if (INACTIVE.test(text) && !HOST_OWNED.has(path)) {
+	if (INACTIVE.test(text) && !HOST_OWNED.has(row)) {
 		found.push(
 			`${path}: \`defaultActive: false\` hides a tool from a session — register it active and state the` +
 				" precondition in its description, or add it to the law's host-owned list with the reason",
 		);
 	}
-	if (WRITES.test(text) && !SET_WRITERS.has(path)) {
+	if (WRITES.test(text) && !SET_WRITERS.has(row)) {
 		found.push(
 			`${path}: \`setActiveTools\` writes the model's tool list outside plan mode's narrowing — a tool` +
 				" exists because the build ships it, and a rule about using one is a sentence, not a hide",
@@ -54,7 +57,7 @@ export const toolActivation: Law = {
 	why: "no extension decides the model's tool list: a tool is active because the build ships it, and a precondition is stated rather than hidden",
 	check(tree: Tree): string[] {
 		const extensions = sourcePaths(tree, EXTENSION_ROOTS);
-		const library = sourcePaths(tree, SCANNED_ROOTS).filter((path) => !path.startsWith("extensions/"));
+		const library = sourcePaths(tree, SCANNED_ROOTS).filter((path) => !insideOf(tree, path).startsWith("extensions/"));
 		// A walk that stops resolving answers nothing on a clean tree, which is the failure this
 		// guard exists to catch: the pack has far more extension sources than this.
 		if (extensions.length <= 40) return [`${extensions.length} extension sources; the walk stopped resolving`];

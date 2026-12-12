@@ -19,7 +19,7 @@ import { basename, join } from "node:path";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { BoardDetails } from "../extensions/team/card/answer.ts";
 import { missingSign } from "../extensions/team/card/lead.ts";
-import { planTitle, slugify } from "../extensions/plan/plans.ts";
+import { planTitle, slugify } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
 import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { manifest, registeredSurface } from "../test/helpers/surface.ts";
 import { BUS_BOARD } from "./screens/fixtures/index.ts";

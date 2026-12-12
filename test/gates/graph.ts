@@ -271,6 +271,19 @@ export function insideOf(tree: Tree, path: string): string {
 }
 
 /**
+ * The directory the packaged skills live in, wherever the package that ships them roots it.
+ *
+ * A skill is a directory holding a `SKILL.md`, so the root is one segment above the first one found —
+ * the same rule a loader uses, and the reason a law about a skill reads the tree rather than a path.
+ */
+export function skillsRoot(tree: Tree): string {
+	const found = tree.paths().find((path) => path.endsWith("/SKILL.md"));
+	if (found === undefined) return "skills";
+	const at = found.slice(0, found.length - "/SKILL.md".length);
+	return at.slice(0, at.lastIndexOf("/")) || "skills";
+}
+
+/**
  * Where a shipped theme lives: `themes/<name>.json` under the package that owns the themes.
  *
  * Read by kind rather than spelled, so a law about the palette reads the same file before and after

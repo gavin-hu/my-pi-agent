@@ -118,12 +118,12 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 | 技能 | 说明 |
 |---|---|
-| [`init`](./skills/init/SKILL.md) | 通过交互式访谈与先审阅的计划，创建或更新 Pi 实际读取的指令文件。 |
-| [`preview`](./skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回你选定的那一个。 |
-| [`refactor`](./skills/refactor/SKILL.md) | 审计重复代码、过大模块、耦合与结构漂移，并把你选定的重构带到完成。 |
-| [`next`](./skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
-| [`board-triage`](./skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级的波次计划，只读，不写任何东西。 |
-| [`doctor`](./skills/doctor/SKILL.md) | 检查实时会话与本包中损坏或退化的部分，只报告，不写入任何东西。 |
+| [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | 通过交互式访谈与先审阅的计划，创建或更新 Pi 实际读取的指令文件。 |
+| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回你选定的那一个。 |
+| [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | 审计重复代码、过大模块、耦合与结构漂移，并把你选定的重构带到完成。 |
+| [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
+| [`board-triage`](./packages/pi-bytefly/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级的波次计划，只读，不写任何东西。 |
+| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | 检查实时会话与本包中损坏或退化的部分，只报告，不写入任何东西。 |
 
 ### 主题
 

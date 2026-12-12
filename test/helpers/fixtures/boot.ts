@@ -10,7 +10,7 @@
  */
 
 import type { MarkdownTransformer, ToolRendererResolver } from "@earendil-works/pi-coding-agent";
-import bytefly from "../../../extensions/bytefly/index.ts";
+import bytefly from "@gavin-hu/pi-bytefly/extensions/bytefly/index.ts";
 import { createFakePi, type AnyHandler } from "../fakes.ts";
 
 interface ByteflyPi {

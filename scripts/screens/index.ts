@@ -7,18 +7,18 @@
  * lives in `../capture/`, and the command that drives both is `../screenshots.ts`.
  */
 
-import { JobListComponent } from "../../extensions/job/view/jobs-screen.ts";
-import { MemoryPickerComponent } from "../../extensions/memory/view/memory-picker.ts";
-import { PlanIndexComponent } from "../../extensions/plan/plan-index.ts";
-import { PlanViewComponent } from "../../extensions/plan/render/tui.ts";
-import { reviewModel } from "../../extensions/plan/review/model.ts";
-import { askViaTui } from "../../extensions/question/view/question-screen.ts";
-import { ContextComponent } from "../../extensions/context/view/context-report.ts";
-import { RewindListComponent } from "../../extensions/git/rewind/view/rewind-tui.ts";
-import { TodoListComponent } from "../../extensions/todo/view/todo-screen.ts";
-import { WatchListComponent } from "../../extensions/job/watch/view/watch-screen.ts";
+import { JobListComponent } from "@gavin-hu/pi-bytefly/extensions/job/view/jobs-screen.ts";
+import { MemoryPickerComponent } from "@gavin-hu/pi-bytefly/extensions/memory/view/memory-picker.ts";
+import { PlanIndexComponent } from "@gavin-hu/pi-bytefly/extensions/plan/plan-index.ts";
+import { PlanViewComponent } from "@gavin-hu/pi-bytefly/extensions/plan/render/tui.ts";
+import { reviewModel } from "@gavin-hu/pi-bytefly/extensions/plan/review/model.ts";
+import { askViaTui } from "@gavin-hu/pi-bytefly/extensions/question/view/question-screen.ts";
+import { ContextComponent } from "@gavin-hu/pi-bytefly/extensions/context/view/context-report.ts";
+import { RewindListComponent } from "@gavin-hu/pi-bytefly/extensions/git/rewind/view/rewind-tui.ts";
+import { TodoListComponent } from "@gavin-hu/pi-bytefly/extensions/todo/view/todo-screen.ts";
+import { WatchListComponent } from "@gavin-hu/pi-bytefly/extensions/job/watch/view/watch-screen.ts";
 import { SessionListComponent } from "../../extensions/team/mail/view/session-list.ts";
-import { WorktreeListComponent } from "../../extensions/git/worktree/screen.ts";
+import { WorktreeListComponent } from "@gavin-hu/pi-bytefly/extensions/git/worktree/screen.ts";
 import { StatusScreenComponent } from "../../extensions/wechat/view/status-screen.ts";
 import { pageColors, setThemeInstance, theme } from "../theme.ts";
 import { frameLines } from "./frames.ts";

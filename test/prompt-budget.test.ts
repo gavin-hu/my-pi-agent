@@ -21,11 +21,11 @@ import {
 	MAX_LEAD_CHARS,
 	MAX_LEAD_LINES,
 } from "../extensions/team/lead-context.ts";
-import { buildGoalContext, GOAL_CONTEXT_MARKER } from "../extensions/goal/index.ts";
-import { PLAN_MODE_MARKER, planModeContext } from "../extensions/plan/index.ts";
+import { buildGoalContext, GOAL_CONTEXT_MARKER } from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";
+import { PLAN_MODE_MARKER, planModeContext } from "@gavin-hu/pi-bytefly/extensions/plan/index.ts";
 import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";
-import { formatWorktreeSection } from "../extensions/git/worktree/index.ts";
-import type { WorktreeState } from "../extensions/git/worktree/state.ts";
+import { formatWorktreeSection } from "@gavin-hu/pi-bytefly/extensions/git/worktree/index.ts";
+import type { WorktreeState } from "@gavin-hu/pi-bytefly/extensions/git/worktree/state.ts";
 import { CARD_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { JOIN_LABEL } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
 import { numberedCard } from "./helpers/fixtures/board-cards.ts";

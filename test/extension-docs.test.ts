@@ -1,23 +1,13 @@
 /**
  * Contract guard for the extension pages.
  *
- * Every page is written for a reader who uses the pack rather than changes it, so
- * this file holds what makes that a rule rather than a habit:
+ * Every page is written for a reader who uses the pack rather than changes it, so this file holds what
+ * makes that a rule: a page whose sections drift, a page grown into a manual, a capability the extension
+ * ships but never names, an index row that names no extension or files one under the wrong page, and a
+ * store under the agent directory that no page says where it lives.
  *
- * - a page whose sections drift, so the thing a reader arrives for is no longer
- *   first, or which grows a contributor section back;
- * - a page that grows into a manual, past the length a short page can hold;
- * - a capability the extension ships but the page never names, because a tool or
- *   command was added and the page was not;
- * - a page that outgrows the index, or an extension whose page is a file beside
- *   the code instead of one page in `docs/extensions/`;
- * - a name `docs/extensions/README.md` lists that no extension registers, one it
- *   leaves out, or a row filed under the wrong extension;
- * - a store under the agent directory with no page that says where it lives.
- *
- * It loads every factory through the fake runtime for the same reason
- * `extension-load.test.ts` does: the registered surface is the fact a page has to
- * match, not a list a contributor maintains twice.
+ * It loads every factory through the fake runtime for the same reason `extension-load.test.ts` does:
+ * the registered surface is the fact a page has to match, not a list a contributor maintains twice.
  */
 
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -36,20 +26,16 @@ const docsDir = join(root, "docs", "extensions");
 /** The extension entry files the package manifest declares. */
 const manifest: string[] = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")).pi.extensions;
 
-/** An extension's name, from its manifest entry: `./extensions/todo/index.ts` → `todo`. */
+/** An extension's name, from its manifest entry: the directory holding its `index.ts`, at any depth. */
 function nameOf(entry: string): string {
-	return entry.split("/")[2] ?? entry;
+	return entry.split("/").at(-2) ?? entry;
 }
 
 const names = manifest.map(nameOf).sort();
 
 /**
- * Pages a registered tool owns rather than an extension.
- *
- * `board` registers two tools, and `card` — one card, by id — answers a different question
- * from the collection, so it has a page of its own. The manifest can only name an extension, so
- * the page set says it here, and the page is held to the same template, links, and length as
- * the rest; the surface index in `docs/extensions/README.md` is the list a reader finds it in.
+ * Pages a registered tool owns rather than an extension: `card` answers a different question from the
+ * collection, so it has a page of its own and is held to the same template, links and length.
  */
 const TOOL_PAGES = ["card"];
 
@@ -87,9 +73,7 @@ const USER_SECTIONS = ["What you can do", "Try it", "Reference", "Limits", "Sett
 /**
  * A page stays short; the walkthrough belongs in `docs/tutorials/`.
  *
- * 140 rather than 120: eight of 23 pages reached the old bar with no line to spare, a card paying
- * for two wrapped paragraphs with a `Limits` bullet, and the bar had not moved in 19 days.
- */
+/** A page stays short: 140 rather than 120, because eight of 23 pages reached the old bar with no line to spare. */
 const USER_PAGE_LINES = 140;
 
 describe("the end-user template", () => {
@@ -244,28 +228,38 @@ const STORES: readonly StoreRow[] = [
 	{
 		location: "<agent-dir>/repos/<repo-id>/plans/",
 		page: "plan.md",
-		module: "extensions/plan/plans.ts",
+		module: "packages/pi-bytefly/extensions/plan/plans.ts",
 		constantsIn: "packages/pi-bytefly/lib/record/plans/paths.ts",
 		names: "plans",
 	},
-	{ location: "<agent-dir>/memory.md", page: "memory.md", module: "extensions/memory/store.ts", names: "memory.md" },
+	{
+		location: "<agent-dir>/memory.md",
+		page: "memory.md",
+		module: "packages/pi-bytefly/extensions/memory/store.ts",
+		names: "memory.md",
+	},
 	{
 		location: "<agent-dir>/wechat/",
 		page: "wechat.md",
 		module: "extensions/wechat/state/credentials.ts",
 		names: "wechat",
 	},
-	{ location: "<agent-dir>/jobs/<project>/", page: "job.md", module: "extensions/job/store-dir.ts", names: "jobs" },
+	{
+		location: "<agent-dir>/jobs/<project>/",
+		page: "job.md",
+		module: "packages/pi-bytefly/extensions/job/store-dir.ts",
+		names: "jobs",
+	},
 	{
 		location: "<agent-dir>/repos/<repo-id>/worktrees.json",
 		page: "git.md",
-		module: "extensions/git/worktree/registry.ts",
+		module: "packages/pi-bytefly/extensions/git/worktree/registry.ts",
 		names: "worktrees.json",
 	},
 	{
 		location: "<agent-dir>/bytefly/update.json",
 		page: "bytefly.md",
-		module: "extensions/bytefly/update/cache.ts",
+		module: "packages/pi-bytefly/extensions/bytefly/update/cache.ts",
 		names: "update.json",
 	},
 	{
@@ -290,24 +284,36 @@ const STORES: readonly StoreRow[] = [
  * either a store row or listed here with a reason, so a new store cannot ship unannounced.
  */
 const READS_AGENT_DIR = new Map<string, string>([
-	["extensions/bytefly/panel/commands.ts", "opens the settings screen over Pi's own file"],
-	["extensions/bytefly/panel/settings-runtime.ts", "reads and writes Pi's own settings"],
-	["extensions/bytefly/panel/tui/writes.ts", "names the file a toggle's entry lands in, for the row's fact"],
-	["extensions/bytefly/picker/discovery.ts", "finds installed packages in the agent directory"],
-	["extensions/bytefly/picker/resources.ts", "reads a package's own metadata"],
-	["extensions/bytefly/picker/runtime.ts", "names the settings file a write landed in, for the confirm"],
-	["extensions/bytefly/picker/toggle.ts", "writes Pi's own settings through the host"],
-	["extensions/bytefly/footer/register.ts", "hands the agent directory to the label follower"],
-	["extensions/bytefly/update/check.ts", "asks the package manager what is installed"],
-	["extensions/bytefly/update/register.ts", "wires the update check to the cache"],
+	["packages/pi-bytefly/extensions/bytefly/panel/commands.ts", "opens the settings screen over Pi's own file"],
+	["packages/pi-bytefly/extensions/bytefly/panel/settings-runtime.ts", "reads and writes Pi's own settings"],
+	[
+		"packages/pi-bytefly/extensions/bytefly/panel/tui/writes.ts",
+		"names the file a toggle's entry lands in, for the row's fact",
+	],
+	["packages/pi-bytefly/extensions/bytefly/picker/discovery.ts", "finds installed packages in the agent directory"],
+	["packages/pi-bytefly/extensions/bytefly/picker/resources.ts", "reads a package's own metadata"],
+	[
+		"packages/pi-bytefly/extensions/bytefly/picker/runtime.ts",
+		"names the settings file a write landed in, for the confirm",
+	],
+	["packages/pi-bytefly/extensions/bytefly/picker/toggle.ts", "writes Pi's own settings through the host"],
+	["packages/pi-bytefly/extensions/bytefly/footer/register.ts", "hands the agent directory to the label follower"],
+	["packages/pi-bytefly/extensions/bytefly/update/check.ts", "asks the package manager what is installed"],
+	["packages/pi-bytefly/extensions/bytefly/update/register.ts", "wires the update check to the cache"],
 	["extensions/team/mail/open.ts", "reads this machine's identity file at the start, which a read may skip"],
-	["extensions/subagent/agents.ts", "reads the agent definitions Pi ships"],
-	["extensions/subagent/index.ts", "hands the agent directory to the log sweep at session start"],
-	["extensions/subagent/run.ts", "opens one run's log under the agent directory"],
+	["packages/pi-bytefly/extensions/subagent/agents.ts", "reads the agent definitions Pi ships"],
+	["packages/pi-bytefly/extensions/subagent/index.ts", "hands the agent directory to the log sweep at session start"],
+	["packages/pi-bytefly/extensions/subagent/run.ts", "opens one run's log under the agent directory"],
 	["extensions/wechat/commands/commands.ts", "opens the bridge's own directory for its report"],
 	["extensions/wechat/index.ts", "hands the agent directory to the bridge"],
-	["extensions/plan/prune.ts", "derives the plans directory a sweep reads and the board that protects it"],
-	["extensions/git/worktree/config.ts", "owns a location in the checkout, not one under the agent directory"],
+	[
+		"packages/pi-bytefly/extensions/plan/prune.ts",
+		"derives the plans directory a sweep reads and the board that protects it",
+	],
+	[
+		"packages/pi-bytefly/extensions/git/worktree/config.ts",
+		"owns a location in the checkout, not one under the agent directory",
+	],
 	[
 		"extensions/team/card/session.ts",
 		"derives the bus directory a card's owner is read from, and the plan store a plan is proved against",
@@ -330,7 +336,7 @@ function modulesIn(directory: string): string[] {
 
 describe("the stores under the agent directory", () => {
 	test("declares every module that anchors on the agent directory", () => {
-		const anchored = [...modulesIn("extensions"), ...modulesIn(LIBRARY)]
+		const anchored = [...modulesIn("extensions"), ...modulesIn("packages/pi-bytefly/extensions"), ...modulesIn(LIBRARY)]
 			.filter((module) => /getAgentDir|CONFIG_DIR_NAME/.test(readFileSync(join(root, module), "utf-8")))
 			.sort();
 		// A scan that stopped matching would make the ratchet vacuous.
@@ -349,7 +355,7 @@ describe("the stores under the agent directory", () => {
 		// Prose is where the spelling drifted: every sweep fixed the page it was reading
 		// and left `<agentDir>` in the rest, because only a store row was ever checked. A
 		// page says `~/.pi/agent/…`; a row or a comment says `<agent-dir>/…`.
-		const scanned = ["docs", "extensions", LIBRARY, "scripts", "skills"].flatMap((directory) =>
+		const scanned = ["docs", "extensions", "packages/pi-bytefly", LIBRARY, "scripts"].flatMap((directory) =>
 			walkFiles(join(root, directory)),
 		);
 		const offenders = scanned

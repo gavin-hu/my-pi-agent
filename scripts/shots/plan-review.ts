@@ -20,10 +20,10 @@
 
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { createPlanWebReview } from "../../extensions/plan/web.ts";
+import { createPlanWebReview } from "@gavin-hu/pi-bytefly/extensions/plan/web.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
-import { sectionDigests } from "../../extensions/plan/doc/digest.ts";
+import { sectionDigests } from "@gavin-hu/pi-bytefly/extensions/plan/doc/digest.ts";
 import { captureStore, draftSeed, samplePlan, storedPlan } from "./plan-review-capture.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 /** Which role's page to capture. */

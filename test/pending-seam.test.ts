@@ -12,7 +12,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { jobBurst } from "../extensions/job/index.ts";
+import { jobBurst } from "@gavin-hu/pi-bytefly/extensions/job/index.ts";
 import { mailBurst } from "../extensions/team/mail/notice.ts";
 import { clipText, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import {

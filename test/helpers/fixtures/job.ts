@@ -6,9 +6,9 @@
  * `jobFacts` through `daemon/records.ts`.
  */
 
-import type { JobFacts } from "../../../extensions/job/daemon/records.ts";
-import type { JobCall } from "../../../extensions/job/schema.ts";
-import type { JobRecord } from "../../../extensions/job/types.ts";
+import type { JobFacts } from "@gavin-hu/pi-bytefly/extensions/job/daemon/records.ts";
+import type { JobCall } from "@gavin-hu/pi-bytefly/extensions/job/schema.ts";
+import type { JobRecord } from "@gavin-hu/pi-bytefly/extensions/job/types.ts";
 import { fakeCtx as sharedFakeCtx, type FakeCtxResult } from "../context.ts";
 import { tempDir } from "../env.ts";
 import type { TempTracker } from "../git.ts";

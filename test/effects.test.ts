@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ToolAnnotations } from "@earendil-works/pi-coding-agent";
-import { planMode } from "../extensions/plan/policy.ts";
+import { planMode } from "@gavin-hu/pi-bytefly/extensions/plan/policy.ts";
 import {
 	classOfTool,
 	EFFECTS,

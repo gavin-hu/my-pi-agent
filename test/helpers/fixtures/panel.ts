@@ -10,20 +10,20 @@
  * because a `bun:test` hook is per file.
  */
 
-import type { PendingWrite } from "../../../extensions/bytefly/picker/pending.ts";
-import { registerPanel } from "../../../extensions/bytefly/panel/commands.ts";
-import { buildPanelModel } from "../../../extensions/bytefly/panel/join.ts";
+import type { PendingWrite } from "@gavin-hu/pi-bytefly/extensions/bytefly/picker/pending.ts";
+import { registerPanel } from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/commands.ts";
+import { buildPanelModel } from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/join.ts";
 import type {
 	SettingsRuntime,
 	SettingsRuntimeDeps,
 	SettingsSurface,
-} from "../../../extensions/bytefly/panel/settings-runtime.ts";
-import { PanelComponent } from "../../../extensions/bytefly/panel/tui.ts";
-import type { SkillInfo } from "../../../extensions/bytefly/panel/types.ts";
-import type { ResourceItem, Settings } from "../../../extensions/bytefly/picker/types.ts";
-import { createPickerRuntime } from "../../../extensions/bytefly/picker/runtime.ts";
-import type { UpdateHandle } from "../../../extensions/bytefly/update/register.ts";
-import type { UpdateOutcome } from "../../../extensions/bytefly/update/state.ts";
+} from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/settings-runtime.ts";
+import { PanelComponent } from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/tui.ts";
+import type { SkillInfo } from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/types.ts";
+import type { ResourceItem, Settings } from "@gavin-hu/pi-bytefly/extensions/bytefly/picker/types.ts";
+import { createPickerRuntime } from "@gavin-hu/pi-bytefly/extensions/bytefly/picker/runtime.ts";
+import type { UpdateHandle } from "@gavin-hu/pi-bytefly/extensions/bytefly/update/register.ts";
+import type { UpdateOutcome } from "@gavin-hu/pi-bytefly/extensions/bytefly/update/state.ts";
 import { fakeTheme } from "../fakes.ts";
 import { makeByteflyPi } from "./boot.ts";
 import { type FakeStore, makeDiscovery, makeItem, makeStore, packageExtension } from "./picker.ts";

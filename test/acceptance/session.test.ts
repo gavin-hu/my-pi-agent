@@ -24,8 +24,8 @@ import { lastGoal } from "@gavin-hu/pi-bytefly/lib/record/goal/replay.ts";
 import { GOAL_TOOL, TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { toolResultDetails } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { lastList } from "@gavin-hu/pi-bytefly/lib/record/todo/replay.ts";
-import goal from "../../extensions/goal/index.ts";
-import todo from "../../extensions/todo/index.ts";
+import goal from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";
+import todo from "@gavin-hu/pi-bytefly/extensions/todo/index.ts";
 import { tempDir } from "../helpers/env.ts";
 import { openSession } from "../kernel/session.ts";
 

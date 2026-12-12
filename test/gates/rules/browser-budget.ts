@@ -16,6 +16,7 @@
 
 import ts from "typescript";
 import { BROWSER_SUITES } from "../../helpers/browser-suites.ts";
+import { insideOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -82,7 +83,10 @@ function networkidleProblems(path: string, text: string): string[] {
 function guardedSources(tree: Tree): string[] {
 	return tree
 		.paths()
-		.filter((path) => SCANNED_ROOTS.some((root) => path.startsWith(root)))
+		.filter((path) => {
+			const row = insideOf(tree, path);
+			return SCANNED_ROOTS.some((root) => row.startsWith(root));
+		})
 		.filter((path) => path.endsWith(".test.ts") || path.startsWith("test/helpers/"))
 		.filter((path) => path.endsWith(".ts"));
 }
@@ -93,7 +97,7 @@ const BOOT_IMPORT = /test\/helpers\/(?:browser|board-browser|plan-browser|review
 /** The extension suites that import a boot helper, sorted. */
 function bootingSuites(tree: Tree): string[] {
 	return guardedSources(tree)
-		.filter((path) => path.startsWith("extensions/") && path.endsWith(".test.ts"))
+		.filter((path) => insideOf(tree, path).startsWith("extensions/") && path.endsWith(".test.ts"))
 		.filter((path) => BOOT_IMPORT.test(tree.text(path) ?? ""))
 		.sort();
 }

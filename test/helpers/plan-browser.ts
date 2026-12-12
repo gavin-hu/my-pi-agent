@@ -15,9 +15,9 @@
 import { type Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
 import { launchBrowser, suiteTab, type TestBrowser } from "./browser.ts";
-import type { PlacedNote } from "../../extensions/plan/doc/notes.ts";
-import type { ReviewPageData } from "../../extensions/plan/web/web-page.ts";
-import type { ReviewContext, SaveResult } from "../../extensions/plan/web/web-router.ts";
+import type { PlacedNote } from "@gavin-hu/pi-bytefly/extensions/plan/doc/notes.ts";
+import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
+import type { ReviewContext, SaveResult } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-router.ts";
 import { reviewNote, reviewAt } from "./fixtures/plan-web.ts";
 export { postedNote, reviewNote } from "./fixtures/plan-web.ts";
 import { testMountSource } from "./serve.ts";

@@ -6,6 +6,7 @@
  * frame. `placeScreen` takes the screen as data instead.
  */
 
+import { insideOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -29,15 +30,17 @@ export const tuiFrameCall: Law = {
 	check(tree: Tree): string[] {
 		const problems: string[] = [];
 		const rolling = new Set<string>();
+		// The rows are package-relative, and the extension that holds one may be in any package.
 		for (const path of tree.paths()) {
-			if (!path.startsWith("extensions/") || !path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
-			if (!path.includes("/view/")) continue;
+			if (!path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
+			const row = insideOf(tree, path);
+			if (!row.startsWith("extensions/") || !row.includes("/view/")) continue;
 			if (!FRAME_CALL.test(tree.text(path) ?? "")) continue;
-			if (HAND_ROLLED_FRAME.includes(path)) {
-				rolling.add(path);
+			if (HAND_ROLLED_FRAME.includes(row)) {
+				rolling.add(row);
 				continue;
 			}
-			problems.push(`${path}: draws its own frame; hand the screen to placeScreen`);
+			problems.push(`${row}: draws its own frame; hand the screen to placeScreen`);
 		}
 		// The list is a debt, so a row whose file stopped drawing its frame must go with the fix.
 		for (const path of HAND_ROLLED_FRAME) {

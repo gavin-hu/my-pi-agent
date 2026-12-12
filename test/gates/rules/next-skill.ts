@@ -17,11 +17,17 @@
 
 import { descriptionOf, positions } from "../../helpers/skill.ts";
 import { drifted, type Row } from "../../helpers/ratchet.ts";
+import { skillsRoot } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
-/** The skill this law is about. */
-const DIR = "skills/next";
+/** The skill this law is about, by name: the package that ships it supplies the rest of the path. */
+const NAME = "next";
+
+/** The skill's own directory, in whichever package ships it. */
+function dirOf(tree: Tree): string {
+	return `${skillsRoot(tree)}/${NAME}`;
+}
 
 /** A measured ceiling, which may only fall. */
 const CAPS: readonly Row[] = [
@@ -45,16 +51,17 @@ const REPORT = ["**State**", "**The list**", "**Rejected or stale**", "**Next st
 const RETIRED = ["Do next", "Worth planning"];
 
 /** A page of the skill, as the tree spells it. */
-function page(path: string): string {
-	return `${DIR}/${path}`;
+function pageIn(dir: string, path: string): string {
+	return `${dir}/${path}`;
 }
 
 /** Every reference file the skill carries, by name. */
 function references(tree: Tree): string[] {
+	const dir = dirOf(tree);
 	return tree
 		.paths()
-		.filter((path) => path.startsWith(`${DIR}/references/`) && path.endsWith(".md"))
-		.map((path) => path.slice(`${DIR}/references/`.length))
+		.filter((path) => path.startsWith(`${dir}/references/`) && path.endsWith(".md"))
+		.map((path) => path.slice(`${dir}/references/`.length))
 		.sort();
 }
 
@@ -62,6 +69,8 @@ export const nextSkill: Law = {
 	id: "next-skill",
 	why: "the `next` skill's pages stay under their caps, link every reference, and keep the order they are read in",
 	check(tree: Tree): string[] {
+		const dir = dirOf(tree);
+		const page = (path: string): string => pageIn(dir, path);
 		const skill = tree.text(page("SKILL.md")) ?? "";
 		const problems: string[] = [];
 
@@ -84,7 +93,7 @@ export const nextSkill: Law = {
 			problems.push(`${page("SKILL.md")}: the description names ${named.join(", ")}; the reference is the one address`);
 
 		const carried = references(tree);
-		if (carried.length === 0) problems.push(`${DIR}: the skill carries no reference, so every claim below is vacuous`);
+		if (carried.length === 0) problems.push(`${dir}: the skill carries no reference, so every claim below is vacuous`);
 		const linked = [...skill.matchAll(/\]\(\.\/references\/([^)\s]+)\)/g)].map((match) => match[1] ?? "").sort();
 		if (linked.join(",") !== carried.join(",")) {
 			problems.push(
@@ -113,7 +122,8 @@ export const nextSkill: Law = {
 	},
 	broken(tree: Tree): Tree {
 		// The lookup creeping back: a command that belongs to the reference, in the process page.
-		const skill = tree.text(page("SKILL.md")) ?? "";
-		return withFiles(tree, { [page("SKILL.md")]: `${skill}\nRun \`git status\` first.\n` });
+		const pageOf = (path: string): string => pageIn(dirOf(tree), path);
+		const skill = tree.text(pageOf("SKILL.md")) ?? "";
+		return withFiles(tree, { [pageOf("SKILL.md")]: `${skill}\nRun \`git status\` first.\n` });
 	},
 };

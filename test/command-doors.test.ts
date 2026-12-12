@@ -139,7 +139,9 @@ function toolWordsOf(line: string): Array<[string, string]> {
  * at the four Markdown homes so it never descends into an installed package.
  */
 function proseFiles(): string[] {
-	const areas = ["docs", "scripts", "skills", "test", "packages/pi-bytefly/lib"].map((area) => join(repo, area));
+	const areas = ["docs", "scripts", "test", "packages/pi-bytefly/lib", "packages/pi-bytefly/skills"].map((area) =>
+		join(repo, area),
+	);
 	const roots = ["AGENTS.md", "CONTRIBUTING.md", "README.md", "README.zh-CN.md"].map((name) => join(repo, name));
 	return [...areas.flatMap((dir) => walkFiles(dir)), ...roots].filter(
 		(file) => file.endsWith(".md") && !file.endsWith("CHANGELOG.md"),
@@ -149,7 +151,9 @@ function proseFiles(): string[] {
 /** The prose this scan reads: the docs, plus every `.ts` under `extensions/` and `lib/` — tests included. */
 function scannedFiles(): string[] {
 	const docs = walkFiles(join(repo, "docs"));
-	const code = [extensionsDir, libDir].flatMap((root) => filesIn(root));
+	const code = [extensionsDir, join(repo, "packages", "pi-bytefly", "extensions"), libDir].flatMap((root) =>
+		filesIn(root),
+	);
 	return [...docs, ...code].filter((file) => file.endsWith(".md") || file.endsWith(".ts"));
 }
 

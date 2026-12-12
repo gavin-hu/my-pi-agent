@@ -13,10 +13,10 @@
  * tool writes. Nothing of the maintainer's agent directory is in the fixture.
  */
 
-import { renderLedger } from "../../../extensions/plan/ledger.ts";
-import { sectionDigests } from "../../../extensions/plan/doc/digest.ts";
-import { StoredPlan } from "../../../extensions/plan/plans.ts";
-import { signatureMap } from "../../../extensions/plan/signature.ts";
+import { renderLedger } from "@gavin-hu/pi-bytefly/extensions/plan/ledger.ts";
+import { sectionDigests } from "@gavin-hu/pi-bytefly/extensions/plan/doc/digest.ts";
+import { StoredPlan } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
+import { signatureMap } from "@gavin-hu/pi-bytefly/extensions/plan/signature.ts";
 import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 
 /**

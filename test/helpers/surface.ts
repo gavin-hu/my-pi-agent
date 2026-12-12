@@ -19,7 +19,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT_TOOL_NAMES } from "../../extensions/git/worktree/root-tools.ts";
+import { ROOT_TOOL_NAMES } from "@gavin-hu/pi-bytefly/extensions/git/worktree/root-tools.ts";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "./env.ts";
 import { createFakePi } from "./fakes.ts";
 

@@ -10,13 +10,13 @@
  * Value-only: every recorder is created per call.
  */
 
-import type { FooterData } from "../../../extensions/bytefly/footer/types.ts";
+import type { FooterData } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/types.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import type { PricedUsage, StatusSnapshot } from "../../../extensions/bytefly/footer/types.ts";
-import { registerFooter } from "../../../extensions/bytefly/footer/register.ts";
+import type { PricedUsage, StatusSnapshot } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/types.ts";
+import { registerFooter } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/register.ts";
 import { withAgentDir } from "../env.ts";
 import { emit, fakeTheme, makeFakePi } from "../fakes.ts";
 
@@ -255,7 +255,7 @@ export async function withRegisteredFooter(
 	await withAgentDir(async (agentDir) => {
 		// The bar loads its tracking reader by `import()` on the first install, so the module is warmed
 		// here: the load is then a microtask and `settleRead` is enough to wait.
-		await import("../../../extensions/bytefly/footer/tracking.ts");
+		await import("@gavin-hu/pi-bytefly/extensions/bytefly/footer/tracking.ts");
 		if (price) writeConfig(agentDir, "bytefly.json", { price });
 		const { pi } = makeFakePi();
 		const messages: Array<{ message: any }> = [];

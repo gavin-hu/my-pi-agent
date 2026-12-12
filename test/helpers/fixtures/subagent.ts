@@ -1,9 +1,14 @@
 import type { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import type { Message } from "@earendil-works/pi-ai";
-import subagent, { TOOL_NAME } from "../../../extensions/subagent/index.ts";
-import type { RunOptions } from "../../../extensions/subagent/run.ts";
-import { emptyUsage, toRecord } from "../../../extensions/subagent/stream.ts";
-import type { RunRecord, SingleResult, SubagentDetails, SubagentMode } from "../../../extensions/subagent/types.ts";
+import subagent, { TOOL_NAME } from "@gavin-hu/pi-bytefly/extensions/subagent/index.ts";
+import type { RunOptions } from "@gavin-hu/pi-bytefly/extensions/subagent/run.ts";
+import { emptyUsage, toRecord } from "@gavin-hu/pi-bytefly/extensions/subagent/stream.ts";
+import type {
+	RunRecord,
+	SingleResult,
+	SubagentDetails,
+	SubagentMode,
+} from "@gavin-hu/pi-bytefly/extensions/subagent/types.ts";
 import { makeFakePi } from "../fakes.ts";
 
 export { makeSubagentSpawn as makeFakeSpawn, SubagentChild as FakeChild, waitFor } from "../process.ts";

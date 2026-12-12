@@ -24,7 +24,7 @@ import { join } from "node:path";
 import { BOARD_CLIENT_JS } from "../extensions/team/view/client.ts";
 import { REVIEW_CLIENT_JS as CODE_REVIEW_CLIENT_JS } from "../extensions/codebase/view/review/client.ts";
 import { CLIENT_JS as BROWSE_CLIENT_JS } from "../extensions/codebase/view/browse/client.ts";
-import { REVIEW_CLIENT_JS } from "../extensions/plan/web/web-client.ts";
+import { REVIEW_CLIENT_JS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-client.ts";
 import { boardDocument } from "../test/helpers/board-document.ts";
 
 const ROOT = join(import.meta.dir, "..");
@@ -69,8 +69,8 @@ const PAGES: Readonly<Record<string, () => string>> = {
 		[boardDocument("cards"), boardDocument("roster"), boardDocument("mail"), BOARD_CLIENT_JS].join("\n"),
 	"scripts/shots/plan-review.ts": () =>
 		[
-			source("extensions/plan/web/web-page.ts"),
-			source("extensions/plan/web/web-blocks.ts"),
+			source("packages/pi-bytefly/extensions/plan/web/web-page.ts"),
+			source("packages/pi-bytefly/extensions/plan/web/web-blocks.ts"),
 			source("packages/pi-bytefly/lib/surface/page/frame.ts"),
 			REVIEW_CLIENT_JS,
 		].join("\n"),

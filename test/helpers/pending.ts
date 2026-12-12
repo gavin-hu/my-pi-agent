@@ -10,7 +10,7 @@ import {
 	type PendingBurst,
 	type PendingCollectEvent,
 } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
-import pending from "../../extensions/pending/index.ts";
+import pending from "@gavin-hu/pi-bytefly/extensions/pending/index.ts";
 import { emitFirst } from "./fakes.ts";
 
 /** One burst; `overrides` change the fields the case is about. */
