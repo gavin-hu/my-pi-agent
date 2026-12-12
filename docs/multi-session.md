@@ -1,32 +1,31 @@
 # Several sessions, one repository
 
-`session-bus` carries the messages, `board` holds the cards, `card` opens one, and `/team` is
-the round a lead reads. This page is the shape they make together — who holds what, in what
-order, and what none of them promises. Each surface's own page has its commands in full.
+`team` carries the messages, holds the cards, and is the round a lead reads; `card` opens one.
+This page is the shape they make together — who holds what, in what order, and what neither
+promises. Each surface's own page has its commands in full.
 
 ## The surfaces
 
 | Surface | What it is for |
 |---|---|
-| [`session-bus`](./extensions/team.md) | discovery, mail, and path claims between sessions on one machine |
-| [`board`](./extensions/team.md) | the collection: one card per feature, and the round's rollup |
+| [`team`](./extensions/team.md) | the round: membership, mail, and path claims between sessions on one machine |
 | [`card`](./extensions/card.md) | one card by id: take it, contract it, present it, hand it on, close it |
 
 Nothing in them starts a process. A message lands in an inbox, so a session that is not
 running stays not running — and one listening with `wake` is woken for it.
 
-Three rules hold them together: **only the bus writes the bus**, so a card's paths, a join,
-and a handoff all reach `session-bus`'s own operations; **reading is not asking**, so the
-board's Team tab draws the queue with `session-bus` switched off and loses only the sending;
-and **a request always settles**, so a caller with no listener is told the bus is not loaded
-rather than waiting.
+Three rules hold them together: **only the round writes the round**, so a card's paths, a join,
+and a handoff all reach `team`'s own operations; **reading is not asking**, so the round's Team
+tab still draws the queue when the older `session-bus` switch takes the mail, and loses only the
+sending; and **a request always settles**, so a caller with no listener is told the round is not
+loaded rather than waiting.
 
 ## A round, in order
 
 1. **Join.** `/team join <label>` puts a session on the team, and `/lead take` then seats it.
-   The `board` and `card` tools are in every session's list, open only to a member: until the join,
-   each call answers the door — `/team join <label>` — and a turn on no team says so in its line. A
-   join asks for `wake`, so a handoff or a sign starts an idle teammate's turn.
+   The `team`, `card` and `git` tools are in every session's list, open only to a member: until
+   the join, each call answers the door — `/team join <label>` — and a turn on no team says so in
+   its line. A join asks for `wake`, so a handoff or a sign starts an idle teammate's turn.
 2. **Put the work on the board.** `card add` lands a card in `backlog`, where nobody holds it.
 3. **Take one card.** `card take 4` moves it to `plan` for this session, or the lead hands it
    over with `card hand 4 to billing-core`.
@@ -34,20 +33,20 @@ rather than waiting.
    them with `card present 4`; a card reaches `execute` only when a person signs that ask with
    `/board sign 4`, typed at the keyboard.
 5. **Claim the files before editing.** The approval that opens `execute` claims the `paths` the
-   card names. The bus takes a batch all or nothing, and the board asks again with what was
+   card names. A claim batch is taken whole or not at all, and the board asks again with what was
    free, so the move's own line says what it took and who holds the rest.
-6. **Work, and read the mail.** `session read` at a handoff, a question, an event. To wait on
-   one, arm `join` with `wake` and end the turn: mail waits in an inbox, where a `sleep` sits
-   inside a turn that mail cannot reach.
+6. **Work, and read the mail.** `team read` at a handoff, a question, an event. To wait on one,
+   arm `join` with `wake` and end the turn: mail waits in an inbox, where a `sleep` sits inside a
+   turn that mail cannot reach.
 7. **Land, then close.** The person's `/board sign 4` is the second signature, taken in the
    card's tree; the seat lands it with `card land 4` — or merges `--no-ff` by hand and pushes —
    and the holder closes it with `card advance 4`, which records the merge.
 
-**Three gates, three jobs.** A bus claim is *visibility*: it puts a collision in front of a
-peer and refuses nothing. A card's `paths` is *scope*: it bounds this card's own file tools
-and shell by the lane, so a session stops at the edge it named — not a peer's. The merge is
-*enforcement*, and the only one: it cannot prevent an edit, and proves the overlap afterwards,
-which is why the landing's proof is the first place a collision is refused.
+**Three gates, three jobs.** A claim is *visibility*: it puts a collision in front of a peer and
+refuses nothing. A card's `paths` is *scope*: it bounds this card's own file tools and shell by
+the lane, so a session stops at the edge it named — not a peer's. The merge is *enforcement*, and
+the only one: it cannot prevent an edit, and proves the overlap afterwards, which is why the
+landing's proof is the first place a collision is refused.
 
 ## Who holds what, and for how long
 
@@ -73,8 +72,8 @@ prune leaves the owner one notice naming what it lost.
 
 ## What none of them promise
 
-- **No authentication.** The bus is files under `~/.pi/agent/repos/<repo-id>/session-bus/`, on
-  this machine, under your OS user: any process with your file access can read and write it.
+- **No authentication.** The round is files under `~/.pi/agent/repos/<repo-id>/team/`, on this
+  machine, under your OS user: any process with your file access can read and write it.
 - **No lock.** Ownership is a session id, so two sessions can still open one file; a path
   claim is what makes the collision visible before the edit.
 - **One user, and one machine per session.** A session's process is on the machine that wrote
@@ -90,23 +89,24 @@ A board directory can live in a folder a sync client replicates, and then the ot
 copy can land at any moment. The store is built for that: after writing a card it reads it
 back, so a file replaced in that window is replayed onto rather than overwritten, and a card
 that keeps being replaced is refused by number with both revisions named, never forced over.
-Each bus record names the machine that wrote it and is judged by that machine's heartbeat, and
-the board's write lock lives outside the replicated directory, in `~/.pi/agent/presence/`,
-because a lock a client copied would name a process that is not on this machine. A filename
-that is not a card id — `0042 (conflicted copy).json` — is reported as a file this build
-cannot read, with the reason, rather than parsed.
+Each record names the machine that wrote it and is judged by that machine's heartbeat, and the
+round's write lock lives outside the replicated directory, in `~/.pi/agent/presence/`, because a
+lock a client copied would name a process that is not on this machine. A filename that is not a
+card id — `0042 (conflicted copy).json` — is reported as a file this build cannot read, with the
+reason, rather than parsed.
 
 ## Turning it on, and off
 
-`/lead take` puts the leading session in the seat, and `session status` reads the bus without
-joining it. To stop coordinating, toggle `session-bus` in `/bytefly`: the team goes, and the
-cards stay workable without it. What that costs, and what the other extensions cost while they
-run, is [Install](./install.md#what-a-part-costs).
+`/lead take` puts the leading session in the seat, and `team status` reads the round without
+joining it. To stop coordinating, toggle `team` in `/bytefly`: the cards, the mail and the seat
+go with it, and a `/team leave` you typed is refused while either is yours. A build that names
+the older `board` or `session-bus` switch still closes the half each one owned — the cards, or
+the mail — and leaves the rest of the round working. What that costs, and what the other
+extensions cost while they run, is [Install](./install.md#what-a-part-costs).
 
 ## Learn more
 
 - [Work a board](./tutorials/first-board.md) — one card through both signs.
-- [`board`](./extensions/team.md) — the collection, the lanes, and the store.
+- [`team`](./extensions/team.md) — the round, the lanes, the mail, and the store.
 - [`card`](./extensions/card.md) — one card's verbs, and the write boundary.
-- [`session-bus`](./extensions/team.md) — labels, mail, claims, and TTLs.
-- [Security](./security.md) — the trust boundary the bus sits behind.
+- [Security](./security.md) — the trust boundary the round sits behind.
