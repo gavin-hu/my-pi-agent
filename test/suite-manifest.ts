@@ -119,6 +119,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"mail/format",
 		"mail/hosts",
 		"mail/inbox-read",
+		"mail/join",
 		"mail/leave",
 		"mail/mail-watch",
 		"mail/overlap",

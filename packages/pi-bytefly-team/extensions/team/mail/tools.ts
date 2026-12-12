@@ -17,7 +17,8 @@ import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
-import { verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { VERBS, verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import type { NameAnswer } from "@gavin-hu/pi-bytefly/lib/record/team/name.ts";
 import { teamPatch } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { notDeliveredLine, sendOutcome } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import {
@@ -41,7 +42,6 @@ import {
 import type { SessionBus } from "./api.ts";
 import { cursorNote, formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
 import {
-	ACTION_FIELDS,
 	MAX_CURSOR,
 	MAX_DISCARD,
 	MAX_LABEL,
@@ -85,7 +85,7 @@ export const TeamParams = Type.Object({
 	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required." })),
 	kind: Type.Optional(
 		StringEnum(MESSAGE_KINDS, {
-			description: "Default: message.",
+			description: "Default: message; `ask` needs a watch and is answered with `replyTo`.",
 		}),
 	),
 	key: Type.Optional(Type.String({ description: "`send`: names the body; a resend folds in.", ...REFERENCE_SCHEMA })),
@@ -100,23 +100,32 @@ export const TeamParams = Type.Object({
 		Type.Array(Type.String(), {
 			minItems: MIN_PATHS,
 			maxItems: MAX_PATHS,
-			description: "`send`/`claim`/`unclaim`: repo-relative paths.",
+			description: "`send`/`claim`/`unclaim`: repo-relative paths; a `claim` locks them.",
 		}),
 	),
 	limit: Type.Optional(Type.Integer({ minimum: 1, maximum: MAX_LIMIT, description: "`read`: page size (20)." })),
 	after: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: newer." })),
 	before: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`read`: older." })),
-	id: Type.Optional(Type.String({ maxLength: MAX_CURSOR })),
-	ids: Type.Optional(Type.Array(Type.String(), { maxItems: MAX_DISCARD })),
+	id: Type.Optional(Type.String({ maxLength: MAX_CURSOR, description: "`withdraw`: the id `send` answered with." })),
+	ids: Type.Optional(
+		Type.Array(Type.String(), { maxItems: MAX_DISCARD, description: "`discard`: ids `status` or `read` printed." }),
+	),
 });
 
 type SessionArgs = Static<typeof TeamParams>;
 
-/** What the tool is and what it guarantees: the round's people, its mail, and the door it does not open. */
-export const TEAM_DESCRIPTION = `${ROUND_CLOSED} The round: join it, claim paths, and send or read mail. ${verbHelp(TEAM_VERBS)}`;
+/**
+ * The description is the round's sentence and the table, and nothing else.
+ *
+ * No summary clause: a sentence about the nouns restated four verbs the table prints beside it, and an
+ * operator that reads as prose was the one line a reader could not check against the verbs. The
+ * equality in `tools.test.ts` is the whole contract — free text cannot join the description without
+ * becoming a verb's own doc.
+ */
+export const TEAM_DESCRIPTION = `${ROUND_CLOSED} ${verbHelp(TEAM_VERBS)}`;
 
-/** The one line in the system prompt's tools list, not a copy of the description. */
-export const TEAM_SNIPPET = "The round: join, claim, send, read, discard, withdraw, status, state.";
+/** The one line in the system prompt's tools list: the nouns, and no verb a reader has to check. */
+export const TEAM_SNIPPET = "The round: people, paths, mail, and the seat's read.";
 
 /**
  * What the round's tool cannot answer from the bus alone: the seat's read.
@@ -128,10 +137,18 @@ export const TEAM_SNIPPET = "The round: join, claim, send, read, discard, withdr
 export interface TeamDoors {
 	/** `state`: the seat's four sections, unfitted, or the refusal that says why there is none. */
 	state(ctx: ExtensionContext): Promise<ToolResult<unknown> | ToolFailure<unknown>>;
+	/**
+	 * `join`/`name`: which word this session is its to take, decided by the list the cards half holds.
+	 *
+	 * `team.teammates`, the names live records wear and the names a person retired are one store's
+	 * three sets, and the rule over them is `lib/record/team/name.ts`'s — the same take `/team join`
+	 * runs. The mail half cannot read the store, so the wiring hands this in (`doors.ts`) and the
+	 * model's door passes `stated`, which is the one difference between it and a person's.
+	 */
+	name(ctx: ExtensionContext, wanted?: string): Promise<NameAnswer>;
 }
 
-/** When, in what order, and what never to put on the wire. */
-export const TEAM_GUIDELINES = [
+/** When, in what order, and what never to put on the wire. */ export const TEAM_GUIDELINES = [
 	"Mail waits for the peer's next turn.",
 	"`event` for a change a peer needs; `ask` when you need an answer.",
 	"Never put credentials or secrets in a session-bus message.",
@@ -216,6 +233,30 @@ function seatOf(raw: unknown): Actor | undefined {
 	};
 }
 
+/**
+ * The other tools' tables, asked before a stray field is refused.
+ *
+ * Since #1607 the two tools are one noun to a model, so a field this verb does not read is often the
+ * other tool's: `lane` is `card list`'s, `contract` is `card contract`'s. A refusal that answered
+ * "belongs to no action" would send a caller looking for a bug in its own arguments, so the tables
+ * come with the question — the list `card/call.ts:176` builds from the other side.
+ */
+const SIBLINGS = VERBS.filter((table) => table.tool !== TEAM_VERBS.tool).map((table) => ({
+	tool: table.tool,
+	fields: table.fields,
+}));
+
+/** Why a name cannot be decided here: the list and the retirements are the cards half's records. */
+const NAMES_OFF =
+	"the cards are off in this build — a name comes from `team.teammates`, which they hold. Turn the `team` extension on in `/bytefly`.";
+
+/** What a door with nobody to ask says: the join is a person's act, and the typed door is theirs. */
+const NEEDS_PERSON = (verb: string, wanted: string): string =>
+	`${verb} asks a person first, and none is here — \`/team join${wanted === "" ? " <label>" : ` ${wanted}`}\`, typed, is that door.`;
+
+/** When the list has no free name: the draw answers nothing rather than inventing a word. */
+const UNNAMED = "no name in `team.teammates` is free — `/team join <label>`, typed by a person, names one.";
+
 export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoors): void {
 	pi.registerTool({
 		name: TOOL_NAME,
@@ -234,26 +275,39 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 			if (!action) return errorResult("status", `unknown action "${String(args.action)}".`);
 			// Before the join and before any mailbox read: a refused call has touched nothing, and a
 			// field that reaches an action which never reads it would otherwise be dropped in silence.
-			const stray = await strayFieldOf(action, args, ACTION_FIELDS);
+			const stray = await strayFieldOf(action, args, TEAM_VERBS.fields, SIBLINGS);
 			if (stray !== undefined) return errorResult(action, stray);
 			try {
 				await bus.start(ctx);
 				switch (action) {
 					case "join": {
-						// A join is the record's: the name goes on the session's own block, and `wake` arms the mail that
-						// makes an idle teammate answer. The command door (`/team join`) adds the take and the clause; this
-						// one is the model's, and it says only what the record now holds.
-						const name = typeof args.name === "string" ? args.name.trim() : "";
+						// A join is the record's, and the name is the team's: the cards half answers which word is
+						// this session's to take, because the list a name comes from and the record a retirement lives
+						// in are both the store's. The person answers the last question — a join writes a word peers
+						// address and arms the mail that starts turns — so a door with nobody to ask joins nothing
+						// and names the one a person types.
+						if (doors === undefined) return errorResult(action, NAMES_OFF);
+						const wanted = typeof args.name === "string" ? args.name.trim() : "";
+						if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("joining", wanted));
+						const answer = await doors.name(ctx, wanted === "" ? undefined : wanted);
+						if (answer.kind === "refused") return errorResult(action, answer.error);
+						const picked = "name" in answer ? answer.name : undefined;
+						const asked = picked === undefined ? "Join the round without a name?" : `Join the round as \`${picked}\`?`;
+						const sure = await ctx.ui.confirm(
+							asked,
+							"`card` and `git`'s writes open to this session, and mail wakes it between turns.",
+						);
+						if (!sure) return textResult("Joined nothing: the round is as it was.", { action });
 						const record = await bus.register({
 							wake: true,
-							...(name === "" ? {} : { details: teamPatch(name) }),
+							...(picked === undefined ? {} : { details: teamPatch(picked) }),
 						});
-						return textResult(
-							name === ""
-								? `Joined as ${record.label ? `\`${record.label}\`` : `\`${record.id.slice(-6)}\``}${SEPARATORS.item}mail wakes this session.`
-								: `Joined as \`${name}\`${SEPARATORS.item}mail wakes this session.`,
-							{ action, name: record.label },
-						);
+						const word = picked ?? record.label ?? record.id.slice(-6);
+						const why = picked === undefined ? `${SEPARATORS.item}no free name in \`team.teammates\`` : "";
+						return textResult(`Joined as \`${word}\`${why}${SEPARATORS.item}mail wakes this session.`, {
+							action,
+							name: record.label,
+						});
 					}
 					case "leave": {
 						const left = await bus.unregister();
@@ -263,10 +317,23 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 						);
 					}
 					case "name": {
-						const name = typeof args.name === "string" ? args.name.trim() : "";
-						if (name === "") return errorResult(action, "name takes a word: `name` is what peers address.");
-						await bus.register({ listen: true, details: teamPatch(name) });
-						return textResult(`Named \`${name}\`.`, { action, name });
+						const wanted = typeof args.name === "string" ? args.name.trim() : "";
+						if (wanted === "") return errorResult(action, "name takes a word: `name` is what peers address.");
+						// `name` is `join`'s rename half, so it takes the same two rules: the team's list decides which
+						// word it may wear, and the person answers the rename. A door left open here would be the way
+						// around both.
+						if (doors === undefined) return errorResult(action, NAMES_OFF);
+						if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("renaming", wanted));
+						const answer = await doors.name(ctx, wanted);
+						if (answer.kind === "refused") return errorResult(action, answer.error);
+						if (answer.kind === "unnamed") return errorResult(action, UNNAMED);
+						const sure = await ctx.ui.confirm(
+							`Rename this session to \`${answer.name}\`?`,
+							"Peers address a session by this word, and every card it owns prints it.",
+						);
+						if (!sure) return textResult("Named nothing: the session keeps the name it had.", { action });
+						await bus.register({ listen: true, details: teamPatch(answer.name) });
+						return textResult(`Named \`${answer.name}\`.`, { action, name: answer.name });
 					}
 					case "claim": {
 						const claimed = await bus.claim(args.paths ?? []);
