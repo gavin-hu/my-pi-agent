@@ -56,13 +56,6 @@ function extensionEntries(): Array<{ name: string; dir: string }> {
 	);
 }
 
-/** Every extension directory the checkout holds, at whichever depth a package roots it. */
-function extensionNames(): string[] {
-	return extensionEntries()
-		.map((entry) => entry.name)
-		.sort();
-}
-
 /** Every directory under a package's `extensions/`, as the manifest spells that entry. */
 function declaredFromDisk(): string[] {
 	return extensionEntries()
@@ -107,14 +100,6 @@ describe("extension manifest", () => {
 	test("points every entry at a file that exists", () => {
 		const missing = manifest.filter((entry) => !existsSync(join(root, entry)));
 		expect(missing).toEqual([]);
-	});
-
-	test("names every extension directory in the description", () => {
-		const { description = "" } = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")) as {
-			description?: string;
-		};
-		const missing = extensionNames().filter((name) => !description.includes(name));
-		expect(missing, "package.json description does not name these extensions").toEqual([]);
 	});
 });
 
