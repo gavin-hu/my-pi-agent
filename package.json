@@ -142,6 +142,7 @@
     "check:all": "bun run scripts/check.ts --all",
     "sync:changelog": "bun run scripts/changelog.ts",
     "sync:palette": "bun run scripts/palette.ts",
+    "sync:design": "bun run scripts/design-page.ts",
     "check:format": "biome format .",
     "check:types": "tsc --noEmit",
     "format": "biome format --write .",

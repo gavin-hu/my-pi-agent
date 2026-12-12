@@ -33,17 +33,17 @@ export const WEB_LISTING_CSS = `.bf-tree{font-family:var(--font-mono);font-size:
 .bf-table__when{font-family:var(--font-mono);font-size:var(--fs-sm)}
 .bf-table__name{display:flex;align-items:center;gap:10px;min-width:0}
 .bf-table__name a,.bf-table__name span{flex:1 1 auto;min-width:0;font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bf-table__thumb{width:36px;height:36px;border-radius:var(--radius-sm);object-fit:cover;background:var(--canvas);border:1px solid var(--border);flex:0 0 36px}
+.bf-table__thumb{width:36px;height:36px;border-radius:var(--radius-sm);object-fit:cover;background:var(--canvas);box-shadow:inset 0 0 0 1px var(--inset-chip);flex:0 0 36px}
 .bf-sort{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:0;cursor:pointer}
 .bf-sort:hover{color:var(--accent)}
 th[aria-sort] .bf-sort{color:var(--text);font-weight:var(--fw-semibold)}
 th[aria-sort="ascending"] .bf-sort::after{content:" \\25B2";font-size:9px;color:var(--accent)}
 th[aria-sort="descending"] .bf-sort::after{content:" \\25BC";font-size:9px;color:var(--accent)}
-/* A record is a sheet on the page's plane: a hairline and a tint, no elevation, because nothing
-   floats under it. The design page draws its card with a 2px brand rule above it, and a rule above
-   a record reads as a state rather than as a brand — so the rule is opt-in, one attribute, and a
-   dense list of records keeps the flush default it was written for. */
-.bf-record{display:flex;flex-direction:column;min-width:0;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface)}
+/* A record is a sheet on the raised plane: the container step of the inset ladder and no elevation,
+   because nothing floats under it. v4 draws its card this way — a plane and a hairline, never a box
+   — and the design page's 2px rule above it reads as a state, so the rule is opt-in, one attribute,
+   and a dense list of records keeps the flush default it was written for. */
+.bf-record{display:flex;flex-direction:column;min-width:0;box-shadow:inset 0 0 0 1px var(--inset-container);border-radius:var(--radius-card);background:var(--raised)}
 .bf-record[data-rule="brand"]{position:relative;overflow:hidden}
 .bf-record[data-rule="brand"]::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:var(--gradient-brand)}
 .bf-record__head{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-bottom:1px solid var(--border);flex-wrap:wrap}
@@ -56,12 +56,15 @@ th[aria-sort="descending"] .bf-sort::after{content:" \\25BC";font-size:9px;color
 .bf-row:last-of-type{border-bottom:0}
 .bf-row:hover,.bf-row:focus-visible{background:var(--surface)}
 .bf-row__mark{font:var(--fs-xs) var(--font-mono);line-height:1.6;color:var(--lane-role,var(--dim))}
-.bf-row__id{font:var(--fs-xs) var(--font-mono);color:var(--dim);margin-right:6px}
+/* v4's third tier is not a card ink: --dim is the ornament and the canvas-plane label the design
+   page draws it as, and it reaches 4.18 on a tinted card — under AA. So a card's id, kind and age
+   wear --muted, which is the faintest ink a card may print, and --dim keeps the marks. */
+.bf-row__id{font:var(--fs-xs) var(--font-mono);color:var(--muted);margin-right:6px}
 .bf-row__title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--text);overflow-wrap:anywhere}
 .bf-row__meta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin:3px 0 0;font:var(--fs-xs) var(--font-ui);color:var(--muted)}
-.bf-row__kind{color:var(--dim)}
+.bf-row__kind{color:var(--muted)}
 .bf-row__breaking{color:var(--warn)}
-.bf-row__ago{font:var(--fs-xs) var(--font-ui);color:var(--dim)}
+.bf-row__ago{font:var(--fs-xs) var(--font-ui);color:var(--muted)}
 .bf-row__reason{display:block;margin-top:3px;font:var(--fs-xs) var(--font-ui);color:var(--muted)}
 .bf-row__reason[data-tone="accent"]{color:var(--accent)}
 .bf-row__reason[data-tone="warn"]{color:var(--warn)}
@@ -72,9 +75,9 @@ th[aria-sort="descending"] .bf-sort::after{content:" \\25BC";font-size:9px;color
 .bf-lane{display:flex;flex-direction:column;min-width:0}
 .bf-lane__head{display:flex;align-items:center;gap:6px;margin:0 0 var(--space-2);padding-bottom:var(--space-1);border-bottom:2px solid var(--lane-role,var(--border));font:var(--fw-semibold) var(--fs-sm) var(--font-ui);color:var(--muted)}
 .bf-lane__dot{font-size:9px;line-height:1;color:var(--lane-role,var(--muted))}
-.bf-lane__count{margin-left:auto;color:var(--dim)}
+.bf-lane__count{margin-left:auto;color:var(--muted)}
 .bf-lane__list{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;min-width:0}
-.bf-lane__empty{margin:0;padding:var(--space-2) 0;font:var(--fs-xs) var(--font-ui);color:var(--dim)}
+.bf-lane__empty{margin:0;padding:var(--space-2) 0;font:var(--fs-xs) var(--font-ui);color:var(--muted)}
 /* A section states its tone in the rule it already draws, never in a box around the content. */
 .bf-section{display:flex;flex-direction:column;min-width:0}
 .bf-section__cap{display:flex;align-items:center;gap:var(--space-2);margin:0;padding:0 0 var(--space-2);border-bottom:1px solid var(--border);font:var(--fw-semibold) var(--fs-sm) var(--font-ui);color:var(--muted)}

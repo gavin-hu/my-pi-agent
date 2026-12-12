@@ -770,6 +770,7 @@ export const SCRIPT_SUITES: readonly string[] = [
 	"check",
 	"codebase-shot",
 	"covers",
+	"design-page",
 	"docs-assets",
 	"fixture-parity",
 	"gate-lock",

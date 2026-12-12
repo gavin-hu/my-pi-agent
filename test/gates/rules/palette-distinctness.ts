@@ -43,7 +43,7 @@ interface Theme {
 /** The five roles that carry meaning, the theme var each is stated in, and what it says. */
 export const ROLES: ReadonlyArray<{ role: string; variable: string; meaning: string }> = [
 	{ role: "brand", variable: "accent", meaning: "identity and links" },
-	{ role: "fly", variable: "accentAlt", meaning: "the mark, and nothing else" },
+	{ role: "fly", variable: "signature", meaning: "the mark, and nothing else" },
 	{ role: "ok", variable: "success", meaning: "done" },
 	{ role: "warn", variable: "warning", meaning: "caution" },
 	{ role: "stop", variable: "danger", meaning: "refusal" },
@@ -325,7 +325,7 @@ export const paletteDistinctness: Law = {
 		const page = themePath(tree, name);
 		const theme = JSON.parse(tree.text(page) ?? "{}") as Theme;
 		const brand = theme.vars.accent;
-		if (brand !== undefined) theme.vars.accentAlt = brand;
+		if (brand !== undefined) theme.vars.signature = brand;
 		return withFiles(tree, { [page]: JSON.stringify(theme) });
 	},
 };

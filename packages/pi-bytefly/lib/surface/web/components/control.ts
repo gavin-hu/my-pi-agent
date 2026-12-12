@@ -5,28 +5,30 @@
  * A button's 2px bottom edge is the click, so a label can never be mistaken for a tag; the field is
  * a prompt line rather than a box, because a row of them is a form and this kit has no forms.
  */
-export const WEB_CONTROL_CSS = `/* A button is the only boxed element on a page: its 2px bottom edge is the click, so a label can
-   never be mistaken for a tag. The face is the UI's, and the label is a word — not a terminal key. */
-.bf-btn{appearance:none;border:1px solid var(--border);border-bottom-width:2px;border-radius:var(--radius-md);background:var(--surface);color:var(--text);font:var(--fw-medium) var(--fs-sm) var(--font-ui);padding:4px 10px;cursor:pointer;transition:transform var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),background var(--motion-fast) var(--motion-ease)}
+export const WEB_CONTROL_CSS = `/* A button is an action, and v4 gives it an inset frame rather than a box: the hairline is the
+   interactive step of the ladder, so the shape reads as something a reader can press without a
+   border box being drawn around a word. The face is the UI's, and the label is a word — not a
+   terminal key. */
+.bf-btn{appearance:none;border:0;border-radius:var(--radius-control);background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--inset-interactive);font:var(--fw-medium) var(--fs-sm) var(--font-ui);padding:4px 10px;cursor:pointer;transition:transform var(--motion-fast) var(--motion-ease),background var(--motion-fast) var(--motion-ease)}
 /* The wash is the accent at 6% (light) and 8% (dark), so a label on it is measured against the plane
    beneath: the accent itself read 4.77 on the canvas, 4.48 on a surface and 4.27 on a raised panel,
    and AA owes a 13px word 4.5 wherever it sits. The label is the text colour and the accent draws
    the border, which is the pairing a current tree row has used all along —
    .bf-tree__row[aria-current]. */
-.bf-btn:hover{border-color:var(--accent);color:var(--text);background:var(--accent-soft);text-decoration:none}
-.bf-btn:active{transform:translateY(1px);border-bottom-width:1px}
-.bf-btn[aria-pressed="true"]{border-color:var(--accent);color:var(--text);background:var(--accent-soft)}
-.bf-btn--primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.bf-btn--primary:hover{background:var(--accent);filter:brightness(1.06);color:var(--on-accent)}
-.bf-btn--danger{border-color:var(--danger);color:var(--danger)}
-.bf-btn--danger:hover{border-color:var(--danger);background:var(--danger);color:var(--on-accent)}
-.bf-btn--ghost{border-color:transparent;border-bottom-width:0;background:none;padding:0;font:inherit;letter-spacing:normal;text-transform:none;color:inherit}
+.bf-btn:hover{color:var(--text);background:var(--accent-soft);text-decoration:none}
+.bf-btn:active{transform:translateY(1px)}
+.bf-btn[aria-pressed="true"]{color:var(--text);background:var(--accent-soft)}
+.bf-btn--primary{background:var(--signature);box-shadow:none;color:var(--on-signature);font-weight:var(--fw-bold)}
+.bf-btn--primary:hover{background:var(--signature);filter:brightness(1.08);color:var(--on-signature)}
+.bf-btn--danger{box-shadow:inset 0 0 0 1px var(--inset-interactive);color:var(--danger)}
+.bf-btn--danger:hover{background:var(--danger);color:var(--on-accent)}
+.bf-btn--ghost{border:0;box-shadow:none;background:none;padding:0;font:inherit;letter-spacing:normal;text-transform:none;color:inherit}
 .bf-btn--ghost:hover{color:var(--accent);background:none}
 /* The theme toggle is the design page's one control that is a shape as well as a word: a pill in a
    rounded track, not a boxed button. One glyph, so the pill is the button's own ends rather than a
    segment of two — the ids and the pressed state the shared script reads are untouched. */
 .bf-theme-toggle{border-radius:var(--radius-pill);padding:0 10px;background:var(--surface)}
-.bf-theme-toggle:hover{background:var(--accent-soft);border-color:var(--border)}
+.bf-theme-toggle:hover{background:var(--accent-soft)}
 .bf-btn--icon{min-width:30px;text-align:center;line-height:1}
 /* The inline action: a row's Copy, Resolve or Delete sits inside the row's own line height, so
    it is the button at the size of the text it acts on rather than the page's control size. */
@@ -82,4 +84,4 @@ export const WEB_CONTROL_CSS = `/* A button is the only boxed element on a page:
 .bf-input::placeholder{color:var(--dim)}
 /* The field's rule is the ring: a second outline inside it drew a border within a border. */
 .bf-field .bf-input:focus-visible{outline:none}
-.bf-textarea{width:100%;min-height:72px;padding:var(--space-2);font:inherit;color:var(--text);background:var(--canvas);border:1px solid var(--border);border-radius:var(--radius-sm);resize:vertical}`;
+.bf-textarea{width:100%;min-height:72px;padding:var(--space-2);font:inherit;color:var(--text);background:var(--canvas);box-shadow:inset 0 0 0 1px var(--inset-interactive);border:0;border-radius:var(--radius-control);resize:vertical}`;

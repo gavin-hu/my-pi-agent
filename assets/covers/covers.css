@@ -12,15 +12,15 @@
  */
 
 :root {
-	--canvas: #0a0a0a;
-	--surface: #181818;
-	--raised: #252525;
+	--canvas: #0d1117;
+	--surface: #161b22;
+	--raised: #1f262e;
 	/* The kit's `border`, `accent`, `accent-alt`, `success`, `warn`, and `danger` as
 	 * channels, so a tint below is one alpha away from the colour it belongs to
 	 * rather than a hand-copied triple that can quietly stop matching it. */
-	--border-rgb: 48, 48, 48;
-	--accent-rgb: 147, 197, 253;
-	--accent-alt-rgb: 167, 139, 250;
+	--border-rgb: 43, 48, 54;
+	--accent-rgb: 88, 166, 255;
+	--accent-alt-rgb: 107, 78, 255;
 	--success-rgb: 16, 185, 129;
 	--warn-rgb: 245, 158, 11;
 	--danger-rgb: 239, 68, 68;
@@ -29,12 +29,12 @@
 	 * read at. These are the alphas that land on the line main drew. */
 	--line: rgba(var(--border-rgb), 0.85);
 	--line-strong: rgba(var(--border-rgb), 1);
-	--text: #f5f5f5;
-	--muted: #d4d4d4;
-	--dim: #a3a3a3;
-	--accent: #93c5fd;
-	--accent-alt: #a78bfa;
-	--accent-2: #5eead4;
+	--text: #c9d1d9;
+	--muted: #8b949e;
+	--dim: #858c97;
+	--accent: #58a6ff;
+	--accent-alt: #6b4eff;
+	--accent-2: #c9a888;
 	--success: #10b981;
 	--warn: #f59e0b;
 	--danger: #ef4444;

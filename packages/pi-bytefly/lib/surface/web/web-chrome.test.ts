@@ -27,19 +27,12 @@ describe("the chrome's atoms", () => {
 		const mark = rule(WEB_COMPONENTS_CSS, ".bf-brand__rule{");
 		expect(mark).toContain("position:absolute");
 		expect(mark).toContain("width:18px;height:2px");
-		// The rule wears the brand's fixed trio — the page's own constants, stated once in `tokens.ts` —
-		// because a drawn line carries no words. Text clips to `--gradient-ink` instead, since the brand's
-		// cyan is 1.66:1 on a light canvas.
+		// The rule wears the palette's own three inks, in the order the design draws its title: the brand's
+		// blue, the signature, and the warm anchor that closes the line. Text clips to the same gradient,
+		// because every stop is a var and therefore clears AA on both canvases.
 		expect(mark).toContain("var(--gradient-brand)");
 		expect(WEB_THEME_CSS).toContain(
-			"--gradient-brand:linear-gradient(135deg,var(--brand-blue),var(--brand-violet) 60%,var(--brand-cyan))",
-		);
-		expect(WEB_THEME_CSS).toContain(
-			"--gradient-ink:linear-gradient(135deg,var(--accent),var(--accent-alt) 60%,var(--accent-2))",
-		);
-		// The core is the page's four values, in the scale block where a theme cannot move them.
-		expect(WEB_THEME_CSS).toContain(
-			"--brand-blue:#3B6FE0;--brand-violet:#8A5CF6;--brand-cyan:#2DD4BF;--brand-glow:#A78BFA;",
+			"--gradient-brand:linear-gradient(135deg,var(--accent),var(--signature) 60%,var(--sand))",
 		);
 	});
 
@@ -186,16 +179,22 @@ describe("the kit's grammar", () => {
 		// a component is the fork this holds. The pill is a token too — a page names the shape, never a
 		// number — so what this refuses is the per-chip class and the literal radius, not the token.
 		expect(WEB_COMPONENTS_CSS).not.toContain("999px");
-		expect(WEB_COMPONENTS_CSS).toMatch(/box-shadow:var\(--shadow-(?:1|2|glow)\)/);
-		// Every shadow in the sheet names a token, never a colour and a blur.
+		expect(WEB_COMPONENTS_CSS).toMatch(/box-shadow:(?:inset 0 0 0 1px var\(--inset-[a-z]+\),)?var\(--shadow-(?:1|2)\)/);
+		// Every shadow in the sheet names a token, never a colour and a blur — and since v4 that includes
+		// the inset ladder, which is how a container draws a hairline without a border box, and the one
+		// float that carries an elevation beside its frame.
 		for (const shadow of WEB_COMPONENTS_CSS.matchAll(/box-shadow:([^;}]+)/g)) {
-			expect(shadow[1], shadow[1]).toMatch(/^var\(--shadow-[12](?:\),var\(--shadow-glow\))?$/);
+			expect(shadow[1], shadow[1]).toMatch(
+				/^(?:none|var\(--shadow-[12]\)|inset 0 0 0 1px var\(--inset-[a-z]+\),var\(--shadow-2\)|inset 0 0 0 1px var\(--inset-[a-z]+\))$/,
+			);
 		}
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-chip");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-segmented");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-progress");
-		// The one shape a label sits in: a count is the pill, and the design page's own chip.
-		expect(rule(WEB_COMPONENTS_CSS, ".bf-badge{")).toContain("border-radius:var(--radius-pill)");
+		// The count is the ladder's badge step now, and the pill belongs to the thinking scale: a label
+		// and a level can never be mistaken for one another.
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-badge{")).toContain("border-radius:var(--radius-badge)");
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-badge--pill");
 	});
 
 	test("draws a tag as a glyph and a word, with no rail and no box around them", () => {
@@ -235,7 +234,9 @@ describe("the kit's grammar", () => {
 		expect(toggle).toContain("bf-theme-toggle");
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-theme-toggle{")).toContain("border-radius:var(--radius-pill)");
 		// The ladder keeps its names and takes the page's sizes, and the pill is stated once.
-		expect(WEB_THEME_CSS).toContain("--radius-sm:8px;--radius-md:12px;--radius-lg:20px");
+		expect(WEB_THEME_CSS).toContain(
+			"--radius-xs:3px;--radius-badge:4px;--radius-control:6px;--radius-sm:8px;--radius-card:10px;--radius-md:12px;--radius-lg:20px;--radius-pill:999px",
+		);
 		expect(WEB_THEME_CSS).toContain("--radius-pill:999px");
 	});
 
@@ -266,12 +267,14 @@ describe("the kit's grammar", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-tabs__count{");
 	});
 
-	test("draws the record as a flat sheet, named by its head, and a rule above it only on request", () => {
-		// A record is a tint and a hairline on the page's own plane: nothing floats under it, so it
-		// takes no elevation. The head names the record; a stripe above it would read as a state, so
-		// the design page's brand rule arrives as one opt-in attribute and the flat default stands.
-		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).toContain("border:1px solid var(--border)");
-		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).not.toContain("box-shadow");
+	test("draws the record as a raised sheet, named by its head, and a rule above it only on request", () => {
+		// A record sits on the raised plane with the container step of the inset ladder: v4 draws its
+		// card as a plane and a hairline, never as a box, and nothing floats under it, so it takes no
+		// elevation. The head names the record; a stripe above it would read as a state, so the design
+		// page's brand rule arrives as one opt-in attribute and the flat default stands.
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).toContain("box-shadow:inset 0 0 0 1px var(--inset-container)");
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).toContain("background:var(--raised)");
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-record{")).not.toContain("border:1px solid");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-record::before");
 		// The opt-in: one attribute, the brand gradient, and no rule on a record that did not ask.
 		expect(rule(WEB_COMPONENTS_CSS, '.bf-record[data-rule="brand"]::before{')).toContain(
@@ -309,7 +312,7 @@ describe("the kit's grammar", () => {
 		// the page's cyan and the unfilled cells are the track, which is the design page's one progress
 		// bar without borrowing its six-pixel height: a cell is a glyph, and a height is still not a fact.
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge{")).toContain("white-space:nowrap");
-		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge__cells{")).toContain("color:var(--accent-2)");
+		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge__cells{")).toContain("color:var(--signature)");
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge__empty{")).toContain("color:var(--border)");
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-gauge__text{")).toContain("tabular-nums");
 		// The six-pixel track and its fill carried the quantity in a width a reader had to
@@ -337,10 +340,12 @@ describe("the kit's grammar", () => {
 		);
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md h1,.bf-md h2{padding-bottom");
 		// Rule-only rows and a head on the document's own wash, not a full cell grid with a grey band.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md thead th{background:var(--md-code)");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md thead th{background:var(--code-plane)");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md thead th{background:var(--surface)");
-		// The design page's framed code block: a border at the ladder's first corner, not a bleed.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{border:1px solid var(--border);border-radius:var(--radius-sm)");
+		// The design page's framed code block: an inset hairline at the ladder's control corner, not a bleed.
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container);border-radius:var(--radius-control)",
+		);
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{border:0;border-left");
 		expect(WEB_PROSE_CSS).not.toContain("max-width");
 	});
@@ -349,14 +354,16 @@ describe("the kit's grammar", () => {
 		// A fence, a code span and a kbd each sat on `--surface`, which is the record's own plane: the
 		// block had no plane on the page it was written for, and the span stepped up to `--raised` and
 		// read louder than the block holding it. One wash, translucent so it contrasts against
-		// whichever plane a page chose, stated once beside `--md-plane`.
+		// whichever plane a page chose, stated once beside `--md-plane`; and one ink, because the code
+		// span's colour is a fact the palette states (`--md-code`) rather than the document's own text.
 		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--text);background:var(--md-code)",
+			".bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--md-code);background:var(--code-plane)",
 		);
-		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-code)/1.55 var(--font-mono)");
-		expect(WEB_COMPONENTS_CSS).toContain("background:var(--md-code);font:var(--fs-xs)/1.6 var(--font-mono)");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container);");
+		expect(WEB_COMPONENTS_CSS).toContain("background:var(--code-plane);font:var(--fs-code)/1.55 var(--font-mono)");
+		expect(WEB_COMPONENTS_CSS).toContain("background:var(--code-plane);font:var(--fs-xs)/1.6 var(--font-mono)");
 		// The wash is derived from the palette now, not a literal: a neutral mid-grey at a share, which
 		// lands on the design page's `#EEF2F6`/`#1A1A1A` over the canvas and still steps off a record.
-		expect(WEB_THEME_CSS).toMatch(/--md-code:rgba\(\d+,\d+,\d+,0\.1\)/);
+		expect(WEB_THEME_CSS).toMatch(/--code-plane:rgba\(\d+,\d+,\d+,0\.1\)/);
 	});
 });

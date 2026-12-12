@@ -152,6 +152,7 @@ token inline. The roles are:
 | `hue5` | `warning` | A category: amber. |
 | `toolTitle` | `toolTitle` | A tool call's name. |
 | `toolOutput` | `toolOutput` | A tool result's body. |
+| `human` | `customMessageLabel` | A person's own message: the warm anchor. |
 
 A role is not a token: several of these paint a color another one already paints, which
 is the point of naming a role. Five of the six hues are the Bytefly brand's: the blue accent
