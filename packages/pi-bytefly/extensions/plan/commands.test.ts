@@ -103,6 +103,7 @@ function webThatWaits() {
 			};
 		},
 		current: () => undefined,
+		parkedFor: () => false,
 		closeFor: async () => {},
 		closeAll: async () => {},
 	};
@@ -130,6 +131,7 @@ function webThatResolves(result: PlanReviewResult) {
 			};
 		},
 		current: () => undefined,
+		parkedFor: () => false,
 		closeFor: async () => {},
 		closeAll: async () => {},
 	};
@@ -141,6 +143,7 @@ function webThatFails(): PlanWebReview {
 	return {
 		start: async () => ({ kind: "refused", reason: "bind failed" }),
 		current: () => undefined,
+		parkedFor: () => false,
 		closeFor: async () => {},
 		closeAll: async () => {},
 	};
