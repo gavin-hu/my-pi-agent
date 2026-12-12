@@ -179,4 +179,31 @@ describe.skipIf(CHROME === undefined)("the empty state a reader is given", () =>
 	test("keeps the words it had for a root with nothing refused", async () => {
 		expect((await statusAt(cleanRoot, "zzzz")).text).toBe("No matches");
 	});
+
+	test("reports the palette's state on the button that opens it", async () => {
+		if (cleanRoot === undefined || browser === undefined) throw new Error("the suite's pages were not served");
+		const page: Page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+		try {
+			await page.goto(cleanRoot.url, { waitUntil: "load" });
+			await page.waitForFunction(
+				() => typeof (globalThis as unknown as { bfPalette?: { open?: unknown } }).bfPalette?.open === "function",
+				undefined,
+				{ timeout: CASE_MS },
+			);
+			// The palette builds its own backdrop rather than going through the kit's dialog script, so
+			// its trigger's state is this module's to state: shut in the markup, open with the dialog.
+			expect(await page.getAttribute("#quick-open", "aria-expanded")).toBe("false");
+			await page.evaluate(() => {
+				(globalThis as unknown as { bfPalette: { open(): void } }).bfPalette.open();
+			});
+			await page.waitForSelector("#palette-input");
+			expect(await page.getAttribute("#quick-open", "aria-expanded")).toBe("true");
+			await page.evaluate(() => {
+				(globalThis as unknown as { bfPalette: { close(): void } }).bfPalette.close();
+			});
+			expect(await page.getAttribute("#quick-open", "aria-expanded")).toBe("false");
+		} finally {
+			await page.close();
+		}
+	});
 });

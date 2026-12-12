@@ -68,11 +68,12 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 		const page = await openPage();
 		await page.click("#lane-execute .bf-row__title");
 		await page.waitForSelector("#board-card-dialog:not([hidden])", { timeout: PAINT_MS });
+		expect(await page.getAttribute("#lane-execute .bf-row__title", "aria-expanded")).toBe("true");
 		expect(await page.textContent("#card-dialog-title")).toBe("Billing webhook accepts orders");
 		expect(await page.textContent("#card-dialog-owner")).toContain("billing-core");
 		expect(await page.textContent("#card-dialog-state")).toContain("Execute");
-
 		await page.keyboard.press("Escape");
+		expect(await page.getAttribute("#lane-execute .bf-row__title", "aria-expanded")).toBe("false");
 		expect(await hidden(page, "#board-card-dialog")).toBe(true);
 	});
 
