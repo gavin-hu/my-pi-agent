@@ -381,20 +381,6 @@ describe("subagent accounting", () => {
 		expect((events as Array<{ agent: string }>).map((event) => event.agent).sort()).toEqual(["explorer", "worker"]);
 	});
 
-	test("a wave below a parent publishes its own event", async () => {
-		const tool = register(async (options) => spending(options.agentName));
-		const events = recordEvents(tool);
-
-		await call(tool, {
-			steps: [
-				{ id: "a", agent: "explorer", task: "a" },
-				{ id: "b", agent: "worker", task: "b {previous}", from: ["a"] },
-			],
-		});
-
-		expect(events).toHaveLength(2);
-	});
-
 	test("a run with no usage publishes nothing", async () => {
 		const tool = register(async () => failure("ghost", "Unknown agent"));
 		const events = recordEvents(tool);

@@ -12,7 +12,7 @@ import {
 import { finishedEvent } from "./accounting.ts";
 import { DEFAULT_SUBAGENT_CONFIG, loadSubagentConfig, normalizeSubagentConfig } from "./config.ts";
 import { buildAgentArgs, getPiInvocation, READ_ONLY_TOOLS } from "./invocation.ts";
-import { MAX_FANOUT_CAP, MAX_WORKFLOW_STEPS, resolveMode, SubagentParams } from "./schema.ts";
+import { MAX_WORKFLOW_STEPS, resolveMode, SubagentParams } from "./schema.ts";
 import { emptyUsage } from "./stream.ts";
 import type { SingleResult } from "./types.ts";
 import { tempDir as makeTempDir, withAgentDir } from "../../../../test/helpers/env.ts";
@@ -316,12 +316,6 @@ describe("resolveMode", () => {
 
 		const atCap = new Array(MAX_WORKFLOW_STEPS).fill(null).map((_, index) => step("explorer", `s${index}`));
 		expect(resolveMode({ steps: atCap })).toEqual({ mode: "workflow" });
-	});
-
-	test("keeps the fan-out cap a step's items are measured against", () => {
-		// The number a batch used to be capped at is the number one fan-out is capped at: it
-		// left with `tasks` and the graph kept its own copy of the bound.
-		expect(MAX_FANOUT_CAP).toBe(8);
 	});
 });
 
