@@ -205,9 +205,9 @@ ${WEB_LAYER_CSS}
 .bf-promise__text{overflow-wrap:break-word}
 .bf-promise__run{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
 /* The thread hangs under the row it is about, indented with the sub-lines it sits beside. */
-/* The document: the wide column centred, with a comment rail in its left margin, and the text
-   inside it stopping at the kit's reading measure — a plan's sentences are read, its tables and
-   rows are compared. */
+/* The document: the wide column centred, with a comment rail in its left margin. The block is as wide
+   as the page's column and states no width of its own: the kit removed the pair of caps it used to
+   carry (#1522), so what a reader sees here is the page's column, and the gutter holds the thread. */
 .bf-review>.bf-block{position:relative;width:100%;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
 /* The kit gaps one list from the next, which would put a blank line between every two steps: a
    run is drawn item by block, so its items sit flush and the gap belongs to the item that ends
@@ -216,9 +216,10 @@ ${WEB_LAYER_CSS}
 .bf-review>.bf-block[data-run-end]>ul,.bf-review>.bf-block[data-run-end]>ol{margin:0 0 1em}
 /* A line the file already spells as two cells — a claim and the proof that shows it, a mark and the
    path it changes — is drawn as a row rather than as prose: the proof is a column at the measure's
-   right, never a suffix on the claim. A page too narrow for both stacks it under, which is the same
-   collapse the terminal's review makes, because both read the primitive's own narrow form. */
-.bf-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);column-gap:var(--space-3);align-items:baseline}
+   right, never a suffix on the claim. The proof's column is its own text's width up to a 42% cap, so a
+   claim is not held at 414px by a two-word verdict; past the cap the proof wraps inside it, which is
+   the same collapse the terminal's review makes, because both read the primitive's own narrow form. */
+.bf-row{display:grid;grid-template-columns:minmax(0,1fr) fit-content(42%);column-gap:var(--space-3);align-items:baseline}
 .bf-row__cell{min-width:0;overflow-wrap:break-word}
 .bf-row__cell--proof{color:var(--muted)}
 /* A mark is a column watch, not a field: it sits at the left edge with the path beside it, one fact
