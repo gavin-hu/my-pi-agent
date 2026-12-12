@@ -25,13 +25,7 @@ import {
 	mapWithConcurrencyLimit,
 	truncateOutput,
 } from "./stream.ts";
-import type {
-	DispatchDefaults,
-	OnUpdateCallback,
-	SingleResult,
-	SubagentDetails,
-	StepView,
-} from "./types.ts";
+import type { DispatchDefaults, OnUpdateCallback, SingleResult, SubagentDetails, StepView } from "./types.ts";
 import { expandFanOut, readContract, readGuard, substitute, type ParentOutput, type PlannedGraph } from "./workflow.ts";
 
 /**
