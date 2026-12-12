@@ -5,8 +5,8 @@
  * passed. The guards are the dispatcher's, so a route here declares its access, whether it
  * reads a body, and the sentence another role reads — and never composes a check of its own.
  *
- * Three routes: cancel carries no body at all, and save and approve settle the notes — the two
- * ways a review returns to Pi.
+ * Four routes: cancel carries no body at all, and save, approve and refine settle the notes — the
+ * ways a round returns to Pi, three of which end it.
  */
 
 import { jsonError, jsonResponse, type ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
@@ -44,6 +44,14 @@ export const OWNER_ROUTES: readonly ReviewRoute[] = [
 		refusal: "Only the plan owner approves this review.",
 		body: "json",
 		run: approvePlan,
+	},
+	{
+		path: "/api/refine",
+		phrase: "refine",
+		access: "owner",
+		refusal: "Only the plan owner refines this review.",
+		body: "json",
+		run: refinePlan,
 	},
 ];
 
@@ -83,5 +91,23 @@ async function approvePlan({ ctx, settle }: RouteRequest): Promise<ServeResponse
 	const settled = await settle();
 	if ("response" in settled) return settled.response;
 	ctx.onAnswer("approved", settled.notes);
+	return jsonResponse(200, { ok: true });
+}
+
+/**
+ * A direction for the whole plan: the notes typed so far are written, then the round is answered as
+ * refined with the words the reader typed.
+ *
+ * It settles like approve rather than like save — both end the page — and unlike approve it needs no
+ * `canApprove`: a reader who may comment may ask for a rewrite. It is not a note: the direction is
+ * the round's own words (`direction` on the result), so nothing is filed under a section.
+ */
+async function refinePlan({ ctx, settle }: RouteRequest): Promise<ServeResponse> {
+	// The direction is a condition of the write, not a thing checked after it: the parser refuses a
+	// body without one, so a refine that reaches here has directions and notes to settle.
+	const settled = await settle(true);
+	if ("response" in settled) return settled.response;
+	if (settled.refinement === undefined) return jsonError(400, "A refine needs the direction to take; it came empty.");
+	ctx.onAnswer("refined", settled.notes, settled.refinement);
 	return jsonResponse(200, { ok: true });
 }
