@@ -14,21 +14,21 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { renderMarkdownDocument } from "../../../../../extensions/codebase/view/browse/markdown.ts";
-import { REVIEW_CSS } from "../../../extensions/plan/web/web-page.ts";
-import { WEB_ROW_JS } from "../../../extensions/plan/web/web-row.ts";
-import { BY_MARK_ROW, CORPUS, EXPECTED_DIFFS } from "../../../../../test/helpers/markdown-corpus.ts";
-import { blocks, compareBlocks, type Structure, structure } from "../../../../../test/helpers/markdown-structure.ts";
-import { rule, rulesClass } from "../../../../../test/helpers/web-classes.ts";
-import { INLINE_MARKDOWN_JS } from "../../base/markdown/inline.ts";
-import { type MarkdownBlock, scanBlocks, splitLines } from "../../base/markdown/scan.ts";
-import { MARKDOWN_VIEW_JS } from "../page/markdown-view.ts";
-import { WEB_CODE_CSS } from "./components/code.ts";
-import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { MARKDOWN_SHAPE, MARKDOWN_SHAPE_MODULE_JS } from "./markdown.ts";
+import { renderMarkdownDocument } from "./markdown.ts";
+import { REVIEW_CSS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
+import { WEB_ROW_JS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-row.ts";
+import { BY_MARK_ROW, CORPUS, EXPECTED_DIFFS } from "../../../../../../test/helpers/markdown-corpus.ts";
+import { blocks, compareBlocks, type Structure, structure } from "../../../../../../test/helpers/markdown-structure.ts";
+import { rule, rulesClass } from "../../../../../../test/helpers/web-classes.ts";
+import { INLINE_MARKDOWN_JS } from "@gavin-hu/pi-bytefly/lib/base/markdown/inline.ts";
+import { type MarkdownBlock, scanBlocks, splitLines } from "@gavin-hu/pi-bytefly/lib/base/markdown/scan.ts";
+import { MARKDOWN_VIEW_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
+import { WEB_CODE_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components/code.ts";
+import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
+import { MARKDOWN_SHAPE, MARKDOWN_SHAPE_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
 
-const ROOT = join(import.meta.dir, "../../../../..");
-const BROWSE = join(ROOT, "extensions/codebase/view/browse/markdown.ts");
+const ROOT = join(import.meta.dir, "../../../../../..");
+const BROWSE = join(import.meta.dir, "markdown.ts");
 const PLAN = join(ROOT, "packages/pi-bytefly/lib/surface/page/markdown-view.ts");
 
 /** Every class name the shape writes, in the order a reader meets them. */

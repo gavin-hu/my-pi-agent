@@ -24,9 +24,10 @@
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative as relativePath } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { ROOT_TOOL_NAMES } from "@gavin-hu/pi-bytefly/extensions/git/worktree/root-tools.ts";
+import { relative, sourceDirs } from "./helpers/scan.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "./helpers/env.ts";
 import { createFakePi } from "./helpers/fakes.ts";
@@ -46,21 +47,26 @@ const manifest: string[] = pkg.pi.extensions;
 /** The package that publishes the extensions and skills the facets build on. */
 const PUBLISHED = join(root, "packages", "pi-bytefly");
 
+/** Every extension directory the checkout holds, with the package-relative root that holds it. */
+function extensionEntries(): Array<{ name: string; dir: string }> {
+	return sourceDirs("extensions").flatMap((root) =>
+		readdirSync(root)
+			.filter((name) => statSync(join(root, name)).isDirectory())
+			.map((name) => ({ name, dir: relative(root) })),
+	);
+}
+
 /** Every extension directory the checkout holds, at whichever depth a package roots it. */
 function extensionNames(): string[] {
-	return [join(root, "extensions"), join(PUBLISHED, "extensions")]
-		.flatMap((dir) => readdirSync(dir).filter((name) => statSync(join(dir, name)).isDirectory()))
+	return extensionEntries()
+		.map((entry) => entry.name)
 		.sort();
 }
 
 /** Every directory under a package's `extensions/`, as the manifest spells that entry. */
 function declaredFromDisk(): string[] {
-	return extensionNames()
-		.map((name) => {
-			const at = join(PUBLISHED, "extensions", name);
-			const prefix = existsSync(at) ? "./packages/pi-bytefly/extensions" : "./extensions";
-			return `${prefix}/${name}/index.ts`;
-		})
+	return extensionEntries()
+		.map(({ name, dir }) => `./${dir}/${name}/index.ts`)
 		.sort();
 }
 /** Every packaged skill, found on disk: one `SKILL.md` per skill directory. */
@@ -265,7 +271,7 @@ describe("the host packages", () => {
 describe("the documented footprint", () => {
 	/** The pages that state how big the pack is, where a reader weighs it. */
 	const pages = [join(root, "README.md"), join(root, "README.zh-CN.md")].map((file) => ({
-		file: relative(root, file),
+		file: relativePath(root, file),
 		text: readFileSync(file, "utf-8"),
 	}));
 

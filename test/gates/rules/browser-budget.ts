@@ -110,11 +110,14 @@ export const browserBudget: Law = {
 		const sources = guardedSources(tree);
 		// A walk that found nothing would make the scan below vacuous.
 		if (sources.length === 0) problems.push("no suite or helper was found, so the wait scan proves nothing");
-		for (const path of sources) problems.push(...networkidleProblems(path, tree.text(path) ?? ""));
+		// Reported by the row inside its package, so a suite that moves between packages keeps its entry.
+		const full = new Map(sources.map((path) => [insideOf(tree, path), path]));
+		for (const [row, path] of full) problems.push(...networkidleProblems(row, tree.text(path) ?? ""));
 
 		// A file-level pin is a promise too: once the card lands, the entry has to go with the floor.
 		for (const entry of NETWORKIDLE_EXCEPTIONS) {
-			if (!(tree.text(entry.path) ?? "").includes("networkidle")) {
+			const path = full.get(entry.path);
+			if (path === undefined || !(tree.text(path) ?? "").includes("networkidle")) {
 				problems.push(`${entry.path}: no networkidle left; drop the entry with the card it names`);
 			}
 		}

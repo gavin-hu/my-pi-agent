@@ -16,7 +16,7 @@ import { createEditToolDefinition } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { registerRound as board } from "../../extensions/team/round.ts";
 import bytefly from "@gavin-hu/pi-bytefly/extensions/bytefly/index.ts";
-import codebase from "../../extensions/codebase/index.ts";
+import codebase from "@gavin-hu/pi-bytefly-code/extensions/codebase/index.ts";
 import fileOpen from "@gavin-hu/pi-bytefly/extensions/file-open/index.ts";
 import fileRead from "@gavin-hu/pi-bytefly/extensions/file-read/index.ts";
 import goal from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";

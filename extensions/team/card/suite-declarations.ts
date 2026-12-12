@@ -15,8 +15,8 @@
 
 /** The group that declared a suite, which is what says where its file lives. */
 export type SuiteOwner =
-	| { kind: "extension"; key: string; packaged: boolean }
-	| { kind: "lib"; packaged: boolean }
+	| { kind: "extension"; key: string; dir?: string }
+	| { kind: "lib"; dir?: string }
 	| { kind: "script" }
 	| { kind: "root" };
 
@@ -28,29 +28,28 @@ export interface DeclaredSuite {
 
 /** The owner of each flat list, by the constant that holds it. */
 const FLAT_GROUPS: Readonly<Record<string, SuiteOwner>> = {
-	LIB_SUITES: { kind: "lib", packaged: true },
+	LIB_SUITES: { kind: "lib" },
 	SCRIPT_SUITES: { kind: "script" },
 	ROOT_SUITES: { kind: "root" },
 };
 
 /**
- * The names a manifest's `PACKAGE_OF` maps to a package, read as text like everything else here: `lib`
- * and one row per extension the base publishes. A name absent from it lives at the root.
- */ function packagedNames(clean: string): Set<string> {
-	// An object, not an array: the rows are `name: "@gavin-hu/pi-bytefly"`, one per owner.
+ * The directory each owner is published from, read out of `PACKAGE_OF` as text like everything else
+ * here: one row per owner, `lib` included. An owner absent from it lives at the root.
+ */
+function packageDirs(clean: string): Map<string, string> {
 	const body = /export const PACKAGE_OF[^=]*=\s*\{([\s\S]*?)\n\};/.exec(clean)?.[1] ?? "";
-	return new Set(
-		[...body.matchAll(/^\s*"?([\w-]+)"?\s*:/gm)].flatMap((match) => (match[1] === undefined ? [] : [match[1]])),
+	return new Map(
+		[...body.matchAll(/^\s*"?([\w-]+)"?\s*:\s*"([^"]+)"/gm)].flatMap((match) =>
+			match[1] === undefined || match[2] === undefined ? [] : [[match[1], match[2]]],
+		),
 	);
 }
 
-/** The package that publishes the library: one library, one package, and `land-hotspot.test.ts` binds this copy. */
-const LIBRARY_ROOT = "packages/pi-bytefly";
-
 /** Where a suite's file lives, one shape per owner: a copy of the manifest's, bound by `land-hotspot.test.ts`. */
 export function suiteFileOf(owner: SuiteOwner, stem: string): string {
-	const packed = owner.kind === "extension" || owner.kind === "lib" ? owner.packaged : false;
-	const prefix = packed ? `${LIBRARY_ROOT}/` : "";
+	const dir = owner.kind === "extension" || owner.kind === "lib" ? owner.dir : undefined;
+	const prefix = dir === undefined ? "" : `${dir}/`;
 	if (owner.kind === "extension") return `${prefix}extensions/${owner.key}/${stem}.test.ts`;
 	if (owner.kind === "lib") return `${prefix}lib/${stem}.test.ts`;
 	if (owner.kind === "script") return `scripts/${stem}.test.ts`;
@@ -71,11 +70,11 @@ export function declaredSuites(text: string): DeclaredSuite[] | undefined {
 	if (extensions === undefined) return undefined;
 	const groups = extensionGroups(extensions);
 	if (groups === undefined) return undefined;
-	const packaged = packagedNames(clean);
+	const dirs = packageDirs(clean);
 	const found: DeclaredSuite[] = [];
 	for (const group of groups) {
 		for (const stem of quotedWords(group.body)) {
-			found.push({ stem, owner: { kind: "extension", key: group.key, packaged: packaged.has(group.key) } });
+			found.push({ stem, owner: { kind: "extension", key: group.key, dir: dirs.get(group.key) } });
 		}
 	}
 	for (const [constant, owner] of Object.entries(FLAT_GROUPS)) {
@@ -83,7 +82,9 @@ export function declaredSuites(text: string): DeclaredSuite[] | undefined {
 		if (!clean.includes(`export const ${constant}`)) continue;
 		const body = literalBody(clean, constant);
 		if (body === undefined) return undefined;
-		for (const stem of quotedWords(body)) found.push({ stem, owner });
+		// The library's row is the one flat group a package publishes, and its key is `lib`.
+		const resolved: SuiteOwner = owner.kind === "lib" ? { ...owner, dir: dirs.get("lib") } : owner;
+		for (const stem of quotedWords(body)) found.push({ stem, owner: resolved });
 	}
 	return found;
 }

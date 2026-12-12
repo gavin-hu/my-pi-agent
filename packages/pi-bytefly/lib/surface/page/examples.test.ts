@@ -74,7 +74,11 @@ describe("the server's list of mounts", () => {
 	/** Every mount segment the tree declares, from a literal prefix, a `*_BASE`, or a named template. */
 	function mountedSegments(): Map<string, string> {
 		const found = new Map<string, string>();
-		for (const file of [...sources("extensions"), ...sources("packages/pi-bytefly/extensions")]) {
+		for (const file of [
+			...sources("extensions"),
+			...sources("packages/pi-bytefly/extensions"),
+			...sources("packages/pi-bytefly-code/extensions"),
+		]) {
 			const text = readFileSync(join(REPO, file), "utf8");
 			const note = (path: string): void => {
 				const segment = segmentOf(path);

@@ -243,10 +243,10 @@ function ruleOf(path: string): string {
 }
 
 /**
- * The deferrals a rule cannot express, each with the sentence that says when it loads: the entry
- * modules are what Pi calls on every start, so a static import here is the regression — the feature is
- * registered, its page or screen needed only later. A row is why a non-screen is unpaid at start.
+ * The deferrals a rule cannot express, each with the sentence that says when it loads: the entry modules are what Pi
+ * calls on every start, so a static import here is the regression. The code pack's rows share a prefix.
  */
+const CODEBASE = "packages/pi-bytefly-code/extensions/codebase";
 const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"extensions/wechat/bridge.ts": "the bridge loads when a bound session starts it",
 	"packages/pi-bytefly/extensions/plan/web.ts":
@@ -259,15 +259,15 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
 	"packages/pi-bytefly/extensions/subagent/prune.ts": "the log sweep loads on the first session start",
 	"extensions/team/mail/record.ts": "the record's one writer loads when the bus starts, never at registration",
 	"extensions/team/mail/status.ts": "the rows load on the first status, board, or snapshot read",
-	"extensions/codebase/config/browse.ts": "the browse config loads when /browse opens a page",
-	"extensions/codebase/tree/paths.ts": "the browse path guard loads when /browse resolves or serves a path",
-	"extensions/codebase/diff/repo.ts": "the browse status and diff load when /browse opens a page",
-	"extensions/codebase/config/review.ts": "the review config loads when /review opens a page",
-	"extensions/codebase/diff/read.ts": "the review's snapshot reader loads when a page opens or a write checks it",
-	"extensions/codebase/transport/review/router.ts": "the review's routes load with the page's mount",
-	"extensions/codebase/page.ts": "the page loads on the first /browse, /review or code_review open",
-	"extensions/codebase/comment/store.ts": "the review's own record loads with the page that holds it",
-	"extensions/codebase/comment/session.ts": "the session's page lifecycle loads on its first open",
+	[`${CODEBASE}/config/browse.ts`]: "the browse config loads when /browse opens a page",
+	[`${CODEBASE}/tree/paths.ts`]: "the browse path guard loads when /browse resolves or serves a path",
+	[`${CODEBASE}/diff/repo.ts`]: "the browse status and diff load when /browse opens a page",
+	[`${CODEBASE}/config/review.ts`]: "the review config loads when /review opens a page",
+	[`${CODEBASE}/diff/read.ts`]: "the review's snapshot reader loads when a page opens or a write checks it",
+	[`${CODEBASE}/transport/review/router.ts`]: "the review's routes load with the page's mount",
+	[`${CODEBASE}/page.ts`]: "the page loads on the first /browse, /review or code_review open",
+	[`${CODEBASE}/comment/store.ts`]: "the review's own record loads with the page that holds it",
+	[`${CODEBASE}/comment/session.ts`]: "the session's page lifecycle loads on its first open",
 	"packages/pi-bytefly/extensions/git/worktree/screen.ts": "the worktree screen loads in the TUI branch of /worktree",
 	"packages/pi-bytefly/extensions/bytefly/panel/tui.ts": "the panel screen loads in the TUI branch of /bytefly",
 	"packages/pi-bytefly/extensions/bytefly/panel/kit.ts":

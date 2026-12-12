@@ -3,8 +3,8 @@
 The tokens, the reset and the device answers, the app shell, the `bf-*` components and the sheet
 that lays them down: the look, and nothing that assembles it. The served pages draw with it — the plan review
 ([`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts)),
-file browse ([`../../extensions/codebase/view/browse/styles.ts`](../../../../../extensions/codebase/view/browse/styles.ts))
-and the code review ([`../../extensions/codebase/view/review/styles.ts`](../../../../../extensions/codebase/view/review/styles.ts))
+file browse ([`packages/pi-bytefly-code/extensions/codebase/view/browse/styles.ts`](../../../../../packages/pi-bytefly-code/extensions/codebase/view/browse/styles.ts))
+and the code review ([`packages/pi-bytefly-code/extensions/codebase/view/review/styles.ts`](../../../../../packages/pi-bytefly-code/extensions/codebase/view/review/styles.ts))
 — and the three directories beside this one answer the other three questions: [`../page/`](../page/)
 assembles a document, [`../stream/`](../stream/) keeps it current, and [`../markdown/`](../../base/markdown/)
 reads what it says. The module-by-module inventory is the `web/` row of
@@ -151,7 +151,7 @@ own grid could not sit inside an `@container` keyed on the body; moving only the
 leave the grid on a media query, two mechanisms for one behaviour. The frame is the shape that
 pays for itself: `.browse-measure .bf-md>.md-table-frame{container-type:inline-size}` with
 `@container (width <= 600px)` in
-[`../../extensions/codebase/view/browse/styles.ts`](../../../../../extensions/codebase/view/browse/styles.ts) — a
+[`packages/pi-bytefly-code/extensions/codebase/view/browse/styles.ts`](../../../../../packages/pi-bytefly-code/extensions/codebase/view/browse/styles.ts) — a
 box that really can be narrower than the window, because that page's sidebar takes the rest, with
 a browse case pinning both strings. Neither number is derived, and saying so beats arithmetic:
 `--measure-prose` is `36rem`, so 860 is a judgement written once in `SIDEBAR_COLLAPSE_MAX`, and
@@ -233,7 +233,7 @@ Both pages that render a document write the same class names, and they read them
 imports the table, and the review page's spliced body imports the served copy (`kit/shape.js`),
 because a browser cannot load a TypeScript module. The walk itself is
 [`../page/markdown-view.ts`](../page/markdown-view.ts): one body drawn into DOM, and the browse page's
-string emitter that the corpus in [`markdown.test.ts`](./markdown.test.ts) holds to it — block
+string emitter that the corpus in [`packages/pi-bytefly-code/extensions/codebase/view/browse/host-shape.test.ts`](../../../../pi-bytefly-code/extensions/codebase/view/browse/host-shape.test.ts) holds to it — block
 sequence, each block's primitive and its text, never the markup, which differs on the ids and wrappers
 each page owns. A page that serves the walk's vocabulary serves `MARKDOWN_WALK_SHAPE` and not the whole
 table: `block.wrapper` is the review's box, and a page that does not wear it must not be made to serve
@@ -244,7 +244,7 @@ measure; a page that wants one caps its own content box, and the `--measure-*` p
 (`#1522`). No API carries a width. The walk writes no width, nothing in the
 kit measures a box, and no page's client queries a document's box; `no-measure` is that law, and it
 holds the kit, every page's client and the walk at once. The table is a vocabulary and never a
-measurement — `markdown.test.ts` proves each name has a rule in the sheet that serves it, and that
+measurement — `host-shape.test.ts` proves each name has a rule in the sheet that serves it, and that
 neither host types a name again.
 
 ### A fence folds at its spaces

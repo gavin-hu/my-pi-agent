@@ -19,12 +19,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { BOARD_CLIENT_JS, boardFragments } from "../../../../../extensions/team/view/client.ts";
-import { REVIEW_CLIENT_JS, reviewFragments } from "../../../../../extensions/codebase/view/review/client.ts";
-import {
-	CLIENT_JS as BROWSE_CLIENT_JS,
-	browseFragments,
-} from "../../../../../extensions/codebase/view/browse/client.ts";
-import { bundle, type Fragment } from "./bundle.ts";
+import { REVIEW_CLIENT_JS, reviewFragments } from "./review/client.ts";
+import { CLIENT_JS as BROWSE_CLIENT_JS, browseFragments } from "./browse/client.ts";
+import { bundle, type Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bundle.ts";
 
 /** One page: the script it serves, its fragment list, and the body whose loss it must refuse. */
 interface Page {
