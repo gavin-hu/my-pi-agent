@@ -121,10 +121,10 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 		expect(addressed(page)).toBe("mails");
 	});
 
-	test("draws the Mails desk as wide as the pane, and no rail until it has something to say", async () => {
+	test("draws the Mails desk as three panes, from its own edge", async () => {
 		// The desk is the tab's whole body: left in a track of a three-column grid it stopped 20rem short of
-		// the window's edge with a blank band beside it. It states its own tracks now, and a rail with
-		// nothing to say is hidden rather than drawn empty.
+		// the window's edge with a blank band beside it. It states its own tracks now — who, the mail that
+		// names them, and the message — and the first pane opens where the desk does.
 		const page = await board.reuse();
 		await page.click("#board-view-mails");
 		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list .bf-section__cap", {
@@ -140,11 +140,18 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 				const rect = node.getBoundingClientRect();
 				return { left: rect.left, right: rect.right, width: rect.width };
 			};
-			return { desk: of("#board-desk"), list: of("#board-desk-list") };
+			return {
+				desk: of("#board-desk"),
+				who: of("#board-desk-who"),
+				list: of("#board-desk-list"),
+				read: of("#board-desk-read"),
+			};
 		});
-		// The list opens at the desk's own edge, and an empty rail is out of the document, not a column of air.
-		expect(Math.abs(box.list.left - box.desk.left)).toBeLessThan(1);
-		expect(box.list.width).toBeLessThan(box.desk.width);
-		expect(await page.isHidden("#board-desk-rail")).toBe(true);
+		// The who pane opens at the desk's own edge, the list follows it, and the message takes the rest.
+		expect(Math.abs(box.who.left - box.desk.left)).toBeLessThan(1);
+		expect(box.who.right).toBeLessThanOrEqual(box.list.left + 1);
+		expect(box.list.right).toBeLessThanOrEqual(box.read.left + 1);
+		expect(box.read.right).toBeLessThanOrEqual(box.desk.right + 1);
+		expect(box.read.width).toBeGreaterThan(box.list.width);
 	});
 });
