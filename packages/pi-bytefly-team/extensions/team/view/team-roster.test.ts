@@ -115,4 +115,17 @@ describe.skipIf(CHROME === undefined)("the Agents column's own facts", () => {
 		// And with no machine that no row names, the line under the roster is not drawn at all.
 		expect(await page.$$eval("#board-fleet .board-team__elsewhere", (nodes) => nodes.length)).toBe(0);
 	});
+
+	test("reports the sheet's state on the button that opens it", async () => {
+		const page = await openPage();
+		// The trigger is the only element that can answer "is the sheet open", and it read `false` for
+		// the whole life of the page: the script wrote `hidden` on the sheet and never the state on the
+		// button, so a reader was told it was shut while it was open.
+		expect(await page.getAttribute("#board-presence", "aria-expanded")).toBe("false");
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-roster-sheet:not([hidden])", { timeout: PAINT_MS });
+		expect(await page.getAttribute("#board-presence", "aria-expanded")).toBe("true");
+		await page.click("#board-roster-close");
+		expect(await page.getAttribute("#board-presence", "aria-expanded")).toBe("false");
+	});
 });
