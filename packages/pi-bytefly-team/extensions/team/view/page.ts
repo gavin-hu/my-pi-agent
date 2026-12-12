@@ -104,7 +104,7 @@ ${appHead({
     </p>
   </div>
   <div class="bf-app__group">
-    <button type="button" class="bf-field bf-field--button ${N.filter}" id="board-quick-open" aria-haspopup="dialog" title="Filter the cards, or jump to one — / or Ctrl/Cmd+K">
+    <button type="button" class="bf-field bf-field--button ${N.filter}" id="board-quick-open" aria-haspopup="dialog" aria-expanded="false" title="Filter the cards, or jump to one — / or Ctrl/Cmd+K">
       <span id="board-filter-label">filter cards</span><kbd class="bf-kbd">/</kbd>
     </button>
     <button type="button" class="bf-btn bf-btn--icon ${N.filterClear}" id="board-filter-clear" aria-label="Clear the filter" title="Clear the filter" hidden>×</button>
