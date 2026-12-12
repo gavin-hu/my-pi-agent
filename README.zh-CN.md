@@ -53,6 +53,12 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # 固定版本
 `git` 需在 `PATH` 上，供 [`worktree`](./docs/extensions/git.md) 与
 [`rewind`](./docs/extensions/git.md) 使用；其余部分会优雅降级或禁用，
 
+这是全量包。整包也按四个部分发布——
+[`pi-bytefly`](./docs/install.md#one-package-or-a-part-of-it)（库、技能、主题与十六个扩展）、
+`pi-bytefly-code`、`pi-bytefly-team` 与 `pi-bytefly-wechat`——
+因此一个会话可以只安装某一个方面，而不必装上全部。五个名称共享同一个版本，
+并从同一个标签发布。
+
 Windows、macOS 和 Linux 均可运行，完整检查套件在每个平台上都会执行。
 
 一切都是可选的，且可独立开关。没有任何东西被分叉，也没有写入任何已安装的 Pi 文件：
