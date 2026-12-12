@@ -11,7 +11,7 @@
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
-import { NOTE_INTENT_IDS, NOTE_KINDS, NOTE_SCOPES } from "../doc/notes.ts";
+import { NOTE_KINDS, NOTE_SCOPES } from "../doc/notes.ts";
 import { blockAtLine, blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 
 /** What opening a composer takes: the block the note is about, a quote, and any draft. */
@@ -336,15 +336,20 @@ const WEB_ANCHOR_JS = String.raw`  /** The reader's selection inside this block,
   }
 `;
 
-/** The vocabulary as the page reads it: the kinds table, inlined once at build time. */
-const INTENT_IDS = JSON.stringify(NOTE_INTENT_IDS);
+/** The vocabulary as the page reads it: the kinds a note may wear, which are the record's two.
+ *
+ * `refine` is the record's third kind and stays there — a stored ledger note reads, and the
+ * terminal's composer still offers it — but it is not a kind the page hands a reader: a direction is
+ * the page's own door (#1685), so a note here is an argument or a question.
+ */
+const PAGE_KINDS = NOTE_KINDS.filter((kind) => kind.id !== "refine");
+const INTENT_IDS = JSON.stringify(PAGE_KINDS.map((kind) => kind.id));
 const INTENT_KINDS = JSON.stringify(
 	Object.fromEntries(
-		NOTE_KINDS.map((kind) => [kind.id, { obligation: kind.obligation, add: kind.add, hint: kind.hint }]),
+		PAGE_KINDS.map((kind) => [kind.id, { obligation: kind.obligation, add: kind.add, hint: kind.hint }]),
 	),
 );
 const INTENT_SCOPES = JSON.stringify(NOTE_SCOPES);
-
 /**
  * The row that says what a note is, and how far a refine reaches.
  *
@@ -365,11 +370,15 @@ const WEB_ROW_JS = String.raw`  // The record's vocabulary, read from the table 
   }
 
   /**
-   * The three answers a note can carry, and how far a refine reaches.
+   * The answers a note can carry, as one radio row with the gloss under it.
+   *
+   * The page offers the record's two: a note and an ask. A refine is the page's own door (#1685), not
+   * a kind a reader picks here, so the reach chip a refine used to draw is gone with it — the record
+   * still reads a stored refine's scope, and the card renders it.
    *
    * One row, built twice: the composer that writes a note and the editor that reopens one share the
-   * vocabulary, so a saved note can become a refine without a second set of words. onChange runs on
-   * the reader's press and not on the first paint, so opening an editor marks nothing dirty.
+   * vocabulary. onChange runs on the reader's press and not on the first paint, so opening an editor
+   * marks nothing dirty.
    *
    * The gloss answers "what does this word mean" where the choice is made: the table's own clause,
    * under the pills, following the press — a reader who never opens the docs still meets it.
@@ -382,37 +391,22 @@ const WEB_ROW_JS = String.raw`  // The record's vocabulary, read from the table 
     var wrap = el("div", "bf-intents");
     var row = el("div", "bf-intents__row");
     var kinds = el("div", "bf-intents__kinds");
-    // One answer out of three, so this is a radio group and not three switches: a screen reader says
+    // One answer out of two, so this is a radio group and not two switches: a screen reader says
     // which is chosen and how many there are, and the arrow keys move the choice as a group does.
     kinds.setAttribute("role", "radiogroup");
     kinds.setAttribute("aria-label", "What this note is");
     var gloss = el("p", "bf-intents__gloss");
     var buttons = [];
-    var scopeChip = el("button");
-    scopeChip.type = "button";
-    scopeChip.className = "bf-btn bf-scope";
     var show = function (changed) {
       wrap.setAttribute("data-intent", state.intent);
       wrap.setAttribute("data-scope", state.scope);
       buttons.forEach(function (button) {
         var on = button.getAttribute("data-intent") === state.intent;
         button.setAttribute("aria-checked", on ? "true" : "false");
-        // A radio group is one tab stop: the chosen answer holds the key, its neighbours a click.
+        // A radio group is one tab stop: the chosen answer holds the key, its neighbour a click.
         button.setAttribute("tabindex", on ? "0" : "-1");
       });
-      // A scope is a refine's only: a note argues with the words it quotes and an ask returns them.
-      // Hiding it while it holds the keyboard would drop the focus on the floor, so the press that
-      // hides it hands the focus to the answer it just chose.
-      var held = scopeChip.ownerDocument && scopeChip.ownerDocument.activeElement === scopeChip;
-      scopeChip.hidden = state.intent !== "refine";
-      scopeChip.setAttribute("tabindex", state.intent === "refine" ? "0" : "-1");
-      scopeChip.textContent = "this " + state.scope;
-      scopeChip.setAttribute("aria-label", "How far this refine reaches: " + state.scope);
       gloss.textContent = intentCopy(state.intent).obligation + ".";
-      if (held && scopeChip.hidden) {
-        var chosen = buttons[INTENTS.indexOf(state.intent)];
-        if (chosen && chosen.focus) chosen.focus();
-      }
       if (changed && onChange) onChange(state.intent, state.scope);
     };
     INTENTS.forEach(function (name) {
@@ -441,15 +435,7 @@ const WEB_ROW_JS = String.raw`  // The record's vocabulary, read from the table 
       buttons.push(button);
       kinds.appendChild(button);
     });
-    // Widenable in one direction, because a wider direction is the reader's whole point and a
-    // control that cycled both ways would need a label to say which way a press went.
-    var reach = SCOPES;
-    scopeChip.addEventListener("click", function () {
-      state.scope = reach[(reach.indexOf(state.scope) + 1) % reach.length];
-      show(true);
-    });
     row.appendChild(kinds);
-    row.appendChild(scopeChip);
     wrap.appendChild(row);
     wrap.appendChild(gloss);
     show(false);

@@ -163,8 +163,13 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 	test("costs one row when shut, at a phone and at a narrow window", async () => {
 		// 207px of an 844 phone and 190 at 900 before this card: the head panel was band chrome
 		// the reader could not fold, so the document began at 362 (43% of the phone) and 301.
+		//
+		// The phone's bound moved out by 16 with the row's fourth verb (#1685): approve, refine and save
+		// do not fit beside the reading line at 390, so the row wraps and More takes a second line — the
+		// band still costs its one row, and `planTop - headerBottom` still holds, which is the structural
+		// promise this case protects. The narrow window's number did not move.
 		for (const [width, bound] of [
-			[390, 220],
+			[390, 224],
 			[900, 180],
 		] as const) {
 			const page = await open(width);

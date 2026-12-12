@@ -188,6 +188,24 @@ describe("review session", () => {
 		}
 	});
 
+	test("resolves a refine with the direction typed and the notes beside it", async () => {
+		// The fourth door ends the round like approve and unlike a save: the page is closed, not parked,
+		// and the words travel as the round's own refinement rather than as a note (§1685).
+		const session = await start("# Plan\n\n## Steps\n- [ ] step\n", { canApprove: true });
+		const note = postedNote("steps", "name the ceiling");
+		const response = await pagePost(session, "/api/refine", { notes: [note], refinement: "tighten it" });
+
+		expect(response.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("refined");
+		if (result.status === "refined") {
+			expect(result.refinement).toBe("tighten it");
+			expect(result.notes).toEqual([note]);
+			expect(result.plan.content).toContain("name the ceiling");
+		}
+		expect(session.parked, "a refine ends the page rather than parking it").toBe(false);
+	});
+
 	test("refuses approve when the session is comment-only", async () => {
 		const session = await start();
 		const response = await pagePost(session, "/api/approve", { notes: [] });

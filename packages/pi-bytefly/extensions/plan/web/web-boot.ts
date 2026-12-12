@@ -50,6 +50,10 @@ export const WEB_BOOT_JS = String.raw`  // Approving runs the plan and cannot be
   var confirmBody = document.getElementById("confirm-body");
   var confirmAccept = document.getElementById("confirm-accept");
 
+  // Refine is a door of its own — the fourth beside approve, save and back — so it opens a dialog
+  // rather than the composer: a direction is the round's words, not a note filed under a block.
+  ${dialogScript({ dialogId: "refine-dialog", closeId: "refine-cancel", globalName: "bfRefine" })}
+
 ${WEB_CONFIRM_JS}
 
   // Remember a selection made inside a block so clicking the rail button can
@@ -116,20 +120,35 @@ ${WEB_CONFIRM_JS}
   }
 
   /**
-   * Refine the whole plan: the composer a note uses, opened with the kind and reach already chosen.
+   * Refine the whole plan: the dialog every other door has, and the only one that asks for words.
    *
-   * A direction is a note — filed where the reader was, reaching as far as the document — so the key
-   * opens the one composer rather than a second field of its own. The place is the reading line, or
-   * the words the reader had selected.
+   * A direction is the page's own answer rather than a note, so this opens the refine dialog the row
+   * and the r key share: the round's verbs are approve, refine and save. The words it carries are the
+   * round's refinement, and the comments the reader typed on the way are settled first.
    */
   function askRefine() {
     if (saved || approved || closed) return;
     if (confirmNoDraft()) return;
-    var fields = composer();
-    var target = (fields.selected && fields.selected()) || (fields.reading && fields.reading());
-    if (!target) { setStatus("Open the plan to refine it.", "error"); return; }
-    fields.open(target, "", undefined, { intent: "refine", scope: "plan" });
+    var dialog = document.getElementById("refine-dialog");
+    var field = document.getElementById("refine-text");
+    if (!dialog || !window.bfRefine) { postRefine(); return; }
+    if (field) field.value = "";
+    window.bfRefine.open();
   }
+
+  /** The dialog's submit: nothing typed is not a direction, so it stays open and says so. */
+  function confirmRefine() {
+    var field = document.getElementById("refine-text");
+    var words = field ? String(field.value || "").replace(/\s+/g, " ").trim() : "";
+    if (words === "") { setStatus("Type what should change.", "error"); if (field) field.focus(); return; }
+    if (window.bfRefine) window.bfRefine.close();
+    postRefine(words);
+  }
+  if (refineButton) refineButton.addEventListener("click", askRefine);
+  var refineSend = document.getElementById("refine-send");
+  if (refineSend) refineSend.addEventListener("click", confirmRefine);
+  // The field's own Enter is a newline, so the submit is the button and "the reader meant to send"
+  // is a click or a modifier the browser keeps out of the keymap.
 
   /**
    * What a key may do, built where the state and the handlers are.
@@ -146,7 +165,8 @@ ${WEB_CONFIRM_JS}
       closeEdit: closeOpenEdit,
       modalOpen: function () {
         return !!((window.bfApprove && window.bfApprove.isOpen()) ||
-          (window.bfConfirm && window.bfConfirm.isOpen()));
+          (window.bfConfirm && window.bfConfirm.isOpen()) ||
+          (window.bfRefine && window.bfRefine.isOpen()));
       },
       shortcutsOn: function () { return shortcutsOn; },
       cancel: askCancel,

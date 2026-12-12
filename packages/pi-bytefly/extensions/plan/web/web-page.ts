@@ -27,8 +27,8 @@ import {
 	WEB_NOTES_CSS,
 	WEB_NOTES_ROWS_CSS,
 } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
-import type { ApprovalEffects, ReviewRole } from "../types.ts";
-import { approvalFacts } from "../review/approval.ts";
+import type { ReviewRole } from "../types.ts";
+import { approveDialog, confirmDialog, refineDialog } from "./web-confirm.ts";
 import { reviewHints, reviewKeys } from "./web-keys.ts";
 import { reviewFacts } from "./web-outline.ts";
 import type { ReviewPageData } from "./web-payload.ts";
@@ -306,11 +306,12 @@ ${WEB_LAYER_CSS}
 .bf-intents{display:flex;flex-direction:column;gap:4px;margin:0 0 6px}
 .bf-intents__row{display:flex;align-items:center;gap:4px}
 .bf-intents__kinds{display:inline-flex;gap:4px}
+/* The reach chip is gone with the kind it belonged to: a direction is the page's own dialog now
+   (#1685), so the row is the record's two answers and nothing else. */
 .bf-intent[aria-checked="true"]{border-color:var(--accent);color:var(--accent)}
 /* Quiet, because it explains a control rather than competing with one, and it takes the row's own
    measure so it cannot push a pill onto a second line. */
 .bf-intents__gloss{margin:0;font:var(--fs-xs) var(--font-ui);color:var(--muted);line-height:var(--lh-snug)}
-.bf-scope{margin-left:auto;color:var(--muted)}
 /* A quote is read at the record's own line height, not the document's: it is one line of context. */
 .bf-comment__body{line-height:var(--lh-snug)}
 .bf-composer{margin:0}
@@ -395,44 +396,14 @@ ${hoverless(".bf-block__add{opacity:1}")}
 .bf-block[hidden]{display:block!important}
 .bf-comments[hidden]{display:flex!important}
 .bf-block:hover,.bf-block--active{background:none;box-shadow:none}
+/* The refine dialog's field: the kit's own textarea, under a label the dialog's sentence introduces,
+   so the direction a reader types is a field with a name rather than an anonymous box (#1685). */
+.bf-dialog__label{display:block;margin:0 0 6px;color:var(--muted);font:var(--fs-sm) var(--font-ui)}
+.bf-dialog__text{min-height:88px}
 .bf-comments{padding-left:0}
 .bf-comment{break-inside:avoid}
 }`.trim(),
 );
-
-/**
- * The approval confirmation. Approving leaves plan mode and runs the plan, which
- * cannot be undone from the page, so it is one deliberate dialog rather than the
- * header button's single click. The shared `bf-dialog` styles and the shared
- * dialog runtime supply the backdrop, the Tab trap, and `Esc`.
- */
-function approveDialog(approval: ApprovalEffects, notes: number): string {
-	// The consequences are the screen's sentence, from the screen's function (`approvalFacts`): the page
-	// frames it as a dialog and the footer as an inline question, and a reader is quoted one price.
-	return `<div class="bf-dialog" id="approve-dialog" hidden>
-<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="approve-title">
-<div class="bf-dialog__head"><h2 id="approve-title">Approve and run the plan?</h2></div>
-<div class="bf-dialog__body"><p>${approvalFacts(approval, notes)}</p><p>Pi leaves plan mode and starts the work. The comments you added are saved with the plan.</p><p class="bf-dialog__hint">Choose <strong>Approve &amp; run</strong> to go ahead, or <strong>Cancel</strong> to keep reviewing.</p></div>
-<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="approve-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="approve-confirm">Approve &amp; run</button></div>
-</div>
-</div>`;
-}
-
-/**
- * The one confirmation the page's own actions share: Save and Back to Pi open it while
- * the review has comments the file does not have. The client sets the title, sentence and
- * accept label per action; the cancel button is also the dialog's close, so Keep reviewing is
- * the safe default the runtime focuses.
- */
-function confirmDialog(): string {
-	return `<div class="bf-dialog" id="confirm-dialog" hidden>
-<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-<div class="bf-dialog__head"><h2 id="confirm-title">Save and send?</h2></div>
-<div class="bf-dialog__body"><p id="confirm-body"></p></div>
-<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="confirm-cancel">Keep reviewing</button><button type="button" class="bf-btn bf-btn--primary" id="confirm-accept">Save and send</button></div>
-</div>
-</div>`;
-}
 
 /**
  * The finish block: one sentence naming the decisions this reader's role has, because the
@@ -497,6 +468,12 @@ ${tabStrip({
 		: "";
 	// A viewer's page writes nothing, so it gets no save control of either kind — and the bar
 	// itself is left out below when every control in it is absent.
+	// The row's verbs are one ladder, strongest disposition first: run it, change it, send these
+	// notes. Refine sits between approve and save for that reason, and it is the one a reader who
+	// may only comment still gets — a direction needs no approval (#1685).
+	const refineControl = isViewer
+		? ""
+		: `<button type="button" class="bf-btn" id="refine" data-keyshortcut="r">Refine</button>`;
 	const saveControl = isOwner
 		? `<button type="button" class="${data.canApprove ? "bf-btn" : "bf-btn bf-btn--primary"}" id="save" data-keyshortcut="s">Save feedback</button>`
 		: "";
@@ -515,7 +492,7 @@ ${tabStrip({
 <summary class="bf-btn review-more__summary" aria-label="More actions">More</summary>
 <div class="review-more__panel">${aside}</div>
 </details>`;
-	const controls = `${approveButton}${saveControl}${moreControl}`;
+	const controls = `${approveButton}${refineControl}${saveControl}${moreControl}`;
 	// The row's left half: the section the reader is in, and — on a page a shared link opened, where
 	// there are no verbs at all — whose it is. An owner above the first heading has nothing to say yet,
 	// so the span fills on the client's first pass and the row keeps its actions alone until then.
@@ -533,6 +510,7 @@ ${tabStrip({
 	const pageName = isViewer ? "plan view" : "plan review";
 	const tail = `${keysSheet(reviewKeys(data.role, data.canApprove))}
 ${isViewer ? "" : confirmDialog()}
+${isViewer ? "" : refineDialog()}
 ${data.canApprove ? approveDialog(data.approval, data.notes.filter((placed) => placed.note.draft !== true).length) : ""}
 <script type="application/json" id="review-data">${island}</script>
 <script type="module" src="${data.base}/client.js"></script>`;

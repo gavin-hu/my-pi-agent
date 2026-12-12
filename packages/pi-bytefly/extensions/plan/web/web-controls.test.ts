@@ -25,6 +25,7 @@ import {
 	launchReviewBrowser,
 	reviewNote,
 } from "../../../../../test/helpers/plan-browser.ts";
+import { reviewPage } from "../../../../../test/helpers/fixtures/plan-web.ts";
 
 let browser: TestBrowser;
 
@@ -91,13 +92,14 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 		const local = await mountReview(REVIEW_PAGE);
 		const page = await openReview(browser, local.url);
 		try {
-			const gaps = await page.$$eval("#approve, #save, #cancel", (nodes) =>
+			const gaps = await page.$$eval("#approve, #refine, #save, #cancel", (nodes) =>
 				nodes.slice(1).map((node, index) => {
 					const before = nodes[index]?.getBoundingClientRect();
 					return before ? Math.round(node.getBoundingClientRect().left - before.right) : null;
 				}),
 			);
-			expect(gaps).toEqual([8, 8]);
+			// Four verbs, one ladder: run it, change it, send these notes, go back (#1685).
+			expect(gaps).toEqual([8, 8, 8]);
 		} finally {
 			await local.close();
 		}
@@ -195,6 +197,45 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 			await page.click(`.bf-comments[data-line="1"] .bf-comment:nth-child(1) ${del}`);
 			expect(await page.$$eval('.bf-comments[data-line="1"] .bf-comment', (nodes) => nodes.length)).toBe(0);
 			expect(await page.$$eval('#plan .bf-block[data-line="1"] .bf-block__add:focus', (nodes) => nodes.length)).toBe(1);
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("draws the row's four doors in one ladder, and the dialog a refine opens", () => {
+		// One ladder, strongest disposition first: run it, change it, send these notes, go back (#1685).
+		const html = reviewPage();
+		const at = (id: string) => html.indexOf(`id="${id}"`);
+		expect(at("approve")).toBeLessThan(at("refine"));
+		expect(at("refine")).toBeLessThan(at("save"));
+		expect(html).toContain('id="refine-dialog"');
+		expect(html).toContain('id="refine-text"');
+		// A viewer writes nothing, so it gets neither the verb nor the dialog.
+		const viewer = reviewPage({ role: "viewer", canApprove: false });
+		expect(viewer).not.toContain('id="refine"');
+		expect(viewer).not.toContain('id="refine-dialog"');
+	});
+
+	test("opens the refine dialog from its verb, and keeps nothing on Cancel", async () => {
+		// The page's fourth door: a direction is the round's own words, so it is a dialog rather than
+		// the composer — no block, no kind row, no card in the notes column, and nothing kept (§1685).
+		const local = await mountReview(REVIEW_PAGE);
+		const page = await openReview(browser, local.url);
+		try {
+			const before = await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length);
+			await page.click("#refine");
+			await page.waitForSelector("#refine-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });
+			// It is the page's own modal: the field is inside it, and no composer opened beside it.
+			expect(await page.$$eval("#refine-dialog .bf-dialog__body textarea", (nodes) => nodes.length)).toBe(1);
+			expect(await page.$$eval(".bf-composer", (nodes) => nodes.length)).toBe(0);
+			await page.fill("#refine-text", "tighten the verification");
+			await page.click("#refine-cancel");
+			expect(await page.$eval("#refine-dialog", (node) => node.hasAttribute("hidden"))).toBe(true);
+			// Cancel is not a save: no note was added, and the field is empty for the next opening.
+			expect(await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length)).toBe(before);
+			await page.click("#refine");
+			await page.waitForSelector("#refine-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });
+			expect(await page.inputValue("#refine-text")).toBe("");
 		} finally {
 			await local.close();
 		}

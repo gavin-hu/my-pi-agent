@@ -13,11 +13,12 @@ import { HOST, router } from "../../../../../test/helpers/fixtures/plan-web.ts";
 import { handleReviewRequest, REVIEW_ROUTES } from "./web-router.ts";
 
 /**
- * A body each route reads, by path: a route whose body is a list of notes and one whose body is a
- * single draft are different requests, and the table does not say which — the route's own reading does.
+ * A body each route reads, by path: a route whose body is a list of notes, one whose body is a
+ * single draft, and the refine whose body carries the direction beside its notes.
  */
 const BODY_OF: Readonly<Record<string, string>> = {
 	"/api/draft": JSON.stringify({ note: { at: "2026-12-09T10:00:00.000Z", section: "steps", text: "x" } }),
+	"/api/refine": JSON.stringify({ notes: [], rev: "0123456789ab", refinement: "tighten it" }),
 };
 
 /** A POST the page's way: every body-taking route is sent JSON. */
