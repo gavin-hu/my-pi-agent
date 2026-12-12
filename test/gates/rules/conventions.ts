@@ -13,6 +13,7 @@
 import { win32 } from "node:path";
 import { GLYPH_SEQUENCES, GLYPH_SPECS, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { allowsAt } from "../../helpers/comments.ts";
+import { insideOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -192,11 +193,11 @@ function bansFor(path: string): readonly Ban[] {
 	return owns ? SOURCE_BANS.filter((ban) => ban !== GLYPH_BAN) : SOURCE_BANS;
 }
 
-/** Every file one directory set holds, by suffix. */
+/** Every file one directory set holds, by suffix. A root is package-relative, wherever the package sits. */
 function filesUnder(tree: Tree, roots: readonly string[], filters: (path: string) => boolean): string[] {
 	return tree
 		.paths()
-		.filter((path) => roots.some((root) => path.startsWith(root)))
+		.filter((path) => roots.some((root) => insideOf(tree, path).startsWith(root)))
 		.filter(filters);
 }
 
@@ -240,7 +241,7 @@ export const conventions: Law = {
 		if (suites.length === 0 || sources.length === 0)
 			problems.push("the walk found no suite or no source, so both sweeps prove nothing");
 		for (const path of suites) problems.push(...scanBans(tree, path, TEST_BANS));
-		for (const path of sources) problems.push(...scanBans(tree, path, bansFor(path)));
+		for (const path of sources) problems.push(...scanBans(tree, path, bansFor(insideOf(tree, path))));
 		return problems;
 	},
 	broken(tree: Tree): Tree {

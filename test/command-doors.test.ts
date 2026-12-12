@@ -28,7 +28,7 @@ import { describe, expect, test } from "bun:test";
 import { walkFiles } from "./helpers/files.ts";
 import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { sectionOf, tablesOf } from "./helpers/docs.ts";
-import { extensionsDir, filesIn, libDir, relative, repo, textOf } from "./helpers/scan.ts";
+import { extensionDirs, filesIn, libDir, relative, repo, textOf } from "./helpers/scan.ts";
 import { CARD_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 
 /** A written door: the front of a backticked span, its word, then the span's end or the space its arguments follow. */
@@ -94,7 +94,7 @@ const NOT_A_DOOR: ReadonlyMap<string, string> = new Map([
 	["var", "a POSIX path root the fixture's symlink note names"],
 	[
 		"cancel",
-		"a verb of the WeChat chat (`SLASH_COMMANDS` in extensions/wechat/commands/slash.ts), typed in a chat window",
+		"a verb of the WeChat chat (`SLASH_COMMANDS` in packages/pi-bytefly-wechat/extensions/wechat/commands/slash.ts), typed in a chat window",
 	],
 	["help", "a verb of the WeChat chat, not a Pi command"],
 	["history", "a verb of the WeChat chat, not a Pi command"],
@@ -151,9 +151,7 @@ function proseFiles(): string[] {
 /** The prose this scan reads: the docs, plus every `.ts` under `extensions/` and `lib/` — tests included. */
 function scannedFiles(): string[] {
 	const docs = walkFiles(join(repo, "docs"));
-	const code = [extensionsDir, join(repo, "packages", "pi-bytefly", "extensions"), libDir].flatMap((root) =>
-		filesIn(root),
-	);
+	const code = [...extensionDirs, libDir].flatMap((root) => filesIn(root));
 	return [...docs, ...code].filter((file) => file.endsWith(".md") || file.endsWith(".ts"));
 }
 

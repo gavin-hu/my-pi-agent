@@ -157,7 +157,7 @@ notice 提示 `pi update --extensions`；Pi 自身的新版本则提示 `pi upda
 以及每个 section 的键、类型、默认值和取值范围。
 
 所有扩展默认都开启。若要在加载整包时排除一些扩展，在 `PI_DISABLED_EXTENSIONS`
-中列出它们的名字（即 [`extensions/`](./extensions/) 下的目录名）：
+中列出它们的名字（即 [`packages/`](./packages/) 下的扩展目录名）：
 
 ```bash
 PI_DISABLED_EXTENSIONS=todo,job pi -e .

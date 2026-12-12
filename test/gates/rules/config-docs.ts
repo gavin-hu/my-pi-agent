@@ -28,7 +28,7 @@ import { DEFAULT_SUBAGENT_CONFIG } from "@gavin-hu/pi-bytefly/extensions/subagen
 import { DEFAULT_TODO_CONFIG } from "@gavin-hu/pi-bytefly/extensions/todo/config.ts";
 import { DEFAULT_FETCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access/fetch/config.ts";
 import { DEFAULT_SEARCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access/search/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "../../../extensions/wechat/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "@gavin-hu/pi-bytefly/extensions/git/worktree/config.ts";
 import {
 	DEFAULT_AUTHORITY,

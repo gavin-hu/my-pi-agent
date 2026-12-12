@@ -75,10 +75,10 @@ describe("the server's list of mounts", () => {
 	function mountedSegments(): Map<string, string> {
 		const found = new Map<string, string>();
 		for (const file of [
-			...sources("extensions"),
 			...sources("packages/pi-bytefly/extensions"),
 			...sources("packages/pi-bytefly-code/extensions"),
 			...sources("packages/pi-bytefly-team/extensions"),
+			...sources("packages/pi-bytefly-wechat/extensions"),
 		]) {
 			const text = readFileSync(join(REPO, file), "utf8");
 			const note = (path: string): void => {

@@ -10,12 +10,10 @@
  *   4. A `*.test.ts` declaration whose body matches a declaration in another test file is a duplicate — a
  *      scenario, a double, or a shaper two suites need is a fixture in `test/helpers`.
  *
- * Bodies are compared as normalized token sequences, comments and whitespace
- * removed, with a small token floor. The guards catch a copy in the pull request
- * that introduces it, before the two copies can diverge. A copy that is later
- * renamed *and* changed is review territory; they deliberately stay exact to
- * keep legitimate wrappers (`sanitizeInbound`, `buildCommand`, `formatElapsed`)
- * out of the report.
+ * Bodies are compared as normalized token sequences, comments and whitespace removed, with a small token
+ * floor. The guards catch a copy in the pull request that introduces it, before the two can diverge; a copy
+ * later renamed *and* changed is review territory. They stay exact to keep wrappers (`sanitizeInbound`,
+ * `buildCommand`, `formatElapsed`) out of the report.
  *
  * The guard is a CI check only: it runs as part of `bun test`, which
  * `bun run check` and the CI workflow already run. There is no runtime hook.
@@ -252,15 +250,14 @@ const TEST_HELPER_EXCEPTIONS: ReadonlyMap<string, string> = new Map([
 		"registers the directory for per-test cleanup; delegates to env.tempDir",
 	],
 	[
-		"extensions/wechat/transport/client.test.ts:jsonResponse",
+		"packages/pi-bytefly-wechat/extensions/wechat/transport/client.test.ts:jsonResponse",
 		"returns the wechat client's { status, headers, text } shape, not web-access's body",
 	],
 ]);
 
 /**
- * Rule 3: a test file must not re-declare an exported `test/helpers` name, or
- * copy its body under another name. `helpers` are the owners, `tests` the files
- * under scrutiny.
+ * Rule 3: a test file must not re-declare an exported `test/helpers` name, or copy its body under another
+ * name. `helpers` are the owners, `tests` the files under scrutiny.
  */
 export function findTestHelperCopies(
 	tests: readonly Source[],
@@ -355,9 +352,10 @@ function repoSources(): Source[] {
 	if (repoSourcesCache !== undefined) return repoSourcesCache;
 	const files = [
 		...walkFiles(library),
-		...walkFiles(join(repo, "extensions")),
 		...walkFiles(join(repo, "packages", "pi-bytefly", "extensions")),
 		...walkFiles(join(repo, "packages", "pi-bytefly-code", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-team", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-wechat", "extensions")),
 		...walkFiles(join(repo, "scripts")),
 	].filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
 	repoSourcesCache = files.map((file) => {
@@ -375,8 +373,10 @@ function testSources(): Source[] {
 	if (testSourcesCache !== undefined) return testSourcesCache;
 	const files = [
 		...walkFiles(library),
-		...walkFiles(join(repo, "extensions")),
 		...walkFiles(join(repo, "packages", "pi-bytefly", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-code", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-team", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-wechat", "extensions")),
 		...walkFiles(join(repo, "test")),
 	].filter((file) => file.endsWith(".test.ts"));
 	testSourcesCache = files.map((file) => ({

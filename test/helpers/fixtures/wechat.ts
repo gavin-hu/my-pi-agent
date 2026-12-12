@@ -10,20 +10,27 @@
  * Value-only: every recorder and queue is created per call.
  */
 
-import type { Bridge, BridgeStatus } from "../../../extensions/wechat/bridge.ts";
+import type { Bridge, BridgeStatus } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/bridge.ts";
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { type FakeCtxOptions, fakeCtx } from "../context.ts";
 import { createFakePi, emit } from "../fakes.ts";
 import { waitFor } from "../process.ts";
-import wechat from "../../../extensions/wechat/index.ts";
+import wechat from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/index.ts";
 import { join } from "node:path";
-import type { WechatClient, WechatClientOptions } from "../../../extensions/wechat/transport/client.ts";
-import type { WechatInteractionChannel } from "../../../extensions/wechat/dialog/interaction.ts";
-import type { ChatTurn } from "../../../extensions/wechat/host/chat.ts";
-import type { BotCredentials, UpdatesResponse, WeixinMessage } from "../../../extensions/wechat/types.ts";
-import type { CommandDeps, StartOutcome } from "../../../extensions/wechat/commands/commands.ts";
-import { DEFAULT_CONFIG } from "../../../extensions/wechat/config.ts";
+import type {
+	WechatClient,
+	WechatClientOptions,
+} from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/transport/client.ts";
+import type { WechatInteractionChannel } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/dialog/interaction.ts";
+import type { ChatTurn } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/host/chat.ts";
+import type {
+	BotCredentials,
+	UpdatesResponse,
+	WeixinMessage,
+} from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/types.ts";
+import type { CommandDeps, StartOutcome } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/commands/commands.ts";
+import { DEFAULT_CONFIG } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/config.ts";
 
 /** A stored account, as the login flow would have saved it. */
 export const ACCOUNT: BotCredentials = {
@@ -299,7 +306,7 @@ export function wechatExtension(
 	options: FakeCtxOptions & {
 		script?: Parameters<typeof fakeWechatClient>[0];
 		answer?: string;
-		loadBridge?: () => Promise<typeof import("../../../extensions/wechat/bridge.ts")>;
+		loadBridge?: () => Promise<typeof import("@gavin-hu/pi-bytefly-wechat/extensions/wechat/bridge.ts")>;
 	} = {},
 ) {
 	const fake = createFakePi();

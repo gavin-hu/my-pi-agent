@@ -57,7 +57,7 @@ import {
 import {
 	DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG,
 	normalizeConfig as normalizeWechatConfig,
-} from "../extensions/wechat/config.ts";
+} from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/config.ts";
 import { DEFAULT_FETCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access/fetch/config.ts";
 import { DEFAULT_SEARCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access/search/config.ts";
 import {

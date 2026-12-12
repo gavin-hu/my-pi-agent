@@ -27,7 +27,7 @@ import {
 } from "@gavin-hu/pi-bytefly-team/extensions/team/lead-context.ts";
 import { buildGoalContext, GOAL_CONTEXT_MARKER } from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";
 import { PLAN_MODE_MARKER, planModeContext } from "@gavin-hu/pi-bytefly/extensions/plan/index.ts";
-import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";
+import { WECHAT_CHANNEL_PROMPT } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/text/channel.ts";
 import { formatWorktreeSection } from "@gavin-hu/pi-bytefly/extensions/git/worktree/index.ts";
 import type { WorktreeState } from "@gavin-hu/pi-bytefly/extensions/git/worktree/state.ts";
 import { CARD_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
