@@ -7,8 +7,7 @@
  * emitted; the caller decides colours, and the width is the matrix width plus a
  * quiet zone.
  *
- * Two surfaces share this: `wechat` shows a login QR, and `plan` shows a review
- * link a teammate can scan.
+ * One surface reads this: `wechat` shows a login QR a teammate scans.
  */
 
 interface QrModules {
