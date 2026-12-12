@@ -142,6 +142,14 @@ describe("review page", () => {
 		expect(markup).not.toContain("UNIQUE_PLAN_TEXT");
 	});
 
+	test("gives a finger's targets a thumb's width, in the layer that beats the kit's", () => {
+		// .bf-btn--icon states min-width:30px in the components layer, and a layer beats specificity:
+		// the chrome's two boxes only grow in a rule the page lays down after the layers (#1678).
+		expect(REVIEW_CSS).toContain("@media (pointer:coarse){");
+		expect(REVIEW_CSS).toContain('.bf-block__add::after{content:"";position:absolute;inset:-10px}');
+		expect(REVIEW_CSS).toContain(".review-bar .bf-app__chrome .bf-btn{min-width:44px;min-height:44px}");
+	});
+
 	test("gives the disabled view's reason a line of its own", () => {
 		// The line under the switch says what the view hid, and the reason says why a segment is off.
 		// Both lived in one paragraph separated by a space, so the Comments view read "33 hidden No
