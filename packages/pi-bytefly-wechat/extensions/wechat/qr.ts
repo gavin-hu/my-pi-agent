@@ -7,7 +7,8 @@
  * emitted; the caller decides colours, and the width is the matrix width plus a
  * quiet zone.
  *
- * One surface reads this: `wechat` shows a login QR a teammate scans.
+ * `wechat` is the only surface that shows a QR: its login draws one a teammate scans, so the module
+ * lives beside that login rather than in the shared library (#1696).
  */
 
 interface QrModules {

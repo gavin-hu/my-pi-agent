@@ -93,6 +93,7 @@
       "version": "0.34.0",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
+        "qrcode": "^1.5.4",
       },
       "peerDependencies": {
         "@earendil-works/pi-agent-core": "*",

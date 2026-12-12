@@ -50,7 +50,6 @@ const OWED: Readonly<Record<string, readonly string[]>> = {
 	],
 	plan: ["packages/pi-bytefly/lib/host/tool-set.ts", "packages/pi-bytefly/lib/record/board/live-plans.ts"],
 	subagent: ["packages/pi-bytefly/lib/host/pi-invocation.ts"],
-	wechat: ["packages/pi-bytefly/lib/surface/qr.ts"],
 	job: ["packages/pi-bytefly/lib/surface/tui/status-controller.ts"],
 };
 
