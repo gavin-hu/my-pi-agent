@@ -61,16 +61,21 @@ describe("the document and the static routes", () => {
 		const response = await handleBoardRequest(ctx, "GET", url("/"), SAME_ORIGIN);
 		expect(response.status).toBe(200);
 		expect(response.headers["Content-Security-Policy"]).toBe(PAGE_CSP);
-		expect(response.body).toContain('data-view="cards"');
-		expect(pages).toEqual(["cards"]);
+		expect(response.body).toContain('data-view="works"');
+		expect(pages).toEqual(["works"]);
 	});
 
-	test("opens the tab a ?view= names, and anything else is the cards", async () => {
+	test("opens the tab a ?view= names, and the three old names onto the tabs that replaced them", async () => {
 		const { ctx, pages } = context();
+		// Each address still opens the page it named: `cards` was always the works under a lane-shaped
+		// name, `roster` is the works with the members' sheet over it, and `mail` is the mails. Anything
+		// the page never answered to is the works, where the window opens.
+		await handleBoardRequest(ctx, "GET", url("/?view=cards"), SAME_ORIGIN);
 		await handleBoardRequest(ctx, "GET", url("/?view=roster"), SAME_ORIGIN);
 		await handleBoardRequest(ctx, "GET", url("/?view=mail"), SAME_ORIGIN);
+		await handleBoardRequest(ctx, "GET", url("/?view=mails"), SAME_ORIGIN);
 		await handleBoardRequest(ctx, "GET", url("/?view=elsewhere"), SAME_ORIGIN);
-		expect(pages).toEqual(["roster", "mail", "cards"]);
+		expect(pages).toEqual(["works", "works", "mails", "mails", "works"]);
 	});
 
 	test("serves the client and the theme script without a token", async () => {
