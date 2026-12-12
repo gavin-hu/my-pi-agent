@@ -61,6 +61,12 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # a pinned release
 cleanly. Windows, macOS, and Linux all work, and the full check suite runs on each
 in CI.
 
+That is the all-in-one. The pack is also published as four parts —
+[`pi-bytefly`](./docs/install.md#one-package-or-a-part-of-it) (the library, skills, themes
+and sixteen extensions), `pi-bytefly-code`, `pi-bytefly-team`, and `pi-bytefly-wechat` —
+so a session can install one surface instead of all of them. All five carry one version
+and publish from the same tag.
+
 Everything is optional and independently toggleable. Nothing is forked, and no
 installed Pi file is written to: Pi discovers the resources through the `pi`
 manifest in [`package.json`](./package.json), so the pack upgrades with Pi like
