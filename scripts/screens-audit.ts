@@ -49,18 +49,20 @@ function mtime(path: string): number | undefined {
 	}
 }
 
-/** The asset stems on disk that a picture could be, per group. Derivatives are not pictures. */
+/**
+ * The asset stems on disk that could be a capability's picture.
+ *
+ * `assets/screens` only: a block under `assets/tools/` is the tool gallery's, shot by
+ * `capture:tool-pngs` and held to its own record, so calling one an orphan would be the report
+ * asking a story to claim a picture that pictures a tool rather than a page. A derivative
+ * (`chrome.webp`) is not a picture either.
+ */
 function assetsOnDisk(): string[] {
-	const stems: string[] = [];
-	for (const group of ["screens", "tools"]) {
-		const dir = join(REPO, "assets", group);
-		if (!existsSync(dir)) continue;
-		for (const name of readdirSync(dir)) {
-			if (!name.endsWith(".png")) continue;
-			stems.push(name.slice(0, -4));
-		}
-	}
-	return stems;
+	const dir = join(REPO, "assets", "screens");
+	if (!existsSync(dir)) return [];
+	return readdirSync(dir)
+		.filter((name) => name.endsWith(".png"))
+		.map((name) => name.slice(0, -4));
 }
 
 /** The capability a site page belongs to, and the asset stems its own page shows. */
@@ -78,11 +80,17 @@ function shownPerPage(): { byCapability: Map<string, string[]>; anywhere: Set<st
 	return { byCapability, anywhere };
 }
 
-/** Draw a frame the way the capture would, so the comparison is the capture's own frame. */
+/**
+ * Draw a frame the way the capture would, so the comparison is the capture's own frame.
+ *
+ * The `rows` recorded is the height the frame *filled*, not the window it was drawn in: the
+ * window is the registry's decision (`size`), while the filled height is the half a component
+ * moves by gaining a line, which is the drift a picture cannot show.
+ */
 function draw(screen: Screen): { lines: string[]; width: number; rows: number } {
 	const size = shotSize(screen);
 	const lines = frameLines(screen, size.width, size.rows);
-	return { lines, width: size.width, rows: size.rows };
+	return { lines, width: size.width, rows: lines.length };
 }
 
 /** The coverage half's inputs, read from the tree. */

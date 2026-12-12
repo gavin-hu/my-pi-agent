@@ -74,9 +74,11 @@ describe("the spine", () => {
 			const rows = screen.size?.rows ?? 0;
 			const natural = screen.render(screen.size?.width ?? 100, 1).length;
 			// At least its content: a session pinned shorter than it draws scrolls, and the capture
-			// then keeps the tail of the frame and drops the header. A window may be taller — the
-			// front door's is, by three rows, where a short transcript leaves its spare cells.
-			expect(rows, `${shot.name} draws ${natural} rows and is pinned at ${rows}`).toBeGreaterThanOrEqual(natural);
+			// then keeps the tail of the frame and drops the header. And no more than the front
+			// door's three spare rows, which its own case below accounts for by name — a frame with
+			// a dozen spare rows in its middle is a poster with a hole where a rail would be.
+			const spare = shot.name === "chrome" ? 3 : 0;
+			expect(rows, `${shot.name} draws ${natural} rows and is pinned at ${rows}`).toBe(natural + spare);
 		}
 	});
 

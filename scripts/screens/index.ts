@@ -83,11 +83,19 @@ export const SCREENS: Record<string, Screen> = {
 	question: {
 		asset: "question",
 		title: "π - my-pi-agent · question",
+		// A dialog that sizes itself to the room it is given: below eighteen rows it folds the
+		// options it cannot show and draws a shorter dialog, so the viewport is declared.
+		size: { width: 100, rows: 18 },
 		render: renderQuestion,
 	},
 	job: {
 		asset: "job",
 		title: "π - my-pi-agent · /jobs",
+		// A board that *allocates* its rows: it gives the lanes and the focused job's detail a share
+		// of the viewport, so a window one row short of what it needs draws a different board rather
+		// than a shorter one — measured at 8 it dropped the detail line, and measured again it read
+		// 12. Fourteen is the smallest viewport that draws the whole thing, so it is declared.
+		size: { width: 100, rows: 14 },
 		render: (width, rows) =>
 			new JobListComponent(
 				() => JOBS,
@@ -278,7 +286,7 @@ export const SCREENS: Record<string, Screen> = {
 	card: {
 		asset: "card",
 		title: "π - my-pi-agent · card",
-		size: { width: 100, rows: 35 },
+		size: { width: 100, rows: 30 },
 		render: (width, rows) => renderSession(FINISH_ONE_CARD, width, rows),
 	},
 	chrome: {

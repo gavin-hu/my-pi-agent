@@ -13,11 +13,11 @@ import type { SessionFrame } from "../../session.ts";
 export const FINISH_ONE_CARD: SessionFrame = {
 	snapshot: CHROME_SNAPSHOT,
 	input: "and then take #5, or hand it to jack",
-	ask: "take #1 and finish it",
+	ask: "take #5 and finish it",
 	answer:
-		"#1 is mine until the run is presented: the contract names what it will not do, and the " +
-		"verify it owes is the gate's own command. When the change is whole, `present` asks for the " +
-		"pen — the seat signs, and `land` merges it for me.",
+		"#5 is mine until the run is presented: the contract names what it will not do, and the " +
+		"verify it owes is the gate's own command. #6 is the same work one step on, so `present` " +
+		"asks for the pen there — the seat signs, and `land` merges it for me.",
 	calls: ["card-take", "card-present"],
 	turn: { number: 5, durationMs: 128_000 },
 };

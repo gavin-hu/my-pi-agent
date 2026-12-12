@@ -1,13 +1,60 @@
 {
-  "chrome": "e0ae15d5656c23ef",
-  "context": "43dd741b3a6a8bca",
-  "memory": "0569bc6420d19daa",
-  "plan": "16a9ce0c5de5aa1b",
-  "plans": "d10d88cd7cdfefca",
-  "rewind": "2c02e14bfbede826",
-  "session": "d1f59db8d9e125d4",
-  "todo": "ee775a2288a78365",
-  "watch": "e0caf5223fe89e9e",
-  "wechat": "6b2da3726ac809b7",
-  "worktree": "6201023285a97e4a"
+  "card": {
+    "fingerprint": "8b4a2c8545db8b2a",
+    "width": 100,
+    "rows": 30
+  },
+  "chrome": {
+    "fingerprint": "e0ae15d5656c23ef"
+  },
+  "context": {
+    "fingerprint": "43dd741b3a6a8bca"
+  },
+  "hand-off": {
+    "fingerprint": "237e9c83966abd19",
+    "width": 100,
+    "rows": 35
+  },
+  "job": {
+    "fingerprint": "f0b0715b0357f3e3",
+    "width": 100,
+    "rows": 12
+  },
+  "memory": {
+    "fingerprint": "0569bc6420d19daa"
+  },
+  "plan": {
+    "fingerprint": "16a9ce0c5de5aa1b"
+  },
+  "plans": {
+    "fingerprint": "d10d88cd7cdfefca"
+  },
+  "question": {
+    "fingerprint": "865e7e5221e48dd9",
+    "width": 100,
+    "rows": 15
+  },
+  "reach": {
+    "fingerprint": "4946f8f745e5df92",
+    "width": 100,
+    "rows": 42
+  },
+  "rewind": {
+    "fingerprint": "2c02e14bfbede826"
+  },
+  "session": {
+    "fingerprint": "d1f59db8d9e125d4"
+  },
+  "todo": {
+    "fingerprint": "ee775a2288a78365"
+  },
+  "watch": {
+    "fingerprint": "e0caf5223fe89e9e"
+  },
+  "wechat": {
+    "fingerprint": "6b2da3726ac809b7"
+  },
+  "worktree": {
+    "fingerprint": "6201023285a97e4a"
+  }
 }
