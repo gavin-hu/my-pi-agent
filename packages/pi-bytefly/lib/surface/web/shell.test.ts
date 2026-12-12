@@ -232,9 +232,23 @@ describe("the notes column", () => {
 		// so the column restates them: without this the cards would hang indented for a document
 		// they no longer sit in.
 		expect(WEB_NOTES_CSS).toContain(".bf-app__aside .bf-comments{max-width:none;margin:0;");
-		// A thread beside its block needs the spacer the page measures, and the arm that names the block.
+		// A thread beside its block needs the spacer the page measures, the slack that lets the column
+		// follow the plan to its last line, and the arm that names the block.
 		expect(WEB_NOTES_CSS).toContain(".bf-notes__pad{");
+		expect(WEB_NOTES_CSS).toContain(".bf-notes__tail{");
 		expect(WEB_NOTES_CSS).toContain(".bf-note__tether{");
+	});
+
+	test("is driven beside the pane and reader-scrolled only when it is stacked", () => {
+		// The column is not a second document: the page writes its scrollTop from the plan's, so a
+		// scrollbar beside the pane would be a second answer a wheel could use to desync the two.
+		// Overflow stays hidden rather than visible because the box is still scrollable in script —
+		// the focus that reveals a card below the fold uses exactly that.
+		expect(WEB_NOTES_CSS).toContain(".bf-aside__list{flex:1 1 auto;min-height:0;overflow:hidden}");
+		const phone = WEB_NOTES_CSS.slice(WEB_NOTES_CSS.indexOf("@media (max-width:860px)"));
+		expect(phone, "stacked, the row is the reader's to scroll").toContain(
+			".bf-app__body--notes>.bf-app__aside .bf-aside__list{overflow:auto}",
+		);
 	});
 
 	test("is a row under the plan at the shell's collapse, and not on paper at all", () => {

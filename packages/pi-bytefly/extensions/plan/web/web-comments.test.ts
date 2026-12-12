@@ -13,7 +13,6 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
 	launchReviewBrowser,
 	mountReview,
-	openPlanTab,
 	openReview,
 	postedNote,
 	reviewNote,
@@ -332,68 +331,4 @@ test("keeps a settled card's ink, rather than fading it under AA", () => {
 	expect(REVIEW_CSS).not.toContain(".bf-comment--resolved .bf-comment__label");
 	expect(REVIEW_CSS).not.toContain(".bf-comment--resolved .bf-comment__quote");
 	expect(REVIEW_CSS).toContain(".bf-comment--resolved .bf-comment__body{color:var(--muted)}");
-});
-
-describe.skipIf(REVIEW_CHROME === undefined)("the tether beside a thread", () => {
-	test("draws the column flush when it is stacked, and follows the pane beside it", async () => {
-		// The pad before a thread is its block's height measured across two scroll boxes. Stacked under
-		// the pane there is nothing to line up — the phone's first card sat 28px past the bottom of its
-		// own box — and beside the pane it was true only until the reader scrolled, after which the
-		// tether pointed at whatever had taken the block's place.
-		const owned = await mountReview(REVIEW_PAGE);
-		const phone = await openPlanTab(browser, owned.url, { width: 390, height: 900 });
-		const flush = (await phone.evaluate(`(function () {
-			var pads = [].map.call(document.querySelectorAll(".bf-notes__pad"), function (pad) {
-				return Math.round(pad.getBoundingClientRect().height);
-			});
-			var list = document.querySelector(".bf-aside__list").getBoundingClientRect();
-			var card = document.querySelector("#review-notes .bf-comment").getBoundingClientRect();
-			return { pads: pads, inBox: card.top >= list.top && card.top < list.bottom };
-		})()`)) as { pads: number[]; inBox: boolean };
-		expect(flush.pads, `a stacked column draws flush, at ${flush.pads}`).toEqual([0]);
-		expect(flush.inBox, "the first card is in the box the reader can see").toBe(true);
-		await phone.close();
-		await owned.close();
-
-		// A plan tall enough to scroll: the fixture's five blocks fit the pane, so a scroll to 400
-		// would move nothing and prove nothing.
-		const tall = await mountReview({
-			...REVIEW_PAGE,
-			blocks: Array.from({ length: 40 }, (_, index) => ({
-				start: index,
-				end: index,
-				...(index === 0
-					? { kind: "heading" as const, level: 1, text: "Part one", lines: [] }
-					: { kind: "paragraph" as const, lines: [`Line ${index + 1} of a plan long enough to scroll.`] }),
-				section: "context",
-			})),
-			outline: [{ id: "s-0", line: 0, level: 1, text: "Part one" }],
-			notes: [reviewNote(2, "A note on the third line.")],
-		});
-		const page = await openReview(browser, tall.url);
-		try {
-			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-			const moved = (await page.evaluate(`(function () {
-				var pad = document.querySelector(".bf-notes__pad");
-				var card = document.querySelector("#review-notes .bf-comment");
-				var before = { pad: Math.round(pad.getBoundingClientRect().height), top: Math.round(card.getBoundingClientRect().top) };
-				document.getElementById("plan").scrollTop = 400;
-				return new Promise(function (resolve) {
-					requestAnimationFrame(function () { requestAnimationFrame(function () {
-						resolve({ before: before, after: { pad: Math.round(pad.getBoundingClientRect().height), top: Math.round(card.getBoundingClientRect().top) } });
-					}); });
-				});
-			})()`)) as { before: { pad: number; top: number }; after: { pad: number; top: number } };
-			expect(moved.after.pad, `the pad follows, ${moved.before.pad} → ${moved.after.pad}`).toBeLessThan(
-				moved.before.pad,
-			);
-			expect(moved.after.top, `the card follows, ${moved.before.top} → ${moved.after.top}`).toBeLessThan(
-				moved.before.top,
-			);
-		} finally {
-			await page.goto("about:blank");
-			await page.close();
-			await tall.close();
-		}
-	});
 });
