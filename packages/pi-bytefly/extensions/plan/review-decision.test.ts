@@ -32,6 +32,7 @@ function webUnused(): PlanWebReview {
 			throw new Error("the browser was not to be opened");
 		},
 		current: () => undefined,
+		parkedFor: () => false,
 		closeFor: async () => {},
 		closeAll: async () => {},
 	};
