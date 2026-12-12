@@ -365,7 +365,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 	test("titles the band for its reader: the seat's session reads Needs you, every other Waiting", async () => {
 		const page = await board.reuse();
 		await page.waitForSelector('#board-band [data-column="active"] > .bf-section__cap', { timeout: PAINT_MS });
-		// `self` is the frame's reader, so the band is rebuilt per read: a column repaints on its
+		// The reader rides on the seat, so the band is rebuilt per read: a column repaints on its
 		// signature, and the page's own reader never moves.
 		const read = await page.evaluate(() => {
 			const document = (globalThis as unknown as { document: Doc }).document;
@@ -383,7 +383,7 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 			if (board === undefined || view === undefined || render === undefined) throw new Error("no board");
 			const titled = (self: string | undefined): string => {
 				board.teamPanels = undefined;
-				board.view = { ...view, seat: { holder: "s-lead" }, self };
+				board.view = { ...view, seat: { holder: "s-lead", ...(self === undefined ? {} : { self }) } };
 				render(board.view);
 				return document.querySelector('#board-band [data-column="active"] .bf-section__cap')?.textContent ?? "";
 			};

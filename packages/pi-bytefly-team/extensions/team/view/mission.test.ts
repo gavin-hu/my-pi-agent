@@ -328,10 +328,10 @@ describe("the mission control's contracts", () => {
 	});
 
 	test("names the filter's one subject, because it narrows cards", () => {
-		// A query empties two columns that have nothing to do with the card it names, so the box
-		// says what it reads: the roster and the mail queue stand still.
-		expect(pageOf("roster")).toContain('placeholder="a title, a note, an owner, or #12"');
-		expect(pageOf("roster")).toContain('id="board-filter-title">Filter the cards, or jump to one');
+		// A query empties the lanes of cards that match nothing, so the box says what it reads: the band's
+		// asks and the mail queue stand still.
+		expect(pageOf("works")).toContain('placeholder="a title, a note, an owner, or #12"');
+		expect(pageOf("works")).toContain('id="board-filter-title">Filter the cards, or jump to one');
 		expect(BOARD_CLIENT_JS).not.toContain("function mailMatches");
 		expect(BOARD_CLIENT_JS).not.toContain("agent.label.toLowerCase()");
 	});
