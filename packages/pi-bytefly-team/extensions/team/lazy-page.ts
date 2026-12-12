@@ -7,11 +7,12 @@
  * `closeAll` on shutdown only closes a page that was already opened, so a
  * session that never touched the board imports none of it.
  *
- * The loader is a seam: a test drives the proxy without a socket.
+ * The loader is a seam: a test drives the proxy without a socket. Every member is a line of the
+ * spec (`lazySeam`), so a member the page grows is a spec that cannot compile until it is answered.
  */
 
 import type { BoardSession } from "./card/session.ts";
-import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { lazy, lazySeam } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { BoardPage, BoardPageDeps } from "./page.ts";
 
 /** The page module, as the proxy loads it. */
@@ -26,15 +27,14 @@ export function createLazyBoardPage(
 	load: BoardPageLoader = () => import("./page.ts"),
 ): BoardPage {
 	const page = lazy(async () => (await load()).createBoardPage(session, deps));
-	return {
-		start: async (ctx, view) => (await page.get()).start(ctx, view),
-		stop: async () => (await page.get()).stop(),
-		status: async () => (await page.get()).status(),
-		dropStale: async (ctx) => (await page.get()).dropStale(ctx),
+	return lazySeam(page, {
+		start: (p) => async (ctx, view) => (await p.get()).start(ctx, view),
+		stop: (p) => async () => (await p.get()).stop(),
+		status: (p) => async () => (await p.get()).status(),
+		dropStale: (p) => async (ctx) => (await p.get()).dropStale(ctx),
 		// Shutdown must not start a load: a page that never opened has nothing to close.
-		closeAll: async () => {
-			const opened = page.peek();
-			if (opened !== undefined) await opened.closeAll();
+		closeAll: (p) => async () => {
+			await p.peek()?.closeAll();
 		},
-	};
+	});
 }

@@ -52,6 +52,7 @@ function door(options: PlanCommandOptions & { open?: string } = {}, mode: "tui" 
 			return { kind: "open", session: page(candidate.path) };
 		},
 		current: () => (options.open === undefined ? undefined : page(options.open)),
+		parkedFor: () => false,
 		closeFor: async () => {},
 		closeAll: async () => {},
 	};
