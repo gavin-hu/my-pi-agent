@@ -507,6 +507,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"web/web-narrow",
 		"web/web-client",
 		"web/web-comments",
+		"web/web-column",
 		"web/web-note-kind",
 		"web/web-note-outcome",
 		"web/web-where",
