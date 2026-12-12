@@ -12,7 +12,7 @@
  * one thing this cannot see.
  */
 
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { $ } from "bun";
@@ -37,10 +37,12 @@ export const PUBLISHED: readonly Publishable[] = [
 /** A manifest's `pi` block, and the fields a tarball is judged on. */
 export interface Manifest {
 	readonly name: string;
+	readonly files?: readonly string[];
 	readonly pi: {
 		readonly extensions?: readonly string[];
 		readonly skills?: readonly string[];
 		readonly themes?: readonly string[];
+		readonly image?: string;
 	};
 }
 
@@ -67,12 +69,18 @@ function names(prefix: string, path: string): boolean {
 /**
  * What one tarball gets wrong.
  *
- * Three claims, and each is a way a published package can be broken while the checkout is green: an entry
+ * Five claims, and each is a way a published package can be broken while the checkout is green: an entry
  * `pi` names and the tarball omits (Pi refuses to load the package), a suite shipped inside it (a consumer
- * pays for the tests and a `bun test` there is not ours to answer), and a declared `skills`/`themes` path
- * that the tarball does not hold — which is how the root's `./skills` survived the move into its pack.
+ * pays for the tests and a `bun test` there is not ours to answer), a declared `skills`/`themes` path the
+ * tarball does not hold — which is how the root's `./skills` survived the move into its pack — a `files`
+ * pattern that matches nothing (a manifest that reads as if it ships a docs page and ships none), and a
+ * `pi.image` that points into the repository at a file no longer there.
  */
-export function smokeProblems(manifest: Manifest, paths: readonly string[]): string[] {
+export function smokeProblems(
+	manifest: Manifest,
+	paths: readonly string[],
+	resolves: (path: string) => boolean = () => true,
+): string[] {
 	const problems: string[] = [];
 	const present = (path: string): boolean => paths.includes(path.replace(/^\.\//, ""));
 
@@ -89,6 +97,24 @@ export function smokeProblems(manifest: Manifest, paths: readonly string[]): str
 		for (const declared of manifest.pi[field] ?? []) {
 			if (paths.some((path) => names(declared, path))) continue;
 			problems.push(`${manifest.name}: declares ${field} ${declared}, which the tarball does not carry`);
+		}
+	}
+	// A `files` row is a claim about the tarball the way `pi` is: `docs/extensions/**` in a package with no
+	// `docs/` reads as a shipped page and ships nothing, and nothing else compares the two.
+	for (const pattern of manifest.files ?? []) {
+		if (pattern.startsWith("!")) continue;
+		if (paths.some((path) => names(pattern, path))) continue;
+		problems.push(`${manifest.name}: files ${pattern} matches nothing in the tarball`);
+	}
+	const image = manifest.pi.image;
+	if (image !== undefined) {
+		// A card image is either a path into this repository or a raw URL *of* this repository; both name a
+		// file that has to be there, and `raw.githubusercontent.com/…/main/assets/screens/team-board.png`
+		// outlived the file it named by two moves.
+		const raw = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[^/]+\/(.+)$/u.exec(image)?.[1];
+		const local = /^https?:/u.test(image) && raw === undefined ? undefined : (raw ?? image);
+		if (local !== undefined && !resolves(local)) {
+			problems.push(`${manifest.name}: names image ${image}, which is not in the repository`);
 		}
 	}
 	return problems;
@@ -118,7 +144,10 @@ export async function smoke(): Promise<string[]> {
 				continue;
 			}
 			const text = readFileSync(join(pkg.root, "package.json"), "utf-8");
-			problems.push(...smokeProblems(JSON.parse(text) as Manifest, paths));
+			// A card image is repo-relative whichever form it takes: a raw URL of this repository names the same
+			// tree, so one resolver answers both. The script runs from the repository root.
+			const resolves = (path: string): boolean => existsSync(path.replace(/^\.\//, ""));
+			problems.push(...smokeProblems(JSON.parse(text) as Manifest, paths, resolves));
 		}
 	} finally {
 		rmSync(scratch, { recursive: true, force: true });
