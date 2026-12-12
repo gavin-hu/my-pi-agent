@@ -42,7 +42,7 @@ function collapsed(detailsOf: SubagentDetails, width = 80): string[] {
 }
 
 /** The expanded view's rows, at a width. */
-function expanded(detailsOf: SubagentDetails, width = 80): string[] {
+function expanded(detailsOf: SubagentDetails, width = 80): readonly string[] {
 	const container = new Container();
 	expandedSteps(container, detailsOf, theme, NOW);
 	return container.render(width);
