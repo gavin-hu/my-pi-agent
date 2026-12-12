@@ -55,7 +55,7 @@ export function dialogScript(options: DialogOptions): string {
   /**
    * The element the state is written on, which is the trigger that opened the sheet.
    *
-   * It is not `opener`: focus goes back to the row the reader opened from, while the state follows
+   * It is not the opener: focus goes back to the row the reader opened from, while the state follows
    * the card on screen — a walk from card to card moves one and not the other, and merging them
    * would send focus to the last card read rather than the first.
    */
@@ -78,7 +78,7 @@ export function dialogScript(options: DialogOptions): string {
     return nodes;
   }
   /** The state, written on the element that opened the sheet — when it says it opens one. */
-  function stamp(element, open) {
+  function stateOn(element, open) {
     if (element && element.setAttribute && element.hasAttribute("aria-haspopup"))
       element.setAttribute("aria-expanded", String(open));
   }
@@ -89,9 +89,9 @@ export function dialogScript(options: DialogOptions): string {
     // screen is the expanded one, and the row left behind is collapsed.
     if (open && isOpen()) {
       if (document.activeElement !== stamped) {
-        stamp(stamped, false);
+        stateOn(stamped, false);
         stamped = document.activeElement;
-        stamp(stamped, true);
+        stateOn(stamped, true);
       }
       return;
     }
@@ -102,11 +102,11 @@ export function dialogScript(options: DialogOptions): string {
       opener = document.activeElement;
       openerId = opener && opener.id ? opener.id : "";
       stamped = opener;
-      stamp(stamped, true);
+      stateOn(stamped, true);
       var first = focusables()[0];
       if (first) first.focus();
     } else {
-      stamp(stamped, false);
+      stateOn(stamped, false);
       stamped = null;
       if (opener) {
         // A frame can replace the node that opened this — the board rebuilds a lane when a card in
