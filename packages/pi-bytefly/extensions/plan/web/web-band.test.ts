@@ -167,11 +167,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 		// The phone's bound moved out by 16 with the row's fourth verb (#1685): approve, refine and save
 		// do not fit beside the reading line at 390, so the row wraps and More takes a second line — the
 		// band still costs its one row, and `planTop - headerBottom` still holds, which is the structural
-		// promise this case protects. The narrow window's number moved once, and by the 2 the header was
-		// short of the kit's floor: `2176a0497` put `min-height: 24px` under a control family the row's
-		// tabs belong to, so the header grew and the document starts at 226.
+		// promise this case protects. The narrow window's number did not move.
 		for (const [width, bound] of [
-			[390, 226],
+			[390, 224],
 			[900, 180],
 		] as const) {
 			const page = await open(width);
@@ -181,7 +179,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 			expect(shape.bandHeight, `the shut band is one row,`).toBeLessThanOrEqual(46);
 			expect(shape.headVisible, "the head panel is not drawn behind a shut fold").toBe(false);
 			expect(shape.planTop - shape.headerBottom, "nothing but the row sits under the header").toBeLessThanOrEqual(46);
-			expect(shape.docTop, `the document starts at ${shape.docTop}, never below ${bound}`).toBeLessThanOrEqual(bound);
+			expect(shape.docTop, `the document starts above ${bound}, at ${shape.docTop}`).toBeLessThan(bound);
 		}
 	});
 
