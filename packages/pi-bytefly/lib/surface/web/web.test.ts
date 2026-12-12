@@ -281,9 +281,9 @@ describe("web markup", () => {
 	test("paints each icon with its own appearance's accent and mark", () => {
 		const [dark = "", light = ""] = iconSvgs(markIcon());
 		expect(dark).toContain(WEB_THEME_TOKENS.dark["--accent"]);
-		expect(dark).toContain(WEB_THEME_TOKENS.dark["--accent-alt"]);
+		expect(dark).toContain(WEB_THEME_TOKENS.dark["--signature"]);
 		expect(light).toContain(WEB_THEME_TOKENS.light["--accent"]);
-		expect(light).toContain(WEB_THEME_TOKENS.light["--accent-alt"]);
+		expect(light).toContain(WEB_THEME_TOKENS.light["--signature"]);
 		expect(dark).not.toBe(light);
 	});
 

@@ -231,13 +231,7 @@ describe("the page's elevation", () => {
 			if (shadow[1].startsWith("inset ")) continue;
 			// A removal is not an elevation: the print and reduced-motion blocks take the lift away.
 			expect(
-				[
-					"none",
-					"var(--shadow-1)",
-					"var(--shadow-2)",
-					"var(--shadow-2)!important",
-					"var(--shadow-2),var(--shadow-glow)",
-				],
+				["none", "var(--shadow-1)", "var(--shadow-2)", "var(--shadow-2)!important"],
 				shadow[1],
 			).toContain(shadow[1]);
 		}
