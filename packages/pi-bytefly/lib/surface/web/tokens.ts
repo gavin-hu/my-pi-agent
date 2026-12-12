@@ -237,6 +237,11 @@ function paletteOf(appearance: Appearance): Record<string, string> {
 	// A label on the accent fill is the canvas colour: the light theme's deep blue takes the near-white
 	// canvas at 6.42:1, and the dark theme's pale periwinkle the canvas it sits on at 10.98:1.
 	tokens["--on-accent"] = canvas;
+	// The label of a fill is its own ink: `--on-accent` is the canvas colour, which a signature fill
+	// turns into dark-on-violet at 3.75:1. White clears both signatures — 5.05 on dark's #6b4eff and
+	// 6.12 on light's #5b3df5 — and it is the page's own primary-button label, so the value is stated
+	// once here rather than derived from a canvas it cannot use.
+	tokens["--on-signature"] = "#ffffff";
 	// The one token whose value is an image: a drawn control's tick, stroked in the canvas above.
 	tokens["--tick"] = tickOf(appearance);
 	tokens["--scrim"] = steps.scrim;
@@ -251,6 +256,10 @@ function paletteOf(appearance: Appearance): Record<string, string> {
 	tokens["--code-plane"] = withAlpha(mix(canvas, theme.vars.text ?? "", 0.5), steps.codeAlpha);
 	tokens["--md-code"] = resolve(theme, theme.colors.mdCode ?? "");
 	for (const [token, name] of SYNTAX_ALIASES) tokens[`--tok-${token}`] = resolve(theme, theme.colors[name] ?? "");
+	// The reasoning scale, one token per level: the seven inks a session's level is drawn in, under the
+	// names the thinking family reads. A scale, so a page names a level and never a colour.
+	for (const level of ["Off", "Minimal", "Low", "Medium", "High", "Xhigh", "Max"])
+		tokens[`--thinking-${level.toLowerCase()}`] = resolve(theme, theme.colors[`thinking${level}`] ?? "");
 	return tokens;
 }
 
