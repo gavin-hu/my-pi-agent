@@ -183,7 +183,10 @@ whose strip a frame replaced, wires nothing rather than throwing on its first pa
 
 `THEME_JS` is the pre-paint bootstrap and lives in the head; `THEME_TOGGLE_JS`
 paints the glyph, follows the system until the reader chooses, and then keeps the
-choice. Neither page reloads for a theme.
+choice. Neither page reloads for a theme. Both also settle the tab: `markIcon`
+answers the *system* in plain markup, and a stored choice is a different fact, so
+one `markIcons(theme)` in each script points the two icon links at the appearance
+the page is showing — the losing icon says `not all`, never an empty attribute.
 
 ## A file has one body
 
