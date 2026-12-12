@@ -71,9 +71,10 @@ ${WEB_LAYER_CSS}
 .bf-review.bf-md{overflow-x:hidden;overflow-y:auto}
 /* Sticky header: the kit's toolbar says who the page is of and how it is doing, and the
    control row under it holds the page's own actions (the kit's shape; see lib/surface/web/README.md). */
-/* The subject is the plan's title, so it is read from its head — the kit cuts a path's head
-   because a path ends in the folder being read, and a title ends in nothing. */
-.review-bar .bf-context--subject{direction:ltr;text-align:left}
+/* The subject is the plan's title, so it is read from its head — the kit cuts a path's head, and a
+   title ends in nothing. The kit's ink is a path's (13px mono, --dim); here the line is the page's
+   name, the loudest thing in the row after the mark, and the path ink stays in the footer (#1676). */
+.review-bar .bf-context--subject{direction:ltr;text-align:left;font:var(--fw-semibold) var(--fs-base)/20px var(--font-ui);color:var(--text)}
 /* The review's state sentence is longer than a stream's, so the pill may shrink inside the
    toolbar instead of overflowing it. */
 .review-bar .bf-live{max-width:100%}
@@ -82,9 +83,9 @@ ${WEB_LAYER_CSS}
    styles it through the toolbar rather than wearing a class of its own. */
 .review-bar .bf-status{max-width:42ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .review-bar .bf-status:empty{display:none}
-/* The finish block: what this page's own decisions do, in the reader's role. One or two
-   button names in the text colour, and the sentence around them quiet. */
-.review-finish{margin:0;padding:var(--space-2) var(--space-3);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-snug)}
+/* The finish block: what this page's own decisions do, in the reader's role. No frame — it sat in the
+   rail's head as the only boxed thing on the page, above the outline it exists to show (#1680). */
+.review-finish{margin:0 0 var(--space-2);padding:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-snug)}
 .review-finish strong{color:var(--text);font-weight:var(--fw-semibold)}
 /* Review panel: the facts that role is owed, the view switch with its caption and count, the
    reader's finish block, the section outline, then the keys. */
@@ -370,11 +371,13 @@ ${coarsePointer(
 }
 /* The toolbar keeps the kit's row at every width: the subject takes a row of its own when
    the line cannot hold it, and the page's actions stay in their own bar. */
-/* The row's left half says where the reader is: one clipped line, mono and quiet — a fact, not a
-   control, so it takes no tab stop and never competes with the verbs at the row's other end. */
-.review-where{min-width:0;flex-wrap:nowrap;align-items:center}
+/* The row's left half says where the reader is: one line, mono and quiet — a fact, not a control, so
+   it takes no tab stop and never competes with the verbs at the row's other end. It takes the row's
+   free width: capped at 24ch it read "§ Cache the price tabl…" with ~600px empty beside it (#1679),
+   and the full name is its title attribute, which the painter has always set. */
+.review-where{flex:1 1 auto;min-width:0;flex-wrap:nowrap;align-items:center}
 .review-where__role{font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--muted)}
-#reading-section{min-width:0;max-width:24ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-xs) var(--font-mono);color:var(--muted)}
+#reading-section{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fs-xs) var(--font-mono);color:var(--muted)}
 #reading-section:empty{display:none}
 ${motionAllowed(".bf-block{transition:background var(--motion-fast) var(--motion-ease)}")}
 
@@ -481,7 +484,6 @@ ${tabStrip({
 	],
 })}
 <p class="review-note" id="review-note"><span id="review-note-view" aria-live="polite"></span> <span id="review-view-why" hidden></span></p>
-${finishBlock(data.role, data.canApprove)}
 </div>`
 		: undefined;
 	const railList = `<nav class="review-nav" aria-labelledby="outline-title"><p class="review-nav__title" id="outline-title">Sections</p><ul id="outline-list"></ul></nav>`;
@@ -558,7 +560,7 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 								summary: raw(band),
 								head: raw(railHead ?? ""),
 								list: raw(railList),
-								foot: raw(reviewHints(data.role, data.canApprove)),
+								foot: raw(`${finishBlock(data.role, data.canApprove)}\n${reviewHints(data.role, data.canApprove)}`),
 							},
 						}
 					: {}),

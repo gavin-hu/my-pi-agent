@@ -253,8 +253,27 @@ describe("the page's chrome", () => {
 		expect(REVIEW_CSS).toContain("@media (max-width:1180px){");
 		expect(REVIEW_CSS).not.toContain(".bf-app__sidebar{position:static");
 		expect(REVIEW_CSS).toContain(".review-nav__title{display:none}");
-		// A title is read from its head, unlike the paths the kit cuts; one page rule says so.
-		expect(REVIEW_CSS).toContain(".review-bar .bf-context--subject{direction:ltr;text-align:left}");
+		// A title is read from its head, unlike the paths the kit cuts, and it is the page's name: the
+		// kit's path ink is 13px mono --dim, so the review restates the type here (#1676).
+		expect(REVIEW_CSS).toContain(".review-bar .bf-context--subject{direction:ltr;text-align:left;");
+		expect(REVIEW_CSS).toContain("font:var(--fw-semibold) var(--fs-base)/20px var(--font-ui);color:var(--text)}");
+	});
+
+	test("gives the reading line the row, and the rail's finish sentence its foot", () => {
+		// Capped at 24ch it read "§ Cache the price tabl…" with ~600px empty beside it; the full name
+		// was already its title, so only the cap was the defect (#1679). The finish sentence left the
+		// rail's head — where it was the page's only boxed thing — for the foot (#1680).
+		expect(REVIEW_CSS).toContain(".review-where{flex:1 1 auto;min-width:0;");
+		expect(REVIEW_CSS).not.toContain("max-width:24ch");
+		expect(REVIEW_CSS).toContain(".review-finish{margin:0 0 var(--space-2);padding:0;");
+		expect(REVIEW_CSS, "no frame on the one sentence").not.toContain(
+			".review-finish{margin:0 0 var(--space-2);padding:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-snug);border",
+		);
+		const html = reviewPage();
+		const foot = html.slice(html.indexOf('class="bf-rail__foot"'));
+		expect(foot, "the sentence is the foot's, under the outline").toContain('class="review-finish"');
+		expect(foot, "and the key hints follow it").toContain('class="review-hints"');
+		expect(html.slice(0, html.indexOf('class="bf-rail__foot"'))).not.toContain('class="review-finish"');
 	});
 
 	test("wears the kit's inline button instead of sizing its own", () => {
