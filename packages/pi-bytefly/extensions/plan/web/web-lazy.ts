@@ -7,14 +7,16 @@
  * `web.ts` once, and `closeAll` on shutdown only closes a review that was already
  * opened, so a session that never reviewed a plan imports none of the server.
  *
- * The synchronous read (`current`) answers `undefined` until the module is loaded,
- * which is the truth: no review can be open before a load.
+ * The synchronous reads (`current`, `parkedFor`) answer from what is already loaded, which is the
+ * truth: no review can be open before a load.
  *
  * `start` forwards the answer unchanged — a `refused` arm is the loaded module's reason, and a
- * load that throws is still a throw, so this proxy neither swallows nor renames either one.
+ * load that throws is still a throw, so this proxy neither swallows nor renames either one. Every
+ * member is a line of the spec (`lazySeam`), so a member the seam grows is a spec that cannot
+ * compile until it says how it is answered.
  */
 
-import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { lazy, lazySeam } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { PlanStore } from "../plans.ts";
 import type { PlanWebReview, PlanWebReviewDeps } from "../web.ts";
 
@@ -41,19 +43,22 @@ export function createLazyPlanWebReview(
 	load: PlanWebLoader = () => import("../web.ts"),
 ): PlanWebReview {
 	const review = lazy(async () => (await load()).createPlanWebReview(store, deps));
-	return {
-		start: async (cwd, plan, options) => (await review.get()).start(cwd, plan, options),
-		current: () => review.peek()?.current(),
+	return lazySeam(review, {
+		start: (r) => async (cwd, plan, options) => (await r.get()).start(cwd, plan, options),
+		current: (r) => () => r.peek()?.current(),
+		// The fact the ask routes on, and the reason this spec exists: a parked page is a reader
+		// waiting for the revision, so answering "none" sends `present` to the terminal screen behind
+		// their back. Peek, because an ask before any review must not import the server to learn that
+		// no page is open.
+		parkedFor: (r) => (path) => r.peek()?.parkedFor(path) === true,
 		// A closed page is a decided review: a plan's pages end with the decision, so this one
 		// reaches the loaded review the same way the shutdown does — never a load of its own.
-		closeFor: async (path) => {
-			const opened = review.peek();
-			if (opened !== undefined) await opened.closeFor?.(path);
+		closeFor: (r) => async (path) => {
+			await r.peek()?.closeFor(path);
 		},
 		// Shutdown must not start a load: a review that never opened has nothing to close.
-		closeAll: async () => {
-			const opened = review.peek();
-			if (opened !== undefined) await opened.closeAll();
+		closeAll: (r) => async () => {
+			await r.peek()?.closeAll();
 		},
-	};
+	});
 }
