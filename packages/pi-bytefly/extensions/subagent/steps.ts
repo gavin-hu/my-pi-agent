@@ -460,6 +460,11 @@ export function expandedSteps(container: Container, details: SubagentDetails, th
 		);
 		const contract = contractLine(step.record === undefined ? undefined : results[step.record]);
 		if (contract) addFaintRow(container, theme, contract);
+		// A step that failed says why here too: the collapsed row clips the message, and expanding
+		// a block may never show less than the block already showed.
+		const failed = step.record === undefined ? undefined : results[step.record];
+		const error = failed === undefined ? undefined : renderError(failed, resultStatus(failed), theme);
+		if (error) addFaintRow(container, theme, error);
 		const feeds = feedsLine(step);
 		if (feeds) addFaintRow(container, theme, feeds);
 		for (const [offset, child] of (step.children ?? []).entries()) {

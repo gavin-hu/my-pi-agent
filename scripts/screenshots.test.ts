@@ -525,7 +525,8 @@ describe("tool renderings", () => {
 		const subagent = renderings().find((rendering) => rendering.name === "subagent");
 		const call = (subagent?.lines(80) ?? []).map(stripTerminalSequences);
 		expect(call[0]?.startsWith("subagent ")).toBe(true);
-		expect(call[1]?.startsWith("╎ ")).toBe(true);
+		// Two call rows — the label and the graph — so the body's rail starts below them.
+		expect(call[2]?.startsWith("╎ "), "the rollup is the body's first row").toBe(true);
 
 		// The file-mutating tools carry their result on the call body: that body is
 		// railed, and there is no status band behind it.

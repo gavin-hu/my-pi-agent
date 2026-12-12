@@ -308,9 +308,7 @@ describe("resolveMode", () => {
 	});
 
 	test("enforces the step cap even when schema validation is bypassed", () => {
-		const tooMany = new Array(MAX_WORKFLOW_STEPS + 1)
-			.fill(null)
-			.map((_, index) => step("explorer", `s${index}`));
+		const tooMany = new Array(MAX_WORKFLOW_STEPS + 1).fill(null).map((_, index) => step("explorer", `s${index}`));
 		const rejected = resolveMode({ steps: tooMany });
 		expect("error" in rejected && rejected.error).toContain(`Max is ${MAX_WORKFLOW_STEPS}`);
 
