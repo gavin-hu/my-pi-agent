@@ -244,7 +244,8 @@ const CEILINGS: readonly Ceiling[] = [
 	// the `— gate:`/`— guard:` marks, the `— files:` sentence — is the skeleton's and the shape rows',
 	// printed by `enter`, and `approve` left the guideline list with the verb.
 	{ tool: "plan", max: 2_202, guidelines: 512, longest: 122 },
-	{ tool: "subagent", max: 2_757, guidelines: 602, longest: 137 },
+	// 2,757 → 3,397 for #1693: the fourth shape's schema (`steps[]`, `budget`), less the restatements it let go.
+	{ tool: "subagent", max: 3_397, guidelines: 602, longest: 137 },
 	{ tool: "job", max: 2_670, guidelines: 431, longest: 128 },
 	{ tool: "watch", max: 2_509, guidelines: 382, longest: 116 },
 	{ tool: "worktree", max: 2_017, guidelines: 534, longest: 177 },

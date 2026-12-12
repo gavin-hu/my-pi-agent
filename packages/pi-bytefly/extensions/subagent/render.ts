@@ -141,15 +141,7 @@ export interface SubagentCallContext {
  * later reject, so the call line reads every one defensively and never throws: a
  * throwing renderer makes Pi fall back to its own generic call line.
  */
-export type StreamedSubagentArgs = Partial<Record<keyof SubagentArgs, unknown>> & {
-	/**
-	 * The workflow a call requested, if it requested one: a field of its own rather than a schema
-	 * field, because the shape belongs to the orchestration that dispatches it. Until that lands,
-	 * nothing produces it but a fixture — so the renderer reads it defensively, and the model is
-	 * offered no fourth mode it could not run.
-	 */
-	workflow?: unknown;
-};
+export type StreamedSubagentArgs = Partial<Record<keyof SubagentArgs, unknown>>;
 
 /** One field of a partially-streamed element, or undefined when it has not arrived. */
 function streamedText(element: unknown, key: "agent" | "task" | "cwd"): string | undefined {
@@ -182,7 +174,7 @@ function callText(args: StreamedSubagentArgs, theme: Theme, context?: { cwd?: st
 	};
 	// A workflow names its graph rather than its agents: the counts lead, because they are what a
 	// narrow call line keeps when the graph row is dropped whole.
-	const workflow = workflowCall(args.workflow, theme);
+	const workflow = workflowCall(args.steps, theme);
 	if (workflow) {
 		return title + paint(theme, "label", workflow.label) + workflow.rows.map((row) => `\n${row}`).join("");
 	}

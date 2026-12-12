@@ -210,6 +210,19 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).toContain("askApprove()");
 	});
 
+	test("gives the refine dialog the keyboard, its own submit, and the fourth answer", () => {
+		// A dialog owns the keyboard: an open refine that modalOpen() did not know about would let `?`
+		// open the sheet behind it and `s` save under it. The field's Enter is a newline, so the button
+		// is the submit, and the key and the button open the same dialog (§1685).
+		expect(REVIEW_CLIENT_JS).toContain("window.bfRefine.isOpen()");
+		expect(REVIEW_CLIENT_JS).toContain('getElementById("refine-send")');
+		expect(REVIEW_CLIENT_JS).toContain("refineReview(settlement()");
+		expect(REVIEW_CLIENT_JS).toContain('deps.base() + "/api/refine"');
+		// One function for both doors: the key row and the button cannot drift apart.
+		const askRefine = REVIEW_CLIENT_JS.slice(REVIEW_CLIENT_JS.indexOf("function askRefine"));
+		expect(askRefine).toContain("window.bfRefine.open()");
+	});
+
 	test("announces a status to its own quiet node, not the header line", () => {
 		// The header is where a reader looks for the state, and a live region there interrupts on
 		// every frame the stream paints (lib/surface/web/README.md). The sentence a screen reader hears is

@@ -61,7 +61,7 @@ export interface SettleDeps {
 	 */
 	markParked(): void;
 	/** Record how the review ended, stop following it, and stop offering to change it. */
-	markSettled(kind: "saved" | "approved" | "closed"): void;
+	markSettled(kind: "saved" | "approved" | "refined" | "closed"): void;
 	settleStream(): void;
 	lockActions(): void;
 	/** Repaint the header chip and the facts. */
@@ -95,11 +95,15 @@ export function submitNotes(
 	okText: string,
 	failText: string,
 	onOk: (() => void) | null,
+	direction?: string,
 ): Promise<SettleResult> {
 	return deps
 		.post(url + "?token=" + encodeURIComponent(deps.token()), {
 			notes: deps.notes(),
 			rev: deps.rev(),
+			// A refine's words ride the same body: one parse on the server, and the notes it settles
+			// are written before the direction is answered.
+			...(direction === undefined ? {} : { refinement: direction }),
 		})
 		.then((result) => {
 			if (result.ok) {
@@ -156,6 +160,32 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	);
 }
 
+/**
+ * Refine the plan from the dialog's words: the round ends as refined, and the comments typed on the
+ * way are written first — the route settles them before it answers.
+ *
+ * A refine is not a save: nothing is kept for a next round, the page ends, and the direction is the
+ * round's own words rather than a note about one.
+ */
+export function refineReview(deps: SettleDeps, words: string): Promise<SettleResult> | null {
+	if (deps.settled()) return null;
+	const direction = words.trim();
+	if (direction === "") return null;
+	deps.setStatus("Refining\u2026");
+	return submitNotes(
+		deps,
+		deps.base() + "/api/refine",
+		"Refined \u2014 return to Pi to continue.",
+		"Could not refine: ",
+		function () {
+			deps.markSettled("refined");
+			deps.settleStream();
+			deps.lockActions();
+		},
+		direction,
+	);
+}
+
 /** Approve the plan, which finishes the review. */
 export function approveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	if (deps.settled()) return null;
@@ -201,4 +231,6 @@ export function cancelReview(deps: SettleDeps): Promise<void> | null {
 }
 
 /** The settlement rules as source, for the client bundle. */
-export const WEB_SETTLE_JS = [submitNotes, saveReview, approveReview, cancelReview].map(pageSource).join("\n\n");
+export const WEB_SETTLE_JS = [submitNotes, saveReview, approveReview, refineReview, cancelReview]
+	.map(pageSource)
+	.join("\n\n");

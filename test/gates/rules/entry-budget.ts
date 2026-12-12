@@ -42,8 +42,8 @@ const ENTRY_BUDGET: readonly Row[] = [
 	},
 	{
 		key: "subagent",
-		height: 35,
-		why: "the runner, its schema, the child supervisor and the invocation seam; #1662 adds `steps.ts`, the workflow view, because `render.ts` was 578 of 600 lines and a view may not live in another view's module",
+		height: 36,
+		why: "the runner, its schema, the child supervisor and the invocation seam; #1662 adds `steps.ts`, the workflow view, because `render.ts` was 578 of 600 lines and a view may not live in another view's module; #1693 adds `workflow.ts`, the graph math — waves, guards, fan-out widths and substitution — split out of `orchestrate.ts` so a rule is testable without a spawn, which is the same reason `steps.ts` left the view",
 	},
 	{ key: "web-access", height: 41, why: "two tools and the fetch/search configs they validate" },
 	{ key: "goal", height: 36, why: "one row, one fold and the tool that draws both" },

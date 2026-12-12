@@ -2,10 +2,11 @@
  * subagent — delegate tasks to specialized subagents.
  *
  * Each invocation spawns a separate `pi --mode json` process, giving the
- * subagent an isolated context window. Three modes are supported: `single`
+ * subagent an isolated context window. Four modes are supported: `single`
  * (one agent + task), `parallel` (independent tasks with bounded concurrency),
- * and `chain` (sequential steps, with `{previous}` replaced by the prior
- * output).
+ * `chain` (sequential steps, with `{previous}` replaced by the prior output),
+ * and `workflow` (a declared DAG: `from` orders, `when` guards, `items` fans
+ * out over an array a parent's JSON reply held).
  *
  * Agents are the built-ins in `agents.ts` plus optional user agents loaded from
  * `<agent-dir>/agents` and project agents from the nearest `.pi/agents`; the
@@ -28,14 +29,15 @@ import {
 } from "./agents.ts";
 import { loadSubagentConfig, type SubagentConfig } from "./config.ts";
 import { createLiveChildren } from "./live.ts";
-import { runChainMode, runParallelMode, runSingleMode, type ModeContext } from "./orchestrate.ts";
+import { runChainMode, runParallelMode, runSingleMode, runWorkflowMode, type ModeContext } from "./orchestrate.ts";
 import { renderSubagentCall, renderSubagentResult } from "./render.ts";
 import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { finishedEvent } from "./accounting.ts";
 import { runSingleAgent, type RunOptions } from "./run.ts";
-import { SubagentParams, resolveMode, type SubagentArgs } from "./schema.ts";
+import { SubagentParams, MAX_CONCURRENCY, resolveMode, type SubagentArgs } from "./schema.ts";
 import { toRecord } from "./stream.ts";
 import type { DispatchDefaults, SingleResult, SubagentDetails } from "./types.ts";
+import { planGraph, type PlannedGraph } from "./workflow.ts";
 
 export const TOOL_NAME = "subagent";
 
@@ -48,7 +50,7 @@ const AGENT_NAMES = formatAgentNames(BUILTIN_AGENTS);
 
 const DESCRIPTION = [
 	"Delegate tasks to specialized subagents with isolated context windows.",
-	"Provide exactly one mode — single (`agent` + `task`), parallel (`tasks`), or chain (sequential, `{previous}` placeholder).",
+	"Provide exactly one mode — `agent`+`task`, `tasks`, `chain`, or `steps` (a declared graph: `from` orders, `when` guards, `items` fans out).",
 	"Each runs in its own process, inheriting the current model and thinking level.",
 	`Built-in agents: ${AGENT_NAMES}.`,
 ].join(" ");
@@ -56,15 +58,16 @@ const DESCRIPTION = [
 const GUIDELINES = [
 	"Use `subagent` for broad codebase exploration, parallel research, or isolated implementation work that would bloat the main context.",
 	"Prefer `explorer` first when another agent would otherwise re-read many files, then pass its output to `planner` or `worker`.",
-	"Run independent tasks with `tasks` (max 8, up to 4 at once); use `chain` only when each step needs the previous step's output.",
+	"Use `tasks` for independent work (8 max, 4 at once); `steps` when a step reads an earlier one's JSON reply or runs one per item.",
 	"Project-local agents are repository-controlled and load only when `agentScope` includes them; an untrusted project requires confirmation.",
 ];
 
-/** Names referenced by a call, across all three modes. */
+/** Names referenced by a call, across all four modes. */
 function requestedAgentNames(args: SubagentArgs): string[] {
 	const names = new Set<string>();
 	if (args.chain) for (const step of args.chain) names.add(step.agent);
 	if (args.tasks) for (const task of args.tasks) names.add(task.agent);
+	if (args.steps) for (const step of args.steps) names.add(step.agent);
 	if (args.agent) names.add(args.agent);
 	return Array.from(names);
 }
@@ -156,10 +159,20 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			}
 
 			const mode = resolution.mode;
+			// A cycle is only visible in the graph, so it is refused here — before anything is
+			// reserved — and the call gets a sentence rather than a block with no rows in it.
+			let workflow: PlannedGraph | undefined;
+			if (mode === "workflow") {
+				const planned = planGraph(args.steps ?? []);
+				if ("error" in planned) {
+					return textResult(planned.error, { mode: "single", results: [] } satisfies SubagentDetails);
+				}
+				workflow = planned.graph;
+			}
 			const agentScope: AgentScope = args.agentScope ?? "user";
 			const discovery = discoverAgents(root, agentScope);
 			const agents = discovery.agents;
-			const requestedTotal = args.chain?.length ?? args.tasks?.length ?? 1;
+			const requestedTotal = args.chain?.length ?? args.tasks?.length ?? args.steps?.length ?? 1;
 			const config = settings ?? loadSubagentConfig(ctx.cwd);
 			const makeDetails = (results: SingleResult[]): SubagentDetails => ({
 				mode,
@@ -198,8 +211,9 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 
 			// A call is refused whole rather than half-run, and it reserves what it *plans*:
 			// a batch of 8 holds all eight even though only MAX_CONCURRENCY of them run at
-			// once, so a second call waits instead of doubling the pool.
-			const planned = mode === "parallel" ? (args.tasks?.length ?? 1) : 1;
+			// once, so a second call waits instead of doubling the pool. A workflow never runs
+			// more than MAX_CONCURRENCY at once, so that is what it holds.
+			const planned = mode === "parallel" ? (args.tasks?.length ?? 1) : mode === "workflow" ? MAX_CONCURRENCY : 1;
 			const refusal = live.plan(planned);
 			if (refusal) return failedResult(refusal, makeDetails([]));
 
@@ -219,6 +233,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			try {
 				// `await` inside the `try`, not a bare `return`: a bare return would evaluate the
 				// promise, run the `finally` at once, and free slots the children still occupy.
+				if (mode === "workflow" && workflow) return await runWorkflowMode(context, workflow);
 				if (mode === "chain" && args.chain) return await runChainMode(context);
 				if (mode === "parallel" && args.tasks) return await runParallelMode(context);
 				return await runSingleMode(context);

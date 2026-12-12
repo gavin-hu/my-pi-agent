@@ -11,8 +11,9 @@ not fill your conversation; only its final reply comes back.
   allowlist, so a `worker` cannot reach back into `subagent`.
 - **Four built-ins**, no files needed: `explorer`, `planner`, `reviewer`,
   `worker`.
-- **One, many, or in order**: a single agent, up to eight in parallel (four at a
-  time), or a chain where `{previous}` carries the last step's output.
+- **One, many, in order, or a graph**: a single agent, up to eight in parallel (four at a
+  time), a chain where `{previous}` carries the last step's output, or a declared
+  workflow that guards a step and fans out over what an earlier one found.
 
 ## What you can do
 
@@ -22,6 +23,8 @@ not fill your conversation; only its final reply comes back.
 | Get a review of a diff | ask for a `reviewer` |
 | Run three investigations at once | ask for parallel tasks |
 | Do steps in order | ask for a chain; each step gets the previous output |
+| Run a step only if an earlier one found something | ask for a `steps` workflow with a `when` guard |
+| Do one thing per file an earlier step found | `items: { over: "scan.files" }` on that step |
 | Use your own agent files | `agentScope` — user, project, or both |
 | Force a delegation that cannot write or fetch | `readOnly: true` (plan mode does it for you) |
 | Give a step its own directory | `cwd` per task or step |
@@ -54,31 +57,44 @@ parallel batch, and a chain.
 | `worker` | read, write, edit, bash, grep, find, ls, read_doc | general execution; reports what changed |
 
 **The call.** One mode per call: `agent` + `task`; `tasks[]` for a parallel batch;
-`chain[]` for ordered steps. Plus optional `cwd`, `agentScope`
-(`user`/`project`/`both`), and `readOnly`. An unknown agent name is refused with the
-roster it resolved.
+`chain[]` for ordered steps; `steps[]` for a declared workflow. Plus optional `cwd`,
+`agentScope` (`user`/`project`/`both`), `readOnly`, and `budget` for a workflow. An
+unknown agent name is refused with the roster it resolved.
 
-**Bounds.** Parallel: 8 tasks, 4 at once. Chain: 8 steps, stops at the first
-failure. What a step hands the next through `{previous}`: 24 KiB. What one result
-hands the model: 50 KiB; the tool details keep a bounded record, and the child's
-whole stream is at the log path the record names. A session: 8 delegated children
-in flight, counted across calls by what each call plans to start — a batch of 8
-reserves all eight, so a second call waits rather than doubling the pool, and a
-call that would exceed the eight is refused whole before any child starts.
+**Bounds.** Parallel: 8 tasks, 4 at once. Chain: 8 steps, stopping at the first
+failure. What a step hands the next through `{previous}`: 24 KiB; what one result
+hands the model: 50 KiB, with the bounded record and the child's log path on the
+details. A session: 8 delegated children in flight, counted across calls by what
+each call plans to start — a batch of 8 reserves all eight, so a second call waits
+rather than doubling the pool, and a call over the eight is refused before any child
+starts. A workflow holds 4, since it never runs more than 4 at once.
 
-**Workflows — the drawing only.** A result whose details carry a `steps` graph draws as a
-workflow instead of a row per process: a rollup counted in **steps**, one row per
-step, a fan-out as one row carrying its own run count, and a footer that counts every
-process — so a six-step block can close on fourteen runs, and the two numbers never
-share a fraction. A step no predicate let through draws `–` and the word that says why:
-`skipped · clean=false` is a predicate saying no, `not reached · waits on fix-a` is an
-upstream failure that ate it. `ctrl+o` opens the graph: the contract a step's output
-parsed as, what it feeds, and a fan-out's runs dotted `4.1 … 4.11`, never flattened to
-`1..11`. A declared budget is one faint fact on the last row.
+**Workflows.** `steps[]` declares a graph: `from` names the steps a step waits on,
+`when` guards one, and `items` runs one agent per element of a parent's array — `{
+id: "sweep", agent: "worker", from: ["scan"], items: { over: "scan.files", max:
+8 } }` is one worker per file the scan found. A call runs it in waves, each step
+starting when every parent has settled, under one pool of 4: the graph is fixed
+once written, and only the *decisions* are late.
 
-Nothing dispatches a workflow yet — the orchestration that would build one is its own
-card, and this page describes the block it will draw. Until then the call takes the
-three shapes above, unchanged.
+A step's last message is read as JSON, and that object is its **contract** — `field`
+walks it (`scan.clean`, `scan.files.0`). Ask each step for one bare object and no
+prose: a fenced or chatty reply is a contract nobody can read, so every guard and
+fan-out below it has nothing to decide from. `when.op` is `eq` (the default), `ne`,
+`exists`, `in`, `gt` or `lt`, and an absent field skips the step, because a guard
+nobody can evaluate is never a yes. The operator stays out of the block: `skipped ·
+clean=false` prints the fact that was read, not the rule that was asked.
+
+A **failed step starves its descendants** (`not reached · waits on fix-a`), while a
+**fan-out that loses a child does not**: its tally carries the misses (`9/11 · 2
+failed`) and the step below still runs. `budget.runs` (24 undeclared, 48 at most) and
+`budget.input` are spent before the run that would break them, and only a declared
+cap draws the `budget:` row.
+
+**The block.** A workflow draws as steps, not a row per process: a rollup counted in
+**steps**, one row per step, a fan-out as one row carrying its own run count, and a
+footer counting every process — so a six-step block can close on fourteen runs, and
+the two numbers never share a fraction. `ctrl+o` opens the graph: the contract a
+step's output parsed as, what it feeds, and a fan-out's runs dotted `4.1 … 4.11`.
 
 **Plan mode.** The tool stays active but every call is forced read-only.
 
