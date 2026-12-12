@@ -33,8 +33,8 @@ export const WEB_CONTROL_CSS = `/* A button is an action, and v4 gives it an ins
 .bf-theme-toggle:hover{background:var(--accent-soft)}
 .bf-btn--icon{min-width:30px;text-align:center;line-height:1}
 /* A finger's target is stated here rather than in a page's sheet, and that placement is the whole
-   of #1691: .bf-btn--icon sits in the components layer, a cascade layer outranks specificity, so
-   no shell or page rule can widen this box — #1678 had to restate 44 in the plan page's own block
+   of card 1691: .bf-btn--icon sits in the components layer, a cascade layer outranks specificity, so
+   no shell or page rule can widen this box — card 1678 had to restate 44 in the plan page's own block
    for that reason, and every other page that draws an icon button (browse's disclosure, the team
    card's closes, the chrome's key sheet and theme toggle) kept the mouse's 30px target. The query
    is media.ts's, so the wording has one home and no family spells it. */

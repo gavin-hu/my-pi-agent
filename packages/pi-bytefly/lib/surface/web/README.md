@@ -315,7 +315,11 @@ Windows High Contrast replaces colour but not a drawn control.
 
 A page that answers the reader's own device asks `media.ts` for it — `reducedMotion`,
 `motionAllowed`, `coarsePointer`, `hoverless` — and passes its rules, never the query: a
-preference that two pages spell two ways is two behaviours for one reader.
+preference that two pages spell two ways is two behaviours for one reader. The kit asks for its
+own: an icon button is a mouse's 30px box and a thumb's 44, and both rules sit beside each other in
+`components/control.ts`, because a cascade layer outranks specificity — a page that restated a kit
+target would be a second answer laid over the first (#1691, which is how the 44 reached browse and
+the team page instead of the plan page alone). A page asks only for a target of its own.
 
 ## Tests
 
