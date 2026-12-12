@@ -130,10 +130,10 @@
       "./packages/pi-bytefly/extensions/bytefly/index.ts"
     ],
     "skills": [
-      "./skills"
+      "./packages/pi-bytefly/skills"
     ],
     "themes": [
-      "./themes/*.json"
+      "./packages/pi-bytefly/themes/*.json"
     ],
     "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/chrome.png"
   },
