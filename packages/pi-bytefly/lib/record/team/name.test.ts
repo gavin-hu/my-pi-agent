@@ -81,6 +81,38 @@ describe("a name a person typed", () => {
 	});
 });
 
+describe("a name the model's door may take", () => {
+	test("is refused when the team does not state it, in the list's own words", () => {
+		// The one difference from a person's door: a typed label is an authority, a model's is not.
+		expect(takeName(pool({ wanted: "core-claims", stated: true }))).toEqual({
+			kind: "refused",
+			error: "the team's names are `tom`, `sam` — `/team join` draws one, and a person types any other.",
+		});
+	});
+
+	test("is taken when the team states it, exactly as a person's door decides it", () => {
+		expect(takeName(pool({ wanted: "sam", stated: true }))).toEqual({ kind: "take", name: "sam" });
+	});
+
+	test("draws the first free name when the door names none", () => {
+		expect(takeName(pool({ stated: true, worn: [wearer(OTHER, "tom", 5)] }))).toEqual({ kind: "take", name: "sam" });
+	});
+
+	test("keeps the name it already wears, so a re-join is not a rename", () => {
+		expect(takeName(pool({ mine: "old", stated: true, worn: [wearer(ME, "old", 10)] }))).toEqual({
+			kind: "kept",
+			name: "old",
+		});
+	});
+
+	test("says the team states none when the list is empty, and names its door", () => {
+		expect(takeName(pool({ wanted: "ada", stated: true, teammates: [] }))).toEqual({
+			kind: "refused",
+			error: "the team states no names — `/team join <label>`, typed by a person, is the door.",
+		});
+	});
+});
+
 describe("a bare join's draw", () => {
 	test("takes the first name the list leaves free", () => {
 		expect(takeName(pool({ worn: [wearer(OTHER, "tom", 5)] }))).toEqual({ kind: "take", name: "sam" });

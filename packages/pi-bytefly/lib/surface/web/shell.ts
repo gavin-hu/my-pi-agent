@@ -286,11 +286,20 @@ export const WEB_NOTES_CSS = notesColumn();
  * column cannot collapse the plan. Both numbers are the body's, so the worst case is the band plus
  * 90%. A flat share gave one card a column of air under it while the plan — the thing being read —
  * kept 45% of a phone and cut a line in half.
+ *
+ * The pane is the column's only flexible row. A flex basis is a content height, and the pane's is the
+ * document's — thousands of pixels on a long plan — while the band and the column carry a row and a
+ * head. Shrink is weighted by basis, so with all three flexible the document took ~99% of the deficit
+ * and 44px rows came out 7 and 8 on a phone (#1673): `flex:0 0 auto` on both is what makes their
+ * height their content and the pane's floor the only thing a long document can move.
  */
 export const WEB_NOTES_ROWS_CSS = `@media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 .bf-app__body--notes{display:flex;flex-direction:column}
 .bf-app__body--notes>.bf-app__main{flex:1 1 auto;min-height:45%}
-.bf-app__body--notes>.bf-app__aside{flex:0 1 auto;min-height:0;max-height:45%}
+/* The band is its summary row, shut or open: without this line it inherits the base sidebar's flex and
+   a long document shrinks it to a sliver, which is the row a reader opens the outline with. */
+.bf-app__body--notes>.bf-app__sidebar{flex:0 0 auto}
+.bf-app__body--notes>.bf-app__aside{flex:0 0 auto;min-height:0;max-height:45%}
 /* An opened outline is what the reader asked for, so the band takes a real share of the body while it
    is open and the notes step aside — they are the one part nobody is navigating. The plan keeps its
    floor either way, because a fold that left no document to look at would be a page, not a fold. */

@@ -5,10 +5,12 @@ import { busMessage } from "../../../../../test/helpers/bus.ts";
 import {
 	busToolSession as session,
 	joinBusSession as joins,
+	nameDoors,
 } from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
 import { fakeTheme } from "../../../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { ACTION_FIELDS } from "./protocol.ts";
+import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
+import { verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { createBusStore } from "./store.ts";
 import { TEAM_DESCRIPTION } from "./tools.ts";
 import type { SessionDetails } from "./types.ts";
@@ -99,9 +101,13 @@ describe("session tool", () => {
 
 	test("join puts this session on the round, and claim takes a path", async () => {
 		// Since #1607 the round's record and its mail are one surface, so the membership verbs are the
-		// tool's own: `join` writes the name on the session's block, and `claim` takes the path lock.
+		// tool's own: `join` writes the name on the session's block, and `claim` takes the path lock. The
+		// name is the team's — a door over the stated list — and the person answers the confirm.
 		const dir = scratchDir(temps, "pi-session-bus-");
-		const frontend = session(dir, "/repo/frontend", "s1", "frontend");
+		const frontend = session(dir, "/repo/frontend", "s1", "frontend", [], {
+			doors: nameDoors(["billing-lead"]),
+			confirm: true,
+		});
 		await frontend.bus.start(frontend.ctx);
 		const joined = await frontend.tool.execute(
 			"call",
@@ -348,16 +354,18 @@ describe("session tool", () => {
 		await frontend.bus.stop();
 	});
 
-	test("the description names every verb the protocol accepts", () => {
-		for (const action of Object.keys(ACTION_FIELDS)) expect(TEAM_DESCRIPTION).toContain(`\`${action}\``);
+	test("the description is the round's sentence and the verb table, and nothing else", () => {
+		// A summary clause used to sit between them, restating four verbs the table prints below. The
+		// equality is the contract: prose cannot join the description without becoming a verb's own doc.
+		expect(TEAM_DESCRIPTION).toBe(`${ROUND_CLOSED} ${verbHelp(TEAM_VERBS)}`);
 	});
 
 	test("every verb the protocol accepts draws a line, and the seat's read draws its own", () => {
 		const frontend = session(scratchDir(temps, "pi-session-bus-"), "/repo/frontend", "s1", "frontend");
 		// The collapsed line is a switch over details a record may hold, so the list it must answer is the
-		// protocol's rather than the union a type remembers: `state` reached that switch with no case and
+		// table's rather than the union a type remembers: `state` reached that switch with no case and
 		// answered `undefined`, which the frame clipped into a crash (2026-12-11, `crashes.json`).
-		const actions = Object.keys(ACTION_FIELDS) as SessionDetails["action"][];
+		const actions = TEAM_VERBS.actions as SessionDetails["action"][];
 		for (const action of actions) {
 			const details: SessionDetails = { action };
 			for (const expanded of [false, true]) {
