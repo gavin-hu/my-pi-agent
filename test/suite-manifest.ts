@@ -558,6 +558,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"sanitize",
 		"discovery",
 		"refusal",
+		"steps",
 	],
 	todo: ["lag-reminder", "replay", "runtime", "tools", "view/todo-screen"],
 	pending: ["channels", "drain", "extension", "pending"],
