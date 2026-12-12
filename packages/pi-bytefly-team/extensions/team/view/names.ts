@@ -98,9 +98,8 @@ export const BOARD_CLASS = {
 	dialogNoteAt: "board-dialog__note-at",
 	dialogNoteText: "board-dialog__note-text",
 
-	// The Team tab: three columns — the agents, the work that is moving, what arrived.
+	// The bus, as the mails tab draws it — the panes, and the agents' column the roster's sheet keeps.
 	team: "board-team",
-	teamGrid: "board-team__grid",
 	teamColumn: "board-team__column",
 	teamEmpty: "board-team__empty",
 	teamSkeleton: "board-team__skeleton",

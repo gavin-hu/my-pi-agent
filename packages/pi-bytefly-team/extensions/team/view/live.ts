@@ -388,7 +388,13 @@ const liveTemplate = String.raw`(function () {
     // is shown from that one fact rather than from a second parse of the address - which is how the two
     // names this page answered to before the round had three tabs (board, team) outlived them, and sent
     // every view=mail link to the cards (#1655).
+    //
+    // The address's own word is read once, before showView writes the canonical one back: a ?view=roster
+    // link named the members' column, and the column is a sheet now — so the alias lands on the works with
+    // that sheet open, which is the page the link asked for (#1689).
+    var asked = new URL(window.location.href).searchParams.get("view");
     showView(board.viewName());
+    if (asked === "roster" && window.bfRosterSheet) window.bfRosterSheet.open();
     wireChrome();
     skeletons();
     teamSkeleton();
