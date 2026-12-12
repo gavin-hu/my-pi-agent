@@ -64,8 +64,9 @@ in CI.
 That is the all-in-one. The pack is also published as four parts —
 [`pi-bytefly`](./docs/install.md#one-package-or-a-part-of-it) (the library, skills, themes
 and sixteen extensions), `pi-bytefly-code`, `pi-bytefly-team`, and `pi-bytefly-wechat` —
-so a session can install one surface instead of all of them. All five carry one version
-and publish from the same tag.
+so a session can install one surface instead of all of them. A page-bearing part also wants
+the base, which owns the session's `serve`; the install page says which. All five carry one
+version and publish from the same tag.
 
 Everything is optional and independently toggleable. Nothing is forked, and no
 installed Pi file is written to: Pi discovers the resources through the `pi`
