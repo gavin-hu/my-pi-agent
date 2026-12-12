@@ -228,9 +228,9 @@ export interface BoardSnapshot {
 }
 
 /**
- * Structured result carried in the `session` tool's details.
+ * Structured result carried in the `team` tool's details.
  *
- * Every verb {@link ACTION_FIELDS} names is in the union, because the collapsed line switches on
+ * Every verb `TEAM_VERBS.fields` names is in the union, because the collapsed line switches on
  * `action`: a verb the type forgot is a verb no case answers, and `state` answered `undefined`
  * there until 2026-12-11, when the frame clipped it into a crash.
  */

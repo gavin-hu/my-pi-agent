@@ -49,6 +49,10 @@ function harness() {
 	const doors: TeamDoors = {
 		state: async (ctx) =>
 			await readState({ runtime: board.runtime, ctx, me }, { load: stubDeferred().leadContext.get }),
+		// This harness names nobody: the take is `name.test.ts`'s, and the tool's own join cases are
+		// `mail/tools.test.ts`'s. A door that refused rather than half-answered keeps this suite about
+		// the seat's read.
+		name: async () => ({ kind: "refused", error: "this harness names no session" }),
 	};
 	return { board, me, doors };
 }
