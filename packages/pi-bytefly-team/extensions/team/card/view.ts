@@ -341,12 +341,12 @@ export interface ViewInput {
 	/** The machines the bus has recorded, from `hosts/`; absent reads as none. */
 	hosts?: readonly HostRecord[];
 	/**
-	 * Mail waiting on this repository's bus, read without consuming it.
+	 * The bus's queue as one pass read it: every message on it, and every reply that settles one.
 	 *
-	 * Read by the caller because the bus directory is the caller's fact; absent reads as
-	 * nothing waiting, which is what a machine with no bus has.
+	 * The ledger's own page, passed whole rather than as the desk's: what the page draws is decided here — who
+	 * owes what, which rows are nobody's, what the cap left out.
 	 */
-	waiting?: WaitingPage;
+	queue?: WaitingPage;
 	/** The lease's holder id, absent when nobody holds it: the Team tab pins that row and marks it `lead`. */
 	seat?: string;
 	/** The session this page is served by, from the page's own mount; absent reads the shared title. */
@@ -417,7 +417,7 @@ export function buildView(input: ViewInput): BoardView {
 		return state === undefined ? { ...who } : { ...who, state };
 	};
 	const items: ViewMail[] = [];
-	for (const message of input.waiting?.messages ?? []) {
+	for (const message of input.queue?.messages ?? []) {
 		const to: ViewRecipient[] = message.to.map(endOf);
 		// A copy no record holds is nobody's to answer, and the door that ends the file is the bus's own
 		// `Unheld` scope: counted before the cap, so debris cannot spend a slot a live ask needs.
@@ -426,14 +426,14 @@ export function buildView(input: ViewInput): BoardView {
 			continue;
 		}
 		const from = endOf({ id: message.from, label: message.fromLabel });
-		items.push({ ...message, from, to, owed: owedOf(message, to, since, input.waiting?.replies) });
+		items.push({ ...message, from, to, owed: owedOf(message, to, since, input.queue?.replies) });
 	}
 	// Newest first: a debt is answered in the order it was incurred, and a list a reader scrolls opens on what
 	// just arrived — so the ledger's queue is reversed here rather than kept in a second order.
 	items.reverse();
 	const drawn = items.slice(0, MAIL_LIMIT);
 	const remaining = items.length - drawn.length;
-	const refused = input.waiting?.refused ?? [];
+	const refused = input.queue?.refused ?? [];
 	// Before the signature, because one of its facts is the rollup's: `untouched` is the one
 	// membership the clock decides, and a frame that is never pushed leaves the queue short.
 	const built = buildRound(cards, input.now);

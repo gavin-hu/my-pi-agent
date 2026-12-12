@@ -95,7 +95,7 @@ describe("the snapshot the mission control reads", () => {
 			{ ...core, mode: "tui", lastSeen: NOW, mail: 2 },
 			{ ...old, mode: "tui", lastSeen: NOW - 20 * 60_000, mail: 1 },
 		];
-		const desk = view({ waiting: { messages: waiting, replies: new Set<string>() }, roster });
+		const desk = view({ queue: { messages: waiting, replies: new Set<string>() }, roster });
 		// The desk lists what arrived, newest first: news is a row here, and what it owes is a chip on it.
 		expect(desk.mail.items.map((message) => [message.id, message.owed])).toEqual([
 			["m-3", "answer"],
@@ -123,7 +123,7 @@ describe("the snapshot the mission control reads", () => {
 			at: NOW - index,
 		}));
 		const roster = [{ id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 }];
-		const capped = view({ waiting: { messages: debts, replies: new Set<string>() }, roster });
+		const capped = view({ queue: { messages: debts, replies: new Set<string>() }, roster });
 		expect(capped.mail.items).toHaveLength(MAIL_LIMIT);
 		expect(capped.mail.remaining).toBe(9);
 		// Newest first: the row the cap kept is the one that just landed, and every one of them owes nobody.
@@ -144,13 +144,13 @@ describe("the snapshot the mission control reads", () => {
 			at: NOW,
 		};
 		const reused = view({
-			waiting: { messages: [orphan], replies: new Set<string>() },
+			queue: { messages: [orphan], replies: new Set<string>() },
 			roster: [{ id: "s-new", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 }],
 		});
 		expect(reused.mail.items[0]?.to).toEqual([{ id: "s-gone", label: "billing-core", state: "absent" }]);
 		// The id that does have a record still answers, so the fix is the lookup and not a silence.
 		const held = view({
-			waiting: { messages: [{ ...orphan, to: [{ id: "s-new", label: "billing-core" }] }], replies: new Set<string>() },
+			queue: { messages: [{ ...orphan, to: [{ id: "s-new", label: "billing-core" }] }], replies: new Set<string>() },
 			roster: [{ id: "s-new", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 1 }],
 		});
 		expect(held.mail.items[0]?.to).toEqual([{ id: "s-new", label: "billing-core", state: "live" }]);
@@ -170,10 +170,10 @@ describe("the snapshot the mission control reads", () => {
 		const roster = [{ id: "s-me", label: "me", mode: "tui", lastSeen: NOW, mail: 0 }];
 		const none = view({ roster });
 		expect(none.mail).toEqual({ items: [], remaining: 0, unheld: 0 });
-		expect(view({ waiting: { messages: [handoff], replies: new Set<string>() }, roster }).sig).not.toBe(none.sig);
+		expect(view({ queue: { messages: [handoff], replies: new Set<string>() }, roster }).sig).not.toBe(none.sig);
 		// A reply naming the ask settles it, so what the row owes leaves — and the message itself stays a row.
-		const answered = view({ waiting: { messages: [ask], replies: new Set(["a1"]) }, roster });
-		expect(view({ waiting: { messages: [ask], replies: new Set<string>() }, roster }).sig).not.toBe(answered.sig);
+		const answered = view({ queue: { messages: [ask], replies: new Set(["a1"]) }, roster });
+		expect(view({ queue: { messages: [ask], replies: new Set<string>() }, roster }).sig).not.toBe(answered.sig);
 		expect(answered.mail.items[0]?.owed).toBe("read");
 	});
 

@@ -78,7 +78,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// Read, never consumed: an inbox is its owner's, and a frame is drawn once a second. A bus that
 	// cannot be read is a page with no teammates and an empty queue, said the same way as one that
 	// has never recorded anything — the page cannot act on the difference.
-	const { roster, waiting, hosts } = await context.bus();
+	const { roster, waiting: queue, hosts } = await context.bus();
 	const host = await context.host();
 	// The team's name for each session, from the record the read already opened: since #1099 it rides
 	// the row, so a frame pays no second read and no directory's mtime.
@@ -123,7 +123,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			...(context.self === undefined ? {} : { self: context.self }),
 			...(seatLapsedAt === undefined ? {} : { seatLapsedAt }),
 			authority: config.authority,
-			waiting,
+			queue,
 			...(named === undefined ? {} : { roster: named }),
 			...(hosts === undefined ? {} : { hosts }),
 			...(host === undefined ? {} : { host }),
