@@ -41,13 +41,7 @@ const OWED: Readonly<Record<string, readonly string[]>> = {
 		"packages/pi-bytefly/lib/record/workflow/evidence.ts",
 		"packages/pi-bytefly/lib/surface/page/names.ts",
 	],
-	codebase: [
-		"packages/pi-bytefly/lib/surface/diff/modes.ts",
-		"packages/pi-bytefly/lib/surface/diff/parse.ts",
-		"packages/pi-bytefly/lib/surface/diff/render.ts",
-		"packages/pi-bytefly/lib/surface/diff/status.ts",
-		"packages/pi-bytefly/lib/surface/page/file.ts",
-	],
+	codebase: [],
 	plan: [],
 	subagent: [],
 };
