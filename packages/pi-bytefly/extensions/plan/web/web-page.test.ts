@@ -142,12 +142,13 @@ describe("review page", () => {
 		expect(markup).not.toContain("UNIQUE_PLAN_TEXT");
 	});
 
-	test("gives a finger's targets a thumb's width, in the layer that beats the kit's", () => {
-		// .bf-btn--icon states min-width:30px in the components layer, and a layer beats specificity:
-		// the chrome's two boxes only grow in a rule the page lays down after the layers (#1678).
+	test("gives a finger's targets a thumb's width, and leaves the chrome to the kit", () => {
+		// The page's own four boxes grow here; the chrome's two are `.bf-btn--icon`, and the 44 they
+		// owe a finger is stated in the components layer beside the mouse's 30px box (#1691), so a
+		// rule here would be this page's second answer to the kit's one question.
 		expect(REVIEW_CSS).toContain("@media (pointer:coarse){");
 		expect(REVIEW_CSS).toContain('.bf-block__add::after{content:"";position:absolute;inset:-10px}');
-		expect(REVIEW_CSS).toContain(".review-bar .bf-app__chrome .bf-btn{min-width:44px;min-height:44px}");
+		expect(REVIEW_CSS).not.toContain(".bf-app__chrome .bf-btn{min-width:44px;min-height:44px}");
 	});
 
 	test("gives the disabled view's reason a line of its own", () => {

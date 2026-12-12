@@ -358,15 +358,13 @@ ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;al
    26px rail with a 34px gutter in front of the text, so a 44px disc would sit on the first 10px of
    the sentence it comments on. Its hit area grows instead — the ring reaches over the gutter, where
    nothing is written — and the ink, its radius and the text's margin are all unchanged. The four
-   below are boxes with room to grow, so they grow.
-   The chrome's two buttons are here rather than in the shell, where they belong by subject, because
-   .bf-btn--icon states min-width:30px in the components layer and a layer beats specificity: a shell
-   rule cannot widen that box, a page rule laid down after the layers can. */
+   below are boxes with room to grow, so they grow. The chrome's two buttons are the kit's own now
+   (#1691): .bf-btn--icon states the finger's 44 in the components layer, beside the 30 a mouse
+   keeps, so a page restating it here would be a second answer to one question. */
 ${coarsePointer(
 	`.bf-block__add{position:relative}
 .bf-block__add::after{content:"";position:absolute;inset:-10px}
-.bf-comment__actions .bf-btn,#note-add,.review-more__summary,.bf-tabs__item{min-height:44px}
-.review-bar .bf-app__chrome .bf-btn{min-width:44px;min-height:44px}`,
+.bf-comment__actions .bf-btn,#note-add,.review-more__summary,.bf-tabs__item{min-height:44px}`,
 )}
 @media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 .bf-review{padding:var(--space-4) 18px 80px}
