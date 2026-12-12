@@ -388,6 +388,11 @@ ${WEB_ROW_JS}
     // own word for the chip, so "refined" is not reported as a closed review.
     if (kind === "refined") refined = true;
   },
+      // Between the press and the answer nothing is settled: the page says what it asked and takes
+      // its verbs off, and only a failure hands them back (#1700).
+      pending: function () { return pending; },
+      markPending: markPending,
+      clearPending: clearPending,
       settleStream: settleStream,
       lockActions: lockActions,
       updateState: updateState,
