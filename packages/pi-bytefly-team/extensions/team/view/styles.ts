@@ -582,8 +582,6 @@ ${reducedMotion(".board-row,.board-queue__row,.board-lane{transition:none}")}
 @media print{
   .board-lanes,.board-team__grid{grid-template-columns:minmax(0,1fr)}
   .board-row,.board-queue__row{break-inside:avoid}
-  /* Paper takes the hairline: a gradient prints as a ghost on a page whose printer dropped it.
-     The stripe itself is gone — the id carries the brand ink — so only the paper rule is left. */
   /* The disclosure affordance goes; the lane's name stays with its count. */
   .board-picker{display:none!important}
   .board-lane__toggle::after{content:""}
