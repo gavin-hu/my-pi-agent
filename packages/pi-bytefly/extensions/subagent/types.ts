@@ -118,6 +118,53 @@ export interface RunRecord {
 	logTruncated?: boolean;
 }
 
+/** How a step runs: one process, or one process per item of what it reads. */
+export type StepKind = "run" | "fanout";
+
+/**
+ * Where a step stands, in the drawing's words.
+ *
+ * `ran` and `expanded` own a process. `skipped` and `not-reached` own none, and they are different
+ * facts — a predicate said no, versus an upstream failure that meant the step was never asked.
+ * They differ by word rather than by mark, because a mark is reserved for a process.
+ */
+export type StepState = "ran" | "skipped" | "not-reached" | "expanded";
+
+/**
+ * One row of a workflow's drawing: the graph, beside the records it names.
+ *
+ * A step never copies a record. `record` and `children` are indices into
+ * `SubagentDetails.results`, so a duration, an error or a token count is read once, at draw time —
+ * which is what keeps "one process = one publish = one record" true as a type rather than a habit:
+ * a row with no `record` has no verdict to draw, and that is exactly what a group header, a
+ * predicate row and a contract row are.
+ */
+export interface StepView {
+	/** The step's own name, which a `from`, a `feeds:` row and a `waits on` all quote. */
+	id: string;
+	agent: string;
+	kind: StepKind;
+	state: StepState;
+	/** The fields of the upstream output this step read, for the expanded `feeds:` row. */
+	reads?: string[];
+	/** The steps this one waits on, in the order the graph declares them. */
+	from?: string[];
+	/** Index into `results` of the process this step owns, when it owns one. */
+	record?: number;
+	/** A fan-out's runs, as indices into `results`, in dispatch order — never flattened. */
+	children?: number[];
+	/** The predicate that said no, with the value it read, so `skipped` explains itself. */
+	reason?: { field: string; value: unknown };
+	/** A fan-out's own tally, for the one row it draws in place of its children. */
+	verdict?: { done: number; failed: number; total: number };
+}
+
+/** What a call was allowed to spend, when it declared a cap: one fact on the block's last row. */
+export interface WorkflowBudget {
+	runs?: { used: number; cap: number };
+	input?: { used: number; cap: number };
+}
+
 /** Structured result carried on the `subagent` tool result for rendering. */
 export interface SubagentDetails {
 	mode: SubagentMode;
@@ -133,6 +180,14 @@ export interface SubagentDetails {
 	 * stops early. Defaults to `results.length` when absent.
 	 */
 	total?: number;
+	/**
+	 * A workflow's drawing, when the call ran one: one entry per row, each naming the records it
+	 * owns by index into `results`. Absent for the three shapes that draw one row per process, so
+	 * a details without it renders exactly as it did before a workflow existed.
+	 */
+	steps?: StepView[];
+	/** The cap the call declared, if it declared one; a budget nobody declared draws no fact. */
+	budget?: WorkflowBudget;
 }
 
 /** Model/thinking configuration a subprocess inherits when the agent sets none. */
