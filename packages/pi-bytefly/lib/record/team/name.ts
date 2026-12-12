@@ -43,6 +43,14 @@ export interface NamePool {
 	teammates: readonly string[];
 	/** The retired names, keyed by {@link labelKey}, with the reason a refusal prints. */
 	retired: ReadonlyMap<string, Retirement>;
+	/**
+	 * Whether only a name the project states may be taken: the model's door, never a person's.
+	 *
+	 * A person typing `/team join <label>` is the authority for the word; a model sending `team join`
+	 * is not, and a session that could rename itself to any word would wear a name no team holds and
+	 * no footer draws. So that door passes `stated` and this table refuses the rest.
+	 */
+	stated?: boolean;
 	/** Whether `--take` was spoken: displace a live wearer of a typed name. */
 	take?: boolean;
 }
@@ -110,6 +118,9 @@ function keepsMine(pool: NamePool, mine: string): boolean {
 function takeTyped(pool: NamePool, wanted: string): NameAnswer {
 	const retired = pool.retired.get(labelKey(wanted));
 	if (retired !== undefined) return { kind: "refused", error: retirementOf(wanted, retired) };
+	if (pool.stated === true && !pool.teammates.some((name) => sameWord(name, wanted))) {
+		return { kind: "refused", error: statedOnly(pool) };
+	}
 	const rival = rivalOf(pool, wanted);
 	if (rival === undefined) return { kind: "take", name: wanted };
 	if (pool.take === true) return { kind: "take", name: wanted, displaced: rival };
@@ -123,6 +134,13 @@ function takeTyped(pool: NamePool, wanted: string): NameAnswer {
 function rivalOf(pool: NamePool, name: string): Wearer | undefined {
 	const wearer = wearerOf(name, pool.worn);
 	return wearer === undefined || wearer.id === pool.id ? undefined : wearer;
+}
+
+/** Why a name the team does not state may not be taken: the list it does state, and the door a person has. */
+function statedOnly(pool: NamePool): string {
+	const names = pool.teammates.map((name) => `\`${name}\``);
+	if (names.length === 0) return "the team states no names — `/team join <label>`, typed by a person, is the door.";
+	return `the team's names are ${names.join(", ")} — \`/team join\` draws one, and a person types any other.`;
 }
 
 /** Why a retired name may not be taken, in the words every door prints. */
