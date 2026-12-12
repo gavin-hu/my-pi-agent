@@ -233,6 +233,8 @@ const deskTemplate = String.raw`(function () {
     var link = el("button", N.mailFactLink, text);
     link.type = "button";
     link.setAttribute("data-card", card.id);
+    // A press opens the record, so the block's one control reports the sheet it opens.
+    link.setAttribute("aria-haspopup", "dialog");
     link.title = "Open the card this message is about";
     link.addEventListener("click", function () {
       board.openCard(card.id);
