@@ -1,24 +1,25 @@
 /**
  * Tool parameter schema and mode resolution.
  *
- * `resolveMode` keeps the four execution shapes mutually exclusive and runs
+ * `resolveMode` keeps the two execution shapes mutually exclusive and runs
  * before anything else, so an invalid call returns a readable error instead of
- * spawning a process. The workflow's *shape* is checked there — ids, parents,
- * sizes — and its graph (waves, cycles) is `workflow.ts`'s, also before a spawn.
+ * spawning a process. The graph's *shape* is checked there — ids, parents,
+ * sizes — and its waves and cycles are `workflow.ts`'s, also before a spawn.
+ *
+ * There were four: `tasks[]` was N roots of a graph nobody declared and `chain[]` a
+ * line of them, so both are what `steps[]` already says. They are refused rather than
+ * translated (#1695), and the two words they wrote live on in `RecordedMode` — a result
+ * recorded before that change still draws through the view that holds them.
  */
 
 import { Type, type Static } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import type { SubagentMode } from "./types.ts";
 
-/** Hard cap on tasks in one parallel call. */
-export const MAX_PARALLEL_TASKS = 8;
-/** Hard cap on steps in one chain. */
-export const MAX_CHAIN_STEPS = 8;
-/** How many parallel tasks may run at once. */
+/** How many delegated runs one call may have in flight at once. */
 export const MAX_CONCURRENCY = 4;
-/** Most runs one fan-out dispatches: the same cap a parallel batch lives under. */
-export const MAX_FANOUT_CAP = MAX_PARALLEL_TASKS;
+/** Most runs one fan-out dispatches: one step, no more runs than a batch was allowed. */
+export const MAX_FANOUT_CAP = 8;
 /** Hard cap on steps in one declared workflow. */
 export const MAX_WORKFLOW_STEPS = 12;
 /** Runs one workflow dispatches when it declares no budget: a bound, not a setting. */
@@ -43,10 +44,10 @@ export const STEP_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
  * caller has a reason to want more children than the machine can run.
  */
 export const MAX_LIVE_CHILDREN = 8;
-/** Model-facing bytes returned per task, per chain step, or for a failed run's error text. */
+/** Model-facing bytes returned per run, or for a failed run's error text. */
 export const MODEL_OUTPUT_CAP = 50 * 1024;
 /**
- * Bytes of a prior step's output one chain step's prompt carries through `{previous}`.
+ * Bytes of a prior step's output one step's prompt carries through `{previous}`.
  *
  * The task rides as a single argv element: Linux refuses a string over 128 KiB with
  * `spawn E2BIG`, and Windows caps the whole command line at 32,767 characters. A first
@@ -62,7 +63,7 @@ export const RECORD_ITEM_TEXT_CAP = 2 * 1024;
 export const RECORD_OUTPUT_CAP = 8 * 1024;
 /** Bytes of the child's stderr tail one record keeps. */
 export const RECORD_STDERR_CAP = 4 * 1024;
-/** Bytes of the task, or chain template, one record keeps. */
+/** Bytes of the task, or step template, one record keeps. */
 export const RECORD_TASK_CAP = 4 * 1024;
 
 /** Display items shown per result before collapsing. */
@@ -71,18 +72,6 @@ export const COLLAPSED_ITEM_COUNT = 10;
 export const COLLAPSED_TEXT_LINES = 3;
 /** Max characters of error detail shown in a collapsed result. */
 export const COLLAPSED_ERROR_MAX = 300;
-
-const TaskItem = Type.Object({
-	agent: Type.String({ description: "Name of the agent to invoke" }),
-	task: Type.String({ description: "Task to delegate to the agent" }),
-	cwd: Type.Optional(Type.String()),
-});
-
-const ChainItem = Type.Object({
-	agent: Type.String({ description: "Name of the agent to invoke" }),
-	task: Type.String({ description: "Task; `{previous}` is the prior step's output" }),
-	cwd: Type.Optional(Type.String()),
-});
 
 /** How a step's guard compares the value it reads. */
 const GUARD_OPS = ["eq", "ne", "exists", "in", "gt", "lt"] as const;
@@ -118,18 +107,6 @@ const WorkflowBudget = Type.Object({
 export const SubagentParams = Type.Object({
 	agent: Type.Optional(Type.String({ description: "Name of the agent to invoke (single mode)" })),
 	task: Type.Optional(Type.String({ description: "Task to delegate (single mode)" })),
-	tasks: Type.Optional(
-		Type.Array(TaskItem, {
-			description: "Independent tasks, 4 at a time",
-			maxItems: MAX_PARALLEL_TASKS,
-		}),
-	),
-	chain: Type.Optional(
-		Type.Array(ChainItem, {
-			description: "Sequential steps; `{previous}` is the prior output",
-			maxItems: MAX_CHAIN_STEPS,
-		}),
-	),
 	steps: Type.Optional(
 		Type.Array(WorkflowStep, {
 			description: "Declared workflow: `from` orders, `when` guards, `items` fans out",
@@ -166,31 +143,21 @@ type ModeResolution = { mode: SubagentMode } | { error: string };
 /**
  * Return the single requested mode, or an error describing what is wrong.
  *
- * A parallel call over the task cap is rejected here because the schema's
- * `maxItems` is not enforced for programmatic callers such as `codemode`. A workflow's
- * shape is checked here too — its ids and its parents — so a call that names a step twice,
- * or waits on one that does not exist, is refused whole before anything is reserved.
+ * A `steps` call over the step cap is rejected here because the schema's `maxItems`
+ * is not enforced for programmatic callers such as `codemode`. The graph's shape is
+ * checked here too — its ids and its parents — so a call that names a step twice, or
+ * waits on one that does not exist, is refused whole before anything is reserved.
  */
 export function resolveMode(params: SubagentArgs): ModeResolution {
-	const chainCount = params.chain?.length ?? 0;
-	const taskCount = params.tasks?.length ?? 0;
 	const stepCount = params.steps?.length ?? 0;
-	const hasChain = chainCount > 0;
-	const hasTasks = taskCount > 0;
 	const hasSteps = stepCount > 0;
 	const hasSingle = Boolean(params.agent && params.task);
-	const shapes = Number(hasChain) + Number(hasTasks) + Number(hasSteps) + Number(hasSingle);
+	const shapes = Number(hasSteps) + Number(hasSingle);
 
-	if (shapes > 1) return { error: "Provide either `steps`, `chain`, `tasks`, or `agent`+`task`, not both." };
-	if (shapes === 0) return { error: "Provide one mode: `agent`+`task`, `tasks`, `chain`, or `steps`." };
+	if (shapes > 1) return { error: "Provide either `steps` or `agent`+`task`, not both." };
+	if (shapes === 0) return { error: "Provide one mode: `agent`+`task`, or `steps`." };
 	if (params.budget && !hasSteps) {
-		return { error: "`budget` caps a `steps` workflow; the other three modes have no budget to spend." };
-	}
-	if (hasTasks && taskCount > MAX_PARALLEL_TASKS) {
-		return { error: `Too many parallel tasks (${taskCount}). Max is ${MAX_PARALLEL_TASKS}.` };
-	}
-	if (hasChain && chainCount > MAX_CHAIN_STEPS) {
-		return { error: `Too many chain steps (${chainCount}). Max is ${MAX_CHAIN_STEPS}.` };
+		return { error: "`budget` caps a `steps` call; one run has no budget to spend." };
 	}
 	if (hasSteps) {
 		if (stepCount > MAX_WORKFLOW_STEPS) {
@@ -200,7 +167,7 @@ export function resolveMode(params: SubagentArgs): ModeResolution {
 		if (shape) return { error: shape };
 	}
 
-	return { mode: hasSteps ? "workflow" : hasChain ? "chain" : hasTasks ? "parallel" : "single" };
+	return { mode: hasSteps ? "workflow" : "single" };
 }
 
 /**

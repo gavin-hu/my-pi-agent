@@ -173,7 +173,7 @@ describe("collapsed block height", () => {
 		// instead, and the task note gives way.
 		const { frame, tools } = blockHarness();
 		const fixture = FIXTURES.find((item) => item.name === "subagent-many");
-		expect(fixture, "the eight-task fixture is the widest block the ledger holds").toBeDefined();
+		expect(fixture, "the twelve-step fixture is the widest block the ledger holds").toBeDefined();
 		const rail = new RegExp(`^\\s*${GLYPHS.divider} ?`);
 		const lines = collapsedBlock(frame, tools, fixture as ToolFixture, 40).map((line) => line.replace(rail, ""));
 		const marks = new Set<string>([
@@ -183,7 +183,9 @@ describe("collapsed block height", () => {
 			...GLYPH_SEQUENCES.spinner.frames,
 		]);
 		const rows = lines.filter((line) => /\d+\. /.test(line));
-		expect(rows).toHaveLength(4);
+		// Every step the call declared is a row: a graph is drawn whole, where the multi view it
+		// replaced kept the last four tasks and counted the rest.
+		expect(rows).toHaveLength(12);
 		for (const row of rows) {
 			expect(marks.has(row.slice(0, 1)), `${JSON.stringify(row)} does not open on its verdict`).toBe(true);
 		}
@@ -223,20 +225,6 @@ describe("collapsed block height", () => {
 			}
 		}
 		expect(missing, "a withheld body owes the key on the block's last row").toEqual([]);
-	});
-
-	test("the head is fitted by the frame, not by a constant", () => {
-		// A chain's shape row was clipped to a hard-coded sixty columns, so a wide block drew a row
-		// that stopped short of its own width and could never use the columns it was given.
-		const { frame, tools } = blockHarness();
-		const agents = ["reconnaissance-agent", "planning-specialist", "review-coding-agent"];
-		const wrapped = frame("subagent", () => tools.get("subagent"));
-		const args = { chain: agents.map((agent) => ({ agent, task: "go" })) };
-		const head = wrapped.renderCall?.(args, fakeTheme, toolBlockContext({ args }));
-		const lines: string[] = head?.render(BUDGET_WIDTH) ?? [];
-		expect(lines).toHaveLength(2);
-		expect(visibleWidth(lines[1] ?? ""), "the shape row uses the block's width").toBeGreaterThan(60);
-		expect(visibleWidth(lines[1] ?? "")).toBeLessThanOrEqual(BUDGET_WIDTH);
 	});
 
 	test("a collapsed block stays inside its row budget", () => {
@@ -286,9 +274,10 @@ describe("a collapsed block at 40 columns", () => {
 	test("the subagent's row keeps its duration and its footer drops the model whole", () => {
 		const wide = block("subagent", 80);
 		const narrow = block("subagent", 40);
-		expect(wide.shown, "the engine is named where there is room").toContain("Total:");
+		expect(wide.shown, "the run count is named where there is room").toContain("Total (2 runs)");
+		expect(wide.shown, "the model is named where there is room").toContain("claude-sonnet-4-5");
 		expect(narrow.shown, "the duration is the tail 78 columns used to lose").toMatch(/\d+\.\d+s/);
-		expect(narrow.shown, "the model goes as a whole fact").not.toContain("Total:");
+		expect(narrow.shown, "the model goes as a whole fact").not.toContain("anthropic");
 		for (const line of narrow.lines) expect(visibleWidth(line)).toBeLessThanOrEqual(40);
 	});
 });

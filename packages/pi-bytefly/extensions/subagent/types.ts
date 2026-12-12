@@ -10,8 +10,18 @@ import type { AgentToolResult, ThinkingLevel } from "@earendil-works/pi-agent-co
 import type { Message } from "@earendil-works/pi-ai";
 import type { AgentScope, AgentSource } from "./agents.ts";
 
-/** Exactly one of the four execution shapes may be requested per call. */
-export type SubagentMode = "single" | "parallel" | "chain" | "workflow";
+/** The two shapes a call may request: one run, or a declared graph. */
+export type SubagentMode = "single" | "workflow";
+
+/**
+ * What a stored result may say its mode was, which is more than a call may now ask for.
+ *
+ * `parallel` and `chain` are the two shapes #1695 deleted: a result recorded before it
+ * carries one of those words and no `steps`, and `/resume` replays that record through the
+ * view that still knows how to draw it. Nothing writes them again — a new call reaching for
+ * either is refused — so they are read here and only here.
+ */
+export type RecordedMode = SubagentMode | "parallel" | "chain";
 
 /** Token/cost counters accumulated from a subagent's assistant messages. */
 export interface UsageStats {
@@ -39,7 +49,7 @@ export interface SingleResult {
 	task: string;
 	/** The directory the child ran in, when the task named one of its own. */
 	cwd?: string;
-	/** Original chain step task, before `{previous}` substitution; display only. */
+	/** The step's own task before `{previous}`/`{id.field}`/`{item}` substitution; display only. */
 	taskTemplate?: string;
 	/** Process exit code; `-1` means the subprocess is still running. */
 	exitCode: number;
@@ -51,7 +61,7 @@ export interface SingleResult {
 	model?: string;
 	stopReason?: string;
 	errorMessage?: string;
-	/** 1-based position when the subagent ran as a chain step. */
+	/** 1-based position of the step that dispatched this run. */
 	step?: number;
 	/** Count of tool executions that reported `isError`. */
 	toolErrors?: number;
@@ -167,7 +177,7 @@ export interface WorkflowBudget {
 
 /** Structured result carried on the `subagent` tool result for rendering. */
 export interface SubagentDetails {
-	mode: SubagentMode;
+	mode: RecordedMode;
 	results: RunRecord[];
 	/** External agent directories consulted in this call. */
 	agentScope?: AgentScope;
@@ -176,14 +186,14 @@ export interface SubagentDetails {
 	/** Whether the run forced a read-only tool set (plan mode). */
 	readOnly?: boolean;
 	/**
-	 * Total steps/tasks requested, which can exceed `results.length` when a chain
-	 * stops early. Defaults to `results.length` when absent.
+	 * Total steps requested, which can exceed `results.length` when a step is skipped, a
+	 * guard says no, or a budget stops the graph. Defaults to `results.length` when absent.
 	 */
 	total?: number;
 	/**
-	 * A workflow's drawing, when the call ran one: one entry per row, each naming the records it
-	 * owns by index into `results`. Absent for the three shapes that draw one row per process, so
-	 * a details without it renders exactly as it did before a workflow existed.
+	 * A `steps` call's drawing, one entry per row, each naming the records it owns by index
+	 * into `results`. Absent for a single run — and for a result recorded before #1695, which
+	 * the multi view draws instead, one row per run.
 	 */
 	steps?: StepView[];
 	/** The cap the call declared, if it declared one; a budget nobody declared draws no fact. */

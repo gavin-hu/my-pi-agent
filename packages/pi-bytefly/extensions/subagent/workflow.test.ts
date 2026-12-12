@@ -236,15 +236,15 @@ describe("the call's shape, refused whole", () => {
 		...(from.length === 0 ? {} : { from }),
 	});
 
-	test("steps alone is the fourth mode, and mixing it with another is not a mode", () => {
+	test("steps alone is the graph, and mixing it with a single run is not a mode", () => {
 		expect(resolveMode({ steps: [one("scan")] })).toEqual({ mode: "workflow" });
-		const mixed = resolveMode({ steps: [one("scan")], chain: [{ agent: "worker", task: "x" }] });
+		const mixed = resolveMode({ steps: [one("scan")], agent: "worker", task: "x" });
 		expect("error" in mixed && mixed.error).toContain("not both");
 	});
 
-	test("a budget with no workflow says what a budget is for", () => {
-		const result = resolveMode({ chain: [{ agent: "worker", task: "x" }], budget: { runs: 2 } });
-		expect("error" in result && result.error).toContain("`budget` caps a `steps` workflow");
+	test("a budget with no steps says what a budget is for", () => {
+		const result = resolveMode({ agent: "worker", task: "x", budget: { runs: 2 } });
+		expect("error" in result && result.error).toContain("`budget` caps a `steps` call");
 	});
 
 	test("a step named twice, an unknown parent and a self-parent are all named", () => {

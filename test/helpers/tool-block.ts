@@ -218,12 +218,15 @@ export const COLLAPSED_ROWS: Record<string, number> = {
 	// 13 -> 10 -> 8. The blank rows went first (three of them), then the duplicate: the call line named
 	// every task and the result named it again with the verdict appended at the far right. The result
 	// owns the row now, the verdict leads it, and a task that produced nothing draws no body row.
-	subagent: 6,
-	// The task cap at eight: the fixture the ledger was missing, because a ceiling measured on two
-	// tasks is a hope. 26 is what it drew before the first trim -- the duplicate identity and a body
-	// row per item at n=8 -- then 13 from the cap and the one-row-per-task grammar. 8 is the batch as
-	// a status board: one row per task, no preview, and a failure's clipped line the only body (#1391).
-	"subagent-many": 8,
+	// 6 -> 7 for #1695: the two retired shapes are one graph, so this is two steps — a rollup, two
+	// rows and the failure's line — and the call line above them is the graph's label and edge.
+	subagent: 7,
+	// The step cap at twelve: the fixture the ledger was missing, because a ceiling measured on two
+	// steps is a hope. 26 is what the eight-task batch drew before the first trim — the duplicate
+	// identity and a body row per item — then 13 from the cap and the one-row-per-task grammar.
+	// 8 -> 17 for #1695: what `tasks` was capped at (eight) is now a graph's twelve steps, and a step
+	// block draws every step it declares, so the cap is the number this row holds (#1695).
+	"subagent-many": 17,
 	// A workflow's rows are steps, not runs: this is a five-step graph with one fan-out, so the
 	// ceiling buys the rollup, one row per step, the fan-out's own row and the shared footer. Its
 	// size is the graph a call declares, which is why this row is here rather than a run tally (#1662).
