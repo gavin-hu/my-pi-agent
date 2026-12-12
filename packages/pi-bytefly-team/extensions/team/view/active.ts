@@ -527,7 +527,13 @@ __PEN_HAND__
         // One head for the column: it counts the asks, and carries the filtered total when a
         // filter narrows them. The tab strip above the page is the way to the whole board, and a
         // second door in a heading was a control in a label.
-        slot.appendChild(board.captionOf("Needs you", shown.length, "ask", decisions.length));
+        //
+        // The head is the reader's (#1689): the asks in this pane are the serving session's own inbox,
+        // and the ones only the seat can sign say so on the row. So the seat's session reads "Needs
+        // you", and every other session reads "Waiting", which is the truth of a band whose pen is
+        // one reader's.
+        var mine = view.seat.self !== undefined && view.seat.self === view.seat.holder;
+        slot.appendChild(board.captionOf(mine ? "Needs you" : "Waiting", shown.length, "ask", decisions.length));
         var pane = el("section", "bf-section " + N.paneBody);
         pane.setAttribute("data-pane", "needs-you");
         var queue = askList(shown, folded, view);
@@ -538,12 +544,6 @@ __PEN_HAND__
         }
         pane.appendChild(queue);
         slot.appendChild(pane);
-        // One label for the board's half, counting what the lanes hold: the column has one head
-        // for the asks, and the lanes say which of them is full.
-        slot.appendChild(el("p", N.queueBoard, "The board \u00b7 " + active + " open"));
-        var list = el("div", N.teamLanes);
-        for (var p = 0; p < lanes.length; p++) list.appendChild(swimlane(view, lanes[p], lanes[p].cards, active === 0));
-        slot.appendChild(list);
       }
     };
   };
