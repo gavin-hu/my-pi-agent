@@ -19,7 +19,7 @@ import { parseArgs as parseCodebaseArgs } from "./shots/codebase.ts";
 import { CARDS, parseArgs as parseCardArgs } from "./shots/cards.ts";
 import { frameFingerprint, frameLines, readFrames } from "./screens/frames.ts";
 import { SCREENS } from "./screens/index.ts";
-import { CHROME_SNAPSHOT, HERO_CALLS, HERO_INPUT, HERO_TOKENS } from "./screens/whole-window.ts";
+import { CHROME_SNAPSHOT, HERO_CALLS, HERO_INPUT, HERO_TOKENS } from "./screens/fixtures/stories/open-the-session.ts";
 import { cacheHitRateOf } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/collect/entries.ts";
 import { CURRENCY_DEFAULTS, DEFAULT_RATES_USD } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/config.ts";
 import { createPricer } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/price.ts";

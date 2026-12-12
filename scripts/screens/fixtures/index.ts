@@ -12,10 +12,11 @@
  */
 
 export { CONTEXT_REPORT } from "./context.ts";
-export { HERO_GOAL, HERO_TODOS } from "./hero.ts";
+export { HERO_GOAL, HERO_TODOS } from "./stories/open-the-session.ts";
 export { JOBS } from "./jobs.ts";
 export { MEMORY_CALLBACKS, MEMORY_ENTRIES } from "./memory.ts";
 export { PLAN, PLAN_BASELINE, PLAN_CONTENT, PLAN_PATH } from "./plan.ts";
+export { OPEN_THE_SESSION } from "./stories/open-the-session.ts";
 export { PLANS_DIR, PLAN_SUMMARIES } from "./plans.ts";
 export { QUESTIONS } from "./questions.ts";
 export { REWIND_POINTS } from "./rewind.ts";
