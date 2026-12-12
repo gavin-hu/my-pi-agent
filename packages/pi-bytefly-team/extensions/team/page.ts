@@ -177,7 +177,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 
 	const stop = (): Promise<boolean> => closeRunning();
 
-	const start = async (ctx: ExtensionContext, view: PageView = "cards"): Promise<PageStart> => {
+	const start = async (ctx: ExtensionContext, view: PageView = "works"): Promise<PageStart> => {
 		// The tab's switch is `serve`'s and is read once per start, from the directory `serve`
 		// reads its port from — so a project document states both, and a worktree session keeps
 		// reading the checkout's. Loaded here rather than at registration: a session that never
@@ -193,7 +193,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		const openPage = (url: string): void => {
 			// The view is the page's own query, so the address is rewritten before the opener sees it —
 			// both notices then name the address that would have opened.
-			const target = view === "cards" ? url : `${url}&view=${view}`;
+			const target = view === "works" ? url : `${url}&view=${view}`;
 			openPageFor(ctx, target, {
 				label: "board",
 				autoOpen,
@@ -265,6 +265,9 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			const seatLease = await deps.defer.seatLease.get();
 			const snapshot = createSnapshot({
 				store,
+				// The page's own session: what the band titles itself by, and the asks it draws are this
+				// session's inbox. Handed in once, at the mount, so no frame asks who is reading.
+				self: deps.session(),
 				now,
 				bus: () => runtime.bus(ctx.cwd),
 				host: () => runtime.host(),

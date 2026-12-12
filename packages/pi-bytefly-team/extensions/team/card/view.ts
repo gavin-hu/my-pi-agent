@@ -234,6 +234,11 @@ export interface BoardView {
 	 */
 	seat: { holder?: string; lapsedAt?: number; authority: BoardAuthority };
 	/**
+	 * The session reading this page, or absent when the frame does not know: a band titles itself
+	 * `Needs you` to the seat's session and `Waiting` to every other (#1689).
+	 */
+	self?: string;
+	/**
 	 * Mail nobody has read, oldest first, at most the reader's cap — and the count of what
 	 * that cap left out, so a deep queue does not draw like a quiet one.
 	 *
@@ -351,6 +356,14 @@ export interface ViewInput {
 	waiting?: WaitingPage;
 	/** The lease's holder id, absent when nobody holds it: the Team tab pins that row and marks it `lead`. */
 	seat?: string;
+	/**
+	 * The session this page is served by, from the page's own mount.
+	 *
+	 * A page is served by one session, and two facts on it are personal: the asks are that session's
+	 * inbox, and the seat's pen is one reader's. Handed in rather than read, because a frame is built
+	 * from facts and the mount is the page's, not the board's.
+	 */
+	self?: string;
 	/** When the lease ran out, for a page that draws a vacant seat — a stamp, not a phrase. */
 	seatLapsedAt?: number;
 	/** The hand `board.authority` grants; absent reads the default, which is the keyboard. */
@@ -450,6 +463,7 @@ export function buildView(input: ViewInput): BoardView {
 		...(teammates === undefined ? {} : { teammates }),
 		...(machines.length === 0 ? {} : { machines }),
 		seat,
+		...(input.self === undefined ? {} : { self: input.self }),
 		waiting: {
 			messages: drawn,
 			dropped,
@@ -481,6 +495,9 @@ export function buildView(input: ViewInput): BoardView {
 			`|gone:${[...gone].sort().join(",")}` +
 			// A lease lapsing moves no card and no roster row, and the column's whole vacancy turns on it.
 			`|seat:${seat.holder === undefined ? "" : seat.holder}:${seat.lapsedAt === undefined ? "" : seat.lapsedAt}` +
+			// Who is reading moves the words a band titles itself with, and nothing else: a frame that
+			// does not know reads the shared title, so the term is absent rather than empty.
+			(input.self === undefined ? "" : `|self:${input.self}`) +
 			machinesSuffix(machines),
 		repo: input.repo,
 		root: input.root,

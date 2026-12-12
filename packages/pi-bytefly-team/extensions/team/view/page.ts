@@ -31,24 +31,23 @@ import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
 
 /**
- * The three views the window offers: the works, the members, and the mails.
+ * The two views the window offers: the works, and the mails.
  *
- * The round's tabs were `board` and `team` until #1607, with the roster, the cards in flight and the
- * mail sharing one panel — three subjects, two tabs, and a mail row two clicks from the card it was
- * about. Each tab is one noun now, and the address says which: `/team?view=mail` is a link a peer sends.
+ * The round's tabs were `board` and `team` until #1607, then `cards`, `roster` and `mail` until #1689. The
+ * members were a column of names with its own tab, costing a third of the width for six rows, and its facts
+ * answered three questions a reader asks elsewhere: who is here is a line in the chrome, what each holds is a
+ * lane's foot, and what waits on the seat is the band at the top of the works. Two tabs, one noun each: the
+ * round and the bus.
  *
- * The words a reader sees (`Works`, `Members`, `Mails`) are the strip's labels; these values are the
- * wire — the `?view=` a link carries, the document's `data-view`, the pages' stylesheet — so renaming a
- * tab is a change to one table rather than to every address and rule that names it.
- *
- * The round's own shell is one root (`#board-team`) that the client moves into the tab that shows it,
- * and the tab filters the columns instead of splitting the document: a column keeps its element, its
- * signature and the reader's focus across a switch.
+ * The words a reader sees (`Works`, `Mails`) are the strip's labels; these values are the wire — the `?view=`
+ * a link carries, the document's `data-view`, the pages' stylesheet — so renaming a tab is a change to one
+ * table rather than to every address and rule that names it. The three older addresses still resolve:
+ * `transport/router.ts` owns the alias table, and the client normalises the same three.
  */
-export type PageView = "cards" | "roster" | "mail";
+export type PageView = "works" | "mails";
 
 /** Every view, in the order the strip lists them. */
-export const PAGE_VIEWS: readonly PageView[] = ["cards", "roster", "mail"];
+export const PAGE_VIEWS: readonly PageView[] = ["works", "mails"];
 
 /**
  * Render the document for one initial view.
@@ -78,12 +77,13 @@ ${docHead({ title: tabTitle("team"), css: BOARD_CSS, base })}
 </head>
 <body class="bf-app">
 ${widthWarning()}
-<h1 class="sr-only">team — the works, the members and the mails of this repository</h1>
-<a class="skip" href="#main">Skip to the cards</a>
+<h1 class="sr-only">team — the works and the mails of this repository</h1>
+<a class="skip" href="#main">Skip to the board</a>
 ${appHead({
 	product: "team",
 	subject: { id: "board-repo", label: input.repo, title: input.root },
-	facts: raw(`${liveChip({ id: "board-status", label: "connecting…" })}
+	facts: raw(`<button type="button" class="bf-btn ${N.presence}" id="board-presence" aria-haspopup="dialog" aria-expanded="false" title="Who is on this bus, what each holds, and the machines">here</button>
+    ${liveChip({ id: "board-status", label: "connecting…" })}
     ${reloadChip({ title: "Run /board again if this does not clear" })}`),
 	controlsClass: N.bar,
 	controls: raw(`<div class="bf-app__group">
@@ -93,9 +93,8 @@ ${appHead({
 			label: "View",
 			selected: view,
 			items: [
-				{ label: "Works", value: "cards" },
-				{ label: "Members", value: "roster" },
-				{ label: "Mails", value: "mail" },
+				{ label: "Works", value: "works" },
+				{ label: "Mails", value: "mails" },
 			],
 		})}
     <p class="bf-gauge ${N.progress}" id="board-progress" role="progressbar" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-label="0 of 0 done" hidden>
@@ -111,7 +110,8 @@ ${appHead({
   </div>`),
 })}
 <main class="bf-app__main ${N.main}" id="main" tabindex="-1">
-  <section class="${N.panel}" id="board-view-panel-cards" role="tabpanel" aria-labelledby="board-view-cards"${view === "cards" ? "" : " hidden"}>
+  <section class="${N.panel}" id="board-view-panel-works" role="tabpanel" aria-labelledby="board-view-works"${view === "works" ? "" : " hidden"}>
+    <div class="${N.band}" id="board-band"></div>
     ${tabStrip({ mode: "filter", id: "board-picker", label: "Lane", items: null, className: N.picker })}
     <div class="${N.lanes}" id="board-lanes"></div>
     <div class="bf-empty ${N.noCards}" id="board-no-cards" hidden>
@@ -121,10 +121,9 @@ ${appHead({
       <button type="button" class="bf-btn" id="board-no-match-clear" hidden>Clear filter</button>
     </div>
   </section>
-  <section class="${N.panel}" id="board-view-panel-roster" role="tabpanel" aria-labelledby="board-view-roster"${view === "roster" ? "" : " hidden"}>
+  <section class="${N.panel}" id="board-view-panel-mails" role="tabpanel" aria-labelledby="board-view-mails"${view === "mails" ? "" : " hidden"}>
     <div class="${N.team}" id="board-team"></div>
   </section>
-  <section class="${N.panel}" id="board-view-panel-mail" role="tabpanel" aria-labelledby="board-view-mail"${view === "mail" ? "" : " hidden"}></section>
 </main>
 ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
 
@@ -190,6 +189,17 @@ ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
     <input class="bf-input bf-dialog__input" id="board-filter" type="search" role="combobox" aria-expanded="true" aria-controls="board-filter-list" aria-autocomplete="list" aria-describedby="board-filter-status" placeholder="a title, a note, an owner, or #12" autocomplete="off" spellcheck="false">
     <ul class="bf-dialog__list" id="board-filter-list" role="listbox" aria-label="Matching cards"></ul>
     <p class="bf-dialog__status" id="board-filter-status" role="status"></p>
+  </div>
+</div>
+
+<div class="bf-dialog" id="board-roster-sheet" hidden>
+  <div class="bf-dialog__panel ${N.dialogPanel}" role="dialog" aria-modal="true" aria-labelledby="board-roster-title" tabindex="-1">
+    <div class="bf-dialog__head ${N.dialogHead}">
+      <h2 id="board-roster-title">here</h2>
+      <span class="bf-dialog__owner" id="board-roster-count"></span>
+      <button type="button" class="bf-btn bf-btn--icon" id="board-roster-close" aria-label="Close">×</button>
+    </div>
+    <div class="bf-dialog__body ${N.dialogBody}" id="board-fleet"></div>
   </div>
 </div>
 

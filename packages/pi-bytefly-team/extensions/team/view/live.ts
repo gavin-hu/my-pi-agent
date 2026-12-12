@@ -55,32 +55,23 @@ const liveTemplate = String.raw`(function () {
    * once, in an address a reader can share, and the markup is told rather than repainted.
    */
   function showView(view) {
-    var named = view === "roster" || view === "mail" ? view : "cards";
+    var named = view === "mails" ? "mails" : "works";
     document.documentElement.setAttribute("data-view", named);
     var url = new URL(window.location.href);
     url.searchParams.set("view", named);
     window.history.replaceState(null, "", url.toString());
     if (window.bfTabs) window.bfTabs.select(named);
-    // The round's shell is one root, moved into the tab that shows it: the tab filters the columns and
-    // never rebuilds them, so a column keeps its element, its signature and the reader's place (#1607).
-    var round = document.getElementById("board-team");
-    var host = null;
-    if (named === "mail") host = document.getElementById("board-view-panel-mail");
-    else if (named === "roster") host = document.getElementById("board-view-panel-roster");
-    if (round && host && round.parentNode !== host) host.appendChild(round);
-    // The view is the page's own truth, so its host panel is shown from here as well as by the strip:
-    // a frame that paints a column the strip has hidden is a reader looking at a blank tab.
-    if (host) host.hidden = false;
-    // The tab filters those columns, and the filter is the round fragment's, so a switch asks it now rather
-    // than waiting for the next frame to arrive: a tab that draws the roster's agents and queue until
-    // somebody writes is the old one-panel tab with its columns in a different order. The fragment's fills
-    // are signature-guarded, so this re-applies the filter and rebuilds nothing (#1655).
+    // Both bodies are in the document and the strip hides the one not shown, so a switch moves nothing
+    // and costs no request: the works is the band and the lanes, the mails is the mail column (#1689).
+    // The tab used to be a filter over three columns of one root, and that root was moved into the panel
+    // the tab showed; with two bodies there is neither a filter nor a move, and the reader's place, a
+    // fold and whatever holds focus survive a switch because nothing is built for it.
     if (board.view && board.renderTeam) board.renderTeam(board.view);
   }
 
   board.viewName = function () {
     var named = document.documentElement.getAttribute("data-view");
-    return named === "roster" || named === "mail" ? named : "cards";
+    return named === "mails" ? "mails" : "works";
   };
 
   /** The narrow layout shows one lane; the picker is the only way to change it. */
@@ -186,19 +177,19 @@ const liveTemplate = String.raw`(function () {
   }
 
   /**
-   * The Team tab's grey columns, for the same moment: a page that has not had its first
-   * frame should look like it is loading, not like it has nothing to say.
+   * The grey rows each column gets before its first frame: a page that has not been told anything
+   * should look like it is loading, not like it has nothing to say. Each host is its own — the band,
+   * the sheet's column, the mail's — so a host that already has content is left alone.
    */
   function teamSkeleton() {
-    var root = document.getElementById("board-team");
-    if (!root || root.childElementCount > 0) return;
-    var grid = board.el("div", N.teamGrid);
-    for (var i = 0; i < 3; i++) {
+    var hosts = ["board-band", "board-fleet", "board-team"];
+    for (var h = 0; h < hosts.length; h++) {
+      var root = document.getElementById(hosts[h]);
+      if (!root || root.childElementCount > 0) continue;
       var column = board.el("section", N.teamColumn);
       for (var j = 0; j < 2; j++) column.appendChild(board.el("div", N.teamSkeleton));
-      grid.appendChild(column);
+      root.appendChild(column);
     }
-    root.appendChild(grid);
   }
 
   /**
