@@ -80,7 +80,7 @@ Notes are drawn once, after the plan's own words: each row says what became of i
 `draft`), and the scroll row carries the count.
 **Browser review.** `w` opens the plan as a page. Its row holds four doors, strongest first: `Approve & run` (`a`,
 behind its own confirmation), `Refine` (`r`), `Save feedback` (`s`) and `Back to Pi` (`Esc`, which folds into More
-on a phone). Refine opens a dialog of its own and posts its own answer: the words are the round's `refinement`,
+on a phone). A door is pending until the server answers; a refused request hands the verbs back and leaves the review standing. Refine opens a dialog of its own and posts its own answer: the words are the round's `refinement`,
 the notes you added are saved with them, and the page closes so Pi rewrites from the direction — a direction is
 never filed as a note. Select words and press `c` — or `+` beside a paragraph, or `+ note` in the column — and the
 card opens under that text: `Note` argues and `Ask` returns words (a direction is the row's verb, not a note's
