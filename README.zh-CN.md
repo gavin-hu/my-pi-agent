@@ -56,7 +56,8 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # 固定版本
 这是全量包。整包也按四个部分发布——
 [`pi-bytefly`](./docs/install.md#one-package-or-a-part-of-it)（库、技能、主题与十六个扩展）、
 `pi-bytefly-code`、`pi-bytefly-team` 与 `pi-bytefly-wechat`——
-因此一个会话可以只安装某一个方面，而不必装上全部。五个名称共享同一个版本，
+因此一个会话可以只安装某一个方面，而不必装上全部。带页面的部分还需要基础包，
+因为会话的 `serve` 在基础包里；安装页写明了哪些需要。五个名称共享同一个版本，
 并从同一个标签发布。
 
 Windows、macOS 和 Linux 均可运行，完整检查套件在每个平台上都会执行。
