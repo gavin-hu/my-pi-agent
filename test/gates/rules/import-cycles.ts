@@ -25,9 +25,7 @@ export const importCycles: Law = {
 		const modules = valueSources(tree);
 		// A cycle list cannot tell "no cycles" from "no modules", so the walk says how far it got.
 		const floor =
-			modules.length <= 100
-				? [`${modules.length} modules under extensions/ and lib/; the walk stopped resolving`]
-				: [];
+			modules.length <= 100 ? [`${modules.length} modules under extensions/ and lib/; the walk stopped resolving`] : [];
 		return [...floor, ...valueCycles(tree).map((set) => `${set.join(" → ")} → ${set[0] ?? ""}`)];
 	},
 	broken(tree) {
