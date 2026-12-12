@@ -220,7 +220,7 @@ function stepRow(
 	const facts: string[] = [];
 	if (step.kind === "fanout")
 		facts.push(`${sanitize(step.agent)} ${GLYPHS.times}${step.children?.length ?? step.verdict?.total ?? 0}`);
-	else if (status !== undefined) facts.push(sanitize(step.agent));
+	else if (status !== undefined || step.state === "skipped") facts.push(sanitize(step.agent));
 	if (step.state === "skipped") {
 		facts.push("skipped");
 		if (step.reason) facts.push(reasonText(step.reason));
@@ -233,6 +233,25 @@ function stepRow(
 	const tail = facts.filter(Boolean).join(SEPARATORS.item);
 	if (tail) row += paint(theme, "faint", `${SEPARATORS.item}${tail}`);
 	return row;
+}
+
+/**
+ * A fan-out's header: the group mark, its runs counted, and the span those runs took.
+ *
+ * The span belongs to the header rather than to its children, because the header is what a reader
+ * scans before deciding whether eleven runs are worth opening.
+ */
+function fanOutHeader(
+	step: StepView,
+	number: string,
+	results: readonly RunRecord[],
+	theme: Theme,
+	now: number,
+	width: number,
+): string {
+	const row = stepRow(step, number, results, theme, now, width);
+	const span = spanOf(recordsOf(step, results));
+	return span ? `${row}${paint(theme, "faint", `${SEPARATORS.item}${span}`)}` : row;
 }
 
 /** The span a fan-out's runs took, from its first start to its last finish. */
@@ -274,9 +293,7 @@ function fanOutRows(
 	now: number,
 	width: number,
 ): string[] {
-	const header = stepRow(step, number, results, theme, now, width);
-	const span = spanOf(recordsOf(step, results));
-	const rows = [span ? `${header}${paint(theme, "faint", `${SEPARATORS.item}${span}`)}` : header];
+	const rows = [fanOutHeader(step, number, results, theme, now, width)];
 	const { total, failed } = fanOutTally(step, results);
 	if (total === 0) return rows;
 	const done = total - failed;
@@ -319,13 +336,16 @@ function stepRollup(details: SubagentDetails, theme: Theme, now: number): string
 			? paint(theme, "bad", GLYPHS.jobsFailure)
 			: paint(theme, "ok", GLYPHS.check);
 	const issues = [
-		`${failed} failed`,
+		...(failed > 0 ? [`${failed} failed`] : []),
 		...(skipped > 0 ? [`${skipped} skipped`] : []),
 		...(expanded > 0 ? [`${expanded} expanded`] : []),
 	];
 	let row = `${mark} ${paint(theme, "label", `${steps.length - failed}/${steps.length} steps`)}`;
 	if (running) row += paint(theme, "warn", `${SEPARATORS.item}running`);
-	row += paint(theme, failed > 0 ? "warn" : "faint", `${SEPARATORS.item}${issues.join(SEPARATORS.item)}`);
+	// A clean workflow adds no fact: the fraction is the whole row, and a `0 failed` beside it is one
+	// thing a reader has to un-read before believing the run was fine.
+	if (issues.length > 0)
+		row += paint(theme, failed > 0 ? "warn" : "faint", `${SEPARATORS.item}${issues.join(SEPARATORS.item)}`);
 	return row;
 }
 
@@ -418,13 +438,15 @@ export function expandedSteps(container: Container, details: SubagentDetails, th
 	container.addChild(rowBody(stepRollup(details, theme, now)));
 	steps.forEach((step, index) => {
 		const number = `${index + 1}.`;
-		container.addChild(builtBody((width) => [rowLine(stepRow(step, number, results, theme, now, width))]));
-		if (step.reason)
-			addFaintRow(
-				container,
-				theme,
-				`${GLYPHS.parsed} ${sanitize(step.reason.field)} was ${JSON.stringify(step.reason.value)}`,
-			);
+		container.addChild(
+			builtBody((width) => [
+				rowLine(
+					step.kind === "fanout"
+						? fanOutHeader(step, number, results, theme, now, width)
+						: stepRow(step, number, results, theme, now, width),
+				),
+			]),
+		);
 		const contract = contractLine(step.record === undefined ? undefined : results[step.record]);
 		if (contract) addFaintRow(container, theme, contract);
 		const feeds = feedsLine(step);
