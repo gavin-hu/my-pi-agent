@@ -207,6 +207,15 @@ The vocabulary a reader meets most:
 | `⑂` | A worktree. |
 | `↺` | A rewind: the prompt snapshot it returns to. |
 | `⬥` | A recorded state. |
+| `→` | An edge that always runs: one state becomes another. |
+| `⇢` | An edge a step may not take: its predicate can still say no. |
+| `∥` | Two steps waiting on one, drawn side by side. |
+| `⇉` | One step that runs many: a fan-out's group header. |
+| `⇇` | Many runs feeding one step: a fan-out's tail fact. |
+| `–` | A step that ran nothing: skipped, or never reached. |
+| `⇒` | A contract a step's output parsed as. |
+| `↳` | What a step feeds, and work handed to another agent. |
+| `×` | How many runs stand behind one row. |
 | `\` | A code row that continues below, under the same mark. |
 
 Four rules hold the vocabulary together; `lib/surface/tui/glyphs.test.ts` gates two of them:
