@@ -19,7 +19,9 @@ import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
+	drawn,
 	openBoardBrowser,
+	typeFilter,
 } from "../../../../../test/helpers/board-browser.ts";
 import type { ElementLike } from "../../../../../test/helpers/board-dom.ts";
 import { seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
@@ -174,5 +176,43 @@ describe.skipIf(CHROME === undefined)("the card dialog's head", () => {
 		expect(filter.x + filter.width).toBeGreaterThan(row.x + row.width - 40);
 		// And the two are told apart: navigation on the left, the page's one action on the right.
 		expect(filter.x).toBeGreaterThan(strip.x + strip.width + 100);
+	});
+
+	test("gives every control in the header its 24px target", async () => {
+		const page = await openPage();
+		await page.waitForSelector(".board-bar .bf-app__group", { timeout: PAINT_MS });
+		// The two rows' controls, by the id a reader presses: the switch's two halves, the presence line,
+		// the quick open, the key sheet and the theme toggle. Heights, not declarations — a rule can be
+		// right while the box is 21, which is exactly what the icon's pinned line-height 1 did.
+		for (const control of [
+			"#board-view-works",
+			"#board-view-mails",
+			"#board-presence",
+			"#board-quick-open",
+			"#keys-open",
+			"#theme-toggle",
+		]) {
+			const box = await page.locator(control).boundingBox();
+			if (box === null) throw new Error(`${control} did not draw`);
+			expect(Math.round(box.height), control).toBeGreaterThanOrEqual(24);
+		}
+	});
+
+	test("keeps the quick open and its × on one line at 320", async () => {
+		const page = await openPage();
+		await page.setViewportSize({ width: 320, height: 720 });
+		// A narrowed board is the only state the × exists in, so the pair is measured on one: the field
+		// at its 15rem plus the button beside it is 282 of the 272 the row has at this width, and the ×
+		// used to drop under the field it clears.
+		await typeFilter(page, "invoice");
+		await page.waitForSelector("#board-filter-clear:not([hidden])", { timeout: PAINT_MS });
+		await drawn(page);
+		const field = await page.locator("#board-quick-open").boundingBox();
+		const clear = await page.locator("#board-filter-clear").boundingBox();
+		if (field === null || clear === null) throw new Error("the pair did not draw");
+		// One line, by the boxes: their tops are within a box of each other, and the × starts where the
+		// field ends rather than under it.
+		expect(Math.abs(field.y - clear.y)).toBeLessThan(Math.min(field.height, clear.height));
+		expect(clear.x).toBeGreaterThanOrEqual(field.x + field.width);
 	});
 });
