@@ -96,7 +96,7 @@ and command surface, opening with its capabilities.
 | Extension | Tools and commands | What it does |
 |---|---|---|
 | [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `/plans`, `--plan` | Read-only planning: investigate, then approve before it lands. |
-| [`subagent`](./docs/extensions/subagent.md) | `subagent` | Delegate to a specialist agent in its own process: one, parallel, chained. |
+| [`subagent`](./docs/extensions/subagent.md) | `subagent` | Delegate to a specialist agent in its own process: one, parallel, chained, or a declared workflow. |
 | [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list, one in progress, in one line. |
 | [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | An objective kept in a widget and restated each turn. |
 | [`question`](./docs/extensions/question.md) | `question` | Ask a question with labelled options, and wait for the answer. |
