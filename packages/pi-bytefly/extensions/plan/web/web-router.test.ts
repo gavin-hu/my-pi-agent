@@ -87,6 +87,50 @@ describe("review router", () => {
 		expect(resolved).toBe(1);
 	});
 
+	test("settles a refine with the direction typed and the notes beside it", async () => {
+		// A refine is a door, not a note: the typed direction travels beside the answers, and the notes
+		// the reader wrote on the way are still written first, so a direction never costs them.
+		const answers: unknown[][] = [];
+		const { ctx, saved } = router({
+			onAnswer: (answer, notes, refinement) => answers.push([answer, notes, refinement]),
+		});
+		const note = postedNote("steps", "note");
+		const response = await post(
+			ctx,
+			"/api/refine?token=tok",
+			JSON.stringify({ notes: [note], refinement: " tighten it " }),
+		);
+
+		expect(response.status).toBe(200);
+		expect(saved).toEqual([[note]]);
+		expect(answers).toEqual([["refined", [note], "tighten it"]]);
+	});
+
+	test("refuses a refine with no direction, before anything is written", async () => {
+		for (const body of [{ notes: [] }, { notes: [], refinement: "   " }, { notes: [], refinement: 7 }]) {
+			const answers: unknown[][] = [];
+			const { ctx, saved } = router({ onAnswer: (answer) => answers.push([answer]) });
+			const response = await post(ctx, "/api/refine?token=tok", JSON.stringify(body));
+
+			expect(response.status, JSON.stringify(body)).toBe(400);
+			expect(response.body).toContain("direction to take");
+			expect(saved).toEqual([]);
+			expect(answers).toEqual([]);
+		}
+	});
+
+	test("answers a refine from a viewer's token with the route's own refusal", async () => {
+		const response = await handleReviewRequest(
+			{ ...router().ctx, caller: () => ({ role: "viewer" }) },
+			"POST",
+			"/api/refine?token=tok",
+			{ host: "127.0.0.1", "content-type": "application/json" },
+			JSON.stringify({ notes: [], refinement: "tighten it" }),
+		);
+		expect(response.status).toBe(403);
+		expect(response.body).toContain("Only the plan owner refines this review.");
+	});
+
 	test("rejects a bad token before touching the plan", async () => {
 		const { ctx, saved } = router();
 		const response = await post(ctx, "/api/feedback?token=nope", JSON.stringify({ notes: [] }));
