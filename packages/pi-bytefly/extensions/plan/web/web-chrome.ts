@@ -16,6 +16,12 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   // is writing the revision this tab will read. Not settled — the stream is still the point.
   var parked = false;
 
+  // Whether a door's request is in flight: the page has asked and the server has not answered yet.
+  // The verbs are off while it is true, and nothing is settled — a failure hands them straight back
+  // (#1700: a close used to settle before its POST, so a dropped request left a tab reading
+  // "Closed" with the round still unanswered).
+  var pending = false;
+
   // The state the shared stream client last reported. The states themselves are its, so this
   // page cannot disagree with the board about what a dropped stream is; the words are here.
   var liveState = "connecting";
@@ -83,9 +89,55 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   /** The revision arrived: this is a review again, and the reader can save or approve it. */
   function unpark() {
     parked = false;
-    if (approveButton) approveButton.disabled = false;
-    if (saveButton) saveButton.disabled = false;
-    if (cancelButton) cancelButton.disabled = false;
+    enableActions(pageCaps());
+    updateState();
+  }
+
+  /**
+   * Which verbs this page may offer, read from the two facts its island carries.
+   *
+   * web-page.ts writes the controls and data.role/data.canApprove is what it decided them from;
+   * this is that rule read again on the client, so the one place a page re-enables a verb cannot
+   * disagree with the one place it draws it (#1700).
+   */
+  function pageCaps() {
+    return { role: role, canApprove: data.canApprove === true };
+  }
+
+  /**
+   * Set the four verbs' availability from the caps, and from the one fact that outranks them.
+   *
+   * A control the page does not hold is absent from the document, so each is guarded rather than
+   * assumed. Refine is in the same row and takes the same rule: lockActions used to skip it, so a
+   * parked page still offered the one verb it could not answer.
+   */
+  function enableActions(surface) {
+    var caps = surface || pageCaps();
+    var owner = caps.role === "owner";
+    if (approveButton) approveButton.disabled = pending || !(owner && caps.canApprove);
+    if (refineButton) refineButton.disabled = pending || caps.role === "viewer";
+    if (saveButton) saveButton.disabled = pending || !owner;
+    if (cancelButton) cancelButton.disabled = pending || !owner;
+  }
+
+  /** A door was pressed: the verbs go off and the status line says what is being asked. */
+  function markPending(text) {
+    pending = true;
+    setStatus(text);
+    enableActions(pageCaps());
+    updateState();
+  }
+
+  /**
+   * The request came back a failure: the verbs return under the caps and the sentence is the reason.
+   *
+   * Nothing was settled, so nothing else is touched — no draft, no stream, no flag — which is what
+   * leaves the page a reader can press again.
+   */
+  function clearPending(say) {
+    pending = false;
+    if (say) setStatus(say, "error");
+    enableActions(pageCaps());
     updateState();
   }
 

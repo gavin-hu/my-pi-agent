@@ -62,6 +62,17 @@ export interface SettleDeps {
 	markParked(): void;
 	/** Record how the review ended, stop following it, and stop offering to change it. */
 	markSettled(kind: "saved" | "approved" | "refined" | "closed"): void;
+	/**
+	 * Whether a door's request is in flight: the page has asked and no answer has come.
+	 *
+	 * A second press would post the same write twice, and a keyboard is not a disabled button, so
+	 * every door asks this before it starts.
+	 */
+	pending(): boolean;
+	/** Paint the ask and take the verbs off — the state a door is in between its press and its answer. */
+	markPending(text: string): void;
+	/** The request failed: hand the verbs back under the page's caps, saying why. */
+	clearPending(say: string): void;
 	settleStream(): void;
 	lockActions(): void;
 	/** Repaint the header chip and the facts. */
@@ -132,7 +143,9 @@ export function submitNotes(
 		})
 		.catch((error: { message?: string }) => {
 			const reason = failText + (error && error.message ? error.message : "");
-			deps.setStatus(reason, "error");
+			// Nothing was settled before the request, so a failure is the page's verbs coming back
+			// rather than a write to undo (#1700: this used to paint and leave the flags alone).
+			deps.clearPending(reason);
 			return { outcome: "failed" as const, reason };
 		});
 }
@@ -145,9 +158,9 @@ export function submitNotes(
  * stays, and the revision the next `present` broadcasts turns the page back into a review.
  */
 export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
-	if (deps.settled()) return null;
+	if (deps.settled() || deps.pending()) return null;
 	if (deps.confirmNoDraft()) return null;
-	deps.setStatus("Saving\u2026");
+	deps.markPending("Saving\u2026");
 	return submitNotes(
 		deps,
 		deps.base() + "/api/feedback",
@@ -168,10 +181,10 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
  * round's own words rather than a note about one.
  */
 export function refineReview(deps: SettleDeps, words: string): Promise<SettleResult> | null {
-	if (deps.settled()) return null;
+	if (deps.settled() || deps.pending()) return null;
 	const direction = words.trim();
 	if (direction === "") return null;
-	deps.setStatus("Refining\u2026");
+	deps.markPending("Refining\u2026");
 	return submitNotes(
 		deps,
 		deps.base() + "/api/refine",
@@ -188,8 +201,8 @@ export function refineReview(deps: SettleDeps, words: string): Promise<SettleRes
 
 /** Approve the plan, which finishes the review. */
 export function approveReview(deps: SettleDeps): Promise<SettleResult> | null {
-	if (deps.settled()) return null;
-	deps.setStatus("Approving\u2026");
+	if (deps.settled() || deps.pending()) return null;
+	deps.markPending("Approving\u2026");
 	return submitNotes(
 		deps,
 		deps.base() + "/api/approve",
@@ -206,27 +219,32 @@ export function approveReview(deps: SettleDeps): Promise<SettleResult> | null {
 /**
  * Close the review without saving: only the owner may, and the page says so while it asks.
  *
- * The close carries no body, so it is the one write that does not go through `submitNotes`; its
- * answer is a status line either way, because a tab that closed the
- * review has nothing left to do with a failure.
+ * The close carries no body, so it is the one write that does not go through `submitNotes` — and it
+ * is the write that must not be believed before it is answered. The copy promised a discarded draft,
+ * so the draft goes when the server says the review closed, and the review flag, the stream and the
+ * locked verbs go with it. A dropped request leaves the page exactly as it was: a review, with its
+ * draft, its stream and its round, and its verbs handed back with the reason (#1700).
  */
 export function cancelReview(deps: SettleDeps): Promise<void> | null {
-	if (deps.role() !== "owner" || deps.settled()) return null;
+	if (deps.role() !== "owner" || deps.settled() || deps.pending()) return null;
 	if (deps.confirmNoDraft()) return null;
-	deps.markSettled("closed");
-	// The copy promised a discard, so the tab's draft goes with the review: a later page
-	// must not restore comments the reader was told they left behind.
-	deps.clearDraft();
-	deps.settleStream();
-	deps.lockActions();
-	deps.setStatus("Closing\u2026");
-	deps.updateState();
+	deps.markPending("Closing\u2026");
 	return deps
 		.send(deps.base() + "/api/cancel?token=" + encodeURIComponent(deps.token()))
-		.catch(function () {})
-		.then(function () {
+		.then((answer) => {
+			// The one body-less write still has an answer, and a refusal is a failure like any other:
+			// the review did not close, so nothing here may say it did.
+			const sent = answer as { ok?: boolean; status?: number } | null;
+			if (sent && sent.ok === false) throw new Error("server returned " + String(sent.status));
+			deps.markSettled("closed");
+			deps.clearDraft();
+			deps.settleStream();
+			deps.lockActions();
 			deps.setStatus("Closed \u2014 return to Pi.");
 			deps.updateState();
+		})
+		.catch((error: { message?: string }) => {
+			deps.clearPending("Could not close: " + (error && error.message ? error.message : ""));
 		});
 }
 
