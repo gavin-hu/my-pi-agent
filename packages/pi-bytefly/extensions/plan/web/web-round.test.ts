@@ -64,7 +64,10 @@ describe("a review's rounds", () => {
 		// The ask says it revived a page rather than opening one, and which revision it published:
 		// `present` reports the publish from this, not from a second probe of the same state.
 		expect(again.revived).toEqual({ rev: expect.any(String) });
-		expect(JSON.parse(await frame)).toEqual({ kind: "plan", rev: expect.any(String) });
+		// The frame carries the round as well as the revision, and the round is the fact that returns
+		// the reader's turn: this revision is new, but a round that only wrote the ledger's notes
+		// would have announced the one the page already held.
+		expect(JSON.parse(await frame)).toEqual({ kind: "plan", round: 1, rev: expect.any(String) });
 
 		// The round that follows ends the review like any other: one tab, two asks.
 		await fetch(cancelUrl(session), { method: "POST" });
