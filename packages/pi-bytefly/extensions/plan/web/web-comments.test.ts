@@ -370,6 +370,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("a finger's targets", () => {
 			expect(mouse.add.h, "a mouse keeps the 24px disc").toBe(24);
 			expect(mouse.add.up, "and no ring: the gutter is the sentence's").toBe(false);
 			expect(mouse.actions, "a card's action is 24 tall for a mouse").toBe(24);
+			// The kit's icon box is the mouse's: the finger's 44 is a components-layer rule inside a
+			// coarse query (#1691), so a desk context reads the 30 the base rule states.
+			expect(mouse.help.w, "and the chrome's icon box is 30 for a mouse").toBe(30);
 		} finally {
 			await touch.goto("about:blank");
 			await touch.close();
