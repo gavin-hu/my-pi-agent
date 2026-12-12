@@ -8,7 +8,32 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { raw } from "../../base/html.ts";
+import { docHead, markIcon } from "../page/atoms.ts";
+import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS } from "../page/theme.ts";
 import { coarsePointer, hoverless, motionAllowed, reducedMotion, WEB_MEDIA_CSS } from "./media.ts";
+
+describe("the tab's own answer", () => {
+	test("follows the appearance the page shows, not the one the system is in", () => {
+		// The markup answers a reader with no script: the dark icon plain, the light one behind the
+		// system query. A saved choice is a different fact, so both scripts settle the pair through the
+		// ids — and the icon that loses says `not all`, because an empty media attribute means apply.
+		const icon = markIcon();
+		expect(icon).toContain('id="tab-mark-dark"');
+		expect(icon).toContain('id="tab-mark-light"');
+		for (const script of [THEME_JS, THEME_TOGGLE_JS]) {
+			expect(script).toContain("tab-mark-dark");
+			expect(script).toContain("tab-mark-light");
+			expect(script).toContain("not all");
+		}
+		// The bootstrap can only settle a head it already has: the icons are written above the script,
+		// in docHead's own order and not by luck.
+		const head = docHead({ title: "board", css: raw("") });
+		expect(head.indexOf('id="tab-mark-dark"')).toBeLessThan(head.indexOf(THEME_JS_PATH));
+		// One click paints the glyph, its label and the tab together, so the three answers cannot disagree.
+		expect(THEME_TOGGLE_JS).toContain("markIcons(theme)");
+	});
+});
 
 describe("the media every page inherits", () => {
 	test("prints the document without its chrome", () => {
@@ -26,14 +51,20 @@ describe("the media every page inherits", () => {
 	});
 
 	test("drops the brand's ornaments where the medium cannot draw them", () => {
-		// A gradient is not a colour a forced-colours mode or a printer can restate. So the three rules
-		// that wear it draw a hairline instead, and the glow goes — a fallback that ships is the proof the
+		// A gradient is not a colour a forced-colours mode or a printer can restate. So the rules that
+		// wear it draw a hairline instead, and the glow goes — a fallback that ships is the proof the
 		// ornament was never the only way to read the thing. The wordmark is the page's ink in both, so it
 		// asks for no rule of its own: a fallback for a clip it no longer wears would be dead CSS.
 		expect(WEB_MEDIA_CSS).not.toContain(".bf-wordmark");
 		expect(WEB_MEDIA_CSS).toContain(
-			'.bf-brand__rule,.bf-md hr,.bf-record[data-rule="brand"]::before{background:var(--border)!important}',
+			'.bf-md hr,.bf-record[data-rule="brand"]::before{background:var(--border)!important}',
 		);
+		// Paper draws two of the three, and the third is not a near miss: the rule under the mark sits in
+		// the head this block has already hidden, so naming it here was a selector no print could match.
+		// High Contrast draws it on screen, which is why the block below keeps it.
+		const printStart = WEB_MEDIA_CSS.indexOf("@media print{");
+		const printBlock = WEB_MEDIA_CSS.slice(printStart, WEB_MEDIA_CSS.indexOf("\n}", printStart));
+		expect(printBlock).not.toContain(".bf-brand__rule");
 		expect(WEB_MEDIA_CSS).toContain(".bf-dialog__panel{box-shadow:var(--shadow-2)!important}");
 		expect(WEB_MEDIA_CSS).toContain(
 			'.bf-brand__rule,.bf-md hr,.bf-record[data-rule="brand"]::before{background:CanvasText}',

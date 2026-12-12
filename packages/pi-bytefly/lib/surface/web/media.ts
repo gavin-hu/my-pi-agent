@@ -18,9 +18,10 @@ export const WEB_MEDIA_CSS = `/* A printed page is not a viewport: the shell un-
    edges onto the paper, where nothing is out of view. */
 .bf-md .md-table-wrap{overflow:visible!important;background-image:none!important}
 /* Paper takes the plain inks: a gradient prints as a ghost on a page whose printer dropped it, so
-   the three rules that wear it draw the hairline instead. The wordmark needs no line of its own: it
-   is the page's text colour, which is what paper would have made of a clipped one anyway. */
-.bf-brand__rule,.bf-md hr,.bf-record[data-rule="brand"]::before{background:var(--border)!important}
+   the rules that wear it draw the hairline instead. Two of the three can: a document's hr and a
+   record's brand stripe are in the body, while the rule under the mark sits in the head this block
+   has just hidden — naming it here was a selector no paper could ever match. */
+.bf-md hr,.bf-record[data-rule="brand"]::before{background:var(--border)!important}
 .bf-dialog__panel{box-shadow:var(--shadow-2)!important}
 }
 /* A reader who asked for less motion loses the glow and any lift with it: both are ornament, and an
