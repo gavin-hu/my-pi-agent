@@ -62,6 +62,14 @@ A part depends on the base, so installing one installs the library it needs:
 pi install npm:@gavin-hu/pi-bytefly-team
 ```
 
+One thing a part cannot bring itself: the base also ships `serve`, the extension that owns the
+session's port, and a page with no port answers `the serve extension is not loaded`. Install
+`pi-bytefly` beside `pi-bytefly-code` and the page opens; `team` and `wechat` work on their own.
+
+```bash
+pi install npm:@gavin-hu/pi-bytefly npm:@gavin-hu/pi-bytefly-code
+```
+
 All five names carry the same version and publish from the same tag, so an install is
 never a mix of releases.
 
