@@ -8,8 +8,8 @@
  * navigation state of its own.
  */
 
-import type { ListCursor } from "../../../../lib/surface/tui/cursor.ts";
-import { navIntent } from "../../../../lib/surface/tui/cursor.ts";
+import type { ListCursor } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { navIntent } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import { entryKey, isSelectable, nextRow, type PanelEntry } from "./entries.ts";
 
 /** The first selectable entry, or `undefined` when the list has none. */

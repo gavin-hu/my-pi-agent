@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ArmTimer } from "../../../lib/host/timer.ts";
+import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { settle, waitFor, WINDOW_MS } from "../../../test/helpers/process.ts";
 import {
 	approveUrl,

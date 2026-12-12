@@ -8,7 +8,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { ensureHostIdentity } from "../../../lib/record/session/hosts.ts";
+import { ensureHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import { boardHarness } from "../../../test/helpers/board.ts";
 import { writeBusRecord } from "../../../test/helpers/bus.ts";
 import { tempDir } from "../../../test/helpers/env.ts";

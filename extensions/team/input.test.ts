@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MAX_TITLE } from "../../lib/record/board/card.ts";
+import { MAX_TITLE } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { createInput } from "./card/input.ts";
 
 describe("createInput", () => {

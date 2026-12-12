@@ -21,11 +21,11 @@
  * saved back to the server.
  */
 
-import { INLINE_MODULE_JS } from "../../../lib/base/markdown/inline.ts";
-import { BASE_MODULE_JS } from "../../../lib/surface/page/client/base.ts";
-import { RUNTIME_MODULE_JS } from "../../../lib/surface/page/client-script.ts";
-import { MARKDOWN_VIEW_JS } from "../../../lib/surface/page/markdown-view.ts";
-import { MARKDOWN_SHAPE_MODULE_JS } from "../../../lib/surface/web/markdown.ts";
+import { INLINE_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/base/markdown/inline.ts";
+import { BASE_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
+import { RUNTIME_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
+import { MARKDOWN_VIEW_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
+import { MARKDOWN_SHAPE_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
 import { WEB_BAND_JS } from "./web-band.ts";
 import { WEB_BLOCKS_JS } from "./web-blocks.ts";
 import { WEB_BOOT_JS } from "./web-boot.ts";

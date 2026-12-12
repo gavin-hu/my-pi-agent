@@ -12,7 +12,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, rmSync } from "node:fs";
-import { BASH_TOOL } from "../../lib/host/tool-names.ts";
+import { BASH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
 import {

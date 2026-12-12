@@ -16,14 +16,14 @@
 
 import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { modeRefusal } from "../../../lib/host/mode-entry.ts";
-import type { SessionMode } from "../../../lib/host/mode-state.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { statusRow } from "../../../lib/surface/tui/rows.ts";
-import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { modeRefusal } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
+import type { SessionMode } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
+import type { ScreenHint, ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { DockListScreen, type DetailContents } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { statusRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { gapLines } from "./gaps.ts";
 import { handoffLines } from "./handoff.ts";
 import type { CheckoutStatus } from "./registry.ts";

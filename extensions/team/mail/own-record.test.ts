@@ -14,7 +14,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Pane } from "../../../lib/record/session/record.ts";
+import type { Pane } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
 import { sessionRecord } from "../../../test/helpers/bus.ts";
 import { scratchDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";

@@ -15,12 +15,12 @@
 
 import { join } from "node:path";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Launch, openPageFor } from "../../lib/surface/browser.ts";
-import { messageOf } from "../../lib/base/errors.ts";
-import { type MountSource, mintToken } from "../../lib/surface/http/index.ts";
-import type { IdleReason } from "../../lib/surface/http/sink.ts";
-import { createTeardown } from "../../lib/host/teardown.ts";
-import type { ArmTimer, RepeatTimer } from "../../lib/host/timer.ts";
+import { type Launch, openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { type MountSource, mintToken } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/sink.ts";
+import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
+import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import {
 	BOARD_BASE,
 	clearPointer,
@@ -31,10 +31,10 @@ import {
 	settlePointer,
 	urlOf,
 } from "./card/page-pointer.ts";
-import { PAGE_FILE } from "../../lib/record/team/root.ts";
+import { PAGE_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import { type BoardStore } from "./card/door.ts";
 import type { BoardSession } from "./card/session.ts";
-import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
+import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import type { BoardDeferred } from "./round.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";
@@ -182,7 +182,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 		// reads its port from — so a project document states both, and a worktree session keeps
 		// reading the checkout's. Loaded here rather than at registration: a session that never
 		// summons the page pays nothing for it.
-		const { loadServeConfig } = await import("../../lib/host/serve-config.ts");
+		const { loadServeConfig } = await import("@gavin-hu/pi-bytefly/lib/host/serve-config.ts");
 		const { autoOpen } = loadServeConfig(ctx.cwd);
 		/**
 		 * Put the page in front of the person, or say why the page is only a URL.

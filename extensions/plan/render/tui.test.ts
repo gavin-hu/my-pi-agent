@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth, type TuiMouseEvent } from "@earendil-works/pi-tui";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { coloringTheme, fakeMarkdownTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { MANY_LINES, SECTIONED_PLAN } from "../../../test/helpers/fixtures/plan-bodies.ts";
 import { planReview, renderReview, REVIEW_TUI } from "../../../test/helpers/plan-view.ts";

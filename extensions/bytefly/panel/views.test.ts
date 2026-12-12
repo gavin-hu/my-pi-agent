@@ -8,8 +8,8 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { coloringTheme, fakeTheme } from "../../../test/helpers/fakes.ts";
 import { enabledItem, findRow, pendingWrite, skillIndex, textModel } from "../../../test/helpers/fixtures/panel.ts";
 import type { PendingWrite } from "../picker/pending.ts";

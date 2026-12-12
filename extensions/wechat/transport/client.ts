@@ -9,7 +9,7 @@
  */
 
 import { randomUUID } from "node:crypto";
-import { asNumber } from "../../../lib/base/value.ts";
+import { asNumber } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { mediaDownloadUrl } from "./media.ts";
 import type {
 	BotCredentials,

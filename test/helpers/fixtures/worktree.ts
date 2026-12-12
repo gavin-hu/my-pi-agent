@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { utimesSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_CONFIG, type WorktreeConfig } from "../../../extensions/git/worktree/config.ts";
-import { realPathOfNearest } from "../../../lib/host/real-path.ts";
+import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { ENV_BRANCH, ENV_MAIN, ENV_ROOT } from "../../../extensions/git/worktree/runtime.ts";
 import { touchRecord } from "../../../extensions/git/worktree/registry.ts";
 import {

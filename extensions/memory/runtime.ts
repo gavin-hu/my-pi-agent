@@ -9,8 +9,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { fileStamp, sameStamp, type FileStamp } from "../../lib/host/files.ts";
-import { sanitizeLine } from "../../lib/base/text.ts";
+import { fileStamp, sameStamp, type FileStamp } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { DEFAULT_MEMORY_CONFIG, type MemoryConfig } from "./config.ts";
 import { noteProblemText, type MemoryEntries, scopeLabel } from "./format.ts";
 import { type NoteLine, type NoteProblem, noteProblems, parseNoteLines } from "./record.ts";

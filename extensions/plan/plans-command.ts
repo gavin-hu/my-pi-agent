@@ -45,13 +45,13 @@ async function openStore(door: StoreDoor): Promise<void> {
 		return;
 	}
 
-	const { withRailsSuppressed } = await import("../../lib/host/rails.ts");
+	const { withRailsSuppressed } = await import("@gavin-hu/pi-bytefly/lib/host/rails.ts");
 	const { PlanIndexComponent: Screen } = await import("./plan-index.ts");
 	// What a key does to the store loads with the screen, not with the command: a registration that
 	// carried the sweep would pay for a surface this session may never open.
 	const { removePlan, sweepAnswer, viewPlanInTerminal } = await import("./store-actions.ts");
 	// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
-	const { dockSlot } = await import("../../lib/surface/tui/dock.ts");
+	const { dockSlot } = await import("@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts");
 
 	// One plan open at a time, and the list is what a read returns to: its lane and its row are
 	// carried back into the next mount, so returning is returning rather than landing on row one.
@@ -70,7 +70,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 					onDelete: async (summary) => {
 						const plan = await runtime.plans.read(ctx.cwd, summary.path);
 						if (!plan) {
-							const { sanitizeLine } = await import("../../lib/base/text.ts");
+							const { sanitizeLine } = await import("@gavin-hu/pi-bytefly/lib/base/text.ts");
 							return { refused: `No plan at ${sanitizeLine(summary.relativePath)}; it moved since the list.` };
 						}
 						return removePlan(door, plan);
@@ -96,7 +96,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 		startAt = selected.relativePath;
 		const plan = await runtime.plans.read(ctx.cwd, selected.path);
 		if (!plan) {
-			const { sanitizeLine } = await import("../../lib/base/text.ts");
+			const { sanitizeLine } = await import("@gavin-hu/pi-bytefly/lib/base/text.ts");
 			ctx.ui.notify(`No plan at ${sanitizeLine(selected.relativePath)}; it moved since the list.`, "warning");
 			continue;
 		}

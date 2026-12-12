@@ -13,7 +13,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { shortId } from "../../lib/record/session/who.ts";
+import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { heldBy } from "./card/lead.ts";
 import { actorOf } from "./card/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";

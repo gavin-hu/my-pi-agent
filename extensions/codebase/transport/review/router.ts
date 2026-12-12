@@ -26,12 +26,12 @@ import {
 	requireJsonBody,
 	type ServeResponse,
 	scriptHeaders,
-} from "../../../../lib/surface/http/index.ts";
-import { tokenMatches } from "../../../../lib/surface/http/token.ts";
-import { isInsideReal } from "../../../../lib/host/real-path.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../../../lib/surface/page/theme.ts";
-import type { StreamRegistry } from "../../../../lib/surface/stream/server.ts";
-import type { DiffSide } from "../../../../lib/surface/diff/modes.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
+import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
+import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import type { StreamRegistry } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
+import type { DiffSide } from "@gavin-hu/pi-bytefly/lib/surface/diff/modes.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { ReviewCurrent } from "./current.ts";
 import { scopeRefusal, scopeWork } from "../../diff/scope-work.ts";

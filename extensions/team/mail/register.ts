@@ -17,9 +17,9 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../../lib/host/env.ts";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { registerPendingChannel } from "../../../lib/host/pending-source.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { registerCommands } from "./commands.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { registerRequests } from "./requests.ts";

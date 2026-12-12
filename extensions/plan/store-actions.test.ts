@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type ExtensionContext, type KeybindingsManager } from "@earendil-works/pi-coding-agent";
-import { FULL_SCREEN_OVERLAY } from "../../lib/surface/tui/frame.ts";
+import { FULL_SCREEN_OVERLAY } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import type { MountedComponent } from "../../test/helpers/context.ts";
 import { tempDir, withAgentDir } from "../../test/helpers/env.ts";
 import { fakeTui } from "../../test/helpers/fakes.ts";

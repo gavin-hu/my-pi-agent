@@ -15,13 +15,13 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { cardArg, type Card } from "../../../lib/record/board/card.ts";
-import { signNext } from "../../../lib/record/board/contract.ts";
-import { penHand, signMark, signWord } from "../../../lib/record/board/sign.ts";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { busLoaded, createDeliver } from "../../../lib/record/session/client.ts";
-import { textResult } from "../../../lib/host/tool-result.ts";
-import { CARD_VERBS, type CardAction } from "../../../lib/record/workflow/actions.ts";
+import { cardArg, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { signNext } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { penHand, signMark, signWord } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { busLoaded, createDeliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { CARD_VERBS, type CardAction } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { refusal } from "./answer.ts";
 import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } from "./call.ts";
 import { handCard } from "./hand.ts";
@@ -339,7 +339,9 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 	const plan = planDir === undefined || file === undefined ? undefined : () => planForContract(planDir, file);
 	// The peer is the one session that knows its wording is ready, so the same write tells the lead — by
 	// its record, else by the seat's holder, whose label is the address a team name is not.
-	const notice = async (card: import("../../../lib/record/board/card.ts").Card): Promise<{ line?: string }> => {
+	const notice = async (
+		card: import("@gavin-hu/pi-bytefly/lib/record/board/card.ts").Card,
+	): Promise<{ line?: string }> => {
 		const { deliverNotice } = await call.runtime.defer.notices.get();
 		const { readSeat } = await call.runtime.defer.seatLease.get();
 		const read = await readSeat(call.store.dir).catch(() => undefined);
@@ -376,7 +378,7 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
 	const card = await call.store.read(raw);
 	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
-	const { ranClause } = await import("../../../lib/record/team/round-text.ts");
+	const { ranClause } = await import("@gavin-hu/pi-bytefly/lib/record/team/round-text.ts");
 	const { signOfLane } = await import("./signs.ts");
 	const sign = signOfLane(card);
 	if (sign === undefined) {

@@ -14,7 +14,7 @@ import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import type { Card } from "../../lib/record/board/card.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { BoardSession } from "./card/session.ts";
 import { BOARD_COMMAND, NEXT_CANCELLED, nextRefusal, registerCommands } from "./commands.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";

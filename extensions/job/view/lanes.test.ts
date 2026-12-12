@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { jobRecord } from "../../../test/helpers/fixtures/job.ts";
 import { JOB_LANES, JOB_PLACES, firstLane, jobLane, laneRows } from "./lanes.ts";
-import { placeEmpty, placeLabel, stepPlace, tabPlaces } from "../../../lib/surface/tui/strip.ts";
+import { placeEmpty, placeLabel, stepPlace, tabPlaces } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 
 describe("the board's lanes", () => {
 	test("every record lands in exactly one lane, and the counts sum to the store", () => {

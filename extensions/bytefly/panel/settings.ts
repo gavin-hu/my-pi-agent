@@ -26,7 +26,7 @@
  * pair together.
  */
 
-import { configSection, configValueAt } from "../../../lib/host/config.ts";
+import { configSection, configValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
@@ -37,7 +37,7 @@ import {
 	normalizeTeamConfig,
 	normalizeWaiver,
 	normalizeWipConfig,
-} from "../../../lib/record/board/settings.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { countRule, splitList, teammatesRule, type TextRule } from "./settings-rules.ts";
 import {
 	CURRENCY_DEFAULTS,
@@ -48,7 +48,7 @@ import {
 import type { CurrencyCode } from "../footer/price/types.ts";
 import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "../notify/config.ts";
 import type { Settings, WriteScope } from "../picker/types.ts";
-import { overLimit } from "../../../lib/base/copy.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 
 /** Where a preference is stored. */
 type SettingSource = "app" | "bytefly";

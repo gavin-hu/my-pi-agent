@@ -11,9 +11,9 @@ import { anchorsIn, linksIn, resolveDocLink } from "../markdown.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
-/** Every Markdown page the tree holds: the root's own docs and the documented trees'. */
+/** Every Markdown page the tree holds, except the changelog: a released entry describes the tree as it was. */
 function docs(tree: Tree): string[] {
-	return tree.paths().filter((path) => path.endsWith(".md"));
+	return tree.paths().filter((path) => path.endsWith(".md") && path !== "CHANGELOG.md");
 }
 
 export const docLinks: Law = {

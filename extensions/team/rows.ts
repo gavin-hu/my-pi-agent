@@ -14,16 +14,16 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../lib/base/text.ts";
-import { type Card, cardRef, holds } from "../../lib/record/board/card.ts";
-import type { Actor } from "../../lib/record/board/contract.ts";
-import { DEFAULT_PRIORITY, priorityOf } from "../../lib/record/board/mark.ts";
-import { cells, clip, ROW_HOLD, usableWidth } from "../../lib/surface/tui/fit.ts";
-import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
-import type { TailRowLine } from "../../lib/surface/tui/tool.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { type Card, cardRef, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import { cells, clip, ROW_HOLD, usableWidth } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import type { TailRowLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { isUntold } from "./card/answer.ts";
-import { gateOf } from "../../lib/record/board/round.ts";
+import { gateOf } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
 import { blockText } from "./card/row.ts";
 import { type BoardTone, DECISION_TONE, GATE_WORD, LANE_WORDS, REASON_TONE } from "./card/tone.ts";
 import { TONE_ROLE } from "./tone.ts";

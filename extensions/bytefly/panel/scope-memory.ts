@@ -15,7 +15,7 @@
  */
 
 import { join } from "node:path";
-import { readJson, writeJsonFile } from "../../../lib/host/files.ts";
+import { readJson, writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { WriteScope } from "../picker/types.ts";
 
 /** The file name under `<agent-dir>/bytefly/`. */

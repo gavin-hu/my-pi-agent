@@ -21,7 +21,7 @@ import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { waitFor } from "../../../test/helpers/process.ts";
 import { createSessionBus } from "./runtime.ts";
 import { type BusStore, createBusStore } from "./store.ts";
-import { storedName } from "../../../lib/record/session/layout.ts";
+import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

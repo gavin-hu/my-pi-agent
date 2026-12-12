@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { CLOSE_BY_INSTRUCTION } from "../../../lib/record/board/card.ts";
+import { CLOSE_BY_INSTRUCTION } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import {
 	applyOp,
 	boardOf,

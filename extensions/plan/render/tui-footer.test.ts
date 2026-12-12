@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { coloringTheme, fakeMarkdownTheme } from "../../../test/helpers/fakes.ts";
 import { MANY_LINES, SECTIONED_PLAN } from "../../../test/helpers/fixtures/plan-bodies.ts";
 import { hintRow, planReview, renderReview, REVIEW_TUI, scrollRow } from "../../../test/helpers/plan-view.ts";

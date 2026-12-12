@@ -12,7 +12,7 @@
  * cells — is `lib/surface/tui/strip.ts`'s.
  */
 
-import { type PlaceTable, tabPlaces, type TabPlace } from "../../../lib/surface/tui/strip.ts";
+import { type PlaceTable, tabPlaces, type TabPlace } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import { unreported } from "../format.ts";
 import type { JobRecord } from "../types.ts";
 

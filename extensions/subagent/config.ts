@@ -6,8 +6,8 @@
  * an agent's prompt or tools.
  */
 
-import { clampInteger } from "../../lib/base/value.ts";
-import { loadConfigSection } from "../../lib/host/config.ts";
+import { clampInteger } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 
 export interface SubagentConfig {
 	/**

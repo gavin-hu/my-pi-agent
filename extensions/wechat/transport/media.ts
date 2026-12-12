@@ -16,8 +16,8 @@
 import { createCipheriv, createDecipheriv } from "node:crypto";
 import { readdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ensurePrivateDir, FILE_MODE } from "../../../lib/host/files.ts";
-import { stripControlChars } from "../../../lib/base/text.ts";
+import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { CDNMedia } from "../types.ts";
 
 /**

@@ -270,6 +270,17 @@ export function insideOf(tree: Tree, path: string): string {
 	return pkg === undefined || pkg.root === "" ? path : path.slice(pkg.root.length + 1);
 }
 
+/**
+ * Where a shipped theme lives: `themes/<name>.json` under the package that owns the themes.
+ *
+ * Read by kind rather than spelled, so a law about the palette reads the same file before and after
+ * the themes move into the package that publishes them.
+ */
+export function themePath(tree: Tree, name: string): string {
+	const found = tree.paths().find((path) => path.endsWith(`/themes/${name}.json`));
+	return found ?? `themes/${name}.json`;
+}
+
 /** Whether a path is a module the runtime loads: a source file under `extensions/` or `lib/`. */
 function isValueSource(path: string): boolean {
 	if (!path.endsWith(".ts") || path.endsWith(".test.ts") || path.endsWith(".d.ts")) return false;

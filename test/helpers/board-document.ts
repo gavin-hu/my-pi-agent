@@ -11,7 +11,7 @@
  * from what a rule about the page's own rules reads.
  */
 
-import { WEB_COMPONENTS_CSS } from "../../lib/surface/web/components.ts";
+import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
 import { type PageView, renderBoardPage } from "../../extensions/team/view/page.ts";
 import { BOARD_CSS } from "../../extensions/team/view/styles.ts";
 

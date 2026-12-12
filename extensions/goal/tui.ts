@@ -10,7 +10,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, type Component } from "@earendil-works/pi-tui";
-import { RenderCache } from "../../lib/surface/tui/render-cache.ts";
+import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
 import { goalHeader, goalLine } from "./format.ts";
 import type { Goal } from "./types.ts";
 

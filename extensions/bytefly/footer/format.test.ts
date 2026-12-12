@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { contextRole, formatCost, formatPercent, truncateLabel } from "./render/format.ts";
 import { compactStatus } from "./render/status.ts";
 

@@ -10,7 +10,7 @@
 
 /** How many items the branch's todo list still has open. */
 export async function openTodoCount(entries: Iterable<unknown>): Promise<number> {
-	const { progressOf } = await import("../../lib/record/todo/list.ts");
-	const { lastList } = await import("../../lib/record/todo/replay.ts");
+	const { progressOf } = await import("@gavin-hu/pi-bytefly/lib/record/todo/list.ts");
+	const { lastList } = await import("@gavin-hu/pi-bytefly/lib/record/todo/replay.ts");
 	return progressOf(lastList(entries)).open;
 }

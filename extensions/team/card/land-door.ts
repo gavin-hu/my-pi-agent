@@ -13,15 +13,15 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Card } from "../../../lib/record/board/card.ts";
-import { cardRef, normalizeCardId } from "../../../lib/record/board/card.ts";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "../../../lib/host/events.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
-import { speaks } from "../../../lib/record/board/sign.ts";
-import { createExecRunner } from "../../../lib/host/git/runner.ts";
-import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
-import { createDeliver, type Deliver } from "../../../lib/record/session/client.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { createDeliver, type Deliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import type { CardOp } from "./answer.ts";
 import type { MutateResult } from "./door.ts";
 import { LAND_BRANCH, LAND_REMOTE, type LandRow } from "./land.ts";

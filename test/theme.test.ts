@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { luminance, ratio } from "../lib/base/colour.ts";
-import { type ThemeFile, ink, inkOn, isHex, resolve } from "../lib/base/theme.ts";
-import { TUI_TOKENS, type TuiRole } from "../lib/surface/tui/tokens.ts";
-import { WEB_THEME_TOKENS } from "../lib/surface/web/tokens.ts";
+import { luminance, ratio } from "@gavin-hu/pi-bytefly/lib/base/colour.ts";
+import { type ThemeFile, ink, inkOn, isHex, resolve } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
+import { TUI_TOKENS, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 
 // Pi's complete theme token set (theme-schema.json). Required tokens must be
 // present; optional tokens may be omitted but these themes define them all so
@@ -74,7 +74,9 @@ const ALL_COLORS = new Set<string>([...REQUIRED_COLORS, ...OPTIONAL_COLORS]);
 
 /** A theme file, parsed: the pair's loader, and the site palette's. */
 function loadTheme(file: string): ThemeFile {
-	return JSON.parse(readFileSync(fileURLToPath(new URL(`../themes/${file}`, import.meta.url)), "utf8")) as ThemeFile;
+	return JSON.parse(
+		readFileSync(fileURLToPath(new URL(`../packages/pi-bytefly/themes/${file}`, import.meta.url)), "utf8"),
+	) as ThemeFile;
 }
 
 /** The variable that names the terminal canvas, which no color token stands for. */
@@ -83,10 +85,9 @@ const CANVAS = "canvas";
 const TOOL_PANELS = ["toolPendingBg", "toolSuccessBg", "toolErrorBg"] as const;
 
 /**
- * Every role this package and Pi paint onto another color, with the WCAG 2 ratio
- * it must reach there. Text is 4.5, a region's outline 2, a divider the layout
- * already draws 1.4, a scrollbar thumb only has to be distinguishable from its
- * track. `userMessageBg` is the terminal default, so it is skipped as a surface.
+ * Every role this package and Pi paint onto another color, with the WCAG 2 ratio it must reach there.
+ * Text is 4.5, a region's outline 2, a divider 1.4, a scrollbar thumb only distinguishable from its track.
+ * `userMessageBg` is the terminal default, so it is skipped as a surface.
  */
 const CONTRAST_RULES: ReadonlyArray<readonly [token: string, surfaces: readonly string[], minimum: number]> = [
 	["text", [CANVAS, "selectedBg", ...TOOL_PANELS], 4.5],
@@ -121,8 +122,7 @@ const CONTRAST_RULES: ReadonlyArray<readonly [token: string, surfaces: readonly 
 ];
 
 /**
- * The semantic roles a component paints with, and the floor each owes: a text role is read, so 4.5;
- * the two line roles are `LINE_ROLES`.
+ * The semantic roles a component paints with, and the floor each owes; the two line roles are `LINE_ROLES`.
  */
 const TEXT_ROLES: readonly TuiRole[] = [
 	"accent",
@@ -158,7 +158,7 @@ const THEMES = [
 ] as const;
 
 for (const expected of THEMES) {
-	const themePath = fileURLToPath(new URL(`../themes/${expected.file}`, import.meta.url));
+	const themePath = fileURLToPath(new URL(`../packages/pi-bytefly/themes/${expected.file}`, import.meta.url));
 	const theme = JSON.parse(readFileSync(themePath, "utf8")) as ThemeFile;
 
 	describe(`theme ${expected.name}`, () => {

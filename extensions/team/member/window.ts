@@ -18,21 +18,26 @@ import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import type { Card } from "../../../lib/record/board/card.ts";
-import type { TeamConfig } from "../../../lib/record/board/settings.ts";
-import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
-import type { Lazy } from "../../../lib/host/lazy.ts";
-import type { HostIdentity } from "../../../lib/record/session/hosts.ts";
-import type { RosterSession } from "../../../lib/record/session/roster.ts";
-import { repoKeyFor } from "../../../lib/record/store/repo-key.ts";
-import { resolvePlanArg } from "../../../lib/record/plans/paths.ts";
-import { planTextDigest } from "../../../lib/record/plans/text.ts";
-import { scanPile } from "../../../lib/record/board/pile.ts";
-import { readRoster } from "../../../lib/record/session/roster-read.ts";
-import { readHostIdentity } from "../../../lib/record/session/hosts.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { TeamConfig } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
+import { resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import { planTextDigest } from "@gavin-hu/pi-bytefly/lib/record/plans/text.ts";
+import { scanPile } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
+import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
+import { readHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import { openRound } from "../round.ts";
-import type { SeatStanding } from "../../../lib/record/board/contract.ts";
-import { type SessionName, type TeamStanding, type TeamState, whoAt } from "../../../lib/record/team/who.ts";
+import type { SeatStanding } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import {
+	type SessionName,
+	type TeamStanding,
+	type TeamState,
+	whoAt,
+} from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
 
 /**
  * The modules this entry defers, behind one `lazy` each.
@@ -46,11 +51,11 @@ export interface TeamDeferred {
 	/** The seat's record: the one fact a leave refusal reads. */
 	seat: Lazy<{ seatStanding(dir: string, holder: { id: string } | undefined): Promise<SeatStanding | undefined> }>;
 	/** The team's key on a session record. */
-	teammate: Lazy<typeof import("../../../lib/record/team/teammate.ts")>;
+	teammate: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts")>;
 	/** Membership: the join and the team's own answers. */
-	join: Lazy<typeof import("../../../lib/record/team/join.ts")>;
+	join: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/team/join.ts")>;
 	/** The take: the names a join may choose from. */
-	name: Lazy<typeof import("../../../lib/record/team/name.ts")>;
+	name: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/team/name.ts")>;
 }
 
 /** The board's store as far as a name read is concerned: where it is, its lock, and the team's list. */
@@ -125,7 +130,7 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 			const file = resolvePlanArg(join(dirname(dir), "plans"), planPath);
 			return readFile(file, "utf8").then(planTextDigest, () => undefined);
 		};
-		const { readTeamConfig } = await import("../../../lib/record/board/settings.ts");
+		const { readTeamConfig } = await import("@gavin-hu/pi-bytefly/lib/record/board/settings.ts");
 		return {
 			dir,
 			lockDir: () => located.lockDir,

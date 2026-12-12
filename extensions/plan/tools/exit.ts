@@ -12,8 +12,8 @@
  */
 
 import type { AgentToolResult, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
-import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { callLine, type ToolCallText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { ExitPlanModeDetails, PlanDetails } from "../types.ts";
 import { planRefusal } from "./refusal.ts";

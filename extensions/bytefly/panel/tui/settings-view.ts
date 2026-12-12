@@ -12,9 +12,9 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../../lib/base/text.ts";
-import { clip, padTo } from "../../../../lib/surface/tui/fit.ts";
-import { checkbox, listRow } from "../../../../lib/surface/tui/rows.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { checkbox, listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
 import type { WriteScope } from "../../picker/types.ts";
 import type { SettingView } from "../settings.ts";
 

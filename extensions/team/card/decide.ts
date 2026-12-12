@@ -9,14 +9,14 @@
  * and one whose promise changed goes back to `plan`.
  */
 
-import type { Card } from "../../../lib/record/board/card.ts";
-import { cardRef } from "../../../lib/record/board/card.ts";
-import { MAX_WAITING } from "../../../lib/record/board/lane.ts";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
-import { speaks } from "../../../lib/record/board/sign.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { MAX_WAITING } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
-import type { BoardIndex } from "../../../lib/record/board/links.ts";
+import type { BoardIndex } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
 import type { BoardConfig } from "./config.ts";
 import { appendNote } from "./signs.ts";
 import { move } from "./steps.ts";

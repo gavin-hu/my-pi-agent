@@ -11,8 +11,8 @@
  *   fresh credential without carrying the old one.
  */
 
-import { mintToken } from "../../../lib/surface/http/index.ts";
-import { tokenMatches } from "../../../lib/surface/http/token.ts";
+import { mintToken } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 
 /** The token → caller table one running review holds. */

@@ -11,7 +11,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { browseDoor, type FileBrowserDeps } from "./doors/browse.ts";
 import { reviewDoor, type CodeReviewDeps } from "./doors/review.ts";
 

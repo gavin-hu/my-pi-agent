@@ -24,11 +24,11 @@
 
 import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { formatSize, sanitizeLine, shortenPath } from "../../lib/base/text.ts";
-import type { DetailContents } from "../../lib/surface/tui/dock-screen.ts";
-import { DockListScreen } from "../../lib/surface/tui/dock-screen.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../lib/surface/tui/frame.ts";
-import { listRow, type EmptyState } from "../../lib/surface/tui/rows.ts";
+import { formatSize, sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { DetailContents } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
+import { DockListScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
+import type { ScreenHint, ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { listRow, type EmptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
 import {
 	placeEmpty,
 	placeLabel,
@@ -37,8 +37,8 @@ import {
 	TAB_HINT,
 	type TabPlace,
 	tabPlaces,
-} from "../../lib/surface/tui/strip.ts";
-import { GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
+import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { PlanState } from "./ledger.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";

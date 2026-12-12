@@ -9,7 +9,7 @@
  * Value-only: every call returns a fresh object, so no two tests share one.
  */
 
-import type { RosterSession } from "../../../lib/record/session/roster.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 
 /** One session record, live at `now` unless the case says otherwise. */
 export function rosterSession(

@@ -9,9 +9,9 @@
 
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { ensurePrivateDir, FILE_MODE } from "../../../lib/host/files.ts";
-import { hasErrorCode } from "../../../lib/base/errors.ts";
-import { defaultInterval, type RepeatTimer } from "../../../lib/host/timer.ts";
+import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { hasErrorCode } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { wechatDir } from "./credentials.ts";
 
 /**

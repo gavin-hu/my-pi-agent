@@ -99,7 +99,7 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 4. Add the extension to the catalog table in both entry READMEs — `README.zh-CN.md`
    mirrors `README.md` row by row, and `docs-parity` compares them — then
    update [`test/naming.test.ts`](./test/naming.test.ts) and the
-   [`lib/host/tool-names.ts`](./lib/host/tool-names.ts) contract if it shares a tool name.
+   [`pi-bytefly/lib/host/tool-names.ts`](./packages/pi-bytefly/lib/host/tool-names.ts) contract if it shares a tool name.
 
 ## Writing an extension page
 
@@ -136,8 +136,8 @@ names `/skill:<name>` and how the skill starts instead of a tool table — liste
 ## Conventions
 
 A TUI surface is built from Pi's built-in design system and `lib/surface/tui/`, and neither
-keeps its list here: [`lib/surface/tui/README.md`](./lib/surface/tui/README.md) is what a screen
-must do, and [`lib/README.md`](./lib/README.md)'s `surface/tui/` row is every module in the kit.
+keeps its list here: [`pi-bytefly/lib/surface/tui/README.md`](./packages/pi-bytefly/lib/surface/tui/README.md) is what a screen
+must do, and [`pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md)'s `surface/tui/` row is every module in the kit.
 
 ## Tool and prompt surface
 

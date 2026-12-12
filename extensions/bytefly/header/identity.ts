@@ -13,7 +13,7 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { updateMarker } from "../update/format.ts";
 import { HEADER_CONFIG } from "./config.ts";
 

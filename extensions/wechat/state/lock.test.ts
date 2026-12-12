@@ -10,7 +10,7 @@ import { readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { tempDir } from "../../../test/helpers/env.ts";
-import type { RepeatTimer } from "../../../lib/host/timer.ts";
+import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import {
 	acquireLock,
 	DEFAULT_STALE_MS,

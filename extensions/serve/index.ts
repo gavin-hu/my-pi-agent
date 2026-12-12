@@ -13,11 +13,11 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { HTTP_MOUNT_CHANNEL, type MountRequest } from "../../lib/surface/http/mount.ts";
-import { loadServeConfig } from "../../lib/host/serve-config.ts";
-import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { HTTP_MOUNT_CHANNEL, type MountRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
+import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { createServeRegistry } from "./registry.ts";
 
 export default function serve(pi: ExtensionAPI): void {
@@ -56,8 +56,8 @@ export default function serve(pi: ExtensionAPI): void {
 			// The repository key is a git answer, so it is paid on the first bind rather than
 			// at registration: a session that opens no page never asks for it.
 			const [{ repoKeyFor }, { projectPort }] = await Promise.all([
-				import("../../lib/record/store/repo-key.ts"),
-				import("../../lib/surface/http/port.ts"),
+				import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts"),
+				import("@gavin-hu/pi-bytefly/lib/surface/http/port.ts"),
 			]);
 			return projectPort((await repoKeyFor(pi, cwdOf(session))).key);
 		},

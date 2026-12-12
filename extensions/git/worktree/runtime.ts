@@ -8,9 +8,9 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { setChip, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
-import { ENV_CHECKOUT, ENV_ROOT } from "../../../lib/host/env.ts";
-import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "../../../lib/host/events.ts";
+import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { ENV_CHECKOUT, ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { WORKTREE_CHANGED_CHANNEL, type WorktreeChangedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { loadConfig, type WorktreeConfig } from "./config.ts";
 import { sessionLockReason, type LockSelf } from "./git.ts";
 import type { WorktreeState } from "./state.ts";

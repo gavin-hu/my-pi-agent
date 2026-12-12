@@ -14,12 +14,12 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import type { NoticeDetails, NoticeItem, NoticeSeverity } from "../../../lib/host/notice.ts";
-import { GLYPH_GAP, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { BODY_INDENT, indentBlockLines } from "../../../lib/surface/tui/fit.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
-import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { NoticeDetails, NoticeItem, NoticeSeverity } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
+import { GLYPH_GAP, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { BODY_INDENT, indentBlockLines } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
 import { DEFAULT_RAIL_GLYPH, railGlyph } from "../chrome.ts";
 import { NOTICE_CONFIG } from "./config.ts";
 

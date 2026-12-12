@@ -12,8 +12,8 @@
 
 import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { realPathOfNearest } from "../../lib/host/real-path.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { registerRewind } from "./rewind/index.ts";
 import { registerGitTool } from "./tool.ts";
 import { registerWorktree } from "./worktree/index.ts";

@@ -17,7 +17,7 @@
  */
 
 import type { Socket } from "node:net";
-import { defaultTimer, type ArmTimer } from "../../../lib/host/timer.ts";
+import { defaultTimer, type ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import {
 	type KillTreeFn,
 	type LivenessFn,
@@ -27,9 +27,9 @@ import {
 	defaultSpawn,
 	isPidAlive,
 	startTokenOf,
-} from "../../../lib/host/spawn.ts";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { sanitizeUntrustedLine } from "../../../lib/base/text.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { sanitizeUntrustedLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { jobdPidPath, jobdSocketPath, statusPathFor } from "../paths.ts";
 import type { JobRecord } from "../types.ts";
 import {

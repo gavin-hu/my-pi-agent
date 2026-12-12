@@ -13,10 +13,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readRoster } from "../../../lib/record/session/roster-read.ts";
-import { MAX_DETAIL_CHARS, withDetails } from "../../../lib/record/session/details.ts";
-import { MAX_DETAIL_KEYS } from "../../../lib/record/session/details.ts";
-import { MEMBERS_DIR_NAME } from "../../../lib/record/session/layout.ts";
+import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
+import { MAX_DETAIL_CHARS, withDetails } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
+import { MAX_DETAIL_KEYS } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
+import { MEMBERS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { busStoreFixture, sessionRecord } from "../../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import type { SessionRecord } from "./types.ts";

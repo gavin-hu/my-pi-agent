@@ -16,7 +16,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
 import { advance, TEST_CONTRACT } from "../../../test/helpers/board-flow.ts";
 import {

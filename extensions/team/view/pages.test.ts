@@ -8,12 +8,12 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { raw } from "../../../lib/base/html.ts";
-import { appHead, button, chip, keysSheet, themeToggle } from "../../../lib/surface/page/atoms.ts";
-import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
-import { WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
-import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
-import { WEB_THEME_CSS } from "../../../lib/surface/web/tokens.ts";
+import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
+import { appHead, button, chip, keysSheet, themeToggle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
+import { WEB_RESET_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/reset.ts";
+import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { WEB_THEME_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import { ownRules, boardDocument as pageOf } from "../../../test/helpers/board-document.ts";
 import { duplicateDeclarations, unfilledPlaceholders, unreadPublications } from "../../../test/helpers/bundle.ts";
 import { DECISION_KINDS, DECISION_TONE } from "../card/tone.ts";

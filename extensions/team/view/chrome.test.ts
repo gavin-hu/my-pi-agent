@@ -11,7 +11,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { WEB_THEME_TOKENS } from "../../../lib/surface/web/tokens.ts";
+import { WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import { over, ratio } from "../../../test/helpers/palette-contrast.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
@@ -23,7 +23,7 @@ import {
 } from "../../../test/helpers/board-browser.ts";
 import { serveBoardPage } from "../../../test/helpers/board-page.ts";
 import { boardDocument as pageOf, REPO, ROOT, WHERE } from "../../../test/helpers/board-document.ts";
-import { WIDTH_WARNING_TEXT } from "../../../lib/surface/page/atoms.ts";
+import { WIDTH_WARNING_TEXT } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { renderBoardPage } from "./page.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CSS, LANE_PAPER } from "./styles.ts";

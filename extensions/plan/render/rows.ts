@@ -17,8 +17,8 @@
 
 import { Markdown, truncateToWidth, visibleWidth, wrapTextWithAnsi, type MarkdownTheme } from "@earendil-works/pi-tui";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { paintCell } from "../../../lib/surface/tui/rows.ts";
-import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";
+import { paintCell } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { planBlocks, type PlanBlock } from "../blocks.ts";
 import { primitiveFor, ROW_GAP, rowColumns, rowOf, type PrimitiveRule, type Row } from "./primitives.ts";
 

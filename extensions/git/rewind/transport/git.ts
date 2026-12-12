@@ -28,7 +28,7 @@ import {
 	revParseMany,
 	runGitOrThrow as run,
 	type RunGit,
-} from "../../../../lib/host/git/index.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { parseNameStatus, type ChangedPath } from "../text/paths.ts";
 
 // Re-export exactly the shared helpers this extension consumes, so rewind code

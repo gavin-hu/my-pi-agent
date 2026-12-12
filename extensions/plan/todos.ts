@@ -10,7 +10,7 @@
  * are a projection of it, written when a row completes, never the other way round.
  */
 
-import { MAX_TODOS, type PlanStepRef, type TodoItem } from "../../lib/record/todo/item.ts";
+import { MAX_TODOS, type PlanStepRef, type TodoItem } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
 import { normalizeStepText, elideStep, type PlanStep } from "./doc/projections.ts";
 
 /**
@@ -202,6 +202,6 @@ export function unmarkedSteps(path: string, steps: readonly PlanStep[], todos: r
  * read a half-initialised namespace (`test/gates/rules/deferrals.ts`). So every caller awaits this.
  */
 export async function branchTodos(entries: Iterable<unknown>): Promise<TodoItem[]> {
-	const { lastList } = await import("../../lib/record/todo/replay.ts");
+	const { lastList } = await import("@gavin-hu/pi-bytefly/lib/record/todo/replay.ts");
 	return lastList(entries);
 }

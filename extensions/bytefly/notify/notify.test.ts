@@ -1,7 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { JOB_FINISHED_CHANNEL, type JobFinishedEvent, WATCH_MATCH_CHANNEL } from "../../../lib/host/events.ts";
+import {
+	JOB_FINISHED_CHANNEL,
+	type JobFinishedEvent,
+	WATCH_MATCH_CHANNEL,
+} from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { tempDir, withAgentDir } from "../../../test/helpers/env.ts";
 import { createFakePi, emit } from "../../../test/helpers/fakes.ts";
 import { fakeFooterCtx } from "../../../test/helpers/fixtures/footer.ts";
@@ -41,11 +45,8 @@ function enabled(overrides: Partial<NotifyConfig> = {}): NotifyConfig {
 const finished: JobFinishedEvent = { id: "j1", label: "build", status: "exited", exitCode: 0, signal: null };
 const match = { count: 2, watcherId: "w3", label: "build", line: "error: bad thing" };
 
-/**
- * Register the capability over recording seams with `notify` in `bytefly.json`,
- * start the session, and hand the live harness to `fn`. Everything runs inside
- * the temp agent directory, because `session_start` reads the config from it.
- */
+/** Register over recording seams with `notify` in `bytefly.json` and hand the live harness to `fn`, inside
+ * the temp agent directory `session_start` reads the config from. */
 async function scenario(
 	notify: Record<string, unknown> | undefined,
 	fn: (harness: NotifyHarness) => Promise<void>,
@@ -194,7 +195,6 @@ describe("sendNotification", () => {
 		const r = deliveryRecorder({ platform: "win32" });
 		sendNotification(enabled({ method: "toast" }), "Pi", "Job failed", r.seams);
 		const script = r.ran[0]?.args.at(-1) ?? "";
-
 		expect(script).toContain("$nodes = $xml.GetElementsByTagName('text')");
 		expect(script).toContain("$nodes.Item(0).AppendChild");
 		expect(script).not.toContain("GetElementsByTagName('text')[0]");

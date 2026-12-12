@@ -18,12 +18,12 @@ import { type BoardServer, createBoardServer } from "../../extensions/team/trans
 import { type WatchDirs, defaultWatchDirs } from "../../extensions/team/transport/watch.ts";
 import { type BoardPeriods, boardClientJs } from "../../extensions/team/view/client.ts";
 import { renderBoardPage } from "../../extensions/team/view/page.ts";
-import type { WaitingMail } from "../../lib/record/session/ledger.ts";
-import type { RosterSession } from "../../lib/record/session/roster.ts";
-import { readTeam } from "../../lib/record/session/roster-read.ts";
+import type { WaitingMail } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { readTeam } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
 import { BOARD_BASE, type PagePointer, readPointer } from "../../extensions/team/card/page-pointer.ts";
 import type { BoardSession } from "../../extensions/team/card/session.ts";
-import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
+import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import { type BoardStore } from "../../extensions/team/card/door.ts";
 import { type BoardWire, boardWire, buildView } from "../../extensions/team/card/view.ts";
 import { testMountSource } from "./serve.ts";

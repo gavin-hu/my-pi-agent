@@ -13,7 +13,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { DiffLine } from "../../../../lib/surface/diff/parse.ts";
+import type { DiffLine } from "@gavin-hu/pi-bytefly/lib/surface/diff/parse.ts";
 import { launchBrowser, type TestBrowser } from "../../../../test/helpers/browser.ts";
 import {
 	CASE_MS,

@@ -29,10 +29,13 @@ const FLAT_GROUPS: Readonly<Record<string, SuiteOwner>> = {
 	ROOT_SUITES: { kind: "root" },
 };
 
+/** The package that publishes the library: one library, one package, and `land-hotspot.test.ts` binds this copy. */
+const LIBRARY_ROOT = "packages/pi-bytefly";
+
 /** Where a suite's file lives, one shape per owner: a copy of the manifest's, bound by `land-hotspot.test.ts`. */
 export function suiteFileOf(owner: SuiteOwner, stem: string): string {
 	if (owner.kind === "extension") return `extensions/${owner.key}/${stem}.test.ts`;
-	if (owner.kind === "lib") return `lib/${stem}.test.ts`;
+	if (owner.kind === "lib") return `${LIBRARY_ROOT}/lib/${stem}.test.ts`;
 	if (owner.kind === "script") return `scripts/${stem}.test.ts`;
 	return `test/${stem}.test.ts`;
 }

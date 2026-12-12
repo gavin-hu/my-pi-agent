@@ -19,9 +19,9 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { channels } from "../lib/base/colour.ts";
-import type { Appearance } from "../lib/base/theme.ts";
-import { WEB_THEME_TOKENS } from "../lib/surface/web/tokens.ts";
+import { channels } from "@gavin-hu/pi-bytefly/lib/base/colour.ts";
+import type { Appearance } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
+import { WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 
 /** The repository root this script runs in. */
 const REPO = join(import.meta.dir, "..");

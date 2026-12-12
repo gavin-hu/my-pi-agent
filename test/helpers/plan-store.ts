@@ -10,7 +10,7 @@
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
+import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { writeConfig } from "./fixtures/footer.ts";
 
 /** The id one directory's state is filed under when git names no remote or root commit. */

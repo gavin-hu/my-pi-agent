@@ -16,18 +16,18 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card } from "../../../lib/record/board/card.ts";
-import type { NoticeField } from "../../../lib/record/board/contract.ts";
+import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { NoticeField } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { notToldLine } from "./lead.ts";
 import { owesAnnouncement } from "./signs.ts";
 import { composeNotice, type NoticeKind, NOTICES } from "./notice.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { SeatHolder } from "./seat-text.ts";
 import type { BoardStore } from "./door.ts";
-import { messageOf } from "../../../lib/base/errors.ts";
-import type { RosterSession } from "../../../lib/record/session/roster.ts";
-import { ALARM_REASON, peerAlarm } from "../../../lib/record/session/roster.ts";
-import { type Deliver, type SendInput } from "../../../lib/record/session/client.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { ALARM_REASON, peerAlarm } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type Deliver, type SendInput } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import { type Recipient, recipientOf, seatRecipient } from "./recipient.ts";
 
 /**

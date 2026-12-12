@@ -6,7 +6,7 @@
 
 import { statSync } from "node:fs";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createExecRunner, defaultBranch } from "../../../lib/host/git/index.ts";
+import { createExecRunner, defaultBranch } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { loadConfig } from "./config.ts";
 import {
 	deleteBranch,

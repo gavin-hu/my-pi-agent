@@ -20,7 +20,7 @@ import {
 	type MarkdownListItem,
 	scanBlocks,
 	splitLines,
-} from "../../lib/base/markdown/scan.ts";
+} from "@gavin-hu/pi-bytefly/lib/base/markdown/scan.ts";
 import { FENCE } from "./doc/scan.ts";
 
 /** How a block is rendered and grouped. */

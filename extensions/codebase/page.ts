@@ -16,7 +16,7 @@
  */
 
 import { realpathSync } from "node:fs";
-import { type ArmTimer, defaultTimer } from "../../lib/host/timer.ts";
+import { type ArmTimer, defaultTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { PageHolder } from "./doors/browse.ts";
 import {
 	eventHeaders,
@@ -28,9 +28,9 @@ import {
 	type MountOutcome,
 	type MountSource,
 	parseRequestUrl,
-} from "../../lib/surface/http/index.ts";
-import { tokenMatches } from "../../lib/surface/http/token.ts";
-import { createStreams, type StreamRegistry } from "../../lib/surface/stream/server.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
+import { createStreams, type StreamRegistry } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { LIVE_MAX_CLIENTS } from "./config/browse.ts";
 import { BROWSE, CODEBASE, REVIEW, switchHref, viewHref, type View } from "./shell/views.ts";
 import { createFileIndex } from "./tree/files.ts";

@@ -14,8 +14,8 @@
  * flags then narrow what is announced.
  */
 
-import { asBoolean, cleanString } from "../../../lib/base/value.ts";
-import { loadConfigSection } from "../../../lib/host/config.ts";
+import { asBoolean, cleanString } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { NOTIFY_METHODS, type NotifyConfig, type NotifyMethod } from "./types.ts";
 
 /** A notification title longer than this is clamped; it is a label, not a message. */

@@ -12,12 +12,12 @@
  * it left behind reads as "that was all of it" in the one sentence a person reads.
  */
 
-import { textResult } from "../../../lib/host/tool-result.ts";
-import { type Card, laneSince } from "../../../lib/record/board/card.ts";
-import { cardArg, cardRef } from "../../../lib/record/board/card.ts";
-import { archivableOf } from "../../../lib/record/board/round.ts";
-import { parseAge, plural } from "../../../lib/base/text.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { type Card, laneSince } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardArg, cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { archivableOf } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { parseAge, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { BoardStore } from "./door.ts";
 import type { SweepBound } from "./bound.ts";
 import { formatArchived } from "./row.ts";

@@ -4,11 +4,11 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { ARROW, GLYPH_GAP, GLYPHS } from "../../lib/surface/tui/glyphs.ts";
-import { listRow } from "../../lib/surface/tui/rows.ts";
-import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
-import { labelOf } from "../../lib/record/todo/item.ts";
-import { currentItem, progressOf } from "../../lib/record/todo/list.ts";
+import { ARROW, GLYPH_GAP, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { labelOf } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
+import { currentItem, progressOf } from "@gavin-hu/pi-bytefly/lib/record/todo/list.ts";
 import type { Todo, TodoStatus } from "./types.ts";
 
 /** One indented item line, clipped to `width`. */

@@ -47,25 +47,28 @@ function workspaceDirs(tree: Tree): string[] {
 	return problems;
 }
 
-/** Every edge a package makes into the workspace's own trees. */
+/**
+ * Every edge a package's *shipped* source makes into the workspace's own trees.
+ *
+ * A suite is exempt: it is excluded from every tarball and it runs against the workspace's harness,
+ * which is where a double two packages reach has to live. What may not leave the package is the code
+ * a user installs.
+ */
 function borrowed(tree: Tree): string[] {
 	const problems: string[] = [];
-	for (const pkg of packagesOf(tree)) {
-		if (pkg.root === "") continue;
-		const prefix = `${pkg.root}/`;
-		for (const path of tree.paths()) {
-			if (!path.startsWith(prefix) || !path.endsWith(".ts")) continue;
-			for (const edge of edgesOf(tree, path)) {
-				if (edge.specifier.startsWith("..")) {
-					// A relative path out of the package lands in the workspace, whichever tree it names.
-					const outside = insideOf(tree, path);
-					const climbs = (edge.specifier.match(/\.\.\//g) ?? []).length > outside.split("/").length - 1;
-					if (climbs) problems.push(`${path}:${edge.line}: ${edge.specifier} leaves the package — name a package`);
-					continue;
-				}
-				if (edge.specifier.startsWith("test/") || edge.specifier.startsWith("scripts/")) {
-					problems.push(`${path}:${edge.line}: imports ${edge.specifier}, which belongs to the workspace`);
-				}
+	for (const path of tree.paths()) {
+		if (!path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
+		const pkg = packageOfPath(tree, path);
+		if (pkg === undefined || pkg.root === "") continue;
+		for (const edge of edgesOf(tree, path)) {
+			if (edge.specifier.startsWith("..")) {
+				// A relative path out of the package lands in the workspace, whichever tree it names.
+				const climbs = (edge.specifier.match(/\.\.\//g) ?? []).length > insideOf(tree, path).split("/").length - 1;
+				if (climbs) problems.push(`${path}:${edge.line}: ${edge.specifier} leaves the package — name a package`);
+				continue;
+			}
+			if (edge.specifier.startsWith("test/") || edge.specifier.startsWith("scripts/")) {
+				problems.push(`${path}:${edge.line}: imports ${edge.specifier}, which belongs to the workspace`);
 			}
 		}
 	}

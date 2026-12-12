@@ -841,7 +841,9 @@ export const ROOT_SUITES: readonly string[] = [
  * owner absent here publishes from the root package, which is where all of them live today. `lib` is
  * the library's own key, because `LIB_SUITES` names modules rather than an extension.
  */
-export const PACKAGE_OF: Readonly<Record<string, string>> = {};
+export const PACKAGE_OF: Readonly<Record<string, string>> = {
+	lib: "@gavin-hu/pi-bytefly",
+};
 
 /** The repository prefix a suite's owner lives under: the package that publishes it, or the root. */
 function prefixOf(owner: string): string {

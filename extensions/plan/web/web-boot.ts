@@ -15,8 +15,8 @@
  * never closes one a reader opened.
  */
 
-import { dialogScript, keysDialogScript } from "../../../lib/surface/page/keys.ts";
-import { THEME_TOGGLE_JS } from "../../../lib/surface/page/theme.ts";
+import { dialogScript, keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/keys.ts";
+import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { WEB_CONFIRM_JS } from "./web-confirm.ts";
 import { MORE_ACTIONS_MAX, PLAN_COLLAPSE_MAX } from "./web-page.ts";
 

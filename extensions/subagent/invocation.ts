@@ -6,12 +6,12 @@
  * import for invocation concerns.
  */
 
-import { WORKSPACE_READERS } from "../../lib/host/policy.ts";
-import { SUBAGENT_TOOL } from "../../lib/host/tool-names.ts";
+import { WORKSPACE_READERS } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { SUBAGENT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { AgentConfig } from "./agents.ts";
 import type { DispatchDefaults } from "./types.ts";
 
-export { getPiInvocation, type PiInvocation } from "../../lib/host/pi-invocation.ts";
+export { getPiInvocation, type PiInvocation } from "@gavin-hu/pi-bytefly/lib/host/pi-invocation.ts";
 
 /**
  * Tools a read-only delegation may use: the shared workspace readers, and nothing else.

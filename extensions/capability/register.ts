@@ -26,7 +26,7 @@
  * Value-only: a string in, a string out, no Pi and no I/O.
  */
 
-import { FIND_TOOL, GREP_TOOL, LS_TOOL, READ_TOOL } from "../../lib/host/tool-names.ts";
+import { FIND_TOOL, GREP_TOOL, LS_TOOL, READ_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
 /** The install line, one per package manager: Homebrew, Debian's apt, and winget. */
 export interface InstallLines {

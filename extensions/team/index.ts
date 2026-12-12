@@ -19,7 +19,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { registerMail, type SessionBusDeps } from "./mail/register.ts";
 import { registerMember, type TeamDeps } from "./member/register.ts";
 import { type BoardDeps, registerRound } from "./round.ts";

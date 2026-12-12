@@ -37,12 +37,12 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { displayPath, sanitizeLine } from "../../../lib/base/text.ts";
-import { BODY_INDENT, clip, indentBlockLines, isBlank } from "../../../lib/surface/tui/fit.ts";
-import { bodyLines } from "../../../lib/surface/tui/frame.ts";
-import { expandHint } from "../../../lib/surface/tui/glyphs.ts";
-import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
-import { boldClose, paint, paintPrefix, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
+import { displayPath, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { BODY_INDENT, clip, indentBlockLines, isBlank } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { bodyLines } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
+import { boldClose, paint, paintPrefix, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { BLOCK_CONFIG } from "./config.ts";
 
 /** How one tool-block frame is drawn. */

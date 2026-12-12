@@ -28,6 +28,9 @@ import { walkFiles } from "./helpers/files.ts";
 import { registeredSurface } from "./helpers/surface.ts";
 
 const root = join(import.meta.dir, "..");
+
+/** The module kinds a walk reads: every package's extensions, and the library's package. */
+const LIBRARY = "packages/pi-bytefly/lib";
 const docsDir = join(root, "docs", "extensions");
 
 /** The extension entry files the package manifest declares. */
@@ -242,7 +245,7 @@ const STORES: readonly StoreRow[] = [
 		location: "<agent-dir>/repos/<repo-id>/plans/",
 		page: "plan.md",
 		module: "extensions/plan/plans.ts",
-		constantsIn: "lib/record/plans/paths.ts",
+		constantsIn: "packages/pi-bytefly/lib/record/plans/paths.ts",
 		names: "plans",
 	},
 	{ location: "<agent-dir>/memory.md", page: "memory.md", module: "extensions/memory/store.ts", names: "memory.md" },
@@ -269,10 +272,15 @@ const STORES: readonly StoreRow[] = [
 		location: "<agent-dir>/repos/<repo-id>/team/",
 		page: "team.md",
 		module: "extensions/team/card/door.ts",
-		constantsIn: "lib/record/team/root.ts",
+		constantsIn: "packages/pi-bytefly/lib/record/team/root.ts",
 		names: "team",
 	},
-	{ location: "<agent-dir>/bytefly.json", page: "", module: "lib/host/config.ts", names: "bytefly.json" },
+	{
+		location: "<agent-dir>/bytefly.json",
+		page: "",
+		module: "packages/pi-bytefly/lib/host/config.ts",
+		names: "bytefly.json",
+	},
 ];
 
 /**
@@ -322,7 +330,7 @@ function modulesIn(directory: string): string[] {
 
 describe("the stores under the agent directory", () => {
 	test("declares every module that anchors on the agent directory", () => {
-		const anchored = [...modulesIn("extensions"), ...modulesIn("lib")]
+		const anchored = [...modulesIn("extensions"), ...modulesIn(LIBRARY)]
 			.filter((module) => /getAgentDir|CONFIG_DIR_NAME/.test(readFileSync(join(root, module), "utf-8")))
 			.sort();
 		// A scan that stopped matching would make the ratchet vacuous.
@@ -341,7 +349,7 @@ describe("the stores under the agent directory", () => {
 		// Prose is where the spelling drifted: every sweep fixed the page it was reading
 		// and left `<agentDir>` in the rest, because only a store row was ever checked. A
 		// page says `~/.pi/agent/…`; a row or a comment says `<agent-dir>/…`.
-		const scanned = ["docs", "extensions", "lib", "scripts", "skills"].flatMap((directory) =>
+		const scanned = ["docs", "extensions", LIBRARY, "scripts", "skills"].flatMap((directory) =>
 			walkFiles(join(root, directory)),
 		);
 		const offenders = scanned

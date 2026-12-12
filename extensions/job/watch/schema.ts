@@ -8,12 +8,12 @@
  */
 
 import { Type, type Static } from "typebox";
-import { optionalString } from "../../../lib/base/value.ts";
-import { StringEnum } from "../../../lib/host/tool-schema.ts";
+import { optionalString } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { assertSafePattern } from "./pattern.ts";
 import { readPattern } from "./format.ts";
 import { WATCH_ACTIONS, type WatchAction } from "./types.ts";
-import { overLimit } from "../../../lib/base/copy.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 
 /** Longest accepted label. */
 export const MAX_LABEL = 120;

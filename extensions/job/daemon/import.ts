@@ -31,9 +31,9 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { DIR_MODE, JSON_SUFFIX, publishNew, readJsonResult } from "../../../lib/host/files.ts";
-import { sanitizeUntrustedLine } from "../../../lib/base/text.ts";
-import { isPidAlive, type LivenessFn } from "../../../lib/host/spawn.ts";
+import { DIR_MODE, JSON_SUFFIX, publishNew, readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { sanitizeUntrustedLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { isPidAlive, type LivenessFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { sessionMarkerPath } from "../paths.ts";
 import { readExitStatus } from "../status.ts";
 import { JOB_STATUSES, type JobStatus } from "../types.ts";

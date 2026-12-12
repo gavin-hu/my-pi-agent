@@ -16,8 +16,8 @@
  */
 
 import { join, relative, sep } from "node:path";
-import { isInside } from "../../../lib/base/path.ts";
-import { realPathOfNearest } from "../../../lib/host/real-path.ts";
+import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { normalizePaths } from "./protocol.ts";
 
 /** A path this module declined, with the reason a caller can print. */

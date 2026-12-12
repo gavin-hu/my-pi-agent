@@ -6,7 +6,7 @@
  * worth reporting, sanitized because a tool message is untrusted text.
  */
 
-import { sanitizeLine } from "../../../lib/base/text.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** The shape of a nested tool outcome the plan tools read. */
 interface NestedOutcome {

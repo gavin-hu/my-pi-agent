@@ -2,7 +2,7 @@
  * Shared types for the plan-mode extension.
  */
 
-import { Lazy } from "../../lib/host/lazy.ts";
+import { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { PlanNote } from "./ledger.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { PlanAction } from "./runtime.ts";
@@ -26,7 +26,7 @@ export interface PlanDeferred {
 	/** The pruning passes, and the sentence a person's pass prints. */
 	prune: Lazy<typeof import("./prune.ts")>;
 	/** The store's directory, resolved by the one body every owner shares. */
-	storePaths: Lazy<typeof import("../../lib/record/store/store-paths.ts")>;
+	storePaths: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")>;
 	/** The section's leaves: the store's bound, and the model's entry door. */
 	planConfig: Lazy<typeof import("./config.ts")>;
 }

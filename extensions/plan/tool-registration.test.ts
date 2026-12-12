@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { useEnv } from "../../test/helpers/env.ts";
 import { planCtx, makePlanPi } from "../../test/helpers/fixtures/plan.ts";
-import { PLAN_ENTER_ONCE } from "../../lib/host/mode-entry.ts";
+import { PLAN_ENTER_ONCE } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { createPlanRuntime, PLAN_ACTIONS, PLAN_TOOL } from "./runtime.ts";
 import { registerTools } from "./tools.ts";

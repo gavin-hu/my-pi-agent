@@ -22,10 +22,10 @@
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { cleanString } from "../../lib/base/value.ts";
-import { loadConfigSection } from "../../lib/host/config.ts";
-import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
-import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
+import { cleanString } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
 /** How a railed block reads at a glance. */
 export type RailStatus = "info" | "ok" | "warn" | "bad";

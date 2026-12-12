@@ -14,9 +14,9 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { posixPath } from "../../../lib/base/path.ts";
+import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { verifyCard } from "../../../test/helpers/fixtures/board-cards.ts";
-import type { Card } from "../../../lib/record/board/card.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { noTreeSentence, verifySpotCheck } from "./verify.ts";
 
 const CWD = "/repo/billing";

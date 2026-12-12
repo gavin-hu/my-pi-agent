@@ -15,9 +15,9 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { effectiveRealCwd } from "../../../lib/host/env.ts";
-import type { Launch } from "../../../lib/surface/browser.ts";
-import type { Teardown } from "../../../lib/host/teardown.ts";
+import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
+import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { ServeConfig } from "../config/browse.ts";
 import type { PageReaders as RootReaders } from "../page.ts";
 import type { Page, PageOptions, PageOutcome, ReviewSeam } from "../page.ts";
@@ -71,7 +71,7 @@ export function browseDoor(
 		if (!current) return false;
 		running = undefined;
 		current.off();
-		teardown ??= (await import("../../../lib/host/teardown.ts")).createTeardown();
+		teardown ??= (await import("@gavin-hu/pi-bytefly/lib/host/teardown.ts")).createTeardown();
 		await teardown.close(
 			"codebase",
 			async () => {
@@ -101,7 +101,7 @@ export function browseDoor(
 	const resolvePage = async (target: string, cwd: string, ctx: ExtensionContext): Promise<ResolvedPage | undefined> => {
 		const [{ loadConfig }, { loadServeConfig }] = await Promise.all([
 			import("../config/browse.ts"),
-			import("../../../lib/host/serve-config.ts"),
+			import("@gavin-hu/pi-bytefly/lib/host/serve-config.ts"),
 		]);
 		const config = loadConfig(cwd);
 		// The tab's switch is `serve`'s, read from the directory `serve` reads its port from, so
@@ -144,7 +144,7 @@ export function browseDoor(
 	/** The page a `/browse` opens: a named file's own view, or the tree's door. */
 	const pageUrlOf = async (page: Page, file: string | undefined): Promise<string> => {
 		if (file === undefined) return await doorAddress(page);
-		const { encodePath } = await import("../../../lib/base/path.ts");
+		const { encodePath } = await import("@gavin-hu/pi-bytefly/lib/base/path.ts");
 		return `${await rootAddress(page)}view/${encodePath(file)}`;
 	};
 
@@ -158,7 +158,7 @@ export function browseDoor(
 	 * that never appeared is otherwise indistinguishable from a page nobody opened.
 	 */
 	const openPage = async (url: string, autoOpen: boolean, ctx: ExtensionContext): Promise<void> => {
-		const { openPageFor } = await import("../../../lib/surface/browser.ts");
+		const { openPageFor } = await import("@gavin-hu/pi-bytefly/lib/surface/browser.ts");
 		openPageFor(ctx, url, {
 			label: "browse",
 			autoOpen,
@@ -196,7 +196,7 @@ export function browseDoor(
 
 	/** The asynchronous half of a follow: resolve the root the page should serve now. */
 	const reRoot = async (current: RunningServer, nextBase: string): Promise<void> => {
-		const { isInside } = await import("../../../lib/base/path.ts");
+		const { isInside } = await import("@gavin-hu/pi-bytefly/lib/base/path.ts");
 		const { relativePath } = await import("../tree/paths.ts");
 		const inside = isInside(current.base, current.server.root);
 		const rel = inside ? relativePath(current.base, current.server.root) : "";
@@ -217,8 +217,8 @@ export function browseDoor(
 	const openServer = async (base: string, resolved: ResolvedPage, ctx: ExtensionContext): Promise<void> => {
 		const { root, file, config, autoOpen } = resolved;
 		const create = deps.createServer ?? pages.ensure;
-		const { requestMount } = await import("../../../lib/surface/http/index.ts");
-		const { WORKTREE_CHANGED_CHANNEL } = await import("../../../lib/host/events.ts");
+		const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/index.ts");
+		const { WORKTREE_CHANGED_CHANNEL } = await import("@gavin-hu/pi-bytefly/lib/host/events.ts");
 		try {
 			const outcome = await create({
 				root,

@@ -7,7 +7,7 @@
  * class the kit already rules.
  */
 
-import { collapsedShell } from "../../../../lib/surface/web/shell.ts";
+import { collapsedShell } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { RAIL_CSS } from "../../shell/rail.ts";
 
 /**

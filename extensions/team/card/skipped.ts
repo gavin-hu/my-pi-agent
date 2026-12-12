@@ -11,8 +11,8 @@
  * and it arrives already phrased for a reader (`bad JSON`, `version 3`).
  */
 
-import { plural } from "../../../lib/base/text.ts";
-import type { Skip } from "../../../lib/record/board/mark.ts";
+import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 
 /** The files this build refused, named with the reason, or nothing when it read them all. */
 export function skippedText(skipped: readonly Skip[]): string {

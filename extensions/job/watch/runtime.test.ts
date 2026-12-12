@@ -3,7 +3,7 @@ import { makeHarnessSuite, runtimeHarness, settle } from "../../../test/helpers/
 import { clearChips } from "../../../test/helpers/chips.ts";
 import { DEFAULT_CONFIG, normalizeConfig } from "./config.ts";
 import { MAX_ID, MAX_LABEL, MAX_SOURCE, normalizeCall } from "./schema.ts";
-import { overLimit } from "../../../lib/base/copy.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 
 const suite = makeHarnessSuite();
 // The harness paints the watch chip through a fake context, which never clears itself: the process

@@ -16,9 +16,9 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { sectionById, type SectionId } from "../doc/sections.ts";
 import type { PlanNote } from "../ledger.ts";
 import type { NoteDraft } from "./note-composer.ts";

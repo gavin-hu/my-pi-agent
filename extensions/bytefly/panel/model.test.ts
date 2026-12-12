@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { enabledItem, findRow, pathRow, skillIndex, textModel, userRow } from "../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot, settingView } from "../../../test/helpers/fixtures/settings.ts";
 import { makeItem, skillItem } from "../../../test/helpers/fixtures/picker.ts";

@@ -10,12 +10,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { MountSource, MountSpec } from "../../lib/surface/http/index.ts";
-import type { ArmTimer, RepeatTimer } from "../../lib/host/timer.ts";
+import type { MountSource, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { type PagePointer, type ProbeFetch, readPointer } from "./card/page-pointer.ts";
-import { PAGE_FILE } from "../../lib/record/team/root.ts";
+import { PAGE_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import type { BoardSession } from "./card/session.ts";
-import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
+import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import { takeSeat } from "./card/seat-text.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { noteOf, servedPage } from "../../test/helpers/board-page.ts";

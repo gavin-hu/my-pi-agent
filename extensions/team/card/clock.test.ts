@@ -17,8 +17,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import { personActor } from "../../../lib/record/board/sign.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();

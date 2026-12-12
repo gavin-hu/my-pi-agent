@@ -12,8 +12,8 @@
  * and the prune stays with the next tool or command call.
  */
 
-import { owedAsks, readMailLedger, unaccountedOf, untoldIn } from "../../../lib/record/session/ledger.ts";
-import type { RosterState } from "../../../lib/record/session/roster.ts";
+import { owedAsks, readMailLedger, unaccountedOf, untoldIn } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord, SessionStatus } from "./types.ts";
@@ -26,7 +26,7 @@ interface StatusReaderOptions {
 	 * The record's shapes, from the entry's one loader: this file defers a module of its own for none,
 	 * so the entry keeps one `import()` per target and a reader pays for the call it makes (#1211).
 	 */
-	recordTypes(): Promise<typeof import("../../../lib/record/session/record.ts")>;
+	recordTypes(): Promise<typeof import("@gavin-hu/pi-bytefly/lib/record/session/record.ts")>;
 	/** How one record reads at a moment: live, quiet, or gone. */
 	stateOf(session: SessionRecord, at?: number): RosterState;
 	now(): number;

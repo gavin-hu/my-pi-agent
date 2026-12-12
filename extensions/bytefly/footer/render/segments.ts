@@ -9,11 +9,11 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
-import { formatTokens, placeForms, sanitize, sanitizeLine } from "../../../../lib/base/text.ts";
-import { gaugeBar } from "../../../../lib/surface/tui/gauge.ts";
-import { GLYPHS, SEPARATORS } from "../../../../lib/surface/tui/glyphs.ts";
-import { chip, separatorInk } from "../../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../../lib/surface/tui/tokens.ts";
+import { formatTokens, placeForms, sanitize, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { gaugeBar } from "@gavin-hu/pi-bytefly/lib/surface/tui/gauge.ts";
+import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { chip, separatorInk } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { CONFIG, LADDER } from "../config.ts";
 import { contextRole, formatCost, formatPercent, truncateLabel } from "./format.ts";
 import { compactStatus, spacedStatus, tightenStatus } from "./status.ts";

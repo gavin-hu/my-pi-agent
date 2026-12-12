@@ -9,13 +9,13 @@
 
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import type { Theme, ToolDefinition } from "@earendil-works/pi-coding-agent";
-import { plural, sanitizeLine } from "../../lib/base/text.ts";
-import { CARD_TOOL } from "../../lib/host/tool-names.ts";
-import { type Card, cardRef, cardRefOf } from "../../lib/record/board/card.ts";
-import { type CardAction, normalizeCardAction } from "../../lib/record/workflow/actions.ts";
-import { cells, padTo } from "../../lib/surface/tui/fit.ts";
-import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
+import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { CARD_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { type Card, cardRef, cardRefOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { type CardAction, normalizeCardAction } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { cells, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	callLine,
 	detailsOrLine,
@@ -27,11 +27,11 @@ import {
 	type TailRowLine,
 	type TailSection,
 	toolDetails,
-} from "../../lib/surface/tui/tool.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { ArchiveOutcome, BoardDetails } from "./card/answer.ts";
 import { CardParams } from "./card/params.ts";
-import type { RoundSummary } from "../../lib/record/board/round.ts";
-import { type RoundTally as BoardTally, roundTally } from "../../lib/record/team/round-text.ts";
+import type { RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { type RoundTally as BoardTally, roundTally } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 import { DECISION_TONE, type DecisionKind, LANE_WORDS } from "./card/tone.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";

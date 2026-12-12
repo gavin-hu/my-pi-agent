@@ -13,7 +13,7 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { Component } from "@earendil-works/pi-tui";
-import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
+import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
 import { separatorLine } from "./format.ts";
 import type { TurnSeparatorData } from "./types.ts";
 

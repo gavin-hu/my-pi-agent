@@ -22,7 +22,7 @@ import {
 	stack,
 	takesPath,
 	type Tier,
-} from "../lib/host/policy.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import {
 	BASH_TOOL,
 	CARD_TOOL,
@@ -42,8 +42,8 @@ import {
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
-} from "../lib/host/tool-names.ts";
-import { CARD_ACTIONS, TEAM_ACTIONS } from "../lib/record/workflow/actions.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { CARD_ACTIONS, TEAM_ACTIONS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { registeredTools } from "./helpers/registered.ts";
 
 /** The built-in tools this package's modes judge, which no extension registers. */

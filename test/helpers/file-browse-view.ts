@@ -13,8 +13,8 @@
 
 import type { DirEntry, Listing, TreeNode } from "../../extensions/codebase/tree/files.ts";
 import type { FileView } from "../../extensions/codebase/tree/files.ts";
-import type { ChangedFile } from "../../lib/surface/diff/status.ts";
-import { changeDirs } from "../../lib/surface/diff/status.ts";
+import type { ChangedFile } from "@gavin-hu/pi-bytefly/lib/surface/diff/status.ts";
+import { changeDirs } from "@gavin-hu/pi-bytefly/lib/surface/diff/status.ts";
 import {
 	type ChangeSummary,
 	type DirectoryPage,

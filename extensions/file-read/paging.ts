@@ -6,7 +6,7 @@
  * the clean slice; the text adds a header and any truncation note.
  */
 
-import { formatCount } from "../../lib/base/text.ts";
+import { formatCount } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { FormatId } from "./formats.ts";
 
 export interface PageInput {

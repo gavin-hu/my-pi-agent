@@ -15,8 +15,8 @@
  * without a DOM lib; the annotations are erased before the source is spliced.
  */
 
-import { pageSource } from "../../../lib/base/text.ts";
-import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 
 /** One entry of the page's `outline` island: a heading, its line, and whether it moved. */
 export interface OutlineEntry {

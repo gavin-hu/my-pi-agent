@@ -76,7 +76,7 @@
   "files": [
     "extensions/**",
     "docs/extensions/**",
-    "lib/**",
+    "packages/pi-bytefly/lib/**",
     "skills/**",
     "themes/**",
     "assets/screens/board.png",
@@ -161,6 +161,7 @@
     "migrate:config": "bun run scripts/migrate-config.ts"
   },
   "dependencies": {
+    "@gavin-hu/pi-bytefly": "workspace:*",
     "exceljs": "^4.4.0",
     "fast-xml-parser": "^5.11.2",
     "fflate": "^0.8.3",

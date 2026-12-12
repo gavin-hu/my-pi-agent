@@ -14,7 +14,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Card } from "../../lib/record/board/card.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { bench, claimedWithContract, seal, type Session } from "../../test/helpers/board-signs.ts";
 import { toolsFactory } from "../../test/helpers/board-tools.ts";
 import { makeClock } from "../../test/helpers/clock.ts";

@@ -23,10 +23,10 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, visibleWidth } from "@earendil-works/pi-tui";
-import { cells, clip } from "../../../lib/surface/tui/fit.ts";
-import { expandHint, GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { RenderCache } from "../../../lib/surface/tui/render-cache.ts";
-import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
+import { cells, clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { expandHint, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
+import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
 /** The mark a diff row carries, as the host writes it. */
 export type DiffMark = "+" | "-" | " ";

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../../../lib/host/env.ts";
-import { WATCH_MATCH_CHANNEL } from "../../../../lib/host/events.ts";
-import { NOTICE_TYPE } from "../../../../lib/host/notice.ts";
-import { GLYPHS, STATUS_KEYS } from "../../../../lib/surface/tui/glyphs.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { WATCH_MATCH_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { NOTICE_TYPE } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
+import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { createFakePi, emit, emitFirst, fakeTheme } from "../../../../test/helpers/fakes.ts";
 import { withEnv } from "../../../../test/helpers/env.ts";
 import { makeCtx, makeHarnessSuite, makeWatchRecord as record } from "../../../../test/helpers/fixtures/watch.ts";

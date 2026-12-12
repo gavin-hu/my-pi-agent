@@ -7,8 +7,8 @@
  */
 
 import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../../lib/base/text.ts";
-import { GLYPHS } from "../../../../lib/surface/tui/glyphs.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { RestoreSummary } from "../types.ts";
 
 /** Longest prompt summary shown before truncation. Its own budget, not the kit's label width: a

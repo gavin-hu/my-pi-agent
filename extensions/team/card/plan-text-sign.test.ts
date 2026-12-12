@@ -7,9 +7,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Contract, mergedContract } from "../../../lib/record/board/contract.ts";
-import { promiseEvidence, speaks } from "../../../lib/record/board/sign.ts";
-import { planTextDigest } from "../../../lib/record/plans/text.ts";
+import { type Contract, mergedContract } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { promiseEvidence, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { planTextDigest } from "@gavin-hu/pi-bytefly/lib/record/plans/text.ts";
 
 /** The four lines a case records, unchanged across every case. */
 const LINES = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };

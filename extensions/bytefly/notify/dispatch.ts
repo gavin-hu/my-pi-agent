@@ -15,7 +15,7 @@
  */
 
 import { spawn } from "node:child_process";
-import { sanitizeLine } from "../../../lib/base/text.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { NotifyConfig, NotifyMethod } from "./types.ts";
 
 /** Host seams; inject all of them in a test. */

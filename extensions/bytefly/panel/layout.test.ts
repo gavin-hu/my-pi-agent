@@ -6,8 +6,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { ListCursor } from "../../../lib/surface/tui/cursor.ts";
-import { tabRow } from "../../../lib/surface/tui/strip.ts";
+import { ListCursor } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { tabRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import { ROLE_SGR, coloringTheme, fakeTheme, roleSgrTheme } from "../../../test/helpers/fakes.ts";
 import { enabledItem, pathRow } from "../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot, settingView } from "../../../test/helpers/fixtures/settings.ts";

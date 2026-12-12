@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { THEME_JS } from "../../../lib/surface/page/theme.ts";
+import { THEME_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { get, HOST, post, router } from "../../../test/helpers/fixtures/plan-web.ts";
 import { postedNote } from "../../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";

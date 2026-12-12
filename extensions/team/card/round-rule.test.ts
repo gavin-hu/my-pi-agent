@@ -15,8 +15,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { JOIN_LABEL, ROUND_CLOSED } from "../../../lib/base/round.ts";
-import { JOIN_DOORS, notOnTeam } from "../../../lib/record/team/join.ts";
+import { JOIN_LABEL, ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
+import { JOIN_DOORS, notOnTeam } from "@gavin-hu/pi-bytefly/lib/record/team/join.ts";
 import {
 	CARD_VERB_NAMES,
 	joinBus,

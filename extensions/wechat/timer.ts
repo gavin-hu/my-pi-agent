@@ -4,14 +4,14 @@
  * The bridge and the channel need a cancellable one-shot timer that a test can
  * drive without waiting (the delayed acknowledgement, the typing keep-alive, the
  * prompt timeout), and login needs an abortable sleep between polls; both seams
- * and their production defaults are in [`lib/timer.ts`](../../lib/timer.ts),
+ * and their production defaults are in [`lib/timer.ts`](../../packages/pi-bytefly/lib/timer.ts),
  * because job, watch, file-browse, plan, and web-access arm the same two. This
  * module adds the per-key map those timers are held in.
  */
 
-import { abortableSleep, type ArmTimer } from "../../lib/host/timer.ts";
+import { abortableSleep, type ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 
-export { type ArmTimer, defaultTimer } from "../../lib/host/timer.ts";
+export { type ArmTimer, defaultTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 
 /** The shared abortable sleep, under the name the bridge and login already use. */
 export const defaultSleep = abortableSleep;

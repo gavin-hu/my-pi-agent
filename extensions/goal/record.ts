@@ -9,7 +9,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { entryOf, type Goal, GOAL_ENTRY_TYPE } from "../../lib/record/goal/record.ts";
+import { entryOf, type Goal, GOAL_ENTRY_TYPE } from "@gavin-hu/pi-bytefly/lib/record/goal/record.ts";
 import type { GoalRuntime } from "./runtime.ts";
 
 /** Record the goal on the branch and show it. */

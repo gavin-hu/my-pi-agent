@@ -12,7 +12,7 @@
  * `⇧R` reloads for both drawings.
  */
 
-import type { KeyHint } from "../../../lib/surface/page/atoms.ts";
+import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import type { View } from "./views.ts";
 
 /** What a key does. The clients own the doing; this module owns the vocabulary. */

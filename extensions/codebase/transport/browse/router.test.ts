@@ -15,7 +15,7 @@ import { changeIndexOf, createLiveStatus } from "./live.ts";
 import { handleRequest, type ServeContext } from "./router.ts";
 import type { Page as FileServer } from "../../page.ts";
 import { BROWSE } from "../../shell/views.ts";
-import type { ServeResponse } from "../../../../lib/surface/http/index.ts";
+import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { makeClock } from "../../../../test/helpers/clock.ts";
 import { useEnv } from "../../../../test/helpers/env.ts";

@@ -9,12 +9,12 @@
 
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { GOAL_TOOL } from "../../lib/host/tool-names.ts";
-import { failedResult, textResult } from "../../lib/host/tool-result.ts";
-import { callLine, detailsOrLine } from "../../lib/surface/tui/tool.ts";
-import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
-import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
+import { GOAL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { callLine, detailsOrLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { formatCallText, formatGoalText } from "./format.ts";
 import type { GoalRuntime } from "./runtime.ts";
 import { GoalParams, GoalResult, normalizeGoal, type GoalArgs } from "./schema.ts";

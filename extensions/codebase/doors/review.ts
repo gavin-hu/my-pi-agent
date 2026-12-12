@@ -11,9 +11,9 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Launch } from "../../../lib/surface/browser.ts";
-import { lazy, type Lazy } from "../../../lib/host/lazy.ts";
-import { registerPendingChannel } from "../../../lib/host/pending-source.ts";
+import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
+import { lazy, type Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { registerReviewCommand } from "../command.ts";
 import { REVIEW_EXPAND, reviewBurst, type ReviewSend } from "../comment/report.ts";
 import type { ReviewSession } from "../comment/session.ts";

@@ -14,9 +14,9 @@
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import type { TeamDeferred } from "./window.ts";
-import { labelKey } from "../../../lib/record/session/who.ts";
-import { plainDoor } from "../../../lib/base/text.ts";
-import { lazy } from "../../../lib/host/lazy.ts";
+import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import {
 	createDeliver,
 	createRegister,
@@ -25,9 +25,9 @@ import {
 	type Register,
 	type Registered,
 	type Unregister,
-} from "../../../lib/record/session/client.ts";
-import { LEAD_ROUND } from "../../../lib/record/team/round-text.ts";
-import { stateOfRecord, wordOf } from "../../../lib/record/team/who.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { LEAD_ROUND } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import { stateOfRecord, wordOf } from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
 import type { TeamWindow } from "./window.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
 

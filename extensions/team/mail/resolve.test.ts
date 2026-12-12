@@ -12,7 +12,7 @@ import { basename, dirname, join } from "node:path";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { canCreateSymlinks } from "../../../test/helpers/platform.ts";
-import { normalizePathHints } from "../../../lib/record/board/card.ts";
+import { normalizePathHints } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { claimPathMessage, resolveClaimPaths, storedPaths } from "./resolve.ts";
 
 const temps = makeTempTracker();

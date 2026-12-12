@@ -12,7 +12,7 @@
  * empty. Pure: the reader runs git, this says what to ask it and what to call the answer.
  */
 
-import type { DiffSide } from "../../../lib/surface/diff/modes.ts";
+import type { DiffSide } from "@gavin-hu/pi-bytefly/lib/surface/diff/modes.ts";
 
 /** One comparison: the two sides of a single diff. */
 export interface ReviewScope {

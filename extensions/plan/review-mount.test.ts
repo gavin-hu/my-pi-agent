@@ -18,7 +18,7 @@ import planMode from "./index.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
 import { PLAN_TOOL } from "./runtime.ts";
 import { createPlanWebReview } from "./web.ts";
-import type { HttpMount, MountSpec } from "../../lib/surface/http/mount.ts";
+import type { HttpMount, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { withAgentDir } from "../../test/helpers/env.ts";
 import { emitCollect as emit } from "../../test/helpers/fakes.ts";
 import { makePlanPi, planCtx, planDeferred } from "../../test/helpers/fixtures/plan.ts";

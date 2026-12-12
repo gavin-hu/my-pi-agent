@@ -21,9 +21,9 @@ import {
 	projectPort,
 	requestMount,
 	textResponse,
-} from "../../lib/surface/http/index.ts";
-import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
+import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import serveExtension from "./index.ts";
 
 const temps = makeTempTracker();

@@ -9,7 +9,7 @@
  */
 
 import type { BoardTone } from "./card/tone.ts";
-import type { TuiRole } from "../../lib/surface/tui/tokens.ts";
+import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
 /** The role each board tone is painted as, closest first. */
 export const TONE_ROLE: Record<BoardTone, TuiRole> = {

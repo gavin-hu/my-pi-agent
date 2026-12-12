@@ -15,18 +15,18 @@
  * page loads only same-origin scripts.
  */
 
-import { raw } from "../../../lib/base/html.ts";
-import { keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "../../../lib/surface/page/atoms.ts";
-import { pageFrame } from "../../../lib/surface/page/frame.ts";
-import { coarsePointer, hoverless, motionAllowed } from "../../../lib/surface/web/media.ts";
-import { pageSheet } from "../../../lib/surface/web/sheet.ts";
+import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
+import { keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { pageFrame } from "@gavin-hu/pi-bytefly/lib/surface/page/frame.ts";
+import { coarsePointer, hoverless, motionAllowed } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
+import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
 import {
 	collapsedShell,
 	SIDEBAR_COLLAPSE_MAX,
 	WEB_LAYER_CSS,
 	WEB_NOTES_CSS,
 	WEB_NOTES_ROWS_CSS,
-} from "../../../lib/surface/web/shell.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import type { ApprovalEffects, ReviewRole } from "../types.ts";
 import { approvalFacts } from "../review/approval.ts";
 import { reviewHints, reviewKeys } from "./web-keys.ts";

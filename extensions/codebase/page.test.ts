@@ -8,7 +8,12 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { LoopbackHandler, LoopbackRequest, MountSource, MountSpec } from "../../lib/surface/http/index.ts";
+import type {
+	LoopbackHandler,
+	LoopbackRequest,
+	MountSource,
+	MountSpec,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { makeFixture, type Fixture } from "../../test/helpers/fixtures/file-browse.ts";
 import { graceTimer } from "../../test/helpers/fixtures/http.ts";
 import { reviewRoute, pageToken } from "../../test/helpers/review-route.ts";

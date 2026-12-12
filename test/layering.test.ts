@@ -205,8 +205,7 @@ describe("the rings", () => {
 	});
 
 	test("the order bites upward at every rank, and leaves a downward edge, a suite and both exceptions alone", () => {
-		// The list is the gate, so each step is shown refusing one edge of its own: a rank nobody has
-		// seen fire is a rank the tree never tried.
+		// The list is the gate: each step is shown refusing one edge of its own, so no rank passes unseen.
 		expect(ringOffenders([{ file: "lib/base/text.ts", line: 4, to: "lib/host/config.ts" }])).toEqual([
 			"lib/base/text.ts:4: imports lib/host/config.ts — the floor is below the platform",
 		]);
@@ -251,7 +250,7 @@ describe("the rings", () => {
 
 	test("the floor knows no Pi, and that rule bites while leaving a suite and the platform alone", () => {
 		// A floor that knew the host's API would load the runtime onto every entry that reads a value.
-		expect(piOffenders(specifiersUnder("lib/base"))).toEqual([]);
+		expect(piOffenders(specifiersUnder(posixPath(`${relative(libDir)}/base`)))).toEqual([]);
 		expect(piOffenders([{ file: "lib/base/text.ts", line: 4, specifier: "@earendil-works/pi-ai" }])).toEqual([
 			"lib/base/text.ts:4: names @earendil-works/pi-ai — the floor knows no Pi",
 		]);
@@ -264,7 +263,7 @@ describe("the rings", () => {
 	});
 
 	test("the floor holds no I/O, and that rule bites while leaving the platform and a suite alone", () => {
-		expect(ioOffenders(specifiersUnder("lib/base"))).toEqual([]);
+		expect(ioOffenders(specifiersUnder(posixPath(`${relative(libDir)}/base`)))).toEqual([]);
 		expect(ioOffenders([{ file: "lib/base/text.ts", line: 4, specifier: "node:fs/promises" }])).toEqual([
 			"lib/base/text.ts:4: names node:fs/promises — the floor holds no I/O; put it in host/",
 		]);
@@ -373,11 +372,12 @@ describe("the request matrix", () => {
 		// be either an upward listener or a second owner of the envelope, and both are the edge
 		// this matrix exists to prevent.
 		const files = [...sourceFiles(libDir), ...sourceFiles(extensionsDir)];
+		const caller = relative(join(libDir, "record", "session", "client.ts"));
 		for (const channel of CHANNELS) {
 			const stray = files
 				.filter((file) => textOf(file).includes(channel))
 				.map(relative)
-				.filter((file) => file !== "lib/record/session/client.ts" && !file.startsWith("extensions/team/mail/"));
+				.filter((file) => file !== caller && !file.startsWith("extensions/team/mail/"));
 			expect(stray, `${channel} is named outside the caller side and the bus`).toEqual([]);
 		}
 	});

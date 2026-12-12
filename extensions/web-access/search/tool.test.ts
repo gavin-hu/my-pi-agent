@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BudgetExpired } from "../../../lib/host/budget.ts";
+import { BudgetExpired } from "@gavin-hu/pi-bytefly/lib/host/budget.ts";
 import { tempDir, useEnv } from "../../../test/helpers/env.ts";
 import { createFakePi } from "../../../test/helpers/fakes.ts";
 import type { Throttle } from "./search.ts";

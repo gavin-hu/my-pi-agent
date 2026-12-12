@@ -13,13 +13,13 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { Deliver } from "../../lib/record/session/client.ts";
-import { CARD_TOOL } from "../../lib/host/tool-names.ts";
-import { ROUND_CLOSED } from "../../lib/base/round.ts";
+import type { Deliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { CARD_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import type { VerifyRun } from "./card/answer.ts";
-import { CARD_VERBS, verbHelp } from "../../lib/record/workflow/actions.ts";
+import { CARD_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { type CardArgs, CardParams } from "./card/params.ts";
 import { renderCardCall, renderCardResult } from "./render.ts";
 

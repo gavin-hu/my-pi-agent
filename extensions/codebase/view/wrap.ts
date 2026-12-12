@@ -18,8 +18,8 @@
  * `aria-pressed` are the same three facts every page's control has.
  */
 
-import { pageSource } from "../../../lib/base/text.ts";
-import { button } from "../../../lib/surface/page/atoms.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { button } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 
 /** What the drawn button says: the id a page's script binds, and the state the server drew. */
 export interface WrapButtonOptions {

@@ -6,9 +6,9 @@
  */
 
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "../../../lib/base/copy.ts";
-import { memberOf } from "../../../lib/base/value.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
+import { memberOf } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import {
 	inboxAsk,
 	shownAsk,
@@ -17,8 +17,8 @@ import {
 	MESSAGE_KINDS,
 	type MessageKind,
 	type ShownAsk,
-} from "../../../lib/record/session/mail.ts";
-import { TEAM_TOOL } from "../../../lib/host/tool-names.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { ClaimRecord } from "./types.ts";
 
 /**
@@ -27,10 +27,15 @@ import type { ClaimRecord } from "./types.ts";
  * protocol's modules still read are re-exported here; the rest a module imports where it needs it
  * (card #1059).
  */
-export { MAX_LABEL, shortId } from "../../../lib/record/session/who.ts";
+export { MAX_LABEL, shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 
-import { labelKey } from "../../../lib/record/session/who.ts";
-import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../../../lib/record/session/roster.ts";
+import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import {
+	addressable,
+	ambiguousLabel,
+	lookupPeer,
+	type PeerRow,
+} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 
 export const TOOL_NAME = TEAM_TOOL;
 export const COMMAND_NAME = "mails";
@@ -77,7 +82,7 @@ export const MESSAGE_TTL_MS = 24 * 60 * 60_000;
  */
 export const UNHELD_GRACE_MS = 60 * 60_000;
 
-import type { SessionMode } from "../../../lib/record/session/record.ts";
+import type { SessionMode } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
 
 /**
  * The mode a record says its session was started in. `lib/record/session/layout.ts` owns the word, because
@@ -106,7 +111,7 @@ type SessionAction =
  * reader and writer of a message file. Re-exported so this extension keeps importing its
  * protocol's vocabulary from its protocol.
  */
-export type { MessageKind } from "../../../lib/record/session/mail.ts";
+export type { MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 
 const ACTIONS: readonly SessionAction[] = [
 	"join",

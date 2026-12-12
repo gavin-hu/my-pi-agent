@@ -22,15 +22,15 @@
  * substitutes a body as a *value*, so a `${` or a backtick in it is inert — six bodies on the tree
  * spell them and draw — while `$$`, `$&`, `$'` and `` $` `` in the replacement string are expanded
  * where the body was meant to land. The third check holds those four, and they are the whole list.
- * The fourth holds `__NAME__` ([`../lib/base/text.ts`](../lib/base/text.ts)'s `holeIn`): a host's
+ * The fourth holds `__NAME__` ([`../packages/pi-bytefly/lib/base/text.ts`](../packages/pi-bytefly/lib/base/text.ts)'s `holeIn`): a host's
  * tokens are filled before a body arrives, so one that comes in with the body is text nothing fills.
  */
 
 import { describe, expect, test } from "bun:test";
 import { bodyAfter } from "./helpers/bundle.ts";
-import { formatAge, holeIn, moduleSource, pageSource } from "../lib/base/text.ts";
-import { BASE_MODULE_JS, CLIENT_BASE_JS } from "../lib/surface/page/client/base.ts";
-import { CLIENT_RUNTIME_JS, RUNTIME_MODULE_JS } from "../lib/surface/page/client-script.ts";
+import { formatAge, holeIn, moduleSource, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { BASE_MODULE_JS, CLIENT_BASE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
+import { CLIENT_RUNTIME_JS, RUNTIME_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
 import { extensionsDir, libDir, relative, sourceFiles, textOf } from "./helpers/scan.ts";
 
 /** A declaration of a page-bound constant: its file, its first line's number, and its text. */
@@ -591,7 +591,7 @@ describe("the bodies a page receives", () => {
 		// And the three sites that already carry their helpers are read, so the count above is not
 		// satisfied by two empty lists.
 		const lists = new Map(declarations.map((declaration) => [declaration.file, declaration.names]));
-		expect(lists.get("lib/record/board/sign.ts")).toContain("promiseDigest");
+		expect(lists.get("packages/pi-bytefly/lib/record/board/sign.ts")).toContain("promiseDigest");
 		expect(lists.get("extensions/plan/web/web-keys.ts")).toContain("surfaceOf");
 		expect(lists.get("extensions/plan/web/web-band.ts")).toContain("bandDocument");
 	});

@@ -12,7 +12,7 @@
  * Value-only: the rows a footer draws, and no screen.
  */
 
-import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
+import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 
 /** What a plan screen is for: the review that can sign, or the read that cannot. */
 export type PlanViewMode = "review" | "view";

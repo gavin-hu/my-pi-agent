@@ -12,16 +12,22 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { ToolFailure, ToolResult } from "../../../lib/host/tool-result.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type Static, Type } from "typebox";
-import { StringEnum } from "../../../lib/host/tool-schema.ts";
-import { ROUND_CLOSED } from "../../../lib/base/round.ts";
-import { verbHelp, TEAM_VERBS } from "../../../lib/record/workflow/actions.ts";
-import { teamPatch } from "../../../lib/record/team/teammate.ts";
-import { notDeliveredLine, sendOutcome } from "../../../lib/record/session/client.ts";
-import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../../../lib/record/session/mail.ts";
-import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
+import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
+import { verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { teamPatch } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { notDeliveredLine, sendOutcome } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import {
+	askId,
+	askText,
+	DEFAULT_QUESTION,
+	MAX_MESSAGE_TEXT,
+	MESSAGE_KINDS,
+} from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { strayFieldOf } from "../stray.ts";
 import {
 	callLine,
@@ -31,7 +37,7 @@ import {
 	reuseText,
 	TailResult,
 	toolDetails,
-} from "../../../lib/surface/tui/tool.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { SessionBus } from "./api.ts";
 import { cursorNote, formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
 import {
@@ -222,7 +228,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
-			const { errorResult, textResult } = await import("../../../lib/host/tool-result.ts");
+			const { errorResult, textResult } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
 			const args = params as SessionArgs;
 			const action = normalizeAction(args.action);
 			if (!action) return errorResult("status", `unknown action "${String(args.action)}".`);

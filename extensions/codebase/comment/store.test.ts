@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { pathRef } from "../../../lib/base/text.ts";
+import { pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { comparisonOf } from "../../../test/helpers/review-scope.ts";
 import {
 	BAD_TOKEN,

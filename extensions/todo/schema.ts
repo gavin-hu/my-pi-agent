@@ -7,8 +7,8 @@
  */
 
 import { Type, type Static } from "typebox";
-import { StringEnum } from "../../lib/host/tool-schema.ts";
-import { MAX_CONTENT, MAX_PLAN_PATH, MAX_TODOS, TODO_STATUSES } from "../../lib/record/todo/item.ts";
+import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
+import { MAX_CONTENT, MAX_PLAN_PATH, MAX_TODOS, TODO_STATUSES } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
 
 /**
  * One item in the tool's input and output schemas.

@@ -17,8 +17,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Tracking } from "../../../lib/host/git/read.ts";
-import { realPathOfNearest } from "../../../lib/host/real-path.ts";
+import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 
 /** Host seams, injected by the composition root and by tests. */
 export interface TrackingDeps {
@@ -44,8 +44,8 @@ export interface TrackingReader {
 function gitTracking(pi: Pick<ExtensionAPI, "exec">): (cwd: string) => Promise<Tracking | undefined> {
 	return async (cwd) => {
 		const [{ createExecRunner }, { tracking }] = await Promise.all([
-			import("../../../lib/host/git/runner.ts"),
-			import("../../../lib/host/git/read.ts"),
+			import("@gavin-hu/pi-bytefly/lib/host/git/runner.ts"),
+			import("@gavin-hu/pi-bytefly/lib/host/git/read.ts"),
 		]);
 		return tracking(createExecRunner(pi), cwd);
 	};

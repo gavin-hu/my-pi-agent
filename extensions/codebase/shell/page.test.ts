@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { raw } from "../../../lib/base/html.ts";
+import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { renderPage, type PageView } from "./page.ts";
 import { REVIEW } from "./views.ts";
 

@@ -24,7 +24,7 @@ import { useAgentDir, tempDir } from "../../test/helpers/env.ts";
 import { lastWidget } from "../../test/helpers/entries.ts";
 import { fakeTheme, fakeTui, screenText } from "../../test/helpers/fakes.ts";
 import { openSession, type Session } from "../../test/kernel/session.ts";
-import { TODO_TOOL } from "../../lib/host/tool-names.ts";
+import { TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import todo, { TODO_NUDGE_CONTEXT_TYPE } from "./index.ts";
 
 const OPEN_LIST = [

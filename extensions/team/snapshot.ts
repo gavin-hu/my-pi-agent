@@ -10,11 +10,11 @@
 
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import type { RosterSession } from "../../lib/record/session/roster.ts";
-import type { TeamRead } from "../../lib/record/session/roster-read.ts";
-import type { Card } from "../../lib/record/board/card.ts";
-import type { Skip } from "../../lib/record/board/mark.ts";
-import { CARDS_DIR_NAME } from "../../lib/record/board/path.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { TeamRead } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import { type BoardStore, plansGone } from "./card/door.ts";
 import type { SeatHolder, SeatPlace, SeatRead } from "./card/seat-text.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "./card/view.ts";
@@ -209,7 +209,7 @@ export function createSnapshot(context: SnapshotContext): Snapshot {
  * cadence still builds its frame.
  */
 export async function stampBus(dir: string): Promise<string> {
-	const { busPaths } = await import("../../lib/record/session/layout.ts");
+	const { busPaths } = await import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts");
 	const paths = busPaths(dir);
 	const parts: string[] = [
 		await stampOfDir(paths.dir),

@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { permissiveStore } from "../../../test/helpers/board-flow.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { digestOf, RULE_SOURCES, staleRule } from "./stale-rule.ts";
 import { LANDING_SOURCES } from "./verb.ts";
 

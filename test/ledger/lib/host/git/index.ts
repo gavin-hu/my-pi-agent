@@ -7,4 +7,4 @@
  */
 
 /** The row the suite-size ledger reads; a split deletes this file and edits nothing else. */
-export const row = { file: "lib/host/git/index.test.ts", lines: 443, setups: 14 } as const;
+export const row = { file: "packages/pi-bytefly/lib/host/git/index.test.ts", lines: 443, setups: 14 } as const;

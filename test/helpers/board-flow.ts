@@ -12,13 +12,13 @@
  * tool re-checks that the file is there.
  */
 
-import { personActor } from "../../lib/record/board/sign.ts";
-import type { Verification } from "../../lib/record/board/contract.ts";
-import type { Actor } from "../../lib/record/board/contract.ts";
-import type { Lane } from "../../lib/record/board/lane.ts";
+import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { type BoardStore, createStore } from "../../extensions/team/card/door.ts";
 import { boardConfig } from "../../extensions/team/card/config.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../lib/record/board/settings.ts";
+import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 
 /**
  * A store whose per-session cap is out of the way.

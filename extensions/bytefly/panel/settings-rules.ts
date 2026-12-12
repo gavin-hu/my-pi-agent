@@ -7,9 +7,9 @@
  * `test/settings-coverage.test.ts` holds the pair together.
  */
 
-import { MAX_LABEL } from "../../../lib/record/session/who.ts";
-import { MAX_TEAMMATES } from "../../../lib/record/board/settings.ts";
-import { overLimit } from "../../../lib/base/copy.ts";
+import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import { MAX_TEAMMATES } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 
 /** What a text row accepts, checked before a write so the file cannot hold less. */
 export interface TextRule {

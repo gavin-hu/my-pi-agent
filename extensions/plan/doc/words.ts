@@ -10,6 +10,6 @@
  * extension registers, and `doc/words.test.ts` holds the words it produces.
  */
 
-const { planWords, plainInline } = await import("../../../lib/record/plans/text.ts");
+const { planWords, plainInline } = await import("@gavin-hu/pi-bytefly/lib/record/plans/text.ts");
 
 export { planWords as sectionWords, plainInline };

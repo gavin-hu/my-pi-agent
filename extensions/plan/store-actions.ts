@@ -13,8 +13,8 @@
 
 import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/base/errors.ts";
-import { isRemoteTurn } from "../../lib/host/interaction.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { isRemoteTurn } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import type { PlanDeleteOutcome } from "./plan-index.ts";
 import type { PlanViewAction } from "./render/tui.ts";
 import type { StoredPlan } from "./plans.ts";
@@ -89,7 +89,7 @@ export async function viewPlanInTerminal(door: StoreDoor, plan: StoredPlan): Pro
 	const [{ PlanViewComponent }, { reviewModel }, { FULL_SCREEN_OVERLAY }] = await Promise.all([
 		import("./render/tui.ts"),
 		import("./review/model.ts"),
-		import("../../lib/surface/tui/frame.ts"),
+		import("@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts"),
 	]);
 	let chosen: PlanViewAction | undefined;
 	await ctx.ui.custom<PlanViewAction | undefined>((tui, theme, _keybindings, done) => {

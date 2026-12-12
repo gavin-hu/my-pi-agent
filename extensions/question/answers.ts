@@ -2,7 +2,7 @@
  * Answer normalization and model-facing formatting (pure).
  */
 
-import { lineOf, sanitizeLine } from "../../lib/base/text.ts";
+import { lineOf, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Answer, AskResult, Question, Selection } from "./types.ts";
 
 export const CANCELLED_TEXT = "User cancelled the question.";
@@ -12,7 +12,7 @@ export const UNAVAILABLE_TEXT = "No interactive UI available; ask the user in yo
  * canonical value lives in `lib/interaction.ts` so a remote channel can recognize
  * it without importing this extension.
  */
-export { INTERACTION_OTHER_LABEL as OTHER_LABEL } from "../../lib/host/interaction.ts";
+export { INTERACTION_OTHER_LABEL as OTHER_LABEL } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 
 /** Build one `Answer` from a driver's `Selection`. */
 export function buildAnswer(question: Question, selection: Selection): Answer {

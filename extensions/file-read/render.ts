@@ -13,11 +13,11 @@ import { isAbsolute, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getCapabilities, hyperlink } from "@earendil-works/pi-tui";
-import { displayPath, formatTokens, sanitizeLine, stripControlChars } from "../../lib/base/text.ts";
+import { displayPath, formatTokens, sanitizeLine, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
-import { expandKey, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
-import { rejectionLine, toolCallTitle } from "../../lib/surface/tui/tool.ts";
+import { expandKey, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { rejectionLine, toolCallTitle } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { summarizeRead } from "./paging.ts";
 import type { ReadArgs, ReadResult } from "./schema.ts";
 

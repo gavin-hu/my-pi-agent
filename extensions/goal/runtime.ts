@@ -7,7 +7,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { announceRailChanged, onRailsSuppressed } from "../../lib/host/rails.ts";
+import { announceRailChanged, onRailsSuppressed } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
 import { GoalWidget, WIDGET_KEY } from "./tui.ts";
 import type { Goal } from "./types.ts";
 
@@ -68,7 +68,7 @@ export function createGoalRuntime(pi?: Pick<ExtensionAPI, "events">): GoalRuntim
 		reconstruct: async (ctx) => {
 			// The branch fold is a start path, not a registration path: a session pays it when
 			// it reads the branch, and an entry does not pay a module for it.
-			const { lastGoal } = await import("../../lib/record/goal/replay.ts");
+			const { lastGoal } = await import("@gavin-hu/pi-bytefly/lib/record/goal/replay.ts");
 			goal = lastGoal(ctx.sessionManager.getBranch());
 			sync(ctx);
 		},

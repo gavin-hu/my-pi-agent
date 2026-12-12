@@ -10,8 +10,8 @@
  * left here is the policy of the reminder itself — how much evidence it takes, and what it says.
  */
 
-import { labelOf } from "../../lib/record/todo/item.ts";
-import { currentItem, hasOpen } from "../../lib/record/todo/list.ts";
+import { labelOf } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
+import { currentItem, hasOpen } from "@gavin-hu/pi-bytefly/lib/record/todo/list.ts";
 import type { Todo } from "./types.ts";
 
 /**

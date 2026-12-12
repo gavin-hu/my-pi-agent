@@ -127,8 +127,8 @@ Pi 通过 [`package.json`](./package.json) 里的 `pi` manifest 发现这些资�
 
 ### 主题
 
-[`bytefly-dark`](./themes/bytefly-dark.json) 是 GitHub 风格的深色调色板，
-[`bytefly-light`](./themes/bytefly-light.json) 是其浅色搭档，并支持可选的自动
+[`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) 是 GitHub 风格的深色调色板，
+[`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) 是其浅色搭档，并支持可选的自动
 浅色/深色切换。安装本包不会改变你的主题：通过 `/settings` → **Theme**（或
 `/bytefly settings` → **Theme**）选择，
 或在 Pi 的 `settings.json` 中把 `"theme"` 设为 `"bytefly-light/bytefly-dark"`
@@ -177,7 +177,7 @@ PI_DISABLED_EXTENSIONS=todo,job pi -e .
 | [扩展文档](./docs/extensions/) | 每个扩展一页：它做什么、如何上手，以及参考部分；每个工作流各配一篇教程。 |
 | [工具与命令](./docs/extensions/README.md#tools-and-commands) | 本包注册的每个工具、斜杠命令与界面，按名称列出，并指向拥有它的页面。 |
 | [安全](./docs/security.md) | 回环与远程界面的信任边界。 |
-| [设计系统](./lib/surface/tui/README.md) | 屏幕上的颜色、字形与区块各表示什么，以及任何界面都要遵守的规则。 |
+| [设计系统](./packages/pi-bytefly/lib/surface/tui/README.md) | 屏幕上的颜色、字形与区块各表示什么，以及任何界面都要遵守的规则。 |
 | [参与贡献](./CONTRIBUTING.md) | 本地设置、分支流程、检查项与发布流程。 |
 
 ## 参与贡献

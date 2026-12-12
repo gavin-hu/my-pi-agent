@@ -10,15 +10,15 @@
  * stated here too, so a surface and a rule meet in one module rather than in the rule's own.
  */
 
-import { type Card, type CardOwner } from "../../../lib/record/board/card.ts";
-import type { Actor, NoticeField } from "../../../lib/record/board/contract.ts";
-import type { Lane } from "../../../lib/record/board/lane.ts";
-import { toolError } from "../../../lib/host/tool-result.ts";
-import type { DeliveryFailure } from "../../../lib/record/session/client.ts";
-import type { SessionPresence } from "../../../lib/record/session/roster.ts";
-import type { AnyVerb } from "../../../lib/record/workflow/actions.ts";
+import { type Card, type CardOwner } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Actor, NoticeField } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { toolError } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import type { DeliveryFailure } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { SessionPresence } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { AnyVerb } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import type { NoticeKind } from "./notice.ts";
-import type { RoundSummary } from "../../../lib/record/board/round.ts";
+import type { RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
 
 /**
  * The name the bus shows for a holder's session id, when the caller could read it.
@@ -389,7 +389,7 @@ export interface HolderFact {
  * The body lives in `lib/record/board/sign.ts` (#1553), because the round asks it too; it is re-exported
  * here so the board's own callers keep one import site.
  */
-export { isUntold } from "../../../lib/record/board/sign.ts";
+export { isUntold } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 
 /**
  * What a session holding the seat is told when it reaches for work the seat cannot do.

@@ -11,7 +11,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { PERSON_SIGN } from "../../lib/record/board/sign.ts";
+import { PERSON_SIGN } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { PEER_ID, bench, claimedWithContract, flushFixture } from "../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../test/helpers/board-command.ts";
 import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";

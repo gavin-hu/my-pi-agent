@@ -10,11 +10,11 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../../lib/base/text.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { BODY_INDENT, clip, padTo } from "../../../../lib/surface/tui/fit.ts";
-import { checkbox, listRow } from "../../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../../lib/surface/tui/tokens.ts";
+import { BODY_INDENT, clip, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { checkbox, listRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { rowBadge, verdictText } from "../format.ts";
 import type { PanelRow } from "../types.ts";
 

@@ -10,10 +10,16 @@
  */
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../lib/base/text.ts";
-import { isExtensionEnabled, resolveEffectiveCwd } from "../../lib/host/env.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
-import { callLine, messageText, rejectionLine, reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import {
+	callLine,
+	messageText,
+	rejectionLine,
+	reuseText,
+	toolDetails,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { OpenMode } from "./open.ts";
 import { OpenPathOutput, OpenPathParams, TOOL_NAME, type OpenPathArgs, type OpenPathResult } from "./schema.ts";
 

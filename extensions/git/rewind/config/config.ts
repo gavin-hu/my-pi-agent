@@ -6,8 +6,8 @@
  * malformed documents are ignored, and every value is clamped to a safe range.
  */
 
-import { clampInteger, cleanString, stringList } from "../../../../lib/base/value.ts";
-import { loadConfigSection } from "../../../../lib/host/config.ts";
+import { clampInteger, cleanString, stringList } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 
 export interface RewindConfig {
 	/** Take one automatic snapshot per user prompt. Default: true. */

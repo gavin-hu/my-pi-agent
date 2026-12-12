@@ -18,16 +18,26 @@
 import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type ChildSink, type ChildSlot, createChildSupervisor } from "../../../lib/host/child.ts";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { sanitizeLine, shortenPath } from "../../../lib/base/text.ts";
+import { type ChildSink, type ChildSlot, createChildSupervisor } from "@gavin-hu/pi-bytefly/lib/host/child.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
-import { createExecRunner, currentBranch, defaultBranch, gitCommonDir } from "../../../lib/host/git/index.ts";
-import type { Card } from "../../../lib/record/board/card.ts";
-import type { Verification } from "../../../lib/record/board/contract.ts";
-import { commitAndTree, pairRefusal, treeOfCommit, type TreeOfSha } from "../../../lib/record/board/pair.ts";
-import { planEvidence, type RecordedRun, reusedEvidence } from "../../../lib/record/workflow/evidence.ts";
-import { short } from "../../../lib/host/git/read.ts";
+import {
+	createExecRunner,
+	currentBranch,
+	defaultBranch,
+	gitCommonDir,
+} from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import {
+	commitAndTree,
+	pairRefusal,
+	treeOfCommit,
+	type TreeOfSha,
+} from "@gavin-hu/pi-bytefly/lib/record/board/pair.ts";
+import { planEvidence, type RecordedRun, reusedEvidence } from "@gavin-hu/pi-bytefly/lib/record/workflow/evidence.ts";
+import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import {
 	behindBase,
 	carriedPast,
@@ -35,12 +45,12 @@ import {
 	mergeClean,
 	PLATFORM_PATHS,
 	type TreePaths,
-} from "../../../lib/host/git/facts.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/git/facts.ts";
 import { landSubject } from "./land-subject.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
 import type { VerifyOutcome, VerifyRun } from "./answer.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 
 /**
  * The tree one commit names, bound to the tree the run was made in.

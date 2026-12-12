@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import type { IsolationGap } from "./gaps.ts";
 import type { CheckoutStatus } from "./registry.ts";

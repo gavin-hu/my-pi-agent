@@ -10,7 +10,7 @@
  * the socket, and it takes injected seams so tests can run one on `127.0.0.1:0`.
  */
 
-import { type Launch, openPageInBrowser, urlLauncher } from "../../lib/surface/browser.ts";
+import { type Launch, openPageInBrowser, urlLauncher } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import {
 	type HttpMount,
 	jsonHeaders,
@@ -21,9 +21,9 @@ import {
 	parseRequestUrl,
 	type ServeResponse,
 	mintToken,
-} from "../../lib/surface/http/index.ts";
-import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../lib/host/timer.ts";
-import { createTeardown } from "../../lib/host/teardown.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { PlanNote } from "./ledger.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
@@ -33,7 +33,7 @@ import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/
 import { frameText } from "./web/web-payload.ts";
 import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
 import { PLAN_POLL_MS, landDraft, landNotes, planWatch, refreshPlan } from "./web/web-write.ts";
-import { createStreams } from "../../lib/surface/stream/server.ts";
+import { createStreams } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
 
 // The leaf, not a kit barrel: plan's entry budget counts static module evaluations, and the

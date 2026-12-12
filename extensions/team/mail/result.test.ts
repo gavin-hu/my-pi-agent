@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { busBoard, busMessage, busSession, busStatus } from "../../../test/helpers/fixtures/session-bus.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
-import { TailResult } from "../../../lib/surface/tui/tool.ts";
+import { TailResult } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { mailBurst } from "./notice.ts";
 import { collapsedLine, resultSections } from "./result.ts";
 import { messageRowLine, messageRowLines } from "./rows.ts";

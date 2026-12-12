@@ -14,9 +14,14 @@
 
 import { basename } from "node:path";
 import { ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../lib/base/errors.ts";
-import { askHuman, dialogLanguage, type InteractionLanguage, isRemoteTurn } from "../../lib/host/interaction.ts";
-import { FULL_SCREEN_OVERLAY } from "../../lib/surface/tui/frame.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import {
+	askHuman,
+	dialogLanguage,
+	type InteractionLanguage,
+	isRemoteTurn,
+} from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
+import { FULL_SCREEN_OVERLAY } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import type { PlanNote } from "./ledger.ts";
 import { briefNotes, noteKindOf } from "./doc/notes.ts";
 import { readPlanDocument } from "./doc/projections.ts";

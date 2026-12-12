@@ -6,8 +6,8 @@
  * notes are markdown, not JSON — only recall behavior is configured here.
  */
 
-import { clampInteger } from "../../lib/base/value.ts";
-import { loadConfigSection } from "../../lib/host/config.ts";
+import { clampInteger } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 
 export interface MemoryConfig {
 	/** Inject stored notes before each run. */

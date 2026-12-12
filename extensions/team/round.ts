@@ -21,16 +21,16 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { plainDoor } from "../../lib/base/text.ts";
-import { busLoaded, createDeliver } from "../../lib/record/session/client.ts";
-import { CARD_TOOL, PLAN_TOOL, TEAM_TOOL } from "../../lib/host/tool-names.ts";
-import type { Card } from "../../lib/record/board/card.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { busLoaded, createDeliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { CARD_TOOL, PLAN_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Claims } from "../team/card/claims.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../team/card/session.ts";
 /** The round's one open: the entry hosts the loader so no area needs a second `import()` of it. */
 export { openRound } from "./card/door.ts";
-import { lazy } from "../../lib/host/lazy.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { LEAD_COMMAND, leadCompletions, registerCommands } from "../team/commands.ts";
 import type { LeadDoor } from "./lead-command.ts";
 import { createLazyBoardPage } from "../team/lazy-page.ts";
@@ -78,23 +78,23 @@ export function createDeferred() {
 		dispatch: lazy(() => import("../team/card/dispatch.ts")),
 		ended: lazy(() => import("../team/ended.ts")),
 		enterGate: lazy(() => import("../team/enter-gate.ts")),
-		join: lazy(() => import("../../lib/record/team/join.ts")),
+		join: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/join.ts")),
 		landing: lazy(() => import("../team/card/landing.ts")),
 		leadContext: lazy(() => import("../team/lead-context.ts")),
 		listing: lazy(() => import("../team/card/listing.ts")),
-		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
-		name: lazy(() => import("../../lib/record/team/name.ts")),
-		notice: lazy(() => import("../../lib/host/notice.ts")),
+		modeState: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts")),
+		name: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/name.ts")),
+		notice: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/notice.ts")),
 		notices: lazy(() => import("../team/card/notices.ts")),
-		policy: lazy(() => import("../../lib/host/policy.ts")),
+		policy: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/policy.ts")),
 		proof: lazy(() => import("../team/card/proof.ts")),
 		runtime: lazy(() => import("../team/runtime.ts")),
 		seatLease: lazy(() => import("../team/card/seat-text.ts")),
-		self: lazy(() => import("../../lib/record/session/self.ts")),
+		self: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")),
 		staleNote: lazy(() => import("../team/stale-note.ts")),
 		stateRead: lazy(() => import("../team/state-read.ts")),
-		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
-		teammate: lazy(() => import("../../lib/record/team/teammate.ts")),
+		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
+		teammate: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts")),
 		writeGate: lazy(() => import("../team/write-gate.ts")),
 		writes: lazy(() => import("../team/card/writes.ts")),
 	};
@@ -145,7 +145,8 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 			defer: deferred,
 			// The mount travels with the page it serves: a session that never opens one pays nothing for the
 			// contract, and the registration graph keeps the room the completer needs (see `ENTRY_BUDGET`).
-			mount: (spec) => import("../../lib/surface/http/mount.ts").then((module) => module.requestMount(pi, spec)),
+			mount: (spec) =>
+				import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts").then((module) => module.requestMount(pi, spec)),
 			session: () => sessionId,
 		});
 	/**
@@ -269,7 +270,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 			// the seat leaves plan mode first: the one cross-mode sequence the table allows.
 			const { isPlanModeEnabled } = await deferred.modeState.get();
 			if (isPlanModeEnabled(ctx.sessionManager.getBranch())) {
-				const { requestPlanLeave } = await import("../../lib/host/mode-entry.ts");
+				const { requestPlanLeave } = await import("@gavin-hu/pi-bytefly/lib/host/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
 			}
 			return (await lead(ctx)).acquire(ctx, { steal: options?.steal === true });
@@ -574,8 +575,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		return reason === undefined ? undefined : { block: true, reason };
 	});
 
-	// `before_agent_start` injects one per session; a `/resume` replays the old ones, so keep only
-	// the newest and the transcript cannot stack them.
+	// `before_agent_start` injects one per session; a `/resume` replays the old ones, so keep the newest.
 	pi.on("context", async (event) => {
 		const { isBoardContext } = await deferred.boardContext.get();
 		const { retainNewest } = await deferred.notice.get();

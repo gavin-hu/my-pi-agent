@@ -21,12 +21,12 @@
 
 import { access, link, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode } from "../../../lib/base/errors.ts";
-import { abortableSleep } from "../../../lib/host/timer.ts";
-import { removeIfProven } from "../../../lib/record/board/write.ts";
+import { hasErrorCode } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { abortableSleep } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import { removeIfProven } from "@gavin-hu/pi-bytefly/lib/record/board/write.ts";
 
 /** The file, beside the board's `cards/` directory. */
-import { PAGE_FILE } from "../../../lib/record/team/root.ts";
+import { PAGE_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 
 /**
  * The prefix the page answers under on the session's one server.

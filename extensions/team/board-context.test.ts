@@ -6,14 +6,14 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import {
 	type ClaimPathsResult,
 	type ReleasePathsResult,
 	SESSION_CLAIM_REQUEST,
 	type SessionClaimRequest,
-} from "../../lib/record/session/client.ts";
-import type { Card } from "../../lib/record/board/card.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Claims } from "./card/claims.ts";
 import { boardHarness, cardFile, takeSeatFor, type BoardToolResult } from "../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../test/helpers/board-command.ts";

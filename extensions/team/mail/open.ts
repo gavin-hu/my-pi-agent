@@ -20,14 +20,14 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { realPathOfNearest } from "../../../lib/host/real-path.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { openRound } from "../round.ts";
-import { clampInteger } from "../../../lib/base/value.ts";
-import { loadConfigSection } from "../../../lib/host/config.ts";
-import { startTokenOf } from "../../../lib/host/spawn.ts";
-import type { HostIdentity } from "../../../lib/record/session/hosts.ts";
-import type { RosterSeams } from "../../../lib/record/session/roster.ts";
+import { clampInteger } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
+import { startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
+import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import type { RosterSeams } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { SessionBusOptions } from "./api.ts";
 import { type PaneFacts, rowOfPane } from "./own-record.ts";
 import { MESSAGE_TTL_MS, sessionMode, UNHELD_GRACE_MS } from "./protocol.ts";

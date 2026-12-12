@@ -19,8 +19,8 @@ import {
 	parseRequestUrl,
 	scriptHeaders,
 	type ServeResponse,
-} from "../../../../lib/surface/http/index.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../../../lib/surface/page/theme.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { CLIENT_JS } from "../../view/browse/client.ts";
 import type { LivePage } from "../../shell/chrome.ts";
 import { BROWSE } from "../../shell/views.ts";

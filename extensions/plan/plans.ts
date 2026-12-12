@@ -27,15 +27,15 @@ import {
 	type ExtensionAPI,
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../lib/host/env.ts";
-import { sanitizeLine, shortenPath } from "../../lib/base/text.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import {
 	isContainedPlan,
 	isPlanFileName,
 	PLANS_DIR_NAME,
 	plansDirFor,
 	resolvePlanArg,
-} from "../../lib/record/plans/paths.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
 import { extractChecks, extractPlanSteps, setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts";

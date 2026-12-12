@@ -73,11 +73,20 @@ function readMaybe(path: string): string | undefined {
 	}
 }
 
+/** Paths a law never reads: an installed dependency's tree, and this tooling's own cache. */
+const NOT_THE_TREES = ["node_modules", ".pi", ".codegraph"];
+
+/** Whether a repository path belongs to something no law may read. */
+function unreadable(path: string): boolean {
+	return path.split("/").some((segment) => NOT_THE_TREES.includes(segment));
+}
+
 /**
  * The repository, read on demand and cached per path.
  *
  * Lazy rather than eager so a law that reads two files does not pay for the tree, and cached so two
- * laws reading the changelog read it once.
+ * laws reading the changelog read it once. A package's `node_modules` is under `packages/` now, which
+ * is a root the tree walks: a manifest there is a dependency's, not one of this repository's packages.
  */
 export function realTree(): Tree {
 	const cache = new Map<string, string | undefined>();
@@ -89,9 +98,11 @@ export function realTree(): Tree {
 		},
 		paths() {
 			paths ??= [
-				...rootFiles(),
+				...rootFiles().filter((path) => !unreadable(path)),
 				...ROOTS.filter((root) => existsSync(join(repo, root))).flatMap((root) =>
-					filesIn(join(repo, root)).map((file) => posixPath(relative(file))),
+					filesIn(join(repo, root))
+						.map((file) => posixPath(relative(file)))
+						.filter((path) => !unreadable(path)),
 				),
 			];
 			return paths;

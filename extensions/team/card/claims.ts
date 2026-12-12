@@ -27,13 +27,13 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card } from "../../../lib/record/board/card.ts";
+import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { heldClaimPaths } from "../claim-files.ts";
 import type { BoardSession } from "./session.ts";
-import { cardRef } from "../../../lib/record/board/card.ts";
+import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { MutateResult } from "./door.ts";
-import { plural, sanitizeLine } from "../../../lib/base/text.ts";
-import { sameWord } from "../../../lib/record/session/who.ts";
+import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { sameWord } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import {
 	busLoaded,
 	type ClaimConflict,
@@ -41,7 +41,7 @@ import {
 	claimPaths,
 	type ReleasePathsResult,
 	releasePaths,
-} from "../../../lib/record/session/client.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 
 /** The bus calls this module needs, as one seam a suite can answer. */
 export interface Claims {

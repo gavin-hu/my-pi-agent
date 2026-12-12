@@ -14,7 +14,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { Verdict } from "../../lib/host/policy.ts";
+import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 
 /** The custom entry a session-scoped yes is recorded in, so `/resume` and `/tree` replay it. */
 export const ASK_ENTRY = "plan-mode-ask";

@@ -9,7 +9,7 @@
  * railed the same way.
  */
 
-import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";
+import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { RAIL_ROLES, type RailStatus } from "../chrome.ts";
 
 /** How a tool result reads at a glance; `warn` is the notice's rail. */

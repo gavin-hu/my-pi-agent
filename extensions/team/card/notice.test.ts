@@ -8,9 +8,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "../../../lib/record/board/card.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board-cards.ts";
-import { MAX_MESSAGE_TEXT } from "../../../lib/record/session/mail.ts";
+import { MAX_MESSAGE_TEXT } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import { actorFor, noticeText, offerText } from "./notice.ts";
 
 /** A card in the pool, which is what an offer describes. */

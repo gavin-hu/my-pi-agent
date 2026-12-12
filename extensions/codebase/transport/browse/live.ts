@@ -12,7 +12,7 @@
  * feed is tested without either.
  */
 
-import { changeDirs } from "../../../../lib/surface/diff/status.ts";
+import { changeDirs } from "@gavin-hu/pi-bytefly/lib/surface/diff/status.ts";
 import type { DiffList, GitDiffProvider, GitStatus, GitStatusProvider } from "../../diff/repo.ts";
 import { changeRevision } from "./rev.ts";
 

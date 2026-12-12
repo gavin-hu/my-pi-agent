@@ -12,7 +12,7 @@
  * condition, and nothing else about how a page is prepared.
  */
 
-import type { Appearance } from "../../lib/base/theme.ts";
+import type { Appearance } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
 import { captureFullPage, readyWhen } from "./chrome.ts";
 
 /** Expression that lets the app shell grow to its content; returns the new height. */

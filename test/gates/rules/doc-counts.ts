@@ -98,7 +98,7 @@ function countsOf(tree: Tree): Counts {
 		extensions: dirsUnder(tree, "extensions/").length,
 		// A packaged skill is a directory with a `SKILL.md`, which is also the rule Pi's loader is held to.
 		skills: dirsUnder(tree, "skills/").filter((name) => tree.text(`skills/${name}/SKILL.md`) !== undefined).length,
-		themes: tree.paths().filter((path) => path.startsWith("themes/") && path.endsWith(".json")).length,
+		themes: tree.paths().filter((path) => /(^|\/)themes\/[^/]+\.json$/.test(path)).length,
 	};
 }
 

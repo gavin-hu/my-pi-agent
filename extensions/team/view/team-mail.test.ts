@@ -31,8 +31,8 @@ import {
 	frames,
 	openBoardBrowser,
 } from "../../../test/helpers/board-browser.ts";
-import type { BusMessage } from "../../../lib/record/session/mail.ts";
-import { storedName } from "../../../lib/record/session/layout.ts";
+import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 
 /** A fixed clock: the queue is ordered by arrival, and a wall clock would reorder it. */
 const clock = makeClock(1_760_000_000_000);

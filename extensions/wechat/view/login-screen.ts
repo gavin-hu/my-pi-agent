@@ -8,11 +8,11 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, visibleWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { screenFooter, screenHint } from "../../../lib/surface/tui/frame.ts";
-import { clip } from "../../../lib/surface/tui/fit.ts";
-import { isCloseKey } from "../../../lib/surface/tui/cursor.ts";
-import { titleRule } from "../../../lib/surface/tui/rules.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { screenFooter, screenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { isCloseKey } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { titleRule } from "@gavin-hu/pi-bytefly/lib/surface/tui/rules.ts";
 
 export interface LoginViewState {
 	/** Raw `get_qrcode_status` value, or `wait` before the first poll. */

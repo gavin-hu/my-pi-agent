@@ -14,7 +14,7 @@
  */
 
 import type { Review } from "../comment/store.ts";
-import { plural } from "../../../lib/base/text.ts";
+import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** The work a scope change would discard: comments still in draft, and files marked reviewed. */
 export function scopeWork(review: Review): { drafts: number; marks: number } {

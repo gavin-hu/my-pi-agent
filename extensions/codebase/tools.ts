@@ -9,9 +9,9 @@
  */
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
-import { pathRef, plural, sanitizeLine } from "../../lib/base/text.ts";
-import { failedResult, textResult } from "../../lib/host/tool-result.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
+import { pathRef, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	callLine,
 	messageText,
@@ -19,7 +19,7 @@ import {
 	rejectionLine,
 	reuseText,
 	toolDetails,
-} from "../../lib/surface/tui/tool.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { ReviewSession, ReviewStatus } from "./comment/session.ts";
 import { wireSide } from "./diff/scope.ts";
 import {
@@ -169,7 +169,7 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 			}
 			// Before any action runs: a refused call has served no page, read no comment and closed
 			// nothing, and the status it answers with is what the page actually holds.
-			const { strayField } = await import("../../lib/host/stray-fields.ts");
+			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
 			const stray = strayField(action, args, ACTION_FIELDS);
 			if (stray !== undefined) return failedResult(`review: ${stray}`, resultOf(await session.status()));
 			if (action === "open") {

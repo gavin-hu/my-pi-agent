@@ -13,13 +13,13 @@
  */
 
 import { rm, stat } from "node:fs/promises";
-import { publishNew, readDocument, readDocuments } from "../../../lib/host/files.ts";
-import { busPaths } from "../../../lib/record/session/layout.ts";
+import { publishNew, readDocument, readDocuments } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import type { ClaimSeams } from "./store.ts";
 import type { ClaimConflict, ClaimRecord } from "./types.ts";
 
 /** The record layer's one thunk, which `store.ts` owns: this file defers no module of its own. */
-export type RecordTypes = () => Promise<typeof import("../../../lib/record/session/record.ts")>;
+export type RecordTypes = () => Promise<typeof import("@gavin-hu/pi-bytefly/lib/record/session/record.ts")>;
 
 /** The half of the store that owns the claims. */
 export interface ClaimsStore {

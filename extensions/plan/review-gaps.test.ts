@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { v1File } from "../../test/helpers/plan-files.ts";
-import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { planReview, renderReview, scrollRow } from "../../test/helpers/plan-view.ts";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
 

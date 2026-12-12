@@ -10,11 +10,11 @@
  */
 
 import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, normalizeCardId } from "../../lib/record/board/card.ts";
-import { createDeliver } from "../../lib/record/session/client.ts";
-import { messageOf } from "../../lib/base/errors.ts";
-import { landedClause, ranClause } from "../../lib/record/team/round-text.ts";
-import { personActor, type SignKind, signMark, signWord } from "../../lib/record/board/sign.ts";
+import { cardRef, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { createDeliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { landedClause, ranClause } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import { personActor, type SignKind, signMark, signWord } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { ArtifactProof, CardOp } from "./card/answer.ts";
 import type { BoardStore, MutateResult } from "./card/door.ts";
 import { type Door, type Line, WHY_FLAG, type WordParse } from "./commands.ts";

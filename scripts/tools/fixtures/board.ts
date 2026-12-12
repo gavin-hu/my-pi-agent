@@ -8,13 +8,13 @@
  */
 
 import { join } from "node:path";
-import type { Card } from "../../../lib/record/board/card.ts";
-import { buildRound } from "../../../lib/record/board/round.ts";
-import { formatRound } from "../../../lib/record/team/round-text.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { buildRound } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { formatRound } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 import { missingSign } from "../../../extensions/team/card/lead.ts";
 import { CLAIM_NEXT, formatBoard, formatCard } from "../../../extensions/team/card/row.ts";
 import { slugify } from "../../../extensions/plan/plans.ts";
-import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
+import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import type { BoardDetails } from "../../../extensions/team/card/answer.ts";
 import type { ToolFixture } from "./types.ts";
 

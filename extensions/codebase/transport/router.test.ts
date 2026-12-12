@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { LoopbackRequest } from "../../../lib/surface/http/index.ts";
+import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { createPageHandler, EVENTS_PATH } from "./router.ts";
 
 /** A request as a route sees it; the host is the loopback one unless a case says otherwise. */

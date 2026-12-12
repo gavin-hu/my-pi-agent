@@ -22,7 +22,7 @@ import {
 	settlePointer,
 	urlOf,
 } from "./page-pointer.ts";
-import { PAGE_FILE } from "../../../lib/record/team/root.ts";
+import { PAGE_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

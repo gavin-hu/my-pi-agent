@@ -12,7 +12,7 @@ import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { WEB_NOTE_JS } from "./web-note.ts";
 import { WEB_VIEWS_JS } from "./web-views.ts";
 import { approveReview, cancelReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
-import { RUNTIME_PROVIDES } from "../../../lib/surface/page/client-script.ts";
+import { RUNTIME_PROVIDES } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
 
 describe("review client", () => {
 	test("is a module that imports the kit, and reads no kit name it did not import", () => {

@@ -21,7 +21,7 @@ import { EXTENSION_ROOTS, SCANNED_ROOTS, sourcePaths, type Tree, withFiles } fro
 const HOST_OWNED = new Set(["extensions/git/worktree/root-tools.ts"]);
 
 /** The one writer of the active set: a mode that narrows the file tools, and says so. */
-const SET_WRITERS = new Set(["lib/host/tool-set.ts"]);
+const SET_WRITERS = new Set(["packages/pi-bytefly/lib/host/tool-set.ts"]);
 
 /** A registration that starts inactive. */
 const INACTIVE = /defaultActive:\s*false/;

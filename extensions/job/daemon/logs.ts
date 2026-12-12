@@ -12,9 +12,9 @@
 
 import { closeSync, existsSync, openSync, readSync, statSync, truncateSync, writeSync } from "node:fs";
 import { join } from "node:path";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { sanitizeUntrustedText } from "../../../lib/base/text.ts";
-import { FILE_MODE } from "../../../lib/host/files.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { sanitizeUntrustedText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { tailLines } from "../format.ts";
 import type { JobRecord } from "../types.ts";
 import type { JobRecords, StoredJob } from "./records.ts";

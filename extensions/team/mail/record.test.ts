@@ -9,8 +9,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { readRoster } from "../../../lib/record/session/roster-read.ts";
-import { SESSION_TTL_MS } from "../../../lib/record/session/roster.ts";
+import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
+import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { scratchDir } from "../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { createRecordWriter } from "./record.ts";

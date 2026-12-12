@@ -10,8 +10,13 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ENV_ROOT } from "../../../lib/host/env.ts";
-import type { LoopbackHandler, LoopbackRequest, LoopbackReply, MountSpec } from "../../../lib/surface/http/index.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type {
+	LoopbackHandler,
+	LoopbackRequest,
+	LoopbackReply,
+	MountSpec,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { execP, makeRepo, makeTempTracker } from "../../../test/helpers/git.ts";
 import { fakeCtx } from "../../../test/helpers/context.ts";
 import { createFakePi } from "../../../test/helpers/fakes.ts";

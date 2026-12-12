@@ -10,7 +10,7 @@
 
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { posixPath } from "../../lib/base/path.ts";
+import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 
 export { posixPath };
 

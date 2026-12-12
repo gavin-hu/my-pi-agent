@@ -15,9 +15,9 @@
  * an anchor in the same page and the tree's go to a URL, and both are things a reader follows.
  */
 
-import { raw, type Html } from "../../../lib/base/html.ts";
-import { escapeHtml } from "../../../lib/base/escape.ts";
-import { tabStrip } from "../../../lib/surface/page/atoms.ts";
+import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
+import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 
 /** What a row is about. */
 export type RailKind = "dir" | "file" | "change";

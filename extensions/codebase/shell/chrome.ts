@@ -8,13 +8,13 @@
  * it reaches the page. The page shell and the page bodies stay in `html.ts`.
  */
 
-import { escapeHtml } from "../../../lib/base/escape.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { chip, liveChip, reloadChip } from "../../../lib/surface/page/atoms.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { chip, liveChip, reloadChip } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import type { GitStatus } from "../diff/repo.ts";
 import type { ChangeIndex } from "../transport/browse/live.ts";
-import { escaped } from "../../../lib/base/html.ts";
-import { plural } from "../../../lib/base/text.ts";
+import { escaped } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
+import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** The header's git chip: the branch, or the detached head; changes are the changes chip's job. */
 export function renderGit(git: GitStatus | undefined): string {

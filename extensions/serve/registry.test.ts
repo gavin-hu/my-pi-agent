@@ -8,8 +8,13 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 import { createServer, type Server } from "node:http";
-import type { LoopbackHandler, MountOutcome, MountRequest, MountSpec } from "../../lib/surface/http/index.ts";
-import { textResponse } from "../../lib/surface/http/index.ts";
+import type {
+	LoopbackHandler,
+	MountOutcome,
+	MountRequest,
+	MountSpec,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { textResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { freePort } from "../../test/helpers/serve.ts";
 import { createServeRegistry, type ServeRegistry, type ServeRegistryDeps } from "./registry.ts";
 

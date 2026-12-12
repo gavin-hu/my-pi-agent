@@ -15,7 +15,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../../lib/base/errors.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import {
 	enteredWorktree,
 	enterWorktree,
@@ -26,8 +26,8 @@ import {
 	worktreeSnapshot,
 } from "./lifecycle.ts";
 import type { WorktreeAction } from "./screen.ts";
-import { withRailsSuppressed } from "../../../lib/host/rails.ts";
-import { dockSlot } from "../../../lib/surface/tui/dock.ts";
+import { withRailsSuppressed } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
+import { dockSlot } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts";
 
 interface Completion {
 	value: string;
@@ -45,10 +45,10 @@ const USAGE = "Usage: /worktree [enter [name]|exit|prune]";
 
 /** Refuse a lifecycle change while a mode holds the session. */
 async function refuseInMode(ctx: ExtensionContext): Promise<boolean> {
-	const { modeOf } = await import("../../../lib/host/mode-state.ts");
+	const { modeOf } = await import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts");
 	const mode = modeOf(ctx.sessionManager.getBranch());
 	if (mode === "auto") return false;
-	const { modeRefusal } = await import("../../../lib/host/mode-entry.ts");
+	const { modeRefusal } = await import("@gavin-hu/pi-bytefly/lib/host/mode-entry.ts");
 	ctx.ui.notify(modeRefusal("changing worktrees"), "warning");
 	return true;
 }
@@ -103,7 +103,7 @@ async function showWorktrees(pi: ExtensionAPI, ctx: ExtensionContext): Promise<v
 	// binding, and `exitWorktree` asks through `ctx.ui.select`, which cannot nest
 	// inside a mounted screen. Prune runs in place, so its verb stays on the screen.
 	const { WorktreeListComponent } = await import("./screen.ts");
-	const { modeOf } = await import("../../../lib/host/mode-state.ts");
+	const { modeOf } = await import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts");
 	const action = await withRailsSuppressed(pi, () =>
 		ctx.ui.custom<WorktreeAction | undefined>((tui, theme, _keybindings, done) => {
 			return new WorktreeListComponent({

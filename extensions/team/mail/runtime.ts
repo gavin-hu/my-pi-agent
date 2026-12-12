@@ -4,8 +4,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { HostIdentity } from "../../../lib/record/session/hosts.ts";
-import { messageId, type ShownAsk } from "../../../lib/record/session/mail.ts";
+import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import { messageId, type ShownAsk } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import {
 	peerRowOf,
 	type RosterSeams,
@@ -13,9 +13,9 @@ import {
 	recordFacts,
 	rosterStateOf,
 	SESSION_TTL_MS,
-} from "../../../lib/record/session/roster.ts";
-import { isPidAlive, startTokenOf } from "../../../lib/host/spawn.ts";
-import { defaultInterval } from "../../../lib/host/timer.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { isPidAlive, startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
+import { defaultInterval } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { SessionBus, SessionBusOptions, Unregistration } from "./api.ts";
 import type { MailDoors } from "./mail-doors.ts";
 import { createMailWatch, recordWatch, storedWatchMode, type WatchingState } from "./mail-watch.ts";
@@ -32,7 +32,7 @@ import {
 	unaskedReply,
 } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
-import { labelOf } from "../../../lib/record/team/teammate.ts";
+import { labelOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { type BusStore, recordTypes, releaseClaimed } from "./store.ts";
 import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./types.ts";
 
@@ -443,7 +443,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			const { withDetails } =
 				input.details === undefined
 					? { withDetails: undefined }
-					: await import("../../../lib/record/session/details.ts");
+					: await import("@gavin-hu/pi-bytefly/lib/record/session/details.ts");
 			const merged =
 				input.details === undefined || withDetails === undefined
 					? undefined

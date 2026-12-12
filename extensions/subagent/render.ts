@@ -22,10 +22,10 @@
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
 import { getMarkdownTheme, type Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, Container, Markdown, Text, visibleWidth } from "@earendil-works/pi-tui";
-import { formatDuration, sanitizeLine, shortenPath, stripControlChars } from "../../lib/base/text.ts";
-import { cells } from "../../lib/surface/tui/fit.ts";
-import { ARROW, expandHint, GLYPH_SEQUENCES, GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
+import { formatDuration, sanitizeLine, shortenPath, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { cells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { ARROW, expandHint, GLYPH_SEQUENCES, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	LinesAtWidth,
 	messageText,
@@ -37,7 +37,7 @@ import {
 	toolCallTitle,
 	toolDetails,
 	type WidthLine,
-} from "../../lib/surface/tui/tool.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { clip, formatToolCall, totalUsageLine, usageLine } from "./format.ts";
 import { COLLAPSED_ERROR_MAX, COLLAPSED_ITEM_COUNT, COLLAPSED_TEXT_LINES, type SubagentArgs } from "./schema.ts";
 import { isFailedResult } from "./stream.ts";

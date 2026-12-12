@@ -9,8 +9,8 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { formatTokens } from "../../lib/base/text.ts";
-import { messageOf } from "../../lib/base/errors.ts";
+import { formatTokens } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { collectInputs } from "./collect.ts";
 import { formatReport } from "./format.ts";
 import { buildReport } from "./report.ts";
@@ -35,10 +35,10 @@ async function openReport(pi: ExtensionAPI, ctx: ExtensionCommandContext): Promi
 	}
 
 	// The dock screen owns the editor slot; hide the rails for its lifetime.
-	const { withRailsSuppressed } = await import("../../lib/host/rails.ts");
+	const { withRailsSuppressed } = await import("@gavin-hu/pi-bytefly/lib/host/rails.ts");
 	const { ContextComponent } = await import("./view/context-report.ts");
 	// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
-	const { dockSlot } = await import("../../lib/surface/tui/dock.ts");
+	const { dockSlot } = await import("@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts");
 	await withRailsSuppressed(pi, () =>
 		ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
 			return new ContextComponent({

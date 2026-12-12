@@ -9,10 +9,10 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Card } from "../../lib/record/board/card.ts";
-import type { Actor } from "../../lib/record/board/contract.ts";
-import { buildRound } from "../../lib/record/board/round.ts";
-import { formatRound } from "../../lib/record/team/round-text.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { buildRound } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { formatRound } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 import type { BoardSession } from "./card/session.ts";
 import { boardHarness } from "../../test/helpers/board.ts";
 import { advance } from "../../test/helpers/board-flow.ts";
@@ -20,9 +20,9 @@ import { boardCard, numberedCard, boardResultText } from "../../test/helpers/fix
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import { sweepFinished, sweepText } from "./card/archive.ts";
 import { formatBoard, formatCard } from "./card/row.ts";
-import { promiseEvidence } from "../../lib/record/board/sign.ts";
+import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { registerTools } from "./tools.ts";
-import { CARD_TOOL } from "../../lib/host/tool-names.ts";
+import { CARD_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { BoardDetails } from "./card/answer.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 

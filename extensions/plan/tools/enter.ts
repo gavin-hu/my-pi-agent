@@ -6,11 +6,11 @@
  */
 
 import type { AgentToolResult, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { isRemoteTurn } from "../../../lib/host/interaction.ts";
-import { planConsent, planEnterOptions, READ_ONLY_SUMMARY } from "../../../lib/host/mode-entry.ts";
-import { failedResult, type ToolFailure } from "../../../lib/host/tool-result.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
-import { callLine, type ToolCallText } from "../../../lib/surface/tui/tool.ts";
+import { isRemoteTurn } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
+import { planConsent, planEnterOptions, READ_ONLY_SUMMARY } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
+import { failedResult, type ToolFailure } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { callLine, type ToolCallText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { planSkeleton } from "../doc/sections.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { EnterPlanModeDetails } from "../types.ts";

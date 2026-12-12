@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { plainDoor } from "../../lib/base/text.ts";
+import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { formatListing, injectionPlan } from "./format.ts";
 import type { MemoryRuntime } from "./runtime.ts";
 
@@ -45,7 +45,7 @@ function printListing(runtime: MemoryRuntime, ctx: ExtensionCommandContext): voi
 /** Bare `/memory` in the TUI: the picker, which owns every act on a note or a store. */
 async function openPicker(pi: ExtensionAPI, runtime: MemoryRuntime, ctx: ExtensionCommandContext): Promise<void> {
 	// The dock screen and its poll loop are the TUI's: the listing above and registration load neither.
-	const { withPolledScreen } = await import("../../lib/surface/tui/screen-session.ts");
+	const { withPolledScreen } = await import("@gavin-hu/pi-bytefly/lib/surface/tui/screen-session.ts");
 	const { MemoryPickerComponent } = await import("./view/memory-picker.ts");
 	await withPolledScreen(
 		pi,

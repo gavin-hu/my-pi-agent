@@ -15,15 +15,21 @@ import {
 	type TuiMouseEvent,
 	type TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { flowCells } from "../../../lib/surface/tui/fit.ts";
-import { clampScroll, formatRange, keepVisible, selectionMarker, wheelDelta } from "../../../lib/surface/tui/cursor.ts";
-import { screenHint, type ScreenHint } from "../../../lib/surface/tui/frame.ts";
-import { editorTheme } from "../../../lib/surface/tui/tokens.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { checkbox } from "../../../lib/surface/tui/rows.ts";
-import { plainRule, titleRule } from "../../../lib/surface/tui/rules.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { flowCells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import {
+	clampScroll,
+	formatRange,
+	keepVisible,
+	selectionMarker,
+	wheelDelta,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { screenHint, type ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { editorTheme } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { checkbox } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { plainRule, titleRule } from "@gavin-hu/pi-bytefly/lib/surface/tui/rules.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { OTHER_LABEL, cancelledResult, collectAnswers, completedResult, describeSelection } from "../answers.ts";
 import {
 	allAnswered,
@@ -37,7 +43,7 @@ import {
 	type TuiState,
 } from "../tui-state.ts";
 import type { AskResult, Question, Selection } from "../types.ts";
-import { dockSlot } from "../../../lib/surface/tui/dock.ts";
+import { dockSlot } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts";
 
 type Outcome =
 	| { type: "cancelled"; selections: Map<string, Selection> }

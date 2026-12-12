@@ -19,9 +19,9 @@
  * rows each scope lists and the door its empty line names.
  */
 
-import { plainDoor } from "../../../../lib/base/text.ts";
-import type { ScreenHint } from "../../../../lib/surface/tui/frame.ts";
-import { type PlaceTable, placeEmpty, type TabPlace, tabPlaces } from "../../../../lib/surface/tui/strip.ts";
+import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { type PlaceTable, placeEmpty, type TabPlace, tabPlaces } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import { sessionRows, watchWords } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import type { BoardRow } from "./verbs.ts";

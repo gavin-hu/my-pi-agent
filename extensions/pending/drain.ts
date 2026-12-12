@@ -28,8 +28,12 @@
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { pruneStaleNotices, type NoticeMessage } from "../../lib/host/notice.ts";
-import { PENDING_COLLECT_CHANNEL, PENDING_SETTLE_CHANNEL, type PendingBurst } from "../../lib/host/events.ts";
+import { pruneStaleNotices, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
+import {
+	PENDING_COLLECT_CHANNEL,
+	PENDING_SETTLE_CHANNEL,
+	type PendingBurst,
+} from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { pendingNotice } from "./pending.ts";
 
 /** The host seam a suite drives: the bus it asks on, and the one way it sends. */

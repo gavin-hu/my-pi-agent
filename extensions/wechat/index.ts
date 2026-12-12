@@ -14,17 +14,17 @@
 
 import { type ExtensionAPI, type ExtensionContext, type Theme } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
-import { lazy } from "../../lib/host/lazy.ts";
-import { isPidAlive } from "../../lib/host/spawn.ts";
-import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { isPidAlive } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
+import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { Bridge, BridgeState } from "./bridge.ts";
-import type { StartHandle, Teardown } from "../../lib/host/teardown.ts";
+import type { StartHandle, Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { MediaSweep } from "./state/media-sweep.ts";
 import type { WechatClient, WechatClientOptions } from "./transport/client.ts";
 import { registerCommands, type CommandDeps, type StartOutcome } from "./commands/commands.ts";
-import { messageOf } from "../../lib/base/errors.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { loadWechatConfig, type WechatConfig } from "./config.ts";
 import {
 	accountKey,
@@ -169,9 +169,9 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 			bridgeModule.get(),
 			clientModule.get(),
 			import("./host/chat.ts"),
-			import("../../lib/host/interaction.ts"),
+			import("@gavin-hu/pi-bytefly/lib/host/interaction.ts"),
 			import("./text/channel.ts"),
-			import("../../lib/host/mode-state.ts"),
+			import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts"),
 			import("./state/media-sweep.ts"),
 		]);
 		// The phone-chat contract rides on the turns the chat started: the marker on the UI
@@ -364,7 +364,7 @@ export default function wechat(pi: ExtensionAPI, deps: WechatDeps = {}): void {
 	/** The close seam, loaded with the first start so a session that never ran WeChat pays nothing. */
 	let teardown: Teardown | undefined;
 	const closeSeam = async (): Promise<Teardown> =>
-		(teardown ??= (await import("../../lib/host/teardown.ts")).createTeardown());
+		(teardown ??= (await import("@gavin-hu/pi-bytefly/lib/host/teardown.ts")).createTeardown());
 	const start = (ctx: ExtensionContext): void => {
 		// One start at a time: a command or a tool that arrives mid-build joins the handle the
 		// session already began.

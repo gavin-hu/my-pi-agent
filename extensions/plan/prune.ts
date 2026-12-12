@@ -22,12 +22,17 @@
 import { readdir, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { formatSize, plural } from "../../lib/base/text.ts";
-import { isContainedPlan, PLANS_DIR_NAME, plansDirFor, resolvePlanArg } from "../../lib/record/plans/paths.ts";
+import { formatSize, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import {
+	isContainedPlan,
+	PLANS_DIR_NAME,
+	plansDirFor,
+	resolvePlanArg,
+} from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
 import type { PlanDeferred } from "./types.ts";
-import type { LandedPlan } from "../../lib/record/board/live-plans.ts";
+import type { LandedPlan } from "@gavin-hu/pi-bytefly/lib/record/board/live-plans.ts";
 import { type HeldAnswer, type StoreArtefact, type SweepResult, sweepPlanStore } from "./retention.ts";
 
 /** Removals one automatic pass may make, so a start pays a bound and a person pays the rest. */
@@ -47,8 +52,8 @@ const QUIET_BATCH = 200;
  */
 async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAnswer> {
 	const [{ roundDirBesidePlans }, { BOARD_DIR_NAME }] = await Promise.all([
-		import("../../lib/record/team/root.ts"),
-		import("../../lib/record/board/path.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/team/root.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/board/path.ts"),
 	]);
 	const round = roundDirBesidePlans(storeDir);
 	// A round that is not where the arithmetic says is not an empty round: a pane of the build that
@@ -60,7 +65,7 @@ async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAns
 	if (!roundThere && (await stat(join(stale, "cards")).catch(() => undefined)) !== undefined) {
 		return { refused: `the round is not at ${round} but its cards are at ${stale}` };
 	}
-	const { livePlanPaths } = await import("../../lib/record/board/live-plans.ts");
+	const { livePlanPaths } = await import("@gavin-hu/pi-bytefly/lib/record/board/live-plans.ts");
 	const names = new Set(await livePlanPaths(round, storeDir));
 	if (reviewPath !== undefined) {
 		const settled = resolvePlanArg(storeDir, reviewPath);
@@ -84,8 +89,8 @@ async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAns
  */
 export async function landedPlans(storeDir: string): Promise<LandedPlan[]> {
 	const [{ landedPlanPaths }, { roundDirBesidePlans }] = await Promise.all([
-		import("../../lib/record/board/live-plans.ts"),
-		import("../../lib/record/team/root.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/board/live-plans.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/team/root.ts"),
 	]);
 	return landedPlanPaths(roundDirBesidePlans(storeDir), storeDir);
 }
@@ -109,7 +114,7 @@ export async function sweepQuietly(
 	if (!config.enabled) return;
 	const [{ repoStoreDirFor }, { resolveEffectiveCwd }] = await Promise.all([
 		options.deferred.storePaths.get(),
-		import("../../lib/host/env.ts"),
+		import("@gavin-hu/pi-bytefly/lib/host/env.ts"),
 	]);
 	const agentDir = getAgentDir();
 	// The store the tool writes, resolved by the one body every owner shares — a second resolver of
@@ -230,7 +235,7 @@ export async function pruneAll(
 ): Promise<PruneReport> {
 	const config = { ...loadPlanConfig(cwd), enabled: true };
 	const nowMs = options.nowMs ?? Date.now();
-	const { reposRoot } = await import("../../lib/record/store/repo-key.ts");
+	const { reposRoot } = await import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts");
 	const root = reposRoot(getAgentDir());
 	const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
 	const report = emptyReport();

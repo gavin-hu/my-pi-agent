@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { createFakePi, fakeTheme as theme, fakeTui, mouseEvent } from "../../../test/helpers/fakes.ts";
 import { settle } from "../../../test/helpers/process.ts";
-import { plainRule } from "../../../lib/surface/tui/rules.ts";
+import { plainRule } from "@gavin-hu/pi-bytefly/lib/surface/tui/rules.ts";
 import { notesOf } from "../../../test/helpers/fixtures/memory.ts";
 import type { MemoryEntries } from "../format.ts";
 

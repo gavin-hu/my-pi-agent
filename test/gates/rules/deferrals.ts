@@ -135,7 +135,7 @@ export const deferrals: Law = {
 		const dir = entryDirs(tree)[0];
 		if (dir === undefined) return withFiles(tree, { "extensions/x/index.ts": "export const x = 1;\n" });
 		const loader = (name: string): string =>
-			`export const ${name} = (): Promise<unknown> => import("../../lib/base/text.ts");\n`;
+			`export const ${name} = (): Promise<unknown> => import("@gavin-hu/pi-bytefly/lib/base/text.ts");\n`;
 		return withFiles(tree, { [`${dir}/a.ts`]: loader("one"), [`${dir}/b.ts`]: loader("two") });
 	},
 };

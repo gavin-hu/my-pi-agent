@@ -38,11 +38,11 @@
  */
 
 import { resolve } from "node:path";
-import { isInsideReal } from "../../lib/host/real-path.ts";
-import { GIT_VERBS } from "../../lib/record/workflow/actions.ts";
-import { type Card } from "../../lib/record/board/card.ts";
-import { cardRef } from "../../lib/record/board/card.ts";
-import { speaks } from "../../lib/record/board/sign.ts";
+import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
+import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { laneFacts } from "./card/view.ts";
 import {
 	BASH_TOOL,
@@ -61,7 +61,7 @@ import {
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
-} from "../../lib/host/tool-names.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
 /** The Windows shell, which no list admits: the lane judges it as it judges `bash`. */
 export const POWERSHELL_TOOL = "powershell";

@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFileSync } from "node:fs";
-import { lastSegment } from "../../../lib/base/path.ts";
+import { lastSegment } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { LANDING_SOURCES, loadLandingVerb, verbFingerprint } from "./verb.ts";
 
 /** One fake module: the five exports a landing verb needs, with the subject as its marker. */

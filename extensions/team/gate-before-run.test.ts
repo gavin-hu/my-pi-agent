@@ -31,7 +31,7 @@ import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { tempDir } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
 import type { VerifyRun } from "./card/answer.ts";
-import { MAX_NOTE } from "../../lib/record/board/card.ts";
+import { MAX_NOTE } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

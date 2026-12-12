@@ -102,7 +102,9 @@ describe("package specifiers", () => {
 		expect(resolveSpecifier(PACKAGED, "lib/card.ts", "@earendil-works/pi-tui")).toBeUndefined();
 		expect(resolveSpecifier(PACKAGED, "lib/card.ts", "typebox")).toBeUndefined();
 		expect(resolveSpecifier(PACKAGED, "lib/card.ts", "@gavin-hu/bytefly")).toBeUndefined();
-		expect(resolveSpecifier(PACKAGED, "lib/card.ts", "@gavin-hu/bytefly/../lib/card.ts")).toBeUndefined();
+		expect(
+			resolveSpecifier(PACKAGED, "lib/card.ts", "@gavin-hu/bytefly/../packages/pi-bytefly/lib/card.ts"),
+		).toBeUndefined();
 	});
 
 	test("one tree's package roots are not another's", () => {

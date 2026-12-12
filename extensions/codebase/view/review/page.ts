@@ -11,29 +11,29 @@
  * read, not an empty one.
  */
 
-import { renderDiffLines } from "../../../../lib/surface/diff/render.ts";
-import type { DiffLine } from "../../../../lib/surface/diff/parse.ts";
-import { HIGHLIGHT_PLAIN_NOTE } from "../../../../lib/base/highlight-scan.ts";
-import { renderFileBody } from "../../../../lib/surface/page/file.ts";
-import { detectLanguage } from "../../../../lib/base/highlight.ts";
-import { escapeHtml } from "../../../../lib/base/escape.ts";
-import { plural } from "../../../../lib/base/text.ts";
-import { button, liveChip, reloadChip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
+import { renderDiffLines } from "@gavin-hu/pi-bytefly/lib/surface/diff/render.ts";
+import type { DiffLine } from "@gavin-hu/pi-bytefly/lib/surface/diff/parse.ts";
+import { HIGHLIGHT_PLAIN_NOTE } from "@gavin-hu/pi-bytefly/lib/base/highlight-scan.ts";
+import { renderFileBody } from "@gavin-hu/pi-bytefly/lib/surface/page/file.ts";
+import { detectLanguage } from "@gavin-hu/pi-bytefly/lib/base/highlight.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
+import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { button, liveChip, reloadChip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { sheetFor } from "../../shell/keys.ts";
 import { railHead, railRow as railRowOf } from "../../shell/rail.ts";
-import { pageSheet } from "../../../../lib/surface/web/sheet.ts";
+import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../../comment/store.ts";
 import { newHref, reviewHref, wholeHref } from "../../transport/review/links.ts";
-import type { DiffSide } from "../../../../lib/surface/diff/modes.ts";
+import type { DiffSide } from "@gavin-hu/pi-bytefly/lib/surface/diff/modes.ts";
 import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.ts";
 import { compareControl } from "./compare.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
 import { REVIEW } from "../../shell/views.ts";
 import { wrapButton } from "../wrap.ts";
-import { raw, type Html } from "../../../../lib/base/html.ts";
+import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 
 /** What the client is told about the page; the island carries it as one value. */
 export interface ReviewData {

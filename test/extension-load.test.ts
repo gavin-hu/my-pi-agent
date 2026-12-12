@@ -67,7 +67,7 @@ function skillName(file: string): string {
 
 /** Every theme the package ships. */
 function themeFiles(): string[] {
-	return readdirSync(join(root, "themes")).filter((name) => name.endsWith(".json"));
+	return readdirSync(join(root, "packages", "pi-bytefly", "themes")).filter((name) => name.endsWith(".json"));
 }
 
 /** How many things a factory registered for the host to hold. */

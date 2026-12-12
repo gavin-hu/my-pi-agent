@@ -24,20 +24,20 @@
  * pays for it.
  */
 
-import { formatAge, plural } from "../../../lib/base/text.ts";
-import { presenceOf, rosterStateOf, type SessionPresence } from "../../../lib/record/session/roster.ts";
-import { labelKey } from "../../../lib/record/session/who.ts";
-import { type TeammateRow, teammateOf } from "../../../lib/record/team/teammate.ts";
-import { type Card } from "../../../lib/record/board/card.ts";
-import { cardRef } from "../../../lib/record/board/card.ts";
-import { buildRound, type RoundSummary } from "../../../lib/record/board/round.ts";
+import { formatAge, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { presenceOf, rosterStateOf, type SessionPresence } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import { type TeammateRow, teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { buildRound, type RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
 import {
 	formatDecisions,
 	historyLines,
 	holdingLine,
 	SCREEN_REFS,
 	withLiveOwner,
-} from "../../../lib/record/team/round-text.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 
 /**
  * Lines a reader gets before the rest is one elided count.

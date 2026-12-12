@@ -12,8 +12,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
-import { createChildSupervisor } from "../../../lib/host/child.ts";
-import type { SpawnedProcess, SpawnFn } from "../../../lib/host/spawn.ts";
+import { createChildSupervisor } from "@gavin-hu/pi-bytefly/lib/host/child.ts";
+import type { SpawnedProcess, SpawnFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { defaultVerifyRun, MAX_VERIFY_OUTPUT, outputLine, VERIFY_TIMEOUT_MS, verifiedCommand } from "./verify.ts";
 
 /** A child that prints `chunks`, then closes with `code` — or never closes, when `code` is absent. */

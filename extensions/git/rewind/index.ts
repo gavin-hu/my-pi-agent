@@ -15,7 +15,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionAreaEnabled } from "../../../lib/host/env.ts";
+import { isExtensionAreaEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { registerCommands } from "./commands/commands.ts";
 import { createRuntime } from "./state/runtime.ts";
 import { createSnapshotRun } from "./state/snapshot-run.ts";
