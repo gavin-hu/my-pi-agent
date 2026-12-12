@@ -53,7 +53,7 @@ import type { ReviewModel } from "../review/model.ts";
 import type { ApprovalEffects } from "../types.ts";
 import { approvalFacts } from "../review/approval.ts";
 import { NoteComposer, type NoteComposerResult, type NoteDraft } from "./note-composer.ts";
-import { notesBlock } from "./notes.ts";
+import { notesBlock, notesHeld, seededDrafts } from "./notes.ts";
 import { promiseLines } from "./promise.ts";
 import { markdownLines, rowRuleFor, sectionLines } from "./rows.ts";
 import { scrollRow, type SectionOffset } from "./scroll-row.ts";
@@ -166,6 +166,8 @@ function approvalQuestion(approval: ApprovalEffects = UNKNOWN_APPROVAL, notes = 
  */
 const DRAFT_REFUSAL = "There is a draft note — s sends it, c edits it";
 
+const NO_PLACE_REFUSAL = "This plan names no section — a note needs one to sit under";
+
 /** Scrollable plan review screen opened by the `present` action. */
 export class PlanViewComponent implements Component {
 	private offset = 0;
@@ -182,11 +184,15 @@ export class PlanViewComponent implements Component {
 	/** The note composer, while it holds the keyboard. */
 	private composer: NoteComposer | null = null;
 	/** The drafts this screen holds, one per place: the notes a send will carry. */
-	private readonly drafts = new Map<string, NoteDraft>();
+	private readonly drafts: Map<string, NoteDraft>;
 	/** The sentence a refused key left behind, drawn where the hints are until another key acts. */
 	private refused: string | null = null;
 
-	constructor(private readonly options: PlanViewOptions) {}
+	constructor(private readonly options: PlanViewOptions) {
+		// A draft an earlier round wrote is in the ledger, and this map projects it: seeded here, so `s`
+		// sends it and `c` edits it rather than opening blank over words that already exist.
+		this.drafts = seededDrafts(options.model.notes);
+	}
 
 	private get theme(): Theme {
 		return this.options.theme;
@@ -351,7 +357,7 @@ export class PlanViewComponent implements Component {
 	private startNote(): void {
 		const places = this.places();
 		const first = places[0];
-		if (first === undefined) return;
+		if (first === undefined) return void this.refuse(NO_PLACE_REFUSAL);
 		const at = this.currentSection(this.cache?.sections ?? [])?.title ?? first.title;
 		const place = sectionIdOf(at) ?? first.id;
 		const held = this.drafts.get(place);
@@ -402,17 +408,21 @@ export class PlanViewComponent implements Component {
 		return sectionIdOf(title);
 	}
 
-	/** Refuse a key that would leave a draft behind, saying which two keys settle it instead. */
-	private holdingDraft(): boolean {
-		if (this.drafts.size === 0) return false;
-		this.refused = DRAFT_REFUSAL;
+	/** Say one sentence in the hint row, for a key that will not act: the reader sees why not. */
+	private refuse(said: string): true {
+		this.refused = said;
 		this.options.requestRender();
 		return true;
 	}
 
+	/** Refuse a key that would leave a draft behind, saying which two keys settle it instead. */
+	private holdingDraft(): boolean {
+		return this.drafts.size > 0 && this.refuse(DRAFT_REFUSAL);
+	}
+
 	/** What the scroll row says about the notes: the count, and how many of them are still drafts. */
 	private noteLabel(): string {
-		const total = this.options.model.notes.length + this.drafts.size;
+		const total = notesHeld(this.options.model.notes, this.drafts.size);
 		if (total === 0) return "";
 		const notes = `${total} note${total === 1 ? "" : "s"}`;
 		const drafts = this.drafts.size === 0 ? "" : ` · ${this.drafts.size} draft${this.drafts.size === 1 ? "" : "s"}`;
@@ -470,15 +480,18 @@ export class PlanViewComponent implements Component {
 		else if (data === "p") this.jumpSection(-1);
 		else if (!this.viewing && data === "a") {
 			this.confirm.ask(
-				approvalQuestion(this.options.model.approval, this.options.model.notes.length + this.drafts.size),
+				approvalQuestion(this.options.model.approval, notesHeld(this.options.model.notes, this.drafts.size)),
 				() => this.options.onClose("approve"),
 			);
 			this.options.requestRender();
 		} else if (!this.viewing && data === "r") this.startRefine();
 		else if (!this.viewing && data === "c") this.startNote();
 		else if (!this.viewing && data === "s" && this.drafts.size > 0) this.options.onClose("send");
-		else if (data === "w") this.options.onClose("browser");
-		else if (!this.viewing && data === "x") {
+		else if (data === "w") {
+			// The browser round leaves this screen too, so a draft is refused here as it is at `x`.
+			if (!this.viewing && this.holdingDraft()) return;
+			this.options.onClose("browser");
+		} else if (!this.viewing && data === "x") {
 			// Leaving plan mode throws the review away, and a draft with it.
 			if (this.holdingDraft()) return;
 			this.options.onClose("exit");
