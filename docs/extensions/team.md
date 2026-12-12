@@ -52,9 +52,14 @@ one line per queue: `unplanned`, `unapproved`, `unreviewed`, `blocked`, `untold`
 whose record has stopped, naming the cards and the verb that takes them back (`card release 1, 2 from
 kate`). `/team <label>` answers for one member.
 
-**The window.** One window, three tabs. **Works** is the lanes and the card dialog; **Members** is who is
-here and what they are on — the seat pinned first, drawn even when empty as `no one holds the seat`, and
-a card ringed in the accent is a turn in progress; **Mails** is what arrived: the queue waiting on this
+**The window.** One window, three tabs. **Works** is the lanes and the card dialog: a lane head counts its
+cards and states what the lane owes — `· 2 to sign` for the pens, the pool's own split `· 2 ready ·
+1 shelved`, `· 1 to sweep` on Done — and a lane holding claimed work ends with one line that judges it,
+`stranded 2 · oldest 26h`, absent on a lane with nothing wrong. Every head is drawn one way: its role as
+a rule under the word, its text on the lanes' own left edge. **Members** is who is here and what they are
+on — the seat pinned first, drawn even when empty as `no one holds the seat`, a card ringed in the accent
+is a turn in progress, and each ask in its queue prints the lane its card is in; **Mails** is what
+arrived: the queue waiting on this
 session and the history behind it, each row opening its message under the row — whole, wrapped, and in
 the reader's place rather than in a dialog — with `GET /api/mail?id=<id>` as the address one message can
 be read at, and `that message is gone` for one the list no longer holds. The tab lists and never writes:
