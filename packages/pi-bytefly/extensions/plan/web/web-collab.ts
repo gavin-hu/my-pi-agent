@@ -34,16 +34,23 @@ export const WEB_COLLAB_JS = String.raw`  /**
       return;
     }
     if (saved || approved || closed) return;
-    // The frame's own news: a plan this page already renders, or a count it already lists.
-    if (!frameIsNews(frame, { rev: typeof data.rev === "string" ? data.rev : "", count: notes.length })) return;
+    // What this page already holds, as one fact: the round it is in, and what its island drew.
+    var held = {
+      rev: typeof data.rev === "string" ? data.rev : "",
+      count: notes.length,
+      round: currentRound()
+    };
     var say = frame.kind === "plan" ? "The plan changed on disk; showing the new version." : "Updated with a new comment.";
-    // A page waiting on its own save has one question left: has the revision it asked for arrived?
-    // A comment frame is not it — those are the notes this page just sent.
+    // A page waiting on its own save has one question left: has the reviewer's turn come back?
+    // That is the round's own fact, and it is tested before the document's — a round whose change
+    // lives in the plan's ledger announces the revision this page already renders, so a page that
+    // waited on the revision instead waited for ever. A comment frame is never that answer: those
+    // are the notes this page just sent.
     if (parked) {
-      if (frame.kind !== "plan") return;
+      if (frame.kind !== "plan" || !(frame.round > held.round)) return;
       unpark();
       say = "The revision is here; read it, then save or approve.";
-    }
+    } else if (!frameIsNews(frame, held)) return;
     if (editingCard(planEl)) {
       setStatus("A change arrived; finish or discard the comment you are editing to see it.");
       return;
