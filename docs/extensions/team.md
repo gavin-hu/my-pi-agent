@@ -68,7 +68,9 @@ session's own port, and a second session attaches to the tab already open; `/boa
 **The mail.** `team send` reaches one session by name, or `*` for every live one; `read` pages the
 inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a
 message the caller holds. `team status` prints this session's standing — its name, its mail and its
-watch — and `join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs. `/mails` is the
+watch — and `join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs. `join` and
+`name` take a word `team.teammates` states and ask you to confirm it, so a model cannot rename a
+session on its own word; `/mails` is the
 terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for the acts. A
 message names the card it is about (`about #1607`) and the one it answers (`replyTo`), which is how a
 debt is settled without a store of its own.
@@ -79,7 +81,11 @@ board the seat also holds the pen for signs and landings; on `any` it is a licen
 
 **Joining and leaving.** A join asks for `wake`, so a message, an ask or a sign starts an idle teammate's
 turn, and it is what opens `card`, `git` and `team` to this session — the tools are offered in every
-session — the build ships them — and until the join lands every call answers with the door. A leave
+session — the build ships them — and until the join lands every call answers with the door. The tool's
+`join` draws from `team.teammates` and asks first: a name the project does not state is refused with the
+list, nothing is written when you say no, and a turn with nobody to ask names `/team join` instead. The
+`name` verb is that door's rename half and takes the same two rules; a typed `/team join <label>` is a
+person's own word, so it neither asks nor is held to the list. A leave
 drops the record, its name and its claims, refusing while a card or the seat is yours.
 
 **One store.** The round keeps `~/.pi/agent/repos/<repo-id>/team/` — `cards/` and its two piles, the
@@ -101,7 +107,7 @@ flat spelling is carried in on the first read, once, without a manual step.
 
 | Key | Default | What it does |
 |---|---|---|
-| `team.teammates` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: names a bare join draws from, at most 20. |
+| `team.teammates` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: the names a bare join draws from and the only ones the `team` tool's `join` may take, at most 20. |
 
 The names live in `bytefly.json`'s `team` section, edited by `/bytefly settings`
 ([configuration](../configuration.md#team--the-projects-own-team)); the round's own switch is

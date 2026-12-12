@@ -273,3 +273,41 @@ export async function drawnReview(page: Page, budgetMs: number = REVIEW_PAINT_MS
 		}
 	}
 }
+
+/** A phone page's three rows, and the two boxes a clipped column takes away first. */
+export interface ReviewRows {
+	band: number;
+	aside: number;
+	list: number;
+	cardVisible: boolean;
+	doorInside: boolean;
+}
+
+/**
+ * One served review at a phone's width, measured and closed: the band's row, the notes column, and
+ * whether that column's first card and its own door fit inside it.
+ *
+ * Heights and boxes, not class names, because the row this catches claimed every rule while it
+ * shrank: the shell said the column kept its content up to 45% while a long document took it and the
+ * band to 8px and 7px (#1673), and the two boxes measured here were the ones that vanished.
+ */
+export async function reviewRowsAt(browser: TestBrowser, url: string, width: number): Promise<ReviewRows> {
+	const page = await openPlanTab(browser, url, { width, height: 844 });
+	try {
+		return (await page.evaluate(`(function () {
+			function box(selector) { var node = document.querySelector(selector); return node ? node.getBoundingClientRect() : null; }
+			var band = box(".bf-app__sidebar"), aside = box(".bf-app__aside"), list = box("#review-notes .bf-aside__list");
+			var card = box("#review-notes .bf-comment"), door = box("#note-add");
+			return {
+				band: band ? Math.round(band.height) : 0,
+				aside: aside ? Math.round(aside.height) : 0,
+				list: list ? Math.round(list.height) : 0,
+				cardVisible: !!(card && list && card.top >= list.top - 1 && card.bottom <= list.bottom + 1),
+				doorInside: !!(door && aside && door.top >= aside.top - 1 && door.bottom <= aside.bottom + 1)
+			};
+		})()`)) as ReviewRows;
+	} finally {
+		await page.goto("about:blank");
+		await page.close();
+	}
+}
