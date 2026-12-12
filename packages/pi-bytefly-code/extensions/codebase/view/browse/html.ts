@@ -134,7 +134,7 @@ const BROWSE_PAGE: PageView<Layout> = {
     ${renderLiveChrome(layout.live)}`),
 	controls: () =>
 		raw(`<div class="bf-app__group">
-    <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
+    <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog" aria-expanded="false"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
   </div>`),
 	// The icon sprite, the copy status and the no-script rules must precede the shell.
 	before: () =>
