@@ -18,6 +18,9 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
   /** Why a card sits where it does: one body, spliced in from lib/record/workflow/reason.ts. */
   var reasonFor = __REASON__;
 
+  /** What is wrong with a lane: one body, spliced in from view/debt.ts. */
+  var laneDebt = __LANE_DEBT__;
+
   /** What a blocked card waits on: the round's own words, which reasonFor above asks for one park. */
   var heldSentence = __HELD__;
 
@@ -79,6 +82,10 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
     list.id = "lane-" + lane.key;
     section.appendChild(list);
     section.appendChild(el("p", "bf-lane__empty", lane.empty));
+    // The foot: one line under the cards, filled by the frame and empty on a healthy lane.
+    var foot = el("p", N.laneFoot, "");
+    foot.hidden = true;
+    section.appendChild(foot);
     return section;
   }
 
@@ -132,12 +139,12 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
         else count.removeAttribute("data-tone");
         // The pens owed, from the one rule a card's sentence comes from: a contract to approve, a
         // presented run, a spot-check. A lane owing nothing keeps its pill alone rather than "0 to sign".
+        // Every lane counts them: a capless lane was silent about a pen, which is the one fact a
+        // reader must see before anything else.
         var owed = 0;
-        if (lane.limit !== undefined) {
-          for (var k = 0; k < lane.cards.length; k++) {
-            var owing = reasonFor(lane.cards[k], ago);
-            if (owing !== undefined && SIGN_KINDS[owing.kind] === true) owed++;
-          }
+        for (var k = 0; k < lane.cards.length; k++) {
+          var owing = reasonFor(lane.cards[k], ago);
+          if (owing !== undefined && SIGN_KINDS[owing.kind] === true) owed++;
         }
         var signs = section.querySelector("." + N.laneSigns);
         if (signs) {
@@ -152,6 +159,31 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
       if (none) {
         none.hidden = shown.length !== 0;
         none.textContent = query !== "" && lane.cards.length > 0 ? "no match" : lane.empty;
+      }
+      // The lane's judgement: what is wrong with it, not what is here. One function decides, only the
+      // facts that are true are printed, and a healthy lane draws no paragraph at all.
+      var foot = section.querySelector("." + N.laneFoot);
+      if (foot) {
+        var debt = laneDebt(lane.cards, Date.now(), UNTOUCHED_MS);
+        var said = [];
+        if (debt.stranded > 0) said.push([String(debt.stranded), "stranded"]);
+        if (debt.unclaimed > 0) said.push([String(debt.unclaimed), "unclaimed"]);
+        if (debt.oldest !== undefined) said.push([ago(debt.oldest), "oldest"]);
+        foot.textContent = "";
+        foot.hidden = said.length === 0;
+        for (var d = 0; d < said.length; d++) {
+          if (d > 0) foot.appendChild(document.createTextNode(" \u00b7 "));
+          foot.appendChild(el("span", N.laneFootCount, said[d][0]));
+          foot.appendChild(document.createTextNode(" " + said[d][1]));
+        }
+        if (said.length > 0) {
+          foot.setAttribute(
+            "aria-label",
+            lane.label + " \u2014 " + said.map(function (part) { return part[1] + " " + part[0]; }).join(", ")
+          );
+        } else {
+          foot.removeAttribute("aria-label");
+        }
       }
       var collapsed = board.collapsed && board.collapsed[lane.key] === true;
       var list = section.querySelector('.' + N.laneList);
