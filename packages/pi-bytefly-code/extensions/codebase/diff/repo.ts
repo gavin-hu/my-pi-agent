@@ -17,8 +17,8 @@ import {
 	revParse,
 	type RunGit,
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
-import { diffArgs, type DiffMode } from "@gavin-hu/pi-bytefly/lib/surface/diff/modes.ts";
-import { type ChangedFile, inMode, parseStatusZ } from "@gavin-hu/pi-bytefly/lib/surface/diff/status.ts";
+import { diffArgs, type DiffMode } from "./modes.ts";
+import { type ChangedFile, inMode, parseStatusZ } from "./status.ts";
 
 export interface GitStatus {
 	/** Checked-out branch, when HEAD is attached. */

@@ -25,9 +25,9 @@
  * Value-only: no state, no page, no stylesheet.
  */
 
-import { escapeHtml } from "../../base/escape.ts";
-import { detectLanguage, highlightLines, type HighlightLanguage } from "../../base/highlight.ts";
-import { createBudget } from "../../base/highlight-scan.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
+import { detectLanguage, highlightLines, type HighlightLanguage } from "@gavin-hu/pi-bytefly/lib/base/highlight.ts";
+import { createBudget } from "@gavin-hu/pi-bytefly/lib/base/highlight-scan.ts";
 
 /** A file as a page hands it over: the path it is addressed by, and its lines. */
 export interface FileBody {
