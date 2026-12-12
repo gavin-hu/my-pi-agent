@@ -212,7 +212,7 @@ export async function serveBoardPage(options: ServedBoardPageOptions): Promise<S
 				...(sessions === undefined ? {} : { roster: sessions }),
 				...(team?.hosts === undefined ? {} : { hosts: team.hosts }),
 				...(host === undefined ? {} : { host }),
-				...(queue === undefined ? {} : { waiting: queue }),
+				...(queue === undefined ? {} : { queue }),
 				...(seat === undefined ? {} : { seat }),
 				bytes,
 				skipped,

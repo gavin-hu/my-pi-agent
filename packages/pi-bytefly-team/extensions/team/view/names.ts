@@ -146,20 +146,32 @@ export const BOARD_CLASS = {
 	teamLanes: "board-team__lanes",
 	// A person's lines: the cards one session holds, one line each.
 
-	// Right: the mail nobody has read, then what the cards say happened.
+	// The desk: the bus's own tab — a list, the message it opened, and the rail that says what the list
+	// cannot. The three tracks are one element's children, so a frame paints the panes and moves nothing.
+	desk: "board-desk",
+	deskList: "board-desk__list",
+	deskRead: "board-desk__read",
+	deskRail: "board-desk__rail",
+	/** The list's own box: one row per message, the newest at the top. */
+	deskListBody: "board-desk__list-body",
+	/** The band's own pane body: a mission group's box, under its caption. */
 	paneBody: "board-team__pane-body",
-	waiting: "board-team__waiting",
 	mail: "board-mail",
 	mailBody: "board-mail__body",
-	/** The body a pressed row expands: the whole message, where the reader is. */
-	mailOpen: "board-mail__open",
 	mailFrom: "board-mail__from",
 	mailArrow: "board-mail__arrow",
 	mailTo: "board-mail__to",
-	recent: "board-team__recent",
-	event: "board-event",
-	eventRef: "board-event__ref",
-	eventWhat: "board-event__what",
+	/** The message clipped under a row's own line: what the reader opens the row to read whole. */
+	mailText: "board-mail__text",
+	/** The opened message's own head: the kind, the two ends, and the stamp. */
+	mailHead: "board-mail__head",
+	/** The whole body, at the desk's measure. */
+	mailWhole: "board-mail__whole",
+	mailFacts: "board-mail__facts",
+	/** The way back from a message to the list, at the width that shows one track at a time. */
+	mailBack: "board-mail__back",
+	/** The rail's own rows: a label and a value, one per fact the list cannot print. */
+	mailRailFacts: "board-mail__rail-facts",
 
 	// An age, wherever one is printed: a stamp the ticker keeps honest, pushed to the row's edge.
 	stamp: "board-stamp",

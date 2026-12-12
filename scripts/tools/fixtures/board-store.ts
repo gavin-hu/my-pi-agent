@@ -435,6 +435,10 @@ export function fixtureWaiting(now: number): WaitingMail[] {
 			fromLabel: MIKE.label,
 			kind: "ask",
 			key: "a1b2c3d",
+			// A message names the card it is about, which is the rail's first row: the desk is where a reader
+			// answers "which card is this ask about" without leaving the page.
+			about: "#3",
+			paths: ["packages/pi-bytefly/lib/record/session/ledger.ts"],
 			to: [{ id: LEAD.id, label: LEAD.label }],
 			text: "does the withdraw refusal run before any removal path in the suite?",
 			at: now - 9 * 60_000,

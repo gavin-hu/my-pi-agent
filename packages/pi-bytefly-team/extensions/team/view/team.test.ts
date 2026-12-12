@@ -115,7 +115,7 @@ async function census(page: Page): Promise<Census> {
 		).getComputedStyle;
 		const bottoms: string[] = [];
 		const lefts: string[] = [];
-		for (const host of ["#board-band", "#board-fleet", "#board-team"]) {
+		for (const host of ["#board-band", "#board-fleet", "#board-desk"]) {
 			const root = document.querySelector(host) as unknown as {
 				querySelectorAll(selector: string): ArrayLike<ElementLike>;
 			} | null;
@@ -129,13 +129,12 @@ async function census(page: Page): Promise<Census> {
 			}
 		}
 		// Each family where the page draws it: an agent on the sheet's card, an ask in the band, a card
-		// in its lane, the history and the queue in the mail column.
+		// in its lane, and the mail the desk lists.
 		const homes = [
 			["board-agent", "#board-fleet"],
 			["board-queue__row", "#board-band"],
 			["board-row", "#board-lanes"],
-			["board-event", "#board-team"],
-			["board-mail", "#board-team"],
+			["board-mail", "#board-desk"],
 		];
 		const rows: Record<string, number> = {};
 		for (const [family, host] of homes) rows[family] = document.querySelectorAll(`${host} .${family}`).length;
@@ -267,8 +266,8 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		await drawn(page);
 		const { bottoms, lefts, rows } = await census(page);
 		// The families this fixture fills: two agents, a decision (the executing card has not been
-		// spot-checked), its swimlane row, and the history the seeded moves left behind.
-		for (const family of ["board-agent", "board-queue__row", "board-row", "board-event"]) {
+		// spot-checked), its swimlane row, and the mail the desk lists.
+		for (const family of ["board-agent", "board-queue__row", "board-row"]) {
 			expect(rows[family] ?? 0, family).toBeGreaterThan(0);
 		}
 		expect(bottoms.filter((name) => name.includes(".bf-row"))).toEqual([]);
@@ -290,16 +289,15 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		// The band's own head sits above the lanes it belongs to, and is read before the switch.
 		const band = await heads(page, '#board-band .board-team__column[data-column="active"] > .bf-section__cap');
 		const bandBelow = await below(page, '#board-band .board-team__column[data-column="active"] > .bf-section__cap');
-		// The other tab is the mail column, which the switch shows without rebuilding it.
+		// The other tab is the desk, which the switch shows without rebuilding it.
 		await page.click("#board-view-mails");
-		await page.waitForSelector('#board-view-panel-mails:not([hidden]) #board-team [data-pane="waiting"]', {
+		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list .bf-section__cap", {
 			timeout: PAINT_MS,
 		});
 		await drawn(page);
-		const captions = await heads(page, '#board-team .board-team__column[data-column="activity"] .bf-section__cap');
-		// The caption's 8px is the head's own margin, not a re-tuning of the column: the sections
-		// under it still sit on the tab's 12px, so nothing else on the page moved.
-		const sectionsBelow = await below(page, '#board-team .bf-section[data-pane="waiting"]');
+		const captions = await heads(page, "#board-desk-list .bf-section__cap");
+		// One shape, so a reader toggling tabs cannot see the head move or darken: the band's, the desk's
+		// and the lane heads they answer to all agree.
 		// One shape, so a reader toggling tabs cannot see the row move or darken: the band's head and
 		// the mail column's agree with the lane heads they answer to.
 		expect(new Set(lanes.map((head) => JSON.stringify(head))).size, "the lane heads disagree").toBe(1);
@@ -311,7 +309,6 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		// The first card sits on the board's own 8px below the rule, not the column's 12.
 		expect(laneBelow).toBe(8);
 		expect(bandBelow).toBe(laneBelow);
-		expect(sectionsBelow).toBe(12);
 	});
 
 	test("leaves one card one ground: the swimlane's, and no paper of the queue's own", async () => {
