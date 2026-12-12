@@ -28,7 +28,7 @@ import { registerMail as sessionBus } from "@gavin-hu/pi-bytefly-team/extensions
 import subagent from "@gavin-hu/pi-bytefly/extensions/subagent/index.ts";
 import todo from "@gavin-hu/pi-bytefly/extensions/todo/index.ts";
 import webAccess from "@gavin-hu/pi-bytefly/extensions/web-access/index.ts";
-import wechat from "../../extensions/wechat/index.ts";
+import wechat from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/index.ts";
 import { registerTools as registerWorktreeTools } from "@gavin-hu/pi-bytefly/extensions/git/worktree/tools.ts";
 import { createFakePi } from "./fakes.ts";
 

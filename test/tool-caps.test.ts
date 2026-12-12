@@ -22,7 +22,7 @@ import {
 	MAX_REF as GIT_REF,
 } from "@gavin-hu/pi-bytefly/extensions/git/tool.ts";
 import { MAX_STEP_LENGTH } from "@gavin-hu/pi-bytefly/extensions/plan/doc/projections.ts";
-import { MAX_MEDIA_PATH, MAX_TEXT } from "../extensions/wechat/tools.ts";
+import { MAX_MEDIA_PATH, MAX_TEXT } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/tools.ts";
 import { MAX_PATH_LENGTH as OPEN_PATH } from "@gavin-hu/pi-bytefly/extensions/file-open/schema.ts";
 import { MAX_PATH_LENGTH as READ_PATH } from "@gavin-hu/pi-bytefly/extensions/file-read/schema.ts";
 import { MAX_QUERY_LENGTH } from "@gavin-hu/pi-bytefly/extensions/web-access/search/schema.ts";
@@ -36,7 +36,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { MAX_CONTRACT } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { HEADER_MAX_WIDTH } from "@gavin-hu/pi-bytefly/extensions/question/schema.ts";
-import { MESSAGE_FIELDS } from "../extensions/wechat/tools.ts";
+import { MESSAGE_FIELDS } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/tools.ts";
 import { MAX_ENTRY_CHARS } from "@gavin-hu/pi-bytefly/extensions/memory/schema.ts";
 import { MAX_KEY_CHARS } from "@gavin-hu/pi-bytefly/extensions/memory/record.ts";
 import { MAX_LABEL as JOB_LABEL, MAX_COMMAND, MAX_STDIN } from "@gavin-hu/pi-bytefly/extensions/job/schema.ts";

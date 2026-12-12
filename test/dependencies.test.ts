@@ -3,9 +3,8 @@
  * parser and image libraries as ordinary `dependencies`, and the entrypoint is what Pi calls on every start, so
  * a dependency imported at module scope is paid on every session; the house pattern is a dynamic `import()`
  * inside the function that needs it. This walks each entrypoint's **static** graph and fails on a `dependencies`
- * package, with the chain that reaches it. The other half of a deferral is the contract: a module that reaches
- * another through `import()` may not re-declare a type it exports — a facade cannot import a value without
- * loading it, so it restates.
+ * package, with the chain that reaches it. A module that defers to another may not re-declare a type it exports,
+ * because a facade cannot import a value without loading it.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -224,7 +223,7 @@ describe("dependency budget", () => {
  * is therefore what makes it lazy; there is no row to remember.
  */
 const DEFERRED_BY_RULE: readonly RegExp[] = [
-	/^extensions\/[^/]+\/view\/[^/]+\.ts$/,
+	/^(?:packages\/pi-bytefly(?:-[a-z]+)?\/)?extensions\/[^/]+\/view\/[^/]+\.ts$/,
 	/^packages\/pi-bytefly\/lib\/surface\/http\/(?!mount\.ts$)[^/]+\.ts$/,
 ];
 
@@ -243,12 +242,11 @@ function ruleOf(path: string): string {
 /**
  * The deferrals a rule cannot express, each with the sentence that says when it loads: the entry modules are what Pi
  * calls on every start, so a static import here is the regression. Each facet's rows share one prefix.
- */
-const CODEBASE = "packages/pi-bytefly-code/extensions/codebase";
+ */ const CODEBASE = "packages/pi-bytefly-code/extensions/codebase";
 const TEAM = "packages/pi-bytefly-team/extensions/team";
 
 const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
-	"extensions/wechat/bridge.ts": "the bridge loads when a bound session starts it",
+	"packages/pi-bytefly-wechat/extensions/wechat/bridge.ts": "the bridge loads when a bound session starts it",
 	"packages/pi-bytefly/extensions/plan/web.ts":
 		"the browser page loads on /plan list's Enter or the plan tool's exit action",
 	"packages/pi-bytefly/extensions/plan/review.ts": "the review gate and its TUI screen load on the first plan exit",
@@ -384,12 +382,11 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * that reached both halves deferred what it does not need before its first draw (card #1126).
  */
 
-/** A repo-relative path, in the spelling the maps use. */
 function repoRelative(file: string): string {
 	return posixPath(relative(REPO, file));
 }
 
-/** Every `.ts` module under `extensions/` and `lib/`, for the rule and map checks. */
+/** Every `.ts` module under the four packs' `extensions/` and the base's `lib/`. */
 function everySourceFile(): string[] {
 	const found: string[] = [];
 	const walk = (dir: string): void => {
@@ -399,8 +396,11 @@ function everySourceFile(): string[] {
 			else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) found.push(path);
 		}
 	};
-	for (const dir of ["extensions", join("packages", "pi-bytefly", "extensions"), join("packages", "pi-bytefly", "lib")])
+	for (const dir of ["pi-bytefly", "pi-bytefly-code", "pi-bytefly-team", "pi-bytefly-wechat"].map((pkg) =>
+		join("packages", pkg, "extensions"),
+	))
 		walk(join(REPO, dir));
+	walk(join(REPO, "packages", "pi-bytefly", "lib"));
 	return found;
 }
 

@@ -20,6 +20,7 @@ import { SHELL_IMAGES, siteImages } from "../scripts/docs-assets.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 import { imageSize } from "./helpers/image.ts";
 import { textOf } from "./helpers/scan.ts";
+import { extensionDirs } from "./helpers/scan.ts";
 
 const root = join(import.meta.dir, "..");
 const docs = join(root, "docs");
@@ -513,9 +514,8 @@ describe("the pageviews the site counts", () => {
 	test("is on no page the extensions serve, where the CSP would block it anyway", () => {
 		// The loopback pages are separate documents with `script-src 'self'`: a copy here would be
 		// blocked in the browser and would count a port if it were not. Their heads are built in
-		// `lib/` (`web/markup.ts`'s `docHead`, and the board's page), so both halves of the tree are
-		// walked: an entry under `extensions/` alone would miss the shared kit that ships to them.
-		const served = [join(root, "extensions"), join(root, "packages", "pi-bytefly", "lib")].flatMap((dir) =>
+		// `lib/` (`web/markup.ts`'s `docHead`, and the board's page), so both halves are walked.
+		const served = [...extensionDirs, join(root, "packages", "pi-bytefly", "lib")].flatMap((dir) =>
 			walkFiles(dir).filter((file) => file.endsWith(".ts")),
 		);
 		expect(served.length).toBeGreaterThan(100);

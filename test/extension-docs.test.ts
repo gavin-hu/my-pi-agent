@@ -1,13 +1,10 @@
 /**
- * Contract guard for the extension pages.
- *
- * Every page is written for a reader who uses the pack rather than changes it, so this file holds what
- * makes that a rule: a page whose sections drift, a page grown into a manual, a capability the extension
- * ships but never names, an index row that names no extension or files one under the wrong page, and a
- * store under the agent directory that no page says where it lives.
- *
- * It loads every factory through the fake runtime for the same reason `extension-load.test.ts` does:
- * the registered surface is the fact a page has to match, not a list a contributor maintains twice.
+ * Contract guard for the extension pages. Every page is written for a reader who uses the pack rather than
+ * changes it, so this holds what makes that a rule: a page whose sections drift, a page grown into a manual, a
+ * capability the extension ships but never names, an index row that names no extension or files one under the
+ * wrong page, and a store under the agent directory that no page says where it lives. It loads every factory
+ * through the fake runtime for the same reason `extension-load.test.ts` does: the registered surface is the
+ * fact a page has to match, not a list a contributor maintains twice.
  */
 
 import { readFileSync, readdirSync, existsSync } from "node:fs";
@@ -15,6 +12,7 @@ import { join, relative } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { headingsOf, pageTextIn, sectionOf, tablesOf } from "./helpers/docs.ts";
 import { walkFiles } from "./helpers/files.ts";
+import { extensionDirs } from "./helpers/scan.ts";
 import { registeredSurface } from "./helpers/surface.ts";
 
 const root = join(import.meta.dir, "..");
@@ -58,7 +56,7 @@ describe("the extension doc set", () => {
 	});
 
 	test("keeps the extension tree free of Markdown", () => {
-		const pages = [...new Bun.Glob("**/*.md").scanSync(join(root, "extensions"))].sort();
+		const pages = extensionDirs.flatMap((dir) => [...new Bun.Glob("**/*.md").scanSync(dir)]).sort();
 		expect(pages, "an extension's doc is docs/extensions/<name>.md, not a file beside the code").toEqual([]);
 	});
 });
@@ -241,7 +239,7 @@ const STORES: readonly StoreRow[] = [
 	{
 		location: "<agent-dir>/wechat/",
 		page: "wechat.md",
-		module: "extensions/wechat/state/credentials.ts",
+		module: "packages/pi-bytefly-wechat/extensions/wechat/state/credentials.ts",
 		names: "wechat",
 	},
 	{
@@ -300,12 +298,18 @@ const READS_AGENT_DIR = new Map<string, string>([
 	["packages/pi-bytefly/extensions/bytefly/footer/register.ts", "hands the agent directory to the label follower"],
 	["packages/pi-bytefly/extensions/bytefly/update/check.ts", "asks the package manager what is installed"],
 	["packages/pi-bytefly/extensions/bytefly/update/register.ts", "wires the update check to the cache"],
-	["extensions/team/mail/open.ts", "reads this machine's identity file at the start, which a read may skip"],
+	[
+		"packages/pi-bytefly-team/extensions/team/mail/open.ts",
+		"reads this machine's identity file at the start, which a read may skip",
+	],
 	["packages/pi-bytefly/extensions/subagent/agents.ts", "reads the agent definitions Pi ships"],
 	["packages/pi-bytefly/extensions/subagent/index.ts", "hands the agent directory to the log sweep at session start"],
 	["packages/pi-bytefly/extensions/subagent/run.ts", "opens one run's log under the agent directory"],
-	["extensions/wechat/commands/commands.ts", "opens the bridge's own directory for its report"],
-	["extensions/wechat/index.ts", "hands the agent directory to the bridge"],
+	[
+		"packages/pi-bytefly-wechat/extensions/wechat/commands/commands.ts",
+		"opens the bridge's own directory for its report",
+	],
+	["packages/pi-bytefly-wechat/extensions/wechat/index.ts", "hands the agent directory to the bridge"],
 	[
 		"packages/pi-bytefly/extensions/plan/prune.ts",
 		"derives the plans directory a sweep reads and the board that protects it",
@@ -315,11 +319,11 @@ const READS_AGENT_DIR = new Map<string, string>([
 		"owns a location in the checkout, not one under the agent directory",
 	],
 	[
-		"extensions/team/card/session.ts",
+		"packages/pi-bytefly-team/extensions/team/card/session.ts",
 		"derives the bus directory a card's owner is read from, and the plan store a plan is proved against",
 	],
 	[
-		"extensions/team/member/window.ts",
+		"packages/pi-bytefly-team/extensions/team/member/window.ts",
 		"derives the round's root for the window's reads, and the bus directory its roster comes from",
 	],
 ]);
@@ -336,7 +340,7 @@ function modulesIn(directory: string): string[] {
 
 describe("the stores under the agent directory", () => {
 	test("declares every module that anchors on the agent directory", () => {
-		const anchored = [...modulesIn("extensions"), ...modulesIn("packages/pi-bytefly/extensions"), ...modulesIn(LIBRARY)]
+		const anchored = [...extensionDirs.flatMap((dir) => modulesIn(relative(root, dir))), ...modulesIn(LIBRARY)]
 			.filter((module) => /getAgentDir|CONFIG_DIR_NAME/.test(readFileSync(join(root, module), "utf-8")))
 			.sort();
 		// A scan that stopped matching would make the ratchet vacuous.
@@ -355,9 +359,7 @@ describe("the stores under the agent directory", () => {
 		// Prose is where the spelling drifted: every sweep fixed the page it was reading
 		// and left `<agentDir>` in the rest, because only a store row was ever checked. A
 		// page says `~/.pi/agent/…`; a row or a comment says `<agent-dir>/…`.
-		const scanned = ["docs", "extensions", "packages/pi-bytefly", LIBRARY, "scripts"].flatMap((directory) =>
-			walkFiles(join(root, directory)),
-		);
+		const scanned = ["docs", "packages", LIBRARY, "scripts"].flatMap((directory) => walkFiles(join(root, directory)));
 		const offenders = scanned
 			.filter((file) => file.endsWith(".md") || file.endsWith(".ts"))
 			.filter((file) => readFileSync(file, "utf-8").includes("<agentDir>"))

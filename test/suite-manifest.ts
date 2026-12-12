@@ -860,6 +860,7 @@ export const PACKAGE_OF: Readonly<Record<string, string>> = {
 	"web-access": "packages/pi-bytefly",
 	codebase: "packages/pi-bytefly-code",
 	team: "packages/pi-bytefly-team",
+	wechat: "packages/pi-bytefly-wechat",
 };
 
 /** The repository prefix a suite's owner lives under: the package that publishes it, or the root. */

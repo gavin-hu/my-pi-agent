@@ -13,7 +13,7 @@
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { createTeardown, TEARDOWN_MS } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
-import { extensionsDir, libDir, relative, sourceFiles, textOf } from "./helpers/scan.ts";
+import { extensionDirs, libDir, relative, sourceFiles, textOf } from "./helpers/scan.ts";
 
 /** A timer whose callbacks a case fires by the delay they armed, oldest first. */
 function manualTimer(): { timer: (ms: number, fn: () => void) => () => void; fire: (ms: number) => void } {
@@ -86,7 +86,7 @@ const PENDING_SOURCE = join(libDir, "host", "pending-source.ts");
 
 describe("a shutdown handler hands the host nothing to wait on", () => {
 	test("no handler is async or awaits", () => {
-		const files = [...sourceFiles(extensionsDir), PENDING_SOURCE];
+		const files = [...extensionDirs.flatMap(sourceFiles), PENDING_SOURCE];
 		const offenders = files
 			.filter((file) => textOf(file).includes('"session_shutdown"') || textOf(file).includes("'session_shutdown'"))
 			.flatMap((file) => violations(textOf(file)).map((why) => `${relative(file)}: ${why}; schedule a close instead`));

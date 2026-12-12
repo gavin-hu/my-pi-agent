@@ -8,6 +8,7 @@
         "@gavin-hu/pi-bytefly": "workspace:*",
         "@gavin-hu/pi-bytefly-code": "workspace:*",
         "@gavin-hu/pi-bytefly-team": "workspace:*",
+        "@gavin-hu/pi-bytefly-wechat": "workspace:*",
         "exceljs": "^4.4.0",
         "fast-xml-parser": "^5.11.2",
         "fflate": "^0.8.3",
@@ -75,6 +76,20 @@
     },
     "packages/pi-bytefly-team": {
       "name": "@gavin-hu/pi-bytefly-team",
+      "version": "0.34.0",
+      "dependencies": {
+        "@gavin-hu/pi-bytefly": "workspace:*",
+      },
+      "peerDependencies": {
+        "@earendil-works/pi-agent-core": "*",
+        "@earendil-works/pi-ai": "*",
+        "@earendil-works/pi-coding-agent": "*",
+        "@earendil-works/pi-tui": "*",
+        "typebox": "*",
+      },
+    },
+    "packages/pi-bytefly-wechat": {
+      "name": "@gavin-hu/pi-bytefly-wechat",
       "version": "0.34.0",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
@@ -174,6 +189,8 @@
     "@gavin-hu/pi-bytefly-code": ["@gavin-hu/pi-bytefly-code@workspace:packages/pi-bytefly-code"],
 
     "@gavin-hu/pi-bytefly-team": ["@gavin-hu/pi-bytefly-team@workspace:packages/pi-bytefly-team"],
+
+    "@gavin-hu/pi-bytefly-wechat": ["@gavin-hu/pi-bytefly-wechat@workspace:packages/pi-bytefly-wechat"],
 
     "@google/genai": ["@google/genai@2.21.0", "https://registry.npmmirror.com/@google/genai/-/genai-2.21.0.tgz", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.5.4", "ws": "^8.18.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"] }, "sha512-+PDtco2/Z0ONdzCGekCoCT+O1VJS9xJQNN4XzQpXG/t3El/SWWMkCWlFRO1KmivOHPa4Q0VjUYu1HBKCZ/v33Q=="],
 

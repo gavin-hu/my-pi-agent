@@ -173,7 +173,7 @@ settings screen walkthrough, and every section's keys with their type, default,
 and bounds.
 
 Every extension is on by default. To load the pack without some of them, name them
-in `PI_DISABLED_EXTENSIONS` (the directory names under [`extensions/`](./extensions/)):
+in `PI_DISABLED_EXTENSIONS` (the directory names under [`packages/`](./packages/)):
 
 ```bash
 PI_DISABLED_EXTENSIONS=todo,job pi -e .
