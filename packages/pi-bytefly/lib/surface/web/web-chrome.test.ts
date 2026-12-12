@@ -31,7 +31,9 @@ describe("the chrome's atoms", () => {
 		// blue, the signature, and the warm anchor that closes the line. Text clips to the same gradient,
 		// because every stop is a var and therefore clears AA on both canvases.
 		expect(mark).toContain("var(--gradient-brand)");
-		expect(WEB_THEME_CSS).toContain("--gradient-brand:linear-gradient(135deg,var(--accent),var(--signature) 60%,var(--sand))");
+		expect(WEB_THEME_CSS).toContain(
+			"--gradient-brand:linear-gradient(135deg,var(--accent),var(--signature) 60%,var(--sand))",
+		);
 	});
 
 	test("renders the live line with its state word, glyph, hooks, and start state", () => {

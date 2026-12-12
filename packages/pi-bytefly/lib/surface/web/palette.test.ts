@@ -221,7 +221,9 @@ describe("web tokens", () => {
 			WEB_COMPONENTS_CSS.indexOf("}", WEB_COMPONENTS_CSS.indexOf('.bf-btn[aria-pressed="true"]{')),
 		);
 		expect(pressed).toContain("background:var(--accent-soft)");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-btn--primary{background:var(--signature);box-shadow:none;color:var(--on-signature)");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-btn--primary{background:var(--signature);box-shadow:none;color:var(--on-signature)",
+		);
 	});
 
 	test("keeps the dim role readable where it carries text", () => {
