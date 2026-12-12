@@ -22,7 +22,6 @@ import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { sectionById, type SectionId } from "../doc/sections.ts";
 import type { PlanNote } from "../ledger.ts";
 import type { NoteDraft } from "./note-composer.ts";
-
 /**
  * What became of one note, in the column every row starts with.
  *
@@ -60,6 +59,23 @@ function noteRows(theme: Theme, notes: readonly PlanNote[], width: number): stri
 	return rows;
 }
 
+/**
+ * The drafts a model holds, as the screen's map: one per place, so a draft an earlier round wrote is
+ * the one this screen edits, sends, or refuses to leave behind.
+ */
+export function seededDrafts(notes: readonly { note: PlanNote }[]): Map<string, NoteDraft> {
+	const held = new Map<string, NoteDraft>();
+	for (const { note } of notes)
+		if (note.draft === true)
+			held.set(note.section, { place: note.section, kind: note.intent ?? "note", body: note.text });
+	return held;
+}
+
+/** How many notes a reader holds: the model's sent notes, less the drafts the map already carries. */
+export function notesHeld(notes: readonly { note: PlanNote }[], drafts: number): number {
+	return notes.filter(({ note }) => note.draft !== true).length + drafts;
+}
+
 /** The block: a label with the count, then the rows, then a blank. Nothing when no note was written. */
 export function notesBlock(
 	theme: Theme,
@@ -67,7 +83,10 @@ export function notesBlock(
 	notes: readonly PlanNote[],
 	width: number,
 ): string[] {
-	const total = drafts.length + notes.length;
+	// A draft reaches this block from the screen's map or from the model, never twice: the map is the
+	// screen's projection of the same notes, so the model's draft rows are the ones it already holds.
+	const sent = notes.filter((note) => note.draft !== true);
+	const total = drafts.length + sent.length;
 	if (total === 0) return [];
 	// A screen's draft is not a record yet — the store stamps its instant when it is sent — so the row
 	// carries no time and exists only to say what a send would carry.
@@ -76,7 +95,7 @@ export function notesBlock(
 	);
 	return [
 		truncateToWidth(`  ${paint(theme, "faint", `NOTES  ${total}`)}`, width),
-		...noteRows(theme, [...held, ...notes], width),
+		...noteRows(theme, [...held, ...sent], width),
 		"",
 	];
 }
