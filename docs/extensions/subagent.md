@@ -63,6 +63,20 @@ in flight, counted across calls by what each call plans to start — a batch of 
 reserves all eight, so a second call waits rather than doubling the pool, and a
 call that would exceed the eight is refused whole before any child starts.
 
+**Workflows — the drawing only.** A result whose details carry a `steps` graph draws as a
+workflow instead of a row per process: a rollup counted in **steps**, one row per
+step, a fan-out as one row carrying its own run count, and a footer that counts every
+process — so a six-step block can close on fourteen runs, and the two numbers never
+share a fraction. A step no predicate let through draws `–` and the word that says why:
+`skipped · clean=false` is a predicate saying no, `not reached · waits on fix-a` is an
+upstream failure that ate it. `ctrl+o` opens the graph: the contract a step's output
+parsed as, what it feeds, and a fan-out's runs dotted `4.1 … 4.11`, never flattened to
+`1..11`. A declared budget is one faint fact on the last row.
+
+Nothing dispatches a workflow yet — the orchestration that would build one is its own
+card, and this page describes the block it will draw. Until then the call takes the
+three shapes above, unchanged.
+
 **Plan mode.** The tool stays active but every call is forced read-only.
 
 **Read-only.** The child gets the workspace readers and `read_doc` — never a writing
