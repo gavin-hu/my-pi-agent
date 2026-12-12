@@ -268,7 +268,9 @@ export const packaging: Law = {
 				description: "A Pi package of extensions, skills, and themes.",
 				files: ["packages/pi-bytefly/**", "!**/*.test.ts"],
 				publishConfig: { access: "public", provenance: true },
-				...(restated === undefined ? {} : { dependencies: { "@gavin-hu/pi-bytefly": "workspace:*", [restated]: "^1.0.0" } }),
+				...(restated === undefined
+					? {}
+					: { dependencies: { "@gavin-hu/pi-bytefly": "workspace:*", [restated]: "^1.0.0" } }),
 			}),
 		});
 	},
