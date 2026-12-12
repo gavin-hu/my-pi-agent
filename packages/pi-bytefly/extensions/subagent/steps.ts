@@ -44,7 +44,7 @@ import type { RunRecord, StepView, SubagentDetails } from "./types.ts";
  * and half a graph is worse than none.
  */
 const CALL_BUDGET = 45;
-/** Step names a call row keeps before it counts the rest, as the chain's row already does. */
+/** Step names a call row keeps before it counts the rest, as the graph row already does. */
 const CALL_NAMES = 3;
 /** The columns a step's own name keeps before the row clips it, whatever the row has left. */
 const ID_FLOOR = 8;
