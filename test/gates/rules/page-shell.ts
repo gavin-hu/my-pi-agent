@@ -12,6 +12,7 @@
  * the two apart. Comments are stripped first: prose may cite a selector, a sheet may not write it.
  */
 
+import { insideOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -27,7 +28,7 @@ function withoutComments(text: string): string {
 function pageSources(tree: Tree): string[] {
 	return tree
 		.paths()
-		.filter((path) => path.startsWith("extensions/"))
+		.filter((path) => insideOf(tree, path).startsWith("extensions/"))
 		.filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"));
 }
 
@@ -35,12 +36,18 @@ export const pageShell: Law = {
 	id: "page-shell",
 	why: "a page owns its rows and its content: the shell's zones, its pinning and its collapse's summary are the kit's",
 	check(tree: Tree): string[] {
-		return pageSources(tree)
-			.filter((path) => SHELL_SELECTOR.test(withoutComments(tree.text(path) ?? "")))
-			.map(
-				(path) =>
-					`${path}: states a rule for the shell; a page keeps its rows and its content, and the frame keeps .bf-app__* and the collapse's summary`,
-			);
+		const pages = pageSources(tree);
+		// A page that re-states the shell is found by reading pages; an empty walk would say it found none.
+		const floor = pages.length <= 100 ? [`${pages.length} page sources; the walk stopped resolving`] : [];
+		return [
+			...floor,
+			...pages
+				.filter((path) => SHELL_SELECTOR.test(withoutComments(tree.text(path) ?? "")))
+				.map(
+					(path) =>
+						`${path}: states a rule for the shell; a page keeps its rows and its content, and the frame keeps .bf-app__* and the collapse's summary`,
+				),
+		];
 	},
 	broken(tree: Tree): Tree {
 		// A page stylesheet reaching into the shell's body: the three patches this law replaced.
