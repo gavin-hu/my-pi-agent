@@ -146,7 +146,7 @@ body{background:#0b0e13;color:#e6e9ef;font:13px/1.5 ui-sans-serif,system-ui,-app
 .lvls{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin-top:8px}
 .lvl{padding:1px 9px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--inset-chip);font:800 10px/1.6 ui-sans-serif}
 .lvl[data-current="true"]{background:var(--signature);color:var(--on-signature);box-shadow:none}
-.term{margin-top:8px;padding:12px;border-radius:6px;background:var(--canvas);box-shadow:inset 0 0 0 1px var(--inset-container);font:11px/1.7 ui-monospace,monospace;white-space:pre-wrap}
+.term{margin-top:8px;padding:12px;border-radius:6px;background:var(--code-plane);box-shadow:inset 0 0 0 1px var(--inset-container);font:11px/1.7 ui-monospace,monospace;white-space:pre-wrap}
 .term .ok{color:var(--success);font-weight:700}.term .out{color:var(--muted)}
 .term .add{color:var(--success)}.term .del{color:var(--coral)}.term .ctx{color:var(--muted)}
 .term .kw{color:var(--syntaxKeyword)}.term .str{color:var(--syntaxString)}.term .cm{color:var(--muted)}`;
