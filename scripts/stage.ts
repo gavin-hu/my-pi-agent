@@ -9,8 +9,8 @@
  * exact version the tag names.
  *
  * The base pack is the authority for the version, and the all-in-one takes the base's shared fields —
- * license, author, repository, peers, `publishConfig`, skills, themes, image — because it owns no
- * directory to carry them. Everything else about a pack is the pack's own manifest, copied untouched:
+ * license, author, repository, peers, `publishConfig`, keywords, skills, themes, image — because it owns
+ * no directory to carry them. Everything else about a pack is the pack's own manifest, copied untouched:
  * a second copy of a fact is what this change removes, not what it adds.
  *
  * The all-in-one ships no `lib/`. Every one of its entries names the library by its bare specifier
@@ -47,6 +47,8 @@ export interface Manifest {
 	/** The released number a tag names; absent on a fixture written to be judged for something else. */
 	readonly version?: string;
 	readonly description?: string;
+	/** The npm search terms, held here because this is the manifest npm reads; the all-in-one carries them. */
+	readonly keywords?: readonly string[];
 	readonly type?: string;
 	readonly license?: string;
 	readonly author?: string;
@@ -175,6 +177,7 @@ function allInOneManifest(pictures: readonly string[]): Manifest {
 		name: ALL_IN_ONE.name,
 		version,
 		description: view.description,
+		keywords: base.keywords,
 		type: base.type,
 		license: base.license,
 		author: base.author,
