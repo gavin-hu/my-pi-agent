@@ -252,4 +252,49 @@ describe.skipIf(CHROME === undefined)("the ask row's facts", () => {
 		const signature = rows.find((row) => row.sizes.kind !== "");
 		expect(signature?.why?.h ?? 0).toBeLessThanOrEqual(16);
 	});
+
+	test("names the lane its card is in, in that lane's own word and colour", async () => {
+		const page = await board.reuse();
+		await page.click("#board-view-roster");
+		await page.waitForSelector("#board-team .board-queue__row", { timeout: PAINT_MS });
+		await drawn(page);
+		const read = await page.evaluate(() => {
+			const dom = globalThis as unknown as {
+				document: Doc;
+				getComputedStyle(n: unknown): { color: string };
+			};
+			const style = dom.getComputedStyle;
+			const rows = Array.from(dom.document.querySelectorAll("#board-team .board-queue__row"), (node) => {
+				const row = node as unknown as Boxed;
+				const word = row.querySelector(".board-lane-word");
+				if (word === null) return undefined;
+				const lane = word.getAttribute?.("data-lane") ?? "";
+				const head = dom.document.querySelector(`.bf-lane[data-lane="${lane}"]`) as unknown as Boxed | null;
+				const label = head?.querySelector(".bf-lane__toggle")?.textContent ?? "";
+				const dot = head?.querySelector(".bf-lane__dot") ?? null;
+				return {
+					word: (word.textContent ?? "").trim(),
+					label,
+					wordColour: style(word).color,
+					dotColour: dot === null ? "" : style(dot).color,
+					focusable: word.getAttribute?.("tabindex") !== null || row.querySelector("button .board-lane-word") !== null,
+				};
+			});
+			return rows.filter((each) => each !== undefined);
+		});
+		expect(read.length, "every ask row names its lane").toBeGreaterThan(0);
+		for (const each of read) {
+			if (each === undefined) continue;
+			// The word is the lane head's own label, not a second spelling of it.
+			expect(each.word, "the row's word is the head's word").toContain(each.label);
+			// And the colour is the head's own role, read off the dot rather than asserted as a hex.
+			expect(each.wordColour, `${each.label} wears the lane's role`).toBe(each.dotColour);
+			// It is a fact, not a control: the title above the row is still the one press.
+			expect(each.focusable, `${each.label} is not focusable`).toBe(false);
+		}
+		// More than one row is checked, so a single lucky row cannot carry the case: the fixture's two
+		// asks happen to sit in one lane, so the spread here is rows rather than lanes — the lane spread
+		// is the lane head's own, and that suite holds it.
+		expect(read.length, "more than one row names its lane").toBeGreaterThan(1);
+	});
 });
