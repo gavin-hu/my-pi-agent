@@ -42,6 +42,7 @@ const KINDS: Readonly<Record<string, string>> = {
 	report: "print a fact, and write nothing",
 	sync: "make one copy match the thing it copies",
 	migrate: "rewrite the machine's config, once",
+	stage: "write what npm would publish, into a directory of its own",
 };
 
 /** The `scripts/` file a value runs, and the shape that captures which one it is. */
