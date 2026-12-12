@@ -59,6 +59,34 @@ export function lazy<T>(load: () => Promise<T>): Lazy<T> {
 }
 
 /**
+ * How one member of a lazily loaded seam is answered, and every member the seam has.
+ *
+ * `-?` is the point: the spec states a line per member whether or not the seam declares it
+ * optional, so a proxy cannot be written by halves. One shared proxy forwarded four of its seam's
+ * five members by hand, and the member it dropped was the fact a caller routed on — read with `?.`,
+ * a missing proxy becomes the answer "no page is waiting" rather than an error. A member that
+ * loads says `get`, one that must answer at once says `peek`, and that choice is the spec's.
+ */
+export type LazySeam<T> = { readonly [K in keyof T]-?: (load: Lazy<T>) => T[K] };
+
+/**
+ * Build the seam a load stands behind: every member answers from `load`, and nothing it does not
+ * name is forwarded.
+ *
+ * A member is built eagerly, so a seam member that is a getter would lose it — the seams this
+ * serves carry plain methods, and one that grew a getter would state that here rather than be
+ * forwarded by accident.
+ */
+export function lazySeam<T extends object>(load: Lazy<T>, spec: LazySeam<T>): T {
+	const built: Record<string, unknown> = {};
+	for (const key of Object.keys(spec) as string[]) {
+		const member: (source: Lazy<T>) => unknown = spec[key as keyof T];
+		built[key] = member(load);
+	}
+	return built as unknown as T;
+}
+
+/**
  * The sha256 of every file in order, or `undefined` when one cannot be read.
  *
  * A load keyed on this names the code on disk rather than the code this process imported, so a

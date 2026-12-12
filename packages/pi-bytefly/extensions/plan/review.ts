@@ -375,7 +375,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 	 * revising" over a plan nobody is asking about.
 	 */
 	const leave = async (decision: ReviewDecision): Promise<ReviewDecision> => {
-		await web.closeFor?.(plan.path);
+		await web.closeFor(plan.path);
 		return decision;
 	};
 	for (;;) {
@@ -394,7 +394,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		});
 		// A page a save parked is a reader waiting for this revision: the ask publishes into it instead
 		// of opening a screen they would have to leave to get back to the page they were reading.
-		const follows = web.parkedFor?.(plan.path) === true;
+		const follows = web.parkedFor(plan.path);
 		const choice = follows
 			? { action: "browser" as const }
 			: await askPlanReview(
@@ -503,7 +503,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		}
 		// Cancelled or the tab closed: the file may have been rewritten underneath,
 		// so re-read it before showing the screen again, and end any page left for it.
-		await web.closeFor?.(plan.path);
+		await web.closeFor(plan.path);
 		plan = (await plans.read(ctx.cwd, plan.path)) ?? plan;
 	}
 }

@@ -20,6 +20,8 @@ describe("review settlement", () => {
 			parked: 0,
 			settled: [] as string[],
 			sent: [] as string[],
+			marked: [] as string[],
+			cleared: [] as string[],
 		};
 		const deps = {
 			token: () => "s3cret",
@@ -36,6 +38,10 @@ describe("review settlement", () => {
 			markClean: () => (calls.clean += 1),
 			markParked: () => (calls.parked += 1),
 			markSettled: (kind: string) => calls.settled.push(kind),
+			// The page paints pending in `markPending`; here it is the record of what was asked.
+			pending: () => false,
+			markPending: (text: string) => calls.marked.push(text),
+			clearPending: (say: string) => calls.cleared.push(say),
 			settleStream: () => calls.settled.push("stream"),
 			lockActions: () => (calls.lock += 1),
 			updateState: () => (calls.state += 1),
@@ -44,7 +50,10 @@ describe("review settlement", () => {
 				calls.sent.push(url);
 				return answer;
 			},
-			send: async (url: string) => calls.sent.push(url),
+			send: async (url: string) => {
+				calls.sent.push(url);
+				return answer;
+			},
 			planMoved: "The plan changed on disk \u2014 reload to review again.",
 			...over,
 		} as Parameters<typeof submitNotes>[0];
@@ -100,10 +109,13 @@ describe("review settlement", () => {
 	});
 
 	test("a refusal surfaces the server's reason under the caller's prefix", async () => {
-		const { deps, painted } = harness({ ok: false, status: 422, body: { error: "comment is empty" } });
+		const { deps, painted, calls } = harness({ ok: false, status: 422, body: { error: "comment is empty" } });
 		const result = await submitNotes(deps, "/api/feedback", "saved", "Could not save: ", null);
 		expect(result.outcome).toBe("failed");
-		expect(painted).toEqual([{ text: "Could not save: comment is empty", kind: "error" }]);
+		// The failure is the page's verbs coming back with the reason, not a line the settlement paints
+		// itself: one call, so the sentence cannot be said twice (#1700).
+		expect(painted).toEqual([]);
+		expect(calls.cleared).toEqual(["Could not save: comment is empty"]);
 	});
 
 	test("a settled review writes nothing at all", () => {
@@ -141,6 +153,29 @@ describe("review settlement", () => {
 	test("a half-written comment refuses the way out before anything is sent", async () => {
 		const { deps, calls } = harness({ ok: true, status: 200, body: null }, { confirmNoDraft: () => true });
 		expect(saveReview(deps)).toBeNull();
+		expect(cancelReview(deps)).toBeNull();
+		expect(calls.sent).toEqual([]);
+	});
+
+	test("a dropped close leaves a review, with its draft and its stream", async () => {
+		// The copy promised a discarded draft, so the draft goes when the server says the review
+		// closed — never when the reader asks. A server that never answers keeps the page, its
+		// notes and the stream that will notice the tab closing (#1700).
+		const { deps, calls } = harness({ ok: false, status: 500, body: null });
+		await cancelReview(deps);
+		expect(calls.sent).toEqual(["/api/cancel?token=s3cret"]);
+		expect(calls.marked).toEqual(["Closing\u2026"]);
+		expect(calls.settled).toEqual([]);
+		expect(calls.draft).toBe(0);
+		expect(calls.lock).toBe(0);
+		expect(calls.cleared).toEqual(["Could not close: server returned 500"]);
+	});
+
+	test("a door pressed twice asks the server once", () => {
+		// A keyboard is not a disabled button: every door asks whether its request is still out.
+		const { deps, calls } = harness({ ok: true, status: 200, body: null }, { pending: () => true });
+		expect(saveReview(deps)).toBeNull();
+		expect(approveReview(deps)).toBeNull();
 		expect(cancelReview(deps)).toBeNull();
 		expect(calls.sent).toEqual([]);
 	});

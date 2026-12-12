@@ -9,7 +9,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { assertDeferredPresent, deferredSpecifiers, digestOfFiles, keyedSpecifier, lazy } from "./lazy.ts";
+import { assertDeferredPresent, deferredSpecifiers, digestOfFiles, keyedSpecifier, lazy, lazySeam } from "./lazy.ts";
 
 /**
  * One entry, run by a real runtime, printing whether two imports were one module.
@@ -70,6 +70,33 @@ describe("lazy", () => {
 		expect(value.peek()).toBeUndefined();
 		expect(await value.get()).toBe("loaded");
 		expect(attempts).toBe(2);
+	});
+});
+
+describe("lazy seam", () => {
+	test("states every member, and only the member that asks for a load loads", async () => {
+		// What the mapped spec holds that a hand-written proxy cannot: `ask` and `waiting` are both
+		// required here, so a seam that grows a member fails to compile until the spec names it —
+		// which is the half a proxy written by hand got wrong. The load discipline is the spec's.
+		let loads = 0;
+		const value = lazy(async () => {
+			loads += 1;
+			return {
+				ask: async (question: string): Promise<string> => `answer: ${question}`,
+				waiting: (): boolean => true,
+			};
+		});
+		const seam = lazySeam(value, {
+			ask: (load) => async (question) => (await load.get()).ask(question),
+			waiting: (load) => () => load.peek()?.waiting() ?? false,
+		});
+		expect(Object.keys(seam).sort()).toEqual(["ask", "waiting"]);
+		// A caller may ask this one before any load, and its answer is the truth: nothing is here.
+		expect(seam.waiting()).toBe(false);
+		expect(loads).toBe(0);
+		expect(await seam.ask("why")).toBe("answer: why");
+		expect(loads).toBe(1);
+		expect(seam.waiting()).toBe(true);
 	});
 });
 
