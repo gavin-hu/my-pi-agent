@@ -65,7 +65,14 @@ function source(rel: string): string {
  * written as a template literal, whose classes never reach a bundle.
  */
 const PAGES: Readonly<Record<string, () => string>> = {
-	"scripts/shots/board.ts": () => [boardDocument("works"), boardDocument("mails"), BOARD_CLIENT_JS].join("\n"),
+	/**
+	 * Three shots, two documents: the board is `works`, the roster shot is `works` again — `?view=roster` is
+	 * an alias the server resolves to the works document, with the sheet drawn over it — and the desk is
+	 * `mails`. Named shot by shot, so a selector that belongs to one of them cannot be held against another
+	 * by accident, and a fourth shot cannot be added without saying which document it renders.
+	 */
+	"scripts/shots/board.ts": () =>
+		[boardDocument("works"), boardDocument("works"), boardDocument("mails"), BOARD_CLIENT_JS].join("\n"),
 	"scripts/shots/plan-review.ts": () =>
 		[
 			source("packages/pi-bytefly/extensions/plan/web/web-page.ts"),
