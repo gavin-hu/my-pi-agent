@@ -1,5 +1,5 @@
-import type { HttpResponse } from "../../../extensions/web-access/http.ts";
-import { createBudget, type Budget } from "../../../lib/host/budget.ts";
+import type { HttpResponse } from "@gavin-hu/pi-bytefly/extensions/web-access/http.ts";
+import { createBudget, type Budget } from "@gavin-hu/pi-bytefly/lib/host/budget.ts";
 
 /** A JSON `HttpResponse`, for a fake runner. */
 export function jsonResponse(body: unknown, status = 200): HttpResponse {

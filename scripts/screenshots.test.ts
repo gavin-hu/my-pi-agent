@@ -20,25 +20,26 @@ import { CARDS, parseArgs as parseCardArgs } from "./shots/cards.ts";
 import { frameFingerprint, frameLines, readFrames } from "./screens/frames.ts";
 import { SCREENS } from "./screens/index.ts";
 import { CHROME_SNAPSHOT, HERO_CALLS, HERO_INPUT, HERO_TOKENS } from "./screens/whole-window.ts";
-import { cacheHitRateOf } from "../extensions/bytefly/footer/collect/entries.ts";
-import { CURRENCY_DEFAULTS, DEFAULT_RATES_USD } from "../extensions/bytefly/footer/price/config.ts";
-import { createPricer } from "../extensions/bytefly/footer/price/price.ts";
+import { cacheHitRateOf } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/collect/entries.ts";
+import { CURRENCY_DEFAULTS, DEFAULT_RATES_USD } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/config.ts";
+import { createPricer } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/price.ts";
 import { TRANSCRIPT_NOTICE } from "./transcript-fixture.ts";
 import { FIXTURE_CARDS } from "./tools/fixtures/board-store.ts";
 import { fixturePlanDir, fixturePlanName, fixturePlanPath } from "./tools/fixtures/board.ts";
 import { JOB_RECORDS } from "./tools/fixtures/index.ts";
 import { HERO_GOAL, HERO_TODOS } from "./screens/fixtures/index.ts";
-import type { ThemeDocument, ThemeFile } from "../lib/base/theme.ts";
-import { GoalWidget } from "../extensions/goal/tui.ts";
-import { TodoWidget } from "../extensions/todo/widget.ts";
+import type { ThemeDocument, ThemeFile } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
+import { GoalWidget } from "@gavin-hu/pi-bytefly/extensions/goal/tui.ts";
+import { TodoWidget } from "@gavin-hu/pi-bytefly/extensions/todo/widget.ts";
 import { pageColors, readPageColors, repo, setThemeInstance, theme } from "./theme.ts";
+const THEME_JSON = join(repo, "packages", "pi-bytefly", "themes", "bytefly-dark.json");
 import { FIXTURES } from "./tools/fixtures/index.ts";
 import { galleryHtml, registeredToolNames, renderingFor, renderings } from "./tools/index.ts";
-import { planForContract } from "../extensions/team/card/artifact.ts";
-import { isInside } from "../lib/base/path.ts";
-import { resolvePlanArg } from "../lib/record/plans/paths.ts";
-import { GLYPHS, SEPARATORS } from "../lib/surface/tui/glyphs.ts";
-import { paint } from "../lib/surface/tui/tokens.ts";
+import { planForContract } from "@gavin-hu/pi-bytefly-team/extensions/team/card/artifact.ts";
+import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import { resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
 /** Every capturable frame, the whole-chrome preview included. */
 const FRAMES = SCREENS;
@@ -53,8 +54,7 @@ describe("docs screenshots", () => {
 	test("asset stems and window titles are unique", () => {
 		const frames = Object.entries(FRAMES);
 		expect(new Set(frames.map(([, screen]) => screen.asset)).size).toBe(frames.length);
-		// The capture finds its window by a title substring, so two screens sharing
-		// one would race for the wrong window.
+		// The capture finds its window by a title substring, so two screens sharing one would race.
 		expect(new Set(frames.map(([, screen]) => screen.title)).size).toBe(frames.length);
 		for (const [name, screen] of frames) expect(screen.title.trim(), name).not.toBe("");
 	});
@@ -204,7 +204,7 @@ describe("docs screenshots", () => {
 	test("every colour a screen draws comes from the shipped palette", () => {
 		// A frame is the documentation for the theme, so a colour outside `themes/bytefly-dark.json`
 		// is either a hardcoded hex or a token that left the palette — both invisible in a review.
-		const document = JSON.parse(readFileSync(join(repo, "themes", "bytefly-dark.json"), "utf8")) as ThemeDocument;
+		const document = JSON.parse(readFileSync(THEME_JSON, "utf8")) as ThemeDocument;
 		const palette = new Set(Object.values(document.vars).map((hex) => hex.toLowerCase()));
 		expect(palette.size).toBeGreaterThan(5);
 
@@ -626,7 +626,7 @@ describe("page palette", () => {
 	test("resolves the shipped theme's own page and text colours", () => {
 		// Read the JSON raw, not through the resolver: the two exports are a chain of
 		// maps, and a hardcoded role would pass a comparison against itself.
-		const document = JSON.parse(readFileSync(join(repo, "themes", "bytefly-dark.json"), "utf-8")) as ThemeFile;
+		const document = JSON.parse(readFileSync(THEME_JSON, "utf-8")) as ThemeFile;
 		expect(pageColors).toEqual({
 			background: document.vars[document.export.pageBg],
 			text: document.vars.text,

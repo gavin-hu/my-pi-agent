@@ -1,20 +1,20 @@
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PLAN_TOOL } from "../../../lib/host/tool-names.ts";
-import { PLAN_ENTER_ONCE } from "../../../lib/host/mode-entry.ts";
-import { createPlanPolicy } from "../../../extensions/plan/policy.ts";
-import { type StoredPlan, createPlanStore } from "../../../extensions/plan/plans.ts";
-import planMode from "../../../extensions/plan/index.ts";
+import { PLAN_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { PLAN_ENTER_ONCE } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
+import { createPlanPolicy } from "@gavin-hu/pi-bytefly/extensions/plan/policy.ts";
+import { type StoredPlan, createPlanStore } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
+import planMode from "@gavin-hu/pi-bytefly/extensions/plan/index.ts";
 import {
 	createPlanRuntime,
 	type PlanAction,
 	type PlanRuntime,
 	planDeferred,
-} from "../../../extensions/plan/runtime.ts";
-export { planDeferred } from "../../../extensions/plan/runtime.ts";
-import { LEDGER_SCHEMA, renderLedger } from "../../../extensions/plan/ledger.ts";
-import { repoKeyOf } from "../../../lib/record/store/repo-key.ts";
+} from "@gavin-hu/pi-bytefly/extensions/plan/runtime.ts";
+export { planDeferred } from "@gavin-hu/pi-bytefly/extensions/plan/runtime.ts";
+import { LEDGER_SCHEMA, renderLedger } from "@gavin-hu/pi-bytefly/extensions/plan/ledger.ts";
+import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { toolResultEntry } from "../entries.ts";
 import { createFakePi, emitCollect as emit, type AnyHandler } from "../fakes.ts";
 import { callTool } from "../tools.ts";

@@ -13,6 +13,7 @@
  */
 
 import type { Law } from "../law.ts";
+import { insideOf } from "../graph.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
 /** The words a directory may not carry: each describes what a folder is not. */
@@ -29,17 +30,21 @@ const BANNED: readonly string[] = [
 	"model",
 ];
 
-/** Every directory below `lib/`'s root, by the path that carries it: the segments between `lib` and the file. */
+/** Every directory below a package's `lib/`, by the repository path that carries it. */
 function directories(tree: Tree): { path: string; name: string }[] {
 	const found: { path: string; name: string }[] = [];
 	for (const file of tree.paths()) {
-		if (!file.startsWith("lib/")) continue;
-		const segments = file.split("/");
-		// `lib/` is the root and the last segment is the file: what is left is a directory, in order.
-		for (let index = 1; index < segments.length - 1; index += 1) {
-			const name = segments[index];
+		// Read as the owning package spells it, so `lib/base/x.ts` and `packages/pi-bytefly/lib/base/x.ts`
+		// are one answer and the repository prefix is put back on the path a reader sees.
+		const inside = insideOf(tree, file);
+		const parts = inside.split("/");
+		if (parts[0] !== "lib") continue;
+		const prefix = file.slice(0, file.length - inside.length);
+		// `lib` is the root and the last segment is the file: what is left is a directory, in order.
+		for (let index = 1; index < parts.length - 1; index += 1) {
+			const name = parts[index];
 			if (name === undefined) continue;
-			found.push({ path: segments.slice(0, index + 1).join("/"), name });
+			found.push({ path: `${prefix}${parts.slice(0, index + 1).join("/")}`, name });
 		}
 	}
 	return found;

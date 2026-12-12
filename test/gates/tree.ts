@@ -11,10 +11,11 @@
  * `test/gates/migration.ts` names it with the reason.
  */
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { posixPath } from "../helpers/files.ts";
 import { filesIn, relative, repo } from "../helpers/scan.ts";
+import { packagesOf } from "./graph.ts";
 
 /** What a law reads: every file the tree holds, and each one's text. */
 export interface Tree {
@@ -42,7 +43,18 @@ export function withFiles(tree: Tree, changed: Readonly<Record<string, string>>)
  * It is the directory set the layout and documentation gates already walk, not the whole checkout:
  * a build's cache, a `node_modules` and this tooling's own state are not the repository's text.
  */
-const ROOTS = ["assets", "docs", "extensions", "lib", "scripts", "skills", "test", "themes", ".github"] as const;
+const ROOTS = [
+	"assets",
+	"docs",
+	"extensions",
+	"lib",
+	"packages",
+	"scripts",
+	"skills",
+	"test",
+	"themes",
+	".github",
+] as const;
 
 /** Every root-level file, as the repository holds them: the manifests, the entry docs, the changelog. */
 function rootFiles(): string[] {
@@ -61,11 +73,20 @@ function readMaybe(path: string): string | undefined {
 	}
 }
 
+/** Paths a law never reads: an installed dependency's tree, and this tooling's own cache. */
+const NOT_THE_TREES = ["node_modules", ".pi", ".codegraph"];
+
+/** Whether a repository path belongs to something no law may read. */
+function unreadable(path: string): boolean {
+	return path.split("/").some((segment) => NOT_THE_TREES.includes(segment));
+}
+
 /**
  * The repository, read on demand and cached per path.
  *
  * Lazy rather than eager so a law that reads two files does not pay for the tree, and cached so two
- * laws reading the changelog read it once.
+ * laws reading the changelog read it once. A package's `node_modules` is under `packages/` now, which
+ * is a root the tree walks: a manifest there is a dependency's, not one of this repository's packages.
  */
 export function realTree(): Tree {
 	const cache = new Map<string, string | undefined>();
@@ -77,8 +98,12 @@ export function realTree(): Tree {
 		},
 		paths() {
 			paths ??= [
-				...rootFiles(),
-				...ROOTS.flatMap((root) => filesIn(join(repo, root)).map((file) => posixPath(relative(file)))),
+				...rootFiles().filter((path) => !unreadable(path)),
+				...ROOTS.filter((root) => existsSync(join(repo, root))).flatMap((root) =>
+					filesIn(join(repo, root))
+						.map((file) => posixPath(relative(file)))
+						.filter((path) => !unreadable(path)),
+				),
 			];
 			return paths;
 		},
@@ -91,10 +116,38 @@ export const SCANNED_ROOTS: readonly string[] = ["extensions/", "lib/"] as const
 /** The roots an extension-only rule scans. */
 export const EXTENSION_ROOTS: readonly string[] = ["extensions/"] as const;
 
-/** Every source module under the named roots — `.ts`, suites excluded — sorted. */
+/** One directory kind as a repository prefix under a package: `extensions/` under the base, whichever root that is. */
+export function prefixIn(root: string, kind: string): string {
+	const named = kind.endsWith("/") ? kind : `${kind}/`;
+	return root === "" ? named : `${root}/${named}`;
+}
+
+/**
+ * Every repository prefix of one kind across the packages that have it: each package's `extensions/`.
+ *
+ * A rule names the kind and the packages supply the location, so one rule reads a tree with a single
+ * root and a tree with four without a row per layout.
+ */
+export function kindDirs(tree: Tree, kind: string): string[] {
+	const found = new Set<string>();
+	const paths = tree.paths();
+	for (const pkg of packagesOf(tree)) {
+		const prefix = prefixIn(pkg.root, kind);
+		if (paths.some((path) => path.startsWith(prefix))) found.add(prefix);
+	}
+	return [...found].sort();
+}
+
+/** Every directory a walk over these kinds starts from, across every package. */
+export function sourceRoots(tree: Tree, kinds: readonly string[] = SCANNED_ROOTS): string[] {
+	return kinds.flatMap((kind) => kindDirs(tree, kind));
+}
+
+/** Every source module under the named kinds — `.ts`, suites excluded — sorted. */
 export function sourcePaths(tree: Tree, roots: readonly string[] = SCANNED_ROOTS): string[] {
+	const prefixes = sourceRoots(tree, roots);
 	return tree
 		.paths()
-		.filter((path) => roots.some((root) => path.startsWith(root)))
+		.filter((path) => prefixes.some((prefix) => path.startsWith(prefix)))
 		.filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"));
 }

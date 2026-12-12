@@ -15,9 +15,10 @@
  * `package.json`).
  */
 
-import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../../../extensions/git/worktree/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "@gavin-hu/pi-bytefly/extensions/git/worktree/config.ts";
+import { skillsRoot } from "../graph.ts";
 import type { Law } from "../law.ts";
-import { type Tree, withFiles } from "../tree.ts";
+import { kindDirs, type Tree, withFiles } from "../tree.ts";
 
 /** What the tree holds, counted from its paths. */
 interface Counts {
@@ -94,11 +95,12 @@ function dirsUnder(tree: Tree, prefix: string): string[] {
 
 /** What the tree holds: the catalog, counted from the paths themselves. */
 function countsOf(tree: Tree): Counts {
+	const skills = `${skillsRoot(tree)}/`;
 	return {
-		extensions: dirsUnder(tree, "extensions/").length,
+		extensions: kindDirs(tree, "extensions/").flatMap((prefix) => dirsUnder(tree, prefix)).length,
 		// A packaged skill is a directory with a `SKILL.md`, which is also the rule Pi's loader is held to.
-		skills: dirsUnder(tree, "skills/").filter((name) => tree.text(`skills/${name}/SKILL.md`) !== undefined).length,
-		themes: tree.paths().filter((path) => path.startsWith("themes/") && path.endsWith(".json")).length,
+		skills: dirsUnder(tree, skills).filter((name) => tree.text(`${skills}${name}/SKILL.md`) !== undefined).length,
+		themes: tree.paths().filter((path) => /(^|\/)themes\/[^/]+\.json$/.test(path)).length,
 	};
 }
 

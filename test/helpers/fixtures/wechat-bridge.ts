@@ -9,11 +9,16 @@
  */
 
 import { createCipheriv } from "node:crypto";
-import type { BridgeDeps } from "../../../extensions/wechat/bridge.ts";
-import type { WechatClient } from "../../../extensions/wechat/transport/client.ts";
-import { DEFAULT_CONFIG } from "../../../extensions/wechat/config.ts";
-import type { ChatTurn } from "../../../extensions/wechat/host/chat.ts";
-import type { BotCredentials, UpdatesResponse, WechatState, WeixinMessage } from "../../../extensions/wechat/types.ts";
+import type { BridgeDeps } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/bridge.ts";
+import type { WechatClient } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/transport/client.ts";
+import { DEFAULT_CONFIG } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/config.ts";
+import type { ChatTurn } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/host/chat.ts";
+import type {
+	BotCredentials,
+	UpdatesResponse,
+	WechatState,
+	WeixinMessage,
+} from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/types.ts";
 import { tempDir } from "../env.ts";
 
 export const account: BotCredentials = {

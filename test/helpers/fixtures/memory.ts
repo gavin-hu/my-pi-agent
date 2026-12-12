@@ -12,15 +12,18 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { type MemoryEntries } from "../../../extensions/memory/format.ts";
-import memory from "../../../extensions/memory/index.ts";
-import type { MemoryNote } from "../../../extensions/memory/types.ts";
-import { ENV_ROOT } from "../../../lib/host/env.ts";
-import { repoKeyOf } from "../../../lib/record/store/repo-key.ts";
+import { type MemoryEntries } from "@gavin-hu/pi-bytefly/extensions/memory/format.ts";
+import memory from "@gavin-hu/pi-bytefly/extensions/memory/index.ts";
+import type { MemoryNote } from "@gavin-hu/pi-bytefly/extensions/memory/types.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { fakeCtx } from "../context.ts";
 import { useEnv } from "../env.ts";
 import { createFakePi, emitCollect, fakeTheme } from "../fakes.ts";
-import { MemoryPickerComponent, type MemoryPickerCallbacks } from "../../../extensions/memory/view/memory-picker.ts";
+import {
+	MemoryPickerComponent,
+	type MemoryPickerCallbacks,
+} from "@gavin-hu/pi-bytefly/extensions/memory/view/memory-picker.ts";
 
 type Scope = "project" | "global";
 

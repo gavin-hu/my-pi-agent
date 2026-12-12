@@ -9,13 +9,13 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { registerTools } from "../../extensions/team/tools.ts";
-import type { BoardDetails } from "../../extensions/team/card/answer.ts";
-import { shortId } from "../../lib/record/session/who.ts";
-import type { Deliver, SendInput } from "../../lib/record/session/client.ts";
-import type { Card } from "../../lib/record/board/card.ts";
-import type { BoardStore } from "../../extensions/team/card/door.ts";
-import type { VerifyOutcome, VerifyRun } from "../../extensions/team/card/answer.ts";
+import { registerTools } from "@gavin-hu/pi-bytefly-team/extensions/team/tools.ts";
+import type { BoardDetails } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
+import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import type { Deliver, SendInput } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
+import type { VerifyOutcome, VerifyRun } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
 import { boardHarness } from "./board.ts";
 import { writeBusRecord } from "./bus.ts";
 import { tempDir } from "./env.ts";
@@ -166,7 +166,7 @@ export async function signPlan(who: Session): Promise<string> {
  */
 export async function seal(who: Session, id = "1", sign: "approve" | "review" = "approve", at = NOW): Promise<Card> {
 	const store = await who.board.runtime.store(who.board.ctx.cwd);
-	const { personActor } = await import("../../lib/record/board/sign.ts");
+	const { personActor } = await import("@gavin-hu/pi-bytefly/lib/record/board/sign.ts");
 	const card = await store.read(id);
 	const artifact = card?.planPath === undefined ? {} : { artifact: { record: card.planPath } };
 	const signed = await store.mutate(id, { kind: sign, ...(sign === "approve" ? artifact : {}) }, personActor(), at);

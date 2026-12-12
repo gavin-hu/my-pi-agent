@@ -9,7 +9,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SEAT_FILE, type SeatFile } from "../../lib/record/team/seat.ts";
+import { SEAT_FILE, type SeatFile } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
 
 /** A directory for one suite, removed by the suite's own `afterAll`. */
 export function seatRoot(prefix: string): string {

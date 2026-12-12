@@ -9,8 +9,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { createSessionBus, type SessionBus } from "../../../extensions/team/mail/runtime.ts";
-import { registerTools } from "../../../extensions/team/mail/tools.ts";
+import { createSessionBus, type SessionBus } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/runtime.ts";
+import { registerTools } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/tools.ts";
 import { fakePane } from "../bus.ts";
 import { fakeCtx } from "../context.ts";
 import { createFakePi } from "../fakes.ts";

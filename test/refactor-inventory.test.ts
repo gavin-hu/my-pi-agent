@@ -21,7 +21,7 @@ import {
 	scanFile,
 	summarize,
 	testProximity,
-} from "../skills/refactor/scripts/inventory.ts";
+} from "../packages/pi-bytefly/skills/refactor/scripts/inventory.ts";
 
 /** A source file's facts, as the script derives them. */
 function facts(path: string, lines: readonly string[]) {
@@ -277,11 +277,17 @@ describe("parseArgs", () => {
 
 describe("the script as the skill runs it", () => {
 	test("measures a real scope and exits zero", () => {
-		const script = fileURLToPath(new URL("../skills/refactor/scripts/inventory.ts", import.meta.url));
-		const result = Bun.spawnSync({ cmd: [process.execPath, script, "skills"], stdout: "pipe", stderr: "pipe" });
+		const script = fileURLToPath(
+			new URL("../packages/pi-bytefly/skills/refactor/scripts/inventory.ts", import.meta.url),
+		);
+		const result = Bun.spawnSync({
+			cmd: [process.execPath, script, "packages/pi-bytefly/skills"],
+			stdout: "pipe",
+			stderr: "pipe",
+		});
 		const report = result.stdout.toString();
 		expect(result.exitCode).toBe(0);
-		expect(report).toContain("scope       skills");
+		expect(report).toContain("scope       packages/pi-bytefly/skills");
 		expect(report).toContain("languages   ts");
 		expect(report).toContain("skipped");
 	});

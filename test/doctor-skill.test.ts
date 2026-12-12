@@ -20,13 +20,13 @@
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { ROOT_TOOL_NAMES } from "../extensions/git/worktree/root-tools.ts";
+import { ROOT_TOOL_NAMES } from "@gavin-hu/pi-bytefly/extensions/git/worktree/root-tools.ts";
 import { posixPath } from "./helpers/files.ts";
 import { registeredTools } from "./helpers/registered.ts";
 import { descriptionOf, positions, skillTextIn } from "./helpers/skill.ts";
 import { manifest, registeredSurface } from "./helpers/surface.ts";
 
-const skillDir = posixPath(join(import.meta.dir, "..", "skills", "doctor"));
+const skillDir = posixPath(join(import.meta.dir, "..", "packages", "pi-bytefly", "skills", "doctor"));
 
 const skill = skillTextIn(skillDir, "SKILL.md");
 const checks = skillTextIn(skillDir, "references/checks.md");

@@ -14,20 +14,24 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { buildBoardContext, MAX_CONTEXT_CARDS, MAX_CONTEXT_CHARS } from "../extensions/team/board-context.ts";
+import {
+	buildBoardContext,
+	MAX_CONTEXT_CARDS,
+	MAX_CONTEXT_CHARS,
+} from "@gavin-hu/pi-bytefly-team/extensions/team/board-context.ts";
 import {
 	buildLeadContext,
 	LEAD_CONTEXT_MARKER,
 	MAX_LEAD_CHARS,
 	MAX_LEAD_LINES,
-} from "../extensions/team/lead-context.ts";
-import { buildGoalContext, GOAL_CONTEXT_MARKER } from "../extensions/goal/index.ts";
-import { PLAN_MODE_MARKER, planModeContext } from "../extensions/plan/index.ts";
-import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";
-import { formatWorktreeSection } from "../extensions/git/worktree/index.ts";
-import type { WorktreeState } from "../extensions/git/worktree/state.ts";
-import { CARD_VERBS } from "../lib/record/workflow/actions.ts";
-import { JOIN_LABEL } from "../lib/base/round.ts";
+} from "@gavin-hu/pi-bytefly-team/extensions/team/lead-context.ts";
+import { buildGoalContext, GOAL_CONTEXT_MARKER } from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";
+import { PLAN_MODE_MARKER, planModeContext } from "@gavin-hu/pi-bytefly/extensions/plan/index.ts";
+import { WECHAT_CHANNEL_PROMPT } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/text/channel.ts";
+import { formatWorktreeSection } from "@gavin-hu/pi-bytefly/extensions/git/worktree/index.ts";
+import type { WorktreeState } from "@gavin-hu/pi-bytefly/extensions/git/worktree/state.ts";
+import { CARD_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { JOIN_LABEL } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
 import { numberedCard } from "./helpers/fixtures/board-cards.ts";
 import { type RegisteredTool, registeredTools } from "./helpers/registered.ts";
 

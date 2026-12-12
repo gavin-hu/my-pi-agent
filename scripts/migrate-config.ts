@@ -15,8 +15,8 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { readJsonResult } from "../lib/host/files.ts";
-import { SHARED_CONFIG_FILE, writeConfigFile } from "../lib/host/config.ts";
+import { readJsonResult } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { SHARED_CONFIG_FILE, writeConfigFile } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 
 /** Top-level bytefly keys that now live under `price`. */
 const PRICE_KEYS = ["currency", "rates", "peak"] as const;

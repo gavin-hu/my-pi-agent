@@ -5,7 +5,7 @@ the `pi` manifest in `package.json`, which the package publishes as source: no b
 
 [`CONTRIBUTING.md`](./CONTRIBUTING.md) owns the workflow — branch flow, checks, commit
 format, page templates, tool fields, one doc per audience, release — and
-[`lib/README.md`](./lib/README.md), [`scripts/README.md`](./scripts/README.md) and
+[`pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md), [`scripts/README.md`](./scripts/README.md) and
 [`test/README.md`](./test/README.md) own their areas. This file states the rules an agent
 breaks first; a rule naming a test is gated by it.
 
@@ -91,7 +91,7 @@ A landing is a merge, not a rebase and not a release.
   `peerDependencies` with a `"*"` range (`test/dependencies.test.ts`).
 - State that must survive `/resume` and `/tree` lives in tool-result `details` or a custom
   entry, rebuilt from the branch; a widget is derived, never authoritative
-  ([`test/README.md`](./test/README.md), [`lib/surface/tui/README.md`](./lib/surface/tui/README.md)).
+  ([`test/README.md`](./test/README.md), [`pi-bytefly/lib/surface/tui/README.md`](./packages/pi-bytefly/lib/surface/tui/README.md)).
 - Past 600 lines a module, past 400 a suite, or past 25 source modules a directory is named
   in the ratchet that owns it, at its exact height or count, which may only fall; a split
   deletes the row. The bar is a ceiling, not a shelf, and it is measured on the tip you

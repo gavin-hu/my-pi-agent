@@ -24,10 +24,10 @@
  */
 
 import { type Component, visibleWidth } from "@earendil-works/pi-tui";
-import { DEFAULT_BYTEFLY_CONFIG } from "../extensions/bytefly/footer/price/config.ts";
-import { createPricer } from "../extensions/bytefly/footer/price/price.ts";
-import type { ByteflyConfig, ModelRates } from "../extensions/bytefly/footer/price/types.ts";
-import type { UsageRecord } from "../extensions/bytefly/footer/types.ts";
+import { DEFAULT_BYTEFLY_CONFIG } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/config.ts";
+import { createPricer } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/price.ts";
+import type { ByteflyConfig, ModelRates } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/types.ts";
+import type { UsageRecord } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/types.ts";
 import { renderingComponents } from "./tools/index.ts";
 import { printTable } from "./cli.ts";
 

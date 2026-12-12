@@ -24,9 +24,14 @@ import {
 	createFrameReader,
 	decodeFrame,
 	encodeFrame,
-} from "../../../extensions/job/protocol.ts";
-import { DAEMON_LIMITS, createDaemon, type Daemon, type DaemonLimits } from "../../../extensions/job/daemon/server.ts";
-import { createRecords, type JobFacts, type JobRecords } from "../../../extensions/job/daemon/records.ts";
+} from "@gavin-hu/pi-bytefly/extensions/job/protocol.ts";
+import {
+	DAEMON_LIMITS,
+	createDaemon,
+	type Daemon,
+	type DaemonLimits,
+} from "@gavin-hu/pi-bytefly/extensions/job/daemon/server.ts";
+import { createRecords, type JobFacts, type JobRecords } from "@gavin-hu/pi-bytefly/extensions/job/daemon/records.ts";
 import { jobFacts } from "./job.ts";
 
 /** One connected client: what it sent, and the frames it has not read yet. */

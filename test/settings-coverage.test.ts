@@ -1,20 +1,13 @@
 /**
- * Contract guard between the Settings catalogue and the config loaders it shows.
- *
- * The screen cannot import another extension's normalizer, so a row states the
- * loader's default and its own rule, and only this test proves the two agree: it fails when a
- * loader key is neither a row nor declared JSON-only, when a declaration names a key the loader
- * does not have, or when a row's default or numeric rule disagrees with the loader's clamp. A
- * key the screen leaves out is declared here with a reason, so leaving one out is reviewed rather
- * than an oversight. Bounds come from probing each normalizer with an extreme value, not from
- * exported limits, and every count below is built from `SETTING_ROWS` — the catalogue both entry
- * READMEs, the extension page and the reference state.
+ * Contract guard between the Settings catalogue and the config loaders it shows: the screen cannot import
+ * another extension's normalizer, so a row states the loader's default and rule, and only this test proves
+ * the two agree. Every count below is built from `SETTING_ROWS`, the catalogue both READMEs state.
  */
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { configValueAt } from "../lib/host/config.ts";
+import { configValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
@@ -24,47 +17,53 @@ import {
 	normalizeTeamConfig,
 	normalizeWaiver,
 	normalizeWipConfig,
-} from "../lib/record/board/settings.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { withLeaf } from "./helpers/config.ts";
-import { DEFAULT_CHROME_CONFIG, normalizeChromeConfig } from "../extensions/bytefly/chrome.ts";
-import { DEFAULT_BYTEFLY_CONFIG, normalizeByteflyConfig } from "../extensions/bytefly/footer/price/config.ts";
-import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "../extensions/bytefly/notify/config.ts";
-import { SETTING_ROWS, textError } from "../extensions/bytefly/panel/settings.ts";
+import { DEFAULT_CHROME_CONFIG, normalizeChromeConfig } from "@gavin-hu/pi-bytefly/extensions/bytefly/chrome.ts";
+import {
+	DEFAULT_BYTEFLY_CONFIG,
+	normalizeByteflyConfig,
+} from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/config.ts";
+import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "@gavin-hu/pi-bytefly/extensions/bytefly/notify/config.ts";
+import { SETTING_ROWS, textError } from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/settings.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG,
 	normalizeConfig as normalizeFileReadConfig,
-} from "../extensions/file-read/config.ts";
-import { DEFAULT_REVIEW_CONFIG, normalizeReviewConfig } from "../extensions/codebase/config/review.ts";
+} from "@gavin-hu/pi-bytefly/extensions/file-read/config.ts";
+import {
+	DEFAULT_REVIEW_CONFIG,
+	normalizeReviewConfig,
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/review.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG,
 	normalizeConfig as normalizeFileBrowseConfig,
-} from "../extensions/codebase/config/browse.ts";
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/browse.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_JOB_CONFIG,
 	normalizeConfig as normalizeJobConfig,
-} from "../extensions/job/config.ts";
-import { DEFAULT_MEMORY_CONFIG, normalizeMemoryConfig } from "../extensions/memory/config.ts";
-import { DEFAULT_PLAN_CONFIG, normalizePlanConfig } from "../extensions/plan/config.ts";
-import { DEFAULT_SERVE_CONFIG, normalizeServeConfig } from "../lib/host/serve-config.ts";
+} from "@gavin-hu/pi-bytefly/extensions/job/config.ts";
+import { DEFAULT_MEMORY_CONFIG, normalizeMemoryConfig } from "@gavin-hu/pi-bytefly/extensions/memory/config.ts";
+import { DEFAULT_PLAN_CONFIG, normalizePlanConfig } from "@gavin-hu/pi-bytefly/extensions/plan/config.ts";
+import { DEFAULT_SERVE_CONFIG, normalizeServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG,
 	normalizeConfig as normalizeRewindConfig,
-} from "../extensions/git/rewind/config/config.ts";
-import { DEFAULT_TODO_CONFIG, normalizeTodoConfig } from "../extensions/todo/config.ts";
+} from "@gavin-hu/pi-bytefly/extensions/git/rewind/config/config.ts";
+import { DEFAULT_TODO_CONFIG, normalizeTodoConfig } from "@gavin-hu/pi-bytefly/extensions/todo/config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG,
 	normalizeConfig as normalizeWatchConfig,
-} from "../extensions/job/watch/config.ts";
+} from "@gavin-hu/pi-bytefly/extensions/job/watch/config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG,
 	normalizeConfig as normalizeWechatConfig,
-} from "../extensions/wechat/config.ts";
-import { DEFAULT_FETCH_CONFIG } from "../extensions/web-access/fetch/config.ts";
-import { DEFAULT_SEARCH_CONFIG } from "../extensions/web-access/search/config.ts";
+} from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/config.ts";
+import { DEFAULT_FETCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access/fetch/config.ts";
+import { DEFAULT_SEARCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access/search/config.ts";
 import {
 	DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG,
 	normalizeConfig as normalizeWorktreeConfig,
-} from "../extensions/git/worktree/config.ts";
+} from "@gavin-hu/pi-bytefly/extensions/git/worktree/config.ts";
 
 /** One `bytefly.json` section: its defaults, and a normalizer over them. */
 interface SectionCase {

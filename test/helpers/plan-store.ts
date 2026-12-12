@@ -10,7 +10,7 @@
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
+import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { writeConfig } from "./fixtures/footer.ts";
 
 /** The id one directory's state is filed under when git names no remote or root commit. */
@@ -39,6 +39,6 @@ export function writeBound(cwd: string, plan: Record<string, unknown>): void {
 
 /** The plan names the store holds now, by name, sorted so the assertion is the case's. */
 export async function namesIn(dir: string): Promise<string[]> {
-	const { readPlanStore } = await import("../../extensions/plan/retention.ts");
+	const { readPlanStore } = await import("@gavin-hu/pi-bytefly/extensions/plan/retention.ts");
 	return (await readPlanStore(dir)).map((entry) => entry.name).sort();
 }

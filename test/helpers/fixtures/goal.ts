@@ -1,5 +1,5 @@
-import type { Goal } from "../../../extensions/goal/types.ts";
-import { buildGoalContext, GOAL_CONTEXT_TYPE } from "../../../extensions/goal/index.ts";
+import type { Goal } from "@gavin-hu/pi-bytefly/extensions/goal/types.ts";
+import { buildGoalContext, GOAL_CONTEXT_TYPE } from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";
 import { toolResultEntry } from "../entries.ts";
 
 /** A stored `goal` tool-result entry, as it appears on a session branch. */

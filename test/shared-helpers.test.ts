@@ -1,28 +1,19 @@
 /**
- * Shared-helper guard: an extension must not reimplement what `lib/` owns, and a
- * test must not re-declare what `test/helpers/` owns.
+ * Guard: an extension must not reimplement what `lib/` owns, nor a test re-declare a helper's. Three rules:
  *
- * Three rules, over top-level functions and function-valued constants:
+ *   1. A local declaration whose name is also exported by `lib/` is a reimplementation, unless it is a
+ *      reviewed exception.
+ *   2. A local body identical to an exported `lib/` body, or to a body in any other file, is a copy — two
+ *      extensions, two modules of one extension, or two `lib/` modules all count.
+ *   3. A `*.test.ts` declaration whose name is exported by `test/helpers/**` is a re-declaration, and one
+ *      whose body matches an exported helper body is a copy. Only exported helpers count.
+ *   4. A `*.test.ts` declaration whose body matches a declaration in another test file is a duplicate — a
+ *      scenario, a double, or a shaper two suites need is a fixture in `test/helpers`.
  *
- *   1. A local declaration whose name is also exported by `lib/` is a
- *      reimplementation, unless the declaration is a reviewed exception.
- *   2. A local body identical to an exported `lib/` body, or to a body in any
- *      other file, is a copy — two extensions, two modules of one extension, or
- *      two `lib/` modules all count.
- *   3. A `*.test.ts` declaration whose name is exported by `test/helpers/**` is
- *      a re-declaration, and one whose body matches an exported helper body is a
- *      copy. Only exported helpers count: a private fixture helper cannot be
- *      imported.
- *   4. A `*.test.ts` declaration whose body matches a declaration in another test
- *      file is a duplicate. A scenario, a double, or a shaper two suites need is a
- *      fixture in `test/helpers`, where it has one owner and one shape.
- *
- * Bodies are compared as normalized token sequences, comments and whitespace
- * removed, with a small token floor. The guards catch a copy in the pull request
- * that introduces it, before the two copies can diverge. A copy that is later
- * renamed *and* changed is review territory; they deliberately stay exact to
- * keep legitimate wrappers (`sanitizeInbound`, `buildCommand`, `formatElapsed`)
- * out of the report.
+ * Bodies are compared as normalized token sequences, comments and whitespace removed, with a small token
+ * floor. The guards catch a copy in the pull request that introduces it, before the two can diverge; a copy
+ * later renamed *and* changed is review territory. They stay exact to keep wrappers (`sanitizeInbound`,
+ * `buildCommand`, `formatElapsed`) out of the report.
  *
  * The guard is a CI check only: it runs as part of `bun test`, which
  * `bun run check` and the CI workflow already run. There is no runtime hook.
@@ -35,6 +26,9 @@ import ts from "typescript";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 
 const repo = join(import.meta.dir, "..");
+
+/** The published library: `lib/` lives in the base package now, so a walk starts at its root. */
+const library = join(repo, "packages", "pi-bytefly", "lib");
 const MIN_TOKENS = 10;
 
 /**
@@ -256,15 +250,14 @@ const TEST_HELPER_EXCEPTIONS: ReadonlyMap<string, string> = new Map([
 		"registers the directory for per-test cleanup; delegates to env.tempDir",
 	],
 	[
-		"extensions/wechat/transport/client.test.ts:jsonResponse",
+		"packages/pi-bytefly-wechat/extensions/wechat/transport/client.test.ts:jsonResponse",
 		"returns the wechat client's { status, headers, text } shape, not web-access's body",
 	],
 ]);
 
 /**
- * Rule 3: a test file must not re-declare an exported `test/helpers` name, or
- * copy its body under another name. `helpers` are the owners, `tests` the files
- * under scrutiny.
+ * Rule 3: a test file must not re-declare an exported `test/helpers` name, or copy its body under another
+ * name. `helpers` are the owners, `tests` the files under scrutiny.
  */
 export function findTestHelperCopies(
 	tests: readonly Source[],
@@ -341,9 +334,9 @@ export function findDuplicateTestBodies(
 	return [...new Set(violations)].sort();
 }
 
-/** Where a source sits: `lib/` owns helpers, and extensions and scripts consume them. */
+/** Where a source sits: the library owns helpers, and extensions and scripts consume them. */
 function surfaceOf(path: string): Surface {
-	if (path.startsWith("lib/")) return "lib";
+	if (path.startsWith("lib/") || path.includes("/lib/")) return "lib";
 	if (path.startsWith("scripts/")) return "script";
 	return "extension";
 }
@@ -358,12 +351,16 @@ let repoSourcesCache: Source[] | undefined;
 function repoSources(): Source[] {
 	if (repoSourcesCache !== undefined) return repoSourcesCache;
 	const files = [
-		...walkFiles(join(repo, "lib")),
-		...walkFiles(join(repo, "extensions")),
+		...walkFiles(library),
+		...walkFiles(join(repo, "packages", "pi-bytefly", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-code", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-team", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-wechat", "extensions")),
 		...walkFiles(join(repo, "scripts")),
 	].filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
 	repoSourcesCache = files.map((file) => {
-		const path = posixPath(relative(repo, file));
+		// A row names a module inside its package, so a moved extension keeps the key it always had.
+		const path = posixPath(relative(repo, file)).replace(/^packages\/pi-bytefly(-[a-z]+)?\//, "");
 		return sourceOf(path, readFileSync(file, "utf-8"));
 	});
 	return repoSourcesCache;
@@ -375,12 +372,15 @@ let testSourcesCache: Source[] | undefined;
 function testSources(): Source[] {
 	if (testSourcesCache !== undefined) return testSourcesCache;
 	const files = [
-		...walkFiles(join(repo, "lib")),
-		...walkFiles(join(repo, "extensions")),
+		...walkFiles(library),
+		...walkFiles(join(repo, "packages", "pi-bytefly", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-code", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-team", "extensions")),
+		...walkFiles(join(repo, "packages", "pi-bytefly-wechat", "extensions")),
 		...walkFiles(join(repo, "test")),
 	].filter((file) => file.endsWith(".test.ts"));
 	testSourcesCache = files.map((file) => ({
-		path: posixPath(relative(repo, file)),
+		path: posixPath(relative(repo, file)).replace(/^packages\/pi-bytefly\//, ""),
 		surface: "test" as const,
 		text: readFileSync(file, "utf-8"),
 	}));

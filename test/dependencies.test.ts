@@ -1,30 +1,16 @@
 /**
- * The dependency budget: a runtime dependency must not load when an extension
- * registers.
- *
- * The package ships eight parser and image libraries as ordinary `dependencies`,
- * and the extension entrypoint is what Pi calls on every start. A dependency
- * imported at module scope is therefore paid on every session, whether or not
- * the feature is used; the house pattern is a dynamic `import()` inside the
- * function that needs it (`extract/xlsx.ts`, `lib/pdf.ts`). This walks each
- * entrypoint's **static** import graph and fails on a `dependencies` package,
- * with the chain that reaches it. A dynamic `import()` ends the walk, because
- * that is exactly the deferral the rule asks for.
- *
- * A genuine exception names its reason in `REGISTRATION_LOAD`; the map is empty
- * today, which is the honest state after the fixes this check found.
- *
- * The other half of a deferral is the contract: a module that reaches another through
- * `import()` may not re-declare a type that module exports. A facade cannot import a
- * value without loading it, so it restates — `review-lazy.ts` carried copies of
- * `review.ts`'s decision types until they drifted — while a *type* import is erased and
- * costs the registration path nothing. `restatedTypes` holds that half.
+ * The dependency budget: a runtime dependency must not load when an extension registers. The package ships
+ * parser and image libraries as ordinary `dependencies`, and the entrypoint is what Pi calls on every start, so
+ * a dependency imported at module scope is paid on every session; the house pattern is a dynamic `import()`
+ * inside the function that needs it. This walks each entrypoint's **static** graph and fails on a `dependencies`
+ * package, with the chain that reaches it. A module that defers to another may not re-declare a type it exports,
+ * because a facade cannot import a value without loading it.
  */
 
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { posixPath } from "../lib/base/path.ts";
+import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import {
 	createSourceFile,
 	forEachChild,
@@ -46,8 +32,11 @@ import {
 	staticGraph,
 	staticSpecifiers,
 } from "./helpers/graph.ts";
+import { packageRoots } from "./helpers/packages.ts";
 
 const REPO = join(import.meta.dir, "..");
+/** The published library, where every module under `lib/` lives now. */
+const LIBRARY = join(REPO, "packages", "pi-bytefly", "lib");
 
 /** Every entry Pi is handed, from the root manifest: the list a budget or a deferral is counted over. */
 const ENTRIES = manifestEntries(REPO);
@@ -57,22 +46,21 @@ interface PackageJson {
 }
 
 const PACKAGE = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")) as PackageJson;
-const DEPENDENCIES = new Set(Object.keys(PACKAGE.dependencies ?? {}));
+
+/** The workspace's own packages are the tree's code, not runtime dependencies: the split asks an entry to import the library statically. */
+const WORKSPACE = new Set(packageRoots().map((pkg) => pkg.name));
+const DEPENDENCIES = new Set(Object.keys(PACKAGE.dependencies ?? {}).filter((name) => !WORKSPACE.has(name)));
 
 /**
- * A dependency allowed to load at registration, with the reason it must.
- *
- * The door is here rather than an exclude list in the scan: a reason is the price
- * of entry, so a new exception is a deliberate, reviewable sentence.
+ * A dependency allowed to load at registration, with the reason it must: a new exception is a reviewable sentence.
  */
 const REGISTRATION_LOAD: Readonly<Record<string, string>> = {};
 
 /**
- * The local modules one file defers through a literal `import()`.
- *
- * A deferral is the fix the rule above asks for, and it is also why a facade restates
- * what it cannot statically import: `review-lazy.ts` declared `review.ts`'s types twice
- * over. A computed specifier, or a thunk passed in from elsewhere, has no edge here.
+ * The local modules one file defers through a literal `import()`: the deferral the rule asks for, and why
+ * a facade restates what it cannot import. A computed specifier, or a thunk passed in from elsewhere, has
+ * no edge here — and `deferralEdges` below counts what this finds, so a walker that stopped resolving
+ * cannot pass the budget by finding nothing.
  */
 function deferredTargets(file: string): string[] {
 	const source = createSourceFile(file, readFileSync(file, "utf8"), ScriptTarget.Latest, true);
@@ -181,8 +169,7 @@ describe("dependency budget", () => {
 	});
 
 	test("the scan tells a static import from a dynamic one", () => {
-		// The guard is only as good as this distinction: a dynamic import is the fix,
-		// so counting it as a load would make every correct deferral fail.
+		// The guard is only as good as this distinction: a dynamic import is the fix.
 		const dir = tempDir("dep-scan-");
 		const file = join(dir, "sample.ts");
 		writeFileSync(
@@ -209,8 +196,8 @@ describe("dependency budget", () => {
 		]);
 	});
 	test("a cached reader hands a shared module to the walk once, however many entries reach it", () => {
-		// Every entry reaches the same shared modules, and each uncached read is a parse: one walk
-		// of this tree spent 19,513 reads over 946 files.
+		// Every entry reaches the same shared modules, and each uncached read is a parse: one walk of this tree
+		// spent 19,513 reads over 946 files.
 		const dir = tempDir("graph-cache-");
 		writeFileSync(join(dir, "shared.ts"), "export const shared = 1;\n");
 		writeFileSync(join(dir, "one.ts"), 'import { shared } from "./shared.ts";\nvoid shared;\n');
@@ -236,8 +223,8 @@ describe("dependency budget", () => {
  * is therefore what makes it lazy; there is no row to remember.
  */
 const DEFERRED_BY_RULE: readonly RegExp[] = [
-	/^extensions\/[^/]+\/view\/[^/]+\.ts$/,
-	/^lib\/surface\/http\/(?!mount\.ts$)[^/]+\.ts$/,
+	/^(?:packages\/pi-bytefly(?:-[a-z]+)?\/)?extensions\/[^/]+\/view\/[^/]+\.ts$/,
+	/^packages\/pi-bytefly\/lib\/surface\/http\/(?!mount\.ts$)[^/]+\.ts$/,
 ];
 
 /** Whether a repo-relative module is one the rules keep off the registration path. */
@@ -247,49 +234,57 @@ function deferredByRule(path: string): boolean {
 
 /** Why a rule-matched module is deferred, for the failure message. */
 function ruleOf(path: string): string {
-	return path.startsWith("lib/surface/http/")
+	return path.startsWith("packages/pi-bytefly/lib/surface/http/")
 		? "the served-page kit loads when a page is served, never at registration"
 		: "a full-screen surface loads in the TUI branch that opens it";
 }
 
 /**
- * The deferrals a rule cannot express, each with the sentence that says when it loads: the entry
- * modules are what Pi calls on every start, so a static import here is the regression — the feature is
- * registered, its page or screen needed only later. A row is why a non-screen is unpaid at start.
- */
+ * The deferrals a rule cannot express, each with the sentence that says when it loads: the entry modules are what Pi
+ * calls on every start, so a static import here is the regression. Each facet's rows share one prefix.
+ */ const CODEBASE = "packages/pi-bytefly-code/extensions/codebase";
+const TEAM = "packages/pi-bytefly-team/extensions/team";
+
 const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
-	"extensions/wechat/bridge.ts": "the bridge loads when a bound session starts it",
-	"extensions/plan/web.ts": "the browser page loads on /plan list's Enter or the plan tool's exit action",
-	"extensions/plan/review.ts": "the review gate and its TUI screen load on the first plan exit",
-	"extensions/plan/plan-note.ts": "a note loads inside the save that carries one, never at registration",
-	"extensions/team/page.ts": "the board page loads on the first /board",
-	"extensions/subagent/log.ts": "the run log is opened by the spawn, not at registration",
-	"extensions/subagent/prune.ts": "the log sweep loads on the first session start",
-	"extensions/team/mail/record.ts": "the record's one writer loads when the bus starts, never at registration",
-	"extensions/team/mail/status.ts": "the rows load on the first status, board, or snapshot read",
-	"extensions/codebase/config/browse.ts": "the browse config loads when /browse opens a page",
-	"extensions/codebase/tree/paths.ts": "the browse path guard loads when /browse resolves or serves a path",
-	"extensions/codebase/diff/repo.ts": "the browse status and diff load when /browse opens a page",
-	"extensions/codebase/config/review.ts": "the review config loads when /review opens a page",
-	"extensions/codebase/diff/read.ts": "the review's snapshot reader loads when a page opens or a write checks it",
-	"extensions/codebase/transport/review/router.ts": "the review's routes load with the page's mount",
-	"extensions/codebase/page.ts": "the page loads on the first /browse, /review or code_review open",
-	"extensions/codebase/comment/store.ts": "the review's own record loads with the page that holds it",
-	"extensions/codebase/comment/session.ts": "the session's page lifecycle loads on its first open",
-	"extensions/git/worktree/screen.ts": "the worktree screen loads in the TUI branch of /worktree",
-	"extensions/bytefly/panel/tui.ts": "the panel screen loads in the TUI branch of /bytefly",
-	"extensions/bytefly/panel/kit.ts": "the panel's listing, prices, and theme names load when /bytefly opens a surface",
-	"extensions/bytefly/panel/format.ts": "the panel's listing text loads with panel/kit.ts",
-	"extensions/bytefly/panel/join.ts": "the panel's model loads with panel/kit.ts",
-	"extensions/bytefly/panel/prices.ts": "the price report loads on /bytefly prices",
-	"extensions/bytefly/panel/themes.ts": "the shipped theme names load when /bytefly builds a settings view",
-	"extensions/bytefly/picker/resources.ts":
+	"packages/pi-bytefly-wechat/extensions/wechat/bridge.ts": "the bridge loads when a bound session starts it",
+	"packages/pi-bytefly/extensions/plan/web.ts":
+		"the browser page loads on /plan list's Enter or the plan tool's exit action",
+	"packages/pi-bytefly/extensions/plan/review.ts": "the review gate and its TUI screen load on the first plan exit",
+	"packages/pi-bytefly/extensions/plan/plan-note.ts":
+		"a note loads inside the save that carries one, never at registration",
+	[`${TEAM}/page.ts`]: "the board page loads on the first /board",
+	"packages/pi-bytefly/extensions/subagent/log.ts": "the run log is opened by the spawn, not at registration",
+	"packages/pi-bytefly/extensions/subagent/prune.ts": "the log sweep loads on the first session start",
+	[`${TEAM}/mail/record.ts`]: "the record's one writer loads when the bus starts, never at registration",
+	[`${TEAM}/mail/status.ts`]: "the rows load on the first status, board, or snapshot read",
+	[`${CODEBASE}/config/browse.ts`]: "the browse config loads when /browse opens a page",
+	[`${CODEBASE}/tree/paths.ts`]: "the browse path guard loads when /browse resolves or serves a path",
+	[`${CODEBASE}/diff/repo.ts`]: "the browse status and diff load when /browse opens a page",
+	[`${CODEBASE}/config/review.ts`]: "the review config loads when /review opens a page",
+	[`${CODEBASE}/diff/read.ts`]: "the review's snapshot reader loads when a page opens or a write checks it",
+	[`${CODEBASE}/transport/review/router.ts`]: "the review's routes load with the page's mount",
+	[`${CODEBASE}/page.ts`]: "the page loads on the first /browse, /review or code_review open",
+	[`${CODEBASE}/comment/store.ts`]: "the review's own record loads with the page that holds it",
+	[`${CODEBASE}/comment/session.ts`]: "the session's page lifecycle loads on its first open",
+	"packages/pi-bytefly/extensions/git/worktree/screen.ts": "the worktree screen loads in the TUI branch of /worktree",
+	"packages/pi-bytefly/extensions/bytefly/panel/tui.ts": "the panel screen loads in the TUI branch of /bytefly",
+	"packages/pi-bytefly/extensions/bytefly/panel/kit.ts":
+		"the panel's listing, prices, and theme names load when /bytefly opens a surface",
+	"packages/pi-bytefly/extensions/bytefly/panel/format.ts": "the panel's listing text loads with panel/kit.ts",
+	"packages/pi-bytefly/extensions/bytefly/panel/join.ts": "the panel's model loads with panel/kit.ts",
+	"packages/pi-bytefly/extensions/bytefly/panel/prices.ts": "the price report loads on /bytefly prices",
+	"packages/pi-bytefly/extensions/bytefly/panel/themes.ts":
+		"the shipped theme names load when /bytefly builds a settings view",
+	"packages/pi-bytefly/extensions/bytefly/picker/resources.ts":
 		"the resource helpers load with the picker, when /bytefly resolves a listing",
-	"extensions/bytefly/panel/settings-runtime.ts":
+	"packages/pi-bytefly/extensions/bytefly/panel/settings-runtime.ts":
 		"the settings runtime loads when /bytefly opens settings or the panel",
-	"extensions/bytefly/picker/discovery.ts": "resource discovery loads when /bytefly lists or opens the panel",
-	"extensions/bytefly/picker/runtime.ts": "the picker runtime loads when /bytefly opens its panel or a listing",
-	"extensions/bytefly/panel/skills.ts": "the skill lookup loads when /bytefly lists skills or opens the panel",
+	"packages/pi-bytefly/extensions/bytefly/picker/discovery.ts":
+		"resource discovery loads when /bytefly lists or opens the panel",
+	"packages/pi-bytefly/extensions/bytefly/picker/runtime.ts":
+		"the picker runtime loads when /bytefly opens its panel or a listing",
+	"packages/pi-bytefly/extensions/bytefly/panel/skills.ts":
+		"the skill lookup loads when /bytefly lists skills or opens the panel",
 };
 
 /**
@@ -387,12 +382,11 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * that reached both halves deferred what it does not need before its first draw (card #1126).
  */
 
-/** A repo-relative path, in the spelling the maps use. */
 function repoRelative(file: string): string {
 	return posixPath(relative(REPO, file));
 }
 
-/** Every `.ts` module under `extensions/` and `lib/`, for the rule and map checks. */
+/** Every `.ts` module under the four packs' `extensions/` and the base's `lib/`. */
 function everySourceFile(): string[] {
 	const found: string[] = [];
 	const walk = (dir: string): void => {
@@ -402,7 +396,11 @@ function everySourceFile(): string[] {
 			else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) found.push(path);
 		}
 	};
-	for (const dir of ["extensions", "lib"]) walk(join(REPO, dir));
+	for (const dir of ["pi-bytefly", "pi-bytefly-code", "pi-bytefly-team", "pi-bytefly-wechat"].map((pkg) =>
+		join("packages", pkg, "extensions"),
+	))
+		walk(join(REPO, dir));
+	walk(join(REPO, "packages", "pi-bytefly", "lib"));
 	return found;
 }
 
@@ -451,12 +449,14 @@ describe("registration module budget", () => {
 			["lib/host/git/index.ts", "the cluster repo-key loads with it"],
 			["lib/host/git/runner.ts", "the cluster repo-key loads with it"],
 			["lib/host/git/read.ts", "the cluster repo-key loads with it"],
-			["extensions/plan/plan-files.ts", "the write and saveFeedback calls"],
+			["packages/pi-bytefly/extensions/plan/plan-files.ts", "the write and saveFeedback calls"],
 			["lib/host/files.ts", "the temp name plan-files keeps"],
 			["lib/rails.ts", "the index command, which loads it with the dock"],
-			["extensions/plan/review-lazy.ts", "the review screen, on exit"],
+			["packages/pi-bytefly/extensions/plan/review-lazy.ts", "the review screen, on exit"],
 		];
-		const graph = [...staticGraph(join(REPO, "extensions", "plan", "index.ts"))].map(repoRelative);
+		const graph = [...staticGraph(join(REPO, "packages", "pi-bytefly", "extensions", "plan", "index.ts"))].map(
+			repoRelative,
+		);
 		const reached = deferred.filter(([path]) => graph.includes(path)).map(([path]) => path);
 		expect(reached, "a deferral was reverted: load the module inside the call that needs it").toEqual([]);
 	});
@@ -465,7 +465,7 @@ describe("registration module budget", () => {
 		// The property, not a row: the five that only prune their own message must not pay
 		// `lib/notice.ts`, while the one that builds it and the one that draws it do (#658).
 		const viaHandler = ["goal", "todo", "plan", "memory", "board"];
-		const notice = join(REPO, "lib/host", "notice.ts");
+		const notice = join(LIBRARY, "host", "notice.ts");
 		const paying = ENTRIES.filter((entry) => viaHandler.includes(entryName(entry)) && staticGraph(entry).has(notice));
 		expect(paying.map(entryName), "load the rule inside the context handler that calls it").toEqual([]);
 		// The two that pay it are the premise of no row moving: `pending` assembles the notice and
@@ -486,12 +486,12 @@ describe("registration module budget", () => {
 		// mail stores are synchronous factories whose methods close over `busPaths`, so an async
 		// factory would be the price of its row falling.
 		const carriers = ENTRIES.filter((entry) => entryName(entry) !== "team");
-		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib/record/session/layout.ts")));
+		const reached = carriers.filter((entry) => staticGraph(entry).has(join(LIBRARY, "record/session/layout.ts")));
 		expect(reached.map(entryName), "load the layer inside the read that spells a path").toEqual([]);
 		const owner = ENTRIES.find((entry) => entryName(entry) === "team");
 		expect(owner, "the merged entry is the layer's owner").toBeDefined();
 		expect(
-			staticGraph(owner as string).has(join(REPO, "lib/record/session/layout.ts")),
+			staticGraph(owner as string).has(join(LIBRARY, "record/session/layout.ts")),
 			"team keeps the layer: its mail factories are synchronous",
 		).toBe(true);
 	});

@@ -1,0 +1,65 @@
+/**
+ * The membership — who is here, and who is on the team.
+ *
+ * `/team` prints the round the record already holds, `join` puts this session on the team under a
+ * name, `leave` takes it off, and `<name>` prints one member. It is a function rather than its own
+ * entry now: the cards are the round's work and the mail is how it talks, so all three are one
+ * extension and only the entry may wire them (`../index.ts`).
+ *
+ * Registration only. Every read the round needs is deferred behind the record below, so a session
+ * that never types `/team` pays for no store, no roster and no seat.
+ */
+
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { createRegister, createUnregister } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { registerCommands } from "./commands.ts";
+import { type TeamDeferred, type TeamWindow, teamWindowFor } from "./window.ts";
+import * as teammateModule from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import * as selfModule from "@gavin-hu/pi-bytefly/lib/record/session/self.ts";
+import * as joinModule from "@gavin-hu/pi-bytefly/lib/record/team/join.ts";
+import * as nameModule from "@gavin-hu/pi-bytefly/lib/record/team/name.ts";
+
+/**
+ * Every module this entry defers, behind one `lazy` each: one place, one idiom, and the record is
+ * carried to the window and the doors, so a leaf loads through the same memo (#1208).
+ *
+ * `lazy` drops a rejection, so a failed load is asked again next turn rather than answered for the
+ * process's life.
+ */
+function createDeferred(): TeamDeferred {
+	return {
+		self: { get: async () => selfModule, peek: () => selfModule },
+		seat: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/seat.ts")),
+		teammate: { get: async () => teammateModule, peek: () => teammateModule },
+		join: { get: async () => joinModule, peek: () => joinModule },
+		name: { get: async () => nameModule, peek: () => nameModule },
+	};
+}
+
+/** Test seams: a window of its own, so a suite drives the doors without a repository. */
+export interface TeamDeps {
+	window?: TeamWindow;
+}
+
+export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): void {
+	// Its own enable name, and the only gate this entry has: with `team` off, a session still holds and
+	// lands cards, and with `board` off, this still answers who is here (#1182).
+	if (!isExtensionEnabled("team")) return;
+	const deferred = createDeferred();
+	const session = deps.window ?? teamWindowFor(pi, { defer: deferred });
+	// One register for the tool and the command: a round's claim and `/team join` are two doors to the
+	// same team, and the command is a request over `pi.events` because it cannot call a tool.
+	const register = createRegister(pi);
+	// The other way out of the same team, on the same transport: `/team leave` is a command, so it
+	// cannot call the bus's own unregister either.
+	const leave = createUnregister(pi);
+	const events = lazy(() => import("@gavin-hu/pi-bytefly/lib/host/events.ts"));
+	/** The bar's redraw: a join or a leave changes who the round draws, and the page is told. */
+	const announce = async (): Promise<void> => {
+		const { TEAMMATE_CHANNEL } = await events.get();
+		pi.events.emit(TEAMMATE_CHANNEL, undefined);
+	};
+	registerCommands(pi, session, { team: register, leave, announce, defer: deferred });
+}

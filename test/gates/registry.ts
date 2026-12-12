@@ -16,12 +16,15 @@ import { caseBudget } from "./rules/case-budget.ts";
 import { changelogNotes } from "./rules/changelog-notes.ts";
 import { configDocs } from "./rules/config-docs.ts";
 import { conventions } from "./rules/conventions.ts";
+import { deferrals } from "./rules/deferrals.ts";
 import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
 import { docTables } from "./rules/doc-tables.ts";
+import { docsParity } from "./rules/docs-parity.ts";
 import { domReads } from "./rules/dom-reads.ts";
 import { drift } from "./rules/drift.ts";
 import { entryBudget } from "./rules/entry-budget.ts";
+import { fixtures } from "./rules/fixtures.ts";
 import { importCycles } from "./rules/import-cycles.ts";
 import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
@@ -29,6 +32,7 @@ import { moduleSizes } from "./rules/module-sizes.ts";
 import { names } from "./rules/names.ts";
 import { nextSkill } from "./rules/next-skill.ts";
 import { noMeasure } from "./rules/no-measure.ts";
+import { packages } from "./rules/packages.ts";
 import { pageShell } from "./rules/page-shell.ts";
 import { paletteCopies } from "./rules/palette-copies.ts";
 import { paletteDistinctness } from "./rules/palette-distinctness.ts";
@@ -38,9 +42,11 @@ import { previewSkill } from "./rules/preview-skill.ts";
 import { refactorSkill } from "./rules/refactor-skill.ts";
 import { scriptsSurface } from "./rules/scripts-surface.ts";
 import { sharedHome } from "./rules/shared-home.ts";
+import { skillBank } from "./rules/skill-bank.ts";
 import { skillDocs } from "./rules/skill-docs.ts";
 import { suiteSizes } from "./rules/suite-sizes.ts";
 import { testDocs } from "./rules/test-docs.ts";
+import { testOwnership } from "./rules/test-ownership.ts";
 import { themeRamp } from "./rules/theme-ramp.ts";
 import { toolActivation } from "./rules/tool-activation.ts";
 import { tuiExpandKey } from "./rules/tui-expand-key.ts";
@@ -56,12 +62,15 @@ export const LAWS: readonly Law[] = [
 	changelogNotes,
 	configDocs,
 	conventions,
+	deferrals,
 	docCounts,
 	docLinks,
 	docTables,
+	docsParity,
 	domReads,
 	drift,
 	entryBudget,
+	fixtures,
 	importCycles,
 	layout,
 	libIndex,
@@ -69,6 +78,7 @@ export const LAWS: readonly Law[] = [
 	names,
 	nextSkill,
 	noMeasure,
+	packages,
 	pageShell,
 	paletteCopies,
 	paletteDistinctness,
@@ -78,9 +88,11 @@ export const LAWS: readonly Law[] = [
 	refactorSkill,
 	scriptsSurface,
 	sharedHome,
+	skillBank,
 	skillDocs,
 	suiteSizes,
 	testDocs,
+	testOwnership,
 	themeRamp,
 	toolActivation,
 	tuiExpandKey,

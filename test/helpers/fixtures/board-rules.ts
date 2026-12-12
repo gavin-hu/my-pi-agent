@@ -11,16 +11,21 @@
  * `card.ts`'s own record is `test/helpers/fixtures/board-cards.ts`.
  */
 
-import type { Card } from "../../../lib/record/board/card.ts";
-import { boardConfig, type BoardConfig } from "../../../extensions/team/card/config.ts";
-import type { Contract } from "../../../lib/record/board/contract.ts";
-import type { LandingVerdict } from "../../../extensions/team/card/answer.ts";
-import type { LandingCommit, LandingProof } from "../../../extensions/team/card/landing.ts";
-import { promiseEvidence } from "../../../lib/record/board/sign.ts";
-import { DEFAULT_WIP, MAX_WIP } from "../../../lib/record/board/settings.ts";
-import { indexOf } from "../../../lib/record/board/links.ts";
-import { applyOp as apply, createCard, mayOp as dryRun, type OpResult } from "../../../extensions/team/card/rules.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { boardConfig, type BoardConfig } from "@gavin-hu/pi-bytefly-team/extensions/team/card/config.ts";
+import type { Contract } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { LandingVerdict } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
+import type { LandingCommit, LandingProof } from "@gavin-hu/pi-bytefly-team/extensions/team/card/landing.ts";
+import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { indexOf } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
+import {
+	applyOp as apply,
+	createCard,
+	mayOp as dryRun,
+	type OpResult,
+} from "@gavin-hu/pi-bytefly-team/extensions/team/card/rules.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 
 /** The session holding the seat: the one actor a move reads as the lead, and never a signer. */
 export const LEAD: Actor = { id: "s-lead", label: "billing-lead", seat: "held" };

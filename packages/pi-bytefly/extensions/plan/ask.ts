@@ -1,0 +1,115 @@
+/**
+ * The `ask` tier's gate: one dialog per call, a yes that outlives a turn only when a person says so, and a
+ * refusal when there is nobody to ask.
+ *
+ * Three rules, and each is a way this tier could quietly become an `allow`:
+ *
+ * - **A no is not re-asked in the same turn.** The answer is remembered per key for the turn and dropped
+ *   when it ends, so a model that calls the same tool twice in one turn is answered once.
+ * - **A session-wide yes lives on the branch**, as a custom entry. Nothing here holds it in a map that
+ *   would survive a `/tree` onto a branch nobody answered on — the gate reads the entries of the line the
+ *   session is actually on.
+ * - **No UI is a no.** An unanswered question fails closed, and says so, because a print-mode run or a
+ *   dismissed dialog must not be a silent yes.
+ */
+
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { Verdict } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+
+/** The custom entry a session-scoped yes is recorded in, so `/resume` and `/tree` replay it. */
+export const ASK_ENTRY = "plan-mode-ask";
+
+/** The answers the dialog offers, in the order it offers them. */
+export const ASK_CHOICES = ["Allow once", "Allow for this session", "No"] as const;
+
+/** The answers a call nobody has classified can have: a session-wide yes needs a name to file. */
+export const ASK_ONCE_CHOICES = [ASK_CHOICES[0], ASK_CHOICES[2]] as const;
+
+/** What a declined call and an unanswerable one say, so a model does not retry either. */
+export function declinedReason(why: string): string {
+	return `${why} The human declined. Do not retry: ask them with \`question\` if you need it.`;
+}
+
+/** The sentence a call with nobody to ask earns. */
+export function unanswerableReason(why: string): string {
+	return `${why} Nobody could be asked: this session has no UI.`;
+}
+
+/** The keys a branch carries: every session-scoped yes on the line this session is on. */
+export function allowedKeys(entries: readonly unknown[]): Set<string> {
+	const keys = new Set<string>();
+	for (const raw of entries) {
+		const entry = raw as { type?: string; customType?: string; data?: unknown };
+		if (entry.type !== "custom" || entry.customType !== ASK_ENTRY) continue;
+		const key = (entry.data as { key?: unknown } | undefined)?.key;
+		if (typeof key === "string" && key !== "") keys.add(key);
+	}
+	return keys;
+}
+
+export interface AskGate {
+	/**
+	 * Ask whether a call may run, and answer `undefined` when it may or the sentence that refuses it.
+	 *
+	 * A call the mode did not put at `ask` is not this gate's question and passes through, so a caller can
+	 * hand it every call.
+	 */
+	allow(ctx: ExtensionContext, call: string, verdict: Verdict): Promise<string | undefined>;
+	/** Forget this turn's answers: called when the mode leaves, or the turn ends. */
+	clear(): void;
+}
+
+export function createAskGate(pi: ExtensionAPI, options: { title?: (call: string) => string } = {}): AskGate {
+	/** This turn's answers, by key: a yes and a no both hold until the turn ends. */
+	const turn = new Map<string, boolean>();
+	/** The ask in flight per key, so a batch of parallel calls of one kind gets one dialog. */
+	const inflight = new Map<string, Promise<string | undefined>>();
+	const title = options.title ?? ((call: string): string => `Planning: ${call}`);
+
+	/** One dialog, and the three answers it can become. */
+	const dialog = async (ctx: ExtensionContext, call: string, verdict: Verdict, key: string | undefined) => {
+		if (!ctx.hasUI) return unanswerableReason(verdict.why);
+		const choices = key === undefined ? [...ASK_ONCE_CHOICES] : [...ASK_CHOICES];
+		const answer = await ctx.ui.select(title(call), choices);
+		if (answer === ASK_CHOICES[0]) {
+			if (key !== undefined) turn.set(key, true);
+			return undefined;
+		}
+		if (answer === ASK_CHOICES[1] && key !== undefined) {
+			// The one answer that outlives the turn, recorded where a `/resume` will find it again.
+			turn.set(key, true);
+			pi.appendEntry(ASK_ENTRY, { key });
+			return undefined;
+		}
+		if (key !== undefined) turn.set(key, false);
+		return declinedReason(verdict.why);
+	};
+
+	const allow = async (ctx: ExtensionContext, call: string, verdict: Verdict): Promise<string | undefined> => {
+		if (verdict.tier !== "ask") return undefined;
+		const key = verdict.key;
+		if (key !== undefined) {
+			const answered = turn.get(key);
+			if (answered === true) return undefined;
+			if (answered === false) return declinedReason(verdict.why);
+			if (allowedKeys(ctx.sessionManager.getBranch()).has(key)) return undefined;
+			const pending = inflight.get(key);
+			if (pending !== undefined) return pending;
+		}
+		const asking = dialog(ctx, call, verdict, key);
+		const slot = key ?? call;
+		inflight.set(slot, asking);
+		try {
+			return await asking;
+		} finally {
+			inflight.delete(slot);
+		}
+	};
+
+	// A turn's answers are its own: the next one asks again unless the person said "for this session".
+	pi.on("turn_end", async () => {
+		turn.clear();
+	});
+
+	return { allow, clear: () => turn.clear() };
+}

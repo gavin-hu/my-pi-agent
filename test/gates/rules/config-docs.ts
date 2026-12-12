@@ -12,31 +12,31 @@
  * `NO_DEFAULT` lists the documented keys that deliberately have no default.
  */
 
-import { DEFAULT_REVIEW_CONFIG } from "../../../extensions/codebase/config/review.ts";
-import { DEFAULT_CHROME_CONFIG } from "../../../extensions/bytefly/chrome.ts";
-import { DEFAULT_BYTEFLY_CONFIG } from "../../../extensions/bytefly/footer/price/config.ts";
-import { DEFAULT_NOTIFY_CONFIG } from "../../../extensions/bytefly/notify/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG } from "../../../extensions/codebase/config/browse.ts";
-import { DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG } from "../../../extensions/file-read/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_JOB_CONFIG } from "../../../extensions/job/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "../../../extensions/job/watch/config.ts";
-import { DEFAULT_MEMORY_CONFIG } from "../../../extensions/memory/config.ts";
-import { DEFAULT_SESSION_BUS_CONFIG } from "../../../extensions/team/mail/open.ts";
-import { DEFAULT_PLAN_CONFIG } from "../../../extensions/plan/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "../../../extensions/git/rewind/config/config.ts";
-import { DEFAULT_SUBAGENT_CONFIG } from "../../../extensions/subagent/config.ts";
-import { DEFAULT_TODO_CONFIG } from "../../../extensions/todo/config.ts";
-import { DEFAULT_FETCH_CONFIG } from "../../../extensions/web-access/fetch/config.ts";
-import { DEFAULT_SEARCH_CONFIG } from "../../../extensions/web-access/search/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "../../../extensions/wechat/config.ts";
-import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "../../../extensions/git/worktree/config.ts";
+import { DEFAULT_REVIEW_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/review.ts";
+import { DEFAULT_CHROME_CONFIG } from "@gavin-hu/pi-bytefly/extensions/bytefly/chrome.ts";
+import { DEFAULT_BYTEFLY_CONFIG } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/price/config.ts";
+import { DEFAULT_NOTIFY_CONFIG } from "@gavin-hu/pi-bytefly/extensions/bytefly/notify/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_FILE_BROWSE_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/browse.ts";
+import { DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG } from "@gavin-hu/pi-bytefly/extensions/file-read/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_JOB_CONFIG } from "@gavin-hu/pi-bytefly/extensions/job/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/job/watch/config.ts";
+import { DEFAULT_MEMORY_CONFIG } from "@gavin-hu/pi-bytefly/extensions/memory/config.ts";
+import { DEFAULT_SESSION_BUS_CONFIG } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/open.ts";
+import { DEFAULT_PLAN_CONFIG } from "@gavin-hu/pi-bytefly/extensions/plan/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "@gavin-hu/pi-bytefly/extensions/git/rewind/config/config.ts";
+import { DEFAULT_SUBAGENT_CONFIG } from "@gavin-hu/pi-bytefly/extensions/subagent/config.ts";
+import { DEFAULT_TODO_CONFIG } from "@gavin-hu/pi-bytefly/extensions/todo/config.ts";
+import { DEFAULT_FETCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access/fetch/config.ts";
+import { DEFAULT_SEARCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access/search/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/config.ts";
+import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "@gavin-hu/pi-bytefly/extensions/git/worktree/config.ts";
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WAIVER,
 	DEFAULT_WIP,
-} from "../../../lib/record/board/settings.ts";
-import { DEFAULT_SERVE_CONFIG } from "../../../lib/host/serve-config.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { DEFAULT_SERVE_CONFIG } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 

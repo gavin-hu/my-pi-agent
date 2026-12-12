@@ -6,7 +6,7 @@
  * #475). One chain, read by both, so a fixture edit cannot make one suite disagree with the other.
  */
 
-import type { LandingCommit, LandingProof } from "../../../extensions/team/card/landing.ts";
+import type { LandingCommit, LandingProof } from "@gavin-hu/pi-bytefly-team/extensions/team/card/landing.ts";
 
 /** The card every sentence names. */
 export const ID = "12";

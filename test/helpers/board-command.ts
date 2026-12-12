@@ -10,12 +10,12 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BOARD_COMMAND, registerCommands } from "../../extensions/team/commands.ts";
-import type { RosterSession } from "../../lib/record/session/roster.ts";
-import type { Deliver, Register, Registered, RegisterInput } from "../../lib/record/session/client.ts";
-import type { BoardSession, TeamState } from "../../extensions/team/card/session.ts";
-import { personActor } from "../../lib/record/board/sign.ts";
-import type { BoardStore } from "../../extensions/team/card/door.ts";
+import { BOARD_COMMAND, registerCommands } from "@gavin-hu/pi-bytefly-team/extensions/team/commands.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { Deliver, Register, Registered, RegisterInput } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { BoardSession, TeamState } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
+import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { boardHarness } from "./board.ts";
 import { runner } from "./board-signs.ts";
 import { registeredRecord } from "./bus.ts";
@@ -26,8 +26,8 @@ import { makeTempTracker } from "./git.ts";
 /** The person at the keyboard: the one actor a sign is taken from. */
 const PERSON = personActor();
 
-import type { BoardPage, BoardPageStatus, PageStart } from "../../extensions/team/page.ts";
-import type { VerifyRun } from "../../extensions/team/card/answer.ts";
+import type { BoardPage, BoardPageStatus, PageStart } from "@gavin-hu/pi-bytefly-team/extensions/team/page.ts";
+import type { VerifyRun } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
 import { stubDeferred } from "./board.ts";
 
 /** A page that records every call and answers with a fixed status. */

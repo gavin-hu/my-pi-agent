@@ -18,14 +18,29 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { kitNamesIn, rule, rulesClass, sourcesUnder } from "./helpers/web-classes.ts";
-import { WEB_COMPONENTS_CSS } from "../lib/surface/web/components.ts";
-import { WEB_SHELL_CSS } from "../lib/surface/web/shell.ts";
-import { BOARD_CSS } from "../extensions/team/view/styles.ts";
-import { REVIEW_CSS } from "../extensions/plan/web/web-page.ts";
-import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/codebase/view/review/styles.ts";
-import { BROWSE_CSS } from "../extensions/codebase/view/browse/styles.ts";
+import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
+import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { BOARD_CSS } from "@gavin-hu/pi-bytefly-team/extensions/team/view/styles.ts";
+import { REVIEW_CSS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
+import {
+	REVIEW_CSS as CODE_REVIEW_CSS,
+	REVIEW_NARROW_PX,
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/review/styles.ts";
+import { BROWSE_CSS } from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/browse/styles.ts";
 
 const root = join(import.meta.dir, "..");
+
+/** The published library, which is where the shared sheets live now. */
+const library = join(root, "packages", "pi-bytefly", "lib");
+
+/** The published extensions, which is where a page that is not a facet lives now. */
+const published = join(root, "packages", "pi-bytefly", "extensions");
+
+/** The code pack's extensions, whose two pages are served from here since the split. */
+const coded = join(root, "packages", "pi-bytefly-code", "extensions");
+
+/** The team pack's, which the board's page is served from. */
+const teamed = join(root, "packages", "pi-bytefly-team", "extensions");
 
 /** One whole `@media (max-width: <px>px){…}` block, brace-matched, or `""` when there is none. */
 function mediaBlock(css: string, px: number): string {
@@ -91,14 +106,14 @@ interface ServedPage {
 const PAGES: readonly ServedPage[] = [
 	{
 		page: "team",
-		dir: join(root, "extensions/team/view"),
+		dir: join(teamed, "team/view"),
 		skip: ["styles.ts"],
 		css: BOARD_CSS,
 		exceptions: [],
 	},
 	{
 		page: "plan",
-		dir: join(root, "extensions/plan/web"),
+		dir: join(published, "plan/web"),
 		skip: ["web-page.ts"],
 		// The page's markup and its sheet share a file, so the sheet is read out of the text before the
 		// scan: otherwise every class the sheet rules would be "written" by the page.
@@ -110,21 +125,21 @@ const PAGES: readonly ServedPage[] = [
 	},
 	{
 		page: "codebase/review",
-		dir: join(root, "extensions/codebase/view/review"),
+		dir: join(coded, "codebase/view/review"),
 		// The diff body is `lib/surface/diff`'s markup and the file body is `lib/surface/page/file.ts`'s:
 		// the page supplies the diff's rules, so both are read as this page's other writers.
-		extraSources: [join(root, "lib/surface/diff")],
-		extraFiles: [join(root, "lib/surface/page/file.ts")],
+		extraSources: [join(library, "surface/diff")],
+		extraFiles: [join(library, "surface/page/file.ts")],
 		skip: ["styles.ts"],
 		css: CODE_REVIEW_CSS,
 		exceptions: [],
 	},
 	{
 		page: "codebase/browse",
-		dir: join(root, "extensions/codebase/view/browse"),
+		dir: join(coded, "codebase/view/browse"),
 		// The file page's body is the same module's markup now, so the guard reads it as this page's
 		// second writer too — the file, not the ring, which also draws the frame and the strip's door.
-		extraFiles: [join(root, "lib/surface/page/file.ts")],
+		extraFiles: [join(library, "surface/page/file.ts")],
 		skip: ["styles.ts"],
 		css: BROWSE_CSS,
 		exceptions: [],
@@ -243,10 +258,12 @@ describe("a served page's kit classes", () => {
 		// row here — one per page it dresses, so a fourth page cannot appear without one.
 		const manifest: string[] = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")).pi.extensions;
 		const usesKit = manifest
-			.map((entry: string) => entry.split("/")[2] ?? "")
+			.map((entry: string) => entry.split("/").at(-2) ?? "")
 			.filter((name: string) => name !== "")
 			.filter((name: string) => {
-				const dir = join(root, "extensions", name);
+				// The entry names the directory that holds its `index.ts`, wherever the package roots it.
+				const declared = manifest.find((entry) => entry.split("/").at(-2) === name) ?? "";
+				const dir = join(root, declared.replace(/\/index\.ts$/, ""));
 				return readdirSync(dir, { recursive: true })
 					.filter((file) => String(file).endsWith(".ts"))
 					.map((file) => readFileSync(join(dir, String(file)), "utf-8"))

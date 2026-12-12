@@ -24,9 +24,10 @@
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative as relativePath } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { ROOT_TOOL_NAMES } from "../extensions/git/worktree/root-tools.ts";
+import { ROOT_TOOL_NAMES } from "@gavin-hu/pi-bytefly/extensions/git/worktree/root-tools.ts";
+import { relative, sourceDirs } from "./helpers/scan.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "./helpers/env.ts";
 import { createFakePi } from "./helpers/fakes.ts";
@@ -43,31 +44,44 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")) as {
 /** The extension entry files the package manifest declares. */
 const manifest: string[] = pkg.pi.extensions;
 
-/** Every directory under `extensions/`, as a manifest entry. */
-function declaredFromDisk(): string[] {
-	return extensionNames().map((name) => `./extensions/${name}/index.ts`);
+/** The package that publishes the extensions and skills the facets build on. */
+const PUBLISHED = join(root, "packages", "pi-bytefly");
+
+/** Every extension directory the checkout holds, with the package-relative root that holds it. */
+function extensionEntries(): Array<{ name: string; dir: string }> {
+	return sourceDirs("extensions").flatMap((root) =>
+		readdirSync(root)
+			.filter((name) => statSync(join(root, name)).isDirectory())
+			.map((name) => ({ name, dir: relative(root) })),
+	);
 }
 
-/** Every directory under `extensions/`, by name. */
+/** Every extension directory the checkout holds, at whichever depth a package roots it. */
 function extensionNames(): string[] {
-	return readdirSync(join(root, "extensions"))
-		.filter((name) => statSync(join(root, "extensions", name)).isDirectory())
+	return extensionEntries()
+		.map((entry) => entry.name)
 		.sort();
 }
 
+/** Every directory under a package's `extensions/`, as the manifest spells that entry. */
+function declaredFromDisk(): string[] {
+	return extensionEntries()
+		.map(({ name, dir }) => `./${dir}/${name}/index.ts`)
+		.sort();
+}
 /** Every packaged skill, found on disk: one `SKILL.md` per skill directory. */
 function skillFiles(): string[] {
-	return walkFiles(join(root, "skills")).filter((file) => file.endsWith("/SKILL.md"));
+	return walkFiles(join(PUBLISHED, "skills")).filter((file) => file.endsWith("/SKILL.md"));
 }
 
 /** The skill directory a `SKILL.md` sits in, as the README links it. */
 function skillName(file: string): string {
-	return file.slice(posixPath(join(root, "skills")).length + 1).split("/")[0];
+	return file.slice(posixPath(join(PUBLISHED, "skills")).length + 1).split("/")[0];
 }
 
 /** Every theme the package ships. */
 function themeFiles(): string[] {
-	return readdirSync(join(root, "themes")).filter((name) => name.endsWith(".json"));
+	return readdirSync(join(root, "packages", "pi-bytefly", "themes")).filter((name) => name.endsWith(".json"));
 }
 
 /** How many things a factory registered for the host to hold. */
@@ -105,7 +119,7 @@ describe("extension manifest", () => {
 });
 
 describe("skill manifest", () => {
-	const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")) as {
+	const pkg = JSON.parse(readFileSync(join(PUBLISHED, "package.json"), "utf-8")) as {
 		files?: string[];
 		pi?: { skills?: string[] };
 	};
@@ -131,7 +145,7 @@ describe("skill manifest", () => {
 		}));
 		const missing = skillFiles().flatMap((file) =>
 			pages
-				.filter(({ text }) => !text.includes(`](./skills/${skillName(file)}/SKILL.md)`))
+				.filter(({ text }) => !text.includes(`](./packages/pi-bytefly/skills/${skillName(file)}/SKILL.md)`))
 				.map(({ page }) => `${file}: no row in ${page}`),
 		);
 		expect(missing, "a packaged skill the entry READMEs do not list").toEqual([]);
@@ -257,7 +271,7 @@ describe("the host packages", () => {
 describe("the documented footprint", () => {
 	/** The pages that state how big the pack is, where a reader weighs it. */
 	const pages = [join(root, "README.md"), join(root, "README.zh-CN.md")].map((file) => ({
-		file: relative(root, file),
+		file: relativePath(root, file),
 		text: readFileSync(file, "utf-8"),
 	}));
 

@@ -19,7 +19,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT_TOOL_NAMES } from "../../extensions/git/worktree/root-tools.ts";
+import { ROOT_TOOL_NAMES } from "@gavin-hu/pi-bytefly/extensions/git/worktree/root-tools.ts";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "./env.ts";
 import { createFakePi } from "./fakes.ts";
 
@@ -43,7 +43,7 @@ export function catalogCounts(): { extensions: number; skills: number; themes: n
 		// A packaged skill is a directory with a `SKILL.md`, which is also the rule
 		// `extension-load.test.ts` holds Pi's loader to.
 		skills: countDirectories("skills", "SKILL.md"),
-		themes: readdirSync(join(root, "themes")).filter((name) => name.endsWith(".json")).length,
+		themes: readdirSync(join(root, "packages", "pi-bytefly", "themes")).filter((name) => name.endsWith(".json")).length,
 	};
 }
 

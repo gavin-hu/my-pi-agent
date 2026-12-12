@@ -13,6 +13,7 @@
  */
 
 import ts from "typescript";
+import { insideOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { withFiles, type Tree } from "../tree.ts";
 
@@ -46,7 +47,10 @@ interface CallSite {
 function doorFiles(tree: Tree): string[] {
 	return tree
 		.paths()
-		.filter((path) => DOOR_DIRS.some((dir) => path.startsWith(dir)) || DOOR_FILES.some((file) => file === path))
+		.filter((path) => {
+			const row = insideOf(tree, path);
+			return DOOR_DIRS.some((dir) => row.startsWith(dir)) || DOOR_FILES.some((file) => file === path);
+		})
 		.filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts"))
 		.sort();
 }
@@ -138,14 +142,18 @@ export const planStart: Law = {
 			callsIn(tree, file).some((call) => call.answer.kind === "bound" && narrowsFirst(tree, call, call.answer.name)),
 		);
 		for (const file of SHIPPED) {
-			if (!narrowed.includes(file)) problems.push(`${file} — the door no longer narrows the review's refusal`);
+			if (!narrowed.some((path) => insideOf(tree, path) === file)) {
+				problems.push(`${file} — the door no longer narrows the review's refusal`);
+			}
 		}
 		return problems;
 	},
 	broken(tree) {
 		// One door that drops the answer it was handed: the union's refusal has nowhere to go.
+		const door = tree.paths().find((path) => insideOf(tree, path) === "extensions/plan/review.ts");
+		if (door === undefined) return withFiles(tree, { "extensions/plan/review.ts": "export {};\n" });
 		return withFiles(tree, {
-			"extensions/plan/review.ts": `${tree.text("extensions/plan/review.ts") ?? ""}\nawait web.start({ review: 1 });\n`,
+			[door]: `${tree.text(door) ?? ""}\nawait web.start({ review: 1 });\n`,
 		});
 	},
 };

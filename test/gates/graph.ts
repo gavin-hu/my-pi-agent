@@ -15,6 +15,7 @@
  */
 
 import ts from "typescript";
+import { manifestAt, type PackageManifest } from "../helpers/packages.ts";
 import type { Tree } from "./tree.ts";
 
 /** One file's specifiers, in source order, with the line each was written on. */
@@ -23,6 +24,13 @@ export interface Edge {
 	readonly specifier: string;
 	/** Whether this edge loads a value: false for a type-only form, which costs nothing at register. */
 	readonly loadsValue: boolean;
+	/**
+	 * Whether the edge is a dynamic `import()`: the one form that loads after the module initialises.
+	 *
+	 * `loadsValue: false` covers two unlike things — a type-only form, which `tsc` erases, and this — so
+	 * a rule asking "is this a deferral" asks here rather than inferring it from `loadsValue`.
+	 */
+	readonly deferred: boolean;
 }
 
 /** One parse per file per tree: a closure walks the same module many times. */
@@ -47,9 +55,9 @@ function parseEdges(tree: Tree, path: string, staticOnly: boolean): Edge[] {
 	const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 	const found: Edge[] = [];
 	const lineOf = (node: ts.Node): number => file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-	const record = (node: ts.Node, literal: ts.Node | undefined, loadsValue = true): void => {
+	const record = (node: ts.Node, literal: ts.Node | undefined, loadsValue = true, deferred = false): void => {
 		if (literal !== undefined && ts.isStringLiteralLike(literal)) {
-			found.push({ line: lineOf(node), specifier: literal.text, loadsValue });
+			found.push({ line: lineOf(node), specifier: literal.text, loadsValue, deferred });
 		}
 	};
 	const visit = (node: ts.Node): void => {
@@ -61,12 +69,69 @@ function parseEdges(tree: Tree, path: string, staticOnly: boolean): Edge[] {
 				callee.kind === ts.SyntaxKind.ImportKeyword ||
 				(ts.isIdentifier(callee) && callee.text === "require") ||
 				(ts.isPropertyAccessExpression(callee) && callee.name.text === "require");
-			if (dynamic) record(node, node.arguments[0]);
+			if (dynamic) record(node, node.arguments[0], true, true);
 		}
 		ts.forEachChild(node, visit);
 	};
 	visit(file);
 	return staticOnly ? found.filter((edge) => edge.loadsValue) : found;
+}
+
+/** One import clause: the specifier as written, the names it reads, and whether it takes the module whole. */
+export interface Binding {
+	readonly specifier: string;
+	/** Every exported name the clause reads, `default` included. */
+	readonly names: readonly string[];
+	/** Whether the clause takes the module whole, which reads every export it has. */
+	readonly namespace: boolean;
+}
+
+/** The names one import or re-export clause takes from the module it names. */
+function boundNamesOf(node: ts.ImportDeclaration | ts.ExportDeclaration): Omit<Binding, "specifier"> {
+	if (ts.isImportDeclaration(node)) {
+		const clause = node.importClause;
+		if (!clause) return { names: [], namespace: false };
+		const names = clause.name ? ["default"] : [];
+		const named = clause.namedBindings;
+		if (!named) return { names, namespace: false };
+		if (ts.isNamespaceImport(named)) return { names, namespace: true };
+		return {
+			names: [...names, ...named.elements.map((element) => (element.propertyName ?? element.name).text)],
+			namespace: false,
+		};
+	}
+	const clause = node.exportClause;
+	if (!clause || !ts.isNamedExports(clause)) return { names: [], namespace: true };
+	return { names: clause.elements.map((element) => (element.propertyName ?? element.name).text), namespace: false };
+}
+
+/**
+ * What each import or re-export clause in one module binds, in source order.
+ *
+ * `edgesOf` answers *that* a module is named, which is what a placement rule asks. A rule asking
+ * *which* of its exports another module reads needs this: `import { a as b }` reads `a`, a
+ * side-effect import binds nothing, and a namespace import reads everything.
+ */
+export function bindingsOf(tree: Tree, path: string): Binding[] {
+	const text = tree.text(path);
+	if (text === undefined) return [];
+	const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+	const found: Binding[] = [];
+	const visit = (node: ts.Node): void => {
+		if (ts.isImportDeclaration(node)) {
+			if (ts.isStringLiteral(node.moduleSpecifier)) {
+				found.push({ specifier: node.moduleSpecifier.text, ...boundNamesOf(node) });
+			}
+		} else if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
+			found.push({ specifier: node.moduleSpecifier.text, ...boundNamesOf(node) });
+		} else if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
+			const expression = node.moduleReference.expression;
+			if (ts.isStringLiteral(expression)) found.push({ specifier: expression.text, names: [], namespace: true });
+		}
+		ts.forEachChild(node, visit);
+	};
+	visit(file);
+	return found;
 }
 
 /** A repository-relative path's directory, posix-spelled, `""` at the root. */
@@ -90,46 +155,24 @@ export function join(base: string, relative: string): string {
 	return folded.join("/");
 }
 
-/** One `package.json` the tree holds: the directory it roots, its name, and the entries it declares. */
-interface Package {
-	/** The directory the manifest sits in, `""` at the repository root. */
-	readonly root: string;
-	/** The name a specifier addresses it by, `""` when the manifest names none. */
-	readonly name: string;
-	/** `pi.extensions` as written, `[]` when the manifest declares none. */
-	readonly entries: readonly string[];
-}
-
 /** One read of the tree's manifests: a closure resolves an edge per edge, and each parse is the same one. */
-const packaged = new WeakMap<Tree, Package[]>();
+const packaged = new WeakMap<Tree, PackageManifest[]>();
 
-/** What one manifest says, or `undefined` when the tree holds no manifest there or it does not parse. */
-function manifestOf(text: string | undefined): Omit<Package, "root"> | undefined {
-	if (text === undefined) return undefined;
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(text);
-	} catch {
-		return undefined;
-	}
-	if (typeof parsed !== "object" || parsed === null) return undefined;
-	const manifest = parsed as { name?: unknown; pi?: { extensions?: unknown } };
-	const declared = manifest.pi?.extensions;
-	return {
-		name: typeof manifest.name === "string" ? manifest.name : "",
-		entries: Array.isArray(declared) ? declared.filter((entry): entry is string => typeof entry === "string") : [],
-	};
-}
-
-/** Every package the tree holds: each manifest it can read, with the directory that roots it. */
-function packagesIn(tree: Tree): Package[] {
+/**
+ * Every package the tree holds: each manifest it can read, with the directory that roots it.
+ *
+ * The manifest shape is `test/helpers/packages.ts`'s, so a disk-side gate and a rule handed a
+ * fixture agree about what a package is. Read from the tree rather than the checkout, so a law
+ * stays pure and a fixture can hold two packages in four files.
+ */
+export function packagesOf(tree: Tree): PackageManifest[] {
 	const cached = packaged.get(tree);
 	if (cached !== undefined) return cached;
-	const found: Package[] = [];
+	const found: PackageManifest[] = [];
 	for (const path of tree.paths()) {
 		if (path !== "package.json" && !path.endsWith("/package.json")) continue;
-		const manifest = manifestOf(tree.text(path));
-		if (manifest !== undefined) found.push({ root: dirOf(path), ...manifest });
+		const manifest = manifestAt(dirOf(path), tree.text(path));
+		if (manifest !== undefined) found.push(manifest);
 	}
 	packaged.set(tree, found);
 	return found;
@@ -156,7 +199,7 @@ function packagePath(tree: Tree, specifier: string): string | undefined {
 	// A package name alone names a manifest's own entry points, which are the runtime's question; `..`
 	// would fold to a path beside the package, which no specifier may reach.
 	if (rest.length === 0 || rest.includes("..")) return undefined;
-	const pkg = packagesIn(tree).find((candidate) => candidate.name === name);
+	const pkg = packagesOf(tree).find((candidate) => candidate.name === name);
 	return pkg === undefined ? undefined : join(pkg.root, rest.join("/"));
 }
 
@@ -206,9 +249,49 @@ export function reach(tree: Tree, entry: string, staticOnly = false): Set<string
  * why a package root cannot change what an extension is called.
  */
 export function entriesOf(tree: Tree): string[] {
-	return packagesIn(tree)
+	return packagesOf(tree)
 		.flatMap((pkg) => pkg.entries.map((entry) => join(pkg.root, entry)))
 		.sort();
+}
+
+/** The package a tree path belongs to: the deepest root that names it, or nothing for no package. */
+export function packageOfPath(tree: Tree, path: string): PackageManifest | undefined {
+	let found: PackageManifest | undefined;
+	for (const pkg of packagesOf(tree)) {
+		if (pkg.root !== "" && !path.startsWith(`${pkg.root}/`)) continue;
+		if (found === undefined || pkg.root.length > found.root.length) found = pkg;
+	}
+	return found;
+}
+
+/** A tree path as its own package spells it: `lib/base/text.ts`, whichever root holds it. */
+export function insideOf(tree: Tree, path: string): string {
+	const pkg = packageOfPath(tree, path);
+	return pkg === undefined || pkg.root === "" ? path : path.slice(pkg.root.length + 1);
+}
+
+/**
+ * The directory the packaged skills live in, wherever the package that ships them roots it.
+ *
+ * A skill is a directory holding a `SKILL.md`, so the root is one segment above the first one found —
+ * the same rule a loader uses, and the reason a law about a skill reads the tree rather than a path.
+ */
+export function skillsRoot(tree: Tree): string {
+	const found = tree.paths().find((path) => path.endsWith("/SKILL.md"));
+	if (found === undefined) return "skills";
+	const at = found.slice(0, found.length - "/SKILL.md".length);
+	return at.slice(0, at.lastIndexOf("/")) || "skills";
+}
+
+/**
+ * Where a shipped theme lives: `themes/<name>.json` under the package that owns the themes.
+ *
+ * Read by kind rather than spelled, so a law about the palette reads the same file before and after
+ * the themes move into the package that publishes them.
+ */
+export function themePath(tree: Tree, name: string): string {
+	const found = tree.paths().find((path) => path.endsWith(`/themes/${name}.json`));
+	return found ?? `themes/${name}.json`;
 }
 
 /** Whether a path is a module the runtime loads: a source file under `extensions/` or `lib/`. */

@@ -10,7 +10,7 @@
 
 import { EXTENSION_SUITES, declaredRootSuites, declaredSuiteFiles } from "../../suite-manifest.ts";
 import type { Law } from "../law.ts";
-import { type Tree, withFiles } from "../tree.ts";
+import { kindDirs, sourceRoots, type Tree, withFiles } from "../tree.ts";
 
 /**
  * The directories `test/` may hold.
@@ -62,19 +62,22 @@ export const layout: Law = {
 		if (missingRoot.length > 0)
 			problems.push(`test/: create the declared contract, or remove it (${missingRoot.join(", ")})`);
 
-		const suiteLess = dirsUnder(tree, "extensions/").filter((name) => (EXTENSION_SUITES[name] ?? []).length === 0);
+		const suiteLess = kindDirs(tree, "extensions/")
+			.flatMap((prefix) => dirsUnder(tree, prefix))
+			.filter((name) => (EXTENSION_SUITES[name] ?? []).length === 0);
 		if (suiteLess.length > 0)
 			problems.push(`declare a capability suite in test/suite-manifest.ts (${suiteLess.join(", ")})`);
 
+		const sourceKinds = [...sourceRoots(tree), ...kindDirs(tree, "scripts/")];
 		const looseHelpers = tree
 			.paths()
 			.filter((path) => path.endsWith("/helpers.ts"))
-			.filter((path) => ["extensions/", "lib/", "test/"].some((root) => path.startsWith(root)))
+			.filter((path) => sourceKinds.some((root) => path.startsWith(root)))
 			.filter((path) => !path.startsWith("test/helpers"));
 		if (looseHelpers.length > 0) problems.push(`a helper lives only under test/helpers (${looseHelpers.join(", ")})`);
 
 		const declared = new Set(declaredSuiteFiles());
-		const undeclared = testsUnder(tree, ["extensions/", "lib/", "scripts/"]).filter((path) => !declared.has(path));
+		const undeclared = testsUnder(tree, sourceKinds).filter((path) => !declared.has(path));
 		if (undeclared.length > 0) problems.push(`declare the suite in test/suite-manifest.ts (${undeclared.join(", ")})`);
 		const gone = declaredSuiteFiles().filter((path) => tree.text(path) === undefined);
 		if (gone.length > 0)

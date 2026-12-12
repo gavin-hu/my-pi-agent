@@ -12,9 +12,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { channels } from "../lib/base/colour.ts";
-import type { Appearance } from "../lib/base/theme.ts";
-import { WEB_THEME_TOKENS } from "../lib/surface/web/tokens.ts";
+import { channels } from "@gavin-hu/pi-bytefly/lib/base/colour.ts";
+import type { Appearance } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
+import { WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import { type Copy, type Stylesheet, rewrite } from "./palette.ts";
 import { repo } from "./theme.ts";
 
@@ -153,7 +153,9 @@ describe("the palette copies", () => {
 		// `--success` is not one of them — the kit steps it toward the text in light, where the theme's
 		// green is 4.48:1 on the raised plane — so the derivation is `lib/surface/web/palette.test.ts`'s.
 		const drifted = (["dark", "light"] as const).flatMap((appearance) => {
-			const theme = JSON.parse(readFileSync(join(repo, `themes/bytefly-${appearance}.json`), "utf-8")) as {
+			const theme = JSON.parse(
+				readFileSync(join(repo, `packages/pi-bytefly/themes/bytefly-${appearance}.json`), "utf-8"),
+			) as {
 				vars: Record<string, string>;
 			};
 			return PLAIN.flatMap(([token, variable]) =>

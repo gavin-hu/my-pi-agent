@@ -8,11 +8,16 @@
  * retirement, and no directory of slots.
  */
 
-import { registerCommands, TEAM_COMMAND } from "../../extensions/team/member/commands.ts";
-import { readRoster } from "../../lib/record/session/roster-read.ts";
-import { teammateOf } from "../../lib/record/team/teammate.ts";
-import { type Deliver, type Register, type Registered, type RegisterInput } from "../../lib/record/session/client.ts";
-import { retireName } from "../../lib/record/team/team-retired.ts";
+import { registerCommands, TEAM_COMMAND } from "@gavin-hu/pi-bytefly-team/extensions/team/member/commands.ts";
+import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
+import { teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import {
+	type Deliver,
+	type Register,
+	type Registered,
+	type RegisterInput,
+} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { retireName } from "@gavin-hu/pi-bytefly/lib/record/team/team-retired.ts";
 import { boardHarness } from "./board.ts";
 import { registeredRecord, writeBusRecord, writeJoinedRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";

@@ -9,8 +9,8 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { SHIPPED_THEMES, asThemeDocument } from "../lib/base/theme.ts";
-import type { ThemeDocument } from "../lib/base/theme.ts";
+import { SHIPPED_THEMES, asThemeDocument } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
+import type { ThemeDocument } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
 import {
 	loadThemeFromPath,
 	setThemeInstance,
@@ -25,6 +25,8 @@ const APPEARANCE = "dark";
 /** The shipped theme JSON a capture draws with, named by the palette's own appearance. */
 const THEME_FILE = join(
 	repo,
+	"packages",
+	"pi-bytefly",
 	"themes",
 	`${SHIPPED_THEMES.find((entry) => entry.appearance === APPEARANCE)?.name ?? APPEARANCE}.json`,
 );

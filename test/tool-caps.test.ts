@@ -1,71 +1,71 @@
 /**
- * The shape of the tool surface: every bound is in the schema, every enum is a plain string
- * enum, and every description names only verbs the tool's own table publishes.
+ * The shape of the tool surface: every bound is in the schema, every enum is a plain string enum, and
+ * every description names only verbs the tool's own table publishes.
  *
- * Pi validates a call against the parameter schema before `execute`, so a bound written
- * there is refused by the host and reads in the definition the model gets every request;
- * a bound only the runtime holds is discovered by a failed call, which is a round trip the
- * model had no way to avoid.
+ * Pi validates a call against the parameter schema before `execute`, so a bound written there reads in
+ * the definition the model gets every request; one only the runtime holds is discovered by a failed
+ * call, a round trip the model had no way to avoid. A published bound is a few tokens per request; a
+ * refusal costs a whole turn. Prose keeps only what a schema cannot state, and a number clamps.
  *
- * The trade is lopsided, which is why this table is the default answer: a published bound is a
- * few tokens in every request, while a refusal costs a whole turn — the context is re-sent — and
- * whatever the tool's error result carries with it (memory's result is both of its stores). So a
- * bound a caller can count belongs in the schema. Prose keeps only what a schema cannot state: a
- * value's shape, a number one field shares across two verbs, or a cap a project's config may move,
- * which publishes the widest and names the configured one. A number clamps; a string refuses, so a
- * caller's words are never shortened; a dropped item is counted, and only display text is elided.
- * `lib/tool-schema.ts` documents the one form a provider without `anyOf` can express.
- *
- * The walk is the *registered* surface, loaded through the fake runtime the way
- * `extension-load.test.ts` loads it: a schema exported but never wired into `registerTool`
- * is one the model never receives, and a hand list would pass it. `naming.test.ts` takes
- * its names from the same walk, so a named and documented tool cannot go missing here.
+ * The walk is the *registered* surface through the fake runtime: a schema exported but never wired into
+ * `registerTool` is one the model never receives, and a hand list would pass it.
  */
 
 import { describe, expect, test } from "bun:test";
-import { LANES, MAX_WAITING } from "../lib/record/board/lane.ts";
-import { MAX_BASE_LENGTH } from "../extensions/codebase/diff/scope.ts";
+import { LANES, MAX_WAITING } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { MAX_BASE_LENGTH } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/scope.ts";
 import {
 	MAX_GIT_OUTPUT,
 	MAX_MESSAGE as GIT_MESSAGE,
 	MAX_PATH as GIT_PATH,
 	MAX_PATHS as GIT_PATHS,
 	MAX_REF as GIT_REF,
-} from "../extensions/git/tool.ts";
-import { MAX_STEP_LENGTH } from "../extensions/plan/doc/projections.ts";
-import { MAX_MEDIA_PATH, MAX_TEXT } from "../extensions/wechat/tools.ts";
-import { MAX_PATH_LENGTH as OPEN_PATH } from "../extensions/file-open/schema.ts";
-import { MAX_PATH_LENGTH as READ_PATH } from "../extensions/file-read/schema.ts";
-import { MAX_QUERY_LENGTH } from "../extensions/web-access/search/schema.ts";
-import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../lib/record/board/card.ts";
-import { MAX_CONTRACT } from "../lib/record/board/contract.ts";
-import { HEADER_MAX_WIDTH } from "../extensions/question/schema.ts";
-import { MESSAGE_FIELDS } from "../extensions/wechat/tools.ts";
-import { MAX_ENTRY_CHARS } from "../extensions/memory/schema.ts";
-import { MAX_KEY_CHARS } from "../extensions/memory/record.ts";
-import { MAX_LABEL as JOB_LABEL, MAX_COMMAND, MAX_STDIN } from "../extensions/job/schema.ts";
-import { MAX_WAIT_MS } from "../extensions/job/waiters.ts";
+} from "@gavin-hu/pi-bytefly/extensions/git/tool.ts";
+import { MAX_STEP_LENGTH } from "@gavin-hu/pi-bytefly/extensions/plan/doc/projections.ts";
+import { MAX_MEDIA_PATH, MAX_TEXT } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/tools.ts";
+import { MAX_PATH_LENGTH as OPEN_PATH } from "@gavin-hu/pi-bytefly/extensions/file-open/schema.ts";
+import { MAX_PATH_LENGTH as READ_PATH } from "@gavin-hu/pi-bytefly/extensions/file-read/schema.ts";
+import { MAX_QUERY_LENGTH } from "@gavin-hu/pi-bytefly/extensions/web-access/search/schema.ts";
+import {
+	MAX_DEPENDS,
+	MAX_NOTE,
+	MAX_PATH,
+	MAX_PATHS,
+	MAX_PLAN,
+	MAX_TITLE,
+} from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { MAX_CONTRACT } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { HEADER_MAX_WIDTH } from "@gavin-hu/pi-bytefly/extensions/question/schema.ts";
+import { MESSAGE_FIELDS } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/tools.ts";
+import { MAX_ENTRY_CHARS } from "@gavin-hu/pi-bytefly/extensions/memory/schema.ts";
+import { MAX_KEY_CHARS } from "@gavin-hu/pi-bytefly/extensions/memory/record.ts";
+import { MAX_LABEL as JOB_LABEL, MAX_COMMAND, MAX_STDIN } from "@gavin-hu/pi-bytefly/extensions/job/schema.ts";
+import { MAX_WAIT_MS } from "@gavin-hu/pi-bytefly/extensions/job/waiters.ts";
 import {
 	MAX_LABEL as WATCH_LABEL,
 	MAX_EXCLUDE,
 	MAX_ID as WATCH_ID,
 	MAX_PATTERN,
 	MAX_SOURCE,
-} from "../extensions/job/watch/schema.ts";
-import { MAX_LABEL } from "../lib/record/session/who.ts";
+} from "@gavin-hu/pi-bytefly/extensions/job/watch/schema.ts";
+import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import {
 	MAX_CURSOR,
 	MAX_DISCARD,
 	MAX_PATHS as MAX_SESSION_PATHS,
 	MAX_REFERENCE,
 	MIN_PATHS,
-} from "../extensions/team/mail/protocol.ts";
-import { MAX_CONTENT, MAX_PLAN_PATH } from "../lib/record/todo/item.ts";
-import { type Verbs, verbsOf } from "../lib/record/workflow/actions.ts";
-import { MAX_OBJECTIVE } from "../extensions/goal/schema.ts";
-import { MAX_MESSAGE_TEXT } from "../lib/record/session/mail.ts";
-import { MAX_BODY_CHARS } from "../extensions/web-access/fetch/config.ts";
-import { MAX_HEADERS, MAX_HEADER_VALUE, MAX_URL_LENGTH } from "../extensions/web-access/fetch/schema.ts";
+} from "@gavin-hu/pi-bytefly-team/extensions/team/mail/protocol.ts";
+import { MAX_CONTENT, MAX_PLAN_PATH } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
+import { type Verbs, verbsOf } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { MAX_OBJECTIVE } from "@gavin-hu/pi-bytefly/extensions/goal/schema.ts";
+import { MAX_MESSAGE_TEXT } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { MAX_BODY_CHARS } from "@gavin-hu/pi-bytefly/extensions/web-access/fetch/config.ts";
+import {
+	MAX_HEADERS,
+	MAX_HEADER_VALUE,
+	MAX_URL_LENGTH,
+} from "@gavin-hu/pi-bytefly/extensions/web-access/fetch/schema.ts";
 import { registeredTools, type SchemaNode } from "./helpers/registered.ts";
 
 /** One schema node and where it sits, as `paths[items]` reads. */

@@ -22,16 +22,16 @@
  * substitutes a body as a *value*, so a `${` or a backtick in it is inert — six bodies on the tree
  * spell them and draw — while `$$`, `$&`, `$'` and `` $` `` in the replacement string are expanded
  * where the body was meant to land. The third check holds those four, and they are the whole list.
- * The fourth holds `__NAME__` ([`../lib/base/text.ts`](../lib/base/text.ts)'s `holeIn`): a host's
+ * The fourth holds `__NAME__` ([`../packages/pi-bytefly/lib/base/text.ts`](../packages/pi-bytefly/lib/base/text.ts)'s `holeIn`): a host's
  * tokens are filled before a body arrives, so one that comes in with the body is text nothing fills.
  */
 
 import { describe, expect, test } from "bun:test";
 import { bodyAfter } from "./helpers/bundle.ts";
-import { formatAge, holeIn, moduleSource, pageSource } from "../lib/base/text.ts";
-import { BASE_MODULE_JS, CLIENT_BASE_JS } from "../lib/surface/page/client/base.ts";
-import { CLIENT_RUNTIME_JS, RUNTIME_MODULE_JS } from "../lib/surface/page/client-script.ts";
-import { extensionsDir, libDir, relative, sourceFiles, textOf } from "./helpers/scan.ts";
+import { formatAge, holeIn, moduleSource, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { BASE_MODULE_JS, CLIENT_BASE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
+import { CLIENT_RUNTIME_JS, RUNTIME_MODULE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
+import { extensionDirs, libDir, relative, sourceFiles, textOf } from "./helpers/scan.ts";
 
 /** A declaration of a page-bound constant: its file, its first line's number, and its text. */
 interface Splice {
@@ -43,7 +43,7 @@ interface Splice {
 /** Every name a module exports as a function, so a coercion on a variable is not read as a splice. */
 function exportedFunctions(): Set<string> {
 	const names = new Set<string>();
-	for (const root of [libDir, extensionsDir]) {
+	for (const root of [libDir, ...extensionDirs]) {
 		for (const file of sourceFiles(root)) {
 			const text = textOf(file);
 			for (const match of text.matchAll(/export (?:async )?function ([A-Za-z_$][\w$]*)\s*[<(]/g))
@@ -113,8 +113,9 @@ function bodies(): Map<string, Resolved[]> {
  */
 function sources(): Record<string, string> {
 	const found: Record<string, string> = {};
-	for (const root of [libDir, extensionsDir]) {
-		for (const file of sourceFiles(root)) found[relative(file)] = textOf(file);
+	// A row names a module inside its package, so a moved extension keeps the key it had.
+	for (const root of [libDir, ...extensionDirs]) {
+		for (const file of sourceFiles(root)) found[relative(file).replace(/^packages\/pi-bytefly\//, "")] = textOf(file);
 	}
 	return found;
 }
@@ -220,7 +221,7 @@ interface Resolved {
 /** Every page-bound constant in the tree, in file order. */
 function splices(): Splice[] {
 	const found: Splice[] = [];
-	for (const root of [libDir, extensionsDir]) {
+	for (const root of [libDir, ...extensionDirs]) {
 		for (const file of sourceFiles(root)) {
 			const lines = textOf(file).split("\n");
 			lines.forEach((line, index) => {
@@ -241,7 +242,7 @@ function splices(): Splice[] {
  */
 function splicePoints(): Set<string> {
 	const tokens = new Set<string>();
-	for (const root of [libDir, extensionsDir]) {
+	for (const root of [libDir, ...extensionDirs]) {
 		for (const file of sourceFiles(root)) {
 			for (const match of textOf(file).matchAll(/at:\s*"(__[A-Z][A-Z0-9_]*__)"/g)) tokens.add(match[1] ?? "");
 		}
@@ -261,11 +262,10 @@ function splicePoints(): Set<string> {
 function unfilled(): { file: string; token: string }[] {
 	const holes: { file: string; token: string }[] = [];
 	const points = splicePoints();
-	for (const root of [libDir, extensionsDir]) {
+	for (const root of [libDir, ...extensionDirs]) {
 		for (const file of sourceFiles(root)) {
 			const text = textOf(file);
-			// Only a module that splices at all is a fragment's builder: `__proto__` in a lookup table is
-			// not a token, and the uppercase spelling is what the convention already holds to.
+			// Only a module that splices at all is a fragment's builder: `__proto__` is not a token.
 			if (!text.includes(".replace(") && !text.includes('at: "__')) continue;
 			for (const match of text.matchAll(/__(?!PROTO__)[A-Z][A-Z0-9_]*__/g)) {
 				const token = match[0];
