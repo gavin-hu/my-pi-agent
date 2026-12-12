@@ -8,7 +8,7 @@
  */
 
 import type { ThinkingLevel } from "@earendil-works/pi-agent-core";
-import type { Tracking } from "../../../lib/host/git/read.ts";
+import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import type { Currency } from "./price/types.ts";
 
 /** One usage-bearing session entry, reduced to what pricing needs. */

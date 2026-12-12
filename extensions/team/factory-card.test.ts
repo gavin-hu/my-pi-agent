@@ -8,15 +8,15 @@
 
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
+import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { BoardSession } from "./card/session.ts";
 import { stubSession } from "../../test/helpers/board.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { takeSeat } from "./card/seat-text.ts";
-import { ROUND_CLOSED } from "../../lib/base/round.ts";
+import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
 import { doorContext, MAX_CONTEXT_CHARS } from "./board-context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";

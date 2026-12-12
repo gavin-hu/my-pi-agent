@@ -34,7 +34,7 @@ import {
 	type SessionStatusRequest,
 	type Unregistered,
 	type UnregisterRequest,
-} from "../../../lib/record/session/client.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import { blockInbox, fakePane } from "../../../test/helpers/bus.ts";
 import { fakeCtx } from "../../../test/helpers/context.ts";
 import { scratchDir } from "../../../test/helpers/env.ts";

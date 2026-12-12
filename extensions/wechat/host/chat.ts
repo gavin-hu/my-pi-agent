@@ -26,8 +26,8 @@
  */
 
 import type { ImageContent } from "@earendil-works/pi-ai";
-import { markRemoteTurn, type InteractionChannel } from "../../../lib/host/interaction.ts";
-import { asRecord } from "../../../lib/base/value.ts";
+import { markRemoteTurn, type InteractionChannel } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
+import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 
 /** The session surface one WeChat turn drives. */
 export interface ChatSession {

@@ -5,17 +5,17 @@
  * `store.ts` and the lifecycle in `runtime.ts`.
  */
 
-import type { Actor } from "../../../lib/record/board/contract.ts";
-import type { ClaimRecord, SessionRecord } from "../../../lib/record/session/record.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { ClaimRecord, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
 /**
  * The mail shape is the bus's, and two readers outside the bus need it: the message's
  * fields, its guard, and the order a queue is read in live in `lib/record/session/mail.ts`, so the
  * page and the bus cannot hold two ideas of what a message is.
  */
-import type { BusMessage } from "../../../lib/record/session/mail.ts";
-import type { UnaccountedPage } from "../../../lib/record/session/ledger.ts";
-import type { RosterState } from "../../../lib/record/session/roster.ts";
-import type { ClaimConflict, DeliveryFailure } from "../../../lib/record/session/client.ts";
+import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import type { UnaccountedPage } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { ClaimConflict, DeliveryFailure } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 
 /**
  * The record's own shapes, and the watch it names, come from the file layer.
@@ -24,10 +24,10 @@ import type { ClaimConflict, DeliveryFailure } from "../../../lib/record/session
  * document's shape and the test that accepts it are one idea. This re-export is the same pattern
  * the line above uses for a message.
  */
-export type { ClaimRecord, SessionMode, SessionRecord } from "../../../lib/record/session/record.ts";
-export type { WatchMode } from "../../../lib/record/session/mail.ts";
-export type { BusMessage, MessageKind } from "../../../lib/record/session/mail.ts";
-export type { UnaccountedMessage, UnaccountedPage } from "../../../lib/record/session/ledger.ts";
+export type { ClaimRecord, SessionMode, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
+export type { WatchMode } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+export type { BusMessage, MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+export type { UnaccountedMessage, UnaccountedPage } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 
 /**
  * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.

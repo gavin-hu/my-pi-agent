@@ -8,9 +8,9 @@
  * come back as an error result.
  */
 
-import { errorResult, textResult } from "../../lib/host/tool-result.ts";
+import { errorResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
+import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import {
 	callLine,
 	detailsOrLine,
@@ -19,9 +19,9 @@ import {
 	rejectionLine,
 	syncElapsedTimer,
 	TailResult,
-} from "../../lib/surface/tui/tool.ts";
-import { SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	compareJobs,
 	formatCallText,

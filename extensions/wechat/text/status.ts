@@ -8,8 +8,8 @@
  * `view/status-screen.ts` is a full-screen surface and loads on first use.
  */
 
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { BridgeStatus } from "../bridge.ts";
 import { peerLabel } from "./format.ts";
 import { EXPIRY_RECOVERY } from "./remedy.ts";

@@ -6,7 +6,7 @@
  * the same sentence the terminal would. No theme, no terminal width.
  */
 
-import { formatTokens } from "../../lib/base/text.ts";
+import { formatTokens } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ContextBucket, ContextReport } from "./types.ts";
 
 /** `Context · 124k / 200k (62%)`, or why one of the numbers is missing. */

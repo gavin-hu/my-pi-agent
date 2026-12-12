@@ -21,9 +21,9 @@
  */
 
 import { join } from "node:path";
-import { sanitizeLine } from "../../../../lib/base/text.ts";
-import { BODY_INDENT, clipLine, padTo } from "../../../../lib/surface/tui/fit.ts";
-import type { ScreenHint } from "../../../../lib/surface/tui/frame.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { BODY_INDENT, clipLine, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { pendingTransition, type PendingWrite } from "../../picker/pending.ts";
 import type { ResourceKind, WriteScope } from "../../picker/types.ts";
 import type { SettingView } from "../settings.ts";

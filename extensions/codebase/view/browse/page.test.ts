@@ -4,10 +4,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_COMPONENTS_CSS } from "../../../../lib/surface/web/components.ts";
-import { WEB_RESET_CSS } from "../../../../lib/surface/web/reset.ts";
-import { WEB_SHELL_CSS } from "../../../../lib/surface/web/shell.ts";
-import { WEB_THEME_CSS } from "../../../../lib/surface/web/tokens.ts";
+import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
+import { WEB_RESET_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/reset.ts";
+import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { WEB_THEME_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import {
 	changedFile,
 	changeSummary,

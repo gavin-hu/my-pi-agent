@@ -10,9 +10,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { shortId } from "../../lib/record/session/who.ts";
-import { ensureHostIdentity } from "../../lib/record/session/hosts.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import { ensureHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import type { BoardSession } from "./card/session.ts";
 import { boardTool, cardFile } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";

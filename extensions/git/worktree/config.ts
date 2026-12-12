@@ -7,8 +7,8 @@
  */
 
 import { CONFIG_DIR_NAME, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { asBoolean, cleanString, clampInteger, stringList } from "../../../lib/base/value.ts";
-import { loadConfigSection } from "../../../lib/host/config.ts";
+import { asBoolean, cleanString, clampInteger, stringList } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 
 export interface WorktreeGuardConfig {
 	/** Block write/edit whose resolved path leaves the active worktree. Default: true */

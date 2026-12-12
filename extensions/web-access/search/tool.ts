@@ -10,11 +10,11 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { WEB_SEARCH_TOOL } from "../../../lib/host/tool-names.ts";
+import { WEB_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { loadSearchConfig } from "../config.ts";
 import { loadBudget } from "../fetch/tool.ts";
 import { oneLine } from "../transcript.ts";
-import { reuseText } from "../../../lib/surface/tui/tool.ts";
+import { reuseText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import {
 	elapsedSuffix,
 	reuseLines,
@@ -24,9 +24,9 @@ import {
 	startToolProgress,
 	syncElapsedTimer,
 	toolCallTitle,
-} from "../../../lib/surface/tui/tool.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
-import { expandHint, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { expandHint, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { formatResults } from "./format.ts";
 import { createThrottle, runSearch, type SearchDeps } from "./search.ts";
 import { resolveRequest, WebSearchOutput, WebSearchParams, type SearchResponse, type WebSearchArgs } from "./schema.ts";

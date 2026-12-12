@@ -7,7 +7,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../lib/host/env.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { registerCommands } from "./commands.ts";
 
 export default function context(pi: ExtensionAPI): void {

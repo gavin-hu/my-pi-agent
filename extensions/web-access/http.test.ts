@@ -10,7 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { concatBytes } from "../../test/helpers/fixtures/web-access.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { tempDir, withAgentDir, withEnv } from "../../test/helpers/env.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { bomCharset, charsetOf, decodeBytes, decodeHtml, sniffHtmlCharset } from "./charset.ts";

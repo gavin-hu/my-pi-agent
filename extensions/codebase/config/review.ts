@@ -8,8 +8,8 @@
  * they mean the same thing.
  */
 
-import { loadConfigSection } from "../../../lib/host/config.ts";
-import { clampInteger, cleanString } from "../../../lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
+import { clampInteger, cleanString } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { codebaseBlock } from "../config.ts";
 
 export interface ReviewConfig {

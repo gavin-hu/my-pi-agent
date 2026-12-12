@@ -19,9 +19,9 @@
  * The vocabulary that reads the table is `lib/surface/tui/strip.ts`'s.
  */
 
-import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
-import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
-import { type PlaceTable, placeEmpty, type TabPlace, tabPlaces } from "../../../lib/surface/tui/strip.ts";
+import type { EmptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { type PlaceTable, placeEmpty, type TabPlace, tabPlaces } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import type { MemoryEntries } from "../format.ts";
 import type { MemoryScope } from "../types.ts";
 

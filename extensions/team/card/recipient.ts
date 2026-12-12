@@ -29,9 +29,9 @@ import {
 	type RosterState,
 	peerOf,
 	peerRowOf,
-} from "../../../lib/record/session/roster.ts";
-import { shortId } from "../../../lib/record/session/who.ts";
-import type { CardOwner } from "../../../lib/record/board/card.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import type { CardOwner } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { SeatHolder } from "./seat-text.ts";
 
 /** One addressee: what to send to, what to call it, and whether it is listening. */

@@ -17,15 +17,15 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { messageOf } from "../../../../lib/base/errors.ts";
-import { sanitizeLine } from "../../../../lib/base/text.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ageText, messageMeta, messagePaths } from "../format.ts";
-import { type ScreenHint, type ViewportRowsSource } from "../../../../lib/surface/tui/frame.ts";
-import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../../lib/surface/tui/strip.ts";
-import { type DetailContents, DockListScreen } from "../../../../lib/surface/tui/dock-screen.ts";
-import { GLYPHS, SEPARATORS } from "../../../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../../../lib/surface/tui/tokens.ts";
-import { BODY_INDENT, padTo } from "../../../../lib/surface/tui/fit.ts";
+import { type ScreenHint, type ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
+import { type DetailContents, DockListScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
+import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { BODY_INDENT, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import {
 	type SessionRow,
 	claimRowLine,
@@ -38,7 +38,7 @@ import {
 	type WatchSetting,
 } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, DiscardResult } from "../types.ts";
-import { verbHints } from "../../../../lib/surface/tui/verbs.ts";
+import { verbHints } from "@gavin-hu/pi-bytefly/lib/surface/tui/verbs.ts";
 import {
 	attentionSegments,
 	BOARD_PLACES,

@@ -10,10 +10,10 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { clipLine } from "../../../lib/surface/tui/fit.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { clipLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { BandLine } from "../doc/contract.ts";
 
 /** Columns the promise block hangs its groups, marks, and text in. */

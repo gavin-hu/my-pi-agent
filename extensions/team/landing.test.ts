@@ -12,10 +12,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Card } from "../../lib/record/board/card.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { landingFor, landingGate, landedWithoutMerge } from "./card/landing.ts";
-import { resolvedByMerge } from "../../lib/host/git/read.ts";
-import { createExecRunner } from "../../lib/host/git/runner.ts";
+import { resolvedByMerge } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { LEAD, NOW, written } from "../../test/helpers/fixtures/board-rules.ts";
 import { execP, makeRepo, makeTempTracker } from "../../test/helpers/git.ts";

@@ -10,7 +10,7 @@
  * area may reach the other's files. The entry's own files are the wiring, which is what this is.
  */
 
-import type { ActionFields, SiblingFields } from "../../lib/host/stray-fields.ts";
+import type { ActionFields, SiblingFields } from "@gavin-hu/pi-bytefly/lib/host/stray-fields.ts";
 
 /** Why a call carries a field its action does not act on, or nothing when it is clean. */
 export async function strayFieldOf(
@@ -19,6 +19,6 @@ export async function strayFieldOf(
 	fields: ActionFields,
 	siblings: readonly SiblingFields[] = [],
 ): Promise<string | undefined> {
-	const { strayField } = await import("../../lib/host/stray-fields.ts");
+	const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
 	return strayField(action, args, fields, siblings);
 }

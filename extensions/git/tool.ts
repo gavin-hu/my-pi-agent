@@ -15,12 +15,17 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
-import { messageOf } from "../../lib/base/errors.ts";
-import { ENV_ROOT, resolveEffectiveCwd } from "../../lib/host/env.ts";
-import { createExecRunner, type GitResult, NO_TERMINAL_PROMPT, type RunGit } from "../../lib/host/git/runner.ts";
-import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "../../lib/record/workflow/actions.ts";
-import { GIT_TOOL } from "../../lib/host/tool-names.ts";
-import { StringEnum } from "../../lib/host/tool-schema.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import {
+	createExecRunner,
+	type GitResult,
+	NO_TERMINAL_PROMPT,
+	type RunGit,
+} from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
+import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { GIT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 
 /** A revision token the schema accepts: no leading `-`, no whitespace, no shell punctuation. */
 const GIT_REF_PATTERN = "^[A-Za-z0-9_./@^~{}+:=][A-Za-z0-9_./@^~{}+:=,-]*$";
@@ -243,7 +248,7 @@ async function amendDrift(run: RunGit, args: GitArgs, cwd: string): Promise<stri
 	}
 	// The read queries defer: a registration graph pays for what it evaluates, and this one is reached
 	// only on the write path, so the module a reader loads once is not a module every entry loads.
-	const { revParse, short } = await import("../../lib/host/git/read.ts");
+	const { revParse, short } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
 	const at = await revParse(run, cwd, "HEAD");
 	if (at === undefined) return "`git commit` with `amend` found no commit to rewrite.";
 	if (at !== expected) {
@@ -255,7 +260,7 @@ async function amendDrift(run: RunGit, args: GitArgs, cwd: string): Promise<stri
 /** What a successful write may state about the ref it moved. */
 async function movedRef(run: RunGit, args: GitArgs, cwd: string): Promise<Pick<GitDetails, "sha" | "branch">> {
 	if (args.action === "commit") {
-		const { revParse } = await import("../../lib/host/git/read.ts");
+		const { revParse } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
 		const at = await revParse(run, cwd, "HEAD");
 		return at === undefined ? {} : { sha: at };
 	}

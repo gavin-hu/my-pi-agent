@@ -18,7 +18,7 @@
  * plain text.
  */
 
-import { stripControlChars } from "../../../lib/base/text.ts";
+import { stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { scanDoc, sectionKeys, type PlanSection } from "./scan.ts";
 import { readPlanDocument } from "./projections.ts";
 import { planBlocks } from "../blocks.ts";

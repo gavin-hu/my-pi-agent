@@ -8,24 +8,24 @@
  * the page-only `browse-*` rules from `styles.ts`.
  */
 
-import { type KeyHint, tabStrip, tabTitle } from "../../../../lib/surface/page/atoms.ts";
+import { type KeyHint, tabStrip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { BROWSE, REVIEW, diffHref, viewHref, type View } from "../../shell/views.ts";
-import { renderFileBody } from "../../../../lib/surface/page/file.ts";
+import { renderFileBody } from "@gavin-hu/pi-bytefly/lib/surface/page/file.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { railRow as railRowOf } from "../../shell/rail.ts";
-import { raw } from "../../../../lib/base/html.ts";
+import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { sheetFor } from "../../shell/keys.ts";
-import { escapeHtml } from "../../../../lib/base/escape.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { renderChanges, renderGit, renderLiveChrome, type LivePage } from "../../shell/chrome.ts";
 import { type DirEntry, type FileView, type Listing, type TreeNode } from "../../tree/files.ts";
-import { formatSize } from "../../../../lib/base/text.ts";
-import { lastSegment } from "../../../../lib/base/path.ts";
+import { formatSize } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { lastSegment } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 
 /** The two words the browse page's own button wears, so its label and its script cannot drift. */
 const WRAP_LABEL = { pressed: "no wrap", idle: "wrap" };
 import type { GitStatus } from "../../diff/repo.ts";
 import type { ChangeIndex } from "../../transport/browse/live.ts";
-import { HIGHLIGHT_PLAIN_NOTE } from "../../../../lib/base/highlight-scan.ts";
+import { HIGHLIGHT_PLAIN_NOTE } from "@gavin-hu/pi-bytefly/lib/base/highlight-scan.ts";
 import { FOLDER_ICON, iconHref, languageOf, SPRITE, type IconSpec } from "./icons.ts";
 import { renderMarkdownDocument } from "./markdown.ts";
 import { encodePath } from "../../tree/paths.ts";

@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { BudgetExpired } from "../../../lib/host/budget.ts";
+import { BudgetExpired } from "@gavin-hu/pi-bytefly/lib/host/budget.ts";
 import { budgetFor } from "../../../test/helpers/fixtures/web-access.ts";
 import type { HttpRunner } from "../http.ts";
 import { DEFAULT_SEARCH_CONFIG } from "./config.ts";

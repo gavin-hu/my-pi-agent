@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { fakeTheme, makeRecordingTheme } from "../../../test/helpers/fakes.ts";
 import { formsOf, fullSnapshot } from "../../../test/helpers/fixtures/footer.ts";
 import { modeSegment, modesSegment } from "./render/segments.ts";

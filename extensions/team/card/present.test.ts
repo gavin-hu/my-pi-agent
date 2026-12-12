@@ -8,7 +8,7 @@
 
 import { withoutRequest, liveRequest, requestRefusal, signOfLane } from "./signs.ts";
 import { describe, expect, test } from "bun:test";
-import { type Card } from "../../../lib/record/board/card.ts";
+import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import {
 	applyOp,
 	approved,

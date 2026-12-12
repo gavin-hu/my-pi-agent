@@ -5,7 +5,7 @@
  * this surface has no roles: it only names the label and the rule.
  */
 
-import { RULE_GLYPH } from "../../../lib/surface/tui/rules.ts";
+import { RULE_GLYPH } from "@gavin-hu/pi-bytefly/lib/surface/tui/rules.ts";
 
 export const MESSAGE_CONFIG = {
 	/** The label word in the heading. */

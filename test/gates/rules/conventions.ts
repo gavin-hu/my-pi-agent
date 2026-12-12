@@ -11,7 +11,7 @@
  */
 
 import { win32 } from "node:path";
-import { GLYPH_SEQUENCES, GLYPH_SPECS, GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPH_SEQUENCES, GLYPH_SPECS, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { allowsAt } from "../../helpers/comments.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";

@@ -15,8 +15,8 @@ import { ContextComponent, type ContextCompactCallbacks, type ContextScreenOptio
 import type { ContextReport } from "../types.ts";
 import { bracketedTheme, coloringTheme, fakeTheme, unpaintedText } from "../../../test/helpers/fakes.ts";
 import { sampleContext } from "../../../test/helpers/fixtures/context-inputs.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { TUI_TOKENS } from "../../../lib/surface/tui/tokens.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { TUI_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
 /** A screen with recorder callbacks and a mutable report source. */
 function makeScreen(overrides: Partial<ContextScreenOptions> = {}, next?: ContextReport) {

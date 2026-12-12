@@ -19,8 +19,8 @@ import {
 	openBoardBrowser,
 } from "../../../test/helpers/board-browser.ts";
 import type { ElementLike } from "../../../test/helpers/board-dom.ts";
-import type { RosterSession } from "../../../lib/record/session/roster.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */

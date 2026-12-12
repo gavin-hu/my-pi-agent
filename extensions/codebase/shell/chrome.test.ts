@@ -7,15 +7,15 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { paintLive } from "../../../lib/surface/page/client/status.ts";
-import { CODE_WRAP_MAX_PX } from "../../../lib/surface/web/components/code.ts";
+import { paintLive } from "@gavin-hu/pi-bytefly/lib/surface/page/client/status.ts";
+import { CODE_WRAP_MAX_PX } from "@gavin-hu/pi-bytefly/lib/surface/web/components/code.ts";
 import { CODE_WRAP_JS } from "../view/wrap.ts";
 import { kitNamesIn, rulesClass, sourcesUnder } from "../../../test/helpers/web-classes.ts";
 import { CLIENT_JS } from "../view/browse/client.ts";
 import { changedFile, changeSummary, directoryPage } from "../../../test/helpers/file-browse-view.ts";
 import { LIVE_CLIENT_JS } from "../view/browse/live-client.ts";
 import { BROWSE_CSS } from "../view/browse/styles.ts";
-import { WEB_SHELL_CSS } from "../../../lib/surface/web/shell.ts";
+import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 
 describe("the header", () => {
 	test("keeps the served folder's tail when the path is cut", () => {

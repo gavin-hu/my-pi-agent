@@ -15,10 +15,10 @@
  * change to a drawing touches.
  */
 
-import { raw, type Html } from "../../../lib/base/html.ts";
-import { escapeHtml } from "../../../lib/base/escape.ts";
-import { keysSheet, tabStrip, type KeyHint } from "../../../lib/surface/page/atoms.ts";
-import { pageFrame } from "../../../lib/surface/page/frame.ts";
+import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
+import { keysSheet, tabStrip, type KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { pageFrame } from "@gavin-hu/pi-bytefly/lib/surface/page/frame.ts";
 import { CODEBASE, LANDING_PATH, switchHref, VIEWS, type View } from "./views.ts";
 
 /** What a view names itself by, in the identity row. */

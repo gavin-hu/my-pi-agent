@@ -11,8 +11,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card, CARD_VERSION, MAX_LOG, MAX_NOTES, holds } from "../../../lib/record/board/card.ts";
-import { PERSON_SIGN, speaks } from "../../../lib/record/board/sign.ts";
+import { type Card, CARD_VERSION, MAX_LOG, MAX_NOTES, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { PERSON_SIGN, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { boardConfig, type BoardConfig } from "./config.ts";
 import { createCard } from "./rules.ts";
 import {

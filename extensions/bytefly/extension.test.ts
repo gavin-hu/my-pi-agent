@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { type AutocompleteItem, getKeybindings } from "@earendil-works/pi-tui";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { NOTICE_TYPE } from "../../lib/host/notice.ts";
-import { PLAN_TOOL } from "../../lib/host/tool-names.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { NOTICE_TYPE } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
+import { PLAN_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { createFakePi, emit, fakeTheme } from "../../test/helpers/fakes.ts";

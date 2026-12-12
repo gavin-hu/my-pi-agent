@@ -44,10 +44,10 @@ import {
 	stripTerminalSequences,
 	type TUI,
 } from "@earendil-works/pi-tui";
-import { isPlanExtensionLoaded, requestPlanToggle } from "../../../lib/host/mode-entry.ts";
-import { isPlanModeEnabled } from "../../../lib/host/mode-state.ts";
-import { isShiftTab } from "../../../lib/surface/tui/cursor.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { isPlanExtensionLoaded, requestPlanToggle } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
+import { isPlanModeEnabled } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
+import { isShiftTab } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
 /** What the editor reads on every input and frame. */
 interface ModeEditorOptions {

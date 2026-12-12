@@ -9,12 +9,12 @@
  */
 
 import { Type, type Static } from "typebox";
-import { sanitizeLine } from "../../lib/base/text.ts";
-import { overLimit } from "../../lib/base/copy.ts";
-import { type Goal, MAX_OBJECTIVE, resolveGoal } from "../../lib/record/goal/record.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
+import { type Goal, MAX_OBJECTIVE, resolveGoal } from "@gavin-hu/pi-bytefly/lib/record/goal/record.ts";
 
-export { MAX_OBJECTIVE } from "../../lib/record/goal/record.ts";
-import { StringEnum } from "../../lib/host/tool-schema.ts";
+export { MAX_OBJECTIVE } from "@gavin-hu/pi-bytefly/lib/record/goal/record.ts";
+import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { GOAL_ACTIONS, GOAL_STATUSES, type GoalStatus } from "./types.ts";
 
 const GoalStatusEnum = StringEnum(GOAL_STATUSES, {

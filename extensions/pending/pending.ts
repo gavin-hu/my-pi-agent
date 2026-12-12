@@ -25,9 +25,9 @@
  * so a shared glyph is not this module's to borrow.
  */
 
-import { clipText, plural, sanitizeLine } from "../../lib/base/text.ts";
-import type { PendingBurst } from "../../lib/host/events.ts";
-import { noticeMessage, type NoticeDetails, type NoticeMessage } from "../../lib/host/notice.ts";
+import { clipText, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { noticeMessage, type NoticeDetails, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 
 /** The marker the merged notice opens with; `[BOARD]`'s and `[MEMORY]`'s sibling. */
 export const PENDING_CONTEXT_MARKER = "[PENDING]";

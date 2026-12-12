@@ -11,7 +11,7 @@
  * No imports beyond the scope's own words: the leaf the routes and the views both read.
  */
 
-import type { DiffSide } from "../../../../lib/surface/diff/modes.ts";
+import type { DiffSide } from "@gavin-hu/pi-bytefly/lib/surface/diff/modes.ts";
 import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.ts";
 import { REVIEW, viewHref } from "../../shell/views.ts";
 

@@ -13,8 +13,8 @@
 
 import { basename } from "node:path";
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { GOAL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { mergeSummary, setsGoal, TICK_CALL } from "../format.ts";
 import { readPlanDocument } from "../doc/projections.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";

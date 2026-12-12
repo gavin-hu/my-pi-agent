@@ -10,10 +10,10 @@
  * parenthesises the paths, the screen prefixes them.
  */
 
-import { ageWords, clipText, formatAge, plural, sanitizeLine } from "../../../lib/base/text.ts";
-import { MAX_MESSAGE_TEXT, unreadableText } from "../../../lib/record/session/mail.ts";
-import { type PeerMark, peerMark, type RosterState } from "../../../lib/record/session/roster.ts";
-import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { ageWords, clipText, formatAge, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { MAX_MESSAGE_TEXT, unreadableText } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { type PeerMark, peerMark, type RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
 import type { ReadCursor } from "./protocol.ts";
 import type { BusMessage, ClaimRecord, CursorSource, Direction, SessionStatus, UnaccountedPage } from "./types.ts";

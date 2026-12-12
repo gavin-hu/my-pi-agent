@@ -23,8 +23,14 @@
  * `lib/surface/tui/strip.ts`'s.
  */
 
-import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
-import { type PlaceTable, placeEmpty, placeLabel, type TabPlace, tabPlaces } from "../../../lib/surface/tui/strip.ts";
+import type { EmptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import {
+	type PlaceTable,
+	placeEmpty,
+	placeLabel,
+	type TabPlace,
+	tabPlaces,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import type { ViewSource } from "./tui/section-view.ts";
 import type { PanelSection } from "./types.ts";
 

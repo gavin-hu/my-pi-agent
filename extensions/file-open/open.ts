@@ -11,8 +11,8 @@
 
 import { existsSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
-import { launchDetached } from "../../lib/surface/browser.ts";
-import { normalizeTarget } from "../../lib/base/path.ts";
+import { launchDetached } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
+import { normalizeTarget } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 
 /** Whether to open the target itself or reveal it in the file manager. */
 export type OpenMode = "open" | "reveal";

@@ -13,7 +13,7 @@ import type { ClaimResult, JobsRuntime } from "./types.ts";
 const LOG_POLL_MS = 500;
 
 /** The screen kit's shape, named once: the entry defers the module, so this is a type read of it. */
-type ScreenSession = typeof import("../../lib/surface/tui/screen-session.ts");
+type ScreenSession = typeof import("@gavin-hu/pi-bytefly/lib/surface/tui/screen-session.ts");
 
 /**
  * The dock screen kit, the entry's one deferral of it.
@@ -23,7 +23,7 @@ type ScreenSession = typeof import("../../lib/surface/tui/screen-session.ts");
  * caches a dynamic import, so both halves share this promise rather than a memo.
  */
 export function loadScreenSession(): Promise<ScreenSession> {
-	return import("../../lib/surface/tui/screen-session.ts");
+	return import("@gavin-hu/pi-bytefly/lib/surface/tui/screen-session.ts");
 }
 
 /** The sentence a claim's answer reads as, for the command and the screen that both ask. */

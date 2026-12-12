@@ -28,8 +28,8 @@ import {
 	requireJsonBody,
 	scriptHeaders,
 	type ServeResponse,
-} from "../../../lib/surface/http/index.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { coerceNotes, type PlanNote } from "../ledger.ts";
 import { readNote } from "../doc/notes.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";

@@ -20,6 +20,7 @@
  * and are stated here as numbers, so a pair is measured against a promise rather than against a value.
  */
 
+import { themePath } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -192,9 +193,10 @@ export const paletteCopies: Law = {
 	why: "every palette copy outside `themes/` wears the inks it copies, and every tier a role does not floor stays readable on the page's own planes",
 	check(tree: Tree): string[] {
 		const problems: string[] = [];
-		const raw = tree.text(`themes/${THEME}.json`);
+		const page = themePath(tree, THEME);
+		const raw = tree.text(page);
 		if (raw === undefined) {
-			problems.push(`themes/${THEME}.json: the palette is gone`);
+			problems.push(`${page}: the palette is gone`);
 		} else {
 			problems.push(...iconProblems(tree.text(ICON), JSON.parse(raw) as Theme));
 		}
@@ -204,7 +206,7 @@ export const paletteCopies: Law = {
 	broken(tree: Tree): Tree {
 		// The brand's ink replaced by a status colour: the copy that is still a hex, still on a plate,
 		// and no longer the palette's.
-		const theme = JSON.parse(tree.text(`themes/${THEME}.json`) ?? "{}") as Theme;
+		const theme = JSON.parse(tree.text(themePath(tree, THEME)) ?? "{}") as Theme;
 		const ink = theme.vars?.danger ?? "#ff6b6b";
 		return withFiles(tree, { [ICON]: (tree.text(ICON) ?? "").replace(/stroke="#[0-9a-fA-F]{6}"/, `stroke="${ink}"`) });
 	},

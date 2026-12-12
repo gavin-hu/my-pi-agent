@@ -10,8 +10,8 @@
 
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { callLine, detailsOrLine } from "../../lib/surface/tui/tool.ts";
-import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
+import { callLine, detailsOrLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { messageOf } from "./errors.ts";
 import { formatCallText, formatResultText, noteRow, scopeLabel } from "./format.ts";
 import { findNote } from "./record.ts";
@@ -70,7 +70,7 @@ function toStructuredContent(details: MemoryDetails): Record<string, JsonValue> 
  * notes and is marked `isError`; nothing was written.
  */
 async function memoryResult(details: MemoryDetails, error?: string) {
-	const { failedResult, textResult } = await import("../../lib/host/tool-result.ts");
+	const { failedResult, textResult } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
 	const full: MemoryDetails = error === undefined ? details : { ...details, error };
 	const text = formatResultText(full, true);
 	const structuredContent = toStructuredContent(full);
@@ -126,7 +126,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 			}
 			// Before the store is read or written: a field this action never reads would otherwise be
 			// dropped in silence, and the caller could not tell what was recorded from what was ignored.
-			const { strayField } = await import("../../lib/host/stray-fields.ts");
+			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
 			const stray = strayField(action, args, ACTION_FIELDS);
 			if (stray !== undefined) {
 				return await memoryResult({ action, scope, ...rows(runtime), changed: false }, stray);

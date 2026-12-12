@@ -7,11 +7,11 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { plural, sanitizeLine } from "../../../lib/base/text.ts";
-import { cells as fitCells } from "../../../lib/surface/tui/fit.ts";
-import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
-import type { TailResultInput, TailSection } from "../../../lib/surface/tui/tool.ts";
+import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { cells as fitCells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import type { TailResultInput, TailSection } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { type BusRow, busRowLine, sessionRows, summaryCells } from "./rows.ts";
 import type { SessionDetails } from "./types.ts";
 

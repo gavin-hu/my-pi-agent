@@ -12,11 +12,11 @@
  */
 
 import type { ExtensionContext, SessionShutdownEvent, SessionStartEvent } from "@earendil-works/pi-coding-agent";
-import type { SessionDetails } from "../../../lib/record/session/details.ts";
-import type { HostIdentity } from "../../../lib/record/session/hosts.ts";
-import type { SessionRecord } from "../../../lib/record/session/record.ts";
-import type { LivenessFn, StartTokenFn } from "../../../lib/host/spawn.ts";
-import type { RepeatTimer } from "../../../lib/host/timer.ts";
+import type { SessionDetails } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
+import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import type { SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
+import type { LivenessFn, StartTokenFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
+import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";
 import type {

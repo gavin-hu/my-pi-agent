@@ -19,7 +19,7 @@ import { findChrome } from "../../../../scripts/capture/chrome.ts";
 import { launchBrowser, type TestBrowser } from "../../../../test/helpers/browser.ts";
 import { holds } from "../../../../test/helpers/dom/reads/state.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
-import type { ChangedFile } from "../../../../lib/surface/diff/status.ts";
+import type { ChangedFile } from "@gavin-hu/pi-bytefly/lib/surface/diff/status.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import type { GitDiffProvider } from "../../diff/repo.ts";
 import { openPage, type Page as FileServer } from "../../page.ts";

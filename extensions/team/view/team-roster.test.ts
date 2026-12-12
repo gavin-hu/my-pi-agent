@@ -24,8 +24,8 @@ interface Mission extends ElementLike {
 	querySelector(selector: string): ElementLike | null;
 }
 import { seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
-import type { RosterSession } from "../../../lib/record/session/roster.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */

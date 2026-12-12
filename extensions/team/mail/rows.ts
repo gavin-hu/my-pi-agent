@@ -13,13 +13,13 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { clipText, formatAge, plural, sanitizeLine } from "../../../lib/base/text.ts";
-import { peerMark, type RosterState } from "../../../lib/record/session/roster.ts";
-import { clip, usableWidth } from "../../../lib/surface/tui/fit.ts";
-import { GLYPH_GAP, GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { listRow, statusRow } from "../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
-import type { TailRowLine } from "../../../lib/surface/tui/tool.ts";
+import { clipText, formatAge, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { peerMark, type RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { clip, usableWidth } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { GLYPH_GAP, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { listRow, statusRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import type { TailRowLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { ageText, messageMeta, type PresenceWord, presenceWord, UNACCOUNTED_PREVIEW } from "./format.ts";
 import { shortId } from "./protocol.ts";
 import type { BusMessage, ClaimRecord, SessionRecord, SessionStatus, UnaccountedMessage } from "./types.ts";

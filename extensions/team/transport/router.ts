@@ -21,10 +21,10 @@ import {
 	parseRequestUrl,
 	scriptHeaders,
 	type ServeResponse,
-} from "../../../lib/surface/http/index.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import type { BoardWire } from "../card/view.ts";
 import { PING_PATH, SNAPSHOT_PATH } from "../card/page-pointer.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
+import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { PAGE_VIEWS, type PageView } from "../view/page.ts";
 
 /**

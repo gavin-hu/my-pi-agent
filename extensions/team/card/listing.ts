@@ -12,21 +12,21 @@
  * keeps the static graph `test/dependencies.test.ts` measures.
  */
 
-import type { RosterSession } from "../../../lib/record/session/roster.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { BoardDeferred } from "../round.ts";
-import { textResult } from "../../../lib/host/tool-result.ts";
+import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { planIsGone } from "./artifact.ts";
-import { holds, matchesQuery } from "../../../lib/record/board/card.ts";
-import { cardArg, cardRef } from "../../../lib/record/board/card.ts";
-import { indexOf } from "../../../lib/record/board/links.ts";
-import { buildRound } from "../../../lib/record/board/round.ts";
-import { formatRound, withLiveOwner } from "../../../lib/record/team/round-text.ts";
+import { holds, matchesQuery } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardArg, cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { indexOf } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
+import { buildRound } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { formatRound, withLiveOwner } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 import type { BoardStore } from "./door.ts";
-import type { TeammateRow } from "../../../lib/record/team/tab.ts";
+import type { TeammateRow } from "@gavin-hu/pi-bytefly/lib/record/team/tab.ts";
 import { formatArchive, formatBoard, formatBoardScreen, formatCard } from "./row.ts";
 import { refusal } from "./answer.ts";
 import type { CardArgs } from "./params.ts";
-import type { AnyVerb, CardAction } from "../../../lib/record/workflow/actions.ts";
+import type { AnyVerb, CardAction } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import type { BoardDetails } from "./answer.ts";
 
 /**

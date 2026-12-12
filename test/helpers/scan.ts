@@ -21,9 +21,14 @@ export { repo };
 /** `test/`, which holds the package-level contracts and the shared helpers. */
 export const testDir = posixPath(join(repo, "test"));
 
-/** The root package's two source directories. A walk over *every* package's starts at `extensionDirs` and `libDirs`. */
+/** The root package's extensions directory. `lib` lives in a package now, so `libDir` is that package's. */
 export const extensionsDir = posixPath(join(repo, "extensions"));
-export const libDir = posixPath(join(repo, "lib"));
+
+/**
+ * The one `lib/` the checkout holds, wherever the package that roots it sits. A walk that once spelled
+ * the repository's own `lib/` reads the published library instead.
+ */
+export const libDir = sourceDirs("lib")[0] ?? posixPath(join(repo, "lib"));
 export const scriptsDir = posixPath(join(repo, "scripts"));
 
 /** Every package's source directory by this name that the checkout holds, in package order: the root's first. */

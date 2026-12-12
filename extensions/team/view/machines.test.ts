@@ -23,7 +23,12 @@ import {
 	openBoardBrowser,
 } from "../../../test/helpers/board-browser.ts";
 import { makeClock } from "../../../test/helpers/clock.ts";
-import { BUS_DIR_NAME, HOSTS_DIR_NAME, MAIL_DIR_NAME, MEMBERS_DIR_NAME } from "../../../lib/record/session/layout.ts";
+import {
+	BUS_DIR_NAME,
+	HOSTS_DIR_NAME,
+	MAIL_DIR_NAME,
+	MEMBERS_DIR_NAME,
+} from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 
 const HERE = "aaaaaaaaaaaaaaa1";
 const STUDIO = "bbbbbbbbbbbbbbb2";

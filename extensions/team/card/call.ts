@@ -16,15 +16,15 @@
 
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { normalizeCardId } from "../../../lib/record/board/card.ts";
-import type { Verification } from "../../../lib/record/board/contract.ts";
-import type { Lane } from "../../../lib/record/board/lane.ts";
-import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
-import { attempt } from "../../../lib/base/errors.ts";
-import { busLoaded, createDeliver, type Deliver } from "../../../lib/record/session/client.ts";
-import type { ToolFailure, ToolResult } from "../../../lib/host/tool-result.ts";
-import { textResult } from "../../../lib/host/tool-result.ts";
-import { type AnyVerb, normalize, VERBS, type Verbs } from "../../../lib/record/workflow/actions.ts";
+import { normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { busLoaded, createDeliver, type Deliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { type AnyVerb, normalize, VERBS, type Verbs } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import type { BoardDeferred } from "../round.ts";
 import { strayFieldOf } from "../stray.ts";
 import type { BoardDetails, CardOp, VerifyRun } from "./answer.ts";
@@ -275,7 +275,7 @@ async function verifiedFor(
 	// command is cited instead of repeated. Read here because this is the only caller that runs one —
 	// a board that cannot be listed (a store mid-migration) simply runs, which is the old answer.
 	const listed = await call.store.list().catch(() => []);
-	const recorded = (await import("../../../lib/record/workflow/evidence.ts")).recordedRuns(listed);
+	const recorded = (await import("@gavin-hu/pi-bytefly/lib/record/workflow/evidence.ts")).recordedRuns(listed);
 	const gate = call.store.config().gate;
 	// The tree the review names, or the session's own: `root` is the card's worktree (or a checkout at its
 	// commit) when the signer is not in it.

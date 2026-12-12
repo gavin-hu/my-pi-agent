@@ -15,7 +15,7 @@
 
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import type { Budget } from "../../../lib/host/budget.ts";
+import type { Budget } from "@gavin-hu/pi-bytefly/lib/host/budget.ts";
 
 export class SsrfError extends Error {
 	constructor(message: string) {

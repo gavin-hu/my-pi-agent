@@ -17,11 +17,11 @@
  * Pure: no I/O, no clock of its own, no state.
  */
 
-import { ageWords, pageSource } from "../../../lib/base/text.ts";
+import { ageWords, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
-import { type Card } from "../../../lib/record/board/card.ts";
-import { speaks } from "../../../lib/record/board/sign.ts";
-import { heldSentence } from "../../../lib/record/team/round-text.ts";
+import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { heldSentence } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */
 export const REASON_KINDS = [

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GLYPHS, SEPARATORS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, SEPARATORS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { fakeTheme, makeRecordingTheme, paintedRoles } from "../../../test/helpers/fakes.ts";
 import { formsOf, fullSnapshot, usageOf } from "../../../test/helpers/fixtures/footer.ts";
 import { LADDER } from "./config.ts";

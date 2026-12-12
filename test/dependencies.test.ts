@@ -1,30 +1,20 @@
 /**
- * The dependency budget: a runtime dependency must not load when an extension
- * registers.
+ * The dependency budget: a runtime dependency must not load when an extension registers.
  *
- * The package ships eight parser and image libraries as ordinary `dependencies`,
- * and the extension entrypoint is what Pi calls on every start. A dependency
- * imported at module scope is therefore paid on every session, whether or not
- * the feature is used; the house pattern is a dynamic `import()` inside the
- * function that needs it (`extract/xlsx.ts`, `lib/pdf.ts`). This walks each
- * entrypoint's **static** import graph and fails on a `dependencies` package,
- * with the chain that reaches it. A dynamic `import()` ends the walk, because
- * that is exactly the deferral the rule asks for.
+ * The package ships eight parser and image libraries as ordinary `dependencies`, and the extension
+ * entrypoint is what Pi calls on every start, so a dependency imported at module scope is paid on every
+ * session. The house pattern is a dynamic `import()` inside the function that needs it. This walks each
+ * entrypoint's **static** graph and fails on a `dependencies` package, with the chain that reaches it.
  *
- * A genuine exception names its reason in `REGISTRATION_LOAD`; the map is empty
- * today, which is the honest state after the fixes this check found.
- *
- * The other half of a deferral is the contract: a module that reaches another through
- * `import()` may not re-declare a type that module exports. A facade cannot import a
- * value without loading it, so it restates — `review-lazy.ts` carried copies of
- * `review.ts`'s decision types until they drifted — while a *type* import is erased and
- * costs the registration path nothing. `restatedTypes` holds that half.
+ * A genuine exception names its reason in `REGISTRATION_LOAD`; the map is empty today. The other half of
+ * a deferral is the contract: a module that reaches another through `import()` may not re-declare a type
+ * that module exports — a facade cannot import a value without loading it, so it restates.
  */
 
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { posixPath } from "../lib/base/path.ts";
+import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import {
 	createSourceFile,
 	forEachChild,
@@ -46,8 +36,11 @@ import {
 	staticGraph,
 	staticSpecifiers,
 } from "./helpers/graph.ts";
+import { packageRoots } from "./helpers/packages.ts";
 
 const REPO = join(import.meta.dir, "..");
+/** The published library, where every module under `lib/` lives now. */
+const LIBRARY = join(REPO, "packages", "pi-bytefly", "lib");
 
 /** Every entry Pi is handed, from the root manifest: the list a budget or a deferral is counted over. */
 const ENTRIES = manifestEntries(REPO);
@@ -57,7 +50,14 @@ interface PackageJson {
 }
 
 const PACKAGE = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")) as PackageJson;
-const DEPENDENCIES = new Set(Object.keys(PACKAGE.dependencies ?? {}));
+
+/**
+ * The workspace's own packages are the tree's code, not runtime dependencies: an entry importing the
+ * library statically is what the split asks for, so a budget that read it as a dependency would forbid
+ * the design it exists to protect.
+ */
+const WORKSPACE = new Set(packageRoots().map((pkg) => pkg.name));
+const DEPENDENCIES = new Set(Object.keys(PACKAGE.dependencies ?? {}).filter((name) => !WORKSPACE.has(name)));
 
 /**
  * A dependency allowed to load at registration, with the reason it must.
@@ -237,7 +237,7 @@ describe("dependency budget", () => {
  */
 const DEFERRED_BY_RULE: readonly RegExp[] = [
 	/^extensions\/[^/]+\/view\/[^/]+\.ts$/,
-	/^lib\/surface\/http\/(?!mount\.ts$)[^/]+\.ts$/,
+	/^packages\/pi-bytefly\/lib\/surface\/http\/(?!mount\.ts$)[^/]+\.ts$/,
 ];
 
 /** Whether a repo-relative module is one the rules keep off the registration path. */
@@ -247,7 +247,7 @@ function deferredByRule(path: string): boolean {
 
 /** Why a rule-matched module is deferred, for the failure message. */
 function ruleOf(path: string): string {
-	return path.startsWith("lib/surface/http/")
+	return path.startsWith("packages/pi-bytefly/lib/surface/http/")
 		? "the served-page kit loads when a page is served, never at registration"
 		: "a full-screen surface loads in the TUI branch that opens it";
 }
@@ -402,7 +402,7 @@ function everySourceFile(): string[] {
 			else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) found.push(path);
 		}
 	};
-	for (const dir of ["extensions", "lib"]) walk(join(REPO, dir));
+	for (const dir of ["extensions", join("packages", "pi-bytefly", "lib")]) walk(join(REPO, dir));
 	return found;
 }
 
@@ -465,7 +465,7 @@ describe("registration module budget", () => {
 		// The property, not a row: the five that only prune their own message must not pay
 		// `lib/notice.ts`, while the one that builds it and the one that draws it do (#658).
 		const viaHandler = ["goal", "todo", "plan", "memory", "board"];
-		const notice = join(REPO, "lib/host", "notice.ts");
+		const notice = join(LIBRARY, "host", "notice.ts");
 		const paying = ENTRIES.filter((entry) => viaHandler.includes(entryName(entry)) && staticGraph(entry).has(notice));
 		expect(paying.map(entryName), "load the rule inside the context handler that calls it").toEqual([]);
 		// The two that pay it are the premise of no row moving: `pending` assembles the notice and
@@ -486,12 +486,12 @@ describe("registration module budget", () => {
 		// mail stores are synchronous factories whose methods close over `busPaths`, so an async
 		// factory would be the price of its row falling.
 		const carriers = ENTRIES.filter((entry) => entryName(entry) !== "team");
-		const reached = carriers.filter((entry) => staticGraph(entry).has(join(REPO, "lib/record/session/layout.ts")));
+		const reached = carriers.filter((entry) => staticGraph(entry).has(join(LIBRARY, "record/session/layout.ts")));
 		expect(reached.map(entryName), "load the layer inside the read that spells a path").toEqual([]);
 		const owner = ENTRIES.find((entry) => entryName(entry) === "team");
 		expect(owner, "the merged entry is the layer's owner").toBeDefined();
 		expect(
-			staticGraph(owner as string).has(join(REPO, "lib/record/session/layout.ts")),
+			staticGraph(owner as string).has(join(LIBRARY, "record/session/layout.ts")),
 			"team keeps the layer: its mail factories are synchronous",
 		).toBe(true);
 	});

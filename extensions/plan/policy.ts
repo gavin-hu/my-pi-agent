@@ -17,8 +17,14 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type Mode, type Policy, type Rule, stack, supportsReadOnlyDelegation } from "../../lib/host/policy.ts";
-import { GIT_VERBS } from "../../lib/record/workflow/actions.ts";
+import {
+	type Mode,
+	type Policy,
+	type Rule,
+	stack,
+	supportsReadOnlyDelegation,
+} from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import {
 	CODE_REVIEW_TOOL,
 	GIT_TOOL,
@@ -27,7 +33,7 @@ import {
 	SUBAGENT_READ_ONLY_PARAM,
 	SUBAGENT_TOOL,
 	WEB_FETCH_TOOL,
-} from "../../lib/host/tool-names.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
 /**
  * Shown when a call is refused while planning: the hatch every refusal of this mode ends with.

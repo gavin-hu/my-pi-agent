@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { readFileSync, rmSync } from "node:fs";
 import { tempDir, useEnv } from "../../../test/helpers/env.ts";
 import { planAct, planCtx, planEnter, planExec, makePlanPi, sealedPlan } from "../../../test/helpers/fixtures/plan.ts";
-import { GOAL_TOOL } from "../../../lib/host/tool-names.ts";
+import { GOAL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { pageRevision } from "../doc/digest.ts";
 import { readPlanDocument } from "../doc/projections.ts";
 import { type PlanNote, LEDGER_SCHEMA, renderLedger } from "../ledger.ts";

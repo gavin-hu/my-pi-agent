@@ -17,9 +17,9 @@ import { join } from "node:path";
 import { readSeat, type SeatHolder, type SeatLease, takeSeat } from "./card/seat-text.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
-import { GLYPHS, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
-import type { Membership } from "../../lib/record/session/membership.ts";
-import { causeOf, JOIN_DOORS, notOnTeam } from "../../lib/record/team/join.ts";
+import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import type { Membership } from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
+import { causeOf, JOIN_DOORS, notOnTeam } from "@gavin-hu/pi-bytefly/lib/record/team/join.ts";
 import { noTeamLine } from "./card/hand-text.ts";
 import { createLeadRuntime, type LeadDeps, noTeamRefusal } from "./runtime.ts";
 

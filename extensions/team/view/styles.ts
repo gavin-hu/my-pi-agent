@@ -10,10 +10,10 @@
  * with rows under it, and the only box on the page is the record in its dialog.
  */
 
-import { LANES } from "../../../lib/record/board/lane.ts";
+import { LANES } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../card/tone.ts";
-import { motionAllowed, reducedMotion } from "../../../lib/surface/web/media.ts";
-import { pageSheet } from "../../../lib/surface/web/sheet.ts";
+import { motionAllowed, reducedMotion } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
+import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
 
 /**
  * The width below which the board shows one lane at a time, with the lane tab rail.

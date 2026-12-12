@@ -8,7 +8,7 @@
  * `codebase.review` over `code-review`, each key by key.
  */
 
-import { loadConfigSection } from "../../lib/host/config.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 
 /** One block of the `codebase` section, or undefined when the document names none. */
 export function codebaseBlock(

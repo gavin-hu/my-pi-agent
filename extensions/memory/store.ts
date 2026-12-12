@@ -19,7 +19,7 @@ import {
 	type ExtensionAPI,
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
-import { ensurePrivateDir, FILE_MODE, tightenMode, writeTextAtomic } from "../../lib/host/files.ts";
+import { ensurePrivateDir, FILE_MODE, tightenMode, writeTextAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { bytes } from "./format.ts";
 import {
 	duplicateKey,
@@ -82,9 +82,9 @@ export async function busLabelFor(
 	cwd: string,
 ): Promise<string | undefined> {
 	const [{ repoKeyFor }, { readRoster }, { BUS_DIR_NAME }] = await Promise.all([
-		import("../../lib/record/store/repo-key.ts"),
-		import("../../lib/record/session/roster-read.ts"),
-		import("../../lib/record/session/layout.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
 	]);
 	const dir = join(getAgentDir(), BUS_DIR_NAME, (await repoKeyFor(pi, cwd)).key);
 	return (await readRoster(dir))?.find((entry) => entry.id === sessionId)?.label;
@@ -118,8 +118,8 @@ function globalMemoryPath(): string {
 export async function resolveMemoryPaths(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<MemoryPaths> {
 	// Loaded where it is used: the store read is the first thing a session asks for, and the
 	// registration path pays nothing for a resolver that reaches `node:crypto`.
-	const { settingsRootFor } = await import("../../lib/record/store/repo-key.ts");
-	const { repoStoreDirFor } = await import("../../lib/record/store/store-paths.ts");
+	const { settingsRootFor } = await import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts");
+	const { repoStoreDirFor } = await import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts");
 	const agentDir = getAgentDir();
 	const root = await settingsRootFor(pi, cwd);
 	// The extension owns which file and the mover owns how it moves: the store an older build kept

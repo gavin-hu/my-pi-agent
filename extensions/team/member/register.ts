@@ -11,15 +11,15 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../../lib/host/env.ts";
-import { lazy } from "../../../lib/host/lazy.ts";
-import { createRegister, createUnregister } from "../../../lib/record/session/client.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { createRegister, createUnregister } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import { registerCommands } from "./commands.ts";
 import { type TeamDeferred, type TeamWindow, teamWindowFor } from "./window.ts";
-import * as teammateModule from "../../../lib/record/team/teammate.ts";
-import * as selfModule from "../../../lib/record/session/self.ts";
-import * as joinModule from "../../../lib/record/team/join.ts";
-import * as nameModule from "../../../lib/record/team/name.ts";
+import * as teammateModule from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import * as selfModule from "@gavin-hu/pi-bytefly/lib/record/session/self.ts";
+import * as joinModule from "@gavin-hu/pi-bytefly/lib/record/team/join.ts";
+import * as nameModule from "@gavin-hu/pi-bytefly/lib/record/team/name.ts";
 
 /**
  * Every module this entry defers, behind one `lazy` each: one place, one idiom, and the record is
@@ -31,7 +31,7 @@ import * as nameModule from "../../../lib/record/team/name.ts";
 function createDeferred(): TeamDeferred {
 	return {
 		self: { get: async () => selfModule, peek: () => selfModule },
-		seat: lazy(() => import("../../../lib/record/team/seat.ts")),
+		seat: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/seat.ts")),
 		teammate: { get: async () => teammateModule, peek: () => teammateModule },
 		join: { get: async () => joinModule, peek: () => joinModule },
 		name: { get: async () => nameModule, peek: () => nameModule },
@@ -55,7 +55,7 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	// The other way out of the same team, on the same transport: `/team leave` is a command, so it
 	// cannot call the bus's own unregister either.
 	const leave = createUnregister(pi);
-	const events = lazy(() => import("../../../lib/host/events.ts"));
+	const events = lazy(() => import("@gavin-hu/pi-bytefly/lib/host/events.ts"));
 	/** The bar's redraw: a join or a leave changes who the round draws, and the page is told. */
 	const announce = async (): Promise<void> => {
 		const { TEAMMATE_CHANNEL } = await events.get();

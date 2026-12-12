@@ -14,7 +14,7 @@ import { execFile } from "node:child_process";
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { GitResult, RunGit } from "../../lib/host/git/index.ts";
+import type { GitResult, RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { SPAWN_WATCHDOG_MS } from "./budget.ts";
 import { CONTENTION_HINT } from "./wait-site.ts";
 

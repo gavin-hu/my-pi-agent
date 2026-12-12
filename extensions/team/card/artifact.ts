@@ -27,12 +27,17 @@
 
 import { statSync } from "node:fs";
 import { isAbsolute, relative } from "node:path";
-import { sanitizeLine, shortenPath } from "../../../lib/base/text.ts";
+import { sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
-import { isInside } from "../../../lib/base/path.ts";
-import { isContainedPlan, isPlanFileName, legacyPlanStore, resolvePlanArg } from "../../../lib/record/plans/paths.ts";
-import type { Card } from "../../../lib/record/board/card.ts";
-import { cardRef } from "../../../lib/record/board/card.ts";
+import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import {
+	isContainedPlan,
+	isPlanFileName,
+	legacyPlanStore,
+	resolvePlanArg,
+} from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { ArtifactCheck, ArtifactProof } from "./answer.ts";
 
 /**

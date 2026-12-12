@@ -15,8 +15,8 @@
  * still runs, so `createSettler` re-asks liveness every second and settles the row when it turns.
  */
 
-import type { ArmTimer } from "../../../lib/host/timer.ts";
-import type { LivenessFn, StartTokenFn } from "../../../lib/host/spawn.ts";
+import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import type { LivenessFn, StartTokenFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { statusPathFor } from "../paths.ts";
 import { readExitStatus } from "../status.ts";
 import { createRecords, type JobExit, type JobFacts, type JobRecords, type StoredJob } from "./records.ts";

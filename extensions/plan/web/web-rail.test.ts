@@ -26,7 +26,7 @@ import {
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 } from "../../../test/helpers/plan-browser.ts";
-import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
+import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
 import { REVIEW_CSS } from "./web-page.ts";
 import { reviewPageData } from "./web-payload.ts";
 

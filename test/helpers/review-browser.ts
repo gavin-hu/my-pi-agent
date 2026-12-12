@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
-import type { DiffLine } from "../../lib/surface/diff/parse.ts";
+import type { DiffLine } from "@gavin-hu/pi-bytefly/lib/surface/diff/parse.ts";
 import type { ReviewSnapshot } from "../../extensions/codebase/diff/read.ts";
 import type { ReviewCurrent } from "../../extensions/codebase/transport/review/current.ts";
 import { comparisonOf } from "./review-scope.ts";
@@ -24,7 +24,7 @@ import { createReviewStore } from "../../extensions/codebase/comment/store.ts";
 import { heldReview, openPage } from "../../extensions/codebase/page.ts";
 import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
 import { presetHref } from "../../extensions/codebase/transport/review/links.ts";
-import type { ArmTimer } from "../../lib/host/timer.ts";
+import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { suiteTab, type TestBrowser } from "./browser.ts";
 import { testMountSource } from "./serve.ts";
 

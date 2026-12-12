@@ -12,25 +12,25 @@
  */
 
 import type { PackageManifest } from "../../helpers/packages.ts";
-import { edgesOf, insideOf, join as joinPath, packagesOf } from "../graph.ts";
+import { edgesOf, insideOf, join as joinPath, packageOfPath, packagesOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
 /** A module two packages both hold: its package-relative path, and who holds it. */
 function vendored(tree: Tree): string[] {
 	const held = new Map<string, string[]>();
-	for (const pkg of packagesOf(tree)) {
-		const prefix = pkg.root === "" ? "" : `${pkg.root}/`;
-		for (const path of tree.paths()) {
-			if (prefix !== "" && !path.startsWith(prefix)) continue;
-			if (!path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
-			// A package's own doubles are its own business; a copy of the library's modules is not.
-			if (insideOf(tree, path).startsWith("fixtures/")) continue;
-			const inside = insideOf(tree, path);
-			const owners = held.get(inside) ?? [];
-			if (!owners.includes(pkg.name)) owners.push(pkg.name);
-			held.set(inside, owners);
-		}
+	for (const path of tree.paths()) {
+		if (!path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
+		// The package a path belongs to is the deepest root that names it, so a module under a facet is
+		// never also the root's: the root is a catch-all, not a second owner.
+		const pkg = packageOfPath(tree, path);
+		if (pkg === undefined) continue;
+		const inside = insideOf(tree, path);
+		// A package's own doubles are its own business; a copy of the library's modules is not.
+		if (inside.startsWith("fixtures/")) continue;
+		const owners = held.get(inside) ?? [];
+		if (!owners.includes(pkg.name)) owners.push(pkg.name);
+		held.set(inside, owners);
 	}
 	return [...held.entries()]
 		.filter(([, owners]) => owners.length > 1)
@@ -50,24 +50,21 @@ function namedPackage(specifier: string, names: readonly string[]): string | und
 	return found;
 }
 
-/** Every edge a package makes into a package it does not declare, and every undeclared one it does. */
+/** Every edge a package makes into a package it does not declare. */
 function undeclared(tree: Tree): string[] {
-	const packages = packagesOf(tree);
-	const names = packages.map((pkg) => pkg.name);
+	const names = packagesOf(tree).map((pkg) => pkg.name);
 	const problems: string[] = [];
-	for (const pkg of packages) {
-		const prefix = pkg.root === "" ? "" : `${pkg.root}/`;
+	for (const path of tree.paths()) {
+		if (!path.endsWith(".ts")) continue;
+		const pkg = packageOfPath(tree, path);
+		if (pkg === undefined) continue;
 		const declared = new Set(pkg.dependencies);
-		for (const path of tree.paths()) {
-			if (prefix !== "" && !path.startsWith(prefix)) continue;
-			if (!path.endsWith(".ts")) continue;
-			for (const edge of edgesOf(tree, path)) {
-				const target = namedPackage(edge.specifier, names);
-				if (target === undefined || target === pkg.name || declared.has(target)) continue;
-				problems.push(
-					`${path}:${edge.line}: imports ${target}, which ${pkg.name === "" ? "its manifest" : pkg.name} does not declare in dependencies`,
-				);
-			}
+		for (const edge of edgesOf(tree, path)) {
+			const target = namedPackage(edge.specifier, names);
+			if (target === undefined || target === pkg.name || declared.has(target)) continue;
+			problems.push(
+				`${path}:${edge.line}: imports ${target}, which ${pkg.name === "" ? "its manifest" : pkg.name} does not declare in dependencies`,
+			);
 		}
 	}
 	return problems;

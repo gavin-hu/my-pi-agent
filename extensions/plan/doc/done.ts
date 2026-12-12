@@ -23,7 +23,7 @@
  * Value-only: the caller brings the body.
  */
 
-import { clipText } from "../../../lib/base/text.ts";
+import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { attributeOf, FENCE, type DocItem, lineAttributeOf, scanDoc, sectionRange, topLevel } from "./scan.ts";
 import { sectionHeadings } from "./sections.ts";
 import type { ShapeReader } from "./shape.ts";

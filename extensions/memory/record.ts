@@ -8,7 +8,7 @@
  */
 
 import { randomBytes } from "node:crypto";
-import { sanitizeLine } from "../../lib/base/text.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { noteLabel, type MemoryKind, type MemoryNote, type NoteStamp } from "./types.ts";
 
 /** The header a store written by this build carries; `readVersion` reads the `v2` off it. */

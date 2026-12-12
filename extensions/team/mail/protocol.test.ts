@@ -17,11 +17,11 @@ import {
 	unaskedReply,
 } from "./protocol.ts";
 
-import { outsideRepository } from "../../../lib/base/copy.ts";
+import { outsideRepository } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { busMessage } from "../../../test/helpers/fixtures/session-bus.ts";
 import type { ClaimRecord } from "./types.ts";
 import { INBOX_BUDGET } from "./format.ts";
-import { MAX_MESSAGE_TEXT, MAX_SHOWN_ASKS } from "../../../lib/record/session/mail.ts";
+import { MAX_MESSAGE_TEXT, MAX_SHOWN_ASKS } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 
 describe("labels and actions", () => {
 	test("shortens an id for display", () => {

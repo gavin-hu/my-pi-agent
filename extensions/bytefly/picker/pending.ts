@@ -12,8 +12,8 @@
  */
 
 import { isAbsolute, relative } from "node:path";
-import { posixPath } from "../../../lib/base/path.ts";
-import { shortenPath } from "../../../lib/base/text.ts";
+import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { WriteScope } from "./types.ts";
 
 /** The three lists a write can come from, which the panel calls its sections. */

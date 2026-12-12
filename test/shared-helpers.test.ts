@@ -1,8 +1,5 @@
 /**
- * Shared-helper guard: an extension must not reimplement what `lib/` owns, and a
- * test must not re-declare what `test/helpers/` owns.
- *
- * Three rules, over top-level functions and function-valued constants:
+ * Guard: an extension must not reimplement what `lib/` owns, nor a test re-declare a helper's. Three rules:
  *
  *   1. A local declaration whose name is also exported by `lib/` is a
  *      reimplementation, unless the declaration is a reviewed exception.
@@ -35,6 +32,9 @@ import ts from "typescript";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 
 const repo = join(import.meta.dir, "..");
+
+/** The published library: `lib/` lives in the base package now, so a walk starts at its root. */
+const library = join(repo, "packages", "pi-bytefly", "lib");
 const MIN_TOKENS = 10;
 
 /**
@@ -341,9 +341,9 @@ export function findDuplicateTestBodies(
 	return [...new Set(violations)].sort();
 }
 
-/** Where a source sits: `lib/` owns helpers, and extensions and scripts consume them. */
+/** Where a source sits: the library owns helpers, and extensions and scripts consume them. */
 function surfaceOf(path: string): Surface {
-	if (path.startsWith("lib/")) return "lib";
+	if (path.startsWith("lib/") || path.includes("/lib/")) return "lib";
 	if (path.startsWith("scripts/")) return "script";
 	return "extension";
 }
@@ -358,7 +358,7 @@ let repoSourcesCache: Source[] | undefined;
 function repoSources(): Source[] {
 	if (repoSourcesCache !== undefined) return repoSourcesCache;
 	const files = [
-		...walkFiles(join(repo, "lib")),
+		...walkFiles(library),
 		...walkFiles(join(repo, "extensions")),
 		...walkFiles(join(repo, "scripts")),
 	].filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
@@ -375,7 +375,7 @@ let testSourcesCache: Source[] | undefined;
 function testSources(): Source[] {
 	if (testSourcesCache !== undefined) return testSourcesCache;
 	const files = [
-		...walkFiles(join(repo, "lib")),
+		...walkFiles(library),
 		...walkFiles(join(repo, "extensions")),
 		...walkFiles(join(repo, "test")),
 	].filter((file) => file.endsWith(".test.ts"));

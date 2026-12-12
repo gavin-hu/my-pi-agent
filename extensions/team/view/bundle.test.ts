@@ -9,9 +9,9 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { AGE_WORDS_JS } from "../../../lib/base/text.ts";
+import { AGE_WORDS_JS } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { REASON_FOR_JS } from "../card/reason.ts";
-import { LABEL_KEY_JS, SAME_WHO_JS } from "../../../lib/record/session/who.ts";
+import { LABEL_KEY_JS, SAME_WHO_JS } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { duplicateFunctions, missingBundleBodies } from "../../../test/helpers/bundle.ts";
 import { BOARD_CLIENT_JS, boardClientJs } from "./client.ts";
 import { unfilledPlaceholders } from "../../../test/helpers/bundle.ts";

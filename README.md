@@ -138,8 +138,8 @@ advertised to the model, and its instructions load only when the task matches
 
 ### Themes
 
-[`bytefly-dark`](./themes/bytefly-dark.json) is a GitHub-inspired dark palette
-and [`bytefly-light`](./themes/bytefly-light.json) its light companion, with
+[`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) is a GitHub-inspired dark palette
+and [`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) its light companion, with
 optional automatic light/dark switching. Installing the pack does not change
 your theme: pick one through `/settings` → **Theme** (or `/bytefly settings` →
 **Theme**), or set `"theme"` in Pi's `settings.json` to
@@ -193,7 +193,7 @@ drop the whole package, use Pi's `--no-extensions` or remove it from your settin
 | [Extension docs](./docs/extensions/) | One page per extension: what it does, how to try it, and the reference half — with a tutorial for each workflow. |
 | [Tools and commands](./docs/extensions/README.md#tools-and-commands) | Every tool and slash command the pack registers, by name, with the page that owns it. |
 | [Security](./docs/security.md) | Trust boundaries for the loopback and remote surfaces. |
-| [Design system](./lib/surface/tui/README.md) | What the colors, glyphs, and blocks on screen mean, and the rules any surface keeps. |
+| [Design system](./packages/pi-bytefly/lib/surface/tui/README.md) | What the colors, glyphs, and blocks on screen mean, and the rules any surface keeps. |
 | [Contributing](./CONTRIBUTING.md) | Setup, the branch flow, the checks, and the release process. |
 
 ## Contributing

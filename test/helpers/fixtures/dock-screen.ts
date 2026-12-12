@@ -10,8 +10,12 @@
  */
 
 import { fakeTheme } from "../fakes.ts";
-import { DockListScreen, type DetailContents, type DetailSource } from "../../../lib/surface/tui/dock-screen.ts";
-import type { ScreenHint } from "../../../lib/surface/tui/frame.ts";
+import {
+	DockListScreen,
+	type DetailContents,
+	type DetailSource,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
+import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 
 export interface DockRow {
 	id: string;

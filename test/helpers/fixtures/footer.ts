@@ -13,8 +13,8 @@
 import type { FooterData } from "../../../extensions/bytefly/footer/types.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { SUBAGENT_FINISHED_CHANNEL } from "../../../lib/host/events.ts";
-import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { PricedUsage, StatusSnapshot } from "../../../extensions/bytefly/footer/types.ts";
 import { registerFooter } from "../../../extensions/bytefly/footer/register.ts";
 import { withAgentDir } from "../env.ts";
@@ -334,7 +334,7 @@ export async function withRegisteredFooter(
  * owner key deletes the entry whatever order the install and the teardown ran in.
  */
 async function dropFooterChrome(): Promise<void> {
-	const { registerChromeBelow } = await import("../../../lib/surface/tui/dock.ts");
+	const { registerChromeBelow } = await import("@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts");
 	registerChromeBelow("bytefly.footer", 0)();
 }
 

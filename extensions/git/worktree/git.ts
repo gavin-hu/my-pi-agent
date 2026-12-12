@@ -23,10 +23,10 @@ import {
 	type RunGitOptions,
 	type WorktreeEntry,
 	worktrees,
-} from "../../../lib/host/git/index.ts";
-import { isInside } from "../../../lib/base/path.ts";
-import { realPathOfNearest } from "../../../lib/host/real-path.ts";
-import { isPidAlive } from "../../../lib/host/spawn.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
+import { isPidAlive } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import type { WorktreeConfig } from "./config.ts";
 
 /** What a caller may add to one call: a deadline, and the environment seam. */

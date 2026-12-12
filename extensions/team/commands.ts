@@ -19,9 +19,9 @@
  */
 
 import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
-import { cardRef, type Card } from "../../lib/record/board/card.ts";
-import { plainDoor } from "../../lib/base/text.ts";
-import { type Deliver } from "../../lib/record/session/client.ts";
+import { cardRef, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { type Deliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import type { VerifyRun } from "./card/answer.ts";

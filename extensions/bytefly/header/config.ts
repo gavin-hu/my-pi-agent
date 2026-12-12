@@ -10,8 +10,8 @@
  */
 
 import type { AppKeybinding } from "@earendil-works/pi-coding-agent";
-import { EXPAND_KEYBINDING } from "../../../lib/surface/tui/glyphs.ts";
-import type { TuiRole } from "../../../lib/surface/tui/tokens.ts";
+import { EXPAND_KEYBINDING } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import pkg from "../../../package.json";
 
 /** One help entry: a Pi keybinding resolved live, or a raw key or command prefix. */

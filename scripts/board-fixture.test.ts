@@ -19,8 +19,8 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { formatCard } from "../extensions/team/card/row.ts";
 import { createStore } from "../extensions/team/card/door.ts";
-import { isInside } from "../lib/base/path.ts";
-import { resolvePlanArg } from "../lib/record/plans/paths.ts";
+import { isInside } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import { resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { fixturePlanDir } from "./tools/fixtures/board.ts";
 import { seedStore } from "./tools/fixtures/board-store.ts";
 

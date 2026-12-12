@@ -13,12 +13,12 @@
  */
 
 import { boardCard } from "./fixtures/board-cards.ts";
-import type { Card } from "../../lib/record/board/card.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { landCard } from "../../extensions/team/card/land.ts";
 import { landScopeProblem, landSubject } from "../../extensions/team/card/land-subject.ts";
 import { declaredSuites, suiteFileOf } from "../../extensions/team/card/suite-declarations.ts";
 import type { LandingVerb } from "../../extensions/team/card/verb.ts";
-import type { RunGit } from "../../lib/host/git/runner.ts";
+import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 
 export const BASE = "1111111111111111111111111111111111111111";
 export const BRANCH = "2222222222222222222222222222222222222222";

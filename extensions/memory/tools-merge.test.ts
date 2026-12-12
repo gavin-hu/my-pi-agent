@@ -7,7 +7,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { overLimit } from "../../lib/base/copy.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { memoryCall, memorySuite, type MemorySuite } from "../../test/helpers/fixtures/memory.ts";
 import { MAX_ENTRY_CHARS } from "./schema.ts";
 

@@ -12,16 +12,16 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { attempt } from "../../lib/base/errors.ts";
-import { SESSION_TTL_MS } from "../../lib/record/session/roster.ts";
-import { type Card } from "../../lib/record/board/card.ts";
-import { cardRef } from "../../lib/record/board/card.ts";
+import { attempt } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { reasonFor } from "./card/reason.ts";
-import { buildRound } from "../../lib/record/board/round.ts";
+import { buildRound } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
 import { readSeat, termText } from "./card/seat-text.ts";
-import type { BoardAuthority } from "../../lib/record/board/settings.ts";
+import type { BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import type { BoardSession } from "./card/session.ts";
-import { namedRows, wordFor } from "../../lib/record/team/teammate.ts";
+import { namedRows, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { fitLine } from "./board-context.ts";
 
 /**

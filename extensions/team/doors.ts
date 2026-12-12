@@ -15,7 +15,7 @@ import type { BoardSession } from "./card/session.ts";
 import { actorOf } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import type { TeamDoors } from "./mail/tools.ts";
-import { TEAM_TOOL } from "../../lib/host/tool-names.ts";
+import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
 /** Why `state` cannot answer here: the cards are the half that is off, and `/bytefly` is where it is on. */
 const CARDS_OFF = "the cards are off in this build — `state` reads them. Turn the `team` extension on in `/bytefly`.";

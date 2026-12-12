@@ -36,7 +36,7 @@
  * three holes are filled the same way.
  */
 
-import type { Fragment } from "../../../lib/surface/page/bundle.ts";
+import type { Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bundle.ts";
 
 export function dialogFragment(): Fragment {
 	return {

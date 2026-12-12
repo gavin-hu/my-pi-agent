@@ -5,7 +5,11 @@
  * that has not asked for a turn.
  */
 
-import { PENDING_COLLECT_CHANNEL, type PendingBurst, type PendingCollectEvent } from "../../lib/host/events.ts";
+import {
+	PENDING_COLLECT_CHANNEL,
+	type PendingBurst,
+	type PendingCollectEvent,
+} from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import pending from "../../extensions/pending/index.ts";
 import { emitFirst } from "./fakes.ts";
 

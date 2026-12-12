@@ -12,7 +12,7 @@ import type {
 	PresentDetails,
 	WritePlanDetails,
 } from "../../../extensions/plan/types.ts";
-import { repoStoreDir } from "../../../lib/record/store/repo-key.ts";
+import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import type { ToolFixture } from "./types.ts";
 
 /**

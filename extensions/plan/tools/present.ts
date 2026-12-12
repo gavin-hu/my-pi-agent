@@ -20,12 +20,12 @@
 
 import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
-import { failedResult, textResult } from "../../../lib/host/tool-result.ts";
-import { expandHint, GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { expandHint, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { briefNotes } from "../doc/notes.ts";
-import { checkbox } from "../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
-import { callLine, type ToolCallText, type WidthLine } from "../../../lib/surface/tui/tool.ts";
+import { checkbox } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { callLine, type ToolCallText, type WidthLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { sanitizePlanText, taskMarker } from "../doc/digest.ts";
 import { extractPlanSteps, MAX_STEPS, planStepSummary, setStepStatuses } from "../doc/projections.ts";
 import { overCap, setsGoal } from "../format.ts";

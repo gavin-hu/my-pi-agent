@@ -30,16 +30,16 @@
  * answers one question about a README.
  */
 
-import { escapeHtml } from "../../../../lib/base/escape.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import {
 	FENCE,
 	type MarkdownAlign,
 	type MarkdownBlock,
 	type MarkdownListItem,
 	scanBlocks,
-} from "../../../../lib/base/markdown/scan.ts";
-import { fenceLanguage, highlightLines } from "../../../../lib/base/highlight.ts";
-import { MARKDOWN_SHAPE } from "../../../../lib/surface/web/markdown.ts";
+} from "@gavin-hu/pi-bytefly/lib/base/markdown/scan.ts";
+import { fenceLanguage, highlightLines } from "@gavin-hu/pi-bytefly/lib/base/highlight.ts";
+import { MARKDOWN_SHAPE } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
 import { type InlineContext, type LinkDefinition, referenceLabel, renderInline } from "./markdown-inline.ts";
 import {
 	closesComment,

@@ -14,7 +14,7 @@ import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { tempDir, withEnv } from "../../../test/helpers/env.ts";
 import { testConfig } from "../../../test/helpers/fixtures/worktree.ts";
-import { realPathOfNearest } from "../../../lib/host/real-path.ts";
+import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
 import { claimLock } from "./git.ts";
 import { RECONCILE_GIT_MS, reconcileOwnLocks } from "./locks.ts";
 import { ENV_ROOT } from "./runtime.ts";

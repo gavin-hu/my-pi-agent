@@ -1,10 +1,10 @@
 /** The review page's own contract: its tab, roles, island, print rules, and the fragments its bundle splices. */
 
 import { describe, expect, test } from "bun:test";
-import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "../../../lib/surface/web/reset.ts";
-import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
-import { WEB_SHELL_CSS, NOTES_DRAWER_MAX } from "../../../lib/surface/web/shell.ts";
-import { WEB_THEME_CSS } from "../../../lib/surface/web/tokens.ts";
+import { WEB_HIDDEN_CSS, WEB_RESET_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/reset.ts";
+import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
+import { WEB_SHELL_CSS, NOTES_DRAWER_MAX } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
+import { WEB_THEME_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import { argumentlessCalls, declaredFunctions, missingBundleBodies } from "../../../test/helpers/bundle.ts";
 import { islandOf, reviewPage } from "../../../test/helpers/fixtures/plan-web.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";

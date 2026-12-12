@@ -17,22 +17,22 @@ import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { type BoardDeferred, registerRound as board } from "../../extensions/team/round.ts";
 import { registerTools } from "../../extensions/team/tools.ts";
 import type { BoardDetails } from "../../extensions/team/card/answer.ts";
-import { SHARED_CONFIG_FILE } from "../../lib/host/config.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { shortId } from "../../lib/record/session/who.ts";
+import { SHARED_CONFIG_FILE } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import type { Claims } from "../../extensions/team/card/claims.ts";
 import { DEFAULT_BOARD_CONFIG } from "../../extensions/team/card/config.ts";
-import { MAX_WIP } from "../../lib/record/board/settings.ts";
+import { MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { NO_ID_REFUSAL, refusalLine, seatHolderOf, takeSeat } from "../../extensions/team/card/seat-text.ts";
 import { actorOf, type BoardSession, openBoardSession, wordOf } from "../../extensions/team/card/session.ts";
-import { personActor } from "../../lib/record/board/sign.ts";
+import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { BoardStore } from "../../extensions/team/card/door.ts";
 import type { VerifyRun } from "../../extensions/team/card/answer.ts";
 import { fakeCtx } from "./context.ts";
 import { tempDir, withEnv } from "./env.ts";
 import { writeJoinedRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";
-import { lazy } from "../../lib/host/lazy.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 
 /** What a suite may vary about the board it is given. */
 export interface BoardHarnessOptions {
@@ -452,23 +452,23 @@ export function stubDeferred(): BoardDeferred {
 		dispatch: lazy(() => import("../../extensions/team/card/dispatch.ts")),
 		ended: lazy(() => import("../../extensions/team/ended.ts")),
 		enterGate: lazy(() => import("../../extensions/team/enter-gate.ts")),
-		join: lazy(() => import("../../lib/record/team/join.ts")),
+		join: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/join.ts")),
 		landing: lazy(() => import("../../extensions/team/card/landing.ts")),
 		leadContext: lazy(() => import("../../extensions/team/lead-context.ts")),
 		listing: lazy(() => import("../../extensions/team/card/listing.ts")),
-		modeState: lazy(() => import("../../lib/host/mode-state.ts")),
-		name: lazy(() => import("../../lib/record/team/name.ts")),
-		notice: lazy(() => import("../../lib/host/notice.ts")),
+		modeState: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts")),
+		name: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/name.ts")),
+		notice: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/notice.ts")),
 		notices: lazy(() => import("../../extensions/team/card/notices.ts")),
-		policy: lazy(() => import("../../lib/host/policy.ts")),
+		policy: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/policy.ts")),
 		proof: lazy(() => import("../../extensions/team/card/proof.ts")),
 		runtime: lazy(() => import("../../extensions/team/runtime.ts")),
 		seatLease: lazy(() => import("../../extensions/team/card/seat-text.ts")),
-		self: lazy(() => import("../../lib/record/session/self.ts")),
+		self: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")),
 		staleNote: lazy(() => import("../../extensions/team/stale-note.ts")),
 		stateRead: lazy(() => import("../../extensions/team/state-read.ts")),
-		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
-		teammate: lazy(() => import("../../lib/record/team/teammate.ts")),
+		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
+		teammate: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts")),
 		writeGate: lazy(() => import("../../extensions/team/write-gate.ts")),
 		writes: lazy(() => import("../../extensions/team/card/writes.ts")),
 	};

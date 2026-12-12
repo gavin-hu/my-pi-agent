@@ -10,9 +10,9 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeLine, stripControlChars } from "../../../lib/base/text.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
-import { toolCallTitle } from "../../../lib/surface/tui/tool.ts";
+import { sanitizeLine, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { toolCallTitle } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { RESULT_PREVIEW_LINES } from "./config.ts";
 
 /** Collapsed argument preview length, matching Pi's generic call header. */

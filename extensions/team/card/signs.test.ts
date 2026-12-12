@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type Card, MAX_NOTE } from "../../../lib/record/board/card.ts";
-import { PERSON_LABEL, PERSON_SIGN } from "../../../lib/record/board/sign.ts";
+import { type Card, MAX_NOTE } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { PERSON_LABEL, PERSON_SIGN } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import {
 	accepted,
 	applyOp,

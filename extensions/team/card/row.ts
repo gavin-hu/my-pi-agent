@@ -11,22 +11,22 @@
  * The rollup's text is `lib/record/workflow/round-text.ts`, because `team` prints it too.
  */
 
-import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "../../../lib/record/board/card.ts";
-import { cardRef } from "../../../lib/record/board/card.ts";
-import { DEFAULT_PRIORITY, priorityOf } from "../../../lib/record/board/mark.ts";
-import { LANES, type Lane, type Waiting } from "../../../lib/record/board/lane.ts";
-import { type SignRecord, speaks } from "../../../lib/record/board/sign.ts";
-import { CONTRACT_LINE_OWED } from "../../../lib/record/board/contract.ts";
-import { gateOf } from "../../../lib/record/board/round.ts";
-import { terminal } from "../../../lib/record/board/lane.ts";
+import { type Card, CLOSE_BY_INSTRUCTION, dependsOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { DEFAULT_PRIORITY, priorityOf } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import { LANES, type Lane, type Waiting } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { type SignRecord, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { CONTRACT_LINE_OWED } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { gateOf } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { GATE_WORD, LANE_WORDS } from "./tone.ts";
-import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "../../../lib/record/board/links.ts";
+import { type BoardIndex, cardRefs, lanesText, openDependentsOf } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
 import { skippedText } from "./skipped.ts";
-import type { Skip } from "../../../lib/record/board/mark.ts";
-import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "../../../lib/base/text.ts";
-import { clip } from "../../../lib/surface/tui/fit.ts";
+import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 
-import { ranClause } from "../../../lib/record/team/round-text.ts";
+import { ranClause } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 
 /**
  * What a claim adds to the card: the next step, in the order the board enforces.

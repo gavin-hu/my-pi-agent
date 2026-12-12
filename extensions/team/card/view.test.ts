@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board-cards.ts";
 import { namedRow } from "../../../test/helpers/team-names.ts";
-import { type Card } from "../../../lib/record/board/card.ts";
+import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { buildView } from "./view.ts";
 
 const NOW = 5_000;

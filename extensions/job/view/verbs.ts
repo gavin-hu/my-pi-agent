@@ -8,12 +8,12 @@
  * first is the one loss the prompt exists to prevent, and claiming *without* dropping is
  * `job claim <id>` on the prompt line, where an act that does not end a row belongs.
  *
- * The table is [`lib/surface/tui/verbs.ts`](../../../lib/surface/tui/verbs.ts)'s, so the footer's hint and the press
+ * The table is [`lib/surface/tui/verbs.ts`](../../../packages/pi-bytefly/lib/surface/tui/verbs.ts)'s, so the footer's hint and the press
  * are one decision: a row this verb would refuse is a row with no hint.
  */
 
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import type { Verb } from "../../../lib/surface/tui/verbs.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { Verb } from "@gavin-hu/pi-bytefly/lib/surface/tui/verbs.ts";
 import { jobOutcome, shortLabel, unreported } from "../format.ts";
 import type { JobRecord } from "../types.ts";
 

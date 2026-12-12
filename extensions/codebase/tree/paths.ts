@@ -14,7 +14,7 @@
 import { realpathSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
-import { encodePath, isInside, normalizeTarget, posixPath } from "../../../lib/base/path.ts";
+import { encodePath, isInside, normalizeTarget, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 
 // Re-exported where its callers already import it: one body, in `lib/path.ts`.
 export { encodePath };

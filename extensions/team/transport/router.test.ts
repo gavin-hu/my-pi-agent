@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LOOPBACK_HOSTS, PAGE_CSP } from "../../../lib/surface/http/index.ts";
+import { LOOPBACK_HOSTS, PAGE_CSP } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { boardWire, buildView, type BoardWire } from "../card/view.ts";
 import type { BoardRouterContext } from "./router.ts";
 import { handleBoardRequest } from "./router.ts";

@@ -20,8 +20,8 @@
  */
 
 import { fileURLToPath } from "node:url";
-import type { Card } from "../../../lib/record/board/card.ts";
-import { digestOfFiles, keyedSpecifier } from "../../../lib/host/lazy.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { digestOfFiles, keyedSpecifier } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { LandAnswer, LandOptions } from "./land.ts";
 import type { DeclaredSuite, SuiteOwner } from "./suite-declarations.ts";
 

@@ -7,9 +7,9 @@
  * the pen renews its own term before a call spends it.
  */
 
-import { cardRef, holds } from "../../../lib/record/board/card.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
-import type { BoardAuthority } from "../../../lib/record/board/settings.ts";
+import { cardRef, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import {
 	RENEW_AFTER_MS,
 	type SeatFile,
@@ -20,12 +20,12 @@ import {
 	readSeat,
 	renewSeat,
 	sameSeat,
-} from "../../../lib/record/team/seat.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
 import type { BoardStore } from "./door.ts";
 import { notToldLine } from "./lead.ts";
 
 /** The record and its verbs, re-exported so a door keeps one import site for the seat. */
-export * from "../../../lib/record/team/seat.ts";
+export * from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
 
 /**
  * How the record reads in a sentence: `gavin holds it, 14m left` or `gavin held it, lapsed 2m ago`.

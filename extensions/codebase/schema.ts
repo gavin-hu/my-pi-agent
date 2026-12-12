@@ -7,7 +7,7 @@
  */
 
 import { Type, type Static } from "typebox";
-import { StringEnum } from "../../lib/host/tool-schema.ts";
+import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { MAX_BASE_LENGTH, REVIEW_PRESETS } from "./diff/scope.ts";
 
 /** The tool's registered name, shared by the definition and the naming guard. */

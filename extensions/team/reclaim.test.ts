@@ -13,11 +13,16 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { shortId } from "../../lib/record/session/who.ts";
-import type { ClaimPathsResult, Deliver, ReleasePathsResult, SendInput } from "../../lib/record/session/client.ts";
+import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import type {
+	ClaimPathsResult,
+	Deliver,
+	ReleasePathsResult,
+	SendInput,
+} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import type { Claims } from "./card/claims.ts";
 import type { BoardSession } from "./card/session.ts";
-import { personActor } from "../../lib/record/board/sign.ts";
+import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { boardHarness, boardTool, takeSeatFor } from "../../test/helpers/board.ts";
 import { writeBusRecord } from "../../test/helpers/bus.ts";
 import { tempDir } from "../../test/helpers/env.ts";
@@ -60,8 +65,7 @@ async function board() {
 	const agentDir = temps.track(tempDir("pi-agent-"));
 	const open = (sessionId: string) => boardTool({ cwd, agentDir, now: NOW, sessionId });
 	const seated = open("s-seated");
-	// A fourth session, holding the seat: its label is its own id's, never the lead's — which is the
-	// whole of #825's repro.
+	// A fourth session, holding the seat: its label is its own id's, never the lead's (#825).
 	await seatOn(seated, cwd);
 	return { cwd, lead: open(LEAD_ID), peer: open(PEER_ID), other: open("s-other"), seated };
 }

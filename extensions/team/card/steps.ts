@@ -21,7 +21,7 @@ import {
 	normalizePathHints,
 	normalizePlanPath,
 	normalizeTitle,
-} from "../../../lib/record/board/card.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import {
 	type Actor,
 	CONTRACT_LINES,
@@ -29,26 +29,26 @@ import {
 	mergedContract,
 	missingContractFields,
 	normalizeContractField,
-} from "../../../lib/record/board/contract.ts";
-import { type Lane, normalizeWaiting, terminal } from "../../../lib/record/board/lane.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { type Lane, normalizeWaiting, terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import {
 	breakingOf,
 	normalizeBreaking,
 	normalizePriority,
 	normalizeType,
 	priorityOf,
-} from "../../../lib/record/board/mark.ts";
-import type { WipLimits } from "../../../lib/record/board/settings.ts";
-import { isPerson, penMark, promiseEvidence, signedAs, speaks } from "../../../lib/record/board/sign.ts";
-import { listOf } from "../../../lib/base/text.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import type { WipLimits } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { isPerson, penMark, promiseEvidence, signedAs, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { listOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ArtifactProof, CardOp, LandingVerdict, Prepared } from "./answer.ts";
 import { artifactRefusal, planCollision, proved } from "./artifact.ts";
 import { type BoardConfig } from "./config.ts";
 import { landSubject } from "./land-subject.ts";
 import { heldBy, holderRefusal, mayMove, missingSign, penRefusal, seatTakes, spotCheckRefusal } from "./lead.ts";
 import { ownerRefusal, wipRefusal } from "./limits.ts";
-import { type BoardIndex, dependedOn, lanesText } from "../../../lib/record/board/links.ts";
-import { normalizeDepends, openDependentsOf, waitingOn } from "../../../lib/record/board/links.ts";
+import { type BoardIndex, dependedOn, lanesText } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
+import { normalizeDepends, openDependentsOf, waitingOn } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
 import { releasedSigns, withoutRequest, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
 /**

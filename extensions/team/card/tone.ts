@@ -33,8 +33,8 @@
  * Value-only: no I/O, no clock, no card.
  */
 
-import type { Lane } from "../../../lib/record/board/lane.ts";
-import type { DecisionKind } from "../../../lib/record/board/round.ts";
+import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import type { DecisionKind } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
 import type { ReasonKind } from "./reason.ts";
 
 /**
@@ -50,8 +50,8 @@ export {
 	DECISION_LABEL_JS,
 	DECISION_RANK_JS,
 	type DecisionKind,
-} from "../../../lib/record/board/round.ts";
-export { GATES, GATE_WORD, type Gate } from "../../../lib/record/board/round.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+export { GATES, GATE_WORD, type Gate } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
 
 /**
  * The colours a lane may wear: the page's kit names them as properties, and

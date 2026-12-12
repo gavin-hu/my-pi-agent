@@ -12,12 +12,12 @@
  * cannot re-send a message that already landed.
  */
 
-import { messageOf } from "../../../lib/base/errors.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Card, type CardOwner } from "../../../lib/record/board/card.ts";
-import { cardRef } from "../../../lib/record/board/card.ts";
-import { createDeliver, type Deliver, type DeliveryFailure } from "../../../lib/record/session/client.ts";
-import { sameWord } from "../../../lib/record/session/who.ts";
+import { type Card, type CardOwner } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { createDeliver, type Deliver, type DeliveryFailure } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { sameWord } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { refusal } from "./answer.ts";
 import type { CallResult, CallSeams } from "./call.ts";
 import type { BoardStore } from "./door.ts";
@@ -25,8 +25,13 @@ import { refusalFor } from "./door.ts";
 import { formatOffer, formatOfferFailure, formatOfferUnsent, noTeamLine } from "./hand-text.ts";
 import { actorFor, composeNotice, type NoticeKind } from "./notice.ts";
 import type { CardOp } from "./answer.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
-import { ambiguousLabel, lookupPeer, type PeerRow, peersWithAlarm } from "../../../lib/record/session/roster.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import {
+	ambiguousLabel,
+	lookupPeer,
+	type PeerRow,
+	peersWithAlarm,
+} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { BoardSession } from "./session.ts";
 
 /** What one `hand` call carries: the call's own record, plus the card it names and who to. */

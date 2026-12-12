@@ -12,12 +12,12 @@
  */
 
 import { registerCommands, TEAM_COMMAND, type Announce } from "../../extensions/team/member/commands.ts";
-import type { Register, Unregister } from "../../lib/record/session/client.ts";
+import type { Register, Unregister } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";
 import { stubDeferred } from "./board.ts";
-import { lazy } from "../../lib/host/lazy.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { TeamDeferred, TeamWindow } from "../../extensions/team/member/window.ts";
 import type { BoardSession } from "../../extensions/team/card/session.ts";
 import { stubSession } from "./board.ts";
@@ -26,7 +26,7 @@ import { stubSession } from "./board.ts";
 export function teamDeferred(): TeamDeferred {
 	return {
 		...stubDeferred(),
-		seat: lazy(() => import("../../lib/record/team/seat.ts")),
+		seat: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/seat.ts")),
 	};
 }
 

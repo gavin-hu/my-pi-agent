@@ -10,7 +10,7 @@
  * them, so it reads through getters and reports changes through the callbacks it is given.
  */
 
-import { pageSource } from "../../../lib/base/text.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** What a settlement reads of the page, and the changes it reports. */
 export interface SettleDeps {

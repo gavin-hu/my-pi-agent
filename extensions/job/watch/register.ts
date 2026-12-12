@@ -15,13 +15,13 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "../../../lib/host/env.ts";
-import { WATCH_MATCH_CHANNEL, type WatchMatchEvent } from "../../../lib/host/events.ts";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { type PendingBurst } from "../../../lib/host/events.ts";
-import { registerPendingChannel } from "../../../lib/host/pending-source.ts";
+import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { WATCH_MATCH_CHANNEL, type WatchMatchEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { type PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
 import { registerCommands } from "./commands.ts";
-import { label } from "../../../lib/surface/tui/fit.ts";
+import { label } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { createWatchRuntime, type WatchRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import type { PendingMatch } from "./types.ts";

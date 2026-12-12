@@ -13,7 +13,12 @@ import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { callTool } from "../../../test/helpers/tools.ts";
 import { planCtx } from "../../../test/helpers/fixtures/plan.ts";
-import { PLAN_CONSENT, PLAN_CONSENT_SHORT, PLAN_ENTER_ONCE, PLAN_ENTER_SESSION } from "../../../lib/host/mode-entry.ts";
+import {
+	PLAN_CONSENT,
+	PLAN_CONSENT_SHORT,
+	PLAN_ENTER_ONCE,
+	PLAN_ENTER_SESSION,
+} from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
 import { remoteCtx } from "../../../test/helpers/remote-ui.ts";
 import { planAgentScope, planToolWorld, enterPlanThroughTool } from "../../../test/helpers/plan-tool.ts";
 

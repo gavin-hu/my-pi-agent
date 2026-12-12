@@ -7,8 +7,8 @@
  * switch.
  */
 
-import { clampInteger } from "../../lib/base/value.ts";
-import { loadConfigSection } from "../../lib/host/config.ts";
+import { clampInteger } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 
 /** Whether the model's `enter` asks the person first. */
 export type PlanEnterMode = "auto" | "manual";

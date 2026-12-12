@@ -12,7 +12,7 @@
 
 import { mkdir, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { DIR_MODE, ensureDir } from "../../../lib/host/files.ts";
+import { DIR_MODE, ensureDir } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 
 const JOB_ID = /^j(\d+)$/;
 

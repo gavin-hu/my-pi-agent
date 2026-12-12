@@ -18,14 +18,17 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { kitNamesIn, rule, rulesClass, sourcesUnder } from "./helpers/web-classes.ts";
-import { WEB_COMPONENTS_CSS } from "../lib/surface/web/components.ts";
-import { WEB_SHELL_CSS } from "../lib/surface/web/shell.ts";
+import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
+import { WEB_SHELL_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import { BOARD_CSS } from "../extensions/team/view/styles.ts";
 import { REVIEW_CSS } from "../extensions/plan/web/web-page.ts";
 import { REVIEW_CSS as CODE_REVIEW_CSS, REVIEW_NARROW_PX } from "../extensions/codebase/view/review/styles.ts";
 import { BROWSE_CSS } from "../extensions/codebase/view/browse/styles.ts";
 
 const root = join(import.meta.dir, "..");
+
+/** The published library, which is where the shared sheets live now. */
+const library = join(root, "packages", "pi-bytefly", "lib");
 
 /** One whole `@media (max-width: <px>px){…}` block, brace-matched, or `""` when there is none. */
 function mediaBlock(css: string, px: number): string {
@@ -113,8 +116,8 @@ const PAGES: readonly ServedPage[] = [
 		dir: join(root, "extensions/codebase/view/review"),
 		// The diff body is `lib/surface/diff`'s markup and the file body is `lib/surface/page/file.ts`'s:
 		// the page supplies the diff's rules, so both are read as this page's other writers.
-		extraSources: [join(root, "lib/surface/diff")],
-		extraFiles: [join(root, "lib/surface/page/file.ts")],
+		extraSources: [join(library, "surface/diff")],
+		extraFiles: [join(library, "surface/page/file.ts")],
 		skip: ["styles.ts"],
 		css: CODE_REVIEW_CSS,
 		exceptions: [],
@@ -124,7 +127,7 @@ const PAGES: readonly ServedPage[] = [
 		dir: join(root, "extensions/codebase/view/browse"),
 		// The file page's body is the same module's markup now, so the guard reads it as this page's
 		// second writer too — the file, not the ring, which also draws the frame and the strip's door.
-		extraFiles: [join(root, "lib/surface/page/file.ts")],
+		extraFiles: [join(library, "surface/page/file.ts")],
 		skip: ["styles.ts"],
 		css: BROWSE_CSS,
 		exceptions: [],

@@ -43,7 +43,7 @@ export function catalogCounts(): { extensions: number; skills: number; themes: n
 		// A packaged skill is a directory with a `SKILL.md`, which is also the rule
 		// `extension-load.test.ts` holds Pi's loader to.
 		skills: countDirectories("skills", "SKILL.md"),
-		themes: readdirSync(join(root, "themes")).filter((name) => name.endsWith(".json")).length,
+		themes: readdirSync(join(root, "packages", "pi-bytefly", "themes")).filter((name) => name.endsWith(".json")).length,
 	};
 }
 

@@ -5,4 +5,4 @@
  * extension-local import path used by the tool, command, and picker.
  */
 
-export { messageOf } from "../../lib/base/errors.ts";
+export { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";

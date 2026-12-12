@@ -2,7 +2,7 @@
  * The board's keys, as one table: what a row offers, what it asks, and what it says when it will not
  * touch the row at all.
  *
- * The shape is [`lib/surface/tui/verbs.ts`](../../../lib/surface/tui/verbs.ts)'s, generic over this board's row and the
+ * The shape is [`lib/surface/tui/verbs.ts`](../../../packages/pi-bytefly/lib/surface/tui/verbs.ts)'s, generic over this board's row and the
  * context its verbs read — so the bus's vocabulary stays here while the rule that a key cannot be
  * hinted and unknown lives in the kit, where the next screen gets it too.
  *
@@ -15,8 +15,8 @@
  * a message gone now asks for that row, not for the hour that took it.
  */
 
-import { sanitizeLine } from "../../../../lib/base/text.ts";
-import type { Verb, VerbPress } from "../../../../lib/surface/tui/verbs.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { Verb, VerbPress } from "@gavin-hu/pi-bytefly/lib/surface/tui/verbs.ts";
 import type { SessionRow } from "../rows.ts";
 import type { BusMessage, ClaimRecord, DiscardResult } from "../types.ts";
 

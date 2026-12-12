@@ -10,7 +10,7 @@
  */
 
 import { afterEach, expect } from "bun:test";
-import type { RepeatTimer } from "../../../lib/host/timer.ts";
+import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { testMountSource } from "../serve.ts";
 import { LEDGER_SCHEMA, type PlanNote, renderLedger } from "../../../extensions/plan/ledger.ts";
 import type { PlacedNote } from "../../../extensions/plan/doc/notes.ts";
@@ -20,7 +20,7 @@ import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "../../../extensions/plan/
 import { WEB_OUTLINE_JS } from "../../../extensions/plan/web/web-outline.ts";
 import { renderReviewPage, type ReviewPageData } from "../../../extensions/plan/web/web-page.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "../../../extensions/plan/web/web-router.ts";
-import type { LoopbackRequest, ServeResponse } from "../../../lib/surface/http/index.ts";
+import type { LoopbackRequest, ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import {
 	createPlanWebReview,
 	type PlanReviewOptions,

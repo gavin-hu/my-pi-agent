@@ -27,8 +27,8 @@ import {
 import { boardResultText } from "../../test/helpers/fixtures/board-cards.ts";
 import { tempDir, withEnv } from "../../test/helpers/env.ts";
 import { makeTempTracker } from "../../test/helpers/git.ts";
-import { ENV_ROOT } from "../../lib/host/env.ts";
-import { speaks } from "../../lib/record/board/sign.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { actorOf } from "./card/session.ts";
 
 afterAll(flushFixture);

@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { withRailsSuppressed } from "../../lib/host/rails.ts";
+import { withRailsSuppressed } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { lastWidget } from "../../test/helpers/entries.ts";
 import { fakeTheme, makeFakePi } from "../../test/helpers/fakes.ts";
 import { olderGoalEntry, resultEntry, todoEntry } from "../../test/helpers/fixtures/goal.ts";
 import { createGoalRuntime } from "./runtime.ts";
-import { lastGoal } from "../../lib/record/goal/replay.ts";
+import { lastGoal } from "@gavin-hu/pi-bytefly/lib/record/goal/replay.ts";
 import { openTodoCount } from "./open-todos.ts";
 import type { Goal } from "./types.ts";
 

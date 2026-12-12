@@ -515,7 +515,7 @@ describe("the pageviews the site counts", () => {
 		// blocked in the browser and would count a port if it were not. Their heads are built in
 		// `lib/` (`web/markup.ts`'s `docHead`, and the board's page), so both halves of the tree are
 		// walked: an entry under `extensions/` alone would miss the shared kit that ships to them.
-		const served = [join(root, "extensions"), join(root, "lib")].flatMap((dir) =>
+		const served = [join(root, "extensions"), join(root, "packages", "pi-bytefly", "lib")].flatMap((dir) =>
 			walkFiles(dir).filter((file) => file.endsWith(".ts")),
 		);
 		expect(served.length).toBeGreaterThan(100);

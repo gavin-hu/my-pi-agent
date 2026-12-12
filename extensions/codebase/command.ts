@@ -12,7 +12,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { EnsureSession } from "./tools.ts";
 import { statusLine } from "./tools.ts";
 import { isReviewPreset, REVIEW_PRESETS } from "./diff/scope.ts";
-import { plural } from "../../lib/base/text.ts";
+import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** The words `/review` completes, in the order it lists them. */
 export const REVIEW_WORDS: readonly string[] = [...REVIEW_PRESETS, "status", "stop"];

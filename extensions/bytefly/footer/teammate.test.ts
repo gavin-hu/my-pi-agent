@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { TEAMMATE_CHANNEL } from "../../../lib/host/events.ts";
+import { TEAMMATE_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { settleRead, withRegisteredFooter } from "../../../test/helpers/fixtures/footer.ts";
 
 /** The word one session's row carries, as a case moves it: the reader the bar asks. */

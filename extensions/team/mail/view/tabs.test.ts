@@ -16,7 +16,7 @@
 import { describe, expect, test } from "bun:test";
 import { busBoard, busMessage, busStatus } from "../../../../test/helpers/fixtures/session-bus.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
-import { placeLabel, stepPlace } from "../../../../lib/surface/tui/strip.ts";
+import { placeLabel, stepPlace } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import {
 	attentionSegments,
 	BOARD_PLACES,

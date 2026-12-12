@@ -17,7 +17,7 @@ import type { Page } from "playwright-core";
 import { makeClock } from "../../../test/helpers/clock.ts";
 import type { Doc } from "../../../test/helpers/board-dom.ts";
 import { CORE, seedWorkingBoard, seatFor } from "../../../test/helpers/board-fixture.ts";
-import type { RosterSession } from "../../../lib/record/session/roster.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import {
 	BOARD_CHROME as CHROME,

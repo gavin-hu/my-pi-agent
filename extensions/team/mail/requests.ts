@@ -27,8 +27,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { answerOn } from "../../../lib/host/bus-request.ts";
-import { messageOf } from "../../../lib/base/errors.ts";
+import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import {
 	type ClaimPathsResult,
 	type Peer,
@@ -49,7 +49,7 @@ import {
 	type SessionStatusRequest,
 	type Unregistered,
 	type UnregisterRequest,
-} from "../../../lib/record/session/client.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import type { SessionBus } from "./runtime.ts";
 import type { SessionStatus } from "./types.ts";
 

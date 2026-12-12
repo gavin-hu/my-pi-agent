@@ -10,9 +10,9 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { type Launch, openPageFor } from "../../../lib/surface/browser.ts";
-import type { MountOutcome, MountSpec } from "../../../lib/surface/http/mount.ts";
-import { loadServeConfig } from "../../../lib/host/serve-config.ts";
+import { type Launch, openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
+import type { MountOutcome, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
 import { NO_BASE } from "../diff/read.ts";
 import {
@@ -30,7 +30,7 @@ import { heldReview, type Page, type ReviewPart } from "../page.ts";
 import { createReviewCurrent } from "../transport/review/current.ts";
 import { scopeRefusal, scopeWork } from "../diff/scope-work.ts";
 import { createReviewStore, type ReviewComment } from "./store.ts";
-import { plural } from "../../../lib/base/text.ts";
+import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** What a review page is showing, as a tool or a command reports it. */
 export interface ReviewStatus {
@@ -266,7 +266,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 				running = undefined;
 			}
 
-			const { requestMount } = await import("../../../lib/surface/http/mount.ts");
+			const { requestMount } = await import("@gavin-hu/pi-bytefly/lib/surface/http/mount.ts");
 			// The session's one page: `/browse` may have opened it already, and this opening then joins
 			// it instead of claiming an address the socket has taken.
 			const outcome = await pages.ensure({

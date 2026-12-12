@@ -7,8 +7,8 @@
  * by a byte cap, with what did not fit named rather than dropped in silence.
  */
 
-import { ARROW, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { sanitizeLine } from "../../lib/base/text.ts";
+import { ARROW, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ageOf, daysUntil, isExpired, kindOf, noteHandle, type NoteProblem } from "./record.ts";
 import {
 	MEMORY_KINDS,

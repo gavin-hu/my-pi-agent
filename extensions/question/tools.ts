@@ -3,14 +3,14 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { askHuman, dialogLanguage } from "../../lib/host/interaction.ts";
-import { sanitizeLine } from "../../lib/base/text.ts";
-import { withRailsSuppressed } from "../../lib/host/rails.ts";
-import { reuseText, toolDetails } from "../../lib/surface/tui/tool.ts";
-import { detailsOrLine, reuseCallText, toolCallTitle } from "../../lib/surface/tui/tool.ts";
-import { paint } from "../../lib/surface/tui/tokens.ts";
-import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
-import { QUESTION_TOOL } from "../../lib/host/tool-names.ts";
+import { askHuman, dialogLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { withRailsSuppressed } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
+import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { detailsOrLine, reuseCallText, toolCallTitle } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { QUESTION_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { UNAVAILABLE_TEXT, formatAnswerText, optionSummary, questionHeaders, unavailableResult } from "./answers.ts";
 import { askViaDialogs, type QuestionUI } from "./dialogs.ts";
 import { QuestionParams, normalizeQuestions, type QuestionArgs } from "./schema.ts";

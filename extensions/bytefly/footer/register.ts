@@ -16,8 +16,8 @@
  */
 
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
-import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "../../../lib/host/events.ts";
-import type { Tracking } from "../../../lib/host/git/read.ts";
+import { SUBAGENT_FINISHED_CHANNEL, TEAMMATE_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import type { Tracking } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { createSnapshotReader, type SnapshotReader } from "./collect/snapshot.ts";
 import { createDelegationLedger } from "./delegation.ts";
 import { loadByteflyConfig } from "./price/config.ts";
@@ -32,7 +32,7 @@ import { unpricedBody, unpricedNotice } from "./unpriced.ts";
  * fall, and one loader per entry is the rule `test/dependencies.test.ts` holds — so the panel asks
  * this one too instead of reaching the leaf itself.
  */
-export const loadDock = () => import("../../../lib/surface/tui/dock.ts");
+export const loadDock = () => import("@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts");
 
 /** How often the bar re-reads its own name: the cadence the board's Team tab pays for the same rows. */
 const NAME_TICK_MS = 2_000;
@@ -77,12 +77,12 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
 async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionContext) => Promise<string | null>> {
 	const [{ openTeamStore }, { readRoster }, { membershipOf }, { teammateOf }, { sessionIdOf }, { readHostIdentity }] =
 		await Promise.all([
-			import("../../../lib/record/team/open.ts"),
-			import("../../../lib/record/session/roster-read.ts"),
-			import("../../../lib/record/session/membership.ts"),
-			import("../../../lib/record/team/teammate.ts"),
-			import("../../../lib/record/session/self.ts"),
-			import("../../../lib/record/session/hosts.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/session/membership.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"),
 		]);
 	// Asked once and held: the bus's directory is one per working directory, and this machine's
 	// identity is one per installation, while the bar re-reads the roster every two seconds.
@@ -111,19 +111,19 @@ function inboxCounter(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<numb
 	let modules:
 		| Promise<
 				[
-					typeof import("../../../lib/record/team/open.ts"),
-					typeof import("../../../lib/record/session/self.ts"),
-					typeof import("../../../lib/record/session/layout.ts"),
-					typeof import("../../../lib/record/session/mail.ts"),
+					typeof import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
+					typeof import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
+					typeof import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
+					typeof import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),
 				]
 		  >
 		| undefined;
 	return async (ctx) => {
 		const [store, self, layout, mail] = await (modules ??= Promise.all([
-			import("../../../lib/record/team/open.ts"),
-			import("../../../lib/record/session/self.ts"),
-			import("../../../lib/record/session/layout.ts"),
-			import("../../../lib/record/session/mail.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/session/layout.ts"),
+			import("@gavin-hu/pi-bytefly/lib/record/session/mail.ts"),
 		]));
 		const id = self.sessionIdOf(ctx);
 		if (id === undefined) return 0;

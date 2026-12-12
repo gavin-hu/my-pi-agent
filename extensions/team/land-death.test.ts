@@ -16,13 +16,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Card } from "../../lib/record/board/card.ts";
-import { fileNameFor } from "../../lib/record/board/path.ts";
-import { shortId } from "../../lib/record/session/who.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { fileNameFor } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
+import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import type { BoardStore } from "./card/door.ts";
 import type { LandSeat } from "./card/land-door.ts";
 import { landCardDoor } from "./card/land-door.ts";
-import { promiseEvidence } from "../../lib/record/board/sign.ts";
+import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./card/seat-text.ts";
 import { bench, claimedWithContract, type Session, seal } from "../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";

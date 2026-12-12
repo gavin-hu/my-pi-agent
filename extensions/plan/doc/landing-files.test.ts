@@ -183,7 +183,7 @@ describe.skipIf(!runSlowSuites)("the argv over a real merge", () => {
 			git(["merge", "--no-ff", "-qm", "merge the branch", "branch"]);
 			const sha = git(["rev-parse", "HEAD"]);
 
-			const { createExecRunner, runGitOrThrow } = await import("../../../lib/host/git/runner.ts");
+			const { createExecRunner, runGitOrThrow } = await import("@gavin-hu/pi-bytefly/lib/host/git/runner.ts");
 			const run = createExecRunner({
 				exec: async (command: string, args: string[]) => {
 					const result = spawnSync(command, args, { cwd: root, encoding: "utf-8" });

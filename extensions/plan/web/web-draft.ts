@@ -13,8 +13,8 @@
  * so nothing here re-anchors a note: the word-share carry and its `moved` flag are gone.
  */
 
-import { pageSource } from "../../../lib/base/text.ts";
-import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 
 /**
  * The open composer's or comment editor's textarea, when it holds anything a reader would lose.

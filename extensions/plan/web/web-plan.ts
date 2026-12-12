@@ -17,8 +17,8 @@
  *   keys resume where they were instead of jumping to the top.
  */
 
-import { pageSource } from "../../../lib/base/text.ts";
-import type { ClientNode } from "../../../lib/surface/page/client/dom.ts";
+import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { BandLine } from "../doc/contract.ts";
 import { blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
 import type { SectionWatch } from "./web-outline.ts";

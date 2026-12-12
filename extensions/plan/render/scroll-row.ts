@@ -11,9 +11,9 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth, truncateToWidth } from "@earendil-works/pi-tui";
-import { gaugeBar } from "../../../lib/surface/tui/gauge.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { gaugeBar } from "@gavin-hu/pi-bytefly/lib/surface/tui/gauge.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 
 /** Segments in the scroll gauge. */
 const GAUGE_SEGMENTS = 10;

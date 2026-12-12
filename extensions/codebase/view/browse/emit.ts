@@ -8,7 +8,7 @@
  * fifth copy. Values are escaped here; the callers hand in what the document said.
  */
 
-import { escapeHtml } from "../../../../lib/base/escape.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 
 /**
  * The attributes an external link carries, for a caller that is building the element

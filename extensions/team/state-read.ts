@@ -11,7 +11,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { textResult } from "../../lib/host/tool-result.ts";
+import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import type { LeadFacts, LeadRead } from "./lead-context.ts";

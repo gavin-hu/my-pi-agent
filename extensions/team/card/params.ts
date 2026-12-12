@@ -16,13 +16,20 @@
 
 import type { Static } from "typebox";
 import { Type } from "typebox";
-import { LANES, MAX_WAITING } from "../../../lib/record/board/lane.ts";
-import { MAX_DEPENDS, MAX_NOTE, MAX_PATH, MAX_PATHS, MAX_PLAN, MAX_TITLE } from "../../../lib/record/board/card.ts";
-import { CARD_TYPES, PRIORITIES } from "../../../lib/record/board/mark.ts";
-import { MAX_CONTRACT } from "../../../lib/record/board/contract.ts";
-import { MAX_LABEL } from "../../../lib/record/session/who.ts";
-import { StringEnum } from "../../../lib/host/tool-schema.ts";
-import { CARD_ACTIONS } from "../../../lib/record/workflow/actions.ts";
+import { LANES, MAX_WAITING } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import {
+	MAX_DEPENDS,
+	MAX_NOTE,
+	MAX_PATH,
+	MAX_PATHS,
+	MAX_PLAN,
+	MAX_TITLE,
+} from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { CARD_TYPES, PRIORITIES } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import { MAX_CONTRACT } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
+import { CARD_ACTIONS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 
 /** The parameters: the collection's filters, a card's id, and every field the verbs read. */
 export const CardParams = Type.Object({

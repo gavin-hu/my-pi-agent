@@ -22,8 +22,8 @@ import {
 	parseRequestUrl,
 	type ServeResponse,
 	scriptHeaders,
-} from "../../../lib/surface/http/index.ts";
-import { THEME_JS, THEME_JS_PATH } from "../../../lib/surface/page/theme.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { CODEBASE, LANDING_PATH, REVIEW, switchHref, VIEWS } from "../shell/views.ts";
 import { landingScript } from "../view/browse/client.ts";
 

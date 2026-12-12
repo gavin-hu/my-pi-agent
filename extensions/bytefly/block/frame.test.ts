@@ -15,7 +15,7 @@
 import { describe, expect, test } from "bun:test";
 import { keyText, type ToolRenderers } from "@earendil-works/pi-coding-agent";
 import { stripTerminalSequences, Text, visibleWidth } from "@earendil-works/pi-tui";
-import { EXPAND_KEYBINDING } from "../../../lib/surface/tui/glyphs.ts";
+import { EXPAND_KEYBINDING } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { FIXTURES } from "../../../scripts/tools/fixtures/index.ts";
 import { renderings } from "../../../scripts/tools/index.ts";
 import { createFakePi, fakeTheme, toolRenderContext } from "../../../test/helpers/fakes.ts";

@@ -7,8 +7,8 @@
  */
 
 import { stripTerminalSequences, truncateToWidth } from "@earendil-works/pi-tui";
-import { gaugeRole } from "../../../../lib/surface/tui/gauge.ts";
-import type { TuiRole } from "../../../../lib/surface/tui/tokens.ts";
+import { gaugeRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/gauge.ts";
+import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { CONFIG } from "../config.ts";
 import { CURRENCY_SYMBOLS, DEFAULT_CURRENCY } from "../price/config.ts";
 import type { Currency } from "../price/types.ts";

@@ -32,6 +32,8 @@ import {
 	SyntaxKind,
 } from "typescript";
 import { textOf } from "./scan.ts";
+import { packageRoots } from "./packages.ts";
+import { repo } from "./root.ts";
 
 /** Whether an import or re-export loads a runtime value (a bare `import "x"` does). */
 function bindsValue(node: Node): boolean {
@@ -125,9 +127,31 @@ export function packageOf(specifier: string): string | null {
 
 /** The file a relative specifier resolves to, or `null` when it is not a source file here. */
 export function resolveFile(from: string, specifier: string): string | null {
-	if (!specifier.startsWith(".")) return null;
+	if (!specifier.startsWith(".")) return resolvePackage(specifier);
 	const base = resolve(dirname(from), specifier);
 	for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts")]) {
+		if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+	}
+	return null;
+}
+
+/**
+ * The file a workspace package's own specifier names, or `null` for a host package or a stranger.
+ *
+ * A facet, a suite or a script names the library as `@gavin-hu/pi-bytefly/lib/…`, so a walk that
+ * stopped at every non-relative specifier would see a package's graph end at its first import of the
+ * library — which is most of what the split's edges are.
+ */
+function resolvePackage(specifier: string): string | null {
+	const name = packageOf(specifier);
+	if (name === null) return null;
+	const pkg = packageRoots().find((entry) => entry.name === name);
+	if (pkg === undefined) return null;
+	const rest = specifier.slice(name.length + 1);
+	if (rest === "") return null;
+	const base = pkg.root === "" ? rest : `${pkg.root}/${rest}`;
+	const at = join(repo, base);
+	for (const candidate of [at, `${at}.ts`, `${at}.tsx`, join(at, "index.ts")]) {
 		if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
 	}
 	return null;

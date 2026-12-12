@@ -15,8 +15,8 @@
  * 600-line bar; the bullet has gone, and the words stayed because the subject still earns them.
  */
 
-import { lastSegment, posixPath } from "../../../lib/base/path.ts";
-import type { Card } from "../../../lib/record/board/card.ts";
+import { lastSegment, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 
 /**
  * A card's title often opens with its scope — `board:`, or the `docs(board):` a typed title uses.

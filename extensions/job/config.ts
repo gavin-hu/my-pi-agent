@@ -10,7 +10,7 @@
  * initialization" (card #1193). The `deferrals` law fails a second site.
  */
 
-import { clampInteger, cleanString } from "../../lib/base/value.ts";
+import { clampInteger, cleanString } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 
 export interface JobsConfig {
 	/** Track jobs at all. Default: true. */
@@ -119,7 +119,7 @@ export function deferredLoad(load: () => Promise<ConfigModule>): ConfigLoader {
 }
 
 /** The shared document, deferred once for the whole entry: both halves await this promise. */
-export const loadConfigModule: ConfigLoader = deferredLoad(() => import("../../lib/host/config.ts"));
+export const loadConfigModule: ConfigLoader = deferredLoad(() => import("@gavin-hu/pi-bytefly/lib/host/config.ts"));
 
 /** One section of the shared document, from the module `load` answers. */
 export async function loadSection<T>(

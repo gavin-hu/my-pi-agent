@@ -48,7 +48,7 @@ const FAN_OUT: Readonly<Record<string, number>> = {
 	// other (#1607). It fell to 22 when the merge landed and rose to 26 as the seams were named.
 	"extensions/team": 26,
 	"extensions/plan": 26,
-	"lib/host": 29,
+	"packages/pi-bytefly/lib/host": 29,
 	"extensions/plan/web": 26,
 };
 

@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { clipText, sanitizeLine, stripControlChars } from "../../lib/base/text.ts";
+import { clipText, sanitizeLine, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { rng, SEEDS, text } from "./generators.ts";
 
 /** Printable text beside everything a model, a page title or a log line can carry that no surface may draw. */

@@ -14,11 +14,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
-import { GIT_TOOL, JOB_TOOL, WATCH_TOOL } from "../../lib/host/tool-names.ts";
-import type { Card } from "../../lib/record/board/card.ts";
-import { promiseEvidence } from "../../lib/record/board/sign.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
+import { GIT_TOOL, JOB_TOOL, WATCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { cardFile, guardedBoard } from "../../test/helpers/board.ts";
 import { actorOf } from "./card/session.ts";
 import { writeJoinedRecord } from "../../test/helpers/bus.ts";

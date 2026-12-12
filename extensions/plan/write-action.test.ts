@@ -12,10 +12,10 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PLAN_ENTER_ONCE } from "../../lib/host/mode-entry.ts";
-import { GOAL_TOOL, TODO_TOOL } from "../../lib/host/tool-names.ts";
-import { GLYPHS } from "../../lib/surface/tui/glyphs.ts";
-import { shortenPath } from "../../lib/base/text.ts";
+import { PLAN_ENTER_ONCE } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
+import { GOAL_TOOL, TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { fakeTheme } from "../../test/helpers/fakes.ts";
 import { boundPlanAction } from "../../test/helpers/plan-tool.ts";
 import { makePlanPi, planAct, planCtx, planEnter, planExec, planStoreDir } from "../../test/helpers/fixtures/plan.ts";

@@ -21,7 +21,7 @@ import { makeClock } from "../../../test/helpers/clock.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { type ElementLike } from "../../../test/helpers/board-dom.ts";
 import { LEAD, seedWorkingBoard } from "../../../test/helpers/board-fixture.ts";
-import { laneSince } from "../../../lib/record/board/card.ts";
+import { laneSince } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,

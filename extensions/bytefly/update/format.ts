@@ -9,9 +9,9 @@
  */
 
 import pkg from "../../../package.json";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { noticeMessage, type NoticeItem, type NoticeMessage } from "../../../lib/host/notice.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { noticeMessage, type NoticeItem, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { UpdateOutcome } from "./state.ts";
 import type { PackageUpdate, PiRelease } from "./types.ts";
 

@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { DiffLine } from "../../../../lib/surface/diff/parse.ts";
+import type { DiffLine } from "@gavin-hu/pi-bytefly/lib/surface/diff/parse.ts";
 import { comparisonOf } from "../../../../test/helpers/review-scope.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import { renderReviewPage, type ReviewPageInput, type WholeBody } from "./page.ts";

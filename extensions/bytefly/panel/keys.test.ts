@@ -9,8 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { navIntent } from "../../../lib/surface/tui/cursor.ts";
-import { screenHint } from "../../../lib/surface/tui/frame.ts";
+import { navIntent } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { screenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { fakeTheme } from "../../../test/helpers/fakes.ts";
 import { editHints } from "./tui/settings-view.ts";
 import type { PanelSection } from "./types.ts";

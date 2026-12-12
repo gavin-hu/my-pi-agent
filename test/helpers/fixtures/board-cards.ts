@@ -12,11 +12,11 @@
  * the same shape.
  */
 
-import { type Card, CARD_VERSION } from "../../../lib/record/board/card.ts";
-import { promiseEvidence } from "../../../lib/record/board/sign.ts";
-import type { Actor } from "../../../lib/record/board/contract.ts";
-import { TUI_TOKENS, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
-import type { RoundSummary } from "../../../lib/record/board/round.ts";
+import { type Card, CARD_VERSION } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { TUI_TOKENS, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import type { RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
 import type { BoardView } from "../../../extensions/team/card/view.ts";
 
 /** A card, complete, in the backlog: every field the store writes, at a neutral value. */

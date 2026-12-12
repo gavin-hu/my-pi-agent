@@ -35,8 +35,8 @@ import {
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WAIVER,
 	DEFAULT_WIP,
-} from "../../../lib/record/board/settings.ts";
-import { DEFAULT_SERVE_CONFIG } from "../../../lib/host/serve-config.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { DEFAULT_SERVE_CONFIG } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 

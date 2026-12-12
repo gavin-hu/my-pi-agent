@@ -17,8 +17,14 @@
  * Value-only: every byte of state is in the returned closure.
  */
 
-import { lazy } from "../../lib/host/lazy.ts";
-import type { HttpMount, MountOutcome, MountRequest, ServedMount, ServedServer } from "../../lib/surface/http/index.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import type {
+	HttpMount,
+	MountOutcome,
+	MountRequest,
+	ServedMount,
+	ServedServer,
+} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 
 /** One prefix as this session's server holds it: the mount, and the spec that remounts it. */
 interface Held {
@@ -44,7 +50,7 @@ export interface ServeRegistryDeps {
 	/** Told when a session's port comes up and when it goes away, so a chip can say so. */
 	onPort?: (session: string, port: number | undefined) => void;
 	/** The served-page kit; loaded on the first bind, so registration never pays for it. */
-	loadServe?: () => Promise<typeof import("../../lib/surface/http/index.ts")>;
+	loadServe?: () => Promise<typeof import("@gavin-hu/pi-bytefly/lib/surface/http/index.ts")>;
 }
 
 /** The session's servers, as the extension's bus listener drives them. */
@@ -79,9 +85,11 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 	/** The session the pinned port belongs to; every later session picks its own. */
 	let pinnedBy: string | undefined;
 	/** The served-page kit: one load, on the first bind, shared by every later one. */
-	const http = lazy(deps.loadServe ?? (() => import("../../lib/surface/http/index.ts")));
+	const http = lazy(deps.loadServe ?? (() => import("@gavin-hu/pi-bytefly/lib/surface/http/index.ts")));
 	/** The teardown seam, loaded with the first close: a socket close is the only thing it runs. */
-	const teardown = lazy(() => import("../../lib/host/teardown.ts").then((module) => module.createTeardown()));
+	const teardown = lazy(() =>
+		import("@gavin-hu/pi-bytefly/lib/host/teardown.ts").then((module) => module.createTeardown()),
+	);
 
 	/** Bind `session`'s server on the pin when it is this session's to take. */
 	const bind = async (session: string): Promise<Opened> => {

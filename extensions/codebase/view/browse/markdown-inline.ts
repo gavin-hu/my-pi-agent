@@ -17,7 +17,7 @@
  * so a block emitter passes its own wider context and there is no cycle to break.
  */
 
-import { decodeCodePoint, escapeHtml } from "../../../../lib/base/escape.ts";
+import { decodeCodePoint, escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { emitAnchor, emitImage, emitImageLink } from "./emit.ts";
 import { closeInlineTags, sanitizeInlineTag } from "./raw-html.ts";
 import { type LinkBase, resolveImage, resolveLink } from "./urls.ts";

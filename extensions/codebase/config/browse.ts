@@ -8,8 +8,8 @@
  * `serve.port` is where that is pinned.
  */
 
-import { asBoolean, clampInteger } from "../../../lib/base/value.ts";
-import { loadConfigSection } from "../../../lib/host/config.ts";
+import { asBoolean, clampInteger } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { loadConfigSection } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { codebaseBlock } from "../config.ts";
 
 export interface ServeConfig {

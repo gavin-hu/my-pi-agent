@@ -34,8 +34,8 @@ export interface Source {
 	text: string;
 }
 
-/** The directories whose `*.test.ts` files the guard covers. */
-const TEST_DIRS = ["extensions", "lib", "scripts", "test"];
+/** The directories whose `*.test.ts` files the guard covers: the root's, and the package that holds the library. */
+const TEST_DIRS = ["extensions", "packages/pi-bytefly/lib", "scripts", "test"];
 
 /** The message one offending call reports. */
 function offence(path: string, line: number, budget: number): string {
@@ -336,7 +336,7 @@ describe("fixed sleeps", () => {
 		]);
 		// `settle` is also exported by a dozen modules that take a body, a link or an answer.
 		const other =
-			'import { settle } from "../lib/surface/http/compress.ts";\nconst seen = settle(buffered(body), "gzip", "GET");';
+			'import { settle } from "@gavin-hu/pi-bytefly/lib/surface/http/compress.ts";\nconst seen = settle(buffered(body), "gzip", "GET");';
 		expect(fixedSleepProblems({ path: "example.test.ts", text: other })).toEqual([]);
 	});
 });

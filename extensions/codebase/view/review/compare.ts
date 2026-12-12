@@ -14,8 +14,8 @@
  * another pair is a control this page does not have rather than a link to nowhere.
  */
 
-import { escapeHtml } from "../../../../lib/base/escape.ts";
-import { raw, type Html } from "../../../../lib/base/html.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
+import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { presetTitle, REVIEW_PRESETS, scopeLabel, type ReviewPreset, type ReviewScope } from "../../diff/scope.ts";
 import { presetHref } from "../../transport/review/links.ts";
 

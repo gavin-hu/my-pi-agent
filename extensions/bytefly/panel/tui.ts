@@ -19,10 +19,10 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { ListCursor } from "../../../lib/surface/tui/cursor.ts";
-import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
-import type { ScreenHint, ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { stepPlace, type TabPlace } from "../../../lib/surface/tui/strip.ts";
+import { ListCursor } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { type DetailContents, DockListScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
+import type { ScreenHint, ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { stepPlace, type TabPlace } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import type { PendingWrite } from "../picker/pending.ts";
 import type { PickerRuntime } from "../picker/runtime.ts";
 import type { ResourceKind } from "../picker/types.ts";

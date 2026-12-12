@@ -15,15 +15,22 @@
  */
 
 import { homedir } from "node:os";
-import type { HostRecord } from "../../../lib/record/session/hosts.ts";
-import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "../../../lib/record/session/roster.ts";
-import type { WaitingPage, WaitingRecipient } from "../../../lib/record/session/ledger.ts";
-import { type MailDebt, owedOf } from "../../../lib/record/session/ledger.ts";
+import type { HostRecord } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { WaitingPage, WaitingRecipient } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import { type MailDebt, owedOf } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
-import { type Card, laneSince, signatureOf } from "../../../lib/record/board/card.ts";
-import { priorityOf, type Priority } from "../../../lib/record/board/mark.ts";
-import type { Skip } from "../../../lib/record/board/mark.ts";
-import { LANES, type Lane, laneIndex, OWNERLESS_LANES, pulled, terminal } from "../../../lib/record/board/lane.ts";
+import { type Card, laneSince, signatureOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { priorityOf, type Priority } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import {
+	LANES,
+	type Lane,
+	laneIndex,
+	OWNERLESS_LANES,
+	pulled,
+	terminal,
+} from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { LANE_WORDS, type LaneRole } from "./tone.ts";
 import { limitOf } from "./limits.ts";
 import {
@@ -31,7 +38,7 @@ import {
 	DEFAULT_WIP,
 	type BoardAuthority,
 	type WipLimits,
-} from "../../../lib/record/board/settings.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import {
 	blockersOf,
 	dependentIndexOf,
@@ -39,18 +46,18 @@ import {
 	lanesText,
 	openDependentsIn,
 	readiedBy,
-} from "../../../lib/record/board/links.ts";
-import type { DependentIndex } from "../../../lib/record/board/links.ts";
-import { noRecordOf, withLiveOwner } from "../../../lib/record/team/round-text.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
+import type { DependentIndex } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
+import { noRecordOf, withLiveOwner } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 import { contractRoute } from "./artifact.ts";
-import { buildRound, type RoundSummary } from "../../../lib/record/board/round.ts";
+import { buildRound, type RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
 import {
 	refusedSuffix,
 	rosterSignature,
 	type TeammateRow,
 	teammatesOf,
 	type ViewTeammate,
-} from "../../../lib/record/team/tab.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/team/tab.ts";
 
 export type { TeammateRow, ViewTeammate };
 
@@ -361,16 +368,12 @@ export interface ViewInput {
 
 /** Build the page's snapshot. */
 export function buildView(input: ViewInput): BoardView {
-	// One index for the whole snapshot: a card's lane and its blockers are read from the
-	// same board, so a dependency and its dependent cannot be told two different stories.
+	// One index for the whole snapshot: a card's lane and blockers are read from the same board.
 	const index = indexOf(input.cards);
-	// The reverse edges, in the same one pass: every card below asks what waits on it, and a
-	// scan of the board per card is what this snapshot used to cost.
+	// The reverse edges, in the same one pass: a scan of the board per card is what this used to cost.
 	const dependents = dependentIndexOf(input.cards);
 	const gone = input.gonePlans ?? new Set<string>();
-	// The name a reader sees is the one the bus holds now: a card records the label its write
-	// knew, and a rename moves the record rather than the card. Resolved here, before anything
-	// groups or joins by it, so the lanes, the rollup, and the roster tell one story.
+	// The name a reader sees is the one the bus holds now; resolved before anything groups by it.
 	const named = input.cards.map((card) => withLiveOwner(card, input.roster));
 	// One mapped list feeds both halves of the snapshot: the rollup's groups carry the same
 	// card the lane does, so a client reading `round.unassigned` is not handed a card
@@ -535,13 +538,10 @@ function viewCardOf(
 	dependents: DependentIndex,
 	planGone: boolean,
 ): ViewCard {
-	// The page draws these two as its own lines, and a reader has to know *which* card: the
-	// lane alone is a state, and the title is the card. The transcript asks for no titles —
-	// a refusal is a row, and the sentence is the point there.
+	// The page draws these two as its own lines: the lane alone is a state, and the title is the card.
 	const waits = lanesText(blockersOf(card, index), { titles: true });
 	const holding = lanesText(openDependentsIn(dependents, card.id), { titles: true });
-	// A shelf and an offer are decisions the card is under, and a takeable card outranks
-	// neither: the pool's precedence is settled here, not in a fragment.
+	// A shelf and an offer are decisions the card is under; a takeable card outranks neither.
 	const ready =
 		card.lane === "backlog" && card.waiting === undefined && card.offeredAt === undefined
 			? readiedBy(card, index)

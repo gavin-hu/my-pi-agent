@@ -11,10 +11,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOARD_COMMAND, registerCommands } from "../../extensions/team/commands.ts";
-import type { RosterSession } from "../../lib/record/session/roster.ts";
-import type { Deliver, Register, Registered, RegisterInput } from "../../lib/record/session/client.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { Deliver, Register, Registered, RegisterInput } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import type { BoardSession, TeamState } from "../../extensions/team/card/session.ts";
-import { personActor } from "../../lib/record/board/sign.ts";
+import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { BoardStore } from "../../extensions/team/card/door.ts";
 import { boardHarness } from "./board.ts";
 import { runner } from "./board-signs.ts";

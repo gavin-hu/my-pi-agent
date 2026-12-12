@@ -12,8 +12,8 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, type PlanState, renderLedger } from "./ledger.ts";
 import { stateOf } from "./plan-file.ts";
 import { firstLane, LANES, PLAN_PLACES, laneRows } from "./plan-index.ts";
-import { placeEmpty, placeLabel, stepPlace, tabPlaces } from "../../lib/surface/tui/strip.ts";
-import { tabRow } from "../../lib/surface/tui/strip.ts";
+import { placeEmpty, placeLabel, stepPlace, tabPlaces } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
+import { tabRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import type { PlanSummary } from "./plans.ts";
 import { fakeTheme, makeRecordingTheme } from "../../test/helpers/fakes.ts";
 

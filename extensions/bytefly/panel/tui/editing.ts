@@ -12,7 +12,7 @@
  */
 
 import { Key, matchesKey } from "@earendil-works/pi-tui";
-import { isCloseKey } from "../../../../lib/surface/tui/cursor.ts";
+import { isCloseKey } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import type { PanelFilter } from "../filter.ts";
 
 /** The filter editor's identity, so it can share the settings editor's key map. */

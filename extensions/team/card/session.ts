@@ -24,18 +24,23 @@
 import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
-import { resolveEffectiveCwd } from "../../../lib/host/env.ts";
-import { PLANS_DIR_NAME } from "../../../lib/record/plans/paths.ts";
-import type { HostIdentity } from "../../../lib/record/session/hosts.ts";
-import { readHostIdentity } from "../../../lib/record/session/hosts.ts";
-import { presenceOf, type RosterSession } from "../../../lib/record/session/roster.ts";
-import type { TeamRead } from "../../../lib/record/session/roster-read.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { PLANS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import { readHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
+import { presenceOf, type RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { TeamRead } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
 import type { BoardDeferred } from "../round.ts";
-import { type Card } from "../../../lib/record/board/card.ts";
-import { normalizeCardId } from "../../../lib/record/board/card.ts";
+import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Claims } from "./claims.ts";
-import { type SessionName, type TeamStanding, type TeamState, whoAt } from "../../../lib/record/team/who.ts";
-import { liveLabelOf } from "../../../lib/record/team/round-text.ts";
+import {
+	type SessionName,
+	type TeamStanding,
+	type TeamState,
+	whoAt,
+} from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
+import { liveLabelOf } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
 import type { HolderFact } from "./answer.ts";
 import { type BoardStore, type MutateResult, openBoard, openRound, primeRuleGuard, staleRuleOn } from "./door.ts";
 
@@ -53,7 +58,7 @@ export {
 	type TeamStanding,
 	type TeamState,
 	wordOf,
-} from "../../../lib/record/team/who.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
 
 /** What a tool, a page, and a round need from the session, without any of them owning it. */
 export interface BoardSession {
@@ -361,15 +366,15 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 		async roster(cwd) {
 			// Loaded where it is read, like every other read here: a static import of the record
 			// reader put the bus's file layer in this entry's registration graph (#1286).
-			const { readRoster } = await import("../../../lib/record/session/roster-read.ts");
+			const { readRoster } = await import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts");
 			return readRoster(await session.busDir(cwd));
 		},
 		async ownRoster(cwd) {
-			const { readRoster } = await import("../../../lib/record/session/roster-read.ts");
+			const { readRoster } = await import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts");
 			return readRoster(await session.busDir(cwd), { host: await session.host() });
 		},
 		async bus(cwd) {
-			const { readTeam } = await import("../../../lib/record/session/roster-read.ts");
+			const { readTeam } = await import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts");
 			return readTeam(await session.busDir(cwd), { host: await session.host() });
 		},
 		async holder(cwd, card) {

@@ -13,11 +13,11 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { boundedTail, formatDuration, sanitizeUntrustedLine } from "../../lib/base/text.ts";
-import { label } from "../../lib/surface/tui/fit.ts";
-import { GLYPHS, SEPARATORS } from "../../lib/surface/tui/glyphs.ts";
-import { statusRow, statusRowLines, paintCell, type StatusRow } from "../../lib/surface/tui/rows.ts";
-import { paint, type TuiRole } from "../../lib/surface/tui/tokens.ts";
+import { boundedTail, formatDuration, sanitizeUntrustedLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { label } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { statusRow, statusRowLines, paintCell, type StatusRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { JobDetails, JobRecord, JobStatus } from "./types.ts";
 
 /** The last `count` entries of `lines`. */

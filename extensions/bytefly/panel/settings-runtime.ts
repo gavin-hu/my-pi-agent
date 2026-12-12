@@ -12,7 +12,7 @@
 
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type QuietStartup } from "@earendil-works/pi-coding-agent";
-import { readJson } from "../../../lib/host/files.ts";
+import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { withPending, writeFileLabel, type PendingWrite } from "../picker/pending.ts";
 import {
 	configSection,
@@ -20,7 +20,7 @@ import {
 	SHARED_CONFIG_FILE,
 	unsetConfigValueAt,
 	writeConfigValuesAt,
-} from "../../../lib/host/config.ts";
+} from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import type { SettingsStore, WriteScope } from "../picker/types.ts";
 import {
 	type ConfigSectionName,

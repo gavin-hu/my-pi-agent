@@ -24,7 +24,7 @@ import {
 import { sessionRows } from "../rows.ts";
 import type { BoardSnapshot, BusMessage, SessionStatus } from "../types.ts";
 import { SessionListComponent } from "./session-list.ts";
-import type { VerbPress } from "../../../../lib/surface/tui/verbs.ts";
+import type { VerbPress } from "@gavin-hu/pi-bytefly/lib/surface/tui/verbs.ts";
 import { answerRow, type BoardRow, discardLine, sessionDoor } from "./verbs.ts";
 
 function messageRow(): BoardRow {

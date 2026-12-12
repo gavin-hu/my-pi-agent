@@ -25,12 +25,12 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Card } from "../../../lib/record/board/card.ts";
-import { posixPath } from "../../../lib/base/path.ts";
-import { gitCommonDir } from "../../../lib/host/git/read.ts";
-import type { RunGit } from "../../../lib/host/git/runner.ts";
-import { short } from "../../../lib/host/git/read.ts";
-import { askGit, gitTranscript } from "../../../lib/host/git/runner.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
+import { gitCommonDir } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
+import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { askGit, gitTranscript } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { type Call, firstLine } from "./git-call.ts";
 import { baseMovedPast } from "./landing.ts";
 import type { DeclaredSuite } from "./suite-declarations.ts";

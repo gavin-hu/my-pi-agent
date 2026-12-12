@@ -9,8 +9,8 @@
  */
 
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
-import { TODO_TOOL } from "../../../lib/host/tool-names.ts";
-import { MAX_TODOS } from "../../../lib/record/todo/item.ts";
+import { TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { MAX_TODOS } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
 import { elideStep, extractPlanSteps, type PlanStep } from "../doc/projections.ts";
 import { branchTodos, completedStepNumbers, mergeTodos, type TodoMerge } from "../todos.ts";
 import { firstTextLine } from "./nested.ts";

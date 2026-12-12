@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type PendingBurst } from "../../lib/host/events.ts";
+import { type PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { PENDING_CONTEXT_MARKER, pendingDetails, pendingNotice, pendingText } from "./pending.ts";
 
 /** One burst, with only the fields a case cares about spelled out. */

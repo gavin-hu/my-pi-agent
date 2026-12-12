@@ -10,7 +10,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { planReview, renderReview } from "../../../test/helpers/plan-view.ts";
 import { MANY_LINES } from "../../../test/helpers/fixtures/plan-bodies.ts";
 

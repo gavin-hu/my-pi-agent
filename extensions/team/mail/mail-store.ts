@@ -16,11 +16,11 @@
 
 import { readdir, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { asRecord } from "../../../lib/base/value.ts";
-import { busPaths, storedName } from "../../../lib/record/session/layout.ts";
-import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "../../../lib/host/files.ts";
-import { type BusMessage, isBusMessage, listMessages } from "../../../lib/record/session/mail.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { busPaths, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { type BusMessage, isBusMessage, listMessages } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { BusStore } from "./store.ts";
 import type { CursorSource, Direction, DiscardResult, KeptMail, PeekOptions } from "./types.ts";
 
@@ -87,7 +87,7 @@ export type MailStore = Pick<BusStore, "peek"> & {
 
 /** The sweep that clears the temp files a crashed writer leaves, which the store owns the one
  * `import()` of: this file defers no module of its own, so the entry has one literal per target (#1211). */
-export type TempSweep = () => Promise<typeof import("../../../lib/record/session/temps.ts")>;
+export type TempSweep = () => Promise<typeof import("@gavin-hu/pi-bytefly/lib/record/session/temps.ts")>;
 
 /** Create the mail family over one repository's bus directory. */
 export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {

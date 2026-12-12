@@ -9,8 +9,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import type { Unregistered } from "../../../lib/record/session/client.ts";
-import { actorOf } from "../../../lib/record/team/who.ts";
+import type { Unregistered } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { actorOf } from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
 import { advance } from "../../../test/helpers/board-flow.ts";
 import { takeSeatFor } from "../../../test/helpers/board.ts";
 import { registeredRecord } from "../../../test/helpers/bus.ts";

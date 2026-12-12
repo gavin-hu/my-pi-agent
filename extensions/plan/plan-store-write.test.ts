@@ -17,8 +17,8 @@ import { readPlanDocument } from "./doc/projections.ts";
 import { composeSchemaTwo } from "./plan-compose.ts";
 import { createPlanStore, MAX_PLAN_BYTES, PlanMovedError, PlanTooLargeError } from "./plans.ts";
 import { savePlanNotes } from "./web/web-write.ts";
-import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
-import { shortenPath } from "../../lib/base/text.ts";
+import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
+import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { tempDir, useEnv } from "../../test/helpers/env.ts";
 import { fixedPlanDate, planDeferred, planRepoPi } from "../../test/helpers/fixtures/plan.ts";
 

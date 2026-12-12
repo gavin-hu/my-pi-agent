@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { RosterSession } from "../../../lib/record/session/roster.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { minuteOldCards } from "../../../test/helpers/fixtures/board-cards.ts";
 import { oneMember } from "./round.ts";
 

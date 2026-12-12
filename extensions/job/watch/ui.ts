@@ -7,12 +7,12 @@
  * counts, and message text — is watch-specific.
  */
 
-import { GLYPHS, STATUS_KEYS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import {
 	createStatusController,
 	type StatusChip,
 	type StatusController,
-} from "../../../lib/surface/tui/status-controller.ts";
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/status-controller.ts";
 import type { WatchConfig } from "./config.ts";
 import { shortLabel } from "./format.ts";
 import type { WatchRecord } from "./types.ts";

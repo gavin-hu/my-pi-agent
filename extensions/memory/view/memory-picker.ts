@@ -6,7 +6,7 @@
  * external edit or a mutation is reflected without the component owning any authoritative state. The
  * frame, the cursor, the strip, the confirmation and the row each scope returns to are
  * `DockListScreen`'s; the inline note editor is the host's `Editor`, whose keyboard the field owns
- * while it is open ([`field.ts`](../../../lib/surface/tui/field.ts)).
+ * while it is open ([`field.ts`](../../../packages/pi-bytefly/lib/surface/tui/field.ts)).
  *
  * The screen shows one scope at a time (`All`, `Project`, `Global`), chosen by the strip on the
  * summary row (`./tabs.ts`) — which is also where each scope's count lives, so a scope that is not
@@ -18,15 +18,20 @@
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { Editor, type TUI } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { overLimit } from "../../../lib/base/copy.ts";
-import { type DetailContents, DockListScreen } from "../../../lib/surface/tui/dock-screen.ts";
-import { screenFrame, screenHint, type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { clip } from "../../../lib/surface/tui/fit.ts";
-import { listRow, type EmptyState } from "../../../lib/surface/tui/rows.ts";
-import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../lib/surface/tui/strip.ts";
-import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
-import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
+import { type DetailContents, DockListScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
+import {
+	screenFrame,
+	screenHint,
+	type ScreenHint,
+	type ViewportRowsSource,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { listRow, type EmptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { placeLabel, stepPlace, TAB_HINT, type TabPlace } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
+import { editorTheme, paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { messageOf } from "../errors.ts";
 import { mutationNotice, scopeLabel, type MemoryEntries } from "../format.ts";
 import { daysUntil, isExpired, kindOf } from "../record.ts";

@@ -8,7 +8,7 @@
  * printer the benches share lives here for the same reason.
  */
 
-import type { Appearance } from "../lib/base/theme.ts";
+import type { Appearance } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
 
 /** What the shot scripts' shared flags parse to. */
 export interface ShotArgs {

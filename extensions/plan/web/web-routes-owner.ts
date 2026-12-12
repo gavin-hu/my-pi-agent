@@ -9,7 +9,7 @@
  * ways a review returns to Pi.
  */
 
-import { jsonError, jsonResponse, type ServeResponse } from "../../../lib/surface/http/index.ts";
+import { jsonError, jsonResponse, type ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import type { RouteRequest, ReviewRoute } from "./web-router.ts";
 
 export const OWNER_ROUTES: readonly ReviewRoute[] = [

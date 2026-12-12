@@ -7,9 +7,9 @@
  * tool-result shape.
  */
 
-import type { TodoItem } from "../../lib/record/todo/item.ts";
+import type { TodoItem } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
 
-export { TODO_STATUSES, type TodoStatus } from "../../lib/record/todo/item.ts";
+export { TODO_STATUSES, type TodoStatus } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
 
 /** One item in the list. */
 export type Todo = TodoItem;

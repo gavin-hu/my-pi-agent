@@ -21,19 +21,25 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { sanitizeUntrustedLine } from "../../../lib/base/text.ts";
-import { type ScreenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import type { EmptyState } from "../../../lib/surface/tui/rows.ts";
-import { DockListScreen, type DetailContents } from "../../../lib/surface/tui/dock-screen.ts";
-import { GLYPHS, SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
-import { paintCell } from "../../../lib/surface/tui/rows.ts";
-import { paint } from "../../../lib/surface/tui/tokens.ts";
+import { sanitizeUntrustedLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { type ScreenHint, type ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import type { EmptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { DockListScreen, type DetailContents } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
+import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paintCell } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { byNeed, formatJobBlock, formatJobDetail, jobRowLines, shortLabel, verdictOf } from "../format.ts";
 import type { JobRecord } from "../types.ts";
-import { verbHints } from "../../../lib/surface/tui/verbs.ts";
+import { verbHints } from "@gavin-hu/pi-bytefly/lib/surface/tui/verbs.ts";
 import { JOB_VERBS, type JobContext } from "./verbs.ts";
 import { JOB_PLACES, firstLane, type JobLane, lanePlaces, laneRows } from "./lanes.ts";
-import { placeEmpty, placeLabel, stepPlace, TAB_HINT, type TabPlace } from "../../../lib/surface/tui/strip.ts";
+import {
+	placeEmpty,
+	placeLabel,
+	stepPlace,
+	TAB_HINT,
+	type TabPlace,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 
 export interface JobListCallbacks {
 	/** This session's id: a record with another id belongs to a peer session. */

@@ -16,7 +16,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { WAITING_LIMIT } from "../card/view.ts";
-import { WEB_COMPONENTS_CSS } from "../../../lib/surface/web/components.ts";
+import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
 import { buildView } from "../card/view.ts";
 import { ownRules, boardDocument as pageOf } from "../../../test/helpers/board-document.ts";
 import { boardCard as cardFixture } from "../../../test/helpers/fixtures/board-cards.ts";

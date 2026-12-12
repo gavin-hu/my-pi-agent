@@ -10,10 +10,10 @@ import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, utimesSync, w
 import { basename, join } from "node:path";
 import { createPlanStore, MAX_PLAN_BYTES } from "./plans.ts";
 import { LEDGER_SCHEMA, renderLedger } from "./ledger.ts";
-import { ENV_ROOT } from "../../lib/host/env.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { useEnv } from "../../test/helpers/env.ts";
-import { repoKeyOf } from "../../lib/record/store/repo-key.ts";
-import { shortenPath } from "../../lib/base/text.ts";
+import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
+import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import {
 	fixedPlanDate,

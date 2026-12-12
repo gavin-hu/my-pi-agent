@@ -13,8 +13,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { boardCard, boardResultText } from "../../../test/helpers/fixtures/board-cards.ts";
-import type { Card } from "../../../lib/record/board/card.ts";
-import { promiseEvidence } from "../../../lib/record/board/sign.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { LINES, tempTracker, toolsFactory, writePlan } from "../../../test/helpers/board-tools.ts";
 import { formatCard } from "./row.ts";

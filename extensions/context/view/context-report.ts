@@ -14,18 +14,18 @@
 
 import type { CompactionResult, Theme } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth, type Component } from "@earendil-works/pi-tui";
-import { messageOf } from "../../../lib/base/errors.ts";
-import { formatTokens } from "../../../lib/base/text.ts";
-import { screenHint, type ViewportRowsSource } from "../../../lib/surface/tui/frame.ts";
-import { placeScreen } from "../../../lib/surface/tui/screen.ts";
-import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
-import { clampScroll, formatRange, isDismissKey, navigateScroll } from "../../../lib/surface/tui/cursor.ts";
-import { gaugeBar, gaugeRole } from "../../../lib/surface/tui/gauge.ts";
-import { BODY_INDENT } from "../../../lib/surface/tui/fit.ts";
-import { paint, type TuiRole } from "../../../lib/surface/tui/tokens.ts";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { formatTokens } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { screenHint, type ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { placeScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/screen.ts";
+import { ConfirmState } from "@gavin-hu/pi-bytefly/lib/surface/tui/confirm.ts";
+import { clampScroll, formatRange, isDismissKey, navigateScroll } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { gaugeBar, gaugeRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/gauge.ts";
+import { BODY_INDENT } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { formatBudget, formatCompaction, formatDrift } from "../format.ts";
 import type { ContextBucket, ContextReport } from "../types.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 
 /** Cells in the composition bar. */
 const BUCKET_BLOCKS = 8;

@@ -7,8 +7,8 @@
  * notes arrive at the next one.
  */
 
-import { clipText, pathRef, plural, sanitizeLine } from "../../../lib/base/text.ts";
-import type { PendingBurst } from "../../../lib/host/events.ts";
+import { clipText, pathRef, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { PendingBurst } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 
 /** One send's comments, as the notice and the tool read them. */
 export interface ReviewSend {

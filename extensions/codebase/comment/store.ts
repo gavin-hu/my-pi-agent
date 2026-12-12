@@ -12,9 +12,9 @@
  * nothing. Value-only: all state lives in the returned closure.
  */
 
-import { pathRef } from "../../../lib/base/text.ts";
-import { tokenMatches } from "../../../lib/surface/http/token.ts";
-import { mintToken as defaultMint } from "../../../lib/surface/http/token.ts";
+import { pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
+import { mintToken as defaultMint } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
 import type { ReviewPreset, ReviewScope } from "../diff/scope.ts";
 
 /** One comment a reviewer wrote on a line. */

@@ -26,9 +26,9 @@ import {
 	truncateToWidth,
 	wrapTextWithAnsi,
 } from "@earendil-works/pi-tui";
-import { isCloseKey, isInterruptKey } from "../../../lib/surface/tui/cursor.ts";
-import { screenHint } from "../../../lib/surface/tui/frame.ts";
-import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
+import { isCloseKey, isInterruptKey } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import { screenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { editorTheme, paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { NOTE_KINDS, type NoteIntent } from "../doc/notes.ts";
 
 /** One place a note may be filed at: the section's id, and the name the screen prints. */

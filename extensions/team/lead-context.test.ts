@@ -10,10 +10,10 @@ import { describe, expect, test } from "bun:test";
 import type { BoardSession } from "./card/session.ts";
 import type { BoardStore } from "./card/door.ts";
 import { boardConfig } from "./card/config.ts";
-import type { RosterSession } from "../../lib/record/session/roster.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { fakeCtx } from "../../test/helpers/context.ts";
 import { numberedCard } from "../../test/helpers/fixtures/board-cards.ts";
-import { promiseEvidence } from "../../lib/record/board/sign.ts";
+import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import {
 	buildLeadContext,
 	countedList,

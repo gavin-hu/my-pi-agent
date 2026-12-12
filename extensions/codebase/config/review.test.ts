@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import { SHARED_CONFIG_FILE } from "../../../lib/host/config.ts";
+import { SHARED_CONFIG_FILE } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 import { tempDir } from "../../../test/helpers/env.ts";
 import { MAX_BASE_LENGTH } from "../diff/scope.ts";
 import { DEFAULT_REVIEW_CONFIG, loadReviewConfig, normalizeReviewConfig } from "./review.ts";

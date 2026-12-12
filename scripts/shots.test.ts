@@ -71,7 +71,7 @@ const PAGES: Readonly<Record<string, () => string>> = {
 		[
 			source("extensions/plan/web/web-page.ts"),
 			source("extensions/plan/web/web-blocks.ts"),
-			source("lib/surface/page/frame.ts"),
+			source("packages/pi-bytefly/lib/surface/page/frame.ts"),
 			REVIEW_CLIENT_JS,
 		].join("\n"),
 	// The one page's shot: three drawings, so its rows are read off both of them and the frame
@@ -80,7 +80,7 @@ const PAGES: Readonly<Record<string, () => string>> = {
 		[
 			source("extensions/codebase/view/browse/html.ts"),
 			source("extensions/codebase/view/review/page.ts"),
-			source("lib/surface/page/frame.ts"),
+			source("packages/pi-bytefly/lib/surface/page/frame.ts"),
 			BROWSE_CLIENT_JS,
 			CODE_REVIEW_CLIENT_JS,
 		].join("\n"),

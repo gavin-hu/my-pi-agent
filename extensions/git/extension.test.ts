@@ -8,8 +8,8 @@
 
 import { describe, expect, test } from "bun:test";
 import git from "./index.ts";
-import { ENV_DISABLED_EXTENSIONS } from "../../lib/host/env.ts";
-import { GIT_TOOL } from "../../lib/host/tool-names.ts";
+import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { GIT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { createFakePi } from "../../test/helpers/fakes.ts";
 import { withEnv } from "../../test/helpers/env.ts";
 import { WORKTREE_TOOL } from "./worktree/tools.ts";

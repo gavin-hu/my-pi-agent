@@ -13,8 +13,8 @@ import { age, keptWorktree, managedPath, prune } from "../../../test/helpers/fix
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { realPathOfNearest } from "../../../lib/host/real-path.ts";
-import { createExecRunner, defaultBranch } from "../../../lib/host/git/index.ts";
+import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
+import { createExecRunner, defaultBranch } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { runSlowSuites } from "../../../test/helpers/slow-suite.ts";
 import { tempDir, withEnv } from "../../../test/helpers/env.ts";
 import { canCreateSymlinks } from "../../../test/helpers/platform.ts";

@@ -19,16 +19,16 @@
  */
 
 import type { SessionShutdownEvent } from "@earendil-works/pi-coding-agent";
-import { storedName } from "../../../lib/record/session/layout.ts";
+import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import {
 	type Pane,
 	paneOf,
 	type SessionRecord,
 	type SessionMode,
 	samePane,
-} from "../../../lib/record/session/record.ts";
-import type { RosterState } from "../../../lib/record/session/roster.ts";
-import { labelOf } from "../../../lib/record/team/teammate.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
+import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { labelOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import type { BusStore } from "./store.ts";
 
 /** What this pane is, and what a row minted for it must carry. */

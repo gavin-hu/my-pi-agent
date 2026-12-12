@@ -9,8 +9,8 @@
  * non-finite input reads as `0s`.
  */
 
-import { formatToolCount } from "../../../lib/base/text.ts";
-import { SEPARATORS } from "../../../lib/surface/tui/glyphs.ts";
+import { formatToolCount } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { WORKING_CONFIG } from "./config.ts";
 
 /** What the current run has done so far, for the live line. */

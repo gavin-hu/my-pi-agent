@@ -32,14 +32,19 @@ import {
 	type TuiMouseEventResult,
 	truncateToWidth,
 } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../../lib/base/text.ts";
-import { ConfirmState } from "../../../lib/surface/tui/confirm.ts";
-import { isCloseKey, isInterruptKey } from "../../../lib/surface/tui/cursor.ts";
-import { type ScreenHint, screenHint, type ViewportRowsSource, viewportRows } from "../../../lib/surface/tui/frame.ts";
-import { GLYPHS } from "../../../lib/surface/tui/glyphs.ts";
-import { checkbox, emptyState } from "../../../lib/surface/tui/rows.ts";
-import { plainRule, titleRule } from "../../../lib/surface/tui/rules.ts";
-import { editorTheme, paint } from "../../../lib/surface/tui/tokens.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { ConfirmState } from "@gavin-hu/pi-bytefly/lib/surface/tui/confirm.ts";
+import { isCloseKey, isInterruptKey } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
+import {
+	type ScreenHint,
+	screenHint,
+	type ViewportRowsSource,
+	viewportRows,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
+import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { checkbox, emptyState } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { plainRule, titleRule } from "@gavin-hu/pi-bytefly/lib/surface/tui/rules.ts";
+import { editorTheme, paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { taskMarker } from "../doc/digest.ts";
 import { actionHints, endingHints, type PlanViewMode, SCROLL_HINTS, SECTION_HINTS } from "./hints.ts";
 import { sectionIdOf } from "../doc/sections.ts";

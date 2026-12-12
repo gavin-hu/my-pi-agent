@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { Card } from "../../../lib/record/board/card.ts";
-import { promiseEvidence } from "../../../lib/record/board/sign.ts";
+import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { boardCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import { recordLanding } from "./steps.ts";
 

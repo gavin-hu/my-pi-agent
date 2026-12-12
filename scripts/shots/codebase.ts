@@ -28,7 +28,7 @@ import { DEFAULT_CONFIG } from "../../extensions/codebase/config/browse.ts";
 import { BROWSE, REVIEW, viewHref } from "../../extensions/codebase/shell/views.ts";
 import { presetScope } from "../../extensions/codebase/diff/scope.ts";
 import { testMountSource } from "../../test/helpers/serve.ts";
-import { ENV_ROOT } from "../../lib/host/env.ts";
+import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
 

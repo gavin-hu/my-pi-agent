@@ -21,9 +21,9 @@ import {
 	signingBoard,
 } from "../../test/helpers/board-command.ts";
 import type { BoardSession } from "./card/session.ts";
-import { PERSON_SIGN } from "../../lib/record/board/sign.ts";
+import { PERSON_SIGN } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { noSizeGatesSentence, SIZE_GATE_FILES } from "./card/verify.ts";
-import type { Deliver } from "../../lib/record/session/client.ts";
+import type { Deliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
 import { BOARD_COMMAND, registerCommands } from "./commands.ts";
 import { stubDeferred } from "../../test/helpers/board.ts";
 

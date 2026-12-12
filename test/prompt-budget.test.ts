@@ -26,8 +26,8 @@ import { PLAN_MODE_MARKER, planModeContext } from "../extensions/plan/index.ts";
 import { WECHAT_CHANNEL_PROMPT } from "../extensions/wechat/text/channel.ts";
 import { formatWorktreeSection } from "../extensions/git/worktree/index.ts";
 import type { WorktreeState } from "../extensions/git/worktree/state.ts";
-import { CARD_VERBS } from "../lib/record/workflow/actions.ts";
-import { JOIN_LABEL } from "../lib/base/round.ts";
+import { CARD_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { JOIN_LABEL } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
 import { numberedCard } from "./helpers/fixtures/board-cards.ts";
 import { type RegisteredTool, registeredTools } from "./helpers/registered.ts";
 

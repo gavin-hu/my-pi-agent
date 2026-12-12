@@ -17,8 +17,8 @@ import { join } from "node:path";
 import { createBusStore } from "../../extensions/team/mail/store.ts";
 import type { SessionBusOptions } from "../../extensions/team/mail/api.ts";
 import type { BusMessage, SessionRecord } from "../../extensions/team/mail/types.ts";
-import { MAIL_DIR_NAME, MEMBERS_DIR_NAME, storedName } from "../../lib/record/session/layout.ts";
-import { readMailLedger, untoldIn } from "../../lib/record/session/ledger.ts";
+import { MAIL_DIR_NAME, MEMBERS_DIR_NAME, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+import { readMailLedger, untoldIn } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import { tempDir } from "./env.ts";
 import type { TempTracker } from "./git.ts";
 

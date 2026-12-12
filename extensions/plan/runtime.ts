@@ -19,19 +19,19 @@
 import { basename, resolve } from "node:path";
 import { Buffer } from "node:buffer";
 import { truncateToWidth } from "@earendil-works/pi-tui";
-import { sanitizeLine } from "../../lib/base/text.ts";
-import { lazy } from "../../lib/host/lazy.ts";
-import { PLAN_MODE_ENTRY_TYPE } from "../../lib/host/mode-state.ts";
-import { realPathOfNearest } from "../../lib/host/real-path.ts";
-import { toolResultDetails } from "../../lib/host/tool-result.ts";
-import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "../../lib/host/tool-names.ts";
-import { createToolSetNarrowings } from "../../lib/host/tool-set.ts";
-import { GLYPHS, setChip, STATUS_KEYS } from "../../lib/surface/tui/glyphs.ts";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { PLAN_MODE_ENTRY_TYPE } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
+import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
+import { toolResultDetails } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { createToolSetNarrowings } from "@gavin-hu/pi-bytefly/lib/host/tool-set.ts";
+import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
 import { sameSections, reviewText, sectionDigests, type SectionDigest } from "./doc/digest.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-import type { Policy } from "../../lib/host/policy.ts";
+import type { Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 
 import type {
 	PlanDeferred,
@@ -291,7 +291,7 @@ export function planDeferred(): PlanDeferred {
 		planCompose: lazy(() => import("./plan-compose.ts")),
 		planFile: lazy(() => import("./plan-file.ts")),
 		prune: lazy(() => import("./prune.ts")),
-		storePaths: lazy(() => import("../../lib/record/store/store-paths.ts")),
+		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
 		planConfig: lazy(() => import("./config.ts")),
 	};
 }
