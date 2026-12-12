@@ -13,11 +13,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { useEnv } from "../../../../test/helpers/env.ts";
+import { fakeTheme } from "../../../../test/helpers/fakes.ts";
 import { planCtx, makePlanPi } from "../../../../test/helpers/fixtures/plan.ts";
 import { PLAN_ENTER_ONCE } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
 import { createPlanPolicy } from "./policy.ts";
 import { createPlanRuntime, PLAN_ACTIONS, PLAN_TOOL } from "./runtime.ts";
-import { registerTools } from "./tools.ts";
+import { loadPlanActions, registerTools, type PlanActions } from "./tools.ts";
 
 const AGENT = mkdtempSync(join(tmpdir(), "pi-plan-registration-agent-"));
 let scoped: { restore: () => void } | undefined;
@@ -30,11 +31,11 @@ afterAll(() => {
 });
 
 /** The registered tool and a context to call it with, on a throwaway checkout. */
-function setup() {
+function setup(actions?: PlanActions) {
 	const root = realpathSync.native(mkdtempSync(join(tmpdir(), "pi-plan-registration-")));
 	const fake = makePlanPi({ active: ["read", PLAN_TOOL], allTools: [] });
 	const runtime = createPlanRuntime(fake.pi, createPlanPolicy(fake.pi));
-	registerTools(fake.pi, runtime);
+	registerTools(fake.pi, runtime, undefined, actions);
 	return {
 		runtime,
 		root,
@@ -113,5 +114,42 @@ describe("plan tool registration", () => {
 		);
 		expect(noContent.isError).toBe(true);
 		expect(noContent.content[0].text).toContain("`write` needs a body");
+	});
+});
+
+describe("plan tool: an action module that will not load", () => {
+	/** The map a build missing one module hands back: `present` gone, the other three resolved. */
+	async function oneMissing(): Promise<PlanActions> {
+		const real = await loadPlanActions();
+		return { ...real, present: { ok: false, why: "Cannot find module './tools/present.ts'" } };
+	}
+
+	test("the loader answers one hole and three modules, and never throws", async () => {
+		const actions = await loadPlanActions((action) =>
+			action === "present"
+				? Promise.reject(new Error("Cannot find module './tools/present.ts'"))
+				: Promise.resolve({ verb: action }),
+		);
+		expect(actions.present).toEqual({ ok: false, why: "Cannot find module './tools/present.ts'" });
+		expect([actions.enter.ok, actions.write.ok, actions.exit.ok]).toEqual([true, true, true]);
+	});
+
+	test("the missing verb refuses by sentence, and the other three still answer", async () => {
+		const { plan, ctx } = setup(await oneMissing());
+		const refused = await plan.execute("call-1", { action: "present", file: "/x/p.md" }, undefined, undefined, ctx);
+		expect(refused.isError).toBe(true);
+		expect(refused.details.refused).toBe("present");
+		expect(refused.content[0].text).toContain(
+			"present is unavailable in this session: Cannot find module './tools/present.ts'. Restart Pi.",
+		);
+		// `exit` answers on its own terms, which is what says the map is not one broken switch.
+		const exit = await plan.execute("call-1", { action: "exit" }, undefined, undefined, ctx);
+		expect(exit.content[0].text).toContain("there is nothing to exit");
+	});
+
+	test("draws the call line a verb it cannot name draws, rather than throwing", async () => {
+		const { plan } = setup(await oneMissing());
+		const line = (action: string) => plan.renderCall({ action }, fakeTheme, { lastComponent: undefined }).render(80);
+		expect(line("present")).toEqual(line("no such verb"));
 	});
 });
