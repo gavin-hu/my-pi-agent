@@ -164,7 +164,10 @@ export function markIcon(): Html {
 /**
  * The Bytefly nameplate: the two-tone half-block mark, the `bytefly` wordmark,
  * and the product name. The mark mirrors the TUI header (`█▀█` / `█▀ █`), drawn
- * as a 4x2 grid so the accent and warning rows stay crisp at any zoom.
+ * as a 4x2 grid whose `top` row is `--accent` (the byte) and whose `bottom` row is
+ * `--signature` (the fly). The grid's unit is the box divided by four, which is why
+ * `--brand-mark` is a multiple of 8: an 8px unit and a 4px half-block are whole
+ * pixels at 1x on every display the pages are read on.
  */
 function brandLockup(product: string): string {
 	const rows = MARK_ROWS.map((row, index) => `<g class="bf-mark__${row.group}">${markRowRects(row, index)}</g>`);
