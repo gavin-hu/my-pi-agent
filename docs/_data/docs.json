@@ -4,10 +4,13 @@
     "Packages",
     "Tutorials",
     "Skills",
-    "Plan and delegate",
-    "Keep your work safe",
-    "Reach the world",
-    "Chrome and upkeep"
+    "Base — plan and delegate",
+    "Base — keep your work safe",
+    "Base — reach the world",
+    "Base — chrome and upkeep",
+    "Team — the round",
+    "Code — the repository page",
+    "WeChat — the bridge"
   ],
   "pages": [
     {
@@ -175,122 +178,122 @@
     {
       "path": "extensions/plan.md",
       "title": "plan",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "Read-only planning: investigate, save a plan, approve it before anything is written."
     },
     {
       "path": "extensions/subagent.md",
       "title": "subagent",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "Delegate a task to a specialist Pi process, alone or in parallel."
     },
     {
       "path": "extensions/todo.md",
       "title": "todo",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "A persistent task list with a one-line widget."
     },
     {
       "path": "extensions/goal.md",
       "title": "goal",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "A session objective kept in view and restated before each turn."
     },
     {
       "path": "extensions/question.md",
       "title": "question",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "Structured questions with labelled options, answered before the turn continues."
     },
     {
       "path": "extensions/job.md",
       "title": "job",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "Long-lived shell commands in the background, and watchers over the lines they write."
     },
     {
       "path": "extensions/pending.md",
       "title": "pending",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "One notice for what the session owes the model: a count per source, and the command that expands it."
     },
     {
       "path": "extensions/capability.md",
       "title": "capability",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "The roster in front of the model each turn, a refusal for a shell program, and a question instead of a script."
     },
     {
       "path": "extensions/serve.md",
       "title": "serve",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "The session's one loopback server, shared by every browser surface."
-    },
-    {
-      "path": "extensions/team.md",
-      "title": "team",
-      "group": "Plan and delegate",
-      "summary": "The round: who is here, what is on the board, and what it says to its peers."
     },
     {
       "path": "extensions/git.md",
       "title": "git",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "Git without a shell: ten readers and six writers, admitted by the session's mode."
-    },
-    {
-      "path": "extensions/card.md",
-      "title": "card",
-      "group": "Plan and delegate",
-      "summary": "One card by its id: take it, contract it, present it, move it, close it."
     },
     {
       "path": "extensions/context.md",
       "title": "context",
-      "group": "Plan and delegate",
+      "group": "Base — plan and delegate",
       "summary": "See where the context window goes, and compact from the report."
     },
     {
       "path": "extensions/memory.md",
       "title": "memory",
-      "group": "Keep your work safe",
+      "group": "Base — keep your work safe",
       "summary": "Durable cross-session notes as human-editable markdown."
     },
     {
       "path": "extensions/web-access.md",
       "title": "web-access",
-      "group": "Reach the world",
+      "group": "Base — reach the world",
       "summary": "Search the web and fetch a page as readable text."
-    },
-    {
-      "path": "extensions/codebase.md",
-      "title": "codebase",
-      "group": "Reach the world",
-      "summary": "The working directory as a page: the tree at /browse, a diff at /review, commented line by line."
     },
     {
       "path": "extensions/file-read.md",
       "title": "file-read",
-      "group": "Reach the world",
+      "group": "Base — reach the world",
       "summary": "Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX."
     },
     {
       "path": "extensions/file-open.md",
       "title": "file-open",
-      "group": "Reach the world",
+      "group": "Base — reach the world",
       "summary": "Open or reveal a file or directory in the OS-native app."
-    },
-    {
-      "path": "extensions/wechat.md",
-      "title": "wechat",
-      "group": "Reach the world",
-      "summary": "Bridge one WeChat conversation to the live session."
     },
     {
       "path": "extensions/bytefly.md",
       "title": "bytefly",
-      "group": "Chrome and upkeep",
+      "group": "Base — chrome and upkeep",
       "summary": "The visible layer: header, footer, transcript blocks, and the control center."
+    },
+    {
+      "path": "extensions/team.md",
+      "title": "team",
+      "group": "Team — the round",
+      "summary": "The round: who is here, what is on the board, and what it says to its peers."
+    },
+    {
+      "path": "extensions/card.md",
+      "title": "card",
+      "group": "Team — the round",
+      "summary": "One card by its id: take it, contract it, present it, move it, close it."
+    },
+    {
+      "path": "extensions/codebase.md",
+      "title": "codebase",
+      "group": "Code — the repository page",
+      "summary": "The working directory as a page: the tree at /browse, a diff at /review, commented line by line."
+    },
+    {
+      "path": "extensions/wechat.md",
+      "title": "wechat",
+      "group": "WeChat — the bridge",
+      "summary": "Bridge one WeChat conversation to the live session."
     }
   ]
 }
