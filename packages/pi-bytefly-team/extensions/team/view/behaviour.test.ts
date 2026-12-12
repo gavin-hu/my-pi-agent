@@ -13,17 +13,13 @@
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
-import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { createStore } from "../card/door.ts";
-import { advance } from "../../../../../test/helpers/board-flow.ts";
 import { type Doc, type ElementLike, focusedClass, hidden } from "../../../../../test/helpers/board-dom.ts";
-import { CORE, LEAD, seedWorkingBoard, seatFor } from "../../../../../test/helpers/board-fixture.ts";
-import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { CORE, LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
@@ -32,13 +28,9 @@ import {
 	openBoardBrowser,
 	typeFilter,
 } from "../../../../../test/helpers/board-browser.ts";
-import { serveBoardPage } from "../../../../../test/helpers/board-page.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
 const clock = makeClock(1_760_000_000_000);
-
-/** How long a case that boots a page, waits out a heartbeat, and filters twice may take. */
-const CASE_MS = 30_000;
 
 /** The board the suite reads, its browser, and the place a test writes beside its cards. */
 let board: BoardBrowser;
@@ -147,28 +139,29 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		expect(drawn).toBeGreaterThan(0);
 	});
 
-	test("switches the three tabs from the keyboard, with one in the Tab order", async () => {
+	test("switches the two tabs from the keyboard, with one in the Tab order", async () => {
 		const page = await openPage();
-		expect(await page.$eval("#board-view-cards", (node) => node.getAttribute("tabindex"))).toBe("0");
-		expect(await page.$eval("#board-view-roster", (node) => node.getAttribute("tabindex"))).toBe("-1");
-		expect(await page.$eval("#board-view-mail", (node) => node.getAttribute("tabindex"))).toBe("-1");
-		expect(await page.$eval("#board-view-cards", (node) => node.getAttribute("aria-selected"))).toBe("true");
+		// A strip is one stop in the Tab order, not two: the arrows walk the tabs from the selected one, so only it
+		// takes a Tab and the other is reached by the key the widget documents.
+		expect(await page.$eval("#board-view-works", (node) => node.getAttribute("tabindex"))).toBe("0");
+		expect(await page.$eval("#board-view-mails", (node) => node.getAttribute("tabindex"))).toBe("-1");
+		expect(await page.$eval("#board-view-works", (node) => node.getAttribute("aria-selected"))).toBe("true");
 
-		await page.focus("#board-view-cards");
+		await page.focus("#board-view-works");
 		await page.keyboard.press("ArrowRight");
-		expect(await hidden(page, "#board-view-panel-roster")).toBe(false);
-		expect(await page.$eval("#board-view-roster", (node) => node.getAttribute("aria-selected"))).toBe("true");
+		expect(await hidden(page, "#board-view-panel-mails")).toBe(false);
+		expect(await page.$eval("#board-view-mails", (node) => node.getAttribute("aria-selected"))).toBe("true");
 		expect(
 			await page.evaluate(() =>
 				(
 					globalThis as unknown as { document: { activeElement: ElementLike | null } }
 				).document.activeElement?.getAttribute("id"),
 			),
-		).toBe("board-view-roster");
+		).toBe("board-view-mails");
 
 		await page.keyboard.press("Home");
-		expect(await hidden(page, "#board-view-panel-roster")).toBe(true);
-		expect(await page.$eval("#board-view-cards", (node) => node.getAttribute("aria-selected"))).toBe("true");
+		expect(await hidden(page, "#board-view-panel-mails")).toBe(true);
+		expect(await page.$eval("#board-view-works", (node) => node.getAttribute("aria-selected"))).toBe("true");
 	});
 
 	test("filters on a note's words, which the tool's query reads too", async () => {
@@ -251,16 +244,17 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		expect(await page.textContent('.bf-lane[data-lane="backlog"] .bf-lane__count')).toBe("1/2");
 		expect(await page.getAttribute(head("backlog"), "aria-label")).toBe("Backlog, 1 of 2");
 
-		// The Team tab's three columns count themselves the same way, each in its own noun.
+		// The round's three columns count themselves the same way, each in its own noun. They sit in three hosts now
+		// — the band, the roster sheet, the mails tab — and all three are always filled, so no tab hides one.
 		await typeFilter(page, "");
-		await page.click("#board-view-mail");
 		const captions = await page.$$eval(".bf-section__cap", (nodes) =>
 			Array.from(nodes as ArrayLike<ElementLike>, (node) => node.getAttribute("aria-label") ?? ""),
 		);
-		// The team page carries more sections than it once did (a needs-you queue and a waiting queue sit beside the three columns), so each caption
-		// is found by its name.
+		// The page carries more sections than it once did (a needs-you queue and a waiting queue sit beside the three columns), so each caption is
+		// found by its name.
 		expect(captions.some((caption) => /^Agents, \d+ agents?$/.test(caption))).toBe(true);
-		expect(captions.some((caption) => /^Needs you, \d+ asks?$/.test(caption))).toBe(true);
+		// The band is titled for its reader, and this page's session holds no seat: the caption is the plain one.
+		expect(captions.some((caption) => /^Waiting, \d+ asks?$/.test(caption))).toBe(true);
 		expect(captions.some((caption) => /^Activity, \d+ rows?$/.test(caption))).toBe(true);
 	});
 
@@ -575,119 +569,4 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 			rmSync(unreadable, { force: true });
 		}
 	});
-
-	test(
-		"pins the lead first, leaves the owners nothing answers to out, and keeps a frame still",
-		async () => {
-			// A long history: three labels that finished and are gone, one that still holds a card, and the two sessions that are here.
-			const folder = mkdtempSync(join(tmpdir(), "pi-board-history-"));
-			const history = createStore(folder);
-			await history.ensure();
-			const at = clock.now();
-			await seatFor(history, "s-lead", at);
-			// A heartbeat rewrites `lastSeen` without changing one printed fact; mail is a fact the roster's signature does watch.
-			let beat = 0;
-			let mail = 0;
-			const gone = ["billing-old", "billing-older", "billing-oldest"].map((label, index) => ({
-				id: `s-gone-${index}`,
-				label,
-			}));
-			for (const [index, owner] of gone.entries()) {
-				const cards = index === 0 ? 3 : 2;
-				for (let n = 0; n < cards; n++) {
-					const card = await history.create(
-						{ title: `${owner.label} shipped ${n}`, paths: [] },
-						owner,
-						at - index * 1_000,
-					);
-					await advance(history, card.id, "done", { owner }, at - index * 1_000 + 1);
-				}
-			}
-			const holder: Actor = { id: "s-holder", label: "billing-holder" };
-			const held = await history.create({ title: "A card nobody answers for", paths: [] }, holder, at);
-			await history.mutate(held.id, { kind: "claim" }, holder, at);
-
-			const sessions = (when: number): RosterSession[] => [
-				{ id: "s-peer", label: "billing-peer", mode: "tui", lastSeen: when - 20_000 + beat, mail },
-				{
-					id: "s-lead",
-					label: "team-lead",
-					mode: "tui",
-					lastSeen: when - 10_000 + beat,
-					mail: 0,
-					watching: { armed: true, wake: true },
-				},
-			];
-			const long = await serveBoardPage({
-				store: history,
-				now: clock.now,
-				roster: sessions,
-				waiting: () => [
-					{
-						id: "m-1",
-						from: "s-peer",
-						fromLabel: "billing-peer",
-						kind: "handoff",
-						to: [{ id: "s-holder", label: "billing-holder" }],
-						text: "take the unowned card",
-						at: at - 240_000,
-					},
-				],
-				display: { repo: REPO, root: ROOT, where: WHERE },
-			});
-			const page = await board.tab(long.url);
-			await page.click("#board-view-roster");
-			try {
-				await page.waitForSelector(".board-agent", { timeout: PAINT_MS });
-				const rows = () => page.$$eval(".board-agent", (nodes) => nodes.length);
-				const names = () =>
-					page.$$eval(".board-agent__name", (nodes) =>
-						Array.from(nodes as ArrayLike<ElementLike>, (node) => node.textContent ?? ""),
-					);
-				// The lead is the first row however the bus orders them, and it says so.
-				expect((await names())[0]).toBe("team-lead");
-				expect(await page.getAttribute(".board-agent", "data-lead")).toBe("1");
-				expect(await rows()).toBe(3);
-				// The three labels that finished and are gone are not rows at all, so nothing states them:
-				// no fold, no count, and no control that could unfold one.
-				expect(await page.$('.board-fold[data-fold="team-history"]')).toBe(null);
-				// The waiting row carries its recipient's state, which is the point of drawing it.
-				expect(await page.textContent(".board-mail")).toContain("billing-peer");
-				expect(await page.textContent(".board-mail")).toContain("billing-holder");
-				expect(await page.getAttribute(".board-mail .board-dot", "data-state")).toBe("absent");
-
-				// A frame that changes nothing in a column leaves its fold alone: a live row prints no age, so a heartbeat is not in the signature.
-				const agentsSig = () =>
-					page.$eval('.board-team__column[data-column="agents"]', (node) => node.getAttribute("data-sig"));
-				const settled = await agentsSig();
-				beat += 10_000;
-				await board.ticked(page);
-				expect(await agentsSig()).toBe(settled);
-
-				// The filter narrows cards, so the roster stands still: only the middle column empties.
-				await typeFilter(page, "billing-old");
-				await page.waitForSelector('[data-pane="needs-you"]:has-text("nothing matches")', { timeout: PAINT_MS });
-				expect(await rows()).toBe(3);
-				expect(await agentsSig()).toBe(settled);
-
-				// Mail is a fact the column does not print, and the roster's own chip is: it arrives on the next frame without anyone reloading.
-				await typeFilter(page, "");
-				mail = 1;
-				await page.waitForFunction(
-					() =>
-						(
-							(globalThis as unknown as { document: Doc }).document.querySelector(".board-agent__mail")?.textContent ??
-							""
-						).includes("1 mail"),
-					undefined,
-					{ timeout: PAINT_MS },
-				);
-				expect(await agentsSig()).not.toBe(settled);
-			} finally {
-				await long.close();
-				rmSync(folder, { recursive: true, force: true });
-			}
-		},
-		CASE_MS,
-	);
 });

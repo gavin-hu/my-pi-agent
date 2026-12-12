@@ -99,7 +99,19 @@ export async function handleBoardRequest(
 	return jsonError(404, "That page does not exist.");
 }
 
-/** The tab a `?view=` names; anything else is the cards, which is where the window opens. */
+/**
+ * The tabs this window answered to before #1689, and the one each is now.
+ *
+ * A `?view=` link outlives the strip that made it — a note, a peer's message, a bookmark — so the three
+ * old addresses keep opening the page they named, mapped onto the two tabs that replaced them: the roster
+ * is part of the works now, and `cards` was always the works under a lane-shaped name.
+ */
+const VIEW_ALIASES: Readonly<Record<string, PageView>> = { cards: "works", roster: "works", mail: "mails" };
+
+/** The tab a `?view=` names; anything else, and no parameter at all, is the works, where the window opens. */
 function viewOf(raw: string | null): PageView {
-	return PAGE_VIEWS.find((view) => view === raw) ?? "cards";
+	if (raw === null) return "works";
+	const named = VIEW_ALIASES[raw];
+	if (named !== undefined) return named;
+	return PAGE_VIEWS.find((view) => view === raw) ?? "works";
 }

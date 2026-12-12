@@ -82,11 +82,11 @@ async function held(title: string, paths: readonly string[], actor: Actor): Prom
 	return card.id;
 }
 
-/** The "paths overlap" hovers the Team tab draws, which is the same rule read on the other surface. */
+/** The "paths overlap" hovers the roster sheet draws, which is the same rule read on the other surface. */
 async function overlapChips(page: Page): Promise<string[]> {
-	await page.click("#board-view-roster");
-	await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
-	return page.$$eval("#board-team .bf-tag", (nodes) =>
+	await page.click("#board-presence");
+	await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
+	return page.$$eval("#board-fleet .bf-tag", (nodes) =>
 		Array.from(nodes as unknown as ArrayLike<ElementLike>, (node) => node.getAttribute("title") ?? "").filter(
 			(title) => title.indexOf("Another session here holds") === 0,
 		),

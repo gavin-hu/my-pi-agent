@@ -86,7 +86,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 	async function pills(
 		page: Page,
 	): Promise<{ text: string; label: string | null; at: string | null; title: string | null }[]> {
-		return page.$$eval("#board-team .board-agent__state", (nodes) =>
+		return page.$$eval("#board-fleet .board-agent__state", (nodes) =>
 			Array.from(nodes as ArrayLike<Pill>).map((node) => ({
 				text: node.textContent ?? "",
 				label: node.getAttribute("aria-label"),
@@ -105,8 +105,8 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("says how long the turn has run, on a stamp the ticker owns", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent__state", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent__state", { timeout: PAINT_MS });
 		await drawn(page);
 		const drawnPills = await pills(page);
 		const working = drawnPills.filter((pill) => pill.text.startsWith("working"));
@@ -141,10 +141,10 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("draws presence and the turn as two attributes, so the paper stays presence's", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
-		const cards = await page.$$eval("#board-team .board-agent", (nodes) =>
+		const cards = await page.$$eval("#board-fleet .board-agent", (nodes) =>
 			Array.from(nodes as ArrayLike<AgentCard>).map((node) => ({
 				name: node.querySelector(".board-agent__name")?.textContent ?? "",
 				state: node.getAttribute("data-state"),
@@ -167,8 +167,8 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("says the same word on the ask row that names the session", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-owner", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-band .board-owner", { timeout: PAINT_MS });
 		await drawn(page);
 		const read = await page.evaluate(() => {
 			const document = (globalThis as unknown as { document: Doc }).document;
@@ -177,14 +177,14 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 				(node?.textContent ?? "").trim().split(" ")[0] ?? "";
 			/** Every agent card's word, by the name the card prints. */
 			const pills: Record<string, string> = {};
-			for (const card of Array.from(document.querySelectorAll("#board-team .board-agent")) as unknown as Array<{
+			for (const card of Array.from(document.querySelectorAll("#board-fleet .board-agent")) as unknown as Array<{
 				querySelector(selector: string): { textContent: string | null } | null;
 			}>) {
 				const name = (card.querySelector(".board-agent__name")?.textContent ?? "").trim();
 				pills[name] = wordOf(card.querySelector(".board-agent__state"));
 			}
 			const cells = (
-				Array.from(document.querySelectorAll("#board-team .board-owner")) as unknown as Array<{
+				Array.from(document.querySelectorAll("#board-band .board-owner")) as unknown as Array<{
 					textContent: string | null;
 					getAttribute(name: string): string | null;
 				}>
@@ -207,8 +207,8 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("rings the card a turn is running on, and no other", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		// The box the sheet promises, read painted rather than declared: a rule a later one overrides draws
 		// nothing at all, which is exactly what the mark's predecessor shipped — a comment promising an
@@ -221,7 +221,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 					getComputedStyle(node: unknown): { outlineStyle: string; outlineWidth: string; outlineOffset: string };
 				}
 			).getComputedStyle;
-			const nodes = document.querySelectorAll("#board-team .board-agent") as unknown as ArrayLike<AgentCard>;
+			const nodes = document.querySelectorAll("#board-fleet .board-agent") as unknown as ArrayLike<AgentCard>;
 			return Array.from(nodes, (node) => {
 				const look = style(node);
 				return {
@@ -240,18 +240,18 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("draws how far behind a session is, in one chip whose title names the age", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
 		// The word is the terminal's own, so a reader comparing the two surfaces sees one fact; the
 		// count is what the column is scanned for and the age — no room in a chip row that already
 		// carries a state pill — is the title.
-		const chip = '#board-team .board-agent:has(.board-agent__name:text-is("billing-core")) .board-agent__mail';
+		const chip = '#board-fleet .board-agent:has(.board-agent__name:text-is("billing-core")) .board-agent__mail';
 		expect(await page.textContent(chip)).toBe("2 overdue");
 		expect(await page.getAttribute(chip, "title")).toBe("2 asks past the bound \u00b7 oldest 2h");
 		// The sessions that named no asks carry no chip, rather than one reading zero.
 		const peers = await page.$$eval(
-			'#board-team .board-agent:not(:has(.board-agent__name:text-is("billing-core"))) .board-agent__mail',
+			'#board-fleet .board-agent:not(:has(.board-agent__name:text-is("billing-core"))) .board-agent__mail',
 			(nodes) => Array.from(nodes as ArrayLike<{ textContent: string | null }>).map((node) => node.textContent),
 		);
 		expect(peers).toEqual([]);
@@ -259,10 +259,10 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("does not repaint the Agents column when a finished card leaves the board", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
 		await drawn(page);
-		const agents = '#board-team [data-column="agents"]';
+		const agents = '#board-fleet [data-column="agents"]';
 		const sig = () => page.getAttribute(agents, "data-sig");
 		const before = await sig();
 		// A finished card this session holds: archiving it moves the owner's landed count and nothing
@@ -287,8 +287,8 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 
 	test("speaks the age it draws, and moves with it", async () => {
 		const page = await board.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent__state [data-at]", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent__state [data-at]", { timeout: PAINT_MS });
 		await drawn(page);
 		const spokes = () => pills(page);
 		const before = (await spokes()).find((pill) => pill.text.startsWith("working"));
@@ -299,7 +299,7 @@ describe.skipIf(CHROME === undefined)("a session's activity word", () => {
 		// loaded machine would otherwise have to pass for, and the boundary is one this case chose.
 		await page.evaluate(() => {
 			const document = (globalThis as unknown as { document: Doc }).document;
-			const stamp = document.querySelector("#board-team .board-agent__state [data-at]") as unknown as {
+			const stamp = document.querySelector("#board-fleet .board-agent__state [data-at]") as unknown as {
 				getAttribute(name: string): string | null;
 				setAttribute(name: string, value: string): void;
 			} | null;
@@ -362,25 +362,27 @@ describe.skipIf(CHROME === undefined)("the seat with nobody in it", () => {
 
 	test("says the office is free, where the lead's row would have been", async () => {
 		const page = await vacant.reuse();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team [data-seat='vacant']", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet [data-seat='vacant']", { timeout: PAINT_MS });
 		await drawn(page);
 		// No row wears the lead's mark, because the lease that made one is over — and that is the state
 		// the page used to draw as nothing at all, over a queue only that office can clear.
-		expect(await page.$$eval("#board-team [data-lead='1']", (nodes) => nodes.length)).toBe(0);
+		expect(await page.$$eval("#board-fleet [data-lead='1']", (nodes) => nodes.length)).toBe(0);
 		// The vacancy takes the column's first place, where the lead's card would have been — and it is
 		// not one of the cards: the column counts sessions, and this row is the office they would hold.
-		const order = await page.$$eval("#board-team .board-team__agents > li", (nodes) =>
+		const order = await page.$$eval("#board-fleet .board-team__agents > li", (nodes) =>
 			Array.from(nodes as ArrayLike<VacancyPill>).map((node) => node.getAttribute("data-seat")),
 		);
 		expect(order[0]).toBe("vacant");
 		// The vacancy is not one of the cards: the column counts sessions, and this row is the office
 		// they would hold.
-		expect(await page.$$eval("#board-team .board-agent[data-seat]", (nodes) => nodes.length)).toBe(0);
-		expect(await page.textContent("#board-team [data-seat='vacant'] .board-agent__name")).toBe("no one holds the seat");
+		expect(await page.$$eval("#board-fleet .board-agent[data-seat]", (nodes) => nodes.length)).toBe(0);
+		expect(await page.textContent("#board-fleet [data-seat='vacant'] .board-agent__name")).toBe(
+			"no one holds the seat",
+		);
 		// Its pill is what a record that is not there wears — a ring and a word, never a hue — and its
 		// age is the lease's own end, which is what tells a reader how long the queue has waited.
-		const pill = await page.$$eval("#board-team [data-seat='vacant'] .board-agent__state", (nodes) =>
+		const pill = await page.$$eval("#board-fleet [data-seat='vacant'] .board-agent__state", (nodes) =>
 			Array.from(nodes as ArrayLike<VacancyPill>).map((node) => ({
 				text: node.textContent ?? "",
 				at: node.querySelector("[data-at]")?.getAttribute("data-at") ?? null,

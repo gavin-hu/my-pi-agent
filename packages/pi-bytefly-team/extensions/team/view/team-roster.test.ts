@@ -68,12 +68,12 @@ describe.skipIf(CHROME === undefined)("the Agents column's own facts", () => {
 		await board.store.mutate(parked.id, { kind: "claim" }, ROW, clock.now());
 		await board.store.mutate(parked.id, { kind: "move", lane: "blocked", why }, ROW, clock.now());
 		const page = await openPage();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
-		await page.waitForSelector(".board-team__mission-why", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
+		await page.waitForSelector("#board-fleet .board-team__mission-why", { timeout: PAINT_MS });
 		// One mission in the column says a reason, because one card is parked: the park is the only reason
 		// the roster is owed — an unsigned run and a note are the lane's own state, and they stay off a scan.
-		const lines = await page.$$eval(".board-team__mission", (nodes) =>
+		const lines = await page.$$eval("#board-fleet .board-team__mission", (nodes) =>
 			Array.from(nodes as unknown as ArrayLike<Mission>, (node) => ({
 				lane: node.getAttribute("data-lane"),
 				why: node.querySelector(".board-team__mission-why")?.textContent ?? "",
@@ -88,12 +88,12 @@ describe.skipIf(CHROME === undefined)("the Agents column's own facts", () => {
 		const theirs = await board.store.create({ title: "Web under it", paths: ["lib/surface/web"] }, ROW, clock.now());
 		await board.store.mutate(theirs.id, { kind: "claim" }, PEER, clock.now());
 		const page = await openPage();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
-		await page.waitForSelector("#board-team .bf-tag", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
+		await page.waitForSelector("#board-fleet .bf-tag", { timeout: PAINT_MS });
 		// A hint is a prefix, so lib/surface and lib/surface/web are the same directory in the end: both
 		// rows say so, and each names the peer's card. A card nobody holds is not a collision.
-		const chips = await page.$$eval("#board-team .bf-tag", (nodes) =>
+		const chips = await page.$$eval("#board-fleet .bf-tag", (nodes) =>
 			nodes
 				.map((node) => node.getAttribute("title") ?? "")
 				.filter((title) => title.indexOf("Another session here holds") === 0),
@@ -106,13 +106,13 @@ describe.skipIf(CHROME === undefined)("the Agents column's own facts", () => {
 
 	test("lists sessions only: a machine is a line under the roster, never a row", async () => {
 		const page = await openPage();
-		await page.click("#board-view-roster");
-		await page.waitForSelector("#board-team .board-agent", { timeout: PAINT_MS });
+		await page.click("#board-presence");
+		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });
 		// A machine used to draw a card shaped like a teammate's — a monogram, a chip, and a "last seen"
 		// mission — so the column answered "who is here" with two populations, and a host counted as a
 		// member. Nothing in the list carries a host now.
 		expect(await page.$$eval("li[data-host]", (nodes) => nodes.length)).toBe(0);
 		// And with no machine that no row names, the line under the roster is not drawn at all.
-		expect(await page.$$eval(".board-team__elsewhere", (nodes) => nodes.length)).toBe(0);
+		expect(await page.$$eval("#board-fleet .board-team__elsewhere", (nodes) => nodes.length)).toBe(0);
 	});
 });

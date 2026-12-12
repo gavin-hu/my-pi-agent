@@ -27,18 +27,18 @@ import { LEAD } from "../tools/fixtures/board-store.ts";
 import { fixtureBoard, fixtureRoster, fixtureWaiting } from "../tools/fixtures/board-store.ts";
 
 /**
- * The readiness expression, per tab: a row *in that tab's own panel*, which is the fact a shot needs.
+ * The readiness expression, per shot: a row *in the body that shot shows*, which is the fact it needs.
  *
- * A selector that matches inside a hidden panel is not readiness: `#board-team` is one root the client
- * moves into the tab that shows it, so its rows exist while Cards is drawn, and a capture waiting on
- * them wrote the cards three times and called the files Mail and Roster (#1655). Every expression here
- * names the panel and asks it to be showing, so a capture that photographed the wrong tab times out
- * instead of writing a file.
+ * A selector that matches inside a hidden panel is not readiness: the two tabs are two bodies in one
+ * document, so a capture waiting on the other tab's rows would write this tab's pixels under the other
+ * tab's name (#1655). Every expression names the panel and asks it to be showing, so a capture that
+ * photographed the wrong tab times out instead of writing a file. The members' shot is a sheet now: it
+ * waits on the dialog, because `?view=roster` shows the works with the roster sheet open (#1689).
  */
-const READY: Record<"cards" | "roster" | "mail", string> = {
-	cards: "!!document.querySelector('#board-view-panel-cards:not([hidden]) .board-row')",
-	roster: "!!document.querySelector('#board-view-panel-roster:not([hidden]) .board-agent')",
-	mail: "!!document.querySelector('#board-view-panel-mail:not([hidden]) .board-mail')",
+const READY: Record<"works" | "mails" | "roster", string> = {
+	works: "!!document.querySelector('#board-view-panel-works:not([hidden]) .board-lane .board-row')",
+	mails: "!!document.querySelector('#board-view-panel-mails:not([hidden]) .board-mail')",
+	roster: "!!document.querySelector('#board-roster-sheet:not([hidden]) .board-agent')",
 };
 
 /** The dialog a shot can open before it captures, so a modal is reviewed as a picture. */
@@ -84,9 +84,9 @@ const DIALOG_OPEN: Record<ShotDialog, string> = {
 	card: "document.querySelector('.board-row[data-card=\"6\"] .bf-row__title').click()",
 };
 
-/** The URL for one tab: the server's own URL already carries the token. */
-function tabUrl(url: string, view: "cards" | "roster" | "mail"): string {
-	return view === "cards" ? url : `${url}&view=${view}`;
+/** The URL for one shot: the server's own URL already carries the token. */
+function tabUrl(url: string, view: "works" | "mails" | "roster"): string {
+	return view === "works" ? url : `${url}&view=${view}`;
 }
 
 /**
@@ -135,15 +135,17 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
 	const shots: Array<{ url: string; name: string; ready: string; before?: string[] }> =
 		options.dialog === undefined
 			? [
-					{ url: tabUrl(page.url, "cards"), name: "board", ready: READY.cards },
+					{ url: tabUrl(page.url, "works"), name: "board", ready: READY.works },
+					// The members are a sheet behind the presence line, and `?view=roster` is the address that
+					// opens it: the shot is the works with the roster sheet over it, which is what the link means.
 					{ url: tabUrl(page.url, "roster"), name: "team", ready: READY.roster },
-					{ url: tabUrl(page.url, "mail"), name: "mail", ready: READY.mail },
+					{ url: tabUrl(page.url, "mails"), name: "mail", ready: READY.mails },
 				]
 			: [
 					{
-						url: tabUrl(page.url, "cards"),
+						url: tabUrl(page.url, "works"),
 						name: `${options.dialog}-dialog`,
-						ready: READY.cards,
+						ready: READY.works,
 						before: [DIALOG_OPEN[options.dialog]],
 					},
 				];
