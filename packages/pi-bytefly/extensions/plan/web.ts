@@ -295,6 +295,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		// and the next `present` for this plan answers through the same tab. So the promise the
 		// caller awaits is a round's, and a parking save opens the next one.
 		let parked = false;
+		// How often this review has been asked again through the same tab: what a parked page counts on.
+		let roundId = 0;
 		let round = awaiting();
 		// The plan this round answers about: the model rewrites the same file, so a later round
 		// replaces the content and the revision, never the path.
@@ -364,7 +366,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		// Set below, once the stream set exists; a page load before that has no
 		// reader to announce to and nothing to announce.
 		let announce: (frame: ReviewFrame) => void = () => {};
-		announce = (frame) => streams.broadcast(frameText(frame));
+		announce = (frame) => streams.broadcast(frameText({ round: roundId, ...frame }));
 
 		/**
 		 * The island for one request, built from the token that request carried, which is
@@ -382,6 +384,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 				...(baselineText === undefined ? {} : { baselineText }),
 				caller,
 				token: pageToken,
+				round: roundId,
 				canApprove,
 				...(approval === undefined ? {} : { approval }),
 			});
@@ -543,8 +546,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			savedPlan = undefined;
 			pendingResult = undefined;
 			armAbort(options_.signal);
-			// The page is told the revision that replaced its own: its next frame is one it has not
-			// rendered, so it re-reads and repaints without the reader asking.
+			// The count moves before the frame does: this broadcast is what returns the reader's turn.
+			roundId += 1;
 			announce({ kind: "plan", rev: pageRevision(watch.text()) });
 		};
 		revivable.set(session, revive);
