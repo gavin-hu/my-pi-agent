@@ -13,6 +13,7 @@ import { WEB_COMPONENTS_CSS } from "./components.ts";
 import {
 	SIDEBAR_COLLAPSE_MAX,
 	WEB_NOTES_CSS,
+	WEB_NOTES_ROWS_CSS,
 	WEB_SHELL_CSS,
 	collapsedShell,
 	narrowShell,
@@ -249,6 +250,20 @@ describe("the notes column", () => {
 		expect(phone, "stacked, the row is the reader's to scroll").toContain(
 			".bf-app__body--notes>.bf-app__aside .bf-aside__list{overflow:auto}",
 		);
+	});
+
+	test("gives the phone's body one flexible row, and it is the pane", () => {
+		// A flex basis is a content height, and the pane's is the document's — thousands of pixels on a
+		// long plan against a band's summary and a column's head. With all three flexible, shrink took
+		// the band to 7px and the column to 8px at 390, its head's only door outside its own box (#1673).
+		expect(WEB_NOTES_ROWS_CSS).toContain(".bf-app__body--notes>.bf-app__main{flex:1 1 auto;min-height:45%}");
+		expect(WEB_NOTES_ROWS_CSS, "the band keeps its summary row, shut or open").toContain(
+			".bf-app__body--notes>.bf-app__sidebar{flex:0 0 auto}",
+		);
+		expect(WEB_NOTES_ROWS_CSS, "the column keeps the height its cards need, up to 45%").toContain(
+			".bf-app__body--notes>.bf-app__aside{flex:0 0 auto;min-height:0;max-height:45%}",
+		);
+		expect(WEB_NOTES_ROWS_CSS, "no row but the pane may shrink").not.toContain("flex:0 1 auto");
 	});
 
 	test("is a row under the plan at the shell's collapse, and not on paper at all", () => {

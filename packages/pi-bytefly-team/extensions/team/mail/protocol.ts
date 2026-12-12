@@ -138,30 +138,14 @@ export function normalizeAction(raw: unknown): SessionAction | undefined {
 }
 
 /**
- * The fields each action reads.
+ * The fields each action reads are `TEAM_VERBS.fields`, in `lib/record/workflow/actions.ts`.
  *
- * The parameters are one flat object, so every field is published to every action at once and
- * only this table stops one reaching an action that would drop it. It lives here, beside the action
- * list and its normalizer, so a new verb adds its row where it is declared. `lib/stray-fields.ts`
- * words the refusal; `stray-field.test.ts` holds the other direction, so a published field cannot
- * go unclaimed.
- *
- * `undefined` is not a stray — a field the caller left out was never passed — so a codemode
- * caller's `key: undefined` is not refused for a field it never sent.
+ * The parameters are one flat object, so every field is published to every action at once and only
+ * that table stops one reaching an action that would drop it. It is the same table the description
+ * prints and the `card` half asks as a sibling — one copy, because two were how `join` came to
+ * publish a `take` no schema holds. `lib/stray-fields.ts` words the refusal; `stray-field.test.ts`
+ * holds the other direction, so a published field cannot go unclaimed.
  */
-export const ACTION_FIELDS: Record<SessionAction, readonly string[]> = {
-	join: ["name"],
-	leave: [],
-	name: ["name"],
-	claim: ["paths"],
-	unclaim: ["paths"],
-	status: [],
-	state: [],
-	send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
-	read: ["limit", "after", "before"],
-	withdraw: ["id"],
-	discard: ["ids"],
-};
 
 /** A message kind; `message` is the default, which is this protocol's fact rather than a lookup's. */
 export function normalizeKind(raw: unknown): MessageKind {

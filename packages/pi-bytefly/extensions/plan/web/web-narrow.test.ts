@@ -24,6 +24,8 @@ import {
 	launchReviewBrowser,
 	mountReview,
 	openPlanTab,
+	reviewNote,
+	reviewRowsAt,
 	REVIEW_CHROME,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
@@ -347,5 +349,47 @@ describe.skipIf(REVIEW_CHROME === undefined)("the narrow review", () => {
 		expect(shape.closeVisible, "the action is drawn without opening anything").toBe(true);
 		expect(shape.closeTop, "and it sits in the control row").toBeGreaterThanOrEqual(shape.rowTop);
 		expect(shape.closeTop).toBeLessThan(shape.rowBottom);
+	});
+
+	test("keeps the band's row and the notes head when the plan is long", async () => {
+		// A flex basis is a content height, and the pane's is the document's: with all three rows
+		// flexible, shrink (weighted by basis) charged the 4,600px pane ~99% of the deficit and took the
+		// band to 7px and the notes column to 8px on a 390 phone — its head's only door (`+ note`) left
+		// outside its own box, and the list at 0 (#1673). The pane is the only flexible row now, so the
+		// band keeps its summary and the column its head and cards however long the plan is.
+		const notes = [reviewNote(1, "one"), reviewNote(3, "two"), reviewNote(4, "three")];
+		const tall = await mountReview({
+			...REVIEW_PAGE,
+			blocks: Array.from({ length: 60 }, (_, index) => ({
+				start: index,
+				end: index,
+				...(index === 0
+					? { kind: "heading" as const, level: 1, text: "Part one", lines: [] }
+					: { kind: "paragraph" as const, lines: [`Line ${index + 1} of a plan long enough to scroll.`] }),
+				section: "context",
+			})),
+			outline: [{ id: "s-0", line: 0, level: 1, text: "Part one" }],
+			notes,
+		});
+		const short = await mountReview({ ...REVIEW_PAGE, notes });
+		try {
+			const long = await reviewRowsAt(browser, tall.url, 390);
+			const control = await reviewRowsAt(browser, short.url, 390);
+
+			expect(long.band, `the band keeps its summary row, at ${long.band}`).toBeGreaterThanOrEqual(40);
+			expect(long.aside, `the column holds a head row and a card, at ${long.aside}`).toBeGreaterThanOrEqual(120);
+			expect(long.list, `the list is a box with a card in it, at ${long.list}`).toBeGreaterThan(75);
+			expect(long.cardVisible, "the first card is inside the list the reader sees").toBe(true);
+			expect(long.doorInside, "`+ note` is inside the column it belongs to").toBe(true);
+
+			// The same page with a short plan is what the six-note case already promised: the column takes
+			// the height its cards need, and the band its row.
+			expect(control.band, `a short plan's band is unchanged, at ${control.band}`).toBeGreaterThanOrEqual(40);
+			expect(control.aside, `a short plan's column is unchanged, at ${control.aside}`).toBeGreaterThanOrEqual(200);
+			expect(control.doorInside).toBe(true);
+		} finally {
+			await tall.close();
+			await short.close();
+		}
 	});
 });

@@ -20,6 +20,10 @@ import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 /** Why `state` cannot answer here: the cards are the half that is off, and `/bytefly` is where it is on. */
 const CARDS_OFF = "the cards are off in this build — `state` reads them. Turn the `team` extension on in `/bytefly`.";
 
+/** The same for a name: `team.teammates` and the retirements are the two records only the cards read. */
+const NAMES_OFF =
+	"the cards are off in this build — a name comes from `team.teammates`, which they hold. Turn the `team` extension on in `/bytefly`.";
+
 /**
  * The doors for a build with the cards half closed.
  *
@@ -29,6 +33,7 @@ const CARDS_OFF = "the cards are off in this build — `state` reads them. Turn 
 export function closedDoors(): TeamDoors {
 	return {
 		state: async () => (await import("./card/answer.ts")).refusal("state", { id: "", label: TEAM_TOOL }, CARDS_OFF),
+		name: async () => ({ kind: "refused", error: NAMES_OFF }),
 	};
 }
 
@@ -47,6 +52,20 @@ export function roundDoors(input: { session: BoardSession; defer: BoardDeferred 
 				{ runtime: input.session, ctx, me: actorOf(await input.session.who(ctx, ctx.cwd)) },
 				{ load: input.defer.leadContext.get },
 			);
+		},
+		/**
+		 * The name a join or a rename may take, decided by the same take `/team join` runs.
+		 *
+		 * Three sets, one session: the project's stated list, the names live records wear and the ones a
+		 * person retired. `stated` is the one difference between this door and a person's — a person
+		 * typing is the authority for a word this session would otherwise invent.
+		 */
+		name: async (ctx, wanted) => {
+			const [{ namePool }, { takeName }] = await Promise.all([input.defer.join.get(), input.defer.name.get()]);
+			// What this session already wears, so a join that names nothing keeps it rather than drawing a second.
+			const mine = actorOf(await input.session.who(ctx, ctx.cwd)).label;
+			const pool = await namePool(input.session, ctx.cwd, mine);
+			return takeName({ ...pool, stated: true, ...(wanted === undefined ? {} : { wanted }) });
 		},
 	};
 }
