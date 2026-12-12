@@ -144,11 +144,14 @@ function markSvg(fills: { top: string; bottom: string }): string {
 }
 
 /**
- * The tab icon: the mark, in the appearance the reader's system is in.
+ * The tab icon: the mark, in the appearance the page is showing.
  *
- * The dark icon is the plain `rel="icon"` — the page paints dark at `:root`, and a
- * browser that reads no `media` query on an icon keeps it. The light one is the
- * override, so a light tab does not carry a mark tuned for a dark one.
+ * The two links are the markup's answer, for a reader whose scripts have not run: the dark icon is
+ * the plain `rel="icon"` — the page paints dark at `:root` — and the light one is the override a
+ * light system asks for. The scripts are the answer for a reader who *chose* an appearance: on
+ * `html[data-theme]` set by `THEME_JS` or the toggle, `markIcons` points both links at that
+ * appearance through these ids. Without it a page toggled light on a dark system kept a mark tuned
+ * for the other one, because a stored choice and a system preference are two different facts.
  */
 export function markIcon(): Html {
 	const dark = encodeURIComponent(
@@ -157,8 +160,8 @@ export function markIcon(): Html {
 	const light = encodeURIComponent(
 		markSvg({ top: WEB_THEME_TOKENS.light["--accent"], bottom: WEB_THEME_TOKENS.light["--signature"] }),
 	);
-	return raw(`<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${dark}">
-<link rel="icon" type="image/svg+xml" media="(prefers-color-scheme: light)" href="data:image/svg+xml,${light}">`);
+	return raw(`<link rel="icon" id="tab-mark-dark" type="image/svg+xml" href="data:image/svg+xml,${dark}">
+<link rel="icon" id="tab-mark-light" type="image/svg+xml" media="(prefers-color-scheme: light)" href="data:image/svg+xml,${light}">`);
 }
 
 /**
