@@ -26,7 +26,6 @@ import type { PlanNote } from "./ledger.ts";
 import { briefNotes, noteKindOf } from "./doc/notes.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { pageRevision } from "./doc/digest.ts";
-import { withDraftNote } from "./plan-note.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { ApprovalEffects } from "./types.ts";
@@ -160,22 +159,25 @@ function withNotes(direction: string, notes: readonly PlanNote[]): string {
 }
 
 /**
- * The drafts the screen held, as the notes the round sends.
+ * The notes a round carries, from the one list: the plan's sent notes, then the screen's drafts.
  *
- * Sending is what ends a draft: they are stamped now and carry no `draft` flag, so the store and the
- * model read a sent note. A draft the plan cannot hold — no section, no words — is dropped here
- * rather than refused by the store, because a screen cannot name a place the plan lost.
+ * A draft is the reader's, so a round that sends promotes it (the flag is dropped, which is what
+ * `briefNotes` reads) and a round that does not leaves it flagged — an approval is not a send. The
+ * screen's list is the drafts it holds now, so one a frame rebuilt or the reader deleted is absent.
  */
-function drafted(drafts: readonly NoteDraft[] | undefined): PlanNote[] {
-	return (drafts ?? [])
+function roundNotes(model: ReviewModel, held: readonly NoteDraft[] | undefined, sending: boolean): PlanNote[] {
+	const at = new Date().toISOString();
+	const drafts = (held ?? [])
 		.filter((draft) => draft.place !== "" && draft.body !== "")
 		.map((draft) => ({
-			at: new Date().toISOString(),
+			at,
 			section: draft.place,
 			text: draft.body,
 			intent: draft.kind,
 			...(draft.kind === "refine" ? { scope: "section" as const } : {}),
+			...(sending ? {} : { draft: true as const }),
 		}));
+	return [...carried(model), ...drafts];
 }
 
 /**
@@ -196,19 +198,18 @@ export function draftWriter(
 		if (write === undefined) return;
 		void (async () => {
 			const plan = current();
-			let content = plan.content;
-			for (const draft of held) {
-				content = withDraftNote(content, {
-					at: new Date().toISOString(),
-					section: draft.place,
-					text: draft.body,
-					intent: draft.kind,
-				});
-			}
-			if (content === plan.content) return;
-			const read = readPlanDocument(content);
+			const read = readPlanDocument(plan.content);
 			if (!read.ok) return;
-			await write(ctx.cwd, plan.path, read.document.notes, { expect: pageRevision(plan.content) });
+			// The store replaces the list, and that is what lets a delete stick: the drafts this screen holds
+			// now are the drafts the plan has, so one the reader removed is gone on the next open.
+			const sent = read.document.notes.filter((note) => note.draft !== true);
+			const at = new Date().toISOString();
+			const drafts = held
+				.filter((draft) => draft.place !== "" && draft.body !== "")
+				.map((draft) => ({ at, section: draft.place, text: draft.body, intent: draft.kind, draft: true as const }));
+			const notes = [...sent, ...drafts];
+			if (JSON.stringify(notes) === JSON.stringify(read.document.notes)) return;
+			await write(ctx.cwd, plan.path, notes, { expect: pageRevision(plan.content) });
 		})().catch(() => {});
 	};
 }
@@ -405,7 +406,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		baselines.markReviewed(plan.path, plan.content);
 
 		if (choice.action === "approve")
-			return leave({ action: "approve", plan, notes: [...carried(model), ...drafted(choice.drafts)] });
+			return leave({ action: "approve", plan, notes: roundNotes(model, choice.drafts, false) });
 		if (choice.action === "keep") return leave({ action: "keep", plan });
 		if (choice.action === "exit") return leave({ action: "exit", plan });
 		// An interrupt ends the turn, so it settles nothing: plan mode stays on and
@@ -419,7 +420,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			// The screen drew the plan's notes, so the round carries them: one channel, and a direction
 			// typed here is read beside what a page said. With a place it becomes the `[refine · plan]`
 			// note every surface writes; where the plan names no section it stays the sentence it was.
-			const notes = [...carried(model), ...drafted(choice.drafts)];
+			const notes = roundNotes(model, choice.drafts, true);
 			const place = choice.place ?? "";
 			if (place === "") return { action: "refine", plan, refinement: withNotes(typed, notes), notes, direction: true };
 			const directed = [...notes, directionNote(place, typed)];
@@ -429,7 +430,7 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			// A send is the fourth way a round ends: the notes, and no direction beyond them. With nothing
 			// to send it asks for nothing, so the screen comes back rather than the model being told to
 			// read a paragraph that does not exist.
-			const notes = [...carried(model), ...drafted(choice.drafts)];
+			const notes = roundNotes(model, choice.drafts, true);
 			const paragraph = briefNotes(notes);
 			if (paragraph === "") continue;
 			return { action: "refine", plan, refinement: paragraph, notes, direction: false };
