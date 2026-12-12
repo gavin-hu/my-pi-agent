@@ -11,8 +11,6 @@
   },
   "files": [
     "extensions/**",
-    "docs/extensions/**",
-    "assets/screens/**",
     "!**/*.test.ts"
   ],
   "dependencies": {
@@ -29,6 +27,6 @@
     "extensions": [
       "./extensions/team/index.ts"
     ],
-    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/team-board.png"
+    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/board.png"
   }
 }

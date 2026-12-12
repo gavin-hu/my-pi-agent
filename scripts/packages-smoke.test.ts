@@ -39,6 +39,50 @@ describe("what a tarball gets wrong", () => {
 		]);
 	});
 
+	test("refuses a files pattern that matches nothing", () => {
+		// The shape the four packs shipped: a manifest declaring a docs page and a screenshot it never held.
+		const manifest: Manifest = {
+			name: "@gavin-hu/pi-bytefly-team",
+			files: ["extensions/**", "docs/extensions/**", "!**/*.test.ts"],
+			pi: { extensions: ["./extensions/team/index.ts"] },
+		};
+		expect(smokeProblems(manifest, ["extensions/team/index.ts", "package.json"])).toEqual([
+			"@gavin-hu/pi-bytefly-team: files docs/extensions/** matches nothing in the tarball",
+		]);
+	});
+
+	test("refuses a card image whose file the repository lost", () => {
+		// A raw URL of this repository names this tree, so it is read here rather than taken on trust.
+		const manifest: Manifest = {
+			name: "@gavin-hu/pi-bytefly-team",
+			pi: {
+				extensions: ["./extensions/team/index.ts"],
+				image: "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/team-board.png",
+			},
+		};
+		const resolves = (path: string): boolean => path === "assets/screens/board.png";
+		expect(smokeProblems(manifest, ["extensions/team/index.ts"], resolves)).toEqual([
+			"@gavin-hu/pi-bytefly-team: names image https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/team-board.png, which is not in the repository",
+		]);
+	});
+
+	test("accepts a card image the repository holds, and one that is somebody else's URL", () => {
+		const mine: Manifest = {
+			name: "team",
+			pi: {
+				extensions: ["./extensions/team/index.ts"],
+				image: "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/board.png",
+			},
+		};
+		const theirs: Manifest = {
+			name: "team",
+			pi: { extensions: ["./extensions/team/index.ts"], image: "https://example.com/a.png" },
+		};
+		const resolves = (path: string): boolean => path === "assets/screens/board.png";
+		expect(smokeProblems(mine, ["extensions/team/index.ts"], resolves)).toEqual([]);
+		expect(smokeProblems(theirs, ["extensions/team/index.ts"], resolves)).toEqual([]);
+	});
+
 	test("names a skills or themes path the tarball does not hold", () => {
 		// The case the root's own `./skills` was: the field resolved before the move and named nothing after it.
 		const manifest: Manifest = {
