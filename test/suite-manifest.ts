@@ -563,6 +563,8 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"discovery",
 		"refusal",
 		"steps",
+		"workflow",
+		"workflow-run",
 	],
 	todo: ["lag-reminder", "replay", "runtime", "tools", "view/todo-screen"],
 	pending: ["channels", "drain", "extension", "pending"],
