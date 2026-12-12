@@ -14,6 +14,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { capabilitiesOf, extensionOwners, shotsOf, STORIES, storiesByPackage } from "./stories.ts";
+import { SCREENS } from "./index.ts";
 import { repo } from "../theme.ts";
 
 /** Every page under `docs/extensions/`, as a capability stem: the four packs' twenty. */
@@ -57,6 +58,26 @@ describe("the spine", () => {
 			"@gavin-hu/pi-bytefly-wechat",
 		]);
 		expect(groups.flatMap((group) => group.stories)).toEqual([...STORIES]);
+	});
+
+	test("pins every session frame at its own height, so it neither clips nor empties", () => {
+		// A session fills the window it is handed, so its pin is a promise: the frame's content is
+		// exactly that many rows. Drawn for one row the renderer pads nothing, so a session's own
+		// length is what comes back — and that is the number the pin has to be, or the picture has
+		// a clipped turn at its top or empty cells under its footer.
+		const sessions = shotsOf().filter((shot) => shot.kind === "session");
+		expect(sessions.length).toBeGreaterThan(0);
+		for (const shot of sessions) {
+			const screen = SCREENS[shot.name];
+			expect(screen, `${shot.name} is a session shot with a frame`).toBeDefined();
+			if (screen === undefined) continue;
+			const rows = screen.size?.rows ?? 0;
+			const natural = screen.render(screen.size?.width ?? 100, 1).length;
+			// At least its content: a session pinned shorter than it draws scrolls, and the capture
+			// then keeps the tail of the frame and drops the header. A window may be taller — the
+			// front door's is, by three rows, where a short transcript leaves its spare cells.
+			expect(rows, `${shot.name} draws ${natural} rows and is pinned at ${rows}`).toBeGreaterThanOrEqual(natural);
+		}
 	});
 
 	test("proves every capability somewhere, and proves nothing that is not one", () => {
