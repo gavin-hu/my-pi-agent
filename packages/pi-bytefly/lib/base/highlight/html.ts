@@ -6,7 +6,8 @@
  */
 
 import { escapeHtml } from "../escape.ts";
-import { findQuote, isIdentPart, spendStep, type ScanBudget } from "../highlight-scan.ts";
+import { isIdentPart, spendStep, type ScanBudget } from "../highlight-scan.ts";
+import { commentRun, quoteRun } from "./carry.ts";
 import { span, type ScanState } from "./markup.ts";
 
 function isTagName(ch: string): boolean {
@@ -26,10 +27,10 @@ function scanTagTail(line: string, from: number, budget: ScanBudget): { html: st
 		if (ch === ">") return { html: out + escapeHtml(">"), i: i + 1, closed: true };
 		if (ch === "/" && line[i + 1] === ">") return { html: out + escapeHtml("/>"), i: i + 2, closed: true };
 		if (ch === '"' || ch === "'") {
-			const end = findQuote(line, i + 1, ch);
-			if (end === -1) return { html: out + span("string", line.slice(i)), i: line.length, closed: false };
-			out += span("string", line.slice(i, end + 1));
-			i = end + 1;
+			const run = quoteRun(line, i, ch);
+			if (run.open) return { html: out + span("string", run.text), i: run.next, closed: false };
+			out += span("string", run.text);
+			i = run.next;
 			continue;
 		}
 		if (isAttrName(ch)) {
@@ -51,11 +52,11 @@ export function scanHtml(line: string, state: ScanState): string {
 	let i = 0;
 	while (i < line.length && spendStep(state.budget)) {
 		if (state.htmlComment) {
-			const end = line.indexOf("-->", i);
-			if (end === -1) return out + span("comment", line.slice(i));
-			out += span("comment", line.slice(i, end + 3));
+			const run = commentRun(line, i, i, "-->");
+			if (run.open) return out + span("comment", run.text);
+			out += span("comment", run.text);
 			state.htmlComment = false;
-			i = end + 3;
+			i = run.next;
 			continue;
 		}
 		if (state.htmlTag) {
@@ -74,13 +75,13 @@ export function scanHtml(line: string, state: ScanState): string {
 			continue;
 		}
 		if (line.startsWith("<!--", i)) {
-			const end = line.indexOf("-->", i + 4);
-			if (end === -1) {
+			const run = commentRun(line, i, i + 4, "-->");
+			if (run.open) {
 				state.htmlComment = true;
-				return out + span("comment", line.slice(i));
+				return out + span("comment", run.text);
 			}
-			out += span("comment", line.slice(i, end + 3));
-			i = end + 3;
+			out += span("comment", run.text);
+			i = run.next;
 			continue;
 		}
 		out += escapeHtml("<");

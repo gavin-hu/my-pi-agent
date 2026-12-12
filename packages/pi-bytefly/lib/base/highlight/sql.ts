@@ -6,7 +6,8 @@
  */
 
 import { escapeHtml } from "../escape.ts";
-import { findQuote, isDigit, isIdentPart, isIdentStart, readNumber, spendStep } from "../highlight-scan.ts";
+import { isDigit, isIdentPart, isIdentStart, readNumber, spendStep } from "../highlight-scan.ts";
+import { commentRun, quoteRun } from "./carry.ts";
 import { span, type ScanState } from "./markup.ts";
 
 const SQL_KEYWORDS = new Set([
@@ -83,24 +84,24 @@ export function scanSql(line: string, state: ScanState): string {
 	let i = 0;
 	while (i < line.length && spendStep(state.budget)) {
 		if (state.comment) {
-			const end = line.indexOf("*/", i);
-			if (end === -1) return out + span("comment", line.slice(i));
-			out += span("comment", line.slice(i, end + 2));
+			const run = commentRun(line, i);
+			if (run.open) return out + span("comment", run.text);
+			out += span("comment", run.text);
 			state.comment = false;
-			i = end + 2;
+			i = run.next;
 			continue;
 		}
 		const ch = line[i];
 		const next = line[i + 1];
 		if (ch === "-" && next === "-") return out + span("comment", line.slice(i));
 		if (ch === "/" && next === "*") {
-			const end = line.indexOf("*/", i + 2);
-			if (end === -1) {
+			const run = commentRun(line, i, i + 2);
+			if (run.open) {
 				state.comment = true;
-				return out + span("comment", line.slice(i));
+				return out + span("comment", run.text);
 			}
-			out += span("comment", line.slice(i, end + 2));
-			i = end + 2;
+			out += span("comment", run.text);
+			i = run.next;
 			continue;
 		}
 		if (ch === "'") {
@@ -123,10 +124,10 @@ export function scanSql(line: string, state: ScanState): string {
 			continue;
 		}
 		if (ch === '"' || ch === "`") {
-			const end = findQuote(line, i + 1, ch);
-			if (end === -1) return out + span("string", line.slice(i));
-			out += span("string", line.slice(i, end + 1));
-			i = end + 1;
+			const run = quoteRun(line, i, ch);
+			if (run.open) return out + span("string", run.text);
+			out += span("string", run.text);
+			i = run.next;
 			continue;
 		}
 		if (isDigit(ch) || (ch === "." && isDigit(next))) {
