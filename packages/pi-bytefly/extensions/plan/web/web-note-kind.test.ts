@@ -1,11 +1,12 @@
 /**
- * The row that says what a note is: three answers, the reach a refine gets, and the sentence under
- * them that explains the one the reader pressed.
+ * The row that says what a note is: two answers, and the sentence under them that explains the one
+ * the reader pressed.
  *
- * These cases hold what the row owes a reader who has never opened the docs: the words on the pills
- * are the record's own, pressing one repaints the gloss, the composer's button and its hint; a reach
- * once chosen survives a press on another answer; a scope chip that hides itself hands the keyboard
- * back rather than dropping it; and the three are one radio group, so the arrows move the choice.
+ * A refine is the page's own door now (#1685) — the row is Approve & run, Refine, Save feedback — so
+ * the composer offers the record's other two kinds and no reach chip. These cases hold what the row
+ * owes a reader who has never opened the docs: the words on the pills are the record's own, pressing
+ * one repaints the gloss, the composer's button and its hint, the two are one radio group so the
+ * arrows move the choice, and they stay on one line at a phone's width.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -48,74 +49,36 @@ describe.skipIf(REVIEW_CHROME === undefined)("the row that says what a note is",
 			);
 			expect(await page.textContent(".bf-composer__row .bf-btn--primary")).toBe("Add note");
 			expect(await page.getAttribute(".bf-composer textarea", "placeholder")).toContain("Leave a note");
-			// The reach is a refine's, so a note does not show it.
-			expect(await page.$eval(".bf-composer .bf-scope", (node) => node.hasAttribute("hidden"))).toBe(true);
+			// The record's third kind is not one a note may wear here, and the reach it carried has no
+			// control to sit on: the direction is the review's own dialog.
+			expect(
+				await page.$$eval(".bf-composer .bf-intent", (nodes) => nodes.map((node) => node.getAttribute("data-intent"))),
+			).toEqual(["note", "ask"]);
+			expect(await page.$$eval(".bf-composer .bf-scope", (nodes) => nodes.length)).toBe(0);
 		} finally {
 			await local.close();
 		}
 	});
 
-	test("pressing a kind repaints the gloss, the button and the hint, and shows the reach", async () => {
+	test("pressing the other kind repaints the gloss, the button and the hint", async () => {
 		const local = await mountReview(REVIEW_PAGE);
 		const page = await openReview(browser, local.url);
 		try {
 			await openRow(page);
-			await page.click('.bf-composer .bf-intent[data-intent="refine"]');
-			expect(await page.textContent(".bf-composer .bf-intents__gloss")).toBe(
-				"a direction to rewrite, as far as its reach.",
-			);
-			expect(await page.textContent(".bf-composer__row .bf-btn--primary")).toBe("Add direction");
-			expect(await page.getAttribute(".bf-composer textarea", "placeholder")).toBe(
-				"Say what to rewrite (Enter to add)",
-			);
-			expect(await page.textContent(".bf-composer .bf-scope")).toBe("this section");
-			expect(
-				await page.$$eval('.bf-composer .bf-intent[aria-checked="true"]', (nodes) =>
-					nodes.map((node) => node.getAttribute("data-intent")),
-				),
-			).toEqual(["refine"]);
-			// A question says what it wants back, and asks for no reach at all.
+			// A question says what it wants back.
 			await page.click('.bf-composer .bf-intent[data-intent="ask"]');
 			expect(await page.textContent(".bf-composer .bf-intents__gloss")).toBe(
 				"a question, answered in words on its card.",
 			);
 			expect(await page.textContent(".bf-composer__row .bf-btn--primary")).toBe("Add question");
-			expect(await page.$eval(".bf-composer .bf-scope", (node) => node.hasAttribute("hidden"))).toBe(true);
-		} finally {
-			await local.close();
-		}
-	});
-
-	test("a reach once chosen survives a press on another kind, so Refine, Note, Refine lands back", async () => {
-		const local = await mountReview(REVIEW_PAGE);
-		const page = await openReview(browser, local.url);
-		try {
-			await openRow(page);
-			await page.click('.bf-composer .bf-intent[data-intent="refine"]');
-			// One press widens section → plan; the reader's whole point is the wider direction.
-			await page.click(".bf-composer .bf-scope");
-			expect(await page.textContent(".bf-composer .bf-scope")).toBe("this plan");
-			await page.click('.bf-composer .bf-intent[data-intent="note"]');
-			await page.click('.bf-composer .bf-intent[data-intent="refine"]');
-			expect(await page.textContent(".bf-composer .bf-scope")).toBe("this plan");
-		} finally {
-			await local.close();
-		}
-	});
-
-	test("a chip that hides itself hands the keyboard to the kind that was pressed", async () => {
-		// The chip is display:none the moment the kind is not a refine, so a focus left on it would
-		// fall to the body and the reader's next Tab would start from the top of the page.
-		const local = await mountReview(REVIEW_PAGE);
-		const page = await openReview(browser, local.url);
-		try {
-			await openRow(page);
-			await page.click('.bf-composer .bf-intent[data-intent="refine"]');
-			await page.focus(".bf-composer .bf-scope");
-			await page.click('.bf-composer .bf-intent[data-intent="note"]');
 			expect(
-				(await page.evaluate('document.activeElement && document.activeElement.getAttribute("data-intent")')) as string,
-			).toBe("note");
+				await page.$$eval('.bf-composer .bf-intent[aria-checked="true"]', (nodes) =>
+					nodes.map((node) => node.getAttribute("data-intent")),
+				),
+			).toEqual(["ask"]);
+			// And back to an argument, which is where the composer opened.
+			await page.click('.bf-composer .bf-intent[data-intent="note"]');
+			expect(await page.textContent(".bf-composer__row .bf-btn--primary")).toBe("Add note");
 		} finally {
 			await local.close();
 		}
@@ -129,7 +92,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the row that says what a note is",
 			expect(await page.$eval(".bf-composer .bf-intents__kinds", (node) => node.getAttribute("role"))).toBe(
 				"radiogroup",
 			);
-			// One answer is reachable by Tab, the others only by the arrows, as a radio group is.
+			// One answer is reachable by Tab, the other only by the arrows, as a radio group is.
 			expect(
 				await page.$$eval(".bf-composer .bf-intent[tabindex='0']", (nodes) =>
 					nodes.map((node) => node.getAttribute("data-intent")),
@@ -139,20 +102,19 @@ describe.skipIf(REVIEW_CHROME === undefined)("the row that says what a note is",
 			await page.keyboard.press("ArrowRight");
 			expect(
 				(await page.evaluate('document.activeElement && document.activeElement.getAttribute("data-intent")')) as string,
-			).toBe("refine");
-			expect(await page.textContent(".bf-composer__row .bf-btn--primary")).toBe("Add direction");
+			).toBe("ask");
+			expect(await page.textContent(".bf-composer__row .bf-btn--primary")).toBe("Add question");
 		} finally {
 			await local.close();
 		}
 	});
 
-	test("keeps the three answers on one line, and the gloss under them, at a phone's width", async () => {
+	test("keeps the two answers on one line, and the gloss under them, at a phone's width", async () => {
 		const local = await mountReview(REVIEW_PAGE);
 		const page = await openReview(browser, local.url);
 		try {
 			await page.setViewportSize({ width: 360, height: 720 });
 			await openRow(page);
-			await page.click('.bf-composer .bf-intent[data-intent="refine"]');
 			const measured = await page.evaluate(`(function () {
 				var row = document.querySelector(".bf-composer .bf-intents__row");
 				var pills = row.querySelectorAll(".bf-intent");

@@ -253,41 +253,29 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 		expect(result.plan.content).not.toContain("[!REVIEW]");
 	});
 
-	test("lets a saved note become a refine, and takes it back on cancel", async () => {
-		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(3, "needs a rollback step")] });
+	test("reads a stored refine's chip, and edits it as the note the page can write", async () => {
+		// The record's third kind stays readable: a ledger written before Refine became the page's own
+		// door still draws its chip, and a reader who edits it gets the page's two kinds — the words are
+		// kept, and the direction is no longer something the composer asks a note to be (#1685).
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			notes: [reviewNote(3, "needs a rollback step", { intent: "refine", scope: "plan" })],
+		});
 		const page = await openReview(browser, local.url);
 		try {
-			const chip = "#review-notes .bf-note__intent";
-			expect(await page.$$eval(chip, (nodes) => nodes.length), "a plain note says nothing").toBe(0);
-			// Edit: the composer's row, prefilled from the note.
+			expect(await page.textContent("#review-notes .bf-note__intent"), "the stored reach is named").toBe(
+				"REFINE \u00b7 this plan",
+			);
 			await page.click("#review-notes .bf-comment__actions button:nth-child(2)");
 			await page.waitForSelector("#review-notes .bf-comment .bf-intents", { timeout: REVIEW_PAINT_MS });
 			expect(
-				await page.$$eval(
-					'#review-notes .bf-comment [data-intent="note"][aria-checked="true"]',
-					(nodes) => nodes.length,
+				await page.$$eval("#review-notes .bf-comment .bf-intent", (nodes) =>
+					nodes.map((node) => node.getAttribute("data-intent")),
 				),
-				"the row opens on what the note is",
-			).toBe(1);
-			await page.click('#review-notes .bf-comment [data-intent="refine"]');
-			await page.click("#review-notes .bf-comment .bf-scope");
-			await page.click("#review-notes .bf-comment .bf-comment__row .bf-btn--primary");
-			await page.waitForFunction(() => {
-				const doc = (
-					globalThis as unknown as {
-						document: { querySelector(selector: string): { textContent: string | null } | null };
-					}
-				).document;
-				return doc.querySelector("#review-notes .bf-note__intent")?.textContent === "REFINE \u00b7 this plan";
-			});
-			const draft = (await page.evaluate('JSON.parse(sessionStorage.getItem("bf-review-draft") || "{}")')) as {
-				notes: Array<{ text: string; intent?: string; scope?: string }>;
-			};
-			expect(draft.notes[0]).toMatchObject({ text: "needs a rollback step", intent: "refine", scope: "plan" });
-			// Cancel puts the note back as it was: changing a refine to an ask is an edit, not a save.
-			await page.click("#review-notes .bf-comment__actions button:nth-child(2)");
-			await page.waitForSelector("#review-notes .bf-comment .bf-intents", { timeout: REVIEW_PAINT_MS });
-			await page.click('#review-notes .bf-comment [data-intent="ask"]');
+				"the editor offers the page's two kinds, not the record's three",
+			).toEqual(["note", "ask"]);
+			// Cancel puts the note back exactly as it was, scope and all: an edit the reader abandoned is
+			// not a save, and the stored kind is not the composer's to lose.
 			await page.click("#review-notes .bf-comment .bf-comment__row .bf-btn");
 			await page.waitForFunction(() => {
 				const doc = (
@@ -296,13 +284,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 					}
 				).document;
 				return doc.querySelector("#review-notes .bf-note__intent")?.textContent === "REFINE \u00b7 this plan";
-			});
-			const restored = (await page.evaluate('JSON.parse(sessionStorage.getItem("bf-review-draft") || "{}")')) as {
-				notes: Array<{ intent?: string; scope?: string }>;
-			};
-			expect(restored.notes[0], "cancel restores the refine the editor opened on").toMatchObject({
-				intent: "refine",
-				scope: "plan",
 			});
 		} finally {
 			await local.close();
@@ -389,6 +370,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("a finger's targets", () => {
 			expect(mouse.add.h, "a mouse keeps the 24px disc").toBe(24);
 			expect(mouse.add.up, "and no ring: the gutter is the sentence's").toBe(false);
 			expect(mouse.actions, "a card's action is 24 tall for a mouse").toBe(24);
+			// The kit's icon box is the mouse's: the finger's 44 is a components-layer rule inside a
+			// coarse query (#1691), so a desk context reads the 30 the base rule states.
+			expect(mouse.help.w, "and the chrome's icon box is 30 for a mouse").toBe(30);
 		} finally {
 			await touch.goto("about:blank");
 			await touch.close();
