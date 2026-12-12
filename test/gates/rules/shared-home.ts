@@ -20,18 +20,16 @@ import type { Law } from "../law.ts";
 import { sourceRoots, type Tree, withFiles } from "../tree.ts";
 
 /**
- * The modules that owe a move today: the 22 the arm names once a script's closure stops answering for
- * it (#1696). A row is a debt, keyed by where the module belongs — an extension name, `test` for the
- * gates' own library, or `none` for a module nothing reaches — and membership is exact and may only
- * fall, so this table's job is to stay empty. A new row is a deliberate decision to keep a private
- * helper at a shared address for a while, and it fails the law until someone writes it down.
+ * The modules that owe a move today: none. A row is a debt, keyed by where the module belongs — an
+ * extension name, `test` for the gates' own library, or `none` for a module nothing reaches — and
+ * membership is exact and may only fall, so this table's job is to stay empty. A new row is a
+ * deliberate decision to keep a private helper at a shared address for a while, and it fails the law
+ * until someone writes it down.
+ *
+ * It was empty, then it carried the 22 rows this card's arm change named, and the 22 moves emptied it
+ * again (#1696). That is the table working: a debt written down, then paid.
  */
-const OWED: Readonly<Record<string, readonly string[]>> = {
-	team: [],
-	codebase: [],
-	plan: [],
-	subagent: [],
-};
+const OWED: Readonly<Record<string, readonly string[]>> = {};
 
 /** Where a module belongs, once its roots are known. */
 type Home = "shared" | "script" | "sole" | "gate" | "none";
