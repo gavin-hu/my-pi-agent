@@ -192,4 +192,130 @@ export const DELEGATION_FIXTURES: ToolFixture[] = [
 			},
 		},
 	},
+	// A workflow is drawn, not run: nothing dispatches one yet, so these two fixtures are the only
+	// producers of a `steps` list — and the picture is the shipped renderer's own output.
+	{
+		name: "subagent-plan",
+		group: "package",
+		tool: "subagent",
+		label: "a five-step workflow with one fan-out",
+		args: {
+			workflow: {
+				steps: [
+					{ id: "scan", agent: "explorer" },
+					{ id: "fix-a", agent: "worker", from: ["scan"], when: { field: "clean" } },
+					{ id: "fix-b", agent: "worker", from: ["scan"], when: { field: "clean" } },
+					{ id: "verify", agent: "worker", from: ["fix-a", "fix-b"], items: { over: "scan.files", max: 8 } },
+					{ id: "report", agent: "planner", from: ["verify"] },
+				],
+			},
+		},
+		result: {
+			content: [{ type: "text", text: "workflow: 5 of 5 steps ran." }],
+			details: {
+				mode: "chain",
+				total: 5,
+				agentScope: "user",
+				projectAgentsDir: `${CWD}/.pi/agents`,
+				readOnly: false,
+				results: [
+					run("explorer", "scan the tree for what the fix touches", {
+						finalOutput: '{"clean": false, "files": ["a.ts", "b.ts"]}',
+						items: [said('{"clean": false, "files": ["a.ts", "b.ts"]}')],
+						finishedAt: 1_700_000_004_000,
+					}),
+					run("worker", "fix a.ts", { finishedAt: 1_700_000_018_000 }),
+					run("worker", "fix b.ts", { finishedAt: 1_700_000_019_400 }),
+					run("worker", "verify a.ts", { finishedAt: 1_700_000_026_000 }),
+					run("planner", "report what moved", { finishedAt: 1_700_000_031_000 }),
+				],
+				steps: [
+					{ id: "scan", agent: "explorer", kind: "run", state: "ran", record: 0 },
+					{ id: "fix-a", agent: "worker", kind: "run", state: "ran", from: ["scan"], record: 1 },
+					{ id: "fix-b", agent: "worker", kind: "run", state: "ran", from: ["scan"], record: 2 },
+					{
+						id: "verify",
+						agent: "worker",
+						kind: "run",
+						state: "ran",
+						from: ["fix-a", "fix-b"],
+						record: 3,
+					},
+					{ id: "report", agent: "planner", kind: "run", state: "ran", from: ["verify"], record: 4 },
+				],
+			},
+		},
+	},
+	{
+		name: "subagent-dag",
+		group: "package",
+		tool: "subagent",
+		label: "a skip, a fan-out of eleven with two failures, and a fan-in",
+		options: { expanded: true },
+		args: {
+			workflow: {
+				steps: [
+					{ id: "scan", agent: "explorer" },
+					{ id: "fix-b", agent: "worker", from: ["scan"], when: { field: "clean" } },
+					{ id: "sweep", agent: "worker", from: ["scan"], items: { over: "scan.files", max: 8 } },
+					{ id: "report", agent: "planner", from: ["sweep"] },
+				],
+			},
+		},
+		result: {
+			content: [{ type: "text", text: "workflow: 3 of 4 steps ran, 1 skipped." }],
+			details: {
+				mode: "chain",
+				total: 4,
+				agentScope: "user",
+				projectAgentsDir: `${CWD}/.pi/agents`,
+				readOnly: false,
+				budget: { runs: { used: 13, cap: 20 }, input: { used: 84_000, cap: 120_000 } },
+				results: [
+					run("explorer", "scan the tree for what the fix touches", {
+						finalOutput: '{"clean": false, "files": ["a.ts", "b.ts"]}',
+						items: [said('{"clean": false, "files": ["a.ts", "b.ts"]}')],
+						finishedAt: 1_700_000_004_000,
+					}),
+					// The eleven the fan-out runs: nine clean, two failed, which is the tally the row prints.
+					...["a.ts", "b.ts", "c.ts", "d.ts", "e.ts", "f.ts", "g.ts", "h.ts", "i.ts"].map((file) =>
+						run("worker", `fix ${file}`, { finishedAt: 1_700_000_041_000 }),
+					),
+					run("worker", "fix j.ts", {
+						exitCode: 1,
+						stopReason: "error",
+						errorMessage: "src/j.test.ts failed: expected 3 retries, got 2",
+						finishedAt: 1_700_000_039_000,
+					}),
+					run("worker", "fix k.ts", {
+						exitCode: 1,
+						stopReason: "error",
+						errorMessage: "src/k.ts: unresolved import",
+						finishedAt: 1_700_000_040_000,
+					}),
+					run("planner", "report what moved, and what did not", { finishedAt: 1_700_000_049_000 }),
+				],
+				steps: [
+					{ id: "scan", agent: "explorer", kind: "run", state: "ran", record: 0 },
+					{
+						id: "fix-b",
+						agent: "worker",
+						kind: "run",
+						state: "skipped",
+						from: ["scan"],
+						reason: { field: "clean", value: false },
+					},
+					{
+						id: "sweep",
+						agent: "worker",
+						kind: "fanout",
+						state: "expanded",
+						from: ["scan"],
+						children: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+					},
+					{ id: "report", agent: "planner", kind: "run", state: "ran", from: ["sweep"], record: 12 },
+				],
+			},
+		},
+	},
 ];
