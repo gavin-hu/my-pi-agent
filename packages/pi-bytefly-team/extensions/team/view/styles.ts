@@ -47,7 +47,7 @@ export const LANE_PAPER: Record<LaneRole, string> = {
 const LANE_ROLE_CSS = LANES.map((lane) => {
 	const role = LANE_WORDS[lane].role;
 	return (
-		`.bf-lane[data-lane="${lane}"],.bf-row[data-lane="${lane}"],.board-dialog__state[data-lane="${lane}"],.board-dot[data-lane="${lane}"],.board-match[data-lane="${lane}"]{--lane-role:var(--${role})}` +
+		`.bf-lane[data-lane="${lane}"],.bf-row[data-lane="${lane}"],.board-dialog__state[data-lane="${lane}"],.board-dot[data-lane="${lane}"],.board-match[data-lane="${lane}"],.board-lane-word[data-lane="${lane}"]{--lane-role:var(--${role})}` +
 		`.bf-row[data-lane="${lane}"]{--note-paper:var(${LANE_PAPER[role]})}`
 	);
 }).join("\n");
@@ -167,6 +167,9 @@ export const BOARD_CSS = pageSheet(`
 .board-lane__foot{margin:var(--space-2) 0 0;padding-inline:var(--space-3);color:var(--muted);font:var(--fs-xs) var(--font-ui);line-height:var(--lh-normal)}
 .board-lane__foot[hidden]{display:none}
 .board-lane__foot-count{color:var(--warn);font-variant-numeric:tabular-nums}
+/* The lane a card is in, in the board's own colour: the word the lane head prints, so the needs-you
+   column points into the board it previews. Ink, not an edge — no chip, no border, no control. */
+.board-lane-word{color:var(--lane-role,var(--muted));font:var(--fs-xs) var(--font-ui);white-space:nowrap}
 .bf-lane__count[data-tone="warn"]{color:var(--warn)}
 
 /* A card is a note: a tinted rectangle with no edge drawn round it, set off from its
@@ -254,7 +257,8 @@ ${motionAllowed(
    without a test failing. */
 .bf-lane .bf-row__reason{display:block;min-height:var(--face-status);margin:0;overflow-wrap:anywhere}
 
-/* One lane role per lane, set once and read by the kit's mark, head and dot. */
+/* One lane role per lane, set once and read by the kit's mark, head and dot — and by the word a
+   needs-you row prints, which is why its selector is in the generated list rather than a table. */
 ${LANE_ROLE_CSS}
 /* A danger row's sentence wears the tone the table gives its kind. */
 ${DECISION_WHY_CSS}
