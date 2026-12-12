@@ -14,8 +14,6 @@
     "lib/**",
     "skills/**",
     "themes/**",
-    "docs/extensions/**",
-    "assets/screens/**",
     "!**/*.test.ts"
   ],
   "dependencies": {
