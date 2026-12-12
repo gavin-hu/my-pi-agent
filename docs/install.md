@@ -43,6 +43,36 @@ Start Pi and run `/bytefly`: the control center opens on its Extensions section,
 every loaded extension is a row with a checkbox, `Space` toggles one, `Tab` moves to
 Skills and Settings, `/` filters, and `Esc` closes.
 
+### One package or a part of it
+
+`@gavin-hu/my-pi-agent` is the all-in-one: nineteen extensions, six skills, two themes,
+one install. It carries four packs, and each of them also publishes on its own when you
+want one part and nothing else:
+
+| Package | What it adds |
+| --- | --- |
+| `@gavin-hu/pi-bytefly` | The base: the shared library, the skills, the two themes, and the sixteen extensions everything else builds on — `serve`, `question`, `todo`, `goal`, `plan`, `subagent`, `job`, `pending`, `web-access`, `file-read`, `git`, `file-open`, `memory`, `context`, `capability`, `bytefly`. |
+| `@gavin-hu/pi-bytefly-code` | `codebase`: the repository as a page you browse, diff and comment on. |
+| `@gavin-hu/pi-bytefly-team` | `team`: the board, the round, and the mail across sessions. |
+| `@gavin-hu/pi-bytefly-wechat` | `wechat`: the bridge between a session and your own WeChat account. |
+
+A part depends on the base, so installing one installs the library it needs:
+
+```bash
+pi install npm:@gavin-hu/pi-bytefly-team
+```
+
+One thing a part cannot bring itself: the base also ships `serve`, the extension that owns the
+session's port, and a page with no port answers `the serve extension is not loaded`. Install
+`pi-bytefly` beside `pi-bytefly-code` and the page opens; `team` and `wechat` work on their own.
+
+```bash
+pi install npm:@gavin-hu/pi-bytefly npm:@gavin-hu/pi-bytefly-code
+```
+
+All five names carry the same version and publish from the same tag, so an install is
+never a mix of releases.
+
 ## Upgrade
 
 Pi's package manager does it:
