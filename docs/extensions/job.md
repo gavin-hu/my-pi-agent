@@ -6,7 +6,7 @@ second verb, for the same reason a job exists: it tails a file or a command's ou
 matches every new line against a pattern, and keeps the matches. One entry, one report
 to the next turn, one set of chips.
 
-<img src="../../assets/screens/hand-off.png" alt="A long job and a delegated agent in one turn: the `subagent parallel · 2 tasks` block with one failure named, the `job` block for the check that ran behind it, and the notice counting what is still owed" width="1678" height="1599">
+<img src="../../assets/screens/hand-off.png" alt="A long job and a delegated agent in one turn: the `subagent workflow · 2 steps` block with one failure named, the `job` block for the check that ran behind it, and the notice counting what is still owed" width="1678" height="1599">
 
 - **Started immediately, in the background**, with stdout and stderr streamed to a
   log that rotates instead of filling the disk.

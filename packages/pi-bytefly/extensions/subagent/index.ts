@@ -2,11 +2,11 @@
  * subagent — delegate tasks to specialized subagents.
  *
  * Each invocation spawns a separate `pi --mode json` process, giving the
- * subagent an isolated context window. Four modes are supported: `single`
- * (one agent + task), `parallel` (independent tasks with bounded concurrency),
- * `chain` (sequential steps, with `{previous}` replaced by the prior output),
- * and `workflow` (a declared DAG: `from` orders, `when` guards, `items` fans
- * out over an array a parent's JSON reply held).
+ * subagent an isolated context window. Two shapes are supported: `single`
+ * (one agent + task), and `workflow` (a declared DAG: `steps[]` with `from`
+ * ordering, `when` guarding, and `items` fanning out over an array a parent's
+ * JSON reply held). A batch of independent runs and a chain are the same graph
+ * with no `from` and with one — there is no separate shape for either (#1695).
  *
  * Agents are the built-ins in `agents.ts` plus optional user agents loaded from
  * `<agent-dir>/agents` and project agents from the nearest `.pi/agents`; the
@@ -29,7 +29,7 @@ import {
 } from "./agents.ts";
 import { loadSubagentConfig, type SubagentConfig } from "./config.ts";
 import { createLiveChildren } from "./live.ts";
-import { runChainMode, runParallelMode, runSingleMode, runWorkflowMode, type ModeContext } from "./orchestrate.ts";
+import { runSingleMode, runWorkflowMode, type ModeContext } from "./orchestrate.ts";
 import { renderSubagentCall, renderSubagentResult } from "./render.ts";
 import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { finishedEvent } from "./accounting.ts";
@@ -41,7 +41,7 @@ import { planGraph, type PlannedGraph } from "./workflow.ts";
 
 export const TOOL_NAME = "subagent";
 
-/** Overridable runner, so tests can drive the three modes without spawning. */
+/** Overridable runner, so tests can drive the shapes without spawning. */
 interface SubagentDeps {
 	run?: (options: RunOptions) => Promise<SingleResult>;
 }
@@ -50,7 +50,7 @@ const AGENT_NAMES = formatAgentNames(BUILTIN_AGENTS);
 
 const DESCRIPTION = [
 	"Delegate tasks to specialized subagents with isolated context windows.",
-	"Provide exactly one mode — `agent`+`task`, `tasks`, `chain`, or `steps` (a declared graph: `from` orders, `when` guards, `items` fans out).",
+	"Provide exactly one mode — `agent`+`task`, or `steps` (a declared graph: `from` orders, `when` guards, `items` fans out).",
 	"Each runs in its own process, inheriting the current model and thinking level.",
 	`Built-in agents: ${AGENT_NAMES}.`,
 ].join(" ");
@@ -58,15 +58,13 @@ const DESCRIPTION = [
 const GUIDELINES = [
 	"Use `subagent` for broad codebase exploration, parallel research, or isolated implementation work that would bloat the main context.",
 	"Prefer `explorer` first when another agent would otherwise re-read many files, then pass its output to `planner` or `worker`.",
-	"Use `tasks` for independent work (8 max, 4 at once); `steps` when a step reads an earlier one's JSON reply or runs one per item.",
+	"Use `steps` for more than one run: independent roots batch at 4 at once, `from` reads an earlier reply, `items` runs one per item.",
 	"Project-local agents are repository-controlled and load only when `agentScope` includes them; an untrusted project requires confirmation.",
 ];
 
-/** Names referenced by a call, across all four modes. */
+/** Names referenced by a call, across both shapes. */
 function requestedAgentNames(args: SubagentArgs): string[] {
 	const names = new Set<string>();
-	if (args.chain) for (const step of args.chain) names.add(step.agent);
-	if (args.tasks) for (const task of args.tasks) names.add(task.agent);
 	if (args.steps) for (const step of args.steps) names.add(step.agent);
 	if (args.agent) names.add(args.agent);
 	return Array.from(names);
@@ -88,8 +86,8 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 	/**
 	 * Account for each finished child, then hand the result on unchanged.
 	 *
-	 * Every mode (`single`, `parallel` per task, `chain` per step) calls this once
-	 * per child, so one wrapper reports each run exactly once. The emit is guarded:
+	 * Both shapes (`single` once, a workflow once per run) call this once per
+	 * child, so one wrapper reports each run exactly once. The emit is guarded:
 	 * a bus listener that throws must not fail a delegation that already ran.
 	 */
 	const publish = (result: SingleResult): void => {
@@ -172,7 +170,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			const agentScope: AgentScope = args.agentScope ?? "user";
 			const discovery = discoverAgents(root, agentScope);
 			const agents = discovery.agents;
-			const requestedTotal = args.chain?.length ?? args.tasks?.length ?? args.steps?.length ?? 1;
+			const requestedTotal = args.steps?.length ?? 1;
 			const config = settings ?? loadSubagentConfig(ctx.cwd);
 			const makeDetails = (results: SingleResult[]): SubagentDetails => ({
 				mode,
@@ -210,10 +208,8 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			}
 
 			// A call is refused whole rather than half-run, and it reserves what it *plans*:
-			// a batch of 8 holds all eight even though only MAX_CONCURRENCY of them run at
-			// once, so a second call waits instead of doubling the pool. A workflow never runs
-			// more than MAX_CONCURRENCY at once, so that is what it holds.
-			const planned = mode === "parallel" ? (args.tasks?.length ?? 1) : mode === "workflow" ? MAX_CONCURRENCY : 1;
+			// a graph never runs more than MAX_CONCURRENCY at once, and a single run holds one.
+			const planned = mode === "workflow" ? MAX_CONCURRENCY : 1;
 			const refusal = live.plan(planned);
 			if (refusal) return failedResult(refusal, makeDetails([]));
 
@@ -234,8 +230,6 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 				// `await` inside the `try`, not a bare `return`: a bare return would evaluate the
 				// promise, run the `finally` at once, and free slots the children still occupy.
 				if (mode === "workflow" && workflow) return await runWorkflowMode(context, workflow);
-				if (mode === "chain" && args.chain) return await runChainMode(context);
-				if (mode === "parallel" && args.tasks) return await runParallelMode(context);
 				return await runSingleMode(context);
 			} finally {
 				child.close();

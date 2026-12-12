@@ -14,7 +14,7 @@ The sixteen extensions, in the order the catalog reads them:
 - [`todo`](../extensions/todo.md) — the task list, one item in progress, in one line.
 - [`goal`](../extensions/goal.md) — the session's objective, kept in view and restated each turn.
 - [`plan`](../extensions/plan.md) — read-only planning, and a plan you approve before anything is written.
-- [`subagent`](../extensions/subagent.md) — a task delegated to a specialist process, alone, in parallel, or chained.
+- [`subagent`](../extensions/subagent.md) — a task delegated to a specialist process, one run or a declared graph of steps.
 - [`job`](../extensions/job.md) — long commands in the background, and watchers over what they print.
 - [`pending`](../extensions/pending.md) — one notice for what the session owes the model, and how to expand it.
 - [`web-access`](../extensions/web-access.md) — web search, and a page fetched as readable text.
