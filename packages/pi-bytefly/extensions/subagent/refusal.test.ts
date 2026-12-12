@@ -26,9 +26,10 @@ describe("a call that would exceed the session's children", () => {
 	const never = async () => new Promise<SingleResult>(() => {});
 	/** A child that settles at once, so a call releases what it reserved. */
 	const settle = async () => ({ ...createResult("explorer", "t"), exitCode: 0 });
-	/** A batch of `count` independent tasks. */
-	const tasks = (count: number) =>
-		Array.from({ length: count }, (_, index) => ({ agent: "explorer", task: `t${index}` }));
+	/** `count` independent roots: a graph whose steps may all run at once. */
+	const graph = (count: number) => ({
+		steps: Array.from({ length: count }, (_, index) => ({ id: `s${index}`, agent: "explorer", task: `t${index}` })),
+	});
 	/** What a race returns when the call did not settle, so a missing refusal fails instead of hanging the suite. */
 	const PENDING = "still running";
 
@@ -38,34 +39,30 @@ describe("a call that would exceed the session's children", () => {
 		return call;
 	}
 
-	test("is refused whole, naming what is in flight and what it planned", async () => {
+	test("reserves what a graph can run at once, not the steps it declares", async () => {
+		// A graph never has more than `MAX_CONCURRENCY` children in flight, so that is what it holds
+		// however many steps it declares — and two of them are the whole pool.
 		const tool = register(never);
-		void callTool(tool, { tasks: tasks(8) }, ctx());
+		void callTool(tool, graph(8), ctx());
+		void callTool(tool, graph(8), ctx());
+		const refused = await settled(callTool(tool, graph(2), ctx()));
+		expect(refused.isError).toBe(true);
+		expect(resultText(refused)).toContain("8 in flight, this call plans 4");
+	});
+
+	test("names what is in flight and what the call itself plans", async () => {
+		const tool = register(never);
+		void callTool(tool, graph(4), ctx());
+		void callTool(tool, graph(4), ctx());
 		const refused = await settled(callTool(tool, { agent: "explorer", task: "t" }, ctx()));
 		expect(refused.isError).toBe(true);
 		expect(resultText(refused)).toContain("8 in flight, this call plans 1");
 	});
 
-	test("reserves a batch's whole plan, though only four of it runs at once", async () => {
-		const tool = register(never);
-		void callTool(tool, { tasks: tasks(8) }, ctx());
-		const refused = await settled(callTool(tool, { tasks: tasks(4) }, ctx()));
-		expect(refused.isError).toBe(true);
-		expect(resultText(refused)).toContain("8 in flight, this call plans 4");
-	});
-
-	test("lets two batches of four share the eight, so the cap is the sum of plans", async () => {
-		const tool = register(never);
-		void callTool(tool, { tasks: tasks(4) }, ctx());
-		void callTool(tool, { tasks: tasks(4) }, ctx());
-		const refused = await settled(callTool(tool, { agent: "explorer", task: "t" }, ctx()));
-		expect(refused.isError).toBe(true);
-	});
-
 	test("releases what it reserved once the call settles", async () => {
 		const tool = register(settle);
 		for (let call = 0; call < 9; call++) {
-			const result = await callTool(tool, { tasks: tasks(8) }, ctx());
+			const result = await callTool(tool, graph(8), ctx());
 			expect(result.isError, `call ${call + 1} of 9`).toBeFalsy();
 		}
 	});

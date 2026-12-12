@@ -72,7 +72,7 @@ describe("subagent registration", () => {
 });
 
 describe("subagent run settings", () => {
-	test("reads the deadline from the shared config and applies it to every task", async () => {
+	test("reads the deadline from the shared config and applies it to every run", async () => {
 		const repo = tempDir("subagent-repo-");
 		mkdirSync(join(repo, ".pi"), { recursive: true });
 		writeFileSync(join(repo, ".pi", "bytefly.json"), JSON.stringify({ subagent: { timeoutMs: 1234 } }));
@@ -86,9 +86,9 @@ describe("subagent run settings", () => {
 		await call(
 			tool,
 			{
-				tasks: [
-					{ agent: "explorer", task: "auth" },
-					{ agent: "explorer", task: "billing" },
+				steps: [
+					{ id: "auth", agent: "explorer", task: "auth" },
+					{ id: "billing", agent: "explorer", task: "billing" },
 				],
 			},
 			fakeToolCtx({ cwd: repo }),
@@ -102,7 +102,7 @@ describe("subagent mode validation", () => {
 	test("rejects an empty call without running anything and lists the roster", async () => {
 		const tool = register(async () => success("explorer", "ok"));
 		const result = await call(tool, {});
-		expect(result.content[0].text).toContain("Provide one mode: `agent`+`task`, `tasks`, `chain`, or `steps`");
+		expect(result.content[0].text).toContain("Provide one mode: `agent`+`task`, or `steps`");
 		expect(result.content[0].text).toContain("explorer");
 		expect(result.details.results).toEqual([]);
 	});
@@ -150,8 +150,8 @@ describe("subagent single mode", () => {
 	});
 });
 
-describe("subagent parallel mode", () => {
-	test("runs every task and summarizes the outcomes", async () => {
+describe("subagent steps mode", () => {
+	test("runs every root and summarizes the outcomes", async () => {
 		const tasks: string[] = [];
 		const tool = register(async (options) => {
 			tasks.push(options.task);
@@ -159,31 +159,33 @@ describe("subagent parallel mode", () => {
 		});
 
 		const result = await call(tool, {
-			tasks: [
-				{ agent: "explorer", task: "auth" },
-				{ agent: "planner", task: "billing" },
+			steps: [
+				{ id: "auth", agent: "explorer", task: "auth" },
+				{ id: "billing", agent: "planner", task: "billing" },
 			],
 		});
 
 		expect(tasks).toEqual(["auth", "billing"]);
-		expect(result.details.mode).toBe("parallel");
+		expect(result.details.mode).toBe("workflow");
 		expect(result.details.results).toHaveLength(2);
-		expect(result.content[0].text).toContain("2/2 succeeded");
-		expect(result.content[0].text).toContain("[explorer] completed");
+		expect(result.content[0].text).toContain("2/2 steps · 2 runs");
+		expect(result.content[0].text).toContain("[auth] explorer · completed");
 	});
 
-	test("reports failed tasks without dropping successful ones", async () => {
+	test("reports a failed step without dropping the run that succeeded", async () => {
 		const tool = register(async (options) =>
 			options.agentName === "planner" ? failure("planner", "boom") : success("explorer", "ok"),
 		);
 		const result = await call(tool, {
-			tasks: [
-				{ agent: "explorer", task: "a" },
-				{ agent: "planner", task: "b" },
+			steps: [
+				{ id: "a", agent: "explorer", task: "a" },
+				{ id: "b", agent: "planner", task: "b" },
 			],
 		});
-		expect(result.content[0].text).toContain("1/2 succeeded");
-		expect(result.content[0].text).toContain("[planner] failed");
+		expect(result.isError).toBe(true);
+		expect(result.content[0].text).toContain("1/2 steps");
+		expect(result.content[0].text).toContain("[b] planner · failed");
+		expect(result.content[0].text).toContain("[a] explorer · completed");
 	});
 });
 
@@ -232,7 +234,7 @@ describe("subagent project agents", () => {
 	});
 });
 
-describe("subagent chain mode", () => {
+describe("a step's hand-off", () => {
 	test("passes each output forward via {previous}", async () => {
 		const tasks: string[] = [];
 		const templates: (string | undefined)[] = [];
@@ -243,31 +245,32 @@ describe("subagent chain mode", () => {
 		});
 
 		const result = await call(tool, {
-			chain: [
-				{ agent: "explorer", task: "find" },
-				{ agent: "planner", task: "plan using {previous}" },
+			steps: [
+				{ id: "find", agent: "explorer", task: "find" },
+				{ id: "plan", agent: "planner", task: "plan using {previous}", from: ["find"] },
 			],
 		});
 
 		expect(tasks).toEqual(["find", "plan using out-1"]);
 		expect(templates).toEqual(["find", "plan using {previous}"]);
-		expect(result.details.mode).toBe("chain");
-		expect(result.content[0].text).toBe("out-2");
+		expect(result.details.mode).toBe("workflow");
+		expect(result.content[0].text).toContain("out-2");
 	});
 
-	test("stops and reports the failing step", async () => {
+	test("starves the steps below a failing one and names where it stopped", async () => {
 		const tool = register(async () => failure("planner", "step failed"));
 
 		const result = await call(tool, {
-			chain: [
-				{ agent: "explorer", task: "one" },
-				{ agent: "planner", task: "two" },
-				{ agent: "worker", task: "three" },
+			steps: [
+				{ id: "one", agent: "explorer", task: "one" },
+				{ id: "two", agent: "planner", task: "two", from: ["one"] },
+				{ id: "three", agent: "worker", task: "three", from: ["two"] },
 			],
 		});
 
 		expect(result.isError).toBe(true);
-		expect(result.content[0].text).toContain("Chain stopped at step 1");
+		expect(result.content[0].text).toContain("2/3 steps");
+		expect(result.content[0].text).toContain("not reached · waits on one");
 	});
 });
 
@@ -363,14 +366,14 @@ describe("subagent accounting", () => {
 		]);
 	});
 
-	test("parallel runs publish one event per task", async () => {
+	test("a graph publishes one event per run", async () => {
 		const tool = register(async (options) => spending(options.agentName));
 		const events = recordEvents(tool);
 
 		await call(tool, {
-			tasks: [
-				{ agent: "explorer", task: "a" },
-				{ agent: "worker", task: "b" },
+			steps: [
+				{ id: "a", agent: "explorer", task: "a" },
+				{ id: "b", agent: "worker", task: "b" },
 			],
 		});
 
@@ -378,14 +381,14 @@ describe("subagent accounting", () => {
 		expect((events as Array<{ agent: string }>).map((event) => event.agent).sort()).toEqual(["explorer", "worker"]);
 	});
 
-	test("a chain publishes one event per step", async () => {
+	test("a wave below a parent publishes its own event", async () => {
 		const tool = register(async (options) => spending(options.agentName));
 		const events = recordEvents(tool);
 
 		await call(tool, {
-			chain: [
-				{ agent: "explorer", task: "a" },
-				{ agent: "worker", task: "b {previous}" },
+			steps: [
+				{ id: "a", agent: "explorer", task: "a" },
+				{ id: "b", agent: "worker", task: "b {previous}", from: ["a"] },
 			],
 		});
 
