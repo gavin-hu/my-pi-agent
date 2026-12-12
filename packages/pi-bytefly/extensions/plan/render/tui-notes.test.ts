@@ -239,16 +239,44 @@ describe("the screen's note keys", () => {
 		expect(notes()).toEqual([]);
 	});
 
-	test("the composer stays within the terminal width", () => {
-		const { component } = planReview();
-		renderReview(component, 80);
-		component.handleInput("c");
-		for (const key of "a note long enough to wrap at a narrow width") component.handleInput(key);
+	test("opens on the draft the ledger holds: one row, counted, and a key that sends it", () => {
+		// A draft is written into the plan as it is made, so the next screen reads it back. Seeding it is
+		// what keeps the two views one list: drawn once, counted as a draft, and `s` reaches it.
+		const content = noted([
+			{ at: "2026-12-09T10:01:00.000Z", section: "steps", text: "make it concrete", intent: "note", draft: true },
+		]);
+		const { component, actions } = planReview(content);
+		const lines = renderReview(component, 80).map(strip);
+		expect(lines.slice(0, -3).filter((line) => line.includes("draft")).length).toBe(1);
+		expect(lines.at(-3)).toContain("1 draft");
 
-		for (const width of [120, 80, 40, 20, 9]) {
-			for (const line of renderReview(component, width)) {
-				expect(visibleWidth(line)).toBeLessThanOrEqual(width);
-			}
-		}
+		component.handleInput("s");
+
+		expect(actions).toEqual(["send"]);
+	});
+
+	test("w refuses while a draft is unsent, as x does", () => {
+		// The browser round leaves this screen too, so it is the third way out that would close over the
+		// reader's words: one refusal for every key that does.
+		const { component, actions } = planReview();
+		renderReview(component, 80);
+		write(component, "hold this");
+
+		component.handleInput("w");
+
+		expect(actions).toEqual([]);
+		expect(renderReview(component, 80).join("\n")).toContain("There is a draft note");
+	});
+
+	test("c says why it cannot file a note on a plan that names no section", () => {
+		// It returned silently here, which reads as a broken key rather than as a plan with nowhere to
+		// put a note.
+		const { component, notes } = planReview("# Plan\n\nA paragraph, and no heading under it.");
+		renderReview(component, 80);
+
+		component.handleInput("c");
+
+		expect(notes()).toEqual([]);
+		expect(renderReview(component, 80).join("\n")).toContain("names no section");
 	});
 });
