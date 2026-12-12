@@ -33,7 +33,7 @@ function failed(agent: string, message = "check failed"): RunRecord {
 
 /** A details whose whole graph is the steps a test hands it. */
 function details(steps: StepView[], results: RunRecord[], budget?: WorkflowBudget): SubagentDetails {
-	return { mode: "chain", results, steps, total: steps.length, ...(budget === undefined ? {} : { budget }) };
+	return { mode: "workflow", results, steps, total: steps.length, ...(budget === undefined ? {} : { budget }) };
 }
 
 /** The collapsed view's rows, at a width. */

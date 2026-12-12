@@ -63,7 +63,7 @@ describe("a failed run's model-facing text", () => {
 		expect(record.logPath).toBeUndefined();
 	});
 
-	test("chain mode caps the failing step's stderr and keeps a bounded excerpt in the record", async () => {
+	test("a failing step caps its stderr and keeps a bounded excerpt in the record", async () => {
 		const tool = registerSubagentTool(async (options) =>
 			options.agentName === "planner"
 				? noisyFailure("planner")
@@ -78,15 +78,15 @@ describe("a failed run's model-facing text", () => {
 		);
 
 		const result = await call(tool, {
-			chain: [
-				{ agent: "explorer", task: "one" },
-				{ agent: "planner", task: "two" },
+			steps: [
+				{ id: "one", agent: "explorer", task: "one" },
+				{ id: "two", agent: "planner", task: "two", from: ["one"] },
 			],
 		});
 		const text: string = result.content[0].text;
 
 		expect(result.isError).toBe(true);
-		expect(text).toContain("Chain stopped at step 2 (planner):");
+		expect(text).toContain("[two] planner · failed");
 		expect(replyBytes(text)).toBeLessThan(MODEL_OUTPUT_CAP + NOTICE_SLACK);
 		expect(text).toContain("[Output truncated:");
 		// The step that succeeded keeps no noise, and the one that failed keeps an excerpt.
