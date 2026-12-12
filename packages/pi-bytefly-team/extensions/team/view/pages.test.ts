@@ -162,7 +162,7 @@ describe("the document", () => {
 	});
 
 	test("wraps the lane switch on a phone instead of hiding a lane", () => {
-		// Five labels do not fit 320px, so the narrowest layout wraps the same buttons as pills.
+		// Five labels do not fit 320px, so the narrowest layout wraps the same buttons in space: the gap, and the pressed lane's accent fill, with no box round an item.
 		expect(BOARD_CSS).toContain(".board-picker{flex-wrap:wrap;gap:var(--space-1)}");
 	});
 

@@ -565,7 +565,9 @@ ${DIALOG_TONE_CSS}
   .board-queue__facts > .board-owner{display:none}
 }
 /* Five lane names do not fit a phone: the tab rail wraps rather than a horizontal scroller
-   that can hide the lane a reader is on. */
+   that can hide the lane a reader is on, and it stays the strip it is at every other width — the
+   gap is the space between two lanes, the pressed lane's accent fill is the shape, and no box is
+   drawn round an item (an edge beside a word is the one thing the house rule bans). */
 @media (max-width:420px){
   /* The quick open and its × are one pair: at this width the tabs and the meter keep the first line
      and the pair takes the second whole, so the field gets what the row has left and the × never
@@ -575,7 +577,7 @@ ${DIALOG_TONE_CSS}
   .board-bar > :last-child{flex:1 1 100%}
   .board-filter{width:auto;flex:1 1 8rem}
   .board-picker{flex-wrap:wrap;gap:var(--space-1)}
-  .board-picker .bf-tabs__item{border:1px solid var(--border);padding:var(--space-1) var(--space-2)}
+  .board-picker .bf-tabs__item{padding:var(--space-1) var(--space-2)}
 }
 ${reducedMotion(".board-row,.board-queue__row,.board-lane{transition:none}")}
 @media print{

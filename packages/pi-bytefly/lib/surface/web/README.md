@@ -299,6 +299,11 @@ current route is `aria-current="page"`. The one thing the three share is the cou
 rides the item's own ink, because a cell with two colours in it reads as two things — and a cell
 says what its place lists, never what a filter left.
 
+No edge is drawn between two items of a strip: the space of each item's own padding separates
+them, and a page that wants a line draws it **under** the thing rather than beside it — the rule
+the team page settled (no `border-left`, no `border-top`), which the strip now keeps at every
+width.
+
 A filled strip is the one component that must survive forced colours: High Contrast replaces its
 background, so `media.ts` names the system's own selection pair there, and the ink hook's weight is
 the non-colour mark it keeps either way. No strip is dropped by the kit's print block: on paper a

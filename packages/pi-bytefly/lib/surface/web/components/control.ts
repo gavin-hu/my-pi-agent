@@ -57,13 +57,14 @@ ${coarsePointer(".bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-fiel
 .bf-kbd::before{content:"[";color:var(--dim)}
 .bf-kbd::after{content:"]";color:var(--dim)}
 /* A view switch with no box, no underline and no marker: the current place is the accent and the
-   weight, its neighbours muted, and one hairline keeps the items apart. The three ways a strip can
+   weight, its neighbours muted, and the space of each item's own padding is what keeps two of them
+   apart — no edge is drawn beside a word (the house rule: no border-left, no border-top; an edge
+   becomes a rule under a thing, ink, a paper tone, an outline, or space). The three ways a strip can
    be current — a tab's aria-selected, a filter's aria-pressed, a route's aria-current — meet in one
    zero-specificity hook, so no component paints one of them and forgets the others, and a page
    still overrides at equal weight. */
 .bf-tabs{display:inline-flex;flex-wrap:wrap}
 .bf-tabs__item{appearance:none;border:0;background:none;color:var(--ink,var(--muted));font:var(--weight,var(--fw-medium)) var(--fs-sm) var(--font-ui);padding:5px 12px;cursor:pointer;border-radius:var(--radius-sm)}
-.bf-tabs__item+.bf-tabs__item{border-left:1px solid var(--border)}
 .bf-tabs__item:where([aria-current="page"],[aria-selected="true"],[aria-pressed="true"]){--ink:var(--accent);--weight:var(--fw-semibold)}
 .bf-tabs__item:hover{color:var(--ink,var(--text))}
 .bf-tabs__item:disabled{opacity:.5;cursor:default}
