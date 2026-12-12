@@ -230,32 +230,26 @@ describe("the page's elevation", () => {
 		for (const shadow of BOARD_CSS.matchAll(/box-shadow:([^;}]+)/g)) {
 			if (shadow[1].startsWith("inset ")) continue;
 			// A removal is not an elevation: the print and reduced-motion blocks take the lift away.
-			expect(
-				[
-					"none",
-					"var(--shadow-1)",
-					"var(--shadow-2)",
-					"var(--shadow-2)!important",
-					"var(--shadow-2),var(--shadow-glow)",
-				],
+			expect(["none", "var(--shadow-1)", "var(--shadow-2)", "var(--shadow-2)!important"], shadow[1]).toContain(
 				shadow[1],
-			).toContain(shadow[1]);
+			);
 		}
 	});
 });
 
 describe("the faint tier on a card", () => {
-	test("clears AA on every lane's paper, for both tiers a card prints", () => {
-		// The kit's suite holds `--dim` to 4.5 against canvas, surface and raised; a board card is none of
-		// those — its paper is the lane's tone, an alpha over the plane where it sits — so both tiers a
-		// card prints there, the meta line (`--muted`) and the id and kind (`--dim`), are measured on
-		// every paper the lane table can name, in both appearances.
+	test("clears AA on every lane's paper, for the tier a card prints", () => {
+		// A board card's paper is the lane's tone, an alpha over the plane where it sits — none of the
+		// three planes the kit's suite measures. v4 settles the tier rather than the paper: a card's
+		// faintest text is `--muted`, because `--dim` is an ornament and a canvas-plane label there
+		// (4.18 on the accent paper, under AA). So the one tier a card prints is measured on every
+		// paper the lane table can name, in both appearances.
 		for (const appearance of ["dark", "light"] as const) {
 			const tokens = WEB_THEME_TOKENS[appearance];
 			for (const [role, token] of Object.entries(LANE_PAPER)) {
 				// `over` leaves a solid token as it is and lays a tint over the plane, which is what the page does.
 				const paper = over(tokens[token] as string, tokens["--surface"] as string);
-				for (const tier of ["--muted", "--dim"] as const) {
+				for (const tier of ["--muted"] as const) {
 					expect(
 						ratio(tokens[tier] as string, paper),
 						`${appearance} ${tier} on the ${role} paper`,

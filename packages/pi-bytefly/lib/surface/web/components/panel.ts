@@ -11,12 +11,20 @@ export const WEB_PANEL_CSS = `/* A quantity is literal: ten fixed cells, then th
    page's cyan and the unfilled cells are the track it runs in, which is how the design page draws
    its progress: one bar, filled by the value, rounded at both ends. */
 .bf-gauge{display:inline-flex;align-items:baseline;gap:6px;font:var(--fs-sm) var(--font-ui);white-space:nowrap}
-.bf-gauge__cells{color:var(--accent-2);font-variant-numeric:tabular-nums}
+.bf-gauge__cells{color:var(--signature);font-variant-numeric:tabular-nums}
 .bf-gauge__empty{color:var(--border);border-radius:var(--radius-pill)}
 .bf-gauge__text{color:var(--muted);font:var(--fs-xs) var(--font-ui);font-variant-numeric:tabular-nums}
-/* The one rounded shape a label sits in: a count is a pill, at the pill's own radius rather than
-   a step of the ladder — the design page's chip, and the only place a number is boxed. */
-.bf-badge{display:inline-block;min-width:1.4em;padding:0 4px;border-radius:var(--radius-pill);background:var(--canvas);color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:center}
+/* The chip a count sits in: the badge step of the ladder (4px), not the pill — a pill is a state
+   scale's shape (bf-thinking), so a label and a level can never be mistaken for one another. The
+   tone wash is the one a status already states, and the ring is currentColor: an ink and its glyph,
+   never a hue carrying a meaning on its own. */
+.bf-badge{display:inline-block;min-width:1.4em;padding:0 5px;border-radius:var(--radius-badge);background:var(--canvas);color:var(--muted);box-shadow:inset 0 0 0 1px var(--inset-chip);font:var(--fs-xs) var(--font-ui);text-align:center}
+/* The four tones: a status reads as a small caps word in its own ink on its own wash, which is the
+   design page's badge and the one place a wash may carry a meaning — because the word is there. */
+.bf-badge--success{background:var(--success-soft);color:var(--success);font-weight:var(--fw-extrabold);letter-spacing:.04em;text-transform:uppercase}
+.bf-badge--warn{background:var(--search-soft);color:var(--warn);font-weight:var(--fw-extrabold);letter-spacing:.04em;text-transform:uppercase}
+.bf-badge--danger{background:var(--danger-soft);color:var(--danger);font-weight:var(--fw-extrabold);letter-spacing:.04em;text-transform:uppercase}
+.bf-badge--sand{background:var(--surface);color:var(--sand);font-weight:var(--fw-extrabold);letter-spacing:.04em;text-transform:uppercase}
 .bf-panel{min-width:0;overflow:auto;overscroll-behavior:contain}
 /* The panel's summary is the shell's disclosure, so its default lives with the shell rather than
    with the panel's box: the collapse that turns it into a row is a shell rule in the same layer, and
@@ -37,7 +45,7 @@ export const WEB_PANEL_CSS = `/* A quantity is literal: ten fixed cells, then th
 /* A dialog floats: the second elevation step is what says so, and the accent rail keeps the
    kit's signature. */
 .bf-dialog{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:var(--space-4);background:var(--scrim)}
-.bf-dialog__panel{width:min(560px,100%);max-height:70vh;display:flex;flex-direction:column;overflow:hidden;background:var(--raised);border:1px solid var(--border);border-top:2px solid var(--accent);border-radius:var(--radius-lg);box-shadow:var(--shadow-2),var(--shadow-glow)}
+.bf-dialog__panel{width:min(560px,100%);max-height:70vh;display:flex;flex-direction:column;overflow:hidden;background:var(--raised);box-shadow:inset 0 0 0 1px var(--inset-interactive),var(--shadow-2);border-radius:var(--radius-lg)}
 .bf-dialog__status{margin:0;padding:var(--space-2) var(--space-4);border-top:1px solid var(--border);color:var(--muted);font-size:var(--fs-xs)}
 .bf-dialog__input{appearance:none;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:var(--fs-md) var(--font-ui);padding:var(--space-3) var(--space-4);outline:none}
 .bf-dialog__list{list-style:none;margin:0;padding:var(--space-1) 0;overflow:auto;min-height:0}

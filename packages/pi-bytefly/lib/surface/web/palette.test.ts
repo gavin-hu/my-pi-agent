@@ -34,16 +34,17 @@ const THEMES: Record<"dark" | "light", ThemeDocument> = {
 const MAPPED: ReadonlyArray<readonly [token: string, variable: string]> = [
 	["--canvas", "canvas"],
 	["--surface", "canvasSubtle"],
+	["--raised", "canvasRaised"],
+	["--border-muted", "borderMuted"],
 	["--text", "text"],
 	["--muted", "muted"],
 	["--dim", "dim"],
 	["--accent", "accent"],
-	["--accent-alt", "accentAlt"],
-	["--accent-2", "code"],
+	["--signature", "signature"],
+	["--sand", "sand"],
 	["--success", "success"],
 	["--warn", "warning"],
 	["--danger", "danger"],
-	["--search-soft", "searchBg"],
 	["--success-soft", "successBg"],
 	["--danger-soft", "errorBg"],
 ];
@@ -212,15 +213,16 @@ describe("web tokens", () => {
 	});
 
 	test("keeps the accent where it is a border or a fill rather than a label", () => {
-		// The pressed button still says pressed in colour — the accent draws its border — and the
-		// primary button fills with it, which is the pairing the case above this file already holds.
+		// The pressed button still says pressed in colour — the accent washes it — and the primary button
+		// fills with the signature, which is the brand's fill and the page's own primary. The label on
+		// that fill is --on-signature: the canvas colour would be dark-on-violet at 3.75:1.
 		const pressed = WEB_COMPONENTS_CSS.slice(
 			WEB_COMPONENTS_CSS.indexOf('.bf-btn[aria-pressed="true"]{'),
 			WEB_COMPONENTS_CSS.indexOf("}", WEB_COMPONENTS_CSS.indexOf('.bf-btn[aria-pressed="true"]{')),
 		);
-		expect(pressed).toContain("border-color:var(--accent)");
+		expect(pressed).toContain("background:var(--accent-soft)");
 		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-btn--primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}",
+			".bf-btn--primary{background:var(--signature);box-shadow:none;color:var(--on-signature)",
 		);
 	});
 
@@ -262,7 +264,7 @@ describe("web tokens", () => {
 	// colours. The floors and the waiver table come from the law, so the gate and the kit agree.
 	const ROLE_TOKENS: ReadonlyArray<readonly [string, string]> = [
 		["brand", "--accent"],
-		["fly", "--accent-alt"],
+		["fly", "--signature"],
 		["ok", "--success"],
 		["warn", "--warn"],
 		["stop", "--danger"],
@@ -327,10 +329,10 @@ describe("web tokens", () => {
 	});
 
 	test("gives the mark the violet, and no status colour", () => {
-		// The brand's second hue is the fly on the byte: the mark's two rows are the accent and the violet,
-		// which is why `--accent-alt` is painted at all in the kit.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-mark__bottom{fill:var(--accent-alt)}");
+		// The brand's second hue is the fly on the byte: the mark's two rows are the accent and the
+		// signature, which is why `--signature` is painted at all in the kit.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-mark__bottom{fill:var(--signature)}");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-mark__bottom{fill:var(--warn)}");
-		for (const { variable } of ROLES.filter(({ role }) => role === "fly")) expect(variable).toBe("accentAlt");
+		for (const { variable } of ROLES.filter(({ role }) => role === "fly")) expect(variable).toBe("signature");
 	});
 });

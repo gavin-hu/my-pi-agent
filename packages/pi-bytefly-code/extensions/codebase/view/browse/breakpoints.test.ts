@@ -57,10 +57,11 @@ const PANE_START = 284;
 /** How far the pane's gutter sits inside the header's identity row, from 1440 up. */
 const GUTTER_APART = 8;
 
-/** A fence's 2px rule plus its 16px padding: how far its ink sits inside its own plane. */
-const FENCE_OFFSET = 18;
+/** A fence's 16px padding: v4 draws its frame as an inset hairline, so it takes no layout width and the
+ * ink sits the padding alone inside its own plane. */
+const FENCE_OFFSET = 16;
 
-/** Card border + the document's padding: how far the plane starts inside the column's edge. */
+/** The record's hairline plus the document's padding: how far the plane starts inside the column. */
 const PLANE_INSET = 21;
 
 /** The tolerance for a subpixel: both boxes are read at `deviceScaleFactor: 1`. */

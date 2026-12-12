@@ -118,7 +118,7 @@ function iconProblems(svg: string | undefined, theme: Theme): string[] {
 	const strokes = [...svg.matchAll(/stroke="(#[0-9a-fA-F]{6})"/g)].map((match) => match[1] ?? "");
 	const canvas = theme.vars.canvas ?? "";
 	const brand = theme.vars.accent ?? "";
-	const mark = theme.vars.accentAlt ?? "";
+	const mark = theme.vars.signature ?? "";
 	if (plate !== canvas) {
 		problems.push(`${ICON}: the plate is ${plate ?? "unstated"}, the theme's canvas is ${canvas}`);
 	}

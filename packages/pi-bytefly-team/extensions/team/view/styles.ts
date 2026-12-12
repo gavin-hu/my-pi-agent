@@ -274,8 +274,9 @@ ${DECISION_WHY_CSS}
 /* The word is muted inside a toned pane too: a head's tone is the rule's and never the word's, so a
    pane's caption cannot be darker than the column it sits in. */
 .board-team .bf-section[data-tone] .bf-section__cap{color:var(--muted)}
-/* A head counts the board's way: the number is dim, one step quieter than the word it ends. */
-.board-team .bf-section__cap .bf-section__count{color:var(--dim)}
+/* A head counts the board's way: the number is the same ink as the lane head's count it answers to,
+   because a tab switch must not move a colour. v4's faintest card ink is --muted. */
+.board-team .bf-section__cap .bf-section__count{color:var(--muted)}
 /* A head's dot: the lane's own glyph, in the lane's role — the one mark on the page. */
 .board-team .bf-section__cap .bf-lane__dot{font-size:9px;line-height:1;color:var(--lane-role,var(--muted))}
 /* A card. Not the board's note — that one is a lane's, below — but the same block: paper,

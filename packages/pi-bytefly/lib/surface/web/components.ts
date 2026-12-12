@@ -29,6 +29,7 @@ import { WEB_LISTING_CSS } from "./components/listing.ts";
 import { WEB_OUTLINE_CSS } from "./components/outline.ts";
 import { WEB_PANEL_CSS } from "./components/panel.ts";
 import { WEB_PROSE_CSS } from "./components/prose.ts";
+import { WEB_THINKING_CSS } from "./components/thinking.ts";
 
 /** The families, in the order the sheet serves them; the order is the cascade's. */
 const COMPONENT_FAMILIES = [
@@ -41,6 +42,7 @@ const COMPONENT_FAMILIES = [
 	WEB_DIFF_CSS,
 	WEB_PROSE_CSS,
 	WEB_COMMENT_CSS,
+	WEB_THINKING_CSS,
 ];
 
 /** The whole kit, as a page receives it. */

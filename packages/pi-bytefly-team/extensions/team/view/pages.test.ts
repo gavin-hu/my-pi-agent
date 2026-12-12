@@ -145,10 +145,10 @@ describe("the document", () => {
 	});
 
 	test("keeps its own text above AA and its targets at 24px", () => {
-		// `--dim` is held at 3:1 by the kit's contract, which is a gutter's threshold, not a
-		// sentence's: the empty word and a note's age are body text, so they read `--muted`.
+		// The empty word is body text on a lane's paper, so it reads `--muted`: `--dim` is an ornament
+		// and a canvas-plane label in v4, and it reaches 4.18 on a tinted card.
 		expect(BOARD_CSS).toContain(
-			".bf-lane__empty{margin:0;padding:var(--space-2) 0;font:var(--fs-xs) var(--font-ui);color:var(--dim)}",
+			".bf-lane__empty{margin:0;padding:var(--space-2) 0;font:var(--fs-xs) var(--font-ui);color:var(--muted)}",
 		);
 		expect(BOARD_CSS).toContain(".board-dialog__note-at{font:var(--fs-xs) var(--font-ui);color:var(--muted)}");
 		// The controls a row makes small keep a 24px target without growing the caption.
