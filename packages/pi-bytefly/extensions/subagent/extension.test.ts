@@ -102,7 +102,7 @@ describe("subagent mode validation", () => {
 	test("rejects an empty call without running anything and lists the roster", async () => {
 		const tool = register(async () => success("explorer", "ok"));
 		const result = await call(tool, {});
-		expect(result.content[0].text).toContain("Provide one mode");
+		expect(result.content[0].text).toContain("Provide one mode: `agent`+`task`, `tasks`, `chain`, or `steps`");
 		expect(result.content[0].text).toContain("explorer");
 		expect(result.details.results).toEqual([]);
 	});
