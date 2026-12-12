@@ -55,7 +55,22 @@ describe("what is wrong with a lane", () => {
 		expect(debt).toEqual({ stranded: 0, unclaimed: 1 });
 	});
 
-	test("an age nobody recorded is absent, never a guess from the last write", () => {
+	test("the earliest entry is the oldest, whichever order the cards arrive in", () => {
+		// `oldest` is a moment, and the age printed from it is how long the longest-sitting card has
+		// been here — so the moment is the smallest one. A single-card case cannot tell min from max.
+		const early = NOW - 3 * 60 * 60 * 1_000;
+		const late = NOW - 60_000;
+		const both = (first: number, second: number) =>
+			laneDebt(
+				[card({ lane: "execute", owner: "tom", since: first }), card({ lane: "execute", owner: "tom", since: second })],
+				NOW,
+				UNTOUCHED_MS,
+			);
+		expect(both(early, late).oldest).toBe(early);
+		expect(both(late, early).oldest).toBe(early);
+	});
+
+	test("the age nobody recorded is absent, never a guess from the last write", () => {
 		const debt = laneDebt([card({ lane: "execute", owner: "tom" })], NOW, UNTOUCHED_MS);
 		expect(debt.oldest).toBeUndefined();
 		expect(laneDebt([card({ lane: "execute", owner: "tom", since: NOW - 60_000 })], NOW, UNTOUCHED_MS).oldest).toBe(
