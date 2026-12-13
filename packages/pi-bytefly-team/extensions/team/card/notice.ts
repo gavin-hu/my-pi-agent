@@ -211,7 +211,7 @@ export function offerText(card: Card, note?: string, to?: string): string {
  *
  * The two gates are the pen's, so the sentence names the ask rather than a role: a session presents
  * the card with \`card\` action \`present\`, and the pen signs it — the person at the keyboard, or the
- * seat on a board whose \`board.authority\` is \`lead\`.
+ * seat on a board whose \`pen.who\` is \`lead\`.
  */
 function signatureLine(): string {
 	return `Its three moves: \`blocked\` is yours to set; \`execute\` needs the contract approved, and \`done\` needs a spot-check — present each with \`card\` action \`present\`, then sign it: the person at a keyboard, or the seat on a \`lead\` board.`;

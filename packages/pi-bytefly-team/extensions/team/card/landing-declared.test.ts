@@ -139,12 +139,12 @@ describe("the landing a close may name", () => {
 
 	test("refuses a session that neither holds the card nor signs for it, and names the missing seat", () => {
 		expect(refusal({ actor: OTHER })).toBe(
-			`#${card.id} lands a card by its holder or the pen: the pen is the seat's on this board — \`board.authority\` is already \`lead\` — and this session holds none: take it with \`/lead take\` at a keyboard, or \`/board sign <id>\`.`,
+			`#${card.id} lands a card by its holder or the pen: the pen is the seat's on this board — \`pen.who\` is already \`lead\` — and this session holds none: take it with \`/lead take\` at a keyboard, or \`/board sign <id>\`.`,
 		);
 		// The setting's own hand, where the setting is what is missing: the same session on a person's
 		// board hears the keyboard named, because that is the remedy there and this one is not.
 		expect(refusal({ actor: OTHER, authority: "person" })).toBe(
-			`#${card.id} lands a card by its holder or the pen: the pen is the person's, or the lead's on a board whose \`board.authority\` is \`lead\`; this session is billing-other.`,
+			`#${card.id} lands a card by its holder or the pen: the pen is the person's, or the lead's on a board whose \`pen.who\` is \`lead\`; this session is billing-other.`,
 		);
 	});
 

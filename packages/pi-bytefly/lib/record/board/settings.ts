@@ -1,5 +1,5 @@
 /**
- * The `board` and `team` sections of `bytefly.json`: the one file a board's settings live in.
+ * The `board`, `pen` and `team` sections of `bytefly.json`: the one file a board's settings live in.
  *
  * The sections are the floor's, so their readers are too — this module reads the file, clamps what
  * it states, and reaches no rule. The shape and the default a setting is read into are the
@@ -59,7 +59,8 @@ export function readWipSettings(cwd: string, options: { agentDir?: string } = {}
 /**
  * Who answers the pen's gates: the person at the keyboard, or the lead's own judgement.
  *
- * Two words, and the same two a sign records, so a round, a setting and an audit line cannot carry
+ * The file states it as `pen.who`; the word is the same one the sign record keeps. Two words, and the
+ * same two a sign records, so a round, a setting and an audit line cannot carry
  * three ideas: `person` is a board where a human signs, `lead` is one that runs unattended — the
  * lead signs, lands and decides for itself. The default is `person`, because a board that grants
  * itself judgement the first time nobody says otherwise is the failure this setting exists against.
@@ -74,21 +75,16 @@ export function normalizeAuthority(raw: unknown, base: BoardAuthority = DEFAULT_
 	return raw === "lead" || raw === "person" ? raw : base;
 }
 
-/** One board's authority: the `board` section, the project's layer over the global one. */
+/** Who answers the pen: the `pen` section's `who`, the project's layer over the global one. */
 export function readAuthoritySetting(cwd: string, options: { agentDir?: string } = {}): BoardAuthority {
-	return loadConfigSection(
-		cwd,
-		"board",
-		DEFAULT_AUTHORITY,
-		(raw, base) => normalizeAuthority(raw?.authority, base),
-		options,
-	);
+	return loadConfigSection(cwd, "pen", DEFAULT_AUTHORITY, (raw, base) => normalizeAuthority(raw?.who, base), options);
 }
 
 /**
  * Whether the pen may excuse a spot-check: the grant a card is closed under without one.
  *
- * Not `authority`'s word, and it does not widen it. `authority` answers who holds the pen for a
+ * The file states it as `pen.waiver`, beside `who`, because both are the pen's answer and neither is
+ * a lane limit. Not `who`'s word, and it does not widen it: `who` answers who holds the pen for a
  * judgement somebody made; a waiver is the pen deciding that no judgement is needed, and a board
  * that could grant that to itself in the same breath as its own signature would have one switch
  * for two claims — "I read this" and "nobody needs to". `off` is the default for the same reason
@@ -105,9 +101,9 @@ export function normalizeWaiver(raw: unknown, base: BoardWaiver = DEFAULT_WAIVER
 	return raw === "lead" || raw === "off" ? raw : base;
 }
 
-/** One board's waiver grant: the `board` section, the project's layer over the global one. */
+/** One board's waiver grant: the `pen` section's `waiver`, the project's layer over the global one. */
 export function readWaiverSetting(cwd: string, options: { agentDir?: string } = {}): BoardWaiver {
-	return loadConfigSection(cwd, "board", DEFAULT_WAIVER, (raw, base) => normalizeWaiver(raw?.waiver, base), options);
+	return loadConfigSection(cwd, "pen", DEFAULT_WAIVER, (raw, base) => normalizeWaiver(raw?.waiver, base), options);
 }
 
 /**
@@ -134,9 +130,9 @@ export function normalizeGate(raw: unknown, base: BoardGate = DEFAULT_GATE): Boa
 	return text;
 }
 
-/** One board's declared gate: the `board` section, the project's layer over the global one. */
+/** One board's declared gate: the `pen` section's `gate`, the project's layer over the global one. */
 export function readGateSetting(cwd: string, options: { agentDir?: string } = {}): BoardGate {
-	return loadConfigSection(cwd, "board", DEFAULT_GATE, (raw, base) => normalizeGate(raw?.gate, base), options);
+	return loadConfigSection(cwd, "pen", DEFAULT_GATE, (raw, base) => normalizeGate(raw?.gate, base), options);
 }
 
 /** What a project's `team` section says: who is on the team. */
