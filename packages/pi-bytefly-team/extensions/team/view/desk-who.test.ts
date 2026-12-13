@@ -1,14 +1,17 @@
 /**
- * The desk's three panes, over a real bus: who filters, the list counts, the message carries its facts.
+ * The desk's three columns, over a real bus: the cards index, the mail that names them, and the
+ * message it opened. The claim this suite exists for is the filter's honesty condition: the number
+ * printed beside a session is the messages the mails column will draw under it, because a filter that
+ * says three and shows five is a filter a reader stops believing. Both are computed by one function,
+ * so what is checked here is that the page uses it — `filteredBy` for the options and the count, and
+ * the same selection for the address.
  *
- * The claim this suite exists for is the who pane's honesty condition: the number printed on a row is
- * the rows the pane beside it will draw, because a filter that says three and shows five is a filter a
- * reader stops believing. Both are computed by one function, so what is checked here is that the page
- * uses it — `filteredBy` for the rows and the count, and the same selection for the address.
+ * The other half is the three heads. They share one line at the width that draws three columns, so
+ * their rules must land on one y: three heads that disagree by 8px read as a rendering fault rather
+ * than as three columns, and no case that only counts rows would ever say so.
  *
- * The other half is the three heads. They share one line at the width that draws three panes, so their
- * rules must land on one y: three captions that disagree by 8px read as a rendering fault rather than as
- * three columns, and no case that only counts rows would ever say so.
+ * The sessions are the filter over the mail now, so its list is opened before a row is read: a filter
+ * is one control and one decision, not a column of rows that narrows what is beside it while unasked.
  *
  * Nothing here registers `session-bus`: the records and inboxes are files its peers wrote, which is the
  * state a repository is in with the extension switched off.
@@ -56,9 +59,14 @@ interface Drawn {
 	textContent: string | null;
 }
 
-/** Every row of the who pane, in the order it draws them: what it filters by, and the number it prints. */
+/** Every option of the session filter, in the order it draws them: what it selects and the number it prints. */
 async function whoRows(page: Page): Promise<{ id: string; count: number; pressed: boolean }[]> {
-	return page.$$eval("#board-desk-who button[data-value]", (nodes) =>
+	const open = await page.$("#board-desk-cards .board-desk__who-row");
+	if (open === null) {
+		await page.click("#board-desk-cards .board-desk__who-toggle");
+		await page.waitForSelector("#board-desk-cards .board-desk__who-row", { timeout: PAINT_MS });
+	}
+	return page.$$eval("#board-desk-cards .board-desk__who-row[data-value]", (nodes) =>
 		Array.from(nodes as ArrayLike<Drawn>, (node) => ({
 			id: node.getAttribute("data-value") ?? "",
 			count: Number(node.querySelector(".board-desk__who-count")?.textContent ?? "-1"),
@@ -81,14 +89,19 @@ async function inside(page: Page, selector: string): Promise<string[]> {
 	);
 }
 
-/** Press one who row and wait for the pane beside it to be the one that press asked for. */
+/** Press one session in the filter and wait for the column to say it is the scope in force. */
 async function narrow(page: Page, id: string): Promise<void> {
-	await page.click(`#board-desk-who button[data-value="${id}"]`);
+	const open = await page.$("#board-desk-cards .board-desk__who-row");
+	if (open === null) {
+		await page.click("#board-desk-cards .board-desk__who-toggle");
+		await page.waitForSelector("#board-desk-cards .board-desk__who-row", { timeout: PAINT_MS });
+	}
+	await page.click(`#board-desk-cards .board-desk__who-row[data-value="${id}"]`);
 	await page.waitForFunction(
 		(wanted: string) =>
 			(globalThis as unknown as { document: { querySelector(selector: string): Drawn | null } }).document
-				.querySelector(`#board-desk-who button[data-value="${wanted}"]`)
-				?.getAttribute("aria-pressed") === "true",
+				.querySelector("#board-desk-cards .board-desk__who-toggle")
+				?.getAttribute("data-value") === wanted,
 		id,
 		{ timeout: PAINT_MS },
 	);
@@ -106,7 +119,7 @@ async function desk(page: Page): Promise<Page> {
 let board: BoardBrowser;
 let bus = "";
 
-describe.skipIf(CHROME === undefined)("the desk's who pane, over a real bus", () => {
+describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus", () => {
 	beforeAll(async () => {
 		bus = mkdtempSync(join(tmpdir(), "pi-board-desk-who-"));
 		const now = clock.now();
@@ -214,7 +227,7 @@ describe.skipIf(CHROME === undefined)("the desk's who pane, over a real bus", ()
 			await page.reload();
 			await desk(page);
 			expect(new URL(page.url()).searchParams.get("who")).toBe(idOf(CORE));
-			expect((await whoRows(page)).find((row) => row.pressed)?.id).toBe(idOf(CORE));
+			expect(await page.getAttribute("#board-desk-cards .board-desk__who-toggle", "data-value")).toBe(idOf(CORE));
 			expect(await rowIds(page)).toEqual(before);
 		},
 		CASE_MS,
@@ -256,8 +269,8 @@ describe.skipIf(CHROME === undefined)("the desk's who pane, over a real bus", ()
 				() => {
 					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
 						.document;
-					const who = document.querySelector("#board-desk-who");
-					return who !== null && Math.round(who.getBoundingClientRect().width) >= 280;
+					const cards = document.querySelector("#board-desk-cards");
+					return cards !== null && Math.round(cards.getBoundingClientRect().width) >= 280;
 				},
 				undefined,
 				{ timeout: PAINT_MS },
@@ -272,19 +285,79 @@ describe.skipIf(CHROME === undefined)("the desk's who pane, over a real bus", ()
 					return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), height: Math.round(rect.height) };
 				};
 				return {
-					who: of("#board-desk-who .bf-section__cap"),
+					cards: of("#board-desk-cards .board-desk__cards-head"),
 					list: of("#board-desk-list .bf-section__cap"),
 					read: of("#board-desk-read .board-mail__head"),
 				};
 			});
-			expect(heads.who.top).toBe(heads.list.top);
+			expect(heads.cards.top).toBe(heads.list.top);
 			expect(heads.list.top).toBe(heads.read.top);
 			expect(heads.read.height).toBe(heads.list.height);
-			expect(heads.who.height).toBe(heads.list.height);
+			expect(heads.cards.height).toBe(heads.list.height);
 			// The rule under each is the same weight, which is what makes the three one line.
 			expect(
-				await page.$$eval("#board-desk .bf-section__cap, #board-desk .board-mail__head", (nodes) => nodes.length),
+				await page.$$eval(
+					"#board-desk .bf-section__cap, #board-desk .board-mail__head, #board-desk .board-desk__cards-head",
+					(nodes) => nodes.length,
+				),
 			).toBe(3);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"moves the facts to a rail beside the text at 2K, and back under it below the band",
+		async () => {
+			// The 68ch cap was invisible at 1280 and dominant at 2560: the rail spends the surplus on structure,
+			// and the width of the text never moves.
+			const page = await desk(await board.reuse());
+			// The newest message names no card and no path, and the facts block is what the rail holds: open the one
+			// that does, so the case measures the same block at both widths.
+			await page.click('#board-desk-list [data-mail="m-about"]');
+			await page.waitForSelector("#board-desk-read .board-mail__facts", { timeout: PAINT_MS });
+			const read = async () =>
+				page.evaluate(() => {
+					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
+						.document;
+					const text = document.querySelector("#board-desk-read .board-mail__whole");
+					const facts = document.querySelector("#board-desk-read .board-mail__facts");
+					if (text === null || facts === null) throw new Error("the message drew no text or facts to measure");
+					const t = text.getBoundingClientRect();
+					const f = facts.getBoundingClientRect();
+					return { textRight: t.right, textWidth: t.width, factsLeft: f.left, factsTop: f.top, textBottom: t.bottom };
+				});
+			await page.setViewportSize({ width: 2560, height: 1440 });
+			await page.waitForFunction(
+				() => {
+					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
+						.document;
+					const text = document.querySelector("#board-desk-read .board-mail__whole");
+					const facts = document.querySelector("#board-desk-read .board-mail__facts");
+					if (text === null || facts === null) return false;
+					return facts.getBoundingClientRect().left > text.getBoundingClientRect().right - 1;
+				},
+				undefined,
+				{ timeout: PAINT_MS },
+			);
+			const wide = await read();
+			expect(wide.factsLeft).toBeGreaterThan(wide.textRight - 1);
+			// The measure holds: the rail takes the surplus, never the line.
+			expect(wide.textWidth).toBeLessThan(700);
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await page.waitForFunction(
+				() => {
+					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
+						.document;
+					const text = document.querySelector("#board-desk-read .board-mail__whole");
+					const facts = document.querySelector("#board-desk-read .board-mail__facts");
+					if (text === null || facts === null) return false;
+					return facts.getBoundingClientRect().top > text.getBoundingClientRect().bottom - 1;
+				},
+				undefined,
+				{ timeout: PAINT_MS },
+			);
+			const narrow = await read();
+			expect(narrow.factsTop).toBeGreaterThan(narrow.textBottom - 1);
 		},
 		CASE_MS,
 	);
