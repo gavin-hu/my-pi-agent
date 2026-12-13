@@ -135,9 +135,9 @@ describe("review client", () => {
 		const view = clientFunction("syncView");
 		expect(view).toContain("paintBandView(");
 		expect(clientFunction("paintBandView")).toContain('getElementById("band-view")');
-		// The header's count is the open ones, and it says so: a bare "3 notes" beside a column headed
-		// "Notes 3" read as a note gone missing, because the column counts the settled ones too.
-		expect(clientFunction("updateState")).toContain('" open note"');
+		// The chip names the turn and no figure: the count's homes are the band's chip and the column's
+		// head, and the third copy here is the drift #1674 closed and #1740 removed.
+		expect(clientFunction("updateState")).not.toContain("open note");
 	});
 
 	test("puts the tab stop back after it rebuilds the block it was in", () => {
@@ -318,23 +318,18 @@ describe("review client", () => {
 		expect(REVIEW_CLIENT_JS).not.toContain(">= 200");
 	});
 
-	test("settles on a terminal state instead of Offline", () => {
-		// The kit's pill carries the page's own words, lowercased like the other served pages'.
-		expect(REVIEW_CLIENT_JS).toContain('"approved" + suffix');
-		expect(REVIEW_CLIENT_JS).toContain('"saved" + suffix');
-		expect(REVIEW_CLIENT_JS).toContain('"closed" + suffix');
-		// The four connection states are the shared client's, painted through the kit's one table;
-		// a settled review is decided above all four.
-		expect(REVIEW_CLIENT_JS).toContain("paintLiveState(stateEl, liveState, suffix)");
+	test("settles on a terminal state on the kit's pill, and offers its one reload control", () => {
+		// The kit's pill carries the page's own words, and a settled word is the whole label: a count
+		// behind it was the third copy of one figure (#1740).
+		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "success", "approved")');
+		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "success", "saved")');
+		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "", "closed")');
+		// The parked word is the page's too, and the four connection states are the shared client's.
+		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "accent", "working \\u00b7 with Pi")');
+		expect(REVIEW_CLIENT_JS).toContain("paintLiveState(stateEl, liveState)");
+		// The shape is shared, and a stale page reveals the chip rather than building a button.
 		expect(REVIEW_CLIENT_JS).toContain('if (!settled && liveState === "dead") offerReload()');
-	});
-
-	test("paints the kit's live pill and offers the kit's one reload control", () => {
-		// The shape is shared (`paintLive`, `#reload-hint`); the settled words are this page's, and a
-		// stale page — a dropped stream or a plan that moved — reveals the chip rather than building
-		// a button into the controls.
 		expect(REVIEW_CLIENT_JS).toContain('getElementById("reload-hint")');
-		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "success", "approved" + suffix)');
 		expect(REVIEW_CLIENT_JS).toContain("function offerReload()");
 		expect(REVIEW_CLIENT_JS).not.toContain(".review-controls");
 	});
