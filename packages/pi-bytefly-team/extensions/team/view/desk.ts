@@ -446,8 +446,10 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
   .board-mail__head > .board-mail__from,.board-mail__head > .board-mail__to{flex:0 1 auto;min-width:0;max-width:none}
 }
 /* The reading block carries the measure — never wider than 68 characters of its own face — and the cell
-   carries the width. Four margins rank the blocks; the grid's rows carry no gap of their own. */
-.board-mail__debt,.board-mail__whole,.board-mail__chain,.board-mail__facts,.board-mail__doors{max-width:var(--desk-measure)}
+   carries the width. The register does not: it is a column beside the text at 1400 and the message's
+   footer below it, so it takes the cell's width and a long path or title has the room to be read. Four
+   margins rank the blocks; the grid's rows carry no gap of their own. */
+.board-mail__debt,.board-mail__whole,.board-mail__chain,.board-mail__doors{max-width:var(--desk-measure)}
 /* The body is the one thing on this tab a reader reads rather than scans: the text's own size, the relaxed
    leading, and a rule under it — the one boundary in the cell, between what a reader reads and what
    places it. */
