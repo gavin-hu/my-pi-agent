@@ -21,12 +21,12 @@ import {
 	writeJsonAtomic,
 } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { busPaths, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
-import { deferredLoad, moduleGone } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
+import { deferredLoad } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { type HostIdentity, type HostRecord } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import { type BusMessage, holdsMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { ClaimsStore } from "./claims-store.ts";
 import type { MailStore } from "./mail-store.ts";
-import { MESSAGE_TTL_MS, UNHELD_GRACE_MS } from "./protocol.ts";
+import { MESSAGE_TTL_MS, NO_SWEEP, UNHELD_GRACE_MS } from "./protocol.ts";
 import type {
 	ClaimConflict,
 	ClaimRecord,
@@ -45,30 +45,10 @@ const STANDING_SWEEP_MS = 60_000;
  * The three `lib/` modules this entry defers: one `import()` literal each, so every site awaits one
  * load. This file is the entry's one statically-loaded module with room for them — `open.ts` and
  * `status.ts` reach the thunks, and the mail family is handed the sweep (#1211).
- *
- * A load the tree no longer has answers in words rather than as a bare specifier: a pane that started
- * before a landing moved a module holds the path, not the file, and `/reload` is its whole repair
- * (#1728).
  */
 export const recordTypes = () => deferredLoad(import("@gavin-hu/pi-bytefly/lib/record/session/record.ts"));
 export const hostTypes = () => deferredLoad(import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"));
-export const tempSweep = () => sweepsOnly(import("../session/temps.ts"));
-
-/**
- * The temp sweep, or the no-op a pane older than a landing gets.
- *
- * A sweep is maintenance — the rule this store already states for `sweepStanding`: the door that
- * pruned still answers. So a pane whose bundle names a sweep module the tree no longer has must not
- * lose the mail to it: the sweep is skipped, the temps it would have taken keep until the next one,
- * and the pane's `/reload` sweeps them. Anything that is not a gone module is rethrown, because a
- * sweep that fails for its own reason is still a failure worth hearing.
- */
-export async function sweepsOnly(load: Promise<typeof import("../session/temps.ts")>) {
-	return load.catch((error: unknown) => {
-		if (!moduleGone(error)) throw error;
-		return { dropStaleTemps: async (): Promise<void> => undefined };
-	});
-}
+export const tempSweep = () => deferredLoad(import("../session/temps.ts"), NO_SWEEP);
 
 export interface BusStoreOptions {
 	/** The repository bus directory, e.g. `<agent-dir>/repos/<id>/session-bus`. */

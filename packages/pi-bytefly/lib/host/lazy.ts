@@ -214,11 +214,14 @@ export function moduleGone(error: unknown): boolean {
  * failure arrives mid-turn with nothing but the specifier to show. This keeps the specifier and adds
  * the door: `/reload` re-reads what the process holds, and that is the whole repair.
  *
- * Every other failure passes through as it came, because a module's own throw is its own.
+ * Every other failure passes through as it came, because a module's own throw is its own. An
+ * `instead` is the caller whose load is maintenance — the value stands in and the door still
+ * answers; nothing is stood in for anywhere else.
  */
-export function deferredLoad<T>(load: Promise<T>): Promise<T> {
+export function deferredLoad<T>(load: Promise<T>, instead?: T): Promise<T> {
 	return load.catch((error: unknown) => {
 		if (!moduleGone(error)) throw error;
+		if (instead !== undefined) return instead;
 		const specifier = error instanceof Error ? error.message : String(error);
 		throw new Error(
 			`a module this session imports is not in the tree: run /reload, then this call again — ${specifier}`,
