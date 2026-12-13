@@ -189,8 +189,8 @@ describe("review session", () => {
 	});
 
 	test("resolves a refine with the direction typed and the notes beside it", async () => {
-		// The fourth door ends the round like approve and unlike a save: the page is closed, not parked,
-		// and the words travel as the round's own refinement rather than as a note (§1685).
+		// The fourth door is answered like a save — the model rewrites the plan and `present` runs again —
+		// so the page parks rather than closing, and the words travel as the round's own refinement (§1685).
 		const session = await start("# Plan\n\n## Steps\n- [ ] step\n", { canApprove: true });
 		const note = postedNote("steps", "name the ceiling");
 		const response = await pagePost(session, "/api/refine", { notes: [note], refinement: "tighten it" });
@@ -203,7 +203,9 @@ describe("review session", () => {
 			expect(result.notes).toEqual([note]);
 			expect(result.plan.content).toContain("name the ceiling");
 		}
-		expect(session.parked, "a refine ends the page rather than parking it").toBe(false);
+		expect(session.parked, "a refine parks the page for the revision it asks for").toBe(true);
+		// Parked, not closed: the tab the reader is on still answers, and its socket is still open.
+		expect((await fetch(session.url)).status).toBe(200);
 	});
 
 	test("refuses approve when the session is comment-only", async () => {

@@ -75,6 +75,40 @@ describe("a review's rounds", () => {
 		expect(session.parked).toBe(false);
 	});
 
+	test("a refine parks the page, and the next ask answers through it", async () => {
+		const { review, session, rewrite } = await startWithStore({}, {}, PLAN);
+
+		// The reader refines from the page: the direction and the notes go back to Pi, and the tab
+		// stays where it is — a refine is answered like a save (#1724).
+		const refined = await pagePost(session, "/api/refine", {
+			notes: [postedNote("steps", "say how")],
+			refinement: "tighten the steps",
+		});
+		expect(refined.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("refined");
+		if (result.status === "refined") expect(result.refinement).toBe("tighten the steps");
+		expect(session.parked).toBe(true);
+		expect(review.parkedFor?.(PATH)).toBe(true);
+
+		// The model rewrites and asks again: the same page, told the revision to read.
+		const events = await fetch(eventsUrl(session));
+		const frame = nextFrame(events.body);
+		const next = `${PLAN}\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 2, sections: {}, deviations: [] })}`;
+		rewrite(next);
+		const again = await review.start("/repo", revised(next), { canApprove: true });
+		expect(again.kind).toBe("open");
+		if (again.kind !== "open") return;
+		expect(again.session).toBe(session);
+		expect(again.session.parked).toBe(false);
+		expect(again.revived).toEqual({ rev: expect.any(String) });
+		expect(JSON.parse(await frame)).toEqual({ kind: "plan", round: 1, rev: expect.any(String) });
+
+		// And the round that follows still ends the review like any other.
+		await fetch(cancelUrl(session), { method: "POST" });
+		expect((await session.done).status).toBe("cancelled");
+	});
+
 	test("a parked page whose tab closes ends itself", async () => {
 		// Nothing awaits the next round between rounds, so a page left alone must release the mount
 		// rather than hold its prefix and its poll for the rest of the session.

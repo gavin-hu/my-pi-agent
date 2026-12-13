@@ -383,14 +383,11 @@ ${WEB_ROW_JS}
       clearDraft: clearDraft,
       markClean: function () { dirty = false; },
       markParked: markParked,
-  markSettled: function (kind) {
-    if (kind === "saved") saved = true;
-    else if (kind === "approved") approved = true;
-    else closed = true;
-    // A refine ends the page like a close — nothing more is written, the stream stops — and keeps its
-    // own word for the chip, so "refined" is not reported as a closed review.
-    if (kind === "refined") refined = true;
-  },
+      markSettled: function (kind) {
+        if (kind === "saved") saved = true;
+        else if (kind === "approved") approved = true;
+        else closed = true;
+      },
       // Between the press and the answer nothing is settled: the page says what it asked and takes
       // its verbs off, and only a failure hands them back (#1700).
       pending: function () { return pending; },

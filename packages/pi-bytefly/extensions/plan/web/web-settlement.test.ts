@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { approveReview, cancelReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
+import { approveReview, cancelReview, refineReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
 import { handleKey, rememberSelection, WEB_KEYS_JS } from "./web-keys.ts";
 
 describe("review settlement", () => {
@@ -148,6 +148,20 @@ describe("review settlement", () => {
 		const viewer = harness({ ok: true, status: 200, body: null }, { role: () => "viewer" });
 		expect(cancelReview(viewer.deps)).toBeNull();
 		expect(viewer.calls.sent).toEqual([]);
+	});
+
+	test("a refine parks like a save, and says so while the page waits", async () => {
+		const refine = harness({ ok: true, status: 200, body: null });
+		await refineReview(refine.deps, "tighten the steps");
+		// The direction is answered like a save: the page keeps its stream and waits for the revision,
+		// so nothing is settled and nothing closes (891858).
+		expect(refine.calls.parked).toBe(1);
+		expect(refine.calls.settled).toEqual([]);
+		expect(refine.calls.lock).toBe(1);
+		expect(refine.painted.at(-1)).toEqual({
+			text: "Refined \u2014 Pi is revising; this page follows it.",
+			kind: "saved",
+		});
 	});
 
 	test("a half-written comment refuses the way out before anything is sent", async () => {
