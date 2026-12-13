@@ -185,6 +185,7 @@ export const BOARD_CLASS = {
 	/** The whole body, at the desk's measure. */
 	mailWhole: "board-mail__whole",
 	mailFacts: "board-mail__facts",
+	mailRail: "board-mail__rail",
 	/** The one link in that block: the card a message is about, pressed to open its record. */
 	mailFactLink: "board-mail__fact-link",
 	/** A name inside a row: it is the flex item that may be cut, so the ellipsis lands on a box. */
