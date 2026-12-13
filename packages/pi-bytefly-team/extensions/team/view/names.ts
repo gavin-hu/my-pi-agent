@@ -36,7 +36,7 @@ export const BOARD_CLASS = {
 	skeleton: "board-skeleton",
 	// The band above the lanes: the head the seat reads first, and the facts line under each row.
 	band: "board-band",
-	// The chrome's presence line: four names, then a count, and the sheet it opens.
+	// The chrome's presence button: the count, and the sheet it opens; the names are its hover.
 	presence: "board-presence",
 
 	// One lane: a head with a tone rule, then rows.
