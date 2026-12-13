@@ -5,8 +5,7 @@
 Every session on a repository works the same round, so the first question before a card is *who else is
 holding one*, and the second is *what did somebody just say*. This extension is both: `/team` prints
 who is here, `card` works the cards, `team` carries the mail, and `/lead` moves the seat that signs.
-They were three extensions — `board`, `session-bus` and `team` — and are one, because a join is the
-precondition all three obey.
+They were three extensions — `board`, `session-bus` and `team` — and are one, because a join is the precondition all three obey.
 
 ![the round's window on its Works tab](../../assets/screens/board.png)
 ![the roster sheet over the Works tab](../../assets/screens/team.png)
@@ -26,6 +25,7 @@ precondition all three obey.
 | Join the team | `/team join <label>`, or a bare `/team join` for the first free name in `team.teammates` |
 | Replace a live peer's name | `/team join --take <label>`, which displaces the peer wearing it |
 | Work a card | `card list` for the board, `card show <id>`, `card take <id>`, then the lane's verbs |
+| Start a fresh session | `/next` — replaces the session once nothing of yours is open; a card in `plan` or `execute` refuses and names the release, a parked one does not, and `/new` starts a session without the check |
 | Serve the round as a window | `/board open` serves one window at `/team`, on the session's own port; a second session attaches to the tab already open |
 | Take or hand the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` |
 | See what needs the pen | `team state` — the seat's four sections, unfitted: what needs a decision, what is owed a sign |
@@ -40,8 +40,7 @@ Join the team as billing, then tell me who else is here.
 ```
 
 The model asks the round for the name and answers with the join clause — `teammate · free: gavin, tom,
-jack, mike, sam · 0 unread · /team leave to leave.` — and a second `/team` draws every member it can
-see.
+jack, mike, sam · 0 unread · /team leave to leave.` — and a second `/team` draws every member it can see.
 
 ## Reference
 
@@ -59,7 +58,9 @@ that reached this session's inbox and the cards a pen owes — and its head is t
 holding the seat reads **NEEDS YOU**, every other reads **WAITING**. A lane head counts its
 cards and states what the lane owes — `· 2 to sign` for the pens, the pool's own split `· 2 ready ·
 1 shelved`, `· 1 to sweep` on Done — and a lane holding claimed work ends with one line that judges it,
-`stranded 2 · oldest 26h`, absent on a lane with nothing wrong. Every head is drawn one way: its role as
+`stranded 2 · oldest 26h`, absent on a lane with nothing wrong. A card whose holder is inside a turn wears
+a green ring before its name — the roster's live-dot green — and no idle, quiet or absent session, parked
+or finished card, or card awaiting a signature draws one. Every head is drawn one way:
 a rule under the word, its text on the lanes' own left edge. Who is here is the chrome's presence button — the count, with the names on its hover and in the sheet — and
 it opens the **roster sheet**: the seat pinned first (drawn even when empty), a card ringed in the accent is
 a turn in progress, what each session holds under its name, and the machines the bus has seen. **Mails** is
@@ -121,8 +122,7 @@ id counter, `seat.json`, `members/`, `mail/`, `claims/`, `hosts/` — with one w
 - The round reads the cards and nothing more: `/team` cannot move one, take the seat, or land anything.
 - A name belongs to a live record. Nothing renames a peer, and no session can take a name another live record holds without `--take`.
 - `/team leave` refuses while a card in your hand is open or the seat is yours — a leave that stranded either would be two refusals away from a session nobody can reach.
-- The switch is the whole round: `PI_DISABLED_EXTENSIONS=team` takes the cards and the mail with it. A
-  build that names an older switch still closes the half it always closed.
+- The switch is the whole round: `PI_DISABLED_EXTENSIONS=team` takes the cards and the mail with it. A build that names an older switch still closes the half it always closed.
 
 ## Settings
 

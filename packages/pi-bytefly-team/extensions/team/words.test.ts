@@ -37,18 +37,17 @@ const long = (entry: BoardWord): string => {
 describe("/board's words", () => {
 	test("names every word it accepts, in the order a user meets them", () => {
 		// The vocabulary is the user-facing contract, so it is literal here: the page's pair, then the
-		// pen's three, then the session's own. A word that writes something the `board` tool owns is not on
-		// this surface — which is why there is no lane, contract or sweep word to list, and no flag at all,
-		// because a flag standing where a word goes is what used to make the bare word branch. `land` is
-		// here because publishing a signature is the keyboard's act, not the tool's (#1736): the two
-		// callers who need it are the person who signed and the session that may not take the seat.
+		// pen's three. A word that writes something the `board` tool owns is not on this surface — which is
+		// why there is no lane, contract or sweep word to list, and no flag at all, because a flag standing
+		// where a word goes is what used to make the bare word branch. `land` is here because publishing a
+		// signature is the keyboard's act, not the tool's (#1736): the two callers who need it are the
+		// person who signed and the session that may not take the seat. `next` is `/next`'s, since #1733.
 		expect(BOARD_WORDS.map((entry) => long(entry))).toEqual([
 			"open",
 			"close",
 			"sign <id> --why <sentence>",
 			"hold <id> --why <sentence>",
 			"land <id>",
-			"next",
 		]);
 	});
 
@@ -66,6 +65,7 @@ describe("/board's words", () => {
 			["review", "that door is /board sign <id>"],
 			["exit", "that door is /board close"],
 			["stop", "that door is /board close"],
+			["next", "that door is /next"],
 			["archive", "card sweep <id> is the card tool's, and a session on the team runs it"],
 			["delegate", "card hand <id> is the card tool's, and the session holding the card runs it"],
 		];
@@ -111,12 +111,6 @@ describe("/board's words", () => {
 		expect(notifications.at(-1)).toBe("board: sign takes no --rote — try --why <sentence>");
 	});
 
-	test("refuses any flag on a word that declares none", async () => {
-		// A word with no flags takes none, and the sentence names its usage rather than a list of none.
-		const { notifications } = await run("next --root ./tree");
-		expect(notifications.at(-1)).toBe("board: next takes no --root — it takes none: /board next");
-	});
-
 	test("refuses a flag whose value was left off, before any store is opened", async () => {
 		// `--why` owns the rest of the line, so its value is the one that can go missing.
 		const { notifications } = await run("sign 4 --why");
@@ -124,14 +118,9 @@ describe("/board's words", () => {
 	});
 
 	test("refuses a word the row does not take, by counting its slots", async () => {
-		const bare = await run("next 4");
-		expect(bare.notifications.at(-1)).toBe(
-			"board: /board next takes no card — the session it starts finds yours on its first turn",
-		);
 		const second = await run("sign 4 5");
 		expect(second.notifications.at(-1)).toBe("board: sign takes one card — try /board sign <id>");
-		// The flag owns the rest of the line, so a card after it is the reason, not a second card: what the
-		// row refuses is a card it does not take, which `next` answers above.
+		// The flag owns the rest of the line, so a card after it is the reason, not a second card.
 	});
 
 	test("warns about a word it does not know, and lists the ones it does", async () => {
