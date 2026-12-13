@@ -23,7 +23,7 @@
  * what a merge needs, and it is why the key's form is spelled here once rather than at each caller
  * — an absolute key works on node and does nothing on bun, and a suite cannot tell the difference.
  *
- * `deferredLoad` is the same sentence for the load a session makes later: a module the tree no longer
+ * `loadOrRepair` is the same sentence for the load a session makes later: a module the tree no longer
  * has answers the one word that repairs the pane, instead of a path a reader cannot act on.
  */
 
@@ -218,7 +218,7 @@ export function moduleGone(error: unknown): boolean {
  * `instead` is the caller whose load is maintenance — the value stands in and the door still
  * answers; nothing is stood in for anywhere else.
  */
-export function deferredLoad<T>(load: Promise<T>, instead?: T): Promise<T> {
+export function loadOrRepair<T>(load: Promise<T>, instead?: T): Promise<T> {
 	return load.catch((error: unknown) => {
 		if (!moduleGone(error)) throw error;
 		if (instead !== undefined) return instead;
