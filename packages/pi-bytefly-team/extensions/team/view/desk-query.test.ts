@@ -1,20 +1,21 @@
 /**
- * The desk's three columns, over a real bus: the cards index, the mail that names them, and the
- * message it opened. The claim this suite exists for is the column's honesty condition: the number
- * printed on a card row is the messages the mails column will draw under it, because a filter that
- * says three and shows five is a filter a reader stops believing. Both are computed by one function,
- * so what is checked here is that the page uses it — one group per card, the list from those groups,
- * and the same set for the count.
+ * The desk's cards column, over a real bus: one row per card the mail names, narrowed by the page's
+ * one filter.
  *
- * The other half is the one filter. `/` opens the chrome's `filter cards` on this tab as well as on the
- * works, and the query is what narrows the desk: the cards a query does not name are not rows, the mail
- * sections under them go with them, and the message's chain is read from what is drawn. The session
+ * The claim this suite exists for is the column's honesty condition: the number printed on a card row
+ * is the messages the mails column will draw under it, because a filter that says three and shows five
+ * is a filter a reader stops believing. Both are computed by one function, so what is checked here is
+ * that the page uses it — one group per card, the list drawn from those groups, and the same set
+ * counted.
+ *
+ * The other half is that one filter. `/` opens the chrome's `filter cards` on this tab as well as on
+ * the works, and the query is what narrows the desk: a card the query does not name is not a row, the
+ * mail sections under it go with it, and the message's chain is read from what is drawn. The session
  * scope this column used to carry is gone (#1716), so a card row is the only narrowing and the
  * address's `who` is a word the page no longer reads.
  *
- * The three heads still share one line at the width that draws three columns: the rule under each must
- * land on one y, because three heads that disagree by 8px read as a rendering fault rather than as
- * three columns, and no case that only counts rows would ever say so.
+ * The pane's own geometry — the three heads on one line, the scroll, the rail at 2K — is
+ * `desk-pane.test.ts`, on the same bus.
  *
  * Nothing here registers `session-bus`: the records and inboxes are files its peers wrote, which is the
  * state a repository is in with the extension switched off.
@@ -27,7 +28,7 @@ import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
-import { busMessage, landMessage, writeBusRecord } from "../../../../../test/helpers/bus.ts";
+import { filedBy, landMessage, writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
@@ -42,18 +43,11 @@ const clock = makeClock(1_760_000_000_000);
 /** How long a case that boots a page over a real bus may take. */
 const CASE_MS = 30_000;
 
-const PEER = { id: "s-peer", label: "billing-peer" } as const;
-
 /** The id a session is filed under on the bus; `Actor.id` is optional only for the person. */
 const idOf = (actor: { id?: string; label: string }): string => actor.id ?? actor.label;
 
-/** One message as this suite files it: from the lead, stamped, and overridable field by field. */
-const filed = (fields: Partial<BusMessage> & { id: string; to: string; toLabel: string }): BusMessage => ({
-	...busMessage(fields.id, fields.to, fields.at ?? clock.now() - 60_000),
-	from: idOf(LEAD),
-	fromLabel: LEAD.label,
-	...fields,
-});
+/** One message as this suite files it: from the lead, a minute old, and overridable field by field. */
+const filed = (fields: Parameters<typeof filedBy>[2]): BusMessage => filedBy(LEAD, clock.now() - 60_000, fields);
 
 /** One node's own text, as a drawn row or count reads it. */
 interface Drawn {
@@ -128,21 +122,15 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 	beforeAll(async () => {
 		bus = mkdtempSync(join(tmpdir(), "pi-board-desk-query-"));
 		const now = clock.now();
-		for (const session of [LEAD, CORE, PEER]) {
+		for (const session of [LEAD, CORE]) {
 			writeBusRecord(bus, { id: idOf(session), label: session.label, lastSeen: now });
 		}
-		// One broadcast to all three, one handoff to one session, and one message about a card the
-		// fixture seeds — the three shapes the facts block knows how to place.
-		for (const session of [LEAD, CORE, PEER]) {
+		// One broadcast, one handoff with no card, and an ask about a card the fixture seeds: the three
+		// shapes the facts block knows how to place.
+		for (const session of [LEAD, CORE]) {
 			await landMessage(
 				bus,
-				filed({
-					id: "m-bcast",
-					to: idOf(session),
-					toLabel: session.label,
-					kind: "event",
-					text: "the gateway is back",
-				}),
+				filed({ id: "m-bcast", to: idOf(session), toLabel: session.label, kind: "event", text: "the gateway is back" }),
 				now - 60_000,
 			);
 		}
@@ -160,11 +148,18 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 			}),
 			now - 20_000,
 		);
-		// A second message about #3, so that card is a section rather than a row; a reply to the ask
-		// that names no card, which is the message a filter can hide and its chain must not draw.
+		// A second message about #3, so that card is a section rather than a row; and a reply to the ask
+		// that names no card, which is the message a filter can hide and its chain must not fence.
 		await landMessage(
 			bus,
-			filed({ id: "m-about-3b", to: idOf(CORE), toLabel: CORE.label, kind: "event", about: "#3", text: "routes wired" }),
+			filed({
+				id: "m-about-3b",
+				to: idOf(CORE),
+				toLabel: CORE.label,
+				kind: "event",
+				about: "#3",
+				text: "routes wired",
+			}),
 			now - 12_000,
 		);
 		await landMessage(
@@ -172,9 +167,8 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 			filed({ id: "m-answer", to: idOf(CORE), toLabel: CORE.label, replyTo: "m-about", text: "stored once" }),
 			now - 8_000,
 		);
-		// Mail about three more cards, so the column has a set to narrow: one the works board also holds
-		// (#1), one a query can name but the desk holds differently (#4), and one the board no longer has
-		// (#77) — mail outlives the card it names.
+		// Mail about three more cards, so the column has a set to narrow: cards the works board also
+		// holds, and one it does not — mail outlives the card it names.
 		await landMessage(bus, filed({ id: "m-about-1", to: idOf(CORE), toLabel: CORE.label, about: "#1" }), now - 50_000);
 		await landMessage(
 			bus,
@@ -183,21 +177,6 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 		);
 		await landMessage(bus, filed({ id: "m-about-5", to: idOf(CORE), toLabel: CORE.label, about: "#5" }), now - 45_000);
 		await landMessage(bus, filed({ id: "m-lost", to: idOf(CORE), toLabel: CORE.label, about: "#77" }), now - 25_000);
-		// Enough mail that the list is taller than the pane it scrolls in, so a walk down it can leave
-		// the selected row out of sight — which is the case the one scroll per selection exists for.
-		for (let index = 0; index < 24; index += 1) {
-			await landMessage(
-				bus,
-				filed({
-					id: `m-fill-${String(index).padStart(2, "0")}`,
-					to: idOf(CORE),
-					toLabel: CORE.label,
-					text: "the gateway dropped three connections in a row and the retry loop kept the queue full",
-					at: now - 90_000 - index * 1_000,
-				}),
-				now - 90_000 - index * 1_000,
-			);
-		}
 		board = await openBoardBrowser({ now: clock.now, seed: seedWorkingBoard, bus });
 	}, CASE_MS);
 
@@ -301,6 +280,7 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 			const row = '#board-desk-list [data-mail="m-hand"]';
 			expect(await inside(page, `${row} .board-mail__from`)).toEqual([LEAD.label]);
 			expect(await inside(page, `${row} .board-mail__to`)).toEqual([CORE.label]);
+			// And a query that hides the row takes it with it, rather than leaving one end behind.
 			await filterDesk(page, "webhook");
 			expect(await inside(page, `${row} .board-mail__from`)).toEqual([]);
 		},
@@ -328,7 +308,7 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 			const address = new URL(page.url()).searchParams;
 			expect(address.get("card")).toBe("3");
 			expect(address.get("who")).toBe(null);
-			// And a reload lands on the same three panes: the card is the desk's own state.
+			// A reload lands on the same three panes: the card is the desk's own state.
 			await page.reload();
 			await desk(page);
 			expect((await cardRows(page)).find((row) => row.pressed)?.key).toBe("3");
@@ -364,160 +344,4 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 		},
 		CASE_MS,
 	);
-
-	test(
-		"scrolls the row j lands on into the list's own box",
-		async () => {
-			// A row a reader cannot see is a row the key did not walk to: the selection is the address,
-			// so the mark moves either way, and only the scroll makes the page say so.
-			const page = await desk(await board.reuse());
-			// Twelve rows down a list longer than its pane: the walk is what puts the selection below the fold.
-			for (let step = 0; step < 20; step += 1) await page.keyboard.press("j");
-			const seen = await page.evaluate(() => {
-				const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
-					.document;
-				const list = document.querySelector("#board-desk-list");
-				const row = document.querySelector('#board-desk-list [aria-selected="true"]');
-				if (list === null || row === null) throw new Error("the desk drew no selected row to measure");
-				const pane = list.getBoundingClientRect();
-				const box = row.getBoundingClientRect();
-				return { paneTop: pane.top, paneBottom: pane.bottom, top: box.top, bottom: box.bottom, scroll: list.scrollTop };
-			});
-			expect(seen.scroll).toBeGreaterThan(0);
-			expect(seen.top).toBeGreaterThanOrEqual(seen.paneTop - 1);
-			expect(seen.bottom).toBeLessThanOrEqual(seen.paneBottom + 1);
-		},
-		CASE_MS,
-	);
-
-	test(
-		"puts the three heads on one line, at one height",
-		async () => {
-			const page = await desk(await board.reuse());
-			await page.setViewportSize({ width: 1440, height: 900 });
-			// A wait for the layout itself: the panes are a grid, so a head only lines up once the new width
-			// has been laid out and the cards column is the track it draws at.
-			await page.waitForFunction(
-				() => {
-					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
-						.document;
-					const cards = document.querySelector("#board-desk-cards");
-					return cards !== null && Math.round(cards.getBoundingClientRect().width) >= 280;
-				},
-				undefined,
-				{ timeout: PAINT_MS },
-			);
-			const heads = await page.evaluate(() => {
-				const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
-					.document;
-				const of = (selector: string): { top: number; bottom: number; height: number } => {
-					const node = document.querySelector(selector);
-					if (node === null) throw new Error(`no ${selector} to measure`);
-					const rect = node.getBoundingClientRect();
-					return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), height: Math.round(rect.height) };
-				};
-				return {
-					cards: of("#board-desk-cards .bf-section__cap"),
-					list: of("#board-desk-list .bf-section__cap"),
-					read: of("#board-desk-read .board-mail__head"),
-				};
-			});
-			expect(heads.cards.top).toBe(heads.list.top);
-			expect(heads.list.top).toBe(heads.read.top);
-			expect(heads.read.height).toBe(heads.list.height);
-			expect(heads.cards.height).toBe(heads.list.height);
-			// The three are the kit's caption and the message's own head, one box each: a page that drew a
-			// second kind of head in its place would fail here rather than in a screenshot.
-			expect(
-				await page.$$eval(
-					"#board-desk .bf-section__cap, #board-desk .board-mail__head",
-					(nodes) => nodes.length,
-				),
-			).toBe(3);
-		},
-		CASE_MS,
-	);
-
-	test(
-		"moves the facts to a rail beside the text at 2K, and back under it below the band",
-		async () => {
-			// The 68ch cap was invisible at 1280 and dominant at 2560: the rail spends the surplus on structure,
-			// and the width of the text never moves.
-			const page = await desk(await board.reuse());
-			// The newest message names no card and no path, and the facts block is what the rail holds: open the one
-			// that does, so the case measures the same block at both widths.
-			await page.click('#board-desk-list [data-mail="m-about"]');
-			await page.waitForSelector("#board-desk-read .board-mail__facts", { timeout: PAINT_MS });
-			const read = async () =>
-				page.evaluate(() => {
-					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
-						.document;
-					const text = document.querySelector("#board-desk-read .board-mail__whole");
-					const facts = document.querySelector("#board-desk-read .board-mail__facts");
-					if (text === null || facts === null) throw new Error("the message drew no text or facts to measure");
-					const t = text.getBoundingClientRect();
-					const f = facts.getBoundingClientRect();
-					return { textRight: t.right, textWidth: t.width, factsLeft: f.left, factsTop: f.top, textBottom: t.bottom };
-				});
-			await page.setViewportSize({ width: 2560, height: 1440 });
-			await page.waitForFunction(
-				() => {
-					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
-						.document;
-					const text = document.querySelector("#board-desk-read .board-mail__whole");
-					const facts = document.querySelector("#board-desk-read .board-mail__facts");
-					if (text === null || facts === null) return false;
-					return facts.getBoundingClientRect().left > text.getBoundingClientRect().right - 1;
-				},
-				undefined,
-				{ timeout: PAINT_MS },
-			);
-			const wide = await read();
-			expect(wide.factsLeft).toBeGreaterThan(wide.textRight - 1);
-			// The measure holds: the rail takes the surplus, never the line.
-			expect(wide.textWidth).toBeLessThan(700);
-			await page.setViewportSize({ width: 1440, height: 900 });
-			await page.waitForFunction(
-				() => {
-					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
-						.document;
-					const text = document.querySelector("#board-desk-read .board-mail__whole");
-					const facts = document.querySelector("#board-desk-read .board-mail__facts");
-					if (text === null || facts === null) return false;
-					return facts.getBoundingClientRect().top > text.getBoundingClientRect().bottom - 1;
-				},
-				undefined,
-				{ timeout: PAINT_MS },
-			);
-			const narrow = await read();
-			expect(narrow.factsTop).toBeGreaterThan(narrow.textBottom - 1);
-		},
-		CASE_MS,
-	);
-
-	test(
-		"opens the card a message is about, from the facts under its text",
-		async () => {
-			// The card is named as a control rather than printed as text: the record is one press away,
-			// and the pane that shows it is the page's own dialog rather than a second reading surface.
-			const page = await desk(await board.reuse());
-			await page.click('#board-desk-list [data-mail="m-about"]');
-			await page.waitForSelector("#board-desk-read .board-mail__fact-link", { timeout: PAINT_MS });
-			expect(await page.textContent("#board-desk-read .board-mail__fact-link")).toBe(
-				"#3 Billing webhook accepts orders",
-			);
-			await page.click("#board-desk-read .board-mail__fact-link");
-			await page.waitForSelector("#board-card-dialog:not([hidden])", { timeout: PAINT_MS });
-			expect(await page.textContent("#card-dialog-title")).toBe("Billing webhook accepts orders");
-			// The paths the message named are beside it, which is the fact the rail used to hold alone.
-			expect(await page.textContent("#board-desk-read .board-mail__facts")).toContain("src/billing");
-		},
-		CASE_MS,
-	);
 });
-
-/** A node the page reads a box from, as these cases declare the sliver they touch. */
-interface Boxed {
-	getBoundingClientRect(): { top: number; bottom: number; left: number; right: number; width: number; height: number };
-	scrollTop: number;
-}
