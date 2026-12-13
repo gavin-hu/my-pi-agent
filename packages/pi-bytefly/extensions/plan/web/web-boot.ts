@@ -171,8 +171,13 @@ ${WEB_CONFIRM_JS}
       sheetOpen: function () { return window.bfKeys.isOpen(); },
       toggleSheet: function () { window.bfKeys.toggle(); },
       moveActive: function (delta) {
+        var list = blockElements(planEl);
         var next = moveActive(planEl, activeIndex, delta);
-        if (next !== null) activeIndex = next;
+        if (next === null) return;
+        activeIndex = next;
+        // The wash is the mark and the scroll is the place on screen; the keyboard and the quiet
+        // region are the reader's, which a step used to leave behind (#1723).
+        placeReader(list[next], next, list.length);
       },
       moveComment: moveComment,
       cycleView: cycleView,

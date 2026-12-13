@@ -135,14 +135,22 @@ export function renderOutline(
 			removed.textContent = "\u2212" + item.removed;
 			link.appendChild(removed);
 		}
-		// The size, beside the name: the one fact about length now that every row shares a height.
+		// The size, beside the name: the one fact about length now that every row shares a height. It says
+		// what it counts, because a rail reading "Context 7" names neither the section nor the number (#1723).
 		if (item.size !== undefined) {
 			const size = el("span", "review-nav__size");
 			size.textContent = String(item.size);
+			const saidSize = item.size === 1 ? "1 block" : item.size + " blocks";
+			size.setAttribute("role", "img");
+			size.setAttribute("aria-label", saidSize);
+			size.title = saidSize;
 			link.appendChild(size);
 		}
 		const count = el("span", "review-nav__count");
 		count.hidden = true;
+		// Drawn as empty and filled by the facts below, which are where its sentence is written: the
+		// number and what it counts are the same fact, so the two are painted together.
+		count.setAttribute("role", "img");
 		link.appendChild(count);
 		// A jump is the reader naming the section they want, so the mark moves to it at once; the
 		// scroll pass still owns it from the next scroll on.
@@ -331,7 +339,13 @@ export function renderFacts(
 		const node = counters[section.line];
 		if (!node) continue;
 		const value = node.hidden ? 0 : Number(node.textContent);
-		node.textContent = String(value + 1);
+		const filled = value + 1;
+		node.textContent = String(filled);
+		// The count says what it counts, as the badge beside a thread does: the row's name is a section
+		// and its facts, and "Context 7 1" names neither (#1723).
+		const said = filled === 1 ? "1 note" : filled + " notes";
+		node.setAttribute("aria-label", said);
+		node.title = said;
 		node.hidden = false;
 	}
 }
