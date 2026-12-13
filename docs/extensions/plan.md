@@ -90,7 +90,7 @@ notes column rides the
 plan's own scroll rather than carrying a scrollbar of its own — a note's line is the line of the block it is on —
 and under 860 the column is a row under the document, where it scrolls itself. A note is written the moment you add it, so
 the other surface reads the same plan and a reload restores what you have not sent: the card wears `✎ draft` until
-a round promotes it, and `s` is what does. The thread survives the revision that answers it — each note comes back `applied in rev 3`, `declined in rev 3: why` or `answered in
+a round promotes it, and `s` is what does; a dot on the Save door marks notes this tab has not filed, and the door says its own outcome when they land — `Save feedback ✓` for a moment, not a sentence in the header. The thread survives the revision that answers it — each note comes back `applied in rev 3`, `declined in rev 3: why` or `answered in
 rev 3: words`. The model reads them marked: `[refine · plan]` is a direction to rewrite that far, `[ask]` wants
 words on its card, an unmarked line is a note to weigh, and a state a note's kind cannot carry is refused. The
 header's second row names the section the reader is in, and `View only` on a shared link. Only that page approves,
