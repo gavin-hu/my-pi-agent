@@ -61,18 +61,24 @@ export async function executeWrite(
 	// The one record for the two modules this action reaches — the composer of the file and the
 	// sweep that keeps the store's bound after a save — so neither is deferred from here.
 	const { deferred } = runtime;
-	const title = args.title?.trim() ?? "";
-	if (title === "") {
-		return planRefusal("write", "`write` needs a title: a short name for the plan, used as the file-name slug.");
-	}
 	const body = args.body ?? "";
 	// A refinement may pass no body and keep the one on disk; a first write has nothing to copy it
 	// from. `plan-compose.ts` owns the rest of the rules and is reached lazily, because registration
 	// does not need it.
 	const previous = args.file === undefined ? undefined : (await runtime.plans.read(ctx.cwd, args.file))?.content;
 	try {
-		const { composeSchemaTwo } = await deferred.planCompose.get();
-		const composed = composeSchemaTwo({ content: body, previous, title: args.title });
+		const { composeSchemaTwo, planHeadingOf } = await deferred.planCompose.get();
+		// The name is a fact the document already carries: the H1 the body opens with, or the one the
+		// file being refined holds. A caller who passed neither used to be refused the write for a name
+		// it had already written (#1743).
+		const named = args.title?.trim() || planHeadingOf(previous ?? "") || planHeadingOf(body) || "";
+		if (named === "") {
+			return planRefusal(
+				"write",
+				"`write` needs a title: a short name for the plan, used as the file-name slug — or open the body with `# …`, and that heading is the name.",
+			);
+		}
+		const composed = composeSchemaTwo({ content: body, previous, title: named });
 		if (!composed.ok) return planRefusal("write", composed.message);
 		const summary = planStepSummary(composed.body);
 		if (summary.total > MAX_STEPS) {
@@ -83,7 +89,12 @@ export async function executeWrite(
 				`${overCap(summary.total)} Nothing was written; group the steps (one outcome each, sub-bullets for detail) and call \`plan\` action \`write\` again.`,
 			);
 		}
-		const file = await runtime.plans.write(ctx.cwd, { title, content: composed.text, planPath: args.file });
+		// A heading outvotes the `title` a caller passed, and the result says so rather than letting
+		// the slug name one plan and the document's first line another.
+		const name = composed.name ?? named;
+		const filed =
+			name === args.title?.trim() ? "" : ` Filed under \`# ${sanitizeLine(name)}\`, the name the body carries.`;
+		const file = await runtime.plans.write(ctx.cwd, { title: name, content: composed.text, planPath: args.file });
 		runtime.setLastPlan(ctx, file.path);
 		// The notes the last review carried are answered by the revision that answered them, so the
 		// ledger's half is written here rather than by `present`: a claim naming no note is named
@@ -116,7 +127,7 @@ export async function executeWrite(
 				? ""
 				: " This plan was approved before: its todo items are the ones that approval seeded, and approving it again replaces the steps that changed (an item you started or finished is left alone and named), and the plan is presented and signed again — a signature covers only the words it was shown.";
 		return textResult(
-			`Wrote the plan to ${file.relativePath}${kept}. Call \`plan\` action \`present\` with file: ${file.path}${answered}${stepElisionNote(summary.elided)}${reseed}`,
+			`Wrote the plan to ${file.relativePath}${kept}${filed}. Call \`plan\` action \`present\` with file: ${file.path}${answered}${stepElisionNote(summary.elided)}${reseed}`,
 			{
 				action: "write",
 				path: file.path,

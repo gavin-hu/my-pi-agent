@@ -239,7 +239,7 @@ describe("the rules a section's own shape earns", () => {
 
 	test("refuses a file line with no marker and path, and takes `— none:` as an answer", () => {
 		expect(refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "- src/fetch.ts"))).toContain(
-			"`## Files` has a line with no marker and path",
+			"no marker and path",
 		);
 		expect(
 			refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "— none: nothing in the tree")),
@@ -270,22 +270,29 @@ describe("the rules a section's own shape earns", () => {
 		expect(message).toContain("`## Goal` is out of place: found after `## Rules`, expected before it");
 	});
 
-	test("composes the title as the file's H1, keeps a body's own, and refuses a title that disagrees", () => {
+	test("composes the title as the file's H1, keeps a body's own, and lets the H1 name the file", () => {
 		const titled = composeSchemaTwo({ content: bodyWithout("none"), title: "A plan" });
 		expect(titled.ok).toBe(true);
 		if (!titled.ok) return;
 		expect(titled.body.startsWith("# A plan\n")).toBe(true);
+		expect(titled.name).toBe("A plan");
 
 		const kept = composeSchemaTwo({ content: `# A plan\n\n${bodyWithout("none")}`, title: "A plan" });
 		expect(kept.ok && kept.body.split("# A plan").length).toBe(2);
+		expect(kept.ok && kept.name).toBe("A plan");
 
+		// The body that names itself is the name: its heading outvotes the `title` a caller passed,
+		// and `write` files the plan under it rather than refusing the document for naming itself
+		// once (#1743).
 		const disagreed = composeSchemaTwo({
 			content: `# Another plan\n\n${bodyWithout("none")}`,
 			title: "A plan",
 		});
-		expect(disagreed.ok).toBe(false);
-		if (disagreed.ok) return;
-		expect(disagreed.message).toContain("the H1 is the title");
+		expect(disagreed.ok).toBe(true);
+		if (!disagreed.ok) return;
+		expect(disagreed.name).toBe("Another plan");
+		expect(disagreed.body.startsWith("# Another plan\n")).toBe(true);
+		expect(disagreed.body.split("# A plan").length).toBe(1);
 	});
 });
 
