@@ -79,8 +79,13 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 			await page.keyboard.press("j");
 			await page.keyboard.press("j");
 			expect(await page.$eval(active, (node) => node.getAttribute("data-line"))).toBe("1");
+			// The step is the reader's, not only the wash's: the keyboard lands on the block and the
+			// quiet region says where in the document that is (#1723).
+			expect(await page.evaluate("document.activeElement.getAttribute('data-line')")).toBe("1");
+			expect(await page.textContent("#review-announce")).toMatch(/^Block 2 of \d+$/);
 			await page.keyboard.press("k");
 			expect(await page.$eval(active, (node) => node.getAttribute("data-line"))).toBe("0");
+			expect(await page.textContent("#review-announce")).toMatch(/^Block 1 of \d+$/);
 
 			// The view control is one filter over what was drawn: the annotated block and the
 			// headings stay, and the note under the switch says how much it is hiding.

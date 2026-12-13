@@ -372,8 +372,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's rows", () => {
 	test("draws every row at one height at the desk and keeps the size printed", async () => {
 		const page = await openPlanTab(spineBrowser, spine.url, { width: 1440, height: 900 });
 		const drawn = await page.evaluate(spineRows);
-		// The island counts the heading and the body: Short 2 blocks, Long 4 — the number stays the fact.
-		expect(drawn.map((row) => row.size)).toEqual(["2", "4"]);
+		// The island counts the section's content: Short's one paragraph, Long's three — the heading at
+		// the section's own line is its name, so it is not a block of its own (#1723).
+		expect(drawn.map((row) => row.size)).toEqual(["1", "3"]);
 		expect(new Set(drawn.map((row) => row.height)).size, "one rhythm, not a spine").toBe(1);
 		expect(drawn[0]?.height, "the desk's row is 32").toBe(32);
 		expect(drawn.filter((row) => row.current)).toHaveLength(1);
@@ -385,7 +386,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's rows", () => {
 		const page = await openPlanTab(spineBrowser, spine.url, { width: 1100, height: 900 });
 		await page.locator("#review-sections > summary").click();
 		const drawn = await page.evaluate(spineRows);
-		expect(drawn.map((row) => row.size)).toEqual(["2", "4"]);
+		expect(drawn.map((row) => row.size)).toEqual(["1", "3"]);
 		expect(drawn[0]?.height).toBe(drawn[1]?.height);
 		expect(drawn[0]?.height, "the band's row is a touch target").toBeGreaterThanOrEqual(44);
 		await page.close();

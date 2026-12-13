@@ -306,7 +306,7 @@ ${WEB_LAYER_CSS}
 .bf-comment--resolved .bf-comment__body{color:var(--muted)}
 .bf-comment__resolved{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--success)}
 /* A note's actions are the reader's own errand, so the row waits for the pointer the way the block's
-   `+` does: a column where every card offers three verbs at rest reads as a toolbar (#1723).
+   plus button does: a column where every card offers three verbs at rest reads as a toolbar (#1723).
    Opacity rather than display, because the row keeps its box and its tab stop — which is what reveals
    it again when the keyboard arrives inside the card. */
 .bf-comment__actions{display:flex;gap:4px;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
