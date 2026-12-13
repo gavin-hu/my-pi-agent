@@ -62,13 +62,9 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   // table, so a reader sees the same ones on every served page.
   function updateState() {
     if (!stateEl) return;
-    // The count is the *open* notes — what a reader is left to answer — and it says so: the one
-    // tally divides the list (web-band.ts's notesTally), so this chip, the band's, the rail's fact
-    // and the column's head cannot disagree about how many notes there are (#1674).
-    var count = notesTally(notes).open;
-    var suffix = " \u00b7 " + count + (count === 1 ? " open note" : " open notes");
-    // A settled review says so whatever the connection is doing: settling ends the stream, and
-    // none of these three is a stream state.
+    // The chip names whose the turn is, and nothing else: the open-note count is the plan's list, drawn
+    // where the list is (the notes column's head and the band's chip), and a figure with two homes does
+    // not need a third in a bar a reader looks at for the state (#1740).
     var settled = approved || saved || closed;
     // This tab's unsent notes are the *door's* fact, not the chip's: the chip names the turn, and the
     // count beside it is the plan's list. A dot on the Save control says "something here is not
@@ -80,11 +76,11 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     // revision. The word is "working" because that is what the reader is owed — the terminal has the
     // round, and this page is what follows it (891858).
     var parkedNow = parked && !settled;
-    if (approved) paintLive(stateEl, "success", "approved" + suffix);
-    else if (saved) paintLive(stateEl, "success", "saved" + suffix);
-    else if (closed) paintLive(stateEl, "", "closed" + suffix);
-    else if (parkedNow) paintLive(stateEl, "accent", "working \u00b7 with Pi" + suffix);
-    else paintLiveState(stateEl, liveState, suffix);
+    if (approved) paintLive(stateEl, "success", "approved");
+    else if (saved) paintLive(stateEl, "success", "saved");
+    else if (closed) paintLive(stateEl, "", "closed");
+    else if (parkedNow) paintLive(stateEl, "accent", "working \u00b7 with Pi");
+    else paintLiveState(stateEl, liveState);
     // The round is Pi's and this page can still be told the revision: the kit's ring turns in the chip's
     // own mark slot, from the same boolean as the word. A stream that has gone keeps the word and loses
     // the motion, because a mark turning over a page that can no longer hear the answer is motion that
