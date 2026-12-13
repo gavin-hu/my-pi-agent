@@ -177,8 +177,8 @@ const cardsTemplate = String.raw`(function () {
       document.createTextNode(
         (thread.owed > 0 ? " \u00b7 " : "") +
           board.nameOf(view, last.from) +
-          " says " +
-          board.firstLine(last.text).replace(/[.?!]$/, "")
+          ": " +
+          board.firstLine(last.text)
       )
     );
     reason.title = board.firstLine(last.text);
