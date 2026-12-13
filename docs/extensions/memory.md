@@ -7,7 +7,7 @@ a second version, and it carries a **kind** that decides how hard recall fights 
 They live in plain markdown you can read and edit, and they survive `/new`, `/resume`,
 and `/tree`.
 
-<img src="../../assets/screens/outlives.png" alt="A note written to survive the session: the `memory add (project)` block naming the scope it settles, above the worktree the turn happened in — the same window a reader opens next week" width="1678" height="1599">
+<img src="../../assets/screens/outlives.png" alt="A note written to survive the session: the `memory add (project)` block naming the scope it settles, above the worktree the turn happened in — the same window a reader opens next week" width="2354" height="1322">
 
 - **Two scopes**: global, or this project. One file each.
 - **Recall is automatic** — stored notes arrive before each run, without you asking.

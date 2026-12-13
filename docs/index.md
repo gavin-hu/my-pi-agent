@@ -6,7 +6,7 @@ writes no installed file — Pi discovers everything through the package's own m
 the pack upgrades like any other package. Everything in it is optional and independently
 switchable.
 
-<img src="./assets/screens/chrome.webp" width="1280" height="1220" alt="The my-pi-agent header, footer, and transcript blocks" fetchpriority="high">
+<img src="./assets/screens/chrome.webp" width="1280" height="719" alt="The my-pi-agent header, footer, and transcript blocks" fetchpriority="high">
 
 ## Install
 

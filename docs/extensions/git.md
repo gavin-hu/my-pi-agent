@@ -38,7 +38,7 @@ fields, so a path cannot become a flag and a ref cannot become an option.
 
 The checkout has a screen of its own, and so does the undo:
 
-<img src="../../assets/screens/outlives.png" alt="One turn that outlives the session: a `worktree list` block naming the current chekout, a dirty one and a merged one, then a `memory add (project)` block that settles a preference for the next session — the tree and the notes both kept" width="1678" height="1599">
+<img src="../../assets/screens/outlives.png" alt="One turn that outlives the session: a `worktree list` block naming the current chekout, a dirty one and a merged one, then a `memory add (project)` block that settles a preference for the next session — the tree and the notes both kept" width="2354" height="1322">
 
 ## Try it
 

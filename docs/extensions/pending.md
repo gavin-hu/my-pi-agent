@@ -7,7 +7,7 @@ join` could open on a mail burst stacked under twenty-four job rows. This extens
 is the one that speaks for all of them: at the start of a turn it asks each what it
 still owes and says so once — a count per source, and the command that expands it.
 
-<img src="../../assets/screens/hand-off.png" alt="The one notice in a session, `pending · 3 things wait on you`, with a tick per source: `2 jobs finished · job`, `1 handoff · subagent`, `1 mail · session-bus` — three extensions speaking through one block instead of three blocks" width="1678" height="1599">
+<img src="../../assets/screens/hand-off.png" alt="The one notice in a session, `pending · 3 things wait on you`, with a tick per source: `2 jobs finished · job`, `1 handoff · subagent`, `1 mail · session-bus` — three extensions speaking through one block instead of three blocks" width="2354" height="1322">
 
 
 ## What you can do
