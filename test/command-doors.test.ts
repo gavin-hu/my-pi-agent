@@ -210,7 +210,7 @@ describe("a door we print is one that a person can type", () => {
 		const files = scannedFiles();
 		// The walk answers in the tree's spelling, so the expectations are spelled that way too.
 		expect(files).toContain(posixPath(join(repo, "docs", "extensions", "team.md")));
-		expect(files).toContain(posixPath(join(libDir, "host", "tool-set.ts")));
+		expect(files).toContain(posixPath(join(libDir, "host", "tool-schema.ts")));
 		expect(proseFiles()).toContain(posixPath(join(repo, "test", "README.md")));
 	});
 

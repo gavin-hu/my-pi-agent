@@ -294,7 +294,7 @@ async function runLogin(ctx: ExtensionContext, deps: CommandDeps): Promise<void>
 	// registration load neither.
 	const { waitForLogin } = await import("./login.ts");
 	const { LoginScreenComponent } = await import("../view/login-screen.ts");
-	const { qrLines } = await import("@gavin-hu/pi-bytefly/lib/surface/qr.ts");
+	const { qrLines } = await import("../qr.ts");
 	const state: LoginViewState = { status: "wait", lines: await qrLines(qr.imgContent), url: qr.imgContent };
 	const result = await ctx.ui.custom<LoginOutcome | undefined>((tui, theme, _keybindings, done) => {
 		const controller = new AbortController();

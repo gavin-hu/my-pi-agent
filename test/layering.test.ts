@@ -367,12 +367,12 @@ describe("the request matrix", () => {
 			.join("\n");
 	}
 
+	const CALLER = join(TEAM, "team", "session", "client.ts");
 	test("each channel is named only by the caller side and the bus", () => {
-		// The caller side declares the channel; the bus answers it. A third file naming one would
-		// be either an upward listener or a second owner of the envelope, and both are the edge
-		// this matrix exists to prevent.
+		// The caller side declares the channel; the bus answers it. A third file naming one would be an
+		// upward listener or a second owner of the envelope, and both are the edge this matrix prevents.
 		const files = [...sourceFiles(libDir), ...sourceFiles(join(TEAM, "team"))];
-		const caller = relative(join(libDir, "record", "session", "client.ts"));
+		const caller = relative(CALLER);
 		for (const channel of CHANNELS) {
 			const stray = files
 				.filter((file) => textOf(file).includes(channel))
@@ -383,7 +383,7 @@ describe("the request matrix", () => {
 	});
 
 	test("the caller side exports the channels the bus answers", () => {
-		const caller = textOf(join(libDir, "record", "session", "client.ts"));
+		const caller = textOf(CALLER);
 		for (const channel of CHANNELS) {
 			expect(caller).toContain(`export const ${channel} `);
 			expect(busText()).toContain(channel);
@@ -393,7 +393,7 @@ describe("the request matrix", () => {
 	test("the domain and the page ask by channel rather than owning one", () => {
 		// A channel named for a board or team listener would be the upward edge the matrix
 		// forbids; the caller side's exports are the closed list of questions asked.
-		const caller = textOf(join(libDir, "record", "session", "client.ts"));
+		const caller = textOf(CALLER);
 		const named = [...caller.matchAll(/export const ([A-Z_]+_REQUEST)\b/g)].map((match) => match[1]).sort();
 		expect(named).toEqual([...CHANNELS].sort());
 	});

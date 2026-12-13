@@ -10,7 +10,7 @@
 
 import { type KeyHint, tabStrip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { BROWSE, REVIEW, diffHref, viewHref, type View } from "../../shell/views.ts";
-import { renderFileBody } from "@gavin-hu/pi-bytefly/lib/surface/page/file.ts";
+import { renderFileBody } from "../../page/file.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { railRow as railRowOf } from "../../shell/rail.ts";
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";

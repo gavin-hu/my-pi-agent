@@ -1,7 +1,7 @@
 /**
  * A diff: the two number columns, the sign, and the four tints a line's kind wears.
  *
- * `lib/surface/diff/render.ts` emits these classes and says its page supplies the rules; this is
+ * `codebase/diff/render.ts` emits these classes and says its page supplies the rules; this is
  * that supply, beside the markup the way every component here is, so a second page that draws a
  * diff inherits them instead of copying nineteen rules. The names are the markup's own —
  * `bf-diff-hunk`, `bf-diff-line`, `browse-diff-no`, `browse-diff-sign` — and the review's page

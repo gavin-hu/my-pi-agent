@@ -4,8 +4,8 @@
  *
  * One of the three suites `interaction.test.ts` became (#1248): the keys are
  * [`cursor.test.ts`](./cursor.test.ts) and what a line says is [`place.test.ts`](./place.test.ts).
- * The footer status controller's lifecycle is the sibling it used to point at —
- * [`status-controller.test.ts`](./status-controller.test.ts).
+ * The footer status controller's lifecycle is the sibling it used to point at, and that suite now
+ * lives beside the job it draws for — `packages/pi-bytefly/extensions/job/status-controller.test.ts`.
  *
  * The three screens and their row fixture live in `test/helpers/fixtures/dock-screen.ts`: they are
  * the world this file builds, and a copy per suite is a body two files share.

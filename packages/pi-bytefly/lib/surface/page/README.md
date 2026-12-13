@@ -190,7 +190,8 @@ the page is showing — the losing icon says `not all`, never an empty attribute
 
 ## A file has one body
 
-`renderFileBody` ([`file.ts`](./file.ts)) is the numbered panel a whole file is read in, and both
+`renderFileBody` (`packages/pi-bytefly-code/extensions/codebase/page/file.ts`, which the two pages
+import by name since #1696) is the numbered panel a whole file is read in, and both
 pages that read one compose it — the review's file route and the browse file page. It returns the
 `<pre>` and whether the highlight pass ran out of steps, so the page that draws it is the page that
 says so; the panel is focusable, because a box that scrolls has to be reachable from the keyboard.

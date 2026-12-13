@@ -22,7 +22,7 @@ import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Contract } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { promiseEvidence, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { laneOf } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
-import { gateOf } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { gateOf } from "../board/round.ts";
 import { reasonFor } from "@gavin-hu/pi-bytefly-team/extensions/team/card/reason.ts";
 import { droppedLine, presentGate } from "@gavin-hu/pi-bytefly-team/extensions/team/card/signs.ts";
 

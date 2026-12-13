@@ -16,7 +16,7 @@ import { type Card, CARD_VERSION } from "@gavin-hu/pi-bytefly/lib/record/board/c
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { TUI_TOKENS, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import type { RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import type { RoundSummary } from "@gavin-hu/pi-bytefly-team/extensions/team/board/round.ts";
 import type { BoardView } from "@gavin-hu/pi-bytefly-team/extensions/team/card/view.ts";
 
 /** A card, complete, in the backlog: every field the store writes, at a neutral value. */
