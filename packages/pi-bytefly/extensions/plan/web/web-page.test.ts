@@ -17,8 +17,8 @@ describe("the review's tab", () => {
 		// script that sets it later is a tab named "Plan review" for as long as the page loads.
 		// Lowercase, like the lockup that names the page under it, and the plan's title after
 		// one separator: the three served pages read as one product in a strip of tabs.
-		expect(reviewPage()).toContain("<title>plan review · Add rate limiting</title>");
-		expect(reviewPage({ title: "Fix <the> parser" })).toContain("<title>plan review · Fix &lt;the&gt; parser</title>");
+		expect(reviewPage()).toContain("<title>plan · Add rate limiting</title>");
+		expect(reviewPage({ title: "Fix <the> parser" })).toContain("<title>plan · Fix &lt;the&gt; parser</title>");
 	});
 
 	test("leaves the tab title to the head rather than a second copy in script", () => {
