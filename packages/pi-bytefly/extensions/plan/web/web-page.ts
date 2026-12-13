@@ -32,6 +32,7 @@ import { approveDialog, confirmDialog, refineDialog } from "./web-confirm.ts";
 import { reviewKeys } from "./web-keys.ts";
 import { reviewFacts } from "./web-outline.ts";
 import type { ReviewPageData } from "./web-payload.ts";
+import { pageWords, type PageWords } from "./web-payload.ts";
 
 // The island's two types live with the code that builds it (`web-payload.ts`); they are
 // re-exported here because a page's data and the page's markup are read from the same
@@ -420,14 +421,14 @@ ${hoverless(".bf-block__add{opacity:1}")}
  * panel, not the sticky header: a taller header would hide the section an outline link just
  * jumped to.
  */
-function finishBlock(role: ReviewRole, canApprove: boolean): string {
+function finishBlock(role: ReviewRole, canApprove: boolean, words: PageWords): string {
 	// A viewer has no decision at all, so the sentence is about the page rather than about a
 	// button: there is nothing to press, and saying what is absent is the only useful fact.
 	if (role === "viewer")
-		return `<p class="review-finish"><strong>View only</strong> — reading the plan in the browser. Open it again to keep up as the plan changes.</p>`;
+		return `<p class="review-finish"><strong>${words.viewOnly}</strong> — ${words.viewSentence}</p>`;
 	if (canApprove)
-		return `<p class="review-finish"><strong>Approve &amp; run</strong> runs the plan and returns these comments; <strong>Save feedback</strong> keeps planning.</p>`;
-	return `<p class="review-finish"><strong>Save feedback</strong> returns these comments to the plan and keeps planning.</p>`;
+		return `<p class="review-finish"><strong>${words.approve}</strong> ${words.approveSentence} <strong>${words.save}</strong></p>`;
+	return `<p class="review-finish"><strong>${words.save}</strong> ${words.saveSentence}</p>`;
 }
 
 /**
@@ -437,6 +438,9 @@ function finishBlock(role: ReviewRole, canApprove: boolean): string {
  */
 export function renderReviewPage(data: ReviewPageData): string {
 	const island = JSON.stringify(data).replace(/</g, "\\u003c");
+	// One table for the page's own words, chosen by the language the island was built with: a reader
+	// meets each door and the sentence under it in one language, or in none of them.
+	const words = data.words ?? pageWords("en");
 	const hasOutline = data.outline.length > 0;
 	// The panel is the reader's own: the comment count, and the plan's step progress, because
 	// approval seeds it and a viewer is reading the same steps. The switch and the outline are
@@ -473,7 +477,7 @@ ${tabStrip({
 	const isViewer = data.role === "viewer";
 	const approveButton = data.canApprove
 		? `
-<button type="button" class="bf-btn bf-btn--primary" id="approve" data-keyshortcut="a">Approve &amp; run</button>`
+<button type="button" class="bf-btn bf-btn--primary" id="approve" data-keyshortcut="a">${words.approve}</button>`
 		: "";
 	// A viewer's page writes nothing, so it gets no save control of either kind — and the bar
 	// itself is left out below when every control in it is absent.
@@ -482,12 +486,12 @@ ${tabStrip({
 	// may only comment still gets — a direction needs no approval (#1685).
 	const refineControl = isViewer
 		? ""
-		: `<button type="button" class="bf-btn" id="refine" data-keyshortcut="r">Refine</button>`;
+		: `<button type="button" class="bf-btn" id="refine" data-keyshortcut="r">${words.refine}</button>`;
 	const saveControl = isOwner
-		? `<button type="button" class="${data.canApprove ? "bf-btn" : "bf-btn bf-btn--primary"}" id="save" data-keyshortcut="s">Save feedback</button>`
+		? `<button type="button" class="${data.canApprove ? "bf-btn" : "bf-btn bf-btn--primary"}" id="save" data-keyshortcut="s">${words.save}</button>`
 		: "";
 	const closeControl = isOwner
-		? `<button type="button" class="bf-btn" id="cancel" data-keyshortcut="Escape">Back to Pi</button>`
+		? `<button type="button" class="bf-btn" id="cancel" data-keyshortcut="Escape">${words.back}</button>`
 		: "";
 	// Closing is the one action a phone puts behind a second control: the details is
 	// transparent above 640 (see REVIEW_CSS), so the wide row keeps the button, and below it
@@ -498,7 +502,7 @@ ${tabStrip({
 			? ""
 			: `
 <details class="review-more" id="review-more" open>
-<summary class="bf-btn review-more__summary" aria-label="More actions">More</summary>
+<summary class="bf-btn review-more__summary" aria-label="${words.more}">${words.more}</summary>
 <div class="review-more__panel">${aside}</div>
 </details>`;
 	const controls = `${approveButton}${refineControl}${saveControl}${moreControl}`;
@@ -507,7 +511,7 @@ ${tabStrip({
 	// so the span fills on the client's first pass and the row keeps its actions alone until then.
 	const where =
 		hasOutline || isViewer
-			? `<div class="bf-app__group review-where">${isViewer ? `<span class="review-where__role">View only</span>` : ""}<span id="reading-section" aria-live="off"></span></div>`
+			? `<div class="bf-app__group review-where">${isViewer ? `<span class="review-where__role">${words.viewOnly}</span>` : ""}<span id="reading-section" aria-live="off"></span></div>`
 			: "";
 	// The kit owns the actions group, so the page writes the controls inside it rather than
 	// styling its own row: `bf-app__actions` carries the right-end push that `controlsClass` used
@@ -551,7 +555,7 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 								summary: raw(band),
 								head: raw(railHead ?? ""),
 								list: raw(railList),
-								foot: raw(finishBlock(data.role, data.canApprove)),
+								foot: raw(finishBlock(data.role, data.canApprove, words)),
 							},
 						}
 					: {}),
