@@ -53,4 +53,6 @@ export const FRAME_JS = String.raw`  /** Paint a whole snapshot. */
   board.laneCount = LANE_COUNT;
   board.laneOf = laneOf;
   board.refreshAges = refreshAges;
+  // The chrome's painter, for the one fact it owns that moves without a frame: the strip switches tabs.
+  board.renderChrome = renderChrome;
   board.plural = plural;`;

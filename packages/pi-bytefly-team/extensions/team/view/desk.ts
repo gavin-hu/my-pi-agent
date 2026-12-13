@@ -73,6 +73,29 @@ const deskTemplate = String.raw`(function () {
     build(slot);
   }
 
+  /**
+   * Where the selected row sits in the list's box, or undefined when there is nothing to keep.
+   *
+   * The list's scroll is the reader's place, and unlike the message pane's it cannot be carried as a number:
+   * a message arriving above the row moves every pixel below it by a row's height, so a frame that restored
+   * the number would hand the reader a different row. The place is the row and the offset the eye left it at.
+   */
+  function listPlace(list, id) {
+    var box = list.getBoundingClientRect();
+    if (id === undefined || box.height === 0) return undefined;
+    var row = list.querySelector('[data-mail="' + id + '"]');
+    if (row === null) return undefined;
+    return { id: id, offset: row.getBoundingClientRect().top - box.top };
+  }
+
+  /** Put that row back where the eye left it, after a rebuild that emptied the box and took its scroll. */
+  function keepListPlace(list, place) {
+    var box = list.getBoundingClientRect();
+    var row = list.querySelector('[data-mail="' + place.id + '"]');
+    if (row === null || box.height === 0) return;
+    list.scrollTop = list.scrollTop + (row.getBoundingClientRect().top - box.top) - place.offset;
+  }
+
   /** The selected message, or undefined when the address names one this list no longer holds. */
   function selectedOf(items) {
     if (board.mailId === undefined) return undefined;
@@ -83,8 +106,9 @@ const deskTemplate = String.raw`(function () {
   /**
    * A card's own head over the mail about it: the ref, the title, the count, and a press that narrows to it.
    *
-   * It wears the caption's box at the caption's height, because it is a head in the column the list's own
-   * caption heads: a section drawing a second kind of head would make one scroll box read as two.
+   * It is a sub-head, not a caption: the column has one caption above it — its word and the share, sticky,
+   * with the 2px rule — and a group inside it ranks below that rather than beside it. So it keeps ink and
+   * gives up the caption's box, its rule and its stickiness (#1714).
    */
   function sectionHead(view, group) {
     var head = el("button", N.mailGroup);
@@ -229,6 +253,12 @@ const deskTemplate = String.raw`(function () {
     for (var g = 0; g < groups.length; g++) {
       listSig.push("card:" + groups[g].key + ":" + (groups[g].card === undefined ? "" : groups[g].card.title));
     }
+    // The selected message is the reader's place in either track. A list rebuilt around the same selection
+    // keeps the row it was on, read from the list as it stands — so a scroll of the reader's own is the
+    // place too, and the row rather than the pixel, because a message arriving above it moves every pixel
+    // below. A selection that moved is the other case: that frame scrolls below.
+    var readId = showing === undefined ? undefined : showing.id;
+    var anchor = board.deskRead === readId ? listPlace(shell.list, readId) : undefined;
     fillTrack(shell.list, listSig.join("|"), function (slot) {
       var refused = page.refused === undefined ? [] : page.refused;
       // A file this build cannot parse is not a row and not a count: it is a note under the caption,
@@ -280,11 +310,11 @@ const deskTemplate = String.raw`(function () {
         );
       }
     });
+    if (anchor !== undefined) keepListPlace(shell.list, anchor);
 
     // The pane's scroll is the reader's place: a frame that redraws the message they are on — a settling
     // reply, a second message about the card, a rename — must not send them back to its first line. A
     // different message starts at the top, which is where a reader who moved expects to land.
-    var readId = showing === undefined ? undefined : showing.id;
     var holding = board.deskRead === readId;
     var keptScroll = holding ? shell.read.scrollTop : 0;
     board.deskRead = readId;
@@ -387,8 +417,10 @@ const deskTemplate = String.raw`(function () {
 export const DESK_CSS = `${CARDS_CSS}${String.raw`
 /* THE DESK — the cards the bus's mail is about, the mail that names them, and the message it opened. The
    four numbers live here and nowhere else: the two index columns, the measure, and the least a register
-   is worth beside the text. */
-.board-desk{--desk-cards:18rem;--desk-mails:22rem;--desk-measure:27.5rem;--desk-rail:16rem;display:grid;grid-template-columns:minmax(0,var(--desk-cards)) minmax(0,var(--desk-mails)) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:var(--space-4);min-height:0;height:100%;padding:0 0 var(--space-4)}
+   is worth beside the text. The fifth is the cards' ref column, stated per render by the index from the
+   widest ref it draws, so every title in that list starts on one x; the value here is the frame before
+   the first one. */
+.board-desk{--desk-cards:18rem;--desk-mails:22rem;--desk-measure:27.5rem;--desk-rail:16rem;--desk-card-ref:5ch;display:grid;grid-template-columns:minmax(0,var(--desk-cards)) minmax(0,var(--desk-mails)) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:var(--space-4);min-height:0;height:100%;padding:0 0 var(--space-4)}
 /* The panel is where the desk's height comes from. A pane scrolls only when the box that holds it has a
    definite one: with the panel at auto the desk is as tall as its content, every pane's overflow never
    fires, and the page scrolls under all three — the message riding away with the list it is beside. */
@@ -422,9 +454,13 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
 /* The card a single-message row is about: the ref, pressed to narrow the desk to that card. */
 .board-mail__card{appearance:none;flex:0 0 auto;border:0;background:none;padding:0;color:var(--muted);font:var(--fs-xs) var(--font-mono);cursor:pointer}
 .board-mail__card:hover{color:var(--accent)}
-/* A card's head over its mail: the caption's box, because it heads rows in the column the caption heads.
-   As a button it keeps the caption's 2px rule and adds no edge of its own. */
-.board-mail__group{appearance:none;display:flex;align-items:center;gap:var(--space-2);width:100%;min-height:calc(var(--space-6) + var(--space-1) + 2px);margin:0;padding:0 var(--space-3) var(--space-1);border:0;border-bottom:2px solid var(--border);background:var(--canvas);color:var(--muted);font:var(--fw-semibold) var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer;position:sticky;top:0;z-index:1}
+/* A card's head over its mail is a SUB-head: the column has one caption — its word, the share, the 2px rule
+   under it — and a group inside it ranks below that rather than beside it. So it wears no box of the
+   caption's: no min-height at the caption's height, no rule of its own, no canvas ground and no stickiness,
+   because a second head pinned at top:0 travelled over the caption it should sit under. What it keeps is ink
+   — the dot, the ref in mono, the title and the count — and space above it, so a group opens rather than
+   repeats the head above it. An edge here is a rule under a caption or an item, and this is neither (#1714). */
+.board-mail__group{appearance:none;display:flex;align-items:center;gap:var(--space-2);width:100%;margin:var(--space-2) 0 0;padding:0 var(--space-3);border:0;background:none;color:var(--muted);font:var(--fw-semibold) var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}
 .board-mail__group:hover{color:var(--text)}
 .board-mail__group-ref{flex:0 0 auto;color:var(--text);font-family:var(--font-mono)}
 .board-mail__group-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

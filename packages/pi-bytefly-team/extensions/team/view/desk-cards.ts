@@ -258,6 +258,15 @@ const cardsTemplate = String.raw`(function () {
     // What the filter narrowed from: the same groups under no needle, so the pill's two numbers count one
     // fact — the cards the desk holds — rather than two rules of what a card is.
     var total = query === "" ? groups.length : groupsOf(view, "").length;
+    // One width for the ref column: the aggregate's word, a card's id and the uncarded bucket are three
+    // lengths, and a ref that sized itself to its own words gave one list three title columns. The widest
+    // ref this render draws sets it, so a longer one widens the column instead of eliding (#1714).
+    var refWidth = ALL.length;
+    for (var w = 0; w < groups.length; w += 1) {
+      var ref = groups[w].key === NO_CARD ? "no card" : "#" + groups[w].key;
+      if (ref.length > refWidth) refWidth = ref.length;
+    }
+    root.style.setProperty("--desk-card-ref", refWidth + "ch");
     var sig = signature(view, groups, query);
     if (root.getAttribute("data-sig") === sig) return;
     root.setAttribute("data-sig", sig);
@@ -300,7 +309,7 @@ export const CARDS_CSS = String.raw`
 .board-desk__card-row[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--raised)}
 /* The row's first line is its envelope: the ref, the title, the debt, and the promise about the pane beside it. */
 .board-desk__card-top{display:flex;align-items:baseline;gap:var(--space-2);min-width:0}
-.board-desk__card-ref{flex:0 0 auto;color:var(--text);font-family:var(--font-mono)}
+.board-desk__card-ref{flex:0 0 var(--desk-card-ref,5ch);color:var(--text);font-family:var(--font-mono)}
 .board-desk__card-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
 .board-desk__card-mark{flex:0 0 auto;color:var(--warn);font-variant-numeric:tabular-nums;white-space:nowrap}
 .board-desk__card-count{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}

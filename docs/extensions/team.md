@@ -67,7 +67,7 @@ the bus's desk, in three columns: **Cards**, the cards the mail is about; **Mail
 them; and the **message**. Cards is the index — one card a row, newest first, the uncarded mail in a bucket
 of its own — carrying the card's lane and owner, the debt it holds, and the count of messages the mails
 column will draw under it. Its head is the kit's `cards` caption, and the page's one filter is what narrows it: `filter cards` in the bar (or `/`, or Ctrl/Cmd+K, on either tab) narrows the cards by title, note, owner or `#id`, the mails sections under them follow that set, and the caption states the share (`2/6`) while a query is in force. A card the desk holds no mail for is never a row: mail is what earns one. The mails column draws one row per message: its kind, the two ends, what it still owes, when, and the subject; a card with two or
-more messages is a section under the card's own head, and a single message's card is the `#card` chip its
+more messages is a section under a sub-head that ranks below the caption — ink and space, no rule of its own — and a single message's card is the `#card` chip its
 row wears; a row prints both ends, because no filter states one for it. The message is four blocks: its head
 is its identity — the kind, both ends, the card as a `#id` chip one press from its record, and the time on the
 column's right edge — then its state, the debt alone; then the subject and the body at the measure; then,
@@ -83,7 +83,7 @@ nobody holds and the door that ends it, `/mails · Unheld`. `j` and `k` walk the
 the columns, and the address is `?view=mails&card=<id>&id=<message>` (a `who` from before the session scope
 retired is ignored, and the next selection deletes it); below three columns the cards are a strip over the
 mails, at one column one pane at a time with `← mail` and `Esc` back to it, and the measure centred there
-because a pane with the window to itself is a page rather than a column. The tab lists and never writes: the
+because a pane with the window to itself is a page rather than a column. The bar's meter is the round's record, so it is drawn on Works and not here. The tab lists and never writes: the
 page answers `GET` and `HEAD`, and a post is refused before the token is read. The two tabs are two bodies in
 one document, so a switch costs no request and moves nothing; the address names the tab, `/team?view=mails`,
 and the older `?view=cards`/`?view=roster` still open their lanes and the sheet, so a link written last month

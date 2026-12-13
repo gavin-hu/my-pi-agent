@@ -214,6 +214,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"view/dialog-behaviour",
 		"view/debt",
 		"view/desk-pane",
+		"view/desk-place",
 		"view/desk-query",
 		"view/face",
 		"view/fields-behaviour",

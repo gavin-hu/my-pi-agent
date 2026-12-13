@@ -299,7 +299,11 @@ ${WEB_ROW_JS}
       if (!block || block.hidden === true) continue;
       if (!commented(block)) continue;
       var next = setActive(planEl, step);
-      if (next !== null) activeIndex = next;
+      if (next !== null) {
+        activeIndex = next;
+        // The note walk is the block walk: a step moves the keyboard and the spoken place with it.
+        placeReader(block, next, list.length);
+      }
       if (block.scrollIntoView) block.scrollIntoView({ block: "center" });
       return;
     }
