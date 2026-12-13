@@ -100,7 +100,7 @@ the acts. A message names the card it is about (`about #1607`) and the one it an
 is how a debt is settled without a store of its own.
 
 **The seat.** One session at a time holds the pen: `/lead take` takes or renews it, `drop` gives it back,
-`steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `board.authority: lead`
+`steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `pen.who: lead`
 board the seat also holds the pen for signs and landings; on `any` it is a licence, not a filter.
 
 **Joining and leaving.** A join asks for `wake`, so a message, an ask or a sign starts an idle teammate's

@@ -174,7 +174,7 @@ board: #1 work signed by the person · ran `bun test test/webhook.test.ts && bun
 The line adds what ran, where, and its exit code, because that is the one fact a
 person at a keyboard cannot read off the card. A session signs with the `card` tool
 only a card it does not hold — it releases it first — and only where
-`board.authority` is `lead`; the slash command above needs neither, because it
+`pen.who` is `lead`; the slash command above needs neither, because it
 writes the person's signature. Every sign tells the owner over the session bus, so
 the person waiting knows the lane opened.
 

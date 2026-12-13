@@ -213,7 +213,7 @@ describe("isContract and isSign", () => {
 
 	test("a sign says which office answered, in the setting's own two words", () => {
 		// The seat signs only on an unattended board (#1133), so the record has to say which office wrote
-		// it: `person` is the keyboard, `lead` the office a `board.authority: lead` board runs on.
+		// it: `person` is the keyboard, `lead` the office a `pen.who: lead` board runs on.
 		expect(isSign({ by: "lily", at: 0, authority: "lead" })).toBe(true);
 		expect(isSign({ by: "the person", at: 0, person: true, authority: "person" })).toBe(true);
 		// A word the setting does not know is not an authority: the record fails closed.

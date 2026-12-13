@@ -13,9 +13,7 @@ import {
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WAIVER,
 	DEFAULT_WIP,
-	normalizeAuthority,
 	normalizeTeamConfig,
-	normalizeWaiver,
 	normalizeWipConfig,
 } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { withLeaf } from "./helpers/config.ts";
@@ -69,10 +67,10 @@ import {
 interface SectionCase {
 	section: string;
 	defaults: object;
-	/** Normalize one raw section over these defaults; the loader's own clamp. */
-	normalize: (raw: Record<string, unknown>) => object;
-	/** Keys (or whole subtrees) the screen leaves to JSON, with the reason. */
-	jsonOnly: Readonly<Record<string, string>>;
+	/** Normalize one raw section over these defaults; the loader's own clamp. A section whose rows are all words owes none: the bounds case asks only a number. */
+	normalize?: (raw: Record<string, unknown>) => object;
+	/** Keys (or whole subtrees) the screen leaves to JSON, with the reason. None is `{}`. */
+	jsonOnly?: Readonly<Record<string, string>>;
 }
 
 const WEB_ACCESS_DEFAULTS = { search: DEFAULT_SEARCH_CONFIG, fetch: DEFAULT_FETCH_CONFIG };
@@ -81,14 +79,11 @@ const WEB_ACCESS_DEFAULTS = { search: DEFAULT_SEARCH_CONFIG, fetch: DEFAULT_FETC
 const SECTIONS: readonly SectionCase[] = [
 	{
 		section: "board",
-		defaults: { wip: DEFAULT_WIP, authority: DEFAULT_AUTHORITY, waiver: DEFAULT_WAIVER },
-		normalize: (raw) => ({
-			wip: normalizeWipConfig(raw, DEFAULT_WIP),
-			authority: normalizeAuthority(raw.authority, DEFAULT_AUTHORITY),
-			waiver: normalizeWaiver(raw.waiver, DEFAULT_WAIVER),
-		}),
-		jsonOnly: {},
+		defaults: { wip: DEFAULT_WIP },
+		normalize: (raw) => ({ wip: normalizeWipConfig(raw, DEFAULT_WIP) }),
 	},
+	// The pen's own section: who answers its gates, and whether it may excuse a spot-check.
+	{ section: "pen", defaults: { who: DEFAULT_AUTHORITY, waiver: DEFAULT_WAIVER } },
 	{
 		// The team is its own section: the lead whose signature the gates take, and its names.
 		section: "team",
@@ -301,7 +296,7 @@ function uncoveredLeaves(
 	covered: ReadonlySet<string>,
 ): string[] {
 	const joined = path.join(".");
-	if (joined in section.jsonOnly || covered.has(joined)) return [];
+	if (joined in (section.jsonOnly ?? {}) || covered.has(joined)) return [];
 	// An empty object is a leaf: nothing below it can cover it.
 	if (isPlainObject(value) && Object.keys(value).length > 0) {
 		return Object.entries(value).flatMap(([key, child]) => uncoveredLeaves(section, [...path, key], child, covered));
@@ -340,7 +335,7 @@ describe("the settings catalogue against the loaders", () => {
 
 	test("declares no key the loader does not have", () => {
 		for (const section of SECTIONS) {
-			for (const key of Object.keys(section.jsonOnly)) {
+			for (const key of Object.keys(section.jsonOnly ?? {})) {
 				// A declaration is a dotted path, so `currency.decimals` names a leaf, not a subtree.
 				const exists = statesPath(section.defaults, key.split("."));
 				expect({ section: section.section, key, exists }).toEqual({ section: section.section, key, exists: true });
@@ -371,8 +366,10 @@ describe("the settings catalogue against the loaders", () => {
 			if (!config || row.kind !== "text" || row.json !== "number") continue;
 			const section = SECTIONS.find((entry) => entry.section === config.section);
 			if (!section) throw new Error(`${row.id} names a section no loader declares: ${config.section}`);
+			const normalize = section.normalize;
+			if (!normalize) throw new Error(`${row.id} states a number and ${config.section} declares no clamp`);
 			const clamp = (raw: number): number =>
-				Number(configValueAt(section.normalize(withLeaf({}, config.path, raw)), config.path));
+				Number(configValueAt(normalize(withLeaf({}, config.path, raw)), config.path));
 
 			// The loader's own bounds, read by probing it rather than by exporting them.
 			const low = clamp(-1_000_000);

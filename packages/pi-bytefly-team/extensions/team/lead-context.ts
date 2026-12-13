@@ -90,7 +90,7 @@ export interface LeadFacts {
 	/** The lease, which is the line's first fact: who holds the seat and how long is left. */
 	standing: LeadStanding;
 	/**
-	 * Who answers the pen, as `board.authority` says it: the line names the hand a parked card waits for,
+	 * Who answers the pen, as `pen.who` says it: the line names the hand a parked card waits for,
 	 * because an unattended board waits for nobody and a `person` board waits for a keyboard (#1133).
 	 */
 	authority: BoardAuthority;
