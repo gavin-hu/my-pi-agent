@@ -79,8 +79,6 @@ ${WEB_CONFIRM_JS}
   function applyShortcuts() {
     if (shortcutsToggle) shortcutsToggle.checked = shortcutsOn;
     if (shortcutsList) shortcutsList.classList.toggle("bf-keys--off", !shortcutsOn);
-    var hints = document.querySelector(".review-hints");
-    if (hints) hints.hidden = !shortcutsOn;
     var controls = document.querySelectorAll("[data-keyshortcut]");
     for (var i = 0; i < controls.length; i++) {
       var control = controls[i];
