@@ -3,7 +3,9 @@
  *
  * A dialog and a report are never transcript blocks: the host draws them over the editor, so a
  * session frame that puts one in the composer's slot is what a person actually sees. Each of
- * these proves its capability without a poster of the component in a window of its own.
+ * these proves its capability without a poster of the component in a window of its own, and each
+ * panel is drawn for the rows the window leaves it — a report taller than that scrolls, as the
+ * live one does.
  */
 
 import { ContextComponent } from "@gavin-hu/pi-bytefly/extensions/context/view/context-report.ts";
@@ -11,7 +13,6 @@ import { askViaTui } from "@gavin-hu/pi-bytefly/extensions/question/view/questio
 import { theme } from "../../../theme.ts";
 import { CONTEXT_REPORT } from "../context.ts";
 import { QUESTIONS } from "../questions.ts";
-import { TRANSCRIPT_NOTICE } from "../../../transcript-fixture.ts";
 import { noop } from "../shared.ts";
 import { CHROME_SNAPSHOT } from "./open-the-session.ts";
 import type { SessionFrame } from "../../session.ts";
@@ -39,8 +40,7 @@ export const IT_ASKS_INSTEAD_OF_GUESSING: SessionFrame = {
 	snapshot: CHROME_SNAPSHOT,
 	ask: "pick the auth scheme for the public API, and I will build the rest on it",
 	answer: "Then it is a decision, not a guess: the dialog holds the composer's place until you answer it.",
-	calls: ["grep"],
-	notice: TRANSCRIPT_NOTICE,
+	calls: [],
 	turn: { number: 3, durationMs: 18_000 },
 	panel: questionPanel,
 };
@@ -62,6 +62,6 @@ export const SEE_WHERE_THE_WINDOW_GOES: SessionFrame = {
 			compact: noop,
 			close: noop,
 			requestRender: noop,
-			viewportRowsSource: () => 30,
+			viewportRowsSource: () => 13,
 		}).render(width),
 };

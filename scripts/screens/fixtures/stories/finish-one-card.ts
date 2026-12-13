@@ -4,7 +4,8 @@
  * The team pack's story, and the one frame that shows the board's own tool rather than the
  * board: a card taken (so it is the session's until something moves it), then the presentation
  * that asks the seat for the signature. The two blocks are the two halves of the promise the
- * card makes — a lane nobody chose, and a pen nobody else holds.
+ * card makes — a lane nobody chose, and a pen nobody else holds — and the round's own line above
+ * them says which card is which.
  */
 
 import { CHROME_SNAPSHOT } from "./open-the-session.ts";
@@ -18,6 +19,6 @@ export const FINISH_ONE_CARD: SessionFrame = {
 		"#5 is mine until the run is presented: the contract names what it will not do, and the " +
 		"verify it owes is the gate's own command. #6 is the same work one step on, so `present` " +
 		"asks for the pen there — the seat signs, and `land` merges it for me.",
-	calls: ["board-round-line", "card-take", "card-contract", "card-present", "card-hand", "board-gated"],
+	calls: ["board-round-line", "card-take", "card-present"],
 	turn: { number: 5, durationMs: 128_000 },
 };

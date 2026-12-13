@@ -78,9 +78,12 @@ describe("the spine", () => {
 				screen.size.rows,
 			);
 			// And it fills the window: a frame whose transcript stops halfway leaves a gap a reader
-			// reads as a mistake, so every one of these earns the rows it is given.
+			// reads as a mistake, so every one of these earns its rows. The band is eight, not the five the
+			// content width wanted, because the window is wider than the content: prose and blocks wrap
+			// less at 163 columns, so the shortest frame sits further below the tallest than it did — the
+			// gap is the spare rows a live window leaves between the turn rule and the rails.
 			expect(natural, `${shot.name} fills only ${natural} of ${screen.size.rows} rows`).toBeGreaterThan(
-				screen.size.rows - 6,
+				screen.size.rows - 8,
 			);
 		}
 	});
