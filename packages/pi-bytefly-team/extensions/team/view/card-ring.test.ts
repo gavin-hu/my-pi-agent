@@ -81,16 +81,18 @@ describe.skipIf(CHROME === undefined)("a card's ring", () => {
 			Array.from(
 				nodes as ArrayLike<{
 					getAttribute(name: string): string | null;
-					querySelector(s: string): { textContent: string | null; classList: { contains(name: string): boolean } } | null;
+					querySelector(
+						s: string,
+					): { textContent: string | null; classList: { contains(name: string): boolean } } | null;
 				}>,
 			).map((node) => {
-				const spin = node.querySelector(".board-row__spin");
+				const spin = node.querySelector(".bf-spin");
 				return {
 					lane: node.getAttribute("data-lane"),
 					working: node.getAttribute("data-working"),
 					spin: spin !== null,
-					// The ring itself is the kit's (`components/turn.ts`): this page's hook carries the class
-					// the sheet draws, so the case fails if the adoption stops turning the real mark.
+					// The ring itself is the kit's (`components/turn.ts`): the span is the component and the
+					// class is its state, so the case fails if the adoption stops turning the real mark.
 					on: spin?.classList.contains("bf-spin--on") === true,
 					text: spin?.textContent ?? "",
 				};

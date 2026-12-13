@@ -335,7 +335,7 @@ export const BOARD_CARD_JS = String.raw`(function () {
       // mark is the kit's bf-spin, inked by the tone it wears rather than by a colour rule of this
       // page's. It carries no text of its own — the sentence is the row's description below, from the one
       // resolver the Agents column reads (#1357).
-      meta.appendChild(el("span", N.rowSpin + " bf-spin bf-tone--success", ""));
+      meta.appendChild(el("span", "bf-spin bf-tone--success", ""));
       var owner = el("span", N.rowOwner, heldBy);
       // The address stays one hover away and never on the line: it is what a peer sends to, and the
       // name is what a reader knows — the shape #1059 gave the Agents column. Both words come from the
