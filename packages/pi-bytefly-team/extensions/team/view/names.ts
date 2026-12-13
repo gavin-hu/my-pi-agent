@@ -36,8 +36,11 @@ export const BOARD_CLASS = {
 	skeleton: "board-skeleton",
 	// The band above the lanes: the head the seat reads first, and the facts line under each row.
 	band: "board-band",
-	// The chrome's presence line: four names, then a count, and the sheet it opens.
+	// The chrome's presence button: the count, and the sheet it opens; the names are its hover.
 	presence: "board-presence",
+	// The keys sheet: three scopes, three heads, and the `or` between two keys of one row.
+	keysGroup: "board-keys__group",
+	keysOr: "board-keys__or",
 
 	// One lane: a head with a tone rule, then rows.
 	lanes: "board-lanes",
@@ -103,6 +106,22 @@ export const BOARD_CLASS = {
 	teamColumn: "board-team__column",
 	teamEmpty: "board-team__empty",
 	teamSkeleton: "board-team__skeleton",
+	/** The who filter's head: the scope in force, and the list it opens. */
+	deskCards: "board-desk__cards",
+	deskCardsHead: "board-desk__cards-head",
+	/** The filter's own control: the scope in force, with the list it opens under it. */
+	deskWhoToggle: "board-desk__who-toggle",
+	/** The card list: one row per card a message names, newest first and `no card` last. */
+	deskCardList: "board-desk__card-list",
+	deskCardRow: "board-desk__card-row",
+	/** The row's envelope: the ref, the title, the debt, and the count the mails column keeps. */
+	deskCardTop: "board-desk__card-top",
+	deskCardRef: "board-desk__card-ref",
+	deskCardTitle: "board-desk__card-title",
+	deskCardMark: "board-desk__card-mark",
+	deskCardCount: "board-desk__card-count",
+	/** The row's second line: the card's lane and owner, or what the board holds instead. */
+	deskCardFacts: "board-desk__card-facts",
 
 	// Left: one row per session, the lead pinned first.
 	agents: "board-team__agents",
@@ -146,21 +165,19 @@ export const BOARD_CLASS = {
 	teamLanes: "board-team__lanes",
 	// A person's lines: the cards one session holds, one line each.
 
-	// The desk: the bus's own tab — a list, the message it opened, and the rail that says what the list
-	// cannot. The three tracks are one element's children, so a frame paints the panes and moves nothing.
+	// The desk: the bus's own tab — the cards the mail is about, the mail list, and the message it opened.
+	// The three columns are one element's children, so a frame paints a pane and moves nothing.
 	desk: "board-desk",
 	/** The mails panel itself: the desk's height comes from here, or no pane can scroll. */
 	deskPanel: "board-desk__panel",
-	/** The who column: a filter over the bus's sessions, and the debts that make the mail legible. */
-	deskWho: "board-desk__who",
-	/** One row in it: a button that narrows the list, pressed while it is the filter in force. */
+	/** One option of the session filter: a button pressed while it is the scope in force. */
 	deskWhoRow: "board-desk__who-row",
 	deskWhoName: "board-desk__who-name",
 	/** The asks a session has let sit past the bound, in the warn ink the roster draws them in. */
 	deskWhoMark: "board-desk__who-mark",
 	/** The rows the list will draw under this row: a number that is a promise about its neighbour. */
 	deskWhoCount: "board-desk__who-count",
-	/** The who pane's own list: one row per session, and the strip it becomes when the desk narrows. */
+	/** The filter's own list: one option per session, and the strip it becomes when the desk narrows. */
 	deskWhoList: "board-desk__who-list",
 	deskList: "board-desk__list",
 	deskRead: "board-desk__read",
@@ -186,6 +203,27 @@ export const BOARD_CLASS = {
 	mailName: "board-mail__name",
 	/** The way back from a message to the list, at the width that shows one track at a time. */
 	mailBack: "board-mail__back",
+	/** The kind, as a row's first word: the act a reader sorts by before opening one. */
+	mailKind: "board-mail__kind",
+	/** The card a single-message row is about: the ref, pressed to narrow the desk to it. */
+	mailCard: "board-mail__card",
+	/** The debt a message states under its head: what the row promised, where it is acted on. */
+	mailDebt: "board-mail__debt",
+	/** The text's first line, weighted as the message's subject. */
+	mailSubject: "board-mail__subject",
+	/** The other messages this one is read with, one fence a line. */
+	mailChain: "board-mail__chain",
+	mailFence: "board-mail__fence",
+	mailFenceWho: "board-mail__fence-who",
+	mailFenceText: "board-mail__fence-text",
+	/** The named files, one to a line and in mono: paths are something a reader types. */
+	mailPaths: "board-mail__paths",
+	/** The commands the message makes available, in words a reader types. */
+	mailDoors: "board-mail__doors",
+	/** A card's head over its mail: the caption's box with a ref, a title and a count. */
+	mailGroup: "board-mail__group",
+	mailGroupRef: "board-mail__group-ref",
+	mailGroupTitle: "board-mail__group-title",
 
 	// An age, wherever one is printed: a stamp the ticker keeps honest, pushed to the row's edge.
 	stamp: "board-stamp",

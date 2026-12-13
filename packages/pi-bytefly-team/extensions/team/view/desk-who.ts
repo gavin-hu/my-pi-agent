@@ -1,16 +1,17 @@
 /**
- * The who pane: the filter over the bus's sessions, and the rows it draws.
+ * The who filter's data: the scope over the bus's sessions, and the rows it offers.
  *
- * It is not mail, and it is not the roster #1689 removed. Each row carries the two debts that make the
- * list beside it legible — the mail this desk holds that names that session, and the asks the session
- * has let sit past the bound — and the first is a *promise about the next pane*: the rows the list will
- * draw under this row, computed by the one function that also builds them, never a count from somewhere
- * else. Who is here stays the chrome's `here` sheet, so this column wears no monogram, no machine and
- * no card list: it earns its width as a filter or it does not earn it at all.
+ * It is not mail, and it is not the roster #1689 removed. The rows are drawn only while the filter's
+ * list is open, at the head of the cards column (`desk-cards.ts`), and each carries the two debts that
+ * make the list beside it legible — the mail this desk holds that names that session, and the asks it has
+ * let sit past the bound — and the first is a *promise about the mails pane*: the rows it will draw under
+ * this row, computed by the one function that also builds them, never a count from somewhere else. Who is
+ * here stays the chrome's `here` sheet, so this column wears no monogram, no machine and no card list: the
+ * filter earns its row or it does not earn it at all.
  *
- * Its own module because it is the pane the list is filtered by rather than a part of the list: the
- * desk's client asks it for rows and for the filter, and the two halves publish what they need on
- * `board` the way every fragment of this bundle does.
+ * Its own module because the sessions are the filter the mails pane is narrowed by rather than a
+ * population of their own: the cards column asks it for rows and for the scope, and the two halves
+ * publish what they need on `board` the way every fragment of this bundle does.
  */
 
 /** The who pane's client, spliced into the page's bundle beside the desk's. */
@@ -178,7 +179,6 @@ const whoTemplate = String.raw`(function () {
 export const WHO_CSS = String.raw`
 /* THE WHO — a filter, and the debts that make the mail beside it legible. Not the roster: no monogram,
    no machine, no card list; who is here is the chrome's own here sheet. */
-.board-desk__who{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;min-height:0;overflow:auto;padding-top:var(--space-1)}
 /* Rows sit close: a column of tinted blocks is a board of cards, and this is a filter's list. */
 .board-desk__who-list{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
 .board-desk__who-row{appearance:none;display:flex;align-items:center;gap:var(--space-2);width:100%;min-width:0;min-height:var(--team-row-h);padding:0 var(--space-2);border:0;border-radius:var(--radius-md);background:transparent;color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}
@@ -193,14 +193,9 @@ export const WHO_CSS = String.raw`
 .board-desk__who-mark{flex:0 0 auto;color:var(--warn);font-variant-numeric:tabular-nums;white-space:nowrap}
 .board-desk__who-count{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}
 
-/* Below three panes the who column is a strip over the list: the very rows that were clicked at full
-   width are the ones pressed here, and its caption goes — the count is on every button, and a caption
-   over a strip of buttons is a second count. */
+/* In the cards strip the filter's list is a wrap of the same buttons, not a column over the chips. */
 @media (max-width:1199px){
-  .board-desk__who{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:var(--space-1);max-height:none;overflow:visible;padding-top:0}
-  .board-desk__who > .bf-section__cap{display:none}
-  .board-desk__who-list{flex-direction:row;flex-wrap:wrap;gap:var(--space-1)}
+  .board-desk__cards > .board-desk__who-list{flex-direction:row;flex-wrap:wrap;gap:var(--space-1)}
   .board-desk__who-row{width:auto;padding:0 var(--space-2)}
-  .board-desk__who > .board-team__empty{flex:1 1 100%;margin:0}
 }
 `;

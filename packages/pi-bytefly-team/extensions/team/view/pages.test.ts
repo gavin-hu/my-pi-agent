@@ -92,7 +92,7 @@ describe("the document", () => {
 			"board-no-cards-hint",
 			"board-no-match-clear",
 			"board-desk",
-			"board-desk-who",
+			"board-desk-cards",
 			"board-desk-list",
 			"board-desk-read",
 			"board-where",
@@ -112,7 +112,7 @@ describe("the document", () => {
 		expect(page).toContain("<code>board add</code>");
 		expect(page).toContain('id="board-no-match-clear" hidden>Clear filter</button>');
 		// The sheet says what a dialog keeps, so a key that does nothing is not read as broken.
-		expect(page).toContain("A dialog keeps /, t, and ? for itself; Esc closes it.");
+		expect(page).toContain("In a dialog, /, t and ? wait; Esc closes it, and j and k still walk the cards inside it.");
 	});
 
 	test("carries no card text at all", () => {
