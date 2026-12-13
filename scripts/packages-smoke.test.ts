@@ -191,7 +191,8 @@ describe("the five names this workspace publishes", () => {
 
 	test("carries exactly what each manifest names", async () => {
 		// The real tarballs: a `files` entry and a `pi` entry are two lists, and only the packed tree says
-		// whether they agree. Ten seconds at worst; it packs each package into a temporary directory.
+		// whether they agree. The five packs run at once — in turn they were 22 to 24 seconds, which a full
+		// sweep on a busy box starved past this case's budget while nothing was wrong with packaging (#1726).
 		expect(await smoke()).toEqual([]);
 	});
 });
