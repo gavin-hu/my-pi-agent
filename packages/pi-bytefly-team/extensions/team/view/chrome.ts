@@ -26,8 +26,10 @@ export const CHROME_JS = String.raw`  /** The toolbar's subject, its progress, t
     var finished = done === undefined ? 0 : done.cards.length;
     if (progress) {
       var total = view.total;
-      // One or two cards is not a ratio: an empty gauge beside "0/1 done" is noise.
-      progress.hidden = total < 3;
+      // One or two cards is not a ratio: an empty gauge beside "0/1 done" is noise. And the ratio is the
+      // round's, so the mails desk does not carry it: its three columns count mail, and a gauge over them
+      // would lend the works' record to a tab about something else (#1714).
+      progress.hidden = total < 3 || board.viewName() === "mails";
       var filled = total === 0 ? 0 : Math.round((finished / total) * 10);
       var cells = document.getElementById("board-progress-cells");
       if (cells) {
