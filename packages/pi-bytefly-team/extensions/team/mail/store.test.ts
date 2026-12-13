@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { busMessage, busStoreFixture, sessionRecord, stampArrival, untoldOf } from "../../../../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { createBusStore } from "./store.ts";
+import { createBusStore, sweepsOnly } from "./store.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -30,6 +30,29 @@ describe("the mail family's load", () => {
 		// so this call asks a second time and answers — where a `??=` alone replays the rejection.
 		expect((await store.peek("s1", { limit: 10 })).mail).toEqual([]);
 		expect(attempts).toBe(2);
+	});
+});
+
+describe("the sweep a pane older than a landing pays", () => {
+	/** A failure that is the runtime saying the tree no longer has the module. */
+	function missing(path: string): Error {
+		return Object.assign(new Error(`Cannot find module '${path}' imported from /pane/store.ts`), {
+			code: "ERR_MODULE_NOT_FOUND",
+		});
+	}
+
+	test("answers a no-op when the tree no longer has the module it sweeps with", async () => {
+		// The shape #1728 met: the pane started before the merge that moved `temps.ts`, and every mail
+		// action prunes first — so the sweep must not be the door's to fail.
+		const sweep = await sweepsOnly(Promise.reject(missing("lib/record/session/temps.ts")));
+		await expect(sweep.dropStaleTemps("/nowhere")).resolves.toBeUndefined();
+	});
+
+	test("rethrows a sweep that failed for its own reason", async () => {
+		// A module that could not be *evaluated* has a file and a bug of its own: skipping it would hide
+		// the bug behind a sweep nobody asked for.
+		const broken = new Error("the sweep threw on its own first call");
+		await expect(sweepsOnly(Promise.reject(broken))).rejects.toThrow(broken.message);
 	});
 });
 
