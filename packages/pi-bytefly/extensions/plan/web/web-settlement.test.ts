@@ -6,6 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { approveReview, cancelReview, refineReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
+import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { handleKey, rememberSelection, WEB_KEYS_JS } from "./web-keys.ts";
 
 describe("review settlement", () => {
@@ -162,6 +163,8 @@ describe("review settlement", () => {
 			text: "Refined \u2014 Pi is revising; this page follows it.",
 			kind: "saved",
 		});
+		// And the page's chip says the same word: "working", with Pi named as who has the round.
+		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "accent", "working \\u00b7 with Pi" + suffix)');
 	});
 
 	test("a half-written comment refuses the way out before anything is sent", async () => {

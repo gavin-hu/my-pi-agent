@@ -21,6 +21,7 @@ import {
 	envelopeRefusal,
 	eventHeaders,
 	jsonError,
+	jsonResponse,
 	LOOPBACK_HOSTS,
 	pageHeaders,
 	parseRequestUrl,
@@ -35,10 +36,14 @@ import { readNote } from "../doc/notes.ts";
 import type { ReviewCaller, ReviewRole } from "../types.ts";
 import { REVIEW_CLIENT_JS, REVIEW_MODULE_FILES } from "./web-client.ts";
 import { renderReviewPage, type ReviewPageData } from "./web-page.ts";
+import type { RevisionChain, RevisionText } from "./history/revisions.ts";
 import { OWNER_ROUTES } from "./web-routes-owner.ts";
 
 /** The review script's own path, beside `THEME_JS_PATH` in the page's markup. */
 export const CLIENT_JS_PATH = "/client.js";
+
+/** The plan's own history: a read route beside the doors, on the page's token. */
+export const REVISIONS_PATH = "/api/revisions";
 
 /**
  * What a save callback reports back: the revision the notes were filed into.
@@ -92,6 +97,10 @@ export interface ReviewContext {
 	 * page's dialog, which is the round's own words rather than a note about one.
 	 */
 	onAnswer: (answer: "saved" | "approved" | "refined" | "exit", notes: PlanNote[], refinement?: string) => void;
+	/** The plan's revisions, newest first, or the reason there are none to compare. */
+	revisions: () => Promise<RevisionChain>;
+	/** One revision's text, ledger stripped, when the page asks to compare against it. */
+	revision: (id: string) => Promise<RevisionText | undefined>;
 }
 
 /** The notes a body held, the write's own report, and any direction beside them. */
@@ -274,6 +283,16 @@ export async function handleReviewRequest(
 		return { status: 200, headers: pageHeaders(), body: renderReviewPage(await ctx.page(caller, token)) };
 	}
 	if (pathname === "/events") return { status: 200, headers: eventHeaders(), stream: true };
+
+	// The plan's history is a read, so it is a GET beside the page rather than a door: the chain, and
+	// one revision's text when the page names one. A viewer may read it — comparing is reading.
+	if (pathname === REVISIONS_PATH) {
+		if (method !== "GET" && method !== "HEAD") return jsonError(405, `Use GET to read ${REVISIONS_PATH}.`);
+		const id = search.get("id");
+		if (id === null) return jsonResponse(200, await ctx.revisions());
+		const one = await ctx.revision(id);
+		return one === undefined ? jsonError(404, "No such revision.") : jsonResponse(200, one);
+	}
 
 	const route = REVIEW_ROUTES.find((candidate) => candidate.path === pathname);
 	if (!route) return jsonError(404, "That page does not exist.");
