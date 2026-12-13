@@ -1,42 +1,42 @@
 {
   "card": {
-    "fingerprint": "6cf26b7b882d0b5c",
-    "width": 163,
-    "rows": 46
+    "fingerprint": "a874e8ef35cc990f",
+    "width": 120,
+    "rows": 32
   },
   "chrome": {
-    "fingerprint": "1e0b32d25efe004a",
-    "width": 163,
-    "rows": 46
+    "fingerprint": "8b1e1f50697fb044",
+    "width": 120,
+    "rows": 32
   },
   "context": {
-    "fingerprint": "dc84c1e108542001",
-    "width": 163,
-    "rows": 46
+    "fingerprint": "3aa3e3cd0acf1867",
+    "width": 120,
+    "rows": 32
   },
   "hand-off": {
-    "fingerprint": "92a358577b28391d",
-    "width": 163,
-    "rows": 46
+    "fingerprint": "1e65917c0ef89031",
+    "width": 120,
+    "rows": 32
   },
   "outlives": {
-    "fingerprint": "cdc36391867dc371",
-    "width": 163,
-    "rows": 46
+    "fingerprint": "d1d5509ca0d166b3",
+    "width": 120,
+    "rows": 32
   },
   "question": {
-    "fingerprint": "1524468db9caf97f",
-    "width": 163,
-    "rows": 46
+    "fingerprint": "c67e1216bafc5f89",
+    "width": 120,
+    "rows": 32
   },
   "reach": {
-    "fingerprint": "39de557ee526697c",
-    "width": 163,
-    "rows": 46
+    "fingerprint": "7fc1667cb03d1111",
+    "width": 120,
+    "rows": 32
   },
   "wechat": {
-    "fingerprint": "4f3267512fab054c",
-    "width": 163,
-    "rows": 46
+    "fingerprint": "958827a091a303d6",
+    "width": 120,
+    "rows": 32
   }
 }

@@ -7,7 +7,7 @@ join` could open on a mail burst stacked under twenty-four job rows. This extens
 is the one that speaks for all of them: at the start of a turn it asks each what it
 still owes and says so once — a count per source, and the command that expands it.
 
-<img src="../../assets/screens/hand-off.png" alt="The one notice in a session, `pending · 3 things wait on you`, with a tick per source: `2 jobs finished · job`, `1 handoff · subagent`, `1 mail · session-bus` — three extensions speaking through one block instead of three blocks" width="2354" height="1322">
+<img src="../../assets/screens/chrome.png" alt="The one notice in a session, `job · 2 background jobs finished`, with a rail per run: `j1 bun test · exit 0` under a tick and `j2 bun run check:all · exit 1` under a cross — one block speaking for the jobs behind the turn instead of one block each" width="1740" height="931">
 
 
 ## What you can do

@@ -6,7 +6,7 @@ The bridge connects one WeChat account to one Pi session: a message from the cha
 starts a turn in the terminal, the answer streams back, and both sides share one
 transcript, one context, and one toolset. Only the account's owner is answered.
 
-<img src="../../assets/screens/wechat.png" alt="A session answering a request from the phone: the `send_wechat-file` call on its rail with what it sent, the answer above it naming the owner-only rule and the open bridge, and the same transcript the terminal shows" width="2354" height="1322">
+<img src="../../assets/screens/wechat.png" alt="A session answering a request from the phone: the `job list` block naming `j2 bun run check:all` at `exit 1 · unreported` over `j1 bun test` at `exit 0`, the `send_wechat weekly.pdf` call answering `Sent to WeChat owner`, and the `read_doc docs/architecture.pdf` block whose rail reads `PDF · chars 1–8,000 of 24,800 · next at 8,000 · ctrl+o` — the answer above them naming the account as the owner's and the bridge that answers nobody else" width="1740" height="931">
 
 - **Started by hand.** `/wechat login` scans and stores the account; `/wechat
   start` binds the session and polls. A stored account on its own polls nothing.

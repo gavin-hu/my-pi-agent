@@ -7,7 +7,7 @@ the call, and answers with the install line, or a question to you. It never runs
 a tool on the model's behalf — it **refuses** what is not one of its tools, and
 **names** what would be.
 
-<img src="../../assets/screens/reach.png" alt="One session answering what the model can reach: a `sed -i` call refused inside `bash` with one red rail and the gate's own three lines — what the call was, `use edit, or write for a new file`, and the door out via `question` or `/capability snippets` — beside the three tools it names instead, `read_doc`, `open_path` and `web_fetch`, with the turn rule counting four tools" width="2354" height="1322">
+<img src="../../assets/screens/reach.png" alt="One session answering what the model can reach: a `sed -i` call refused inside `bash` with the gate's own three lines on one red rail — what the call was, `use edit, or write for a new file`, and the door out via `question` or `/capability snippets` — `Took 0.0s` under them, then an `open_path src/http.ts` block answering `Opened /home/u/repo/project/src/http.ts`, with the turn rule counting two tools" width="1740" height="931">
 
 ## What you can do
 

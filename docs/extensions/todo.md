@@ -33,7 +33,7 @@ Refactor the uploader to retry three times, and add tests.
 /todos
 ```
 
-<img src="../../assets/screens/chrome.png" alt="The task list as a rail in a session: `Todos · 1/3 · Refreshing the screenshots` on one line under the goal rail, above the composer" width="2354" height="1322">
+<img src="../../assets/screens/chrome.png" alt="The task list as a rail in a session: `Todos · 1/3 · Refreshing the screenshots` on one line under the `Goal · active · Ship the bytefly chrome` rail and the turn rule, above the composer" width="1740" height="931">
 
 Each row is one line: `✓` done, `◒` in progress, `◌` pending. The screen keeps the
 order the model wrote it in, so it reads as the plan rather than as history.

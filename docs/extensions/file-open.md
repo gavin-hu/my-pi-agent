@@ -4,7 +4,7 @@
 application opens it, or the file manager reveals it. The model can do the same
 through the `open_path` tool.
 
-<img src="../../assets/screens/reach.png" alt="`open_path src/http.ts` between two other calls: its one-line result `Opened /home/u/repo/project/src/http.ts`, the path it resolved named in place of the argument, under the footer that names the same checkout" width="2354" height="1322">
+<img src="../../assets/screens/reach.png" alt="`open_path src/http.ts` after a refused `bash` call: its one-line result `Opened /home/u/repo/project/src/http.ts`, the path it resolved named in place of the argument, under the footer that names the same checkout" width="1740" height="931">
 
 
 - **`/open <path>`** opens it in the OS handler; **`/open -r <path>`** reveals it

@@ -1,8 +1,8 @@
 {
   "default": {
     "image": "/assets/screens/chrome.png",
-    "width": 2354,
-    "height": 1322,
+    "width": 1740,
+    "height": 931,
     "alt": "A Pi session wearing the my-pi-agent header, footer, and transcript blocks."
   },
   "pages": {}
