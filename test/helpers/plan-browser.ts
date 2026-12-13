@@ -59,6 +59,7 @@ export const REVIEW_PAGE: ReviewPageData = {
 	],
 	notes: [REVIEW_NOTE],
 	promise: [],
+	proof: { run: 0, judged: 0 },
 	outline: [
 		{ id: "s-0", line: 0, level: 1, text: "Add rate limiting" },
 		{ id: "s-3", line: 3, level: 2, text: "Rollout" },

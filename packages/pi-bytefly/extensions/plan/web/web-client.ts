@@ -120,7 +120,7 @@ ${WEB_ROW_JS}
 
   // Review facts: the plan's step progress, and the comments per section.
   function facts() {
-    renderFacts(notes, outlineItems, outlineEntries());
+    renderFacts(notes, outlineItems, outlineEntries(), data.proof);
     paintBandCounts(data.steps || { done: 0, total: 0 }, notes);
     updateState();
   }
