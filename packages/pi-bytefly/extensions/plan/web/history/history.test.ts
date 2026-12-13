@@ -18,6 +18,9 @@ import { LEDGER_SCHEMA, renderLedger } from "../../ledger.ts";
 import { readRevisionChain, readRevisionText } from "./revisions.ts";
 import { islandBuilder } from "./island.ts";
 import { WEB_HISTORY_JS } from "./picker.ts";
+import { pageWords } from "../web-payload.ts";
+import { reviewPageData } from "../web-payload.ts";
+import { renderReviewPage } from "../web-page.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -119,6 +122,27 @@ describe("the picker's own rules", () => {
 			expect(WEB_HISTORY_JS).not.toContain(door);
 		expect(WEB_HISTORY_JS).not.toContain("sessionStorage");
 		expect(WEB_HISTORY_JS).not.toContain("localStorage");
+	});
+});
+
+describe("the page's own words", () => {
+	// These ride this suite because it is the wave's, and the payload and page suites sit at their bar:
+	// the table is the island's, so the check has to read the island and the page it draws.
+	test("are one table, chosen by the session's language, and the page reads them", () => {
+		const zh = reviewPageData({
+			base: "",
+			path: "p.md",
+			content: "# Plan\n",
+			caller: { role: "owner" },
+			token: "tok",
+			canApprove: true,
+			language: "zh",
+		});
+		expect(pageWords("en").approve).toBe("Approve & run");
+		expect(zh.words?.save).toBe("保存反馈");
+		// The doors are the page's words; English is the default, so a page served none is unchanged.
+		expect(renderReviewPage(zh)).toContain("批准并运行");
+		expect(renderReviewPage(zh)).not.toContain('id="approve" data-keyshortcut="a">Approve & run</button>');
 	});
 });
 
