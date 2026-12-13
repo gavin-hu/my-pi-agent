@@ -1,6 +1,7 @@
 /**
  * Pure rendering and parsing for the plan review's dialog presentation: the digest
- * a remote turn posts before the question, and the four options it asks.
+ * a remote turn posts before the question, the four options it asks, and the one
+ * question asked before any of them — where to review.
  *
  * The options and their parser read one table, so a number, a label, and the
  * outcome cannot drift apart. File delivery and the review lifecycle stay in
@@ -29,6 +30,53 @@ const REVIEW_OPTIONS: readonly ReviewOption[] = [
 
 /** How much of one step the digest shows. */
 const DIGEST_STEP_CHARS = 90;
+
+/** The two surfaces a review can be read on, in the order `present` offers them. */
+export type ReviewSurface = "terminal" | "browser";
+
+/** One surface: what the reader reads, in both languages. */
+interface SurfaceOption {
+	surface: ReviewSurface;
+	zh: string;
+	en: string;
+}
+
+/**
+ * The surfaces, terminal first.
+ *
+ * The order is the answer's default: the terminal is where a session already is, so the reader who
+ * presses Enter without reading lands on the surface that costs nothing.
+ */
+const SURFACE_OPTIONS: readonly SurfaceOption[] = [
+	{ surface: "terminal", zh: "终端", en: "Terminal" },
+	{ surface: "browser", zh: "浏览器页面", en: "Browser page" },
+];
+
+/** The labels the surface question asks with, in the chat's language and in offer order. */
+export function surfaceOptions(language: InteractionLanguage): string[] {
+	return SURFACE_OPTIONS.map((option) => option[language]);
+}
+
+/** The question above them: one choice, asked once per `present`. */
+export function surfaceQuestion(language: InteractionLanguage): string {
+	return language === "zh" ? "在哪里审阅？" : "Where do you want to review it?";
+}
+
+/**
+ * Read one surface back: either label, or the surface's own name.
+ *
+ * `undefined` is a dismissal or a word nobody offered — the caller keeps planning from the terminal
+ * screen rather than guessing a surface on the reader's behalf.
+ */
+export function parseSurfaceOption(answer: string): ReviewSurface | undefined {
+	const text = answer.trim();
+	if (text === "") return undefined;
+	const key = text.toLowerCase();
+	const match = SURFACE_OPTIONS.find(
+		(option) => option.surface === key || option.en.toLowerCase() === key || option.zh === text,
+	);
+	return match?.surface;
+}
 
 /** The labels a review asks with, in the chat's language and in offer order. */
 export function planReviewOptions(language: InteractionLanguage): string[] {
