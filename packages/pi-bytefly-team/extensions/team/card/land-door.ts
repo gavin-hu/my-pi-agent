@@ -105,6 +105,85 @@ export function proofText(rows: readonly LandRow[]): string {
 	return rows.map((row) => `${row.path} ${row.added}/${row.deleted}`).join(" · ");
 }
 
+/** How many modules the clause names before it counts the rest. */
+const RELOAD_NAMED = 5;
+
+/**
+ * The source modules a merge took out of the tree, as its numstat rows spell them.
+ *
+ * A pane holds the specifier, not the file: a module this names is one a session that started before
+ * the merge can no longer import, and the failure it meets is `Cannot find module` on a path nobody
+ * can act on (#1728). Only `packages/` is read — a session imports the packs and nothing else — and a
+ * suite is left out, because no product module imports one.
+ *
+ * Two rows are a removal: a path the merge deleted without adding (`added` 0), and the *old* side of
+ * git's rename spelling, which is either braced around the part that changed and the part that did
+ * not, or the two paths whole when they share no prefix.
+ */
+export function movedModules(rows: readonly LandRow[]): string[] {
+	const gone: string[] = [];
+	for (const row of rows) {
+		const moved = renameSides(row.path);
+		if (moved !== undefined) {
+			if (importable(moved.from)) gone.push(moved.from);
+			continue;
+		}
+		if (row.added > 0 || row.deleted === 0) continue;
+		if (importable(row.path)) gone.push(row.path);
+	}
+	return gone;
+}
+
+/** Whether a path is one a running session imports: a pack's own source module, and not a suite. */
+function importable(path: string): boolean {
+	return path.startsWith("packages/") && path.endsWith(".ts") && !path.endsWith(".test.ts");
+}
+
+/** The separator git puts between the two sides of a rename. */
+const RENAME = " => ";
+
+/**
+ * The two paths git's `old => new` spelling names, or nothing when the path is spelled whole.
+ *
+ * `{a => b}/c.ts` factors the prefix and the suffix out of the pair, and `a/x.ts => b/y.ts` spells
+ * both sides when there is nothing to factor. A row git could not pair is two rows — a deletion and
+ * an addition — which {@link movedModules} already reads as the deletion it is.
+ */
+function renameSides(path: string): { from: string; to: string } | undefined {
+	const at = path.indexOf(RENAME);
+	if (at < 0) return undefined;
+	const open = path.lastIndexOf("{", at);
+	const close = path.indexOf("}", at);
+	if (open < 0 || close < 0) return { from: path.slice(0, at), to: path.slice(at + RENAME.length) };
+	const pair = path.slice(open + 1, close).split(RENAME);
+	const [from, to] = pair;
+	if (from === undefined || to === undefined) return undefined;
+	return {
+		from: `${path.slice(0, open)}${from}${path.slice(close + 1)}`,
+		to: `${path.slice(0, open)}${to}${path.slice(close + 1)}`,
+	};
+}
+
+/**
+ * The clause a landed answer carries when the merge took modules out of the tree.
+ *
+ * The one repair a land cannot make: a pane's process holds the specifier it imported, so nothing
+ * this side of it can put the file back — `/reload` re-reads what it holds, and that is the whole of
+ * it. The clause names the modules so a lead can see which panes are affected, and counts the rest
+ * past {@link RELOAD_NAMED}, because a landing that moved a directory has more paths than a line.
+ *
+ * A resumed landing has no numstat — its merge landed before this process started — so it says
+ * nothing rather than guessing at what it moved.
+ */
+export function reloadLine(rows: readonly LandRow[]): string | undefined {
+	const gone = movedModules(rows);
+	if (gone.length === 0) return undefined;
+	const named = gone.slice(0, RELOAD_NAMED).join(", ");
+	const rest = gone.length > RELOAD_NAMED ? ` and ${gone.length - RELOAD_NAMED} more` : "";
+	const plural = gone.length === 1 ? "" : "s";
+	return `\nreload: ${gone.length} module${plural} left the tree, and a pane opened before this merge holds ${gone.length === 1 ? "it" : "them"} — /reload every such pane before its next team call: ${named}${rest}`;
+}
+
 /**
  * The seat a landing asks, assembled from the session that is asking.
  *
@@ -307,6 +386,9 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	// merge the chain named, and a landing with no rows (a merge that moved nothing) omits it too.
 	const lead = answer.resumed === true ? "Resumed" : "Landed";
 	const proof = answer.rows.length === 0 ? "" : `\nproof: ${proofText(answer.rows)}`;
+	// The one fact a landing owes the panes older than it: a module the merge took out of the tree is
+	// one they hold the specifier to, and no write on this side can put it back (#1728).
+	const reload = reloadLine(answer.rows);
 	const told = await tellHolder({
 		pi,
 		ctx,
@@ -317,7 +399,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	});
 	return {
 		kind: "landed",
-		text: `${lead}: merge ${answer.merge.slice(0, 8)} — ${answer.subject}${proof}\npublished: ${answer.published}\nbranch: ${answer.branch}${closeLine}${claimsLine}${told}`,
+		text: `${lead}: merge ${answer.merge.slice(0, 8)} — ${answer.subject}${proof}${reload}\npublished: ${answer.published}\nbranch: ${answer.branch}${closeLine}${claimsLine}${told}`,
 		card: held,
 	};
 }

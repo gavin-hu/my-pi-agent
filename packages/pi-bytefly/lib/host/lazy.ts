@@ -220,6 +220,8 @@ export function deferredLoad<T>(load: Promise<T>): Promise<T> {
 	return load.catch((error: unknown) => {
 		if (!moduleGone(error)) throw error;
 		const specifier = error instanceof Error ? error.message : String(error);
-		throw new Error(`a module this session imports is not in the tree: run /reload, then this call again — ${specifier}`);
+		throw new Error(
+			`a module this session imports is not in the tree: run /reload, then this call again — ${specifier}`,
+		);
 	});
 }
