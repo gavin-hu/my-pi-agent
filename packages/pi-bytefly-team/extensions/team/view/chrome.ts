@@ -43,23 +43,23 @@ export const CHROME_JS = String.raw`  /** The toolbar's subject, its progress, t
       var text = document.getElementById("board-progress-text");
       if (text) text.textContent = finished + "/" + total + " done";
     }
-    // The presence line: who is on this bus, four names and a count, opening the roster sheet (#1689).
-    // A name is a fact about this bus, not a place on the page, so it sits with the live chip and the sheet
-    // behind it holds what the members' column used to: who each one is, what they hold, and the machines
-    // the bus has seen. Four names because the chrome is one row: the fifth is a count, and the sheet that
-    // count opens is where every name is.
+    // The presence button: the count, and the sheet it opens (#1689). The label is the number a reader
+    // scans the head for — four names outgrew the row and elided before the count — so the names move to
+    // the hover and to the sheet, which is where the members' column went: who each one is, what they
+    // hold, and the machines the bus has seen. The word here stays, so the number reads as a place
+    // rather than a total.
     var presence = document.getElementById("board-presence");
     var here = view.teammates === undefined ? [] : view.teammates;
     if (presence) {
       var names = [];
       for (var person = 0; person < here.length && person < 4; person++) names.push(here[person].label);
       var more = here.length - names.length;
-      presence.textContent =
-        here.length === 0 ? "nobody here" : "here " + names.join(" \u00b7 ") + (more > 0 ? " +" + more : "");
+      presence.textContent = here.length === 0 ? "nobody here" : "here " + here.length;
       presence.title =
         here.length === 0
           ? "Nobody is on this bus yet \u2014 team join puts a session on it"
-          : plural(here.length, "session") + " on this bus \u2014 who each is, what they hold, and the machines";
+          : names.join(" \u00b7 ") + (more > 0 ? " +" + more : "") + " \u2014 " + plural(here.length, "session") +
+            " on this bus \u00b7 who each is, what they hold, and the machines";
     }
     var rosterCount = document.getElementById("board-roster-count");
     if (rosterCount) rosterCount.textContent = here.length === 0 ? "" : plural(here.length, "session");

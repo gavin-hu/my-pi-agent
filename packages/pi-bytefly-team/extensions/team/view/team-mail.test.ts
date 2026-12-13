@@ -177,6 +177,63 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 	);
 
 	test(
+		"walks the column h and l put the reader in, and w opens the roster",
+		async () => {
+			// The pair the keys sheet promises: h and l move focus between the desk's columns, and j and k
+			// must follow the focus rather than always walking the mails. A reader in the cards column walks
+			// the cards, and the mails column follows the press.
+			const page = await board.reuse();
+			await page.click("#board-view-mails");
+			await page.waitForSelector("#board-view-panel-mails:not([hidden])", { timeout: PAINT_MS });
+			await page.waitForSelector("#board-desk-list .board-mail", { timeout: PAINT_MS });
+			// l enters the mails column at the row the desk is on; j moves the selection down it.
+			await page.keyboard.press("l");
+			const first = await page.getAttribute('#board-desk-list [aria-selected="true"]', "data-mail");
+			await page.keyboard.press("j");
+			await page.waitForFunction(
+				(was: string) => {
+					const document = (
+						globalThis as unknown as {
+							document: { querySelector(selector: string): { getAttribute(name: string): string | null } | null };
+						}
+					).document;
+					const row = document.querySelector('#board-desk-list [aria-selected="true"]');
+					return row !== null && row.getAttribute("data-mail") !== was;
+				},
+				first ?? "",
+				{ timeout: PAINT_MS },
+			);
+			// h goes back to the cards column, where j presses a card and the mails column narrows to it.
+			await page.keyboard.press("h");
+			const focused = await page.evaluate(() => {
+				const active = (globalThis as unknown as { document: { activeElement: { className?: string } | null } })
+					.document.activeElement;
+				return active === null || active.className === undefined ? "" : active.className;
+			});
+			expect(focused).toContain("board-desk__who-toggle");
+			await page.keyboard.press("j");
+			await page.waitForSelector('#board-desk-cards .board-desk__card-row[aria-pressed="true"]', { timeout: PAINT_MS });
+			await page.waitForSelector("#board-desk-list .board-mail__group", { timeout: PAINT_MS });
+			// The toggle opens the sessions; Esc closes the list it opened rather than the message.
+			await page.click("#board-desk-cards .board-desk__who-toggle");
+			await page.waitForSelector("#board-desk-cards .board-desk__who-row", { timeout: PAINT_MS });
+			await page.keyboard.press("Escape");
+			await page.waitForSelector("#board-desk-cards .board-desk__who-row", { state: "detached", timeout: PAINT_MS });
+			// w opens the same roster sheet the here button opens, and Esc gives it back.
+			await page.keyboard.press("w");
+			await page.waitForSelector("#board-roster-sheet:not([hidden])", { timeout: PAINT_MS });
+			expect(await page.getAttribute("#board-presence", "aria-expanded")).toBe("true");
+			await page.keyboard.press("Escape");
+			await page.waitForSelector("#board-roster-sheet", { state: "hidden", timeout: PAINT_MS });
+			// Leave the tab as the case found it: every card, and the works in front. `reuse()` reloads the
+			// address this tab is on, so a card left pressed would open the next case narrowed to it.
+			await page.click('#board-desk-cards .board-desk__card-row[data-card="all"]');
+			await page.click("#board-view-works");
+		},
+		CASE_MS,
+	);
+
+	test(
 		"counts only the mail the queue can read",
 		async () => {
 			// A file this build cannot read is mail for a newer build: `session inbox` names it rather
@@ -240,6 +297,21 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 				clock.now() - 15_000,
 			);
 			const page = await board.reuse();
+			// A case inherits the address the tab is on, and another may have left a card pressed: read the desk
+			// as every card, which is the state this case is about.
+			await page.click("#board-view-mails");
+			await page.click('#board-desk-cards .board-desk__card-row[data-card="all"]');
+			// The prune lands while the tab is booting, and a frame may still be in flight: wait for the foot
+			// that names the unheld mail before counting, so the case reads one settled frame.
+			await page.waitForFunction(
+				() => {
+					const document = (globalThis as unknown as { document: { body: { textContent: string | null } | null } })
+						.document;
+					return (document.body?.textContent ?? "").includes("nobody holds");
+				},
+				undefined,
+				{ timeout: PAINT_MS },
+			);
 			expect(await waitingTo(page)).not.toContain("ops-pruned");
 			// The caption counts the rows the list drew, and the row that is not drawn is not one of them.
 			const rows = await page.$$eval("#board-desk-list .board-mail", (nodes) => nodes.length);
