@@ -279,6 +279,11 @@ ${WEB_CONFIRM_JS}
   }
   window.addEventListener("resize", remeasure);
   window.addEventListener("load", remeasure);
+  // The band and the notes drawer are exclusive at this width: opening the fold hides the column, so a
+  // view switched from the fold's own head is measured against a display:none box. Shutting the fold
+  // brings the column back with the pads of nothing, so the toggle owes the measure a resize does.
+  var sectionsFold = document.getElementById("review-sections");
+  if (sectionsFold) sectionsFold.addEventListener("toggle", remeasure);
   // A card a focus move asks for may sit below the fold, and the column takes no wheel of its own:
   // the focus is what brings it into the box, since overflow hidden is still scrollable in script.
   // The plan's next scroll takes the box back.
