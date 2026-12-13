@@ -34,6 +34,47 @@ async function flushed(): Promise<void> {
 	for (let tick = 0; tick < 5; tick += 1) await Promise.resolve();
 }
 
+/** A plan long enough that the pane scrolls well past a screen: a note's words can leave it. */
+const LONG = {
+	...REVIEW_PAGE,
+	blocks: Array.from({ length: 60 }, (_, index) => ({
+		start: index,
+		end: index,
+		...(index === 0
+			? { kind: "heading" as const, level: 1, text: "Part one", lines: [] }
+			: { kind: "paragraph" as const, lines: [`Line ${index + 1} of a plan long enough to scroll.`] }),
+		section: "context",
+	})),
+	outline: [{ id: "s-0", line: 0, level: 1, text: "Part one" }],
+};
+
+/** What a case reads of the open card and the words it is about. */
+interface CardState {
+	cardTop: number;
+	blockTop: number;
+	paneTop: number;
+	pinned: string | null;
+	line: string;
+}
+
+/** The card, its block on line 12, and the layer's edge, as the page draws them now. */
+function cardState(): string {
+	return `(function () {
+		var card = document.querySelector(".bf-layer .bf-composer");
+		var block = document.querySelector('#plan .bf-block[data-line="12"]');
+		var pane = document.querySelector(".bf-layer").getBoundingClientRect();
+		var box = card.getBoundingClientRect();
+		var line = card.querySelector(".bf-composer__pin");
+		return {
+			cardTop: Math.round(box.top),
+			blockTop: Math.round(block.getBoundingClientRect().top),
+			paneTop: Math.round(pane.top),
+			pinned: card.getAttribute("data-pinned"),
+			line: line ? line.textContent : ""
+		};
+	})()`;
+}
+
 describe("storing a draft", () => {
 	/** A page that may write, recording what it posts and what it says. */
 	function page() {
@@ -158,6 +199,79 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's comment drafts", () =
 			expect(await page.textContent("#status")).toContain("Add or discard the comment you are writing.");
 			expect(await page.inputValue(".bf-comment textarea")).toBe("edited");
 			expect(await page.$$eval(".bf-composer", (nodes) => nodes.length)).toBe(0);
+		} finally {
+			// The tab outlives this case's mount: park it before the server goes.
+			await page.goto("about:blank");
+			await local.close();
+		}
+	});
+
+	test("the open card rides its words, and pins at the edge they leave", async () => {
+		// The bug: the card is placed from its words' viewport rect into a layer that does not scroll, so
+		// a scroll left it over text it was not about. It rides them now, and when they leave the pane it
+		// pins to that edge with a line saying which way they went — closing would drop the half-written
+		// note, which is the one thing this page does not do on its own.
+		const local = await mountReview(LONG);
+		const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+		try {
+			await page.click('#plan .bf-block[data-line="12"] .bf-block__add');
+			await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+			await page.fill(".bf-composer textarea", "half a thought");
+			const at = (await page.evaluate(cardState())) as CardState;
+
+			// The words are half a screen down; a scroll takes them up, and the card with them.
+			await page.evaluate('document.getElementById("plan").scrollTop = 200');
+			await page.waitForFunction(
+				(top: number) => {
+					const doc = (globalThis as unknown as { document: Doc }).document;
+					const card = doc.querySelector(".bf-layer .bf-composer") as unknown as {
+						getBoundingClientRect(): { top: number };
+					} | null;
+					return card !== null && Math.round(card.getBoundingClientRect().top) !== top;
+				},
+				at.cardTop,
+				{ timeout: REVIEW_PAINT_MS },
+			);
+			const moved = (await page.evaluate(cardState())) as CardState;
+			expect(moved.blockTop, "the words moved, so this case is not vacuous").toBeLessThan(at.blockTop);
+			expect(
+				Math.abs(moved.cardTop - at.cardTop - (moved.blockTop - at.blockTop)),
+				"the card moved by what its words moved by",
+			).toBeLessThanOrEqual(1);
+			expect(moved.pinned, "the words are still on the pane").toBeNull();
+
+			// Past the pane's top: the card waits at that edge and says so, and the note is not dropped.
+			await page.evaluate('document.getElementById("plan").scrollTop = document.getElementById("plan").scrollHeight');
+			await page.waitForFunction(
+				() => {
+					const doc = (globalThis as unknown as { document: Doc }).document;
+					const card = doc.querySelector(".bf-layer .bf-composer");
+					return card !== null && card.getAttribute("data-pinned") === "above";
+				},
+				undefined,
+				{ timeout: REVIEW_PAINT_MS },
+			);
+			const gone = (await page.evaluate(cardState())) as CardState;
+			expect(gone.pinned).toBe("above");
+			expect(gone.line).toContain("above");
+			expect(Math.abs(gone.cardTop - (gone.paneTop + 8)), "the card is at the pane's top edge").toBeLessThanOrEqual(1);
+			expect(await page.inputValue(".bf-composer textarea"), "the note being written is still here").toBe(
+				"half a thought",
+			);
+
+			// Back to the top: the card is over its words again, and the line is gone.
+			await page.evaluate('document.getElementById("plan").scrollTop = 0');
+			await page.waitForFunction(
+				() =>
+					(globalThis as unknown as { document: Doc }).document.querySelector(".bf-layer .bf-composer[data-pinned]") ===
+					null,
+				undefined,
+				{ timeout: REVIEW_PAINT_MS },
+			);
+			const back = (await page.evaluate(cardState())) as CardState;
+			expect(back.pinned).toBeNull();
+			expect(back.line).toBe("");
+			expect(Math.abs(back.cardTop - at.cardTop), "and it came back to where it was").toBeLessThanOrEqual(1);
 		} finally {
 			// The tab outlives this case's mount: park it before the server goes.
 			await page.goto("about:blank");
