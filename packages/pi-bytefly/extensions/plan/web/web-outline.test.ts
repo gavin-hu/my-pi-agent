@@ -124,15 +124,12 @@ describe("review outline", () => {
 			"count-1": node("count-1"),
 			"count-8": node("count-8"),
 		};
-		// The band's own marks: one check a run line proves, one a person judges.
-		let checks: unknown[] = [
-			{ querySelector: () => ({ textContent: "\u2713" }) },
-			{ querySelector: () => ({ textContent: "?" }) },
-		];
+		// The island's own count: one claim a run line proves, one a person judges. The client paints
+		// the field it is handed and reads nothing off the band it drew — the source pin below holds it.
 		const before = (globalThis as { document?: unknown }).document;
 		(globalThis as { document?: unknown }).document = {
 			getElementById: (id: string) => nodes[id] ?? null,
-			querySelectorAll: (selector: string) => (selector.includes('data-kind="check"') ? checks : [{}, {}, {}]),
+			querySelectorAll: () => [{}, {}, {}],
 		};
 		try {
 			const counters = { 1: nodes["count-1"], 8: nodes["count-8"] } as unknown as Parameters<typeof renderFacts>[1];
@@ -140,7 +137,7 @@ describe("review outline", () => {
 				{ id: "s-1", level: 1, line: 1, text: "Goal" },
 				{ id: "s-8", level: 2, line: 8, text: "Steps" },
 			];
-			renderFacts([{ line: 0 }, { line: 4 }, { line: 9 }, { line: 12 }], counters, entries);
+			renderFacts([{ line: 0 }, { line: 4 }, { line: 9 }, { line: 12 }], counters, entries, { run: 1, judged: 1 });
 			// The plan's own marks: one proved, one judged — a count of facts, never a ratio.
 			expect(nodes["fact-proof"]?.textContent).toBe("1 run \u00b7 1 judged");
 			expect(nodes["fact-size"]?.textContent).toBe("2 sections \u00b7 3 blocks");
@@ -153,10 +150,13 @@ describe("review outline", () => {
 			expect(nodes["count-8"]?.hidden).toBe(false);
 
 			// A plan with no promise block says so rather than reading as a plan with nothing to prove.
-			checks = [];
-			renderFacts([], counters, entries);
+			renderFacts([], counters, entries, { run: 0, judged: 0 });
 			expect(nodes["fact-proof"]?.textContent).toBe("none");
 			expect(nodes["count-1"]?.hidden).toBe(true);
+			// The drawn band is not a source: the fact is the island's field, so no count is read off
+			// the page it just drew (the two queries that let the fact disagree with itself).
+			expect(String(renderFacts), "no check rows are queried").not.toContain("data-kind");
+			expect(String(renderFacts), "no gate lines are counted").not.toContain("gate:");
 		} finally {
 			(globalThis as { document?: unknown }).document = before;
 		}
