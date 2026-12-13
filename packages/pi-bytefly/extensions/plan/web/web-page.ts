@@ -221,10 +221,11 @@ ${WEB_LAYER_CSS}
 .bf-promise__text{overflow-wrap:break-word}
 .bf-promise__run{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
 /* The thread hangs under the row it is about, indented with the sub-lines it sits beside. */
-/* The document: the wide column centred, with a comment rail in its left margin. The block is as wide
-   as the page's column and states no width of its own: the kit removed the pair of caps it used to
-   carry (#1522), so what a reader sees here is the page's column, and the gutter holds the thread. */
-.bf-review>.bf-block{position:relative;width:100%;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
+/* The document: the page's measure centred, with a comment rail in its left margin. The block is the
+   page's column up to --review-measure, the same number the band and the threads cap at, so above
+   that width all three stop growing together (#1720); the kit's own pair of caps stays removed
+   (#1522), and the gutter holds the thread. */
+.bf-review>.bf-block{position:relative;width:100%;max-width:var(--review-measure);margin:0 auto;padding:3px 8px 3px var(--review-gutter);border-radius:var(--radius-md);overflow-wrap:break-word}
 /* The kit gaps one list from the next, which would put a blank line between every two steps: a
    run is drawn item by block, so its items sit flush and the gap belongs to the item that ends
    the run. */
@@ -414,6 +415,9 @@ ${hoverless(".bf-block__add{opacity:1}")}
 .bf-dialog__label{display:block;margin:0 0 6px;color:var(--muted);font:var(--fs-sm) var(--font-ui)}
 .bf-dialog__text{min-height:88px}
 .bf-comments{padding-left:0}
+/* The band keeps the screen's rail in its own rule, so paper owes it the same cut the blocks and the
+   threads take above: without it a printed promise sits 34px right of the body it belongs to (#1720). */
+.bf-promise{padding:0 0 var(--space-3)}
 .bf-comment{break-inside:avoid}
 }`.trim(),
 );
