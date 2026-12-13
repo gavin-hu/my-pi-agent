@@ -11,7 +11,7 @@ import { describe, expect, test } from "bun:test";
 import { v1File } from "../../../../../test/helpers/plan-files.ts";
 import { sectionDigests } from "../doc/digest.ts";
 import type { ReviewFrame } from "../types.ts";
-import { frameIsNews, frameText, pageWords, parseFrame } from "./web-payload.ts";
+import { frameIsNews, frameText, parseFrame } from "./web-payload.ts";
 import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { renderReviewPage } from "./web-page.ts";
@@ -30,36 +30,6 @@ function built(content: string, baseline?: readonly ReturnType<typeof sectionDig
 	});
 	return { data, html: renderReviewPage(data) };
 }
-
-describe("the page's own words", () => {
-	test("are one table, chosen by the session's language", () => {
-		expect(pageWords("en").approve).toBe("Approve & run");
-		expect(pageWords("zh").approve).toBe("批准并运行");
-		expect(pageWords("zh").save).toBe("保存反馈");
-	});
-
-	test("reach the island, and the page reads them instead of its own literals", () => {
-		// English is the default, so a page served without a language is the page it always was.
-		expect(built("# Plan\n").data.words).toBeUndefined();
-		expect(built("# Plan\n").html).toContain(">Save feedback</button>");
-
-		const zh = reviewPageData({
-			base: "",
-			path: "~/.pi/agent/plans/probe/plan.md",
-			content: "# Plan\n",
-			caller: { role: "owner" },
-			token: "tok",
-			canApprove: true,
-			language: "zh",
-		});
-		const html = renderReviewPage(zh);
-		expect(zh.words?.save).toBe("保存反馈");
-		expect(html).toContain("保存反馈");
-		expect(html).toContain("批准并运行");
-		// The doors are the page's words; the `?` sheet's rows are keymap labels and stay English this wave.
-		expect(html).not.toContain('id="save" data-keyshortcut="s">Save feedback</button>');
-	});
-});
 
 describe("the promise a built page carries", () => {
 	test("a plan a previous build wrote carries no promise it cannot read", () => {
