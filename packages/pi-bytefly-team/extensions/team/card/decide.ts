@@ -38,7 +38,7 @@ export function decide(
 ): Prepared {
 	if (card.lane !== "blocked") {
 		return {
-			error: `${cardRef(card.id)} is in ${card.lane}; \`resume\` answers a card parked in \`blocked\`.`,
+			error: `${cardRef(card.id)} is in ${card.lane}; \`advance\` answers a card parked in \`blocked\`.`,
 		};
 	}
 	const why = op.why === undefined ? undefined : normalizeRuling(op.why);

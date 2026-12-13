@@ -44,11 +44,11 @@ A request after `/skill:board-triage` is the scope: a lane (`backlog`), a path o
 board. `card({ action: "show", id: "24" })` is the per-card read; use it for the
 first-wave and duplicate candidates, not for every row.
 
-Every call this skill names is one of the tools' own verbs — `board`: `read`, `state`, `add`,
-`archive`; `card`: `show`, `edit`, `take`, `release`, `advance`, `park`, `resume`, `note`,
-`contract`, `present`, `sign`, `hand`, `archive`, `drop`, `land`. A card changes lane only
+Every call this skill names is one of the tools' own verbs — `card`: `list`, `add`, `sweep`, `show`,
+`edit`, `take`, `release`, `advance`, `park`, `note`, `contract`, `present`, `sign`, `resign`, `hand`,
+`drop`, `land`. A card changes lane only
 through `card advance <id>` — to `execute` once its contract is approved, to `done` once its
-work is spot-checked — or `card park <id> why: "<question>"`, which `card resume <id>`
+work is spot-checked — or `card park <id> why: "<question>"`, which `card advance <id>`
 answers. A card's `lane` is something to read, never an argument: `lane`, `blocker` and
 `blockedBy` are not fields any verb takes, and a refused call is the signal to read the tool's
 description rather than invent one.
@@ -71,7 +71,7 @@ prints; the field name is in brackets where `card list`'s details carry it.
 | `requested` | In flight | presented and signed by nobody yet — the signable-now set, overlapping the two above |
 | `untouched` | In flight, possibly dead | `execute`, no write for half an hour: name it, never take it |
 | `untold` | In flight | a signature recorded and never announced: the signer signs again |
-| `blocked` | Decision or Later | the `why` says which; `card resume` clears it |
+| `blocked` | Decision or Later | the `why` says which; `card advance` clears it |
 | `shelved` | out | a pool card set aside: not a wave member |
 | `done`, `archivable` | out | finished; `card sweep` sets aside |
 | no tally | In flight | an owner's card in `plan` or `execute` with nothing outstanding: it is held, and the report leaves it |
@@ -117,7 +117,7 @@ line per tally with its ids. A wave, not a plan file:
 | #24 | `ready`; claimable now | `card take`; a person signs it at `card present`, then `card advance` | W1 |
 | #31 | the same root cause as #24, one file | `card note` #24, `card drop` #31 | now |
 | #40 | `type: refactor` moves the lines #44 fixes | `card advance` first, then #44 | W0 |
-| #52 | `blocked`; its `why` names a naming decision | leave it; `card resume` only if the user rules | — |
+| #52 | `blocked`; its `why` names a naming decision | leave it; `card advance` only if the user rules | — |
 
 Then:
 
@@ -127,7 +127,7 @@ Then:
 - every other card as one line per tally, with its ids — "`unplanned` 3: #51, #58, #61" — and no
   other row;
 - the exact writes proposed — `card note`, `card drop`, `card edit` (with `dependsOn`), `card take`,
-  `card park` (the question as `why`), `card resume`, `card archive` — one line each;
+  `card park` (the question as `why`), `card advance`, `card sweep` — one line each;
 - one sentence saying nothing has been written.
 
 ## 4. Hand off
@@ -135,7 +135,7 @@ Then:
 The triage is read-only. When the user picks a row, stop applying this skill and use `board`
 and `card` one call at a time, reporting each result; re-read a card before a write the report
 may have made stale. `card take` puts it in `plan`, `card advance` in `execute` or `done`,
-`card park` out of the lane with its `why`, and `card resume` brings it back. Contract and
+`card park` out of the lane with its `why`, and `card advance` brings it back. Contract and
 approval stay the board's gates: this skill never signs, never advances a card, and never
 closes one. The signature is a person's — `card present`, then `/board sign <id>` at a
 keyboard — on a card the signer does not hold, so a row that needs one names who owes it

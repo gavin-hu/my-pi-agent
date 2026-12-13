@@ -213,14 +213,14 @@ describe("the flow: contract, approval, spot-check", () => {
 	});
 });
 
-describe("archive", () => {
+describe("sweep", () => {
 	test("sets a finished card aside and names the way to read it again", async () => {
 		const board = harness();
 		const { call, callCard } = board;
 		await call({ action: "add", title: "Finished one", note: "kept" });
 		await call({ action: "add", title: "Open one" });
 		await seed(board, "1", "done");
-		const result = await callCard({ action: "archive", id: "1" });
+		const result = await callCard({ action: "sweep", id: "1" });
 		expect(result.details.archive?.moved).toEqual(["1"]);
 		expect(boardResultText(result)).toBe(
 			"1 card archived: #1 — out of the board, its notes and plan still readable with archived: true.",
@@ -310,12 +310,12 @@ describe("archive", () => {
 		const board = harness();
 		const { call, callCard } = board;
 		await call({ action: "add", title: "One" });
-		const refused = await callCard({ action: "archive", id: "1" });
+		const refused = await callCard({ action: "sweep", id: "1" });
 		expect(refused.isError).toBe(true);
 		expect(refused.details.error).toBe("#1 is in backlog; only a finished card can be archived.");
 		await seed(board, "1", "done");
-		await callCard({ action: "archive", id: "1" });
-		expect(boardResultText(await callCard({ action: "archive", id: "1" }))).toBe("#1 is already archived.");
+		await callCard({ action: "sweep", id: "1" });
+		expect(boardResultText(await callCard({ action: "sweep", id: "1" }))).toBe("#1 is already archived.");
 	});
 
 	test("keeps the id spent, so the next card takes a new one", async () => {
@@ -323,7 +323,7 @@ describe("archive", () => {
 		const { call, callCard } = board;
 		await call({ action: "add", title: "One" });
 		await seed(board, "1", "done");
-		await callCard({ action: "archive", id: "1" });
+		await callCard({ action: "sweep", id: "1" });
 		const added = await call({ action: "add", title: "Two" });
 		expect(added.details.card?.id).toBe("2");
 	});
@@ -343,7 +343,7 @@ describe("archive", () => {
 		const { call, callCard } = board;
 		await call({ action: "add", title: "One" });
 		await seed(board, "1", "done");
-		await callCard({ action: "archive", id: "1" });
+		await callCard({ action: "sweep", id: "1" });
 		const round = await call({ action: "list", round: true });
 		expect(boardResultText(round)).toContain("0 features");
 		expect(boardResultText(round)).toContain("1 card is set aside in the archive");
