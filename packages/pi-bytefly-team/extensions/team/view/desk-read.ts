@@ -100,20 +100,19 @@ const readTemplate = String.raw`(function () {
   }
 
   /**
-   * The facts a message wears under its text.
+   * The facts a message wears under its text, one line each.
    *
-   * The rail's two — a broadcast's recipients and the files a message named — and the two that place it:
-   * the card it is about and the message it answers. One list, because a fact a reader has to reach a
-   * fourth column for is a fact the desk did not print.
+   * The register: the card it is about, the files it named, and — only for a broadcast — the names and the
+   * state each one is in. The recipient of a single-addressed message is not a fact here, because the head
+   * above states it; the message a reply answers is not a fact here either, because the chain draws it by
+   * name, when and first line. A label is the signature's key and never a printed word: with three lines
+   * the values name themselves.
    */
   function factsOf(view, message) {
     var rows = [];
     var card = cardOf(view, message);
     if (card !== undefined) {
-      var lane = board.laneOf(view, card.lane);
-      var said = [lane === undefined ? card.lane : lane.label.toLowerCase()];
-      if (card.owner !== undefined) said.push(board.nameOf(view, card.owner));
-      rows.push({ label: "about", text: "#" + card.id + " " + card.title, rest: said.join(" \u00b7 "), card: card });
+      rows.push({ label: "about", text: "#" + card.id + " " + card.title, card: card });
     } else if (message.about !== undefined) {
       rows.push({ label: "about", text: String(message.about) });
     }
@@ -126,7 +125,6 @@ const readTemplate = String.raw`(function () {
       }
       rows.push({ label: "to", text: names.join(", ") });
     }
-    if (message.replyTo !== undefined) rows.push({ label: "re", text: String(message.replyTo) });
     return rows;
   }
 
@@ -144,27 +142,25 @@ const readTemplate = String.raw`(function () {
     return link;
   }
 
-  /** The facts as the labels and values a reader scans: a label, then what it says. */
+  /** The register as the lines a reader scans, one to a line: a card that opens, a list of paths, a name. */
   function factsBlock(view, message) {
     var rows = factsOf(view, message);
     if (rows.length === 0) return undefined;
-    var list = el("dl", N.mailFacts);
+    var list = el("ul", N.mailFacts);
     for (var i = 0; i < rows.length; i++) {
-      list.appendChild(el("dt", "", rows[i].label));
-      var value = el("dd", "");
+      var line = el("li", "");
       if (rows[i].card !== undefined) {
-        value.appendChild(aboutLink(rows[i].card, rows[i].text));
-        if (rows[i].rest !== "") value.appendChild(document.createTextNode(" " + rows[i].rest));
+        line.appendChild(aboutLink(rows[i].card, rows[i].text));
       } else if (rows[i].paths !== undefined) {
         // A path is something a reader types, so it is one to a line and in the mono face, the shape the
         // card dialog already gives its own list.
         var paths = el("ul", N.mailPaths);
         for (var p = 0; p < rows[i].paths.length; p++) paths.appendChild(el("li", "", rows[i].paths[p]));
-        value.appendChild(paths);
+        line.appendChild(paths);
       } else {
-        value.appendChild(document.createTextNode(rows[i].text));
+        line.appendChild(document.createTextNode(rows[i].text));
       }
-      list.appendChild(value);
+      list.appendChild(line);
     }
     return list;
   }
@@ -236,7 +232,9 @@ const readTemplate = String.raw`(function () {
     arrow.setAttribute("aria-hidden", "true");
     head.appendChild(arrow);
     head.appendChild(recipients(view, message.to));
-    head.appendChild(board.stamp(message.at, undefined, false));
+    // The stamp is the head's trailing edge: the flag is what gives it the class the head's own rule pushes
+    // to the column's right, so the time lands on the rule's end rather than trailing the names.
+    head.appendChild(board.stamp(message.at, undefined, true));
     // The way back is the narrow layout's whole navigation: one pane at a time cannot keep the list, so
     // the message says what a reader presses to return to the list they came from.
     var back = el("button", "bf-btn " + N.mailBack, "\u2190 mail");
@@ -246,12 +244,9 @@ const readTemplate = String.raw`(function () {
     });
     var parts = [back, head];
     // What the message still owes: the row promised it, and the pane is where it is acted on — the one
-    // fact the list printed and the message did not.
-    if (message.owed !== "read") {
-      var debt = el("p", N.mailDebt, board.debtWord(message.owed));
-      if (message.to.length === 1) debt.appendChild(document.createTextNode(" \u00b7 " + board.nameOf(view, message.to[0])));
-      parts.push(debt);
-    }
+    // fact the list printed and the message did not. The recipient is not repeated here: the head above
+    // ends with it, and a line that says it twice reads as two facts.
+    if (message.owed !== "read") parts.push(el("p", N.mailDebt, board.debtWord(message.owed)));
     // The subject is the first line and the body is the rest: a message has no subject field, and the line
     // that leads it is the one every surface reads as its name.
     var lines = String(message.text).split("\n");
@@ -291,9 +286,7 @@ const readTemplate = String.raw`(function () {
     // The debt line is a record fact: an answer that settles the ask has to leave it.
     parts.push("owed=" + message.owed);
     var rows = factsOf(view, message);
-    for (var r = 0; r < rows.length; r++) {
-      parts.push(rows[r].label + "=" + rows[r].text + (rows[r].rest === undefined ? "" : "|" + rows[r].rest));
-    }
+    for (var r = 0; r < rows.length; r++) parts.push(rows[r].label + "=" + rows[r].text);
     // The fences, in the order the pane draws them: the ids and the arrival they print, and the name beside
     // each — the thread is read from the visible set, so a landing message is what moves this.
     var others = threadOf(view, message);
