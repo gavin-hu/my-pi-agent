@@ -25,7 +25,9 @@ import {
 	launchReviewBrowser,
 	reviewNote,
 } from "../../../../../test/helpers/plan-browser.ts";
-import { reviewPage } from "../../../../../test/helpers/fixtures/plan-web.ts";
+import { reviewPage, shippedRenderOutline } from "../../../../../test/helpers/fixtures/plan-web.ts";
+import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import { renderFacts } from "./web-outline.ts";
 
 let browser: TestBrowser;
 
@@ -239,5 +241,42 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's controls", () => {
 		} finally {
 			await local.close();
 		}
+	});
+});
+
+describe("the rail's numbers", () => {
+	/** The page's document, as a fragment that paints through it reaches its nodes: none of its own. */
+	const stubDocument = () => {
+		const scope = globalThis as unknown as { document?: unknown };
+		const before = scope.document;
+		scope.document = { getElementById: () => null, querySelectorAll: () => [] };
+		return () => {
+			scope.document = before;
+		};
+	};
+
+	test("says what a row's size counts, and what its count counts", () => {
+		// A link's name is the section and its facts. Two bare numbers read "Context 7 1", which names
+		// neither, so each span is an image with its own sentence (#1723).
+		const dom = shippedRenderOutline();
+		const list = dom.build("ul");
+		const entries = [{ id: "s-2", level: 2, line: 2, text: "Context", size: 4 }];
+		const counters = dom.renderOutline(list as unknown as ClientNode, entries);
+		const row = list.children[0]?.children[0];
+		const span = (className: string) => row?.children.find((child) => child.className === className);
+		expect(span("review-nav__size")?.getAttribute("role")).toBe("img");
+		expect(span("review-nav__size")?.getAttribute("aria-label")).toBe("4 blocks");
+
+		// The count is drawn empty and named as the facts fill it, because the number and its subject
+		// are one fact: the rail cannot print one without the other.
+		const restore = stubDocument();
+		try {
+			renderFacts([{ line: 2 }], counters, entries);
+		} finally {
+			restore();
+		}
+		expect(span("review-nav__count")?.textContent).toBe("1");
+		expect(span("review-nav__count")?.getAttribute("role")).toBe("img");
+		expect(span("review-nav__count")?.getAttribute("aria-label")).toBe("1 note");
 	});
 });

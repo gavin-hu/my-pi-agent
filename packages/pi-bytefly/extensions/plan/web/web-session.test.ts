@@ -37,7 +37,9 @@ describe("review session", () => {
 		const [key, lines] = Object.entries(data.code)[0] ?? [];
 		expect(key).toBeDefined();
 		expect(lines?.join("")).toContain("tok-keyword");
-		expect(data.outline).toMatchObject([{ id: "s-2", line: 2, level: 2, text: "Goal", size: 2 }]);
+		// The size counts the section's content: the heading at line 2 is its name, so the one fence is a
+		// size of 1 (#1723).
+		expect(data.outline).toMatchObject([{ id: "s-2", line: 2, level: 2, text: "Goal", size: 1 }]);
 	});
 
 	test("reports the Steps section progress, not every checkbox", async () => {
@@ -63,7 +65,7 @@ describe("review session", () => {
 		});
 		const data = islandOf(await (await fetch(session.url)).text());
 
-		expect(data.outline).toMatchObject([{ id: "s-2", line: 2, level: 2, text: "Goal", changed: true, size: 2 }]);
+		expect(data.outline).toMatchObject([{ id: "s-2", line: 2, level: 2, text: "Goal", changed: true, size: 1 }]);
 	});
 
 	test("marks the blocks that changed, in the lines the page draws", async () => {
@@ -84,7 +86,7 @@ describe("review session", () => {
 		const data = islandOf(await (await fetch(session.url)).text());
 
 		expect(data.outline).toMatchObject([
-			{ id: "s-2", line: 2, level: 2, text: "Goal", changed: true, removed: 1, size: 2 },
+			{ id: "s-2", line: 2, level: 2, text: "Goal", changed: true, removed: 1, size: 1 },
 		]);
 	});
 

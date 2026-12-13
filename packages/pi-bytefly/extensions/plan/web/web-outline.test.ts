@@ -114,7 +114,7 @@ describe("review outline", () => {
 	test("paints the facts it can measure, and counts each comment under the heading above it", () => {
 		// The counters are renderOutline's own output, so a comment lands in the section the
 		// list was built with; one anchored above the first heading is counted in no section.
-		const node = (id: string): Record<string, unknown> => ({ id, hidden: false, textContent: "0", style: {} });
+		const node = (id: string) => ({ id, hidden: false, textContent: "0", setAttribute: () => undefined });
 		const nodes: Record<string, Record<string, unknown>> = {
 			"fact-proof": node("fact-proof"),
 			"fact-size": node("fact-size"),
