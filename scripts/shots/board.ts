@@ -37,7 +37,7 @@ import { fixtureBoard, fixtureRoster, fixtureWaiting } from "../tools/fixtures/b
  */
 const READY: Record<"works" | "mails" | "roster", string> = {
 	works: "!!document.querySelector('#board-view-panel-works:not([hidden]) .board-lane .board-row')",
-	mails: "!!document.querySelector('#board-view-panel-mails:not([hidden]) #board-desk-list .board-mail')",
+	mails: "!!document.querySelector('#board-view-panel-mails:not([hidden]) #board-desk-list .board-desk__thread')",
 	roster: "!!document.querySelector('#board-roster-sheet:not([hidden]) .board-agent')",
 };
 
@@ -90,7 +90,12 @@ const DIALOG_OPEN: Record<ShotDialog, string> = {
  * it is about, the files it named, who else it reached — are behind one press. The row pressed is the newest,
  * which is the one the fixture names a card about.
  */
-const MAIL_OPEN = "document.querySelector('#board-desk-list [data-mail=\"m-1\"]').click()";
+/**
+ * The Mails picture presses the thread the fixture's ask is about: a desk photographed with nothing
+ * selected would be a list and a pane that happened to agree, and the carded thread is the one whose
+ * head names a record. `#3` is the card that ask is about.
+ */
+const MAIL_OPEN = "document.querySelector('#board-desk-list [data-thread=\"3\"]').click()";
 
 /** The URL for one shot: the server's own URL already carries the token. */
 function tabUrl(url: string, view: "works" | "mails" | "roster"): string {
