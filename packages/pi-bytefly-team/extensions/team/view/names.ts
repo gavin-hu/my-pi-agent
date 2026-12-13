@@ -162,21 +162,19 @@ export const BOARD_CLASS = {
 	teamLanes: "board-team__lanes",
 	// A person's lines: the cards one session holds, one line each.
 
-	// The desk: the bus's own tab — a list, the message it opened, and the rail that says what the list
-	// cannot. The three tracks are one element's children, so a frame paints the panes and moves nothing.
+	// The desk: the bus's own tab — the cards the mail is about, the mail list, and the message it opened.
+	// The three columns are one element's children, so a frame paints a pane and moves nothing.
 	desk: "board-desk",
 	/** The mails panel itself: the desk's height comes from here, or no pane can scroll. */
 	deskPanel: "board-desk__panel",
-	/** The who column: a filter over the bus's sessions, and the debts that make the mail legible. */
-	deskWho: "board-desk__who",
-	/** One row in it: a button that narrows the list, pressed while it is the filter in force. */
+	/** One option of the session filter: a button pressed while it is the scope in force. */
 	deskWhoRow: "board-desk__who-row",
 	deskWhoName: "board-desk__who-name",
 	/** The asks a session has let sit past the bound, in the warn ink the roster draws them in. */
 	deskWhoMark: "board-desk__who-mark",
 	/** The rows the list will draw under this row: a number that is a promise about its neighbour. */
 	deskWhoCount: "board-desk__who-count",
-	/** The who pane's own list: one row per session, and the strip it becomes when the desk narrows. */
+	/** The filter's own list: one option per session, and the strip it becomes when the desk narrows. */
 	deskWhoList: "board-desk__who-list",
 	deskList: "board-desk__list",
 	deskRead: "board-desk__read",

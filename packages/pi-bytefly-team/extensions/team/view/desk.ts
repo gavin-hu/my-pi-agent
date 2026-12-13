@@ -625,6 +625,40 @@ const deskTemplate = String.raw`(function () {
   };
 
   /**
+   * Move between the desk's three columns: h left, l right.
+   *
+   * The focus is the position here: a column is entered at its own tab stop — the filter's button, the
+   * message the list is on, or the message pane — so a keyboard reader crosses the desk without tabbing
+   * through every row between two columns. A refusal leaves the key to the page.
+   */
+  board.deskLens = function (delta) {
+    if (board.viewName() !== "mails") return false;
+    var columns = ["board-desk-cards", "board-desk-list", "board-desk-read"];
+    var active = document.activeElement;
+    var at = 0;
+    for (var i = 0; i < columns.length; i++) {
+      var here = document.getElementById(columns[i]);
+      if (here !== null && active !== null && here.contains(active)) at = i;
+    }
+    var next = at + delta;
+    if (next < 0 || next >= columns.length) return false;
+    var host = document.getElementById(columns[next]);
+    if (host === null) return false;
+    var target = host.querySelector('[tabindex="0"]');
+    if (target === null) {
+      var buttons = host.querySelectorAll("button");
+      for (var b = 0; b < buttons.length; b++) {
+        if (buttons[b].getClientRects().length > 0) {
+          target = buttons[b];
+          break;
+        }
+      }
+    }
+    (target === null ? host : target).focus();
+    return true;
+  };
+
+  /**
    * Escape on the desk: back to the list, which is the one place the narrow layout can go.
    *
    * Focus goes back to the row the reader came from: at the width that shows one pane at a time the list
@@ -742,16 +776,34 @@ export const DESK_CSS = `${CARDS_CSS}${WHO_CSS}${String.raw`
    around the whole message that reads as a mark, and a pane states focus by what it shows. */
 .board-desk__read:focus{outline:none}
 
-/* Below three panes the who pane is a strip over the list — its rules live beside its client, in
-   view/desk-who.ts — and the desk is the list and the message. */
+/* Below three columns the cards are a strip over the mails, and the desk is the mails and the message. */
 @media (max-width:1199px){
   .board-desk{grid-template-columns:minmax(0,22rem) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .board-desk__cards{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--space-1);overflow:visible;padding-top:0}
+  .board-desk__cards-head{flex:0 0 auto;min-height:0;padding:0;border-bottom:0}
+  .board-desk__card-list{flex-direction:row;flex-wrap:wrap;gap:var(--space-1)}
+  .board-desk__card-row{width:auto;min-height:24px;flex-direction:row;align-items:center;gap:var(--space-2);padding:0 var(--space-2)}
+  .board-desk__card-facts{display:none}
+  .board-desk__card-title{max-width:10rem}
   .board-desk__read{max-width:none}
+}
+/* At 2K the width goes to structure, never to line length: the text keeps its measure and the facts move
+   to a rail beside it, so the column fills with two blocks rather than one strip and a margin. */
+@media (min-width:1800px){
+  .board-desk{grid-template-columns:minmax(0,24rem) minmax(0,26rem) minmax(0,1fr)}
+  .board-desk__read{display:grid;max-width:none;align-content:start;grid-template-columns:minmax(0,68ch) minmax(0,22rem);grid-template-areas:"head head" "back back" "debt facts" "text facts" "chain doors";column-gap:var(--space-5)}
+  .board-mail__head{grid-area:head}
+  .board-mail__back{grid-area:back}
+  .board-mail__debt{grid-area:debt}
+  .board-mail__whole{grid-area:text}
+  .board-mail__chain{grid-area:chain}
+  .board-mail__facts{grid-area:facts;align-self:start}
+  .board-mail__doors{grid-area:doors}
 }
 @media (max-width:720px){
   .board-desk{grid-template-columns:minmax(0,1fr)}
   .board-desk[data-reading="false"] .board-desk__read{display:none}
-  .board-desk[data-reading="true"] .board-desk__list{display:none}
+  .board-desk[data-reading="true"] .board-desk__list,.board-desk[data-reading="true"] .board-desk__cards{display:none}
   .board-mail__back{display:inline-flex}
 }
 `}`;

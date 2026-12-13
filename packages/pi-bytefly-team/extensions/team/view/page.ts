@@ -37,7 +37,8 @@ import { BOARD_CSS } from "./styles.ts";
  * members were a column of names with its own tab, costing a third of the width for six rows, and its facts
  * answered three questions a reader asks elsewhere: who is here is a line in the chrome, what each holds is a
  * lane's foot, and what waits on the seat is the band at the top of the works. Two tabs, one noun each: the
- * round and the bus.
+ * round and the bus — and the bus's desk is three columns: the cards its mail is about, the mail that names
+ * them, and the message.
  *
  * The words a reader sees (`Works`, `Mails`) are the strip's labels; these values are the wire — the `?view=`
  * a link carries, the document's `data-view`, the pages' stylesheet — so renaming a tab is a change to one
