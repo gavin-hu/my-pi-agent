@@ -202,6 +202,14 @@ export const BOARD_CLASS = {
 	mailName: "board-mail__name",
 	/** The way back from a message to the list, at the width that shows one track at a time. */
 	mailBack: "board-mail__back",
+	/** The kind, as a row's first word: the act a reader sorts by before opening one. */
+	mailKind: "board-mail__kind",
+	/** The card a single-message row is about: the ref, pressed to narrow the desk to it. */
+	mailCard: "board-mail__card",
+	/** A card's head over its mail: the caption's box with a ref, a title and a count. */
+	mailGroup: "board-mail__group",
+	mailGroupRef: "board-mail__group-ref",
+	mailGroupTitle: "board-mail__group-title",
 
 	// An age, wherever one is printed: a stamp the ticker keeps honest, pushed to the row's edge.
 	stamp: "board-stamp",

@@ -135,6 +135,32 @@ const deskTemplate = String.raw`(function () {
   }
 
   /**
+   * A card's own head over the mail about it: the ref, the title, the count, and a press that narrows to it.
+   *
+   * It wears the caption's box at the caption's height, because it is a head in the column the list's own
+   * caption heads: a section drawing a second kind of head would make one scroll box read as two.
+   */
+  function sectionHead(view, group) {
+    var head = el("button", N.mailGroup);
+    head.type = "button";
+    head.setAttribute("data-card", group.key);
+    var dot = el("span", "bf-lane__dot", "\u25a0");
+    dot.setAttribute("aria-hidden", "true");
+    head.appendChild(dot);
+    head.appendChild(el("span", N.mailGroupRef, group.key === "none" ? "no card" : "#" + group.key));
+    head.appendChild(
+      el("span", N.mailGroupTitle, group.card === undefined ? (group.key === "none" ? "mail that names no card" : "the card is gone") : group.card.title)
+    );
+    head.appendChild(el("span", "bf-section__count", String(group.messages.length)));
+    head.setAttribute("aria-label", (group.key === "none" ? "no card" : "#" + group.key) + ", " + plural(group.messages.length, "message"));
+    head.title = "Narrow the desk to this card";
+    head.addEventListener("click", function () {
+      board.showCard(group.key);
+    });
+    return head;
+  }
+
+  /**
    * One message in the list: who, what it owes, when, and the line of it a row can hold.
    *
    * The scope is the who row the list is filtered by. Its own end is not printed — a column of rows that
@@ -144,7 +170,7 @@ const deskTemplate = String.raw`(function () {
    * One row is the list's tab stop, not all forty: the listbox is entered where the reader is reading,
    * and j and k walk the mark from there.
    */
-  function mailRow(view, message, selected, scope, tabbable) {
+  function mailRow(view, message, selected, scope, tabbable, single) {
     var row = el("li", "bf-row " + N.mail);
     row.setAttribute("data-mail", message.id);
     row.setAttribute("role", "option");
@@ -152,6 +178,10 @@ const deskTemplate = String.raw`(function () {
     row.setAttribute("aria-selected", selected ? "true" : "false");
     var body = el("div", N.mailBody);
     var line = el("div", "bf-row__meta");
+    // The kind is the row's first word, because an ask and an event are read differently and the list is
+    // where a reader decides which to open. It is ink rather than a tag: a chip would be a second paper on
+    // a row that wears none.
+    line.appendChild(el("span", N.mailKind, message.kind));
     var fromIsWho = scope.id !== ALL && message.from.id === scope.id;
     var toIsWho = scope.id !== ALL && message.to.length === 1 && message.to[0].id === scope.id;
     var keepBoth = fromIsWho && toIsWho;
@@ -167,6 +197,21 @@ const deskTemplate = String.raw`(function () {
     if (printTo) line.appendChild(recipients(view, message.to));
     if (message.owed !== "read") {
       line.appendChild(chipNode({ label: DEBT_WORD[message.owed] || message.owed, tone: "muted" }));
+    }
+    if (single) {
+      // A card with one message is a row, and the ref is what says so: pressing it narrows the desk to the
+      // card, which is the section this row would have been.
+      var key = board.cardKey(message);
+      if (key !== undefined) {
+        var chip = el("button", N.mailCard, "#" + key);
+        chip.type = "button";
+        chip.title = "Narrow the desk to this card";
+        chip.addEventListener("click", function (event) {
+          event.stopPropagation();
+          board.showCard(key);
+        });
+        line.appendChild(chip);
+      }
     }
     line.appendChild(board.stamp(message.at, undefined, true));
     body.appendChild(line);
@@ -309,13 +354,23 @@ const deskTemplate = String.raw`(function () {
     var scopeId = board.whoId === undefined ? ALL : board.whoId;
     var scope = { id: scopeId, name: board.whoNameOf(view, scopeId) };
     var shown = board.messagesOf(view);
-    var addressed = selectedOf(shown);
+    // The drawn order is the cards' order, and each card's messages keep the desk's newest-first order:
+    // the list is a set of sections, and a reader's j walks it in the order it reads.
+    var groups = board.cardGroupsOf(view);
+    if (board.cardId !== undefined) {
+      var narrowed = [];
+      for (var n = 0; n < groups.length; n++) if (groups[n].key === board.cardId) narrowed.push(groups[n]);
+      groups = narrowed;
+    }
+    var drawn = [];
+    for (var g = 0; g < groups.length; g++) for (var m = 0; m < groups[g].messages.length; m++) drawn.push(groups[g].messages[m]);
+    var addressed = selectedOf(drawn);
     // The newest message is what a desk opens on, so the message pane is never an instruction to a reader
     // who has not clicked yet — and the closed fact is the one that stops it coming back: Esc said no.
-    var showing = addressed === undefined && board.mailClosed !== true && shown.length > 0 ? shown[0] : addressed;
+    var showing = addressed === undefined && board.mailClosed !== true && drawn.length > 0 ? drawn[0] : addressed;
     board.deskMail = showing === undefined ? undefined : showing.id;
     board.deskShown = [];
-    for (var s = 0; s < shown.length; s++) board.deskShown.push(shown[s].id);
+    for (var s = 0; s < drawn.length; s++) board.deskShown.push(drawn[s].id);
     shell.root.setAttribute("data-reading", showing === undefined ? "false" : "true");
 
     var listSig = ["mail:" + shown.length + "/" + remaining + "/" + unheld + "/" + scope.id + "/" + (board.cardId || ALL)];
@@ -323,7 +378,10 @@ const deskTemplate = String.raw`(function () {
     for (var i = 0; i < shown.length; i++) {
       var ends = [];
       for (var t = 0; t < shown[i].to.length; t++) ends.push(shown[i].to[t].id + ":" + (shown[i].to[t].state || ""));
-      listSig.push(shown[i].id + ":" + shown[i].owed + ":" + shown[i].at + ":" + (shown[i].from.state || "") + ":" + ends.join(","));
+      listSig.push(shown[i].id + ":" + shown[i].owed + ":" + shown[i].at + ":" + (shown[i].from.state || "") + ":" + ends.join(",") + ":" + (shown[i].about || ""));
+    }
+    for (var g = 0; g < groups.length; g++) {
+      listSig.push("card:" + groups[g].key + ":" + (groups[g].card === undefined ? "" : groups[g].card.title));
     }
     fillTrack(shell.list, listSig.join("|"), function (slot) {
       var refused = page.refused === undefined ? [] : page.refused;
@@ -332,17 +390,29 @@ const deskTemplate = String.raw`(function () {
       if (refused.length > 0) slot.appendChild(el("p", N.teamEmpty, unreadableText(refused)));
       // A count under a filter is this filter's own; the total is the bus's, and a share of it would be
       // a number this pane cannot keep, so only the everyone row states one.
-      slot.appendChild(paneHead("mail", shown.length, scope.id === ALL ? items.length + remaining : undefined, remaining > 0 ? "accent" : undefined));
-      if (shown.length > 0) {
-        var list = el("ul", N.deskListBody);
-        list.setAttribute("role", "listbox");
-        list.setAttribute("aria-label", scope.id === ALL ? "Mail, newest first" : "Mail with " + scope.name + ", newest first");
-        var at = 0;
-        for (var f = 0; f < shown.length; f++) if (showing !== undefined && showing.id === shown[f].id) at = f;
-        for (var r = 0; r < shown.length; r++) {
-          list.appendChild(mailRow(view, shown[r], showing !== undefined && showing.id === shown[r].id, scope, r === at));
+      // The caption names the column, and the count is the messages under the filter: a card's own count is
+      // on its head, and the total is the bus's, so only everyone states one.
+      slot.appendChild(paneHead("mails", shown.length, scope.id === ALL ? items.length + remaining : undefined, remaining > 0 ? "accent" : undefined));
+      if (drawn.length > 0) {
+        var tabbable = showing === undefined ? drawn[0].id : showing.id;
+        for (var g = 0; g < groups.length; g++) {
+          var group = groups[g];
+          // A card with one message is a row wearing its ref; a card with more is a section, because the
+          // grouping has to save a reader work rather than add a head.
+          var sectioned = group.messages.length > 1 || board.cardId !== undefined;
+          if (sectioned) slot.appendChild(sectionHead(view, group));
+          var list = el("ul", N.deskListBody);
+          list.setAttribute("role", "listbox");
+          list.setAttribute(
+            "aria-label",
+            sectioned ? "Mail about #" + group.key : scope.id === ALL ? "Mail, newest first" : "Mail with " + scope.name + ", newest first"
+          );
+          for (var r = 0; r < group.messages.length; r++) {
+            var message = group.messages[r];
+            list.appendChild(mailRow(view, message, showing !== undefined && showing.id === message.id, scope, message.id === tabbable, !sectioned));
+          }
+          slot.appendChild(list);
         }
-        slot.appendChild(list);
       } else {
         slot.appendChild(
           el(
@@ -533,8 +603,20 @@ export const DESK_CSS = `${CARDS_CSS}${WHO_CSS}${String.raw`
 /* A name is the box that gives way, so a row's cap lands an ellipsis on a box rather than cutting a
    flex container's text mid-word. */
 .board-mail__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* The line under the sender: clipped, because a row is a reason to open the message and not the message. */
-.board-mail__text{margin:0;color:var(--muted);font:var(--fs-xs)/var(--lh-normal) var(--font-ui);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+/* The line under the sender: the subject, and only it — the whole message is the pane beside the list. */
+.board-mail__text{margin:0;color:var(--text);font:var(--fs-xs)/var(--lh-normal) var(--font-ui);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;overflow-wrap:anywhere}
+/* The kind is the row's first word: an ask and an event sort differently, and the list is where a reader
+   decides which to open. It is ink, not a tag — a chip here would be a second paper on a row that has none. */
+.board-mail__kind{flex:0 0 auto;color:var(--muted)}
+/* The card a single-message row is about: the ref, pressed to narrow the desk to that card. */
+.board-mail__card{appearance:none;flex:0 0 auto;border:0;background:none;padding:0;color:var(--muted);font:var(--fs-xs) var(--font-mono);cursor:pointer}
+.board-mail__card:hover{color:var(--accent)}
+/* A card's head over its mail: the caption's box, because it heads rows in the column the caption heads.
+   As a button it keeps the caption's 2px rule and adds no edge of its own. */
+.board-mail__group{appearance:none;display:flex;align-items:center;gap:var(--space-2);width:100%;min-height:calc(var(--space-6) + var(--space-1) + 2px);margin:0;padding:0 var(--space-3) var(--space-1);border:0;border-bottom:2px solid var(--border);background:var(--canvas);color:var(--muted);font:var(--fw-semibold) var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer;position:sticky;top:0;z-index:1}
+.board-mail__group:hover{color:var(--text)}
+.board-mail__group-ref{flex:0 0 auto;color:var(--text);font-family:var(--font-mono)}
+.board-mail__group-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The selected row is outlined and lifted on the kit's raised ground: the desk's two marks for "this one"
    are a frame and a step of paper, never a stroke on an edge. */
 .board-mail[aria-selected="true"]{outline:2px solid var(--accent);outline-offset:-2px;--paper:var(--raised)}

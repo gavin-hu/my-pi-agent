@@ -35,15 +35,16 @@ const cardsTemplate = String.raw`(function () {
 
   // The card a message names: #1607 and 1607 are one card, and no about is the uncarded group.
   function cardKey(message) {
-    if (message.about === undefined) return NO_CARD;
+    if (message.about === undefined) return undefined;
     var key = String(message.about).replace(/^#/, "").trim();
-    return key === "" ? NO_CARD : key;
+    return key === "" ? undefined : key;
   }
+  board.cardKey = cardKey;
 
   /** The card a message names, when the board still holds it. */
   board.deskCardOf = function (view, message) {
     var key = cardKey(message);
-    return key === NO_CARD ? undefined : board.findCard(view, key);
+    return key === undefined ? undefined : board.findCard(view, key);
   };
 
   /** The name the filter's label prints for a scope: a session's word, or the aggregate's. */
@@ -61,7 +62,8 @@ const cardsTemplate = String.raw`(function () {
     var byKey = {};
     for (var i = 0; i < items.length; i++) {
       var message = items[i];
-      var key = cardKey(message);
+      var card = cardKey(message);
+      var key = card === undefined ? NO_CARD : card;
       var group = byKey[key];
       if (group === undefined) {
         group = {
@@ -85,6 +87,7 @@ const cardsTemplate = String.raw`(function () {
     });
     return groups;
   }
+  board.cardGroupsOf = cardGroupsOf;
 
   /**
    * The messages the mails column draws: the session filter, then the card filter.
@@ -96,8 +99,7 @@ const cardsTemplate = String.raw`(function () {
     if (board.cardId === undefined || board.cardId === SCOPE_ALL) return items;
     var out = [];
     for (var i = 0; i < items.length; i++) if (cardKey(items[i]) === board.cardId) out.push(items[i]);
-    return out;
-  };
+    return out;  };
 
   /**
    * Drop the card filter when the session filter no longer holds that card's mail.
