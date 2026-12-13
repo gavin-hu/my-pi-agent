@@ -135,7 +135,15 @@ const cardsTemplate = String.raw`(function () {
     var top = el("span", N.deskCardTop);
     top.appendChild(el("span", N.deskCardRef, group.key === NO_CARD ? "no card" : "#" + group.key));
     top.appendChild(
-      el("span", N.deskCardTitle, group.card === undefined ? (group.key === NO_CARD ? "no card" : "#" + group.key) : group.card.title)
+      el(
+        "span",
+        N.deskCardTitle,
+        group.card === undefined
+          ? group.key === NO_CARD
+            ? board.firstLine(group.messages[0].text)
+            : "#" + group.key
+          : group.card.title
+      )
     );
     if (group.owed > 0) {
       var mark = el("span", N.deskCardMark, group.owed + " owed");

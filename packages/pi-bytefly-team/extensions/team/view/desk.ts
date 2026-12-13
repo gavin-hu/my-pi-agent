@@ -91,7 +91,7 @@ const deskTemplate = String.raw`(function () {
     head.appendChild(dot);
     head.appendChild(el("span", N.mailGroupRef, group.key === "none" ? "no card" : "#" + group.key));
     head.appendChild(
-      el("span", N.mailGroupTitle, group.card === undefined ? (group.key === "none" ? "mail that names no card" : "the card is gone") : group.card.title)
+      el("span", N.mailGroupTitle, group.card === undefined ? (group.key === "none" ? "" : "the card is gone") : group.card.title)
     );
     head.appendChild(el("span", "bf-section__count", String(group.messages.length)));
     head.setAttribute("aria-label", (group.key === "none" ? "no card" : "#" + group.key) + ", " + plural(group.messages.length, "message"));
