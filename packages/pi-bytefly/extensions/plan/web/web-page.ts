@@ -526,9 +526,9 @@ ${tabStrip({
 	// to spell here.
 	const actions = controls === "" ? "" : `<div class="bf-app__actions">${controls}</div>`;
 	const row = `${where}${actions}`;
-	// One name for the page, read from the role: a view is not a review, and the tab, the
-	// toolbar lockup, and the section of the docs that explains it must not disagree.
-	const pageName = isViewer ? "plan view" : "plan review";
+	// One name for the page, and one word: the tab and the lockup say `plan` for both roles. The role says
+	// who is looking where it belongs — the row's left half, the finish block, the dialogs (#1738).
+	const pageName = "plan";
 	const tail = `${keysSheet(reviewKeys(data.role, data.canApprove))}
 ${isViewer ? "" : confirmDialog()}
 ${isViewer ? "" : refineDialog()}

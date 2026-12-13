@@ -199,12 +199,12 @@ describe("review client", () => {
 	});
 
 	test("hands a verb back only where the page offers it", () => {
-		// The one place a verb comes back reads the island's caps and the in-flight flag (#1700).
-		expect(REVIEW_CLIENT_JS).toContain("canApprove: data.canApprove === true");
-		expect(REVIEW_CLIENT_JS).toContain("pending || !(owner && caps.canApprove)");
-		expect(REVIEW_CLIENT_JS).toContain("refineButton.disabled");
-		expect(REVIEW_CLIENT_JS).toContain("function unpark() {\n    parked = false;\n    enableActions(pageCaps());");
-		expect(REVIEW_CLIENT_JS).toContain('if (say) setStatus(say, "error");\n    enableActions(pageCaps());');
+		// One place writes a verb, from the three facts and the caps; Back asks a narrower question.
+		expect(REVIEW_CLIENT_JS).toContain("var busy = asking || parked;");
+		expect(REVIEW_CLIENT_JS).toContain("approveButton.disabled = busy || !(owner && data.canApprove === true)");
+		expect(REVIEW_CLIENT_JS).toContain('refineButton.disabled = busy || role === "viewer"');
+		expect(REVIEW_CLIENT_JS).toContain("cancelButton.disabled = asking || !owner");
+		expect(REVIEW_CLIENT_JS).toContain("function markParked() {\n    parked = true;");
 	});
 
 	test("never assigns plan or comment text as markup", () => {

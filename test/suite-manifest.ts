@@ -764,6 +764,7 @@ export const LIB_SUITES: readonly string[] = [
 	"surface/web/palette",
 	"surface/web/web",
 	"surface/web/web-chrome",
+	"surface/web/components/turn",
 	"surface/web/tone",
 	"surface/page/bundle",
 	"surface/page/client/dom",

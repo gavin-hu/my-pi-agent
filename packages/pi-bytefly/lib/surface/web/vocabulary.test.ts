@@ -76,6 +76,7 @@ const TERMS: readonly Term[] = [
 	{ root: "bf-section", word: "section" },
 	{ root: "bf-sort", word: "sort" },
 	{ root: "bf-spacer", word: "spacer" },
+	{ root: "bf-spin", word: "spin" },
 	{ root: "bf-status", word: "status" },
 	{ root: "bf-table", word: "table" },
 	{ root: "bf-tabs", word: "tabs" },

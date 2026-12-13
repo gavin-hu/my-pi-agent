@@ -161,7 +161,7 @@ These names are one agreement between a page, its client, and tests:
 | `pi-web-theme` in `localStorage` | `WEB_THEME_STORAGE_KEY` |
 | `#keys-dialog` (hidden, `aria-modal`) and `#keys-close` | `keysSheet` (`atoms.ts`) |
 | `#keys-open` | `keysButton` (`atoms.ts`) |
-| `.bf-live` with a `.bf-live__text` child, and `#reload-hint` | `liveChip` / `reloadChip`, painted by `paintLive` (`client/status.ts`) |
+| `.bf-live` with its `.bf-live__glyph`, `.bf-live__spin` and `.bf-live__text` parts, and `#reload-hint` | `liveChip` / `reloadChip`, painted by `paintLive` (`client/status.ts`) |
 | the page's own sheet trigger id | `keysDialogScript(triggerId)` |
 | `window.bfKeys` — `open` / `toggle` / `close` / `isOpen` | `dialogScript` |
 

@@ -68,13 +68,24 @@ export interface SettleDeps {
 	 * A second press would post the same write twice, and a keyboard is not a disabled button, so
 	 * every door asks this before it starts.
 	 */
-	pending(): boolean;
+	asking(): boolean;
+	/**
+	 * Whether the round is Pi's: a save or a refine parked the page and the revision has not arrived.
+	 *
+	 * A different fact from `asking` and the same answer to a door — the reader's turn is not theirs to
+	 * use — which is why the two are asked together and counted separately.
+	 */
+	parked(): boolean;
 	/** Paint the ask and take the verbs off — the state a door is in between its press and its answer. */
-	markPending(text: string): void;
-	/** The request failed: hand the verbs back under the page's caps, saying why. */
-	clearPending(say: string): void;
+	ask(text: string): void;
+	/**
+	 * Hand the verbs back under the page's caps, saying why when there is a reason.
+	 *
+	 * Every outcome ends here, a success included: a page that leaves a verb off is a page a reader
+	 * cannot act on, and only the failure path used to hand them back (#1738).
+	 */
+	handBack(say?: string): void;
 	settleStream(): void;
-	lockActions(): void;
 	/** Repaint the header chip and the facts. */
 	updateState(): void;
 	/** Refuse to leave a half-written comment, saying why. */
@@ -90,6 +101,17 @@ export interface SettleDeps {
 export interface SettleResult {
 	outcome: "ok" | "conflict" | "failed";
 	reason?: string;
+}
+
+/**
+ * Whether the reader's turn is not theirs to use: an ask in flight, or a round that went back to Pi.
+ *
+ * The one predicate every door reads, so a verb a reader can press and a door the keyboard reaches
+ * cannot disagree about when the page is busy — and so a new state cannot be added to one and
+ * forgotten in the other.
+ */
+export function busy(deps: SettleDeps): boolean {
+	return deps.settled() || deps.asking() || deps.parked();
 }
 
 /**
@@ -120,6 +142,10 @@ export function submitNotes(
 			if (result.ok) {
 				deps.markClean();
 				deps.clearDraft();
+				// The ask is over, so the verbs come back here rather than at the parking: a save parks the
+				// page, and one handed back after that would be handed back under `parked` and never come
+				// back at all — the latch #1738 found.
+				deps.handBack();
 				// The revision the write landed in, when the server names one: the page prints it, so
 				// "did my note land" is a fact a reader can compare with the header rather than a feeling.
 				const body = result.body as { rev?: unknown } | null;
@@ -132,7 +158,9 @@ export function submitNotes(
 			if (result.status === 409) {
 				const body = result.body as { error?: unknown } | null;
 				const reason = body && typeof body.error === "string" ? body.error : deps.planMoved;
-				deps.setStatus(reason, "error");
+				// A conflict is a refusal like any other: the verbs come back before the island is
+				// re-read, because the page asks the reader to press again and the press has to land.
+				deps.handBack(reason);
 				// The island this page rendered is out of date, and this side is the only one that can
 				// place the comments it holds onto the revision that landed.
 				deps.reload("The plan changed; your comments are kept \u2014 check them, then save again.");
@@ -145,7 +173,7 @@ export function submitNotes(
 			const reason = failText + (error && error.message ? error.message : "");
 			// Nothing was settled before the request, so a failure is the page's verbs coming back
 			// rather than a write to undo (#1700: this used to paint and leave the flags alone).
-			deps.clearPending(reason);
+			deps.handBack(reason);
 			return { outcome: "failed" as const, reason };
 		});
 }
@@ -158,9 +186,9 @@ export function submitNotes(
  * stays, and the revision the next `present` broadcasts turns the page back into a review.
  */
 export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
-	if (deps.settled() || deps.pending()) return null;
+	if (busy(deps)) return null;
 	if (deps.confirmNoDraft()) return null;
-	deps.markPending("Saving\u2026");
+	deps.ask("Saving\u2026");
 	return submitNotes(
 		deps,
 		deps.base() + "/api/feedback",
@@ -168,7 +196,6 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 		"Could not save: ",
 		function () {
 			deps.markParked();
-			deps.lockActions();
 		},
 	);
 }
@@ -182,10 +209,10 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
  * — a page that closed it could never receive the revision it now waits for (891858).
  */
 export function refineReview(deps: SettleDeps, words: string): Promise<SettleResult> | null {
-	if (deps.settled() || deps.pending()) return null;
+	if (busy(deps)) return null;
 	const direction = words.trim();
 	if (direction === "") return null;
-	deps.markPending("Refining\u2026");
+	deps.ask("Refining\u2026");
 	return submitNotes(
 		deps,
 		deps.base() + "/api/refine",
@@ -193,7 +220,6 @@ export function refineReview(deps: SettleDeps, words: string): Promise<SettleRes
 		"Could not refine: ",
 		function () {
 			deps.markParked();
-			deps.lockActions();
 		},
 		direction,
 	);
@@ -201,8 +227,8 @@ export function refineReview(deps: SettleDeps, words: string): Promise<SettleRes
 
 /** Approve the plan, which finishes the review. */
 export function approveReview(deps: SettleDeps): Promise<SettleResult> | null {
-	if (deps.settled() || deps.pending()) return null;
-	deps.markPending("Approving\u2026");
+	if (busy(deps)) return null;
+	deps.ask("Approving\u2026");
 	return submitNotes(
 		deps,
 		deps.base() + "/api/approve",
@@ -211,7 +237,6 @@ export function approveReview(deps: SettleDeps): Promise<SettleResult> | null {
 		function () {
 			deps.markSettled("approved");
 			deps.settleStream();
-			deps.lockActions();
 		},
 	);
 }
@@ -226,9 +251,11 @@ export function approveReview(deps: SettleDeps): Promise<SettleResult> | null {
  * draft, its stream and its round, and its verbs handed back with the reason (#1700).
  */
 export function cancelReview(deps: SettleDeps): Promise<void> | null {
-	if (deps.role() !== "owner" || deps.settled() || deps.pending()) return null;
+	// A parked page is the one state this door stays open in: the round is Pi's, and the reader saying
+	// "nothing is coming" is the only way out of a tab whose revision never lands (891858).
+	if (deps.role() !== "owner" || deps.settled() || deps.asking()) return null;
 	if (deps.confirmNoDraft()) return null;
-	deps.markPending("Closing\u2026");
+	deps.ask("Closing\u2026");
 	return deps
 		.send(deps.base() + "/api/cancel?token=" + encodeURIComponent(deps.token()))
 		.then((answer) => {
@@ -239,16 +266,15 @@ export function cancelReview(deps: SettleDeps): Promise<void> | null {
 			deps.markSettled("closed");
 			deps.clearDraft();
 			deps.settleStream();
-			deps.lockActions();
 			deps.setStatus("Closed \u2014 return to Pi.");
 			deps.updateState();
 		})
 		.catch((error: { message?: string }) => {
-			deps.clearPending("Could not close: " + (error && error.message ? error.message : ""));
+			deps.handBack("Could not close: " + (error && error.message ? error.message : ""));
 		});
 }
 
 /** The settlement rules as source, for the client bundle. */
-export const WEB_SETTLE_JS = [submitNotes, saveReview, approveReview, refineReview, cancelReview]
+export const WEB_SETTLE_JS = [busy, submitNotes, saveReview, approveReview, refineReview, cancelReview]
 	.map(pageSource)
 	.join("\n\n");

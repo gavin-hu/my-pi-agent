@@ -28,7 +28,10 @@ export const WEB_COLLAB_JS = String.raw`  /**
       closed = true;
       clearDraft();
       settleStream();
-      lockActions();
+      // A settled review takes no new comment, and the frame renderer is the rule that decides that, so
+      // the repaint goes with the verbs that stop it.
+      syncActions();
+      renderAll();
       setStatus("The review is closed.", "info");
       updateState();
       return;
@@ -47,8 +50,12 @@ export const WEB_COLLAB_JS = String.raw`  /**
     // waited on the revision instead waited for ever. A comment frame is never that answer: those
     // are the notes this page just sent.
     if (parked) {
-      if (frame.kind !== "plan" || !(frame.round > held.round)) return;
-      unpark();
+      // Judged against the round this page parked on, not the one its island names: a refetch moves
+      // data.round, and a frame compared with the newer number would be called "nothing new" (#1738).
+      if (frame.kind !== "plan" || !revisionIsHere(frame.round)) return;
+      // The verbs come back with the island, never here: the press that follows posts the revision the
+      // page renders, so unpark runs when the refetch has adopted it.
+      unparkAtReload = true;
       say = "The revision is here; read it, then save or approve.";
     } else if (!frameIsNews(frame, held)) return;
     if (editingCard(planEl)) {
@@ -79,6 +86,10 @@ export const WEB_COLLAB_JS = String.raw`  /**
         if (!node || !node.textContent) return;
         var next = JSON.parse(node.textContent);
         data = next;
+        // The revision is judged on the island this page just adopted, not on the frame that asked for
+        // it: a frame a dropped stream lost, or one a catch-up refetch outran, would otherwise leave the
+        // page parked for ever with every verb off (#1738).
+        if (parked && revisionIsHere(next.round)) unparkAtReload = true;
         // The island's list is the plan's; this tab's holds what it has not saved. When the two
         // disagree it is because this tab wrote, so its list is the one the reader is looking at.
         notes = placedNotes(next.notes);
@@ -92,7 +103,15 @@ export const WEB_COLLAB_JS = String.raw`  /**
         saveDraft();
         setStatus(say);
       })
-      .catch(function () {});
+      .catch(function () {})
+      .then(function () {
+        // Both arms: a refetch that failed hands the verbs back too, because the page can be pressed
+        // again — the store refuses a stale revision in its own words, and that refusal is the
+        // handback this page has already learned to survive.
+        if (!unparkAtReload) return;
+        unparkAtReload = false;
+        unpark();
+      });
   }
 
   /**
