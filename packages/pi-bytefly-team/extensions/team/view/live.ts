@@ -389,15 +389,13 @@ const liveTemplate = String.raw`(function () {
     // tab, and a fresh tab is a fresh read of what the store holds.
     board.foldFocus = undefined;
     board.teamPanels = undefined;
-    // The desk's three panes, and the who and message its address named: a fresh tab reads the same link
-    // the person pasted, so the filter and the selection survive a reload the way the tab already does.
+    // The desk's three panes, and the card and message its address named: a fresh tab reads the same link
+    // the person pasted, so the selection survives a reload the way the tab already does.
     board.deskPanes = undefined;
     board.deskScrolled = undefined;
     board.mailClosed = undefined;
     board.mailId = new URL(window.location.href).searchParams.get("id") || undefined;
-    board.whoId = new URL(window.location.href).searchParams.get("who") || undefined;
     board.cardId = new URL(window.location.href).searchParams.get("card") || undefined;
-    board.whoOpen = false;
     // Where the reader is and has been: the two marks a card face can wear, which live as
     // long as the tab does and never reach the store.
     board.current = undefined;

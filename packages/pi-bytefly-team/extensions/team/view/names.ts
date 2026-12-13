@@ -106,11 +106,8 @@ export const BOARD_CLASS = {
 	teamColumn: "board-team__column",
 	teamEmpty: "board-team__empty",
 	teamSkeleton: "board-team__skeleton",
-	/** The who filter's head: the scope in force, and the list it opens. */
+	/** The cards column: the cards the mail is about, under the kit's `cards` caption. */
 	deskCards: "board-desk__cards",
-	deskCardsHead: "board-desk__cards-head",
-	/** The filter's own control: the scope in force, with the list it opens under it. */
-	deskWhoToggle: "board-desk__who-toggle",
 	/** The card list: one row per card a message names, newest first and `no card` last. */
 	deskCardList: "board-desk__card-list",
 	deskCardRow: "board-desk__card-row",
@@ -170,15 +167,6 @@ export const BOARD_CLASS = {
 	desk: "board-desk",
 	/** The mails panel itself: the desk's height comes from here, or no pane can scroll. */
 	deskPanel: "board-desk__panel",
-	/** One option of the session filter: a button pressed while it is the scope in force. */
-	deskWhoRow: "board-desk__who-row",
-	deskWhoName: "board-desk__who-name",
-	/** The asks a session has let sit past the bound, in the warn ink the roster draws them in. */
-	deskWhoMark: "board-desk__who-mark",
-	/** The rows the list will draw under this row: a number that is a promise about its neighbour. */
-	deskWhoCount: "board-desk__who-count",
-	/** The filter's own list: one option per session, and the strip it becomes when the desk narrows. */
-	deskWhoList: "board-desk__who-list",
 	deskList: "board-desk__list",
 	deskRead: "board-desk__read",
 	/** The list's own box: one row per message, the newest at the top. */

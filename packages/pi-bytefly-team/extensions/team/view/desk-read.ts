@@ -31,6 +31,21 @@ const readTemplate = String.raw`(function () {
     return board.wordOf(person).word;
   }
 
+  /**
+   * A state dot, with the word it stands for on the hover: a colour alone says nothing.
+   *
+   * Here because this is the pane that draws one: the desk has no session list any more, so the only
+   * dots on it are a message's two ends (#1716).
+   */
+  function dot(state) {
+    var node = el("span", N.dot);
+    node.setAttribute("data-state", state === undefined ? "unknown" : state);
+    node.setAttribute("aria-hidden", "true");
+    node.title = wordFor(state === undefined ? undefined : { state: state });
+    return node;
+  }
+  board.deskDot = dot;
+
   /** The worst state among a message's recipients, which is the one worth a dot. */
   function worstOf(people) {
     var worst = undefined;
@@ -157,10 +172,14 @@ const readTemplate = String.raw`(function () {
   /**
    * The other messages this one is read with: the same card when it names one, else the reply it answers
    * or the reply that answers it. A thread is the unit a reader reads, and one message is a fragment of it.
+   *
+   * The visible set, never the whole bus: a fence that named a message the list is not drawing would
+   * select a row selectedOf cannot find, and the address would name a message the column does not hold
+   * (#1713).
    */
   function threadOf(view, message) {
     var key = board.cardKey(message);
-    var items = board.itemsOf(view);
+    var items = board.messagesOf(view);
     var out = [];
     for (var i = 0; i < items.length; i++) {
       var other = items[i];

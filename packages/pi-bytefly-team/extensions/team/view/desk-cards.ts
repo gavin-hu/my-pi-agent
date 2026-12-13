@@ -3,19 +3,20 @@
  *
  * A card is the round's unit, and `about` is the only thing a message says about which one it
  * belongs to. Grouping by it is what turns the bus's mail into something a reader scans by subject
- * rather than by sender: the who filter at the column's head narrows by session, the rows below it
- * answer "which card", and the mails column answers "what was said".
+ * rather than by sender: the rows answer "which card", and the mails column answers "what was said".
  *
- * Two rules the column keeps:
+ * Three rules the column keeps:
  *
- * - **A row's number is the messages the mails column will draw.** The groups are built from the
- *   same `filteredBy` the list is, under the same session filter, so a count cannot promise rows
- *   the pane beside it does not hold.
+ * - **One filter, and it is the chrome's.** Rows are the desk's cards matching `board.query` through
+ *   `matchRank` — the same body the Works board and the palette read — so the desk narrows from the one
+ *   control the page already has. A query can drop a card and can never add one: mail is what earns a row.
+ * - **A row's number is the messages the mails column will draw.** The groups are built once, and both
+ *   the list and every count read them, so a count cannot promise rows the pane beside it does not hold.
  * - **A card the board no longer has is still a group.** Mail outlives the card it names; the row
  *   keeps `#id`, and its second line says the record is gone rather than drawing a blank.
  *
- * The who filter is a disclosure, not a column: sessions are the filter over the mail, and they
- * earn a row each only while the list is open. `here` stays the roster a reader reads.
+ * The head is the kit's caption, like every other head on the page: `here` is where a reader asks who is
+ * on the bus, so this column is a list of cards and nothing else (#1716).
  *
  * Same rule as the rest of the client: every value arrives as `textContent`.
  */
@@ -29,8 +30,12 @@ const cardsTemplate = String.raw`(function () {
   "use strict";
   var board = window.bfBoard || (window.bfBoard = {});
   var el = board.el;
+  var paneHead = board.paneHead;
   var plural = board.plural;
-  var SCOPE_ALL = board.EVERYONE_ID;
+  // The aggregate row's key: the desk's whole set, and the one value a press returns to. One literal in
+  // the bundle, published for the desk's own reader.
+  var ALL = "all";
+  board.ALL_KEY = ALL;
   var NO_CARD = "none";
 
   // The card a message names: #1607 and 1607 are one card, and no about is the uncarded group.
@@ -47,32 +52,41 @@ const cardsTemplate = String.raw`(function () {
     return key === undefined ? undefined : board.findCard(view, key);
   };
 
-  /** The name the filter's label prints for a scope: a session's word, or the aggregate's. */
-  board.whoNameOf = function (view, id) {
-    return id === SCOPE_ALL ? "everyone" : board.nameOf(view, { id: id, label: id });
-  };
+  /**
+   * Whether the filter names one group.
+   *
+   * A card is matched by the one body every surface reads. A card the board no longer holds has no
+   * title, owner or note to match, so the id its row prints is what a needle may name; and the
+   * uncarded bucket names no card at all, so a query hides it.
+   */
+  function matches(card, key, needle) {
+    if (needle === "") return true;
+    if (card !== undefined) return board.rank(card, needle) !== undefined;
+    if (key === NO_CARD) return false;
+    return needle.replace(/^#/, "").replace(/^0+(?=\d)/, "") === key;
+  }
 
   /**
-   * The groups the column draws, under the session filter: one per card, newest first, and the
-   * uncarded group last — it is a bucket rather than a subject, so it cannot outrank one.
+   * The groups the desk draws under one needle: one per card, newest first, and the uncarded group
+   * last — it is a bucket rather than a subject, so it cannot outrank one.
+   *
+   * The needle is a parameter rather than board.query, so the column can count the set it narrowed
+   * from as well as the set it draws, without a second rule for what a group is.
    */
-  function cardGroupsOf(view) {
-    var items = board.filteredBy(board.itemsOf(view), board.whoId === undefined ? SCOPE_ALL : board.whoId);
+  function groupsOf(view, needle) {
+    var items = board.itemsOf(view);
+    var query = needle.trim().toLowerCase();
     var groups = [];
     var byKey = {};
     for (var i = 0; i < items.length; i++) {
       var message = items[i];
-      var card = cardKey(message);
-      var key = card === undefined ? NO_CARD : card;
+      var named = cardKey(message);
+      var key = named === undefined ? NO_CARD : named;
       var group = byKey[key];
       if (group === undefined) {
-        group = {
-          key: key,
-          card: key === NO_CARD ? undefined : board.findCard(view, key),
-          messages: [],
-          newest: message.at,
-          owed: 0,
-        };
+        var card = named === undefined ? undefined : board.findCard(view, named);
+        if (!matches(card, key, query)) continue;
+        group = { key: key, card: card, messages: [], newest: message.at, owed: 0 };
         byKey[key] = group;
         groups.push(group);
       }
@@ -87,31 +101,41 @@ const cardsTemplate = String.raw`(function () {
     });
     return groups;
   }
+
+  /** The groups the column draws: the desk's cards, narrowed by the chrome's one filter. */
+  function cardGroupsOf(view) {
+    return groupsOf(view, board.query === undefined ? "" : board.query);
+  }
   board.cardGroupsOf = cardGroupsOf;
 
   /**
-   * The messages the mails column draws: the session filter, then the card filter.
+   * The messages the mails column draws: the groups the cards column shows, then one card if pressed.
    *
-   * One function for the list and for the count a card row prints, so the two cannot disagree.
+   * One function for the list and for the count a card row prints, so the two cannot disagree: a
+   * section is drawn exactly when its card is a row.
    */
   board.messagesOf = function (view) {
-    var items = board.filteredBy(board.itemsOf(view), board.whoId === undefined ? SCOPE_ALL : board.whoId);
-    if (board.cardId === undefined || board.cardId === SCOPE_ALL) return items;
+    var groups = cardGroupsOf(view);
     var out = [];
-    for (var i = 0; i < items.length; i++) if (cardKey(items[i]) === board.cardId) out.push(items[i]);
-    return out;  };
+    for (var g = 0; g < groups.length; g++) {
+      if (board.cardId !== undefined && board.cardId !== ALL && groups[g].key !== board.cardId) continue;
+      for (var m = 0; m < groups[g].messages.length; m++) out.push(groups[g].messages[m]);
+    }
+    return out;
+  };
 
   /**
-   * Drop the card filter when the session filter no longer holds that card's mail.
+   * Drop the card filter when the filter no longer shows that card.
    *
-   * The two filters narrow one list, so a session change can empty the card a reader was on: a card
-   * row kept there would promise messages the mails column cannot draw.
+   * The query and the card narrow one list, so a query that hides the card a reader was on leaves a
+   * selection the mails column cannot draw: the press goes with it, and so does its address.
    */
   board.keepCardIn = function (view) {
-    if (board.cardId === undefined || board.cardId === SCOPE_ALL) return;
+    if (board.cardId === undefined || board.cardId === ALL) return;
     var groups = cardGroupsOf(view);
     for (var i = 0; i < groups.length; i++) if (groups[i].key === board.cardId) return;
     board.cardId = undefined;
+    if (board.writeAddress !== undefined) board.writeAddress();
   };
 
   /** The card's lane and owner, as the row's second line; what it is when the board holds no record. */
@@ -129,8 +153,8 @@ const cardsTemplate = String.raw`(function () {
     var item = el("li", "");
     var button = el("button", N.deskCardRow);
     button.type = "button";
-    button.setAttribute("data-card", "all");
-    button.setAttribute("data-value", "all");
+    button.setAttribute("data-card", ALL);
+    button.setAttribute("data-value", ALL);
     button.setAttribute("aria-pressed", selected ? "true" : "false");
     var top = el("span", N.deskCardTop);
     top.appendChild(el("span", N.deskCardRef, "all"));
@@ -197,43 +221,14 @@ const cardsTemplate = String.raw`(function () {
     return item;
   }
 
-  /** The session filter's head: the scope in force, and the list it opens. */
-  function whoFilter(view, scope) {
-    var head = el("div", N.deskCardsHead);
-    var button = el("button", "bf-field bf-field--button " + N.deskWhoToggle, board.whoNameOf(view, scope));
-    button.type = "button";
-    button.setAttribute("data-value", scope);
-    button.setAttribute("aria-expanded", board.whoOpen === true ? "true" : "false");
-    button.setAttribute("aria-haspopup", "listbox");
-    button.title = "Narrow the mail to one session \u2014 the number beside a name is the mail it draws";
-    button.addEventListener("click", function () {
-      board.toggleWho();
-    });
-    head.appendChild(button);
-    return head;
-  }
-
-  /** The sessions the filter offers, drawn by the who pane's own rows so one name reads one way. */
-  function whoMenu(view, scope) {
-    var list = el("ul", N.deskWhoList);
-    var rows = board.whoOf(view);
-    for (var r = 0; r < rows.length; r++) list.appendChild(board.deskWhoRow(view, rows[r], rows[r].id === scope));
-    return list;
-  }
-
-  /** Open or close the filter's list: a disclosure, not a dialog, so nothing else on the page moves. */
-  board.toggleWho = function () {
-    board.whoOpen = board.whoOpen !== true;
-    if (board.view !== undefined) board.renderCards(board.view);
-  };
-
   /**
    * The column's signature: the facts its rows print and nothing that moves on its own.
    *
-   * A card's title and lane move when the card does; an age is drawn by the ticker and is not one.
+   * A card's title and lane move when the card does; an age is drawn by the ticker and is not one. The
+   * query is in it because a query can empty the list, and two empty lists say different things.
    */
-  function signature(view, groups, scope) {
-    var parts = ["cards:" + scope + ":" + (board.cardId || SCOPE_ALL) + ":" + (board.whoOpen === true ? 1 : 0)];
+  function signature(view, groups, query) {
+    var parts = ["cards:" + (query || "") + ":" + (board.cardId || ALL)];
     for (var i = 0; i < groups.length; i++) {
       var group = groups[i];
       parts.push(
@@ -246,32 +241,36 @@ const cardsTemplate = String.raw`(function () {
           group.card === undefined ? "" : group.card.title,
           group.card === undefined ? "" : group.card.lane,
           group.card === undefined || group.card.owner === undefined ? "" : group.card.owner.id || group.card.owner.label,
-        ].join(":")
+        ].join(":"),
       );
     }
     return parts.join("|");
   }
 
-  /** One frame on the column: the filter, its list while open, then the cards. */
+  /** One frame on the column: the caption, then the cards the filter allows. */
   board.renderCards = function (view) {
     var root = document.getElementById("board-desk-cards");
-    if (root === undefined) return;
-    var scope = board.whoId === undefined ? SCOPE_ALL : board.whoId;
+    if (root === null) return;
+    // The card a reader pressed is one of these rows, so it leaves with the query that hid it.
+    board.keepCardIn(view);
+    var query = board.query === undefined ? "" : board.query;
     var groups = cardGroupsOf(view);
-    var sig = signature(view, groups, scope);
+    // What the filter narrowed from: the same groups under no needle, so the pill's two numbers count one
+    // fact — the cards the desk holds — rather than two rules of what a card is.
+    var total = query === "" ? groups.length : groupsOf(view, "").length;
+    var sig = signature(view, groups, query);
     if (root.getAttribute("data-sig") === sig) return;
     root.setAttribute("data-sig", sig);
     root.textContent = "";
-    root.appendChild(whoFilter(view, scope));
-    if (board.whoOpen === true) root.appendChild(whoMenu(view, scope));
+    root.appendChild(paneHead("cards", groups.length, total));
     if (groups.length === 0) {
       root.appendChild(
         el(
           "p",
           N.teamEmpty,
-          view.mail === undefined || board.itemsOf(view).length === 0
+          board.itemsOf(view).length === 0 || query === ""
             ? "no mail yet: nothing is waiting, and nothing has been said \u2014 a peer writes here with team send"
-            : "nothing " + (scope === SCOPE_ALL ? "here" : "to or from " + board.whoNameOf(view, scope)) + " names a card yet"
+            : "nothing matches \u201c" + query + "\u201d \u2014 the filter names a card by its title, a note, an owner, or #id"
         )
       );
       return;
@@ -280,31 +279,20 @@ const cardsTemplate = String.raw`(function () {
     list.appendChild(aggregateRow(view, groups, board.cardId === undefined));
     for (var i = 0; i < groups.length; i++) list.appendChild(cardRow(view, groups[i], board.cardId === groups[i].key));
     root.appendChild(list);
-    var messages = 0;
-    for (var m = 0; m < groups.length; m++) messages += groups[m].messages.length;
-    root.appendChild(el("p", N.teamEmpty, plural(groups.length, "card") + " \u00b7 " + plural(messages, "message")));
   };
 })();`;
 
 /**
  * The cards column's rules, beside its client.
  *
- * The head is the caption's own box: the who filter is the column's title, at the height every
- * desk head shares, and the 2px rule under it is the column's one edge. A card row wears no paper
- * until it is pointed at or pressed — the desk's rule for mail rows applies here too, because this
- * is an index and not a board of cards — and the filter in force is the same 2px outline a pressed
- * lane wears.
+ * The head is the kit's caption — `paneHead` draws it, so the three heads on the desk are one box at one
+ * height and this stylesheet states none of them. A card row wears no paper until it is pointed at or
+ * pressed — the desk's rule for mail rows applies here too, because this is an index and not a board of
+ * cards — and the pressed row is the same 2px outline a pressed lane wears.
  */
 export const CARDS_CSS = String.raw`
 /* THE CARDS — the index the desk is opened by: one row per card a message names. */
 .board-desk__cards{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;min-height:0;overflow:auto;padding-top:var(--space-1)}
-/* The filter's head is a caption's box, at a caption's height: the desk's three heads share one line. */
-.board-desk__cards-head{display:flex;align-items:center;gap:var(--space-2);min-height:calc(var(--space-6) + var(--space-1) + 2px);padding:0 var(--space-3) var(--space-1);border-bottom:2px solid var(--border)}
-.board-desk__who-toggle{flex:1 1 auto;min-width:0;justify-content:space-between;text-align:left;color:var(--muted)}
-.board-desk__who-toggle:hover{color:var(--text)}
-.board-desk__who-toggle::after{content:"\25be";margin-left:var(--space-2);font:var(--fs-sm) var(--font-ui);color:var(--muted)}
-/* The filter open: the who pane's own rows, above the cards they narrow. */
-.board-desk__cards > .board-desk__who-list{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
 /* The card list: one row per card, no paper until pointed at or pressed. */
 .board-desk__card-list{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
 .board-desk__card-row{appearance:none;display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;min-height:var(--team-row-h);padding:var(--space-2);border:0;border-radius:var(--radius-md);background:transparent;color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}

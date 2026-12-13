@@ -4,12 +4,11 @@
  * Two panes, and the cards column beside them answers the third question:
  *
  * - **The cards column** (`desk-cards.ts`) is the index the tab is opened by: one row per card a message
- *   names, newest first, with the who filter at its head. It is not a list of sessions — the sessions are
- *   the filter over the mail, and `here` is the roster a reader reads — and it is the column the mails
- *   pane is narrowed by.
- * - **The list** is what arrived from, to, or about the selected session, newest first — one row per
- *   message: who sent it, who it reached, what it still owes, and the first line of what it says. With
- *   a session selected the end that is that session is not printed, because the filter already said it.
+ *   names, newest first, under the `cards` caption. It is not a list of sessions — `here` is the roster a
+ *   reader reads — and it is the column the mails pane is narrowed by, from the one filter the chrome
+ *   states.
+ * - **The list** is what arrived from, to, or about the selected card, newest first — one row per
+ *   message: who sent it, who it reached, what it still owes, and the first line of what it says.
  * - **The message** is the selected one, whole, at a measure — its own module (`desk-read.ts`): a head of
  *   facts, the debt, the text with its subject weighted, the card's or the reply's other messages as
  *   fences, and the facts underneath that place it — the card it is about, the files it named, every
@@ -24,7 +23,6 @@
  */
 
 import { CARDS_CSS } from "./desk-cards.ts";
-import { WHO_CSS } from "./desk-who.ts";
 
 /** The desk's client, spliced into the page's one body beside the other fragments. */
 export function deskJs(): string {
@@ -39,8 +37,14 @@ const deskTemplate = String.raw`(function () {
   var paneHead = board.paneHead;
   var plural = board.plural;
   var unreadableText = board.unreadableText;
-  // The aggregate row's id, published by the who pane: one literal in the bundle, and this is its reader.
-  var ALL = board.EVERYONE_ID;
+  // The aggregate row's key, published by the cards column: one literal in the bundle, and this is its reader.
+  var AGGREGATE = board.ALL_KEY;
+
+  /** Every message the desk holds, capped by the ledger rather than by this pane. */
+  function itemsOf(view) {
+    return view === undefined || view.mail === undefined ? [] : view.mail.items;
+  }
+  board.itemsOf = itemsOf;
 
   /** What a message still owes, in the words the row prints. "read" is nothing, and draws no chip. */
   var DEBT_WORD = { answer: "owes an answer", start: "owes a start", nobody: "nobody to read" };
@@ -105,14 +109,12 @@ const deskTemplate = String.raw`(function () {
   /**
    * One message in the list: who, what it owes, when, and the line of it a row can hold.
    *
-   * The scope is the who row the list is filtered by. Its own end is not printed — a column of rows that
-   * all end in the same name is a column of rows saying nothing — and a message a session sent to
-   * itself keeps both, because dropping both would leave a row that belongs to nobody.
+   * Both ends are printed, always: the desk draws the bus, so no filter can say the other half for it.
    *
    * One row is the list's tab stop, not all forty: the listbox is entered where the reader is reading,
    * and j and k walk the mark from there.
    */
-  function mailRow(view, message, selected, scope, tabbable, single) {
+  function mailRow(view, message, selected, tabbable, single) {
     var row = el("li", "bf-row " + N.mail);
     row.setAttribute("data-mail", message.id);
     row.setAttribute("role", "option");
@@ -124,19 +126,11 @@ const deskTemplate = String.raw`(function () {
     // where a reader decides which to open. It is ink rather than a tag: a chip would be a second paper on
     // a row that wears none.
     line.appendChild(el("span", N.mailKind, message.kind));
-    var fromIsWho = scope.id !== ALL && message.from.id === scope.id;
-    var toIsWho = scope.id !== ALL && message.to.length === 1 && message.to[0].id === scope.id;
-    var keepBoth = fromIsWho && toIsWho;
-    var printFrom = keepBoth || !fromIsWho;
-    var printTo = keepBoth || !toIsWho;
-    if (printFrom) line.appendChild(board.mailWho(view, message.from));
-    // The arrow is only the join between two ends: an arrow with nothing after it says a fact was cut.
-    if (printFrom && printTo) {
-      var arrow = el("span", N.mailArrow, "\u2192");
-      arrow.setAttribute("aria-hidden", "true");
-      line.appendChild(arrow);
-    }
-    if (printTo) line.appendChild(board.mailRecipients(view, message.to));
+    line.appendChild(board.mailWho(view, message.from));
+    var arrow = el("span", N.mailArrow, "\u2192");
+    arrow.setAttribute("aria-hidden", "true");
+    line.appendChild(arrow);
+    line.appendChild(board.mailRecipients(view, message.to));
     if (message.owed !== "read") {
       line.appendChild(chipNode({ label: board.debtWord(message.owed), tone: "muted" }));
     }
@@ -203,8 +197,8 @@ const deskTemplate = String.raw`(function () {
     var page = view.mail === undefined ? { items: [], remaining: 0, unheld: 0 } : view.mail;
     var remaining = page.remaining === undefined ? 0 : page.remaining;
     var unheld = page.unheld === undefined ? 0 : page.unheld;
-    var scopeId = board.whoId === undefined ? ALL : board.whoId;
-    var scope = { id: scopeId, name: board.whoNameOf(view, scopeId) };
+    // The one filter: the chrome's, published as board.query and applied by the cards column.
+    var query = board.query === undefined ? "" : board.query;
     var shown = board.messagesOf(view);
     // The drawn order is the cards' order, and each card's messages keep the desk's newest-first order:
     // the list is a set of sections, and a reader's j walks it in the order it reads.
@@ -225,7 +219,7 @@ const deskTemplate = String.raw`(function () {
     for (var s = 0; s < drawn.length; s++) board.deskShown.push(drawn[s].id);
     shell.root.setAttribute("data-reading", showing === undefined ? "false" : "true");
 
-    var listSig = ["mail:" + shown.length + "/" + remaining + "/" + unheld + "/" + scope.id + "/" + (board.cardId || ALL)];
+    var listSig = ["mail:" + shown.length + "/" + remaining + "/" + unheld + "/" + query + "/" + (board.cardId || AGGREGATE)];
     listSig.push("sel:" + (showing === undefined ? "-" : showing.id));
     for (var i = 0; i < shown.length; i++) {
       var ends = [];
@@ -240,11 +234,10 @@ const deskTemplate = String.raw`(function () {
       // A file this build cannot parse is not a row and not a count: it is a note under the caption,
       // drawn first, so an inbox whose only file is that one does not read as quiet.
       if (refused.length > 0) slot.appendChild(el("p", N.teamEmpty, unreadableText(refused)));
-      // A count under a filter is this filter's own; the total is the bus's, and a share of it would be
-      // a number this pane cannot keep, so only the everyone row states one.
-      // The caption names the column, and the count is the messages under the filter: a card's own count is
-      // on its head, and the total is the bus's, so only everyone states one.
-      slot.appendChild(paneHead("mails", shown.length, scope.id === ALL ? items.length + remaining : undefined, remaining > 0 ? "accent" : undefined));
+      // The caption names the column and counts the messages under it: the bus's total beside this
+      // pane's rows, so a deep inbox reads as 40/52 rather than as a quiet desk, and a query's share
+      // reads as the share it is.
+      slot.appendChild(paneHead("mails", shown.length, items.length + remaining, remaining > 0 ? "accent" : undefined));
       if (drawn.length > 0) {
         var tabbable = showing === undefined ? drawn[0].id : showing.id;
         for (var g = 0; g < groups.length; g++) {
@@ -257,11 +250,11 @@ const deskTemplate = String.raw`(function () {
           list.setAttribute("role", "listbox");
           list.setAttribute(
             "aria-label",
-            sectioned ? "Mail about #" + group.key : scope.id === ALL ? "Mail, newest first" : "Mail with " + scope.name + ", newest first"
+            sectioned ? "Mail about #" + group.key : "Mail, newest first"
           );
           for (var r = 0; r < group.messages.length; r++) {
             var message = group.messages[r];
-            list.appendChild(mailRow(view, message, showing !== undefined && showing.id === message.id, scope, message.id === tabbable, !sectioned));
+            list.appendChild(mailRow(view, message, showing !== undefined && showing.id === message.id, message.id === tabbable, !sectioned));
           }
           slot.appendChild(list);
         }
@@ -270,14 +263,16 @@ const deskTemplate = String.raw`(function () {
           el(
             "p",
             N.teamEmpty,
-            scope.id === ALL ? "no mail yet: nothing is waiting, and nothing has been said \u2014 a peer writes here with team send" : "nothing to or from " + scope.name + " \u2014 pick another name, or everyone"
+            items.length === 0 || query === ""
+              ? "no mail yet: nothing is waiting, and nothing has been said \u2014 a peer writes here with team send"
+              : "nothing matches \u201c" + query + "\u201d \u2014 the filter narrows the cards, and the mail sections follow them"
           )
         );
       }
       // What the cap left out, and the mail nobody holds: the two numbers that keep a deep inbox and a
       // pruned one from reading as a quiet desk. Both count the whole bus, so under a filter they say so.
       if (remaining > 0) {
-        slot.appendChild(el("p", N.teamEmpty, plural(remaining, "older message") + (scope.id === ALL ? "" : " across the whole bus, not only " + scope.name)));
+        slot.appendChild(el("p", N.teamEmpty, plural(remaining, "older message") + (query === "" ? "" : " across the whole bus, whatever the filter")));
       }
       if (unheld > 0) {
         slot.appendChild(
@@ -303,17 +298,22 @@ const deskTemplate = String.raw`(function () {
     }
   };
 
-  /** The address is the desk's whole state: which session, which card, and which message, or none. */
+  /**
+   * The address is the desk's whole state: which card, and which message, or none.
+   *
+   * The address's "who" is gone with the session scope (#1716), and a link carrying it is not read — the
+   * next write deletes it, so an old address settles into the one this page has.
+   */
   function writeAddress() {
     var url = new URL(window.location.href);
-    if (board.whoId === undefined || board.whoId === ALL) url.searchParams.delete("who");
-    else url.searchParams.set("who", board.whoId);
-    if (board.cardId === undefined || board.cardId === ALL) url.searchParams.delete("card");
+    url.searchParams.delete("who");
+    if (board.cardId === undefined || board.cardId === AGGREGATE) url.searchParams.delete("card");
     else url.searchParams.set("card", board.cardId);
     if (board.mailId === undefined) url.searchParams.delete("id");
     else url.searchParams.set("id", board.mailId);
     window.history.replaceState(null, "", url.toString());
   }
+  board.writeAddress = writeAddress;
 
   /**
    * Open one message, or put the desk back to the list.
@@ -332,38 +332,13 @@ const deskTemplate = String.raw`(function () {
   };
 
   /**
-   * Narrow the list to one session, or to everyone.
-   *
-   * The who is the address's other half, and the message it was showing is kept only while the new
-   * filter still holds it: a link that says "gavin's mail, message m-1" is a link that must name
-   * gavin's mail.
-   */
-  board.showWho = function (id) {
-    board.whoId = id === undefined ? ALL : id;
-    board.whoOpen = false;
-    // A reader who has just chosen a partner wants that partner's mail open, not the pane they closed.
-    board.mailClosed = false;
-    var view = board.view;
-    if (view !== undefined) board.keepCardIn(view);
-    var shown = view === undefined ? [] : board.messagesOf(view);
-    var keep = false;
-    for (var i = 0; i < shown.length; i++) if (shown[i].id === board.mailId) keep = true;
-    if (!keep) board.mailId = undefined;
-    writeAddress();
-    if (view !== undefined) {
-      board.renderCards(view);
-      board.renderDesk(view);
-    }
-  };
-
-  /**
    * Narrow the mails column to one card, or back to every card.
    *
-   * The card is the address's third selection, and a message it no longer holds is dropped the way a
+   * The card is the address's second selection, and a message it no longer holds is dropped the way a
    * filter change drops one: a link that says "#1607, message m-3" must name a message in #1607.
    */
   board.showCard = function (key) {
-    board.cardId = key === undefined || key === ALL ? undefined : key;
+    board.cardId = key === undefined || key === AGGREGATE ? undefined : key;
     board.mailClosed = false;
     var view = board.view;
     var shown = view === undefined ? [] : board.messagesOf(view);
@@ -380,19 +355,19 @@ const deskTemplate = String.raw`(function () {
 })();`;
 
 /**
- * The desk's rules, beside its client — and the who pane's, spliced in from where that pane is written.
+ * The desk's rules, beside its client.
  *
  * Two panes and one measure. The list is 22rem of rows, and the message states the measure a document
  * reads at (68ch) — so a long message never draws a line a reader has to track back across, and the pane
- * beside it never claims a width the text does not use. The who pane's own width is stated here because
- * the grid is: 18rem of filter, then the list, then the message.
+ * beside it never claims a width the text does not use. The cards column's own width is stated here
+ * because the grid is: 18rem of cards, then the list, then the message.
  *
  * No `border-left` and no `border-top` anywhere: an edge in this page is a 2px rule *under* the thing it
  * heads, ink, paper, or space. The three heads are one box at one height — the two captions and the
  * message's own head — because three heads across the top of a tri-pane that disagreed by 8px would read
  * as a rendering fault.
  */
-export const DESK_CSS = `${CARDS_CSS}${WHO_CSS}${String.raw`
+export const DESK_CSS = `${CARDS_CSS}${String.raw`
 /* THE DESK — the cards the bus's mail is about, the mail that names them, and the message it opened. */
 .board-desk{display:grid;grid-template-columns:minmax(0,18rem) minmax(0,22rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:var(--space-4);min-height:0;height:100%;padding:0 0 var(--space-4)}
 /* The panel is where the desk's height comes from. A pane scrolls only when the box that holds it has a
@@ -485,7 +460,9 @@ export const DESK_CSS = `${CARDS_CSS}${WHO_CSS}${String.raw`
 @media (max-width:1199px){
   .board-desk{grid-template-columns:minmax(0,22rem) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   .board-desk__cards{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--space-1);overflow:visible;padding-top:0}
-  .board-desk__cards-head{flex:0 0 auto;min-height:0;padding:0;border-bottom:0}
+  /* The caption is a word in the strip, not a lid over a column: it keeps its own box and gives up stickiness,
+     which has nothing to stick to in a row that wraps. */
+  .board-team .board-desk__cards > .bf-section__cap{flex:0 0 auto;min-height:0;padding:0;border-bottom:0;position:static}
   .board-desk__card-list{flex-direction:row;flex-wrap:wrap;gap:var(--space-1)}
   .board-desk__card-row{width:auto;min-height:24px;flex-direction:row;align-items:center;gap:var(--space-2);padding:0 var(--space-2)}
   .board-desk__card-facts{display:none}
