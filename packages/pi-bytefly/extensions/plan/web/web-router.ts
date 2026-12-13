@@ -68,8 +68,11 @@ export interface ReviewContext {
 	/**
 	 * Build the page data for the caller and the token its request carried, so the page
 	 * echoes its own credential rather than the owner's (recomputed per request).
+	 *
+	 * `against` names a revision the page wants to compare with; `undefined` is a revision the store no
+	 * longer holds, which the route answers as a 404 rather than as a page.
 	 */
-	page: (caller: ReviewCaller, token: string) => Promise<ReviewPageData>;
+	page: (caller: ReviewCaller, token: string, against?: string) => Promise<ReviewPageData | undefined>;
 	/**
 	 * Make these notes the plan's, as the caller, into the revision the request named.
 	 *
@@ -280,7 +283,9 @@ export async function handleReviewRequest(
 	// The page and its stream are the same for either role: the island is built for the
 	// caller's role — and for its own token, which is the only credential the page echoes back.
 	if (pathname === "/" || pathname === "/index.html") {
-		return { status: 200, headers: pageHeaders(), body: renderReviewPage(await ctx.page(caller, token)) };
+		const island = await ctx.page(caller, token);
+		if (island === undefined) return jsonError(500, "The page could not be built.");
+		return { status: 200, headers: pageHeaders(), body: renderReviewPage(island) };
 	}
 	if (pathname === "/events") return { status: 200, headers: eventHeaders(), stream: true };
 
@@ -290,6 +295,14 @@ export async function handleReviewRequest(
 		if (method !== "GET" && method !== "HEAD") return jsonError(405, `Use GET to read ${REVISIONS_PATH}.`);
 		const id = search.get("id");
 		if (id === null) return jsonResponse(200, await ctx.revisions());
+		// `against` asks for the island that comparison draws — the page's own marks, not a second diff.
+		if (search.get("against") !== null) {
+			const against = search.get("against") ?? "";
+			const island = await ctx.page(caller, token, against);
+			return island === undefined
+				? jsonError(404, "No such revision.")
+				: jsonResponse(200, { id: against, page: island });
+		}
 		const one = await ctx.revision(id);
 		return one === undefined ? jsonError(404, "No such revision.") : jsonResponse(200, one);
 	}
