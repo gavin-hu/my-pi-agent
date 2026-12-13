@@ -82,7 +82,9 @@ describe("the path a File changes line names", () => {
 		expect(refused.ok).toBe(false);
 		if (refused.ok) return;
 		expect(refused.message).toContain("names no file");
-		expect(refused.message).toContain("- ~ src/a.ts");
+		// The legal form, not a specimen path: the line the writer has to type is the sentence's own.
+		expect(refused.message).toContain("`- ~ path`");
+		expect(refused.message).toContain("read `~`");
 	});
 
 	test("a line with no marker is still refused, and its sentence shows a legal line", () => {
@@ -90,6 +92,8 @@ describe("the path a File changes line names", () => {
 		expect(refused.ok).toBe(false);
 		if (refused.ok) return;
 		expect(refused.message).toContain("no marker and path");
-		expect(refused.message).toContain("- ~ src/a.ts");
+		expect(refused.message).toContain("`- ~ path`");
+		// The line it read is quoted, so a writer who wrote several of them finds this one.
+		expect(refused.message).toContain("read `server.ts`");
 	});
 });

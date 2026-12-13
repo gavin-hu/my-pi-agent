@@ -102,7 +102,15 @@ describe("plan tool registration", () => {
 	test("a verb that needs a field says which one, and writes nothing", async () => {
 		const { plan, ctx } = setup();
 		await plan.execute("call-1", { action: "enter" }, undefined, undefined, ctx);
-		const noTitle = await plan.execute("call-1", { action: "write", body: "# T" }, undefined, undefined, ctx);
+		// No H1 either: the body names the plan when it opens with one, so this is the call that
+		// names nothing at all (#1743).
+		const noTitle = await plan.execute(
+			"call-1",
+			{ action: "write", body: "## Goal\n\nIt lands." },
+			undefined,
+			undefined,
+			ctx,
+		);
 		expect(noTitle.isError).toBe(true);
 		expect(noTitle.content[0].text).toContain("`write` needs a title");
 		const noContent = await plan.execute(

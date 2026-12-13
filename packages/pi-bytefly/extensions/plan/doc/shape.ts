@@ -18,6 +18,7 @@
  * refusal cost, the review draws the fragment as one gap row.
  */
 
+import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
 import { extractPlanSteps } from "./projections.ts";
 import { FENCE, itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
@@ -67,17 +68,77 @@ export interface ShapeFault {
 	words: string;
 	/** The 1-based line a reviewer counts to, when the fault is about a line rather than a section. */
 	line?: number;
+	/**
+	 * The line's own words, clipped: what a reader compares against the fix.
+	 *
+	 * The words are the rule; this is the fact. A fault that printed only its rule taught the shape
+	 * and hid the line — the `## Files` refusal said `- ~ src/a.ts` ten times for ten different lines,
+	 * because the specimen was the only text it had (#1743). Absent when the fault is about a section
+	 * as a whole, and reprinted by `faultText`, the one spelling.
+	 */
+	saw?: string;
+	/**
+	 * How many adjacent lines one fault covers, when a block is one fix rather than N.
+	 *
+	 * `coalesce` sets it: a wrapped paragraph and a list of unmarked lines are one thing to write,
+	 * and a count of lines is not the count a writer needs to drive to zero.
+	 */
+	spans?: number;
 }
 
-/** The one sentence a fault prints as: its section, its line when it has one, then its words. */
+/** The line reference a fault prints: one line, a span of lines, or none for a section. */
+function linesOf(fault: ShapeFault): string | undefined {
+	if (fault.line === undefined) return undefined;
+	const spans = fault.spans ?? 1;
+	return spans > 1 ? `lines ${fault.line}–${fault.line + spans - 1}` : `line ${fault.line}`;
+}
+
+/** The one sentence a fault prints as: its section, its lines when it has them, its words, and what it read. */
 export function faultText(fault: ShapeFault): string {
 	const head = `\`## ${sectionTitle(fault.section)}\``;
-	return fault.line === undefined ? `${head} ${fault.words}` : `${head} line ${fault.line}: ${fault.words}`;
+	const lines = linesOf(fault);
+	const read = fault.saw === undefined || fault.saw === "" ? "" : ` — read \`${fault.saw}\``;
+	return lines === undefined ? `${head} ${fault.words}${read}` : `${head} ${lines}: ${fault.words}${read}`;
 }
 
 /** One section's fault, built in one place so none forgets the section it belongs to. */
-function fault(section: SectionId, words: string, line?: number): ShapeFault {
-	return line === undefined ? { section, words } : { section, line, words };
+function fault(section: SectionId, words: string, line?: number, saw?: string): ShapeFault {
+	return {
+		section,
+		words,
+		...(line === undefined ? {} : { line }),
+		...(saw === undefined || saw === "" ? {} : { saw }),
+	};
+}
+
+/**
+ * Adjacent faults of one class, in one section, as one fault with a span.
+ *
+ * The walker reports a line at a time because that is what it reads, and a writer fixes a block at a
+ * time because that is what they wrote: ten unmarked `## Files` lines and a wrapped paragraph each
+ * arrived as a run of identical sentences, and the refusal counted lines where it owed a count of
+ * fixes (#1743). Only neighbours merge — a fault separated by a line the class does not cover is a
+ * second place to look, not the same one.
+ */
+export function coalesce(faults: readonly ShapeFault[]): ShapeFault[] {
+	const merged: ShapeFault[] = [];
+	for (const each of faults) {
+		const last = merged[merged.length - 1];
+		const endsAt = last?.line === undefined ? undefined : last.line + (last.spans ?? 1) - 1;
+		const joins =
+			last !== undefined &&
+			each.line !== undefined &&
+			endsAt !== undefined &&
+			each.line === endsAt + 1 &&
+			last.section === each.section &&
+			last.words === each.words;
+		if (joins && last !== undefined) {
+			merged[merged.length - 1] = { ...last, spans: (last.spans ?? 1) + 1 };
+			continue;
+		}
+		merged.push({ ...each });
+	}
+	return merged;
 }
 
 /** The keys a plan's opener may carry, the kind it declares, and the pair it compares. See `./done.ts`. */
@@ -180,7 +241,7 @@ function risksProblems(body: string): ShapeFault[] {
 function verificationProblems(body: string, reader: ShapeReader): ShapeFault[] {
 	return scanDone(body)
 		.faults.filter((each) => each.reader === undefined || each.reader === reader)
-		.map((each) => fault("verification", each.words, each.line === undefined ? undefined : each.line + 1));
+		.map((each) => fault("verification", each.words, each.line === undefined ? undefined : each.line + 1, each.text));
 }
 
 /** `## Steps` owes a step on the write path, and no table on either: a stored plan's list is the writer's. */
@@ -217,12 +278,15 @@ function fileChangesProblems(body: string): ShapeFault[] {
 	const items = files === undefined ? [] : itemsOf(files);
 	for (const item of items) {
 		if (isFileLine(item)) continue;
+		const saw = clipText(item.raw, 60);
 		problems.push(
 			isMarkerOnly(item)
-				? fault("files", "names no file: the path follows the marker, `- ~ src/a.ts` or with the path backticked")
+				? fault("files", "names no file: a file line is `- ~ path`, the path after the marker", item.line + 1, saw)
 				: fault(
 						"files",
-						"has a line with no marker and path: `- ~ src/a.ts` — `+` added, `~` changed, `−` removed, then the path",
+						"has no marker and path: a file line is `- ~ path` — `+` added, `~` changed, `−` removed",
+						item.line + 1,
+						saw,
 					),
 		);
 	}
@@ -293,7 +357,7 @@ export const SHAPE_RULES: readonly ShapeRule[] = [
  * first. A row's check is asked once; a row with no check has nothing to answer.
  */
 export function shapeFaults(body: string, reader: ShapeReader = "review"): ShapeFault[] {
-	return SHAPE_RULES.flatMap((rule) => rule.check?.(body, reader) ?? []);
+	return coalesce(SHAPE_RULES.flatMap((rule) => rule.check?.(body, reader) ?? []));
 }
 
 /**
