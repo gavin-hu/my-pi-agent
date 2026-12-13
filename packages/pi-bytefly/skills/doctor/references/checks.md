@@ -27,7 +27,7 @@ because its landing rules are its own.
 | Check | Probe | Finding when | Action |
 |---|---|---|---|
 | Branch | `git({ action: "status" })`, `git({ action: "log" })` | work sits on the default branch, or the branch is behind the base it must land on | cut a worktree from the base, or merge it in before the gate · [CONTRIBUTING](../../../../../CONTRIBUTING.md#branch-flow) |
-| Landed | `card({ action: "list" })`, `card({ action: "show" })`, `worktree({ action: "list" })` | a card reads execute though its branch is already on `origin/main`, or the sign it holds does not cover the branch's tip | `card` land from the seat, or `card` resign then `card` present at the new tip · [CONTRIBUTING](../../../../../CONTRIBUTING.md#branch-flow) |
+| Landed | `card({ action: "list" })`, `card({ action: "show" })`, `worktree({ action: "list" })` | a card reads execute though its branch is already on `origin/main`, or the sign it holds does not cover the branch's tip | `/board land` at a keyboard, or `card` land from the seat, or `card` resign then `card` present at the new tip · [CONTRIBUTING](../../../../../CONTRIBUTING.md#branch-flow) |
 | Worktrees | `worktree({ action: "list" })` | a clean, unlocked, commit-free tree is older than `pruneAfterDays` | `worktree` prune; a merged tree with commits: merge the base with `--ff-only`, then enter and exit `remove: true` · [worktree](../../../../../docs/extensions/git.md) |
 
 ## What a row never does
