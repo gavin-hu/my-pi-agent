@@ -170,6 +170,18 @@ const readTemplate = String.raw`(function () {
   }
 
   /**
+   * Whether a reply answers an ask, in the record's own words.
+   *
+   * A replyTo names the ask's id, or the key its asker minted — the rule inboxAsk states on the bus's
+   * side, and the one the ledger's answered reads. The chain and the debt line must agree about what an
+   * answer is: an ask settled by its key with no fence beside it reads as a question the pane lost.
+   */
+  function answers(reply, asked) {
+    if (reply.replyTo === undefined) return false;
+    return reply.replyTo === asked.id || (asked.key !== undefined && reply.replyTo === asked.key);
+  }
+
+  /**
    * The other messages this one is read with: the same card when it names one, else the reply it answers
    * or the reply that answers it. A thread is the unit a reader reads, and one message is a fragment of it.
    *
@@ -185,7 +197,7 @@ const readTemplate = String.raw`(function () {
       var other = items[i];
       if (other.id === message.id) continue;
       if (key !== undefined && board.cardKey(other) === key) out.push(other);
-      else if (other.replyTo === message.id || message.replyTo === other.id) out.push(other);
+      else if (answers(other, message) || answers(message, other)) out.push(other);
     }
     return out;
   }
@@ -263,13 +275,30 @@ const readTemplate = String.raw`(function () {
     return parts;
   }
 
-  /** What the message pane prints besides the text, as the signature that says those facts moved. */
+  /**
+   * What the message pane prints besides the text, as the signature that says those facts moved.
+   *
+   * Every fact the pane draws, not only the ones it carries from the frame's own fields: a settling reply
+   * leaves the debt line and adds a fence without touching who sent it, who it reached, or the fact rows,
+   * and a pane keyed on those alone keeps saying "owes an answer" over an answer the record already has
+   * (#1713). The names are in it because a rename is a fact the pane prints too.
+   */
   function readFacts(view, message) {
-    var parts = [wordFor(message.from)];
-    for (var i = 0; i < message.to.length; i++) parts.push(message.to[i].id + ":" + wordFor(message.to[i]));
+    var parts = ["from=" + board.nameOf(view, message.from) + ":" + wordFor(message.from)];
+    for (var i = 0; i < message.to.length; i++) {
+      parts.push("to=" + message.to[i].id + ":" + board.nameOf(view, message.to[i]) + ":" + wordFor(message.to[i]));
+    }
+    // The debt line is a record fact: an answer that settles the ask has to leave it.
+    parts.push("owed=" + message.owed);
     var rows = factsOf(view, message);
     for (var r = 0; r < rows.length; r++) {
       parts.push(rows[r].label + "=" + rows[r].text + (rows[r].rest === undefined ? "" : "|" + rows[r].rest));
+    }
+    // The fences, in the order the pane draws them: the ids and the arrival they print, and the name beside
+    // each — the thread is read from the visible set, so a landing message is what moves this.
+    var others = threadOf(view, message);
+    for (var o = 0; o < others.length; o++) {
+      parts.push("fence=" + others[o].id + ":" + others[o].at + ":" + board.nameOf(view, others[o].from));
     }
     return parts.join(";");
   }
