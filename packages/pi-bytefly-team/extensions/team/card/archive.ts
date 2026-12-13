@@ -1,5 +1,5 @@
 /**
- * Folding finished cards away: the one sweep behind `board` action `archive`.
+ * Folding finished cards away: the one sweep behind `card` action `sweep`.
  *
  * Archiving is one way — nothing un-archives — so the sweep is defined by what it refuses to
  * take: a finished card an open card still waits on stays on the board, because the link
@@ -105,13 +105,13 @@ export interface ArchiveNames {
 }
 
 /**
- * `archive`: a finished card leaves the board without being destroyed.
+ * `sweep`: a finished card leaves the board without being destroyed.
  *
- * One card, or — with no card named — every finished card, because clearing a board is the errand and a
- * lead should not run sixty calls. Each move is its own locked read-check-write, so a sweep is
- * best-effort (a rival's move can still be refused) and reports what it set aside. The two forms are two
- * tools' verbs: `card archive` names one, `board archive` sweeps — so a call cannot ask for both, which
- * is what the stray-field rule already guarantees and what this split states.
+ * One card named by `id`, or — with none — every finished card, because clearing a board is the errand
+ * and a lead should not run sixty calls. Each move is its own locked read-check-write, so a sweep is
+ * best-effort (a rival's move can still be refused) and reports what it set aside. It was two verbs
+ * (`archive` for one, the bound for many) until the surface review folded them: one act, two arities,
+ * and a call that names both asks for two errands.
  */
 export async function archiveCards(
 	store: BoardStore,
@@ -119,21 +119,28 @@ export async function archiveCards(
 	args: ArchiveNames,
 	now: number,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
+	if (args.card !== undefined && args.olderThan !== undefined) {
+		return textResult("A sweep names one card or a bound, not both.", {
+			action: "sweep",
+			me,
+			archive: { moved: [], kept: [], held: [], failed: [] },
+		});
+	}
 	if (args.card !== undefined) {
 		const arg = cardArg(args.card);
-		if ("error" in arg) return refusal("archive", me, arg.error);
+		if ("error" in arg) return refusal("sweep", me, arg.error);
 		const id = arg.id;
 		const result = await store.mutate(id, { kind: "archive" }, me, now);
-		if (!result.ok) return refusal("archive", me, result.error, result.card);
+		if (!result.ok) return refusal("sweep", me, result.error, result.card);
 		// Asked twice is one state, not an error: the card is where the caller wanted it.
 		if (!result.changed)
 			return textResult(`${cardRef(id)} is already archived.`, {
-				action: "archive",
+				action: "sweep",
 				me,
 				archive: { moved: [], kept: [], held: [], failed: [], already: id },
 			});
 		return textResult(formatArchived([id]), {
-			action: "archive",
+			action: "sweep",
 			me,
 			archive: { moved: [id], kept: [], held: [], failed: [] },
 		});
@@ -142,16 +149,16 @@ export async function archiveCards(
 	// moves are one rule, and a finished card an open one still waits on is never taken.
 	// Read before the board is even listed, so a spec a person mistyped cannot reach a sweep.
 	const read = boundOf(args.olderThan);
-	if (!read.ok) return refusal("archive", me, read.error);
+	if (!read.ok) return refusal("sweep", me, read.error);
 	const swept = await sweepFinished(store, me, now, await store.list(), read.bound);
 	if (swept.moved.length === 0 && swept.failed.length === 0 && swept.kept.length === 0 && swept.held.length === 0) {
 		return textResult("No finished cards to archive.", {
-			action: "archive",
+			action: "sweep",
 			me,
 			archive: { moved: [], kept: [], held: [], failed: [] },
 		});
 	}
-	return textResult(sweepText(swept), { action: "archive", me, archive: swept });
+	return textResult(sweepText(swept), { action: "sweep", me, archive: swept });
 }
 
 /**
