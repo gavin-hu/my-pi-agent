@@ -63,6 +63,12 @@ describe("the keys sheet", () => {
 		);
 		// w is the roster sheet's door, and the sheet says so rather than leaving the chrome to teach it.
 		expect(page).toContain('<dt><kbd class="bf-kbd">w</kbd></dt><dd>Who is here: the roster sheet</dd>');
+		// `/` is the page's one filter and both surfaces wear it, so its row names the group it acts in:
+		// the works group opens with the walk, and the filter is under `anywhere` (#1716).
+		const works = page.slice(page.indexOf(">works</h3>"), page.indexOf(">mails</h3>"));
+		const anywhere = page.slice(page.indexOf(">anywhere</h3>"));
+		expect(works).not.toContain('<kbd class="bf-kbd">/</kbd>');
+		expect(anywhere).toContain('<kbd class="bf-kbd">Ctrl/Cmd+K</kbd>');
 	});
 });
 
@@ -172,7 +178,8 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 		expect(box.list.right).toBeLessThanOrEqual(box.read.left + 1);
 		expect(box.read.right).toBeLessThanOrEqual(box.desk.right + 1);
 		expect(box.read.width).toBeGreaterThan(box.list.width);
-		// The card filter is the works' tool: on the mails tab it has nothing to filter, so it is not drawn.
-		expect(await page.isVisible("#board-quick-open")).toBe(false);
+		// The card filter is the page's one filter, and the desk's cards narrow from it: the control is drawn
+		// on the mails tab too, which is where a reader filtering the desk has to reach for it (#1716).
+		expect(await page.isVisible("#board-quick-open")).toBe(true);
 	});
 });
