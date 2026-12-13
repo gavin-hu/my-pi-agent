@@ -317,6 +317,13 @@ ${DECISION_WHY_CSS}
    place on the page. */
 .board-presence{color:var(--muted)}
 .board-presence:hover{color:var(--text)}
+/* The keys sheet's groups: a surface head over each table, and the or between two keys of one row — an
+   alternative chord reads as an alternative, not as a sequence. */
+.board-keys__group{margin:0;padding:var(--space-3) var(--space-4) 0;color:var(--muted);font:var(--fw-semibold) var(--fs-xs) var(--font-ui)}
+.board-keys__or{color:var(--dim);padding:0 var(--space-1)}
+/* The card filter is the works' tool: on the mails tab it has nothing to filter, and a control with nothing
+   behind it is a promise a reader tests once. */
+html[data-view="mails"] .board-filter,html[data-view="mails"] .board-filter-clear{display:none}
 /* The sheet's column is the roster: the agents' rows are two columns of their own, and the sheet gives
    them the dialog's own padding rather than a card's plane. */
 #board-fleet{min-width:0}

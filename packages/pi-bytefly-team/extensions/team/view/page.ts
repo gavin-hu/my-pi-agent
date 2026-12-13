@@ -17,7 +17,6 @@ import {
 	appHead,
 	baseAttribute,
 	docHead,
-	keysSheet,
 	liveChip,
 	pageFooter,
 	reloadChip,
@@ -26,7 +25,7 @@ import {
 	widthWarning,
 } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
-import { BOARD_KEYS } from "./keys.ts";
+import { boardKeysSheet } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
 
@@ -209,7 +208,7 @@ ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
   </div>
 </div>
 
-${keysSheet(BOARD_KEYS, "A dialog keeps /, t, and ? for itself; Esc closes it.")}
+${boardKeysSheet("In a dialog, /, t and ? wait; Esc closes it, and j and k still walk the cards inside it.")}
 <script src="${base}/app.js" defer></script>
 </body>
 </html>
