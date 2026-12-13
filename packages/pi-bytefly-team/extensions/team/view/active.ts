@@ -409,6 +409,10 @@ __PEN_HAND__
     return undefined;
   }
 
+  // Two columns ask this join: this one, and a card's ring (view/card.ts), which needs the same row the
+  // Agents card draws so one session cannot read two ways on one page (#1357).
+  board.teammateOf = teammateOf;
+
   /**
    * Whether the bus says a card's holder is inside a turn right now.
    *

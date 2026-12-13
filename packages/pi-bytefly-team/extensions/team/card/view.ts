@@ -42,6 +42,7 @@ import {
 import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "../board/links.ts";
 import type { DependentIndex } from "../board/links.ts";
 import { noRecordOf, withLiveOwner } from "../round/round-text.ts";
+import { workingOf } from "../view/ring.ts";
 import { contractRoute } from "./artifact.ts";
 import { buildRound, type RoundSummary } from "../board/round.ts";
 import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "../roster/tab.ts";
@@ -178,6 +179,13 @@ export interface ViewCard extends Card {
 	 * card whose plan is there, and a card in a lane no gate asks the question from.
 	 */
 	planGone?: true;
+	/**
+	 * A live session is inside a turn with this card in hand: the page's ring.
+	 *
+	 * Derived here because it is a fact about two records — the owner the card names and the roster row
+	 * that session answers to. Absent is the ordinary answer, and a card owing a pen never carries it.
+	 */
+	working?: true;
 }
 
 /**
@@ -363,7 +371,13 @@ export function buildView(input: ViewInput): BoardView {
 	// One mapped list feeds both halves of the snapshot: the rollup's groups carry the same
 	// card the lane does, so a client reading `round.unassigned` is not handed a card
 	// missing the facts every other card has.
-	const cards = named.map((card) => viewCardOf(card, index, dependents, gone.has(card.id)));
+	// The roster before the cards: a card is drawn with whether the session holding it is inside a turn,
+	// and that answer is this snapshot's to make — the page holds no record of who is typing.
+	const teammates =
+		input.roster === undefined
+			? undefined
+			: teammatesOf(input.roster, input.seat, input.now, machineNames(input.hosts));
+	const cards = named.map((card) => viewCardOf(card, index, dependents, gone.has(card.id), workingOf(card, teammates)));
 	const limits = input.limits ?? DEFAULT_WIP;
 	const lanes = LANES.map((key) => {
 		const words = LANE_WORDS[key];
@@ -387,10 +401,6 @@ export function buildView(input: ViewInput): BoardView {
 		...(input.self === undefined ? {} : { self: input.self }),
 		authority: input.authority ?? DEFAULT_AUTHORITY,
 	};
-	const teammates =
-		input.roster === undefined
-			? undefined
-			: teammatesOf(input.roster, input.seat, input.now, machineNames(input.hosts));
 	// A debt is decided once, here: the ledger cannot see a record's state and the page cannot see the cards,
 	// while this is the one pass holding both. States come from the same roster the agent cards are drawn
 	// from, so a handoff to a dead session cannot look like one to a live peer.
@@ -528,6 +538,7 @@ function viewCardOf(
 	index: ReadonlyMap<string, Card>,
 	dependents: DependentIndex,
 	planGone: boolean,
+	working: boolean,
 ): ViewCard {
 	// The page draws these two as its own lines: the lane alone is a state, and the title is the card.
 	const waits = lanesText(blockersOf(card, index), { titles: true });
@@ -546,6 +557,7 @@ function viewCardOf(
 		...(holding === "" ? {} : { dependents: holding }),
 		...(since === undefined ? {} : { since }),
 		...(planGone ? { planGone: true as const } : {}),
+		...(working ? { working: true as const } : {}),
 	};
 }
 
