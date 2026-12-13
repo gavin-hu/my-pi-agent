@@ -1,20 +1,14 @@
 /**
- * The desk's three columns, over a real bus: the cards index, the mail that names them, and the
- * message it opened. The claim this suite exists for is the filter's honesty condition: the number
- * printed beside a session is the messages the mails column will draw under it, because a filter that
- * says three and shows five is a filter a reader stops believing. Both are computed by one function,
- * so what is checked here is that the page uses it — `filteredBy` for the options and the count, and
- * the same selection for the address.
+ * The desk's geometry, over a real bus: the three heads on one line, the list's one scroll per
+ * selection, and the rail the message's facts move to when the window is wide enough to pay for it.
  *
- * The other half is the three heads. They share one line at the width that draws three columns, so
- * their rules must land on one y: three heads that disagree by 8px read as a rendering fault rather
- * than as three columns, and no case that only counts rows would ever say so.
+ * These are the claims no case that counts rows can make. A head that disagrees with the one beside it
+ * by 8px reads as a rendering fault rather than as three columns; a row the key walked to that is below
+ * the fold is a row the page did not move; and the 68ch cap that is invisible at 1280 dominates at
+ * 2560, so the surplus has to go to structure and never to the line.
  *
- * The sessions are the filter over the mail now, so its list is opened before a row is read: a filter
- * is one control and one decision, not a column of rows that narrows what is beside it while unasked.
- *
- * Nothing here registers `session-bus`: the records and inboxes are files its peers wrote, which is the
- * state a repository is in with the extension switched off.
+ * The column's filter and its counts are `desk-query.test.ts`, on the same bus, and nothing here
+ * registers `session-bus`: the records and inboxes are files its peers wrote.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
@@ -24,7 +18,7 @@ import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
-import { busMessage, landMessage, writeBusRecord } from "../../../../../test/helpers/bus.ts";
+import { filedBy, landMessage, writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
@@ -39,109 +33,42 @@ const clock = makeClock(1_760_000_000_000);
 /** How long a case that boots a page over a real bus may take. */
 const CASE_MS = 30_000;
 
-const PEER = { id: "s-peer", label: "billing-peer" } as const;
-
 /** The id a session is filed under on the bus; `Actor.id` is optional only for the person. */
 const idOf = (actor: { id?: string; label: string }): string => actor.id ?? actor.label;
 
-/** One message as this suite files it: from the lead, stamped, and overridable field by field. */
-const filed = (fields: Partial<BusMessage> & { id: string; to: string; toLabel: string }): BusMessage => ({
-	...busMessage(fields.id, fields.to, fields.at ?? clock.now() - 60_000),
-	from: idOf(LEAD),
-	fromLabel: LEAD.label,
-	...fields,
-});
-
-/** One node's own text, as a drawn row or count reads it. */
-interface Drawn {
-	getAttribute(name: string): string | null;
-	querySelector(selector: string): { textContent: string | null } | null;
-	textContent: string | null;
-}
-
-/** Every option of the session filter, in the order it draws them: what it selects and the number it prints. */
-async function whoRows(page: Page): Promise<{ id: string; count: number; pressed: boolean }[]> {
-	const open = await page.$("#board-desk-cards .board-desk__who-row");
-	if (open === null) {
-		await page.click("#board-desk-cards .board-desk__who-toggle");
-		await page.waitForSelector("#board-desk-cards .board-desk__who-row", { timeout: PAINT_MS });
-	}
-	return page.$$eval("#board-desk-cards .board-desk__who-row[data-value]", (nodes) =>
-		Array.from(nodes as ArrayLike<Drawn>, (node) => ({
-			id: node.getAttribute("data-value") ?? "",
-			count: Number(node.querySelector(".board-desk__who-count")?.textContent ?? "-1"),
-			pressed: node.getAttribute("aria-pressed") === "true",
-		})),
-	);
-}
-
-/** The ids of the rows the list drew, newest first. */
-async function rowIds(page: Page): Promise<string[]> {
-	return page.$$eval("#board-desk-list .board-mail", (nodes) =>
-		Array.from(nodes as ArrayLike<Drawn>, (node) => node.getAttribute("data-mail") ?? ""),
-	);
-}
-
-/** One class's own boxes inside a row: how many the row draws, and what it says. */
-async function inside(page: Page, selector: string): Promise<string[]> {
-	return page.$$eval(`${selector}`, (nodes) =>
-		Array.from(nodes as ArrayLike<Drawn>, (node) => (node.textContent ?? "").trim()),
-	);
-}
-
-/** Press one session in the filter and wait for the column to say it is the scope in force. */
-async function narrow(page: Page, id: string): Promise<void> {
-	const open = await page.$("#board-desk-cards .board-desk__who-row");
-	if (open === null) {
-		await page.click("#board-desk-cards .board-desk__who-toggle");
-		await page.waitForSelector("#board-desk-cards .board-desk__who-row", { timeout: PAINT_MS });
-	}
-	await page.click(`#board-desk-cards .board-desk__who-row[data-value="${id}"]`);
-	await page.waitForFunction(
-		(wanted: string) =>
-			(globalThis as unknown as { document: { querySelector(selector: string): Drawn | null } }).document
-				.querySelector("#board-desk-cards .board-desk__who-toggle")
-				?.getAttribute("data-value") === wanted,
-		id,
-		{ timeout: PAINT_MS },
-	);
-}
+/**
+ * One message as this suite files it: from the lead, at the stamp the case names. Every message here
+ * names one, because the fill mail under the list is ordered by its own stamps.
+ */
+const filed = (fields: Parameters<typeof filedBy>[2]): BusMessage => filedBy(LEAD, clock.now(), fields);
 
 /** The mails tab, with its first frame drawn. */
 async function desk(page: Page): Promise<Page> {
-	await page.click("#board-view-mails");
-	await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list .bf-section__cap", {
+	await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-cards .board-desk__card-row", {
 		timeout: PAINT_MS,
 	});
 	return page;
 }
 
+/** The mails tab, opened from the works it lands on. */
+async function openDesk(page: Page): Promise<Page> {
+	await page.click("#board-view-mails");
+	return desk(page);
+}
+
 let board: BoardBrowser;
 let bus = "";
 
-describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus", () => {
+describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus", () => {
 	beforeAll(async () => {
-		bus = mkdtempSync(join(tmpdir(), "pi-board-desk-who-"));
+		bus = mkdtempSync(join(tmpdir(), "pi-board-desk-pane-"));
 		const now = clock.now();
-		for (const session of [LEAD, CORE, PEER]) {
+		for (const session of [LEAD, CORE]) {
 			writeBusRecord(bus, { id: idOf(session), label: session.label, lastSeen: now });
 		}
-		// One broadcast to all three, one handoff to one session, and one message about a card the
-		// fixture seeds — the three shapes the facts block knows how to place.
-		for (const session of [LEAD, CORE, PEER]) {
-			await landMessage(
-				bus,
-				filed({
-					id: "m-bcast",
-					to: idOf(session),
-					toLabel: session.label,
-					kind: "event",
-					text: "the gateway is back",
-				}),
-				now - 60_000,
-			);
-		}
-		await landMessage(bus, filed({ id: "m-hand", to: idOf(CORE), toLabel: CORE.label, kind: "handoff" }), now - 30_000);
+		// One ask about a card the fixture seeds, so the message has a record, paths and a card to show;
+		// then enough mail that the list is taller than the pane it scrolls in, which is what lets a walk
+		// down it leave the selected row out of sight.
 		await landMessage(
 			bus,
 			filed({
@@ -155,8 +82,6 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 			}),
 			now - 20_000,
 		);
-		// Enough mail that the list is taller than the pane it scrolls in, so a walk down it can leave
-		// the selected row out of sight — which is the case the one scroll per selection exists for.
 		for (let index = 0; index < 24; index += 1) {
 			await landMessage(
 				bus,
@@ -179,66 +104,11 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 	}, CASE_MS);
 
 	test(
-		"prints on every who row the rows the list will draw under it",
-		async () => {
-			const page = await desk(await board.reuse());
-			const rows = await whoRows(page);
-			// `everyone` leads and states the whole desk; a session's is its own share of the same list.
-			expect(rows[0]?.id).toBe("all");
-			expect(rows.length).toBeGreaterThan(3);
-			for (const row of rows) {
-				await narrow(page, row.id);
-				expect(await rowIds(page), row.id).toHaveLength(row.count);
-			}
-			// And the number is not a copy of the caption: the one session the desk holds a single send for
-			// says one, and the list beside it draws one.
-			await narrow(page, "all");
-			expect(await rowIds(page)).toHaveLength(rows[0]?.count ?? -1);
-			expect(rows.find((row) => row.id === idOf(PEER))?.count).toBe(1);
-		},
-		CASE_MS,
-	);
-
-	test(
-		"prints one end of a row while a session is the filter, and both under everyone",
-		async () => {
-			// The whole reason the who pane earns its width: a column of rows that all end in the same
-			// name is a column of rows saying nothing.
-			const page = await desk(await board.reuse());
-			await narrow(page, "all");
-			const row = '#board-desk-list [data-mail="m-hand"]';
-			expect(await inside(page, `${row} .board-mail__from`)).toEqual([LEAD.label]);
-			expect(await inside(page, `${row} .board-mail__to`)).toEqual([CORE.label]);
-			// Filtered to the recipient, the row keeps who sent it and drops the end the filter states.
-			await narrow(page, idOf(CORE));
-			expect(await inside(page, `${row} .board-mail__from`)).toEqual([LEAD.label]);
-			expect(await inside(page, `${row} .board-mail__to`)).toEqual([]);
-		},
-		CASE_MS,
-	);
-
-	test(
-		"keeps the filter in the address, so a reload lands on the same three panes",
-		async () => {
-			const page = await desk(await board.reuse());
-			await narrow(page, idOf(CORE));
-			expect(new URL(page.url()).searchParams.get("who")).toBe(idOf(CORE));
-			const before = await rowIds(page);
-			await page.reload();
-			await desk(page);
-			expect(new URL(page.url()).searchParams.get("who")).toBe(idOf(CORE));
-			expect(await page.getAttribute("#board-desk-cards .board-desk__who-toggle", "data-value")).toBe(idOf(CORE));
-			expect(await rowIds(page)).toEqual(before);
-		},
-		CASE_MS,
-	);
-
-	test(
 		"scrolls the row j lands on into the list's own box",
 		async () => {
 			// A row a reader cannot see is a row the key did not walk to: the selection is the address,
 			// so the mark moves either way, and only the scroll makes the page say so.
-			const page = await desk(await board.reuse());
+			const page = await openDesk(await board.reuse());
 			// Twelve rows down a list longer than its pane: the walk is what puts the selection below the fold.
 			for (let step = 0; step < 20; step += 1) await page.keyboard.press("j");
 			const seen = await page.evaluate(() => {
@@ -261,10 +131,10 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 	test(
 		"puts the three heads on one line, at one height",
 		async () => {
-			const page = await desk(await board.reuse());
+			const page = await openDesk(await board.reuse());
 			await page.setViewportSize({ width: 1440, height: 900 });
 			// A wait for the layout itself: the panes are a grid, so a head only lines up once the new width
-			// has been laid out and the who pane is the column it draws at.
+			// has been laid out and the cards column is the track it draws at.
 			await page.waitForFunction(
 				() => {
 					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
@@ -285,7 +155,7 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 					return { top: Math.round(rect.top), bottom: Math.round(rect.bottom), height: Math.round(rect.height) };
 				};
 				return {
-					cards: of("#board-desk-cards .board-desk__cards-head"),
+					cards: of("#board-desk-cards .bf-section__cap"),
 					list: of("#board-desk-list .bf-section__cap"),
 					read: of("#board-desk-read .board-mail__head"),
 				};
@@ -294,12 +164,10 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 			expect(heads.list.top).toBe(heads.read.top);
 			expect(heads.read.height).toBe(heads.list.height);
 			expect(heads.cards.height).toBe(heads.list.height);
-			// The rule under each is the same weight, which is what makes the three one line.
+			// The three are the kit's caption and the message's own head, one box each: a page that drew a
+			// second kind of head in its place would fail here rather than in a screenshot.
 			expect(
-				await page.$$eval(
-					"#board-desk .bf-section__cap, #board-desk .board-mail__head, #board-desk .board-desk__cards-head",
-					(nodes) => nodes.length,
-				),
+				await page.$$eval("#board-desk .bf-section__cap, #board-desk .board-mail__head", (nodes) => nodes.length),
 			).toBe(3);
 		},
 		CASE_MS,
@@ -310,9 +178,7 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 		async () => {
 			// The 68ch cap was invisible at 1280 and dominant at 2560: the rail spends the surplus on structure,
 			// and the width of the text never moves.
-			const page = await desk(await board.reuse());
-			// The newest message names no card and no path, and the facts block is what the rail holds: open the one
-			// that does, so the case measures the same block at both widths.
+			const page = await openDesk(await board.reuse());
 			await page.click('#board-desk-list [data-mail="m-about"]');
 			await page.waitForSelector("#board-desk-read .board-mail__facts", { timeout: PAINT_MS });
 			const read = async () =>
@@ -367,8 +233,7 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 		async () => {
 			// The card is named as a control rather than printed as text: the record is one press away,
 			// and the pane that shows it is the page's own dialog rather than a second reading surface.
-			const page = await desk(await board.reuse());
-			await narrow(page, idOf(CORE));
+			const page = await openDesk(await board.reuse());
 			await page.click('#board-desk-list [data-mail="m-about"]');
 			await page.waitForSelector("#board-desk-read .board-mail__fact-link", { timeout: PAINT_MS });
 			expect(await page.textContent("#board-desk-read .board-mail__fact-link")).toBe(

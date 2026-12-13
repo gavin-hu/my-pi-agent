@@ -256,4 +256,28 @@ describe.skipIf(CHROME === undefined)("the quick open", () => {
 		await drawn(page);
 		expect(await page.textContent("#board-filter-status")).toMatch(/^\d+ cards? \u2014 type to filter$/);
 	});
+
+	test("filters the desk from the mails tab too, because the filter is the page's own", async () => {
+		// The desk's cards narrow from the same query the works' lanes do, so the control is drawn on both
+		// tabs and `/` opens it wherever a reader is — the Works-only refusal retired with the session
+		// scope (#1716).
+		const page = await openPage();
+		await page.click("#board-view-mails");
+		await page.waitForSelector("#board-view-panel-mails:not([hidden])", { timeout: PAINT_MS });
+		expect(await page.isVisible("#board-quick-open")).toBe(true);
+		for (const key of ["/", "Control+k"]) {
+			await page.keyboard.press(key);
+			await drawn(page);
+			expect(await paletteOpen(page), key).toBe(true);
+			expect(await focused(page), key).toBe("board-filter");
+			await page.keyboard.press("Escape");
+			expect(await paletteOpen(page), key).toBe(false);
+		}
+		// The query is the desk's filter as well, and the cards column states the set it drew: this board
+		// carries no mail, so the caption counts nothing whether or not a card matches.
+		await filterTo(page, "invoice");
+		expect(await page.textContent("#board-filter-label")).toBe("filter: invoice");
+		await page.keyboard.press("Escape");
+		expect(await page.textContent("#board-desk-cards .bf-section__count")).toBe("0");
+	});
 });

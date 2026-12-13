@@ -203,22 +203,19 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 				first ?? "",
 				{ timeout: PAINT_MS },
 			);
-			// h goes back to the cards column, where j presses a card and the mails column narrows to it.
+			// h goes back to the cards column, where j presses a card and the mails column narrows to it. The
+			// column is entered at its own first control, which is the aggregate row: the session filter that
+			// used to hold that stop retired with the session scope (#1716).
 			await page.keyboard.press("h");
 			const focused = await page.evaluate(() => {
 				const active = (globalThis as unknown as { document: { activeElement: { className?: string } | null } })
 					.document.activeElement;
 				return active === null || active.className === undefined ? "" : active.className;
 			});
-			expect(focused).toContain("board-desk__who-toggle");
+			expect(focused).toContain("board-desk__card-row");
 			await page.keyboard.press("j");
 			await page.waitForSelector('#board-desk-cards .board-desk__card-row[aria-pressed="true"]', { timeout: PAINT_MS });
 			await page.waitForSelector("#board-desk-list .board-mail__group", { timeout: PAINT_MS });
-			// The toggle opens the sessions; Esc closes the list it opened rather than the message.
-			await page.click("#board-desk-cards .board-desk__who-toggle");
-			await page.waitForSelector("#board-desk-cards .board-desk__who-row", { timeout: PAINT_MS });
-			await page.keyboard.press("Escape");
-			await page.waitForSelector("#board-desk-cards .board-desk__who-row", { state: "detached", timeout: PAINT_MS });
 			// w opens the same roster sheet the here button opens, and Esc gives it back.
 			await page.keyboard.press("w");
 			await page.waitForSelector("#board-roster-sheet:not([hidden])", { timeout: PAINT_MS });
