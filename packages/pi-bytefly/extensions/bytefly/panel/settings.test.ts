@@ -36,8 +36,8 @@ describe("settings catalogue", () => {
 			"board.wip.plan",
 			"board.wip.execute",
 			"board.wip.perOwner",
-			"board.authority",
-			"board.waiver",
+			"pen.who",
+			"pen.waiver",
 			"team.teammates",
 		]);
 		expect(SETTING_ROWS.length).toBe(MAX_SETTING_ROWS);
@@ -105,8 +105,8 @@ describe("settings catalogue", () => {
 			["board.wip.plan", "3", "3", "default"],
 			["board.wip.execute", "5", "5", "default"],
 			["board.wip.perOwner", "1", "1", "default"],
-			["board.authority", "person", "A person signs", "default"],
-			["board.waiver", "off", "A check is needed", "default"],
+			["pen.who", "person", "A person signs", "default"],
+			["pen.waiver", "off", "A check is needed", "default"],
 			["team.teammates", "gavin,tom,jack,mike,sam", "gavin, tom, jack, mike, sam", "default"],
 		]);
 
