@@ -179,6 +179,9 @@ ${WEB_LAYER_CSS}
 /* A comment field under 16px makes iOS zoom the whole page on focus. The kit's textarea inherits
    the document's body size, so this page names the one size a field on a phone needs. */
 .bf-composer .bf-textarea,.bf-comment .bf-textarea{font-size:16px}
+/* A card whose words scrolled out of the pane says which way they went: pinned to that edge it is
+   still the reader's, and it does not read as a comment on the lines under it. */
+.bf-composer__pin{margin:6px 0 0;font:var(--fs-xs) var(--font-ui);color:var(--muted)}
 /* Sharing and closing are the two actions a narrow page can afford to put away — a comment in a
    served sheet is shipped text, so it names the role rather than a button's words. Above 640 the
    details is transparent, so the row is still every action it was; at and below it, the panel

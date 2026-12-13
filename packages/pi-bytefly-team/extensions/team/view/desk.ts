@@ -281,6 +281,13 @@ const deskTemplate = String.raw`(function () {
       }
     });
 
+    // The pane's scroll is the reader's place: a frame that redraws the message they are on — a settling
+    // reply, a second message about the card, a rename — must not send them back to its first line. A
+    // different message starts at the top, which is where a reader who moved expects to land.
+    var readId = showing === undefined ? undefined : showing.id;
+    var holding = board.deskRead === readId;
+    var keptScroll = holding ? shell.read.scrollTop : 0;
+    board.deskRead = readId;
     fillTrack(shell.read, showing === undefined ? "-" : showing.id + ":" + board.readFacts(view, showing), function (slot) {
       if (showing === undefined) {
         slot.appendChild(el("p", N.teamEmpty, "pick a message \u2014 j and k walk the list, and the id in the address opens the one you are on"));
@@ -288,6 +295,7 @@ const deskTemplate = String.raw`(function () {
       }
       board.fillRead(slot, view, showing);
     });
+    if (holding) shell.read.scrollTop = keptScroll;
 
     // A row a reader cannot see is a row j did not walk to: one scroll per selection, never per frame —
     // a frame that scrolled on its own would take a reader's place every time a peer wrote.
