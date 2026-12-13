@@ -148,6 +148,91 @@ describe("the promise a built page carries", () => {
 		expect(data.promise.map((line) => line.kind)).toEqual(["readings"]);
 		expect(data.promise[0]?.text).toBe("keeps: a → b");
 	});
+
+	/**
+	 * The fact's plan: every section a schema-2 body owes, with the two sections the count reads handed
+	 * in — so one case changes the checks and another the gates without a copy of the document each.
+	 */
+	function proofPlan(verification: readonly string[], steps: readonly string[]): string {
+		const body = [
+			"# Proof",
+			"",
+			"## Goal",
+			"It lands.",
+			"",
+			"— not-doing: nothing else",
+			"",
+			"## Context",
+			"Why now.",
+			"",
+			"## Contracts",
+			"— none: no interface moves",
+			"",
+			"## Risks",
+			"- A count drifts — this suite names it",
+			"",
+			"## Verification",
+			...verification,
+			"",
+			"## Steps",
+			...steps,
+			"",
+			"## Files",
+			"- ~ `a.ts`",
+		].join("\n");
+		return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+	}
+
+	test("counts the checks the Verification rows name, not the steps' gates", () => {
+		// The fact a reader compares with the page: three claims a command proves and one a person
+		// judges. The steps carry four gates of their own, so a count read off them would answer a
+		// different question — `4 run · 1 judged` — which is the defect this pins.
+		const { data, html } = built(
+			proofPlan(
+				[
+					"— keeps: it reads the checks → it still reads the checks",
+					"",
+					"- [ ] One — run: `bun test one`",
+					"- [ ] Two — run: `bun test two`",
+					"- [ ] Three — run: `bun test three`",
+					"- [ ] Four — judged",
+				],
+				[
+					"1. One — gate: `bun test one`",
+					"2. Two — gate: `bun test two`",
+					"3. Three — gate: judged",
+					"4. Four — gate: `bun test four`",
+				],
+			),
+		);
+		expect(data.proof).toEqual({ run: 3, judged: 1 });
+		// The server's first paint words the same field: no island, no second count.
+		expect(html).toContain("3 run \u00b7 1 judged");
+	});
+
+	test("falls back to the steps' gates when the plan names no check", () => {
+		// A plan whose Verification says there is nothing to prove still names its proof on the step
+		// lines; the fallback is the fact, not a lie about a check it does not have.
+		const { data } = built(
+			proofPlan(
+				["— none: no check to run"],
+				[
+					"1. One — gate: `bun test one`",
+					"2. Two — gate: `bun test two`",
+					"3. Three — gate: `bun test three`",
+					"4. Four — gate: `bun test four`",
+					"5. Five — gate: judged",
+				],
+			),
+		);
+		expect(data.proof).toEqual({ run: 4, judged: 1 });
+	});
+
+	test("counts nothing when the plan declares neither a check nor a gate", () => {
+		const { data, html } = built(proofPlan(["— none: no check to run"], ["1. One"]));
+		expect(data.proof).toEqual({ run: 0, judged: 0 });
+		expect(html).toContain('id="fact-proof">none<');
+	});
 });
 
 describe("the outline a built page is framed with", () => {
