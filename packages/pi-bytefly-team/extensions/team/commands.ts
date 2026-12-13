@@ -368,8 +368,7 @@ const runClose: Runner = async (door, ctx) => {
 export const NEXT_CANCELLED = "next: the new session was cancelled — nothing was replaced";
 
 /** What a card typed after `next` gets: the boundary is the session's, not the word's. */
-export const NEXT_TAKES_NO_CARD =
-	"next: /next takes no card — the session it starts finds yours on its first turn";
+export const NEXT_TAKES_NO_CARD = "next: /next takes no card — the session it starts finds yours on its first turn";
 
 /** What a word typed after `open` gets: the tab is drawn by the page, not spelled at a keyboard. */
 export const OPEN_TAKES_NO_WORDS =

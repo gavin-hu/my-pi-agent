@@ -101,8 +101,7 @@ describe("the board extension", () => {
 			const calls: string[] = [];
 			board(fake.pi, { session: stubSession(), page: stubPage(calls) });
 			expect([...fake.tools.keys()]).toEqual(["card"]);
-			// Three doors onto one record: the page, the session's own boundary, and the mode. The round
-			// over it is `extensions/team/` (#1553). The order is the registration's, which is the menu's.
+			// Three doors onto one record: the page, the boundary, the mode — the round is `extensions/team/` (#1553).
 			expect([...fake.commands.keys()]).toEqual(["board", "next", "lead"]);
 			expect(calls).toEqual([]);
 		});
