@@ -344,6 +344,13 @@ const runHold: Runner = async (door, ctx, _row, parsed) => {
 	say(ctx, await holdLine(door, ctx, parsed));
 };
 
+const runLand: Runner = async (door, ctx, _row, parsed) => {
+	// The landing's own module, and the door's: a session that never lands pays nothing for the arena, the
+	// merge or the gate the landing runs. The card's own gates are the tool's, so no rule is spelled here.
+	const { landLine } = await import("./land.ts");
+	say(ctx, await landLine(door, ctx, parsed));
+};
+
 const runClose: Runner = async (door, ctx) => {
 	// The page's own door and nothing else: the seat is `/lead`'s, so closing the page changes no grant
 	// and stands nothing down. A note nobody answers is not a page to leave for the next session to trip
@@ -375,23 +382,28 @@ export const OPEN_TAKES_NO_WORDS =
 	"board: open takes no words — the page's own Board and Team tabs switch in the browser";
 
 /**
- * The words the command accepts, in the order a user meets them: the page's pair, then the pen's two. One
+ * The words the command accepts, in the order a user meets them: the page's pair, then the pen's. One
  * table, four surfaces — the description, the mistyped-word line, the completer and the parser — so a
  * word is added once. `sign` takes no term because the gate is the card's, not the person's to name;
  * `next` is not here, because it replaces the session and that is `/next`'s own door.
+ *
+ * `land` is the pen's third act and not a tool's, since #1736: a sign that cannot be published is half a
+ * judgement, and the two callers who most need the landing — the person who signed, and a session holding
+ * a card in `execute` that may not take the seat — had no keystroke between them.
  */
 export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "open", strays: OPEN_TAKES_NO_WORDS, run: runOpen },
 	{ word: "close", run: runClose },
 	{ word: "sign", card: true, flags: [WHY_FLAG], run: runSign },
 	{ word: "hold", card: true, flags: [HOLD_FLAG], run: runHold },
+	{ word: "land", card: true, run: runLand },
 ];
 
 /** The door a word belongs to that this command does not have, as the line that hands it over. */
 export type AwayDoor =
 	/** Another command, which a person types next: the seat's door is `/lead take`. */
 	| { kind: "word"; line: string }
-	/** A tool's verb, which only a session calls: `card land <id>`, run by the session holding the seat. */
+	/** A tool's verb, which only a session calls: `card sweep <id>`, run by a session on the team. */
 	| { kind: "tool"; tool: string; line: string; by: string };
 
 /** One word a reader types here that this door does not own, and the door that does. */
@@ -408,11 +420,14 @@ export interface AwayWord {
  * verbs that never had a keystroke at all.
  *
  * `kind` is the distinction the incident that added this table turned on: `lead` is a command a person
- * types next, while `land` is a verb only a session calls — a reader told to "type `/lead take`" is one
- * keystroke from the seat, and a reader told to "type `land`" would type it here again. Both arrived
+ * types next, while `sweep` is a verb only a session calls — a reader told to "type `/lead take`" is one
+ * keystroke from the seat, and a reader told to "type `sweep`" would type it here again. Both arrived
  * here as the same typo, which is what the two kinds are for. A word row's sentence wears the backtick
  * its reader's model-facing twin wears, and {@link plainDoor} takes it off on the way to a terminal; a
  * tool row is spelled bare, because a tool call is not a door and its reader is a terminal.
+ *
+ * `land` was a tool row until #1736 and is a word now: the classification was the defect, since it left
+ * the person who signed a card with nothing to type.
  *
  * It is a table rather than a sentence per case because the mistype line is the migration: a word that
  * moves to another door, or into a tool, is added here and the crossing is written once.
@@ -428,7 +443,6 @@ export const AWAY_WORDS: readonly AwayWord[] = [
 	{ typed: "exit", door: { kind: "word", line: "/board close" } },
 	{ typed: "stop", door: { kind: "word", line: "/board close" } },
 	{ typed: "next", door: { kind: "word", line: "/next" } },
-	{ typed: "land", door: { kind: "tool", tool: "card", line: "card land <id>", by: "the session holding the seat" } },
 	{ typed: "archive", door: { kind: "tool", tool: "card", line: "card sweep <id>", by: "a session on the team" } },
 	{
 		typed: "delegate",
@@ -458,7 +472,7 @@ export function registerCommands(
 ): void {
 	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
 	pi.registerCommand(BOARD_COMMAND, {
-		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, or hold a card only a person lifts: ${usageLine()} The seat is \`/lead\`'s, the landing the \`card\` tool's, and the session's own boundary \`/next\`'s — a word from any of them is answered with it.`,
+		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, land the card that sign released, or hold a card only a person lifts: ${usageLine()} The seat is \`/lead\`'s, and the session's own boundary \`/next\`'s — a word from either is answered with it.`,
 		getArgumentCompletions: (prefix: string) => {
 			// Lowercased, because that is what the handler parses: `/board SI 4` signs, so `/board SI`
 			// has to complete. The table is the whole vocabulary: this door has no flag to offer.

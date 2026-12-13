@@ -164,20 +164,10 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 			case "land": {
 				// The seat's one verb: its own module (the fixed argv and the undo are more than a dispatch
 				// carries), loaded so a session that never lands pays nothing.
-				const { landCardDoor } = await import("./land-door.ts");
-				// The lease, and how this door spells a holder's id: the record is the identity, and the word a
-				// refusal prints is resolved from the roster this call already pays for. A bus that cannot be read
-				// answers the id's tail rather than a refusal that cannot be worded.
-				const seat = async () => {
-					const { readSeat } = await call.runtime.defer.seatLease.get();
-					const { namedRows, wordFor } = await call.runtime.defer.teammate.get();
-					const rows = namedRows((await call.runtime.roster(call.ctx.cwd).catch(() => undefined)) ?? []);
-					return {
-						read: await readSeat(call.store.dir),
-						namer: (id: string) => wordFor(id, rows),
-						now: call.runtime.now(),
-					};
-				};
+				const { landCardDoor, landSeatFrom } = await import("./land-door.ts");
+				// The lease, the roster the word is resolved from and the clock: one body, because `/board land`
+				// asks the same three of the same session and a second copy would be the one to drift.
+				const seat = () => landSeatFrom(call.runtime, call.store.dir, call.ctx.cwd);
 				const landed = await landCardDoor({
 					pi: call.pi,
 					runtime: call.runtime,

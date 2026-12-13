@@ -37,20 +37,23 @@ const long = (entry: BoardWord): string => {
 describe("/board's words", () => {
 	test("names every word it accepts, in the order a user meets them", () => {
 		// The vocabulary is the user-facing contract, so it is literal here: the page's pair, then the
-		// pen's two, then the session's own. A word that writes something the `board` tool owns is not on
-		// this surface, which is why there is no lane, contract or sweep word to list — and no flag at all,
-		// because a flag standing where a word goes is what used to make the bare word branch.
+		// pen's three. A word that writes something the `board` tool owns is not on this surface — which is
+		// why there is no lane, contract or sweep word to list, and no flag at all, because a flag standing
+		// where a word goes is what used to make the bare word branch. `land` is here because publishing a
+		// signature is the keyboard's act, not the tool's (#1736): the two callers who need it are the
+		// person who signed and the session that may not take the seat. `next` is `/next`'s, since #1733.
 		expect(BOARD_WORDS.map((entry) => long(entry))).toEqual([
 			"open",
 			"close",
 			"sign <id> --why <sentence>",
 			"hold <id> --why <sentence>",
+			"land <id>",
 		]);
 	});
 
 	test("answers a word that moved with the door that owns it", async () => {
 		// The spelling, and the half-sentence the crossing adds to this command's own line: the seat's is a
-		// command a person types, while the landing and the sweep are calls only a session makes. The list
+		// command a person types, while the sweep and the hand are calls only a session makes. The list
 		// is the table's, in the table's own order, so a row added there is a word with no line here.
 		const moved: ReadonlyArray<readonly [string, string]> = [
 			["lead", "that door is /lead take"],
@@ -63,7 +66,6 @@ describe("/board's words", () => {
 			["exit", "that door is /board close"],
 			["stop", "that door is /board close"],
 			["next", "that door is /next"],
-			["land", "card land <id> is the card tool's, and the session holding the seat runs it"],
 			["archive", "card sweep <id> is the card tool's, and a session on the team runs it"],
 			["delegate", "card hand <id> is the card tool's, and the session holding the card runs it"],
 		];
@@ -89,13 +91,17 @@ describe("/board's words", () => {
 
 	test("keeps a crossing out of the words it has, and out of the completer", async () => {
 		// One vocabulary, two tables: a word cannot be both a word here and a crossing to somewhere else,
-		// and a prefix that only an away word answers completes nothing rather than the wrong door.
+		// and a prefix that only an away word answers completes nothing rather than the wrong door. `l`
+		// is a word here since #1736, so the prefixes are the ones no word of this door starts with.
 		const here = new Set(BOARD_WORDS.map((entry) => entry.word));
 		expect(AWAY_WORDS.filter((away) => here.has(away.typed))).toEqual([]);
 		const fake = createFakePi();
 		registerCommands(fake.pi, fakeBoardSession(), pageWithNoRecording(), { defer: stubDeferred() });
 		const complete = fake.commands.get(BOARD_COMMAND).getArgumentCompletions;
-		for (const prefix of ["l", "a", "d", "t"]) expect(complete(prefix)).toBeNull();
+		for (const prefix of ["a", "d", "t"]) expect(complete(prefix)).toBeNull();
+		// The landing's own prefix completes the word rather than nothing: the crossing it used to be is a
+		// word here now, which is the whole of what the row moved for.
+		expect(complete("l")?.map((item: { value: string }) => item.value)).toEqual(["land"]);
 	});
 
 	test("refuses a flag the word does not declare, naming the ones it has", async () => {

@@ -2,8 +2,8 @@
  * The `land` door: the seat's verdicts around the landing verb's fixed argv.
  *
  * Three questions are asked here rather than in the verb, because they are the board's own
- * records and not git's: does this session hold the seat, is the card in `execute`, and does its
- * current spot-check name a tree. What is left is git, and the card's own words — the scope and the
+ * records and not git's: is this caller a hand that may land — the keyboard's or the seat's — is
+ * the card in `execute`, and does its current spot-check name a tree. What is left is git, and the card's own words — the scope and the
  * title its subject is made of — which the verb derives and refuses rather than guesses. A refusal
  * carries the card it left alone, the way every other board refusal does.
  *
@@ -18,10 +18,11 @@ import { cardRef, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { isPerson, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
+import type { BoardSession } from "./session.ts";
 import type { CardOp } from "./answer.ts";
 import type { MutateResult } from "./door.ts";
 import { LAND_BRANCH, LAND_REMOTE, type LandRow } from "./land.ts";
@@ -33,7 +34,6 @@ import { missingSign } from "./lead.ts";
 import {
 	holderText,
 	NO_ID_REFUSAL,
-	refusalLine,
 	type SeatHolder,
 	type SeatNamer,
 	type SeatRead,
@@ -106,29 +106,52 @@ export function proofText(rows: readonly LandRow[]): string {
 }
 
 /**
- * Why this session may not land, or `undefined` when the lease names it.
+ * The seat a landing asks, assembled from the session that is asking.
  *
- * One sentence per state of the record, because the word that fixes it differs: an absent record is a
- * `take`, a lapsed one is the same, and a live peer's is a displacement the person types as `steal`.
- * The fact is `refusalLine`'s and the advice is this door's — the seat's door is `/lead`, and which of
- * its words is open depends on what the record says. The mode entry is not asked: membership is the
- * tool set's and says nothing about who is the lead (#1069).
+ * One body for the two doors that land — the tool's and `/board`'s — because the three facts are the
+ * session's own: the lease beside the board's directory, the roster the holder's word is resolved from,
+ * and the clock the term is measured on. A door that assembled them itself would be the second copy of a
+ * rule about where a lease lives, and it would be the copy to drift (#1736).
  */
-function seatRefusal(seated: LandSeat, holder: SeatHolder, me: Actor): string | undefined {
+export async function landSeatFrom(session: BoardSession, dir: string, cwd: string): Promise<LandSeat> {
+	const { readSeat } = await session.defer.seatLease.get();
+	const { namedRows, wordFor } = await session.defer.teammate.get();
+	// A bus that cannot be read is not a refusal that cannot be worded: the namer falls back to the id's
+	// tail, which is what a reader of a one-session board needs anyway.
+	const rows = namedRows((await session.roster(cwd).catch(() => undefined)) ?? []);
+	return { read: await readSeat(dir), namer: (id: string) => wordFor(id, rows), now: session.now() };
+}
+
+/**
+ * Why this caller may not land, or `undefined` when one of the two hands that may land is asking.
+ *
+ * Neither hand is a judgement of its own: the seat is the office a board signs with, and the keyboard
+ * is the person who already made the sign — a `/` word is a keystroke, which is the one fact this host
+ * reads as attendance. Every other state of the record gets one sentence, because the word that fixes
+ * it differs: an absent or lapsed record is a `take`, and a live peer's is a displacement the person
+ * types as `steal`. Each of those sentences also names the keyboard door, because the reader most often
+ * refused here is the one that can never take the seat — a session holding a card in `execute`, since
+ * the seat may not work a card it approves — and a refusal that named only `/lead steal` sent it to a
+ * door it is refused at too (#1734, #1736). The mode entry is not asked: membership is the tool set's
+ * and says nothing about who is the lead (#1069).
+ */
+function landRefusal(seated: LandSeat, holder: SeatHolder, me: Actor): string | undefined {
+	// The keyboard's hand, and the whole of it: publishing a judgement is not making one, so the person
+	// who signs is not asked for a second office to land what they signed.
+	if (isPerson(me)) return undefined;
 	const { read, now, namer } = seated;
-	const only = "Only a session holding the seat lands a card";
+	const only = "A card is landed by the seat or the keyboard";
+	const keyboard = "`/board land <id>` at a keyboard";
 	if (read.kind === "lease") {
 		const state = seatState(read.lease, holder, now);
 		if (state === "mine") return undefined;
 		const word = state === "live" ? "`/lead steal` takes it over" : "`/lead take` takes it";
-		return `${only}: ${holderText(read.lease, namer, now)} — ${word}, and this session is ${me.label}.`;
+		return `${only}: ${holderText(read.lease, namer, now)} — ${keyboard} (this session is ${me.label}), or ${word}; a session holding a card in \`execute\` cannot take the seat.`;
 	}
 	if (read.kind === "none") {
-		const fact = refusalLine({ kind: "none" }, namer, now);
-		return `${only}: ${fact} — \`/lead take\` takes it, and this session is ${me.label}.`;
+		return `${only}: there is no seat on this board — ${keyboard} (this session is ${me.label}), or \`/lead take\` takes it.`;
 	}
-	const fact = refusalLine({ kind: "unreadable", why: read.why }, namer, now);
-	return `${only}: ${fact} — \`/lead steal\` replaces it.`;
+	return `${only}: the seat record cannot be read (${read.why}) — ${keyboard} (this session is ${me.label}), or \`/lead steal\` replaces it.`;
 }
 
 /**
@@ -145,7 +168,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	const holder = seatHolderOf(me);
 	if (holder === undefined) return { kind: "refused", error: `land needs a seat: ${NO_ID_REFUSAL}` };
 	const seated = await options.seat();
-	const refused = seatRefusal(seated, holder, me);
+	const refused = landRefusal(seated, holder, me);
 	if (refused !== undefined) return { kind: "refused", error: refused };
 	const id = normalizeCardId(raw ?? "");
 	if (id === undefined) {
@@ -225,7 +248,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		},
 		// The lease, asked again at the last moment before the push: a landing long enough for a person to
 		// steal the seat must not publish under the thief's name, and the arena is removed either way.
-		fence: async () => seatRefusal(await options.seat(), holder, me),
+		fence: async () => landRefusal(await options.seat(), holder, me),
 		// A crash between the push and the close: the card recorded the reviewed tree, and the fetched
 		// trunk already carries a merge the chain declares. Closing that merge is the whole retry — no
 		// arena, no second merge, no second push. A chain read that failed refuses rather than guesses.

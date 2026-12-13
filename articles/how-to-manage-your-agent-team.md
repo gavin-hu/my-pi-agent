@@ -8,7 +8,7 @@ my-pi-agent answers those three with a board, a bus and one seat. Two sessions a
 
 ## The four moves
 
-idea ──▶ backlog ──card take──▶ plan ──/board sign──▶ execute ──card land──▶ done
+idea ──▶ backlog ──card take──▶ plan ──/board sign──▶ execute ──/board land──▶ done
 
 pool · owned · contract approved · paths claimed · merged
 
@@ -40,7 +40,7 @@ A card has exactly one owner, and that is what stops work from drifting between 
 - the card's session presents the plan — never signs it
 - the card's session presents the run — never signs it
 - a person `/board sign 4` — the pen
-- the seat lands what was signed — no card in execute
+- the landing is the pen's — `/board land` at the keyboard, or `card land` from the seat
 
 A card leaves plan when its owner records what it promises and a person — or the seat, where the board grants it — approves it. It is done when the run has been checked. The separation is the rule: the session that does the work cannot approve it, and the seat that approves cannot do the work.
 
@@ -51,7 +51,7 @@ A card leaves plan when its owner records what it promises and a person — or t
 - lapses — when its holder stops renewing
 - brake — `/board hold 4 --why "waiting on legal"`
 
-The seat reads the board in four lines and lands what has been signed. It holds no card, and no session can lift a hold. A manager who starts contributing becomes the bottleneck, so this is a rule rather than a matter of discipline.
+The seat reads the board in four lines and publishes what has been signed. It holds no card, and no session can lift a hold. A manager who starts contributing becomes the bottleneck, so this is a rule rather than a matter of discipline.
 
 ## Three gates, three jobs
 

@@ -217,7 +217,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		resign: "drops the spot-check a moved trunk outgrew, keeping contract and approval",
 		hand: "offers it to a peer, who claims it; the card stays nobody's",
 		drop: "deletes a `backlog` or a `done` card, or one you hold",
-		land: "lands a reviewed card from the seat",
+		land: "lands a reviewed card, from the seat or the keyboard",
 	},
 	fields: {
 		list: ["lane", "mine", "query", "round", "archived"],
