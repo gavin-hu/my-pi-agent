@@ -15,7 +15,7 @@ import type { ClaimRecord, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record
 import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { UnaccountedPage } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import type { ClaimConflict, DeliveryFailure } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { ClaimConflict, DeliveryFailure } from "../session/client.ts";
 
 /**
  * The record's own shapes, and the watch it names, come from the file layer.

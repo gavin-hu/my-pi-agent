@@ -32,12 +32,7 @@ import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.
 import { readHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import { openRound } from "../round.ts";
 import type { SeatStanding } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import {
-	type SessionName,
-	type TeamStanding,
-	type TeamState,
-	whoAt,
-} from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
+import { type SessionName, type TeamStanding, type TeamState, whoAt } from "../roster/who.ts";
 
 /**
  * The modules this entry defers, behind one `lazy` each.
@@ -53,9 +48,9 @@ export interface TeamDeferred {
 	/** The team's key on a session record. */
 	teammate: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts")>;
 	/** Membership: the join and the team's own answers. */
-	join: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/team/join.ts")>;
+	join: Lazy<typeof import("../roster/join.ts")>;
 	/** The take: the names a join may choose from. */
-	name: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/team/name.ts")>;
+	name: Lazy<typeof import("../roster/name.ts")>;
 }
 
 /** The board's store as far as a name read is concerned: where it is, its lock, and the team's list. */

@@ -14,6 +14,7 @@ import { callTool, resultText } from "../../../../../test/helpers/tools.ts";
 import { planCtx } from "../../../../../test/helpers/fixtures/plan.ts";
 import { remoteCtx } from "../../../../../test/helpers/remote-ui.ts";
 import { sectionDigests } from "../doc/digest.ts";
+import { surfaceOptions } from "../render/dialog.ts";
 import { PLAN_REVIEW_TIMEOUT_MS } from "../review.ts";
 import {
 	planAgentScope,
@@ -227,6 +228,27 @@ describe("plan present through a review surface", () => {
 		expect(runtime.isEnabled()).toBe(true);
 	});
 
+	test("the surface is asked once, and Back to Pi lands on the screen without asking again", async () => {
+		const { enter, present, write, runtime, root } = planToolWorld(planCancellingWeb());
+		await enterPlanThroughTool(enter, runtime, root);
+		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("- one"));
+
+		const { ctx, selects } = planCtx({ mode: "tui", select: "Browser page", cwd: root });
+		let calls = 0;
+		ctx.ui.custom = async () => {
+			calls += 1;
+			return { action: "keep" };
+		};
+		const result = await callTool(present, { file: planPath }, ctx);
+
+		// The page was closed, so the reader lands on the screen — and the question they already
+		// answered is not asked a second time inside the same present.
+		expect(selects).toEqual([surfaceOptions("en")]);
+		expect(calls).toBe(1);
+		expect(result.details.signed).toBeUndefined();
+		expect(runtime.isEnabled()).toBe(true);
+	});
+
 	test("a cancelled browser review returns to the review screen", async () => {
 		const { enter, present, write, runtime, root } = planToolWorld(planCancellingWeb());
 		await enterPlanThroughTool(enter, runtime, root);
@@ -247,13 +269,20 @@ describe("plan present through a review surface", () => {
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
-		const { ctx, customCalls, files, posted, selects, events, timeouts } = remoteCtx({ cwd: root, select: "approve" });
+		const { ctx, customCalls, files, posted, selects, events, timeouts } = remoteCtx({
+			cwd: root,
+			select: ["Terminal", "approve"],
+		});
 		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details).toMatchObject({ answer: "approved", signed: true });
 		expect(customCalls).toEqual([]);
 		expect(files).toEqual([{ path: planPath, name: basename(planPath) }]);
-		expect(events).toEqual(["file", "post", "select"]);
-		expect(selects).toEqual([["Approve", "Keep planning", "Exit plan mode", "Revise"]]);
+		// The surface is asked before the plan goes out: a file is not sent to a page nobody chose.
+		expect(events).toEqual(["select", "file", "post", "select"]);
+		expect(selects).toEqual([
+			["Terminal", "Browser page"],
+			["Approve", "Keep planning", "Exit plan mode", "Revise"],
+		]);
 		const digest = posted[0] ?? "";
 		expect(digest).toContain("(1 step)");
 		expect(digest).toContain("Plan mode is on");
@@ -292,10 +321,10 @@ describe("plan present through a review surface", () => {
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
-		const { ctx, events } = remoteCtx({ cwd: root, select: "revise", editor: "make step 2 smaller" });
+		const { ctx, events } = remoteCtx({ cwd: root, select: ["Terminal", "revise"], editor: "make step 2 smaller" });
 		const result = await callTool(present, { file: planPath }, ctx);
 		expect(result.details.refinement).toBe("make step 2 smaller");
-		expect(events).toEqual(["file", "post", "select", "editor"]);
+		expect(events).toEqual(["select", "file", "post", "select", "editor"]);
 	});
 
 	test("falls back to the plan text when the file cannot be sent", async () => {
@@ -303,10 +332,10 @@ describe("plan present through a review surface", () => {
 		await enterPlanThroughTool(enter, runtime, root);
 		const planPath = await savePlanThroughTool(write, planCtx({ cwd: root }).ctx, planStepsFixture("1. Do it"));
 
-		const { ctx, posted, events, setFileResult } = remoteCtx({ cwd: root, select: "approve" });
+		const { ctx, posted, events, setFileResult } = remoteCtx({ cwd: root, select: ["Terminal", "approve"] });
 		setFileResult(false);
 		await callTool(present, { file: planPath }, ctx);
-		expect(events).toEqual(["file", "post", "post", "select"]);
+		expect(events).toEqual(["select", "file", "post", "post", "select"]);
 		expect(posted[0]).toContain("# Test plan");
 		expect(posted[0]).toContain("1. Do it");
 	});

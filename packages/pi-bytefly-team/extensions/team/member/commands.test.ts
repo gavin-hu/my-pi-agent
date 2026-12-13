@@ -8,7 +8,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { ensureHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import { LEAD_ROUND } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import { LEAD_ROUND } from "../round/round-text.ts";
 import { registeredRecord, writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import { tempDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";

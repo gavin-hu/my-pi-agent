@@ -9,8 +9,8 @@
 
 import { join } from "node:path";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { buildRound } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
-import { formatRound } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import { buildRound } from "@gavin-hu/pi-bytefly-team/extensions/team/board/round.ts";
+import { formatRound } from "@gavin-hu/pi-bytefly-team/extensions/team/round/round-text.ts";
 import { missingSign } from "@gavin-hu/pi-bytefly-team/extensions/team/card/lead.ts";
 import { CLAIM_NEXT, formatBoard, formatCard } from "@gavin-hu/pi-bytefly-team/extensions/team/card/row.ts";
 import { slugify } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";

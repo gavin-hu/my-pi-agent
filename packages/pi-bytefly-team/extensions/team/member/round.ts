@@ -30,14 +30,8 @@ import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { type TeammateRow, teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { buildRound, type RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
-import {
-	formatDecisions,
-	historyLines,
-	holdingLine,
-	SCREEN_REFS,
-	withLiveOwner,
-} from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import { buildRound, type RoundSummary } from "../board/round.ts";
+import { formatDecisions, historyLines, holdingLine, SCREEN_REFS, withLiveOwner } from "../round/round-text.ts";
 
 /**
  * Lines a reader gets before the rest is one elided count.

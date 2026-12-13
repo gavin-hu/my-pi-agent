@@ -189,7 +189,7 @@ describe("review router", () => {
 	});
 
 	test("refuses approve when the review is comment-only", async () => {
-		const { ctx, approved } = router({ canApprove: false });
+		const { ctx, approved } = router({ canApprove: () => false });
 		const response = await post(ctx, "/api/approve?token=tok");
 
 		expect(response.status).toBe(403);

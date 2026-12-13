@@ -47,7 +47,7 @@ const STANDING_SWEEP_MS = 60_000;
  */
 export const recordTypes = () => import("@gavin-hu/pi-bytefly/lib/record/session/record.ts");
 export const hostTypes = () => import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts");
-export const tempSweep = () => import("@gavin-hu/pi-bytefly/lib/record/session/temps.ts");
+export const tempSweep = () => import("../session/temps.ts");
 
 export interface BusStoreOptions {
 	/** The repository bus directory, e.g. `<agent-dir>/repos/<id>/session-bus`. */

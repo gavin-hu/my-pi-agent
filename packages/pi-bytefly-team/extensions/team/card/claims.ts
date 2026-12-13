@@ -41,7 +41,7 @@ import {
 	claimPaths,
 	type ReleasePathsResult,
 	releasePaths,
-} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+} from "../session/client.ts";
 
 /** The bus calls this module needs, as one seam a suite can answer. */
 export interface Claims {
