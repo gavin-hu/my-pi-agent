@@ -2,7 +2,7 @@
 
 Plan mode keeps the session read-only, then hands you a plan to approve.
 
-<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing the pack's own sample plan: a title bar naming the plan with the live chip, the shortcut key and the theme toggle; the page's own actions in a second header row under it; a rail leading with the plan's proof and its size; a footer naming the plan's file with its revision chip; and the plan's sections in the body" width="1280" height="3303">
+<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing the pack's own sample plan: a title bar naming the plan with the live chip, the shortcut key and the theme toggle; the page's own actions — Approve and run, Refine, Save feedback, Back to Pi — in a second header row under it; a rail leading with the plan's proof, its size and its open notes, the Show in the plan caption over the All, Changed and Comments switch, the note saying there is no earlier review to compare against, what Approve and run does, and the sections list with each section's size; a notes column headed Notes with its count and open split; and the plan itself in the body, over a footer naming the plan's file" width="1280" height="3254">
 
 On that screen `◼` is a done step, `◻` a pending one, a dot marks what changed, and a `?` row above the body is a required section a hand edit removed. Nothing in your tree is written until you approve — no file, no command, no commit, the plan file aside. A `board`/`card` write, a `memory` note or a `git fetch` asks once; what changes the tree is refused.
 ## What you can do
