@@ -46,12 +46,18 @@ export interface Screen {
 /**
  * The window every session frame is shot in.
  *
- * One height for the whole set, because a reader compares pictures: two frames of one product in
- * two window sizes read as two terminals. The rows are the tallest content any frame draws —
+ * One size for the whole set, because a reader compares pictures: two frames of one product in
+ * two windows read as two terminals. The rows are the tallest content any frame draws —
  * `context` reports where the window went — and every other frame fills the difference the way a
  * live window does, with the spare rows between the turn rule and the composer.
+ *
+ * The width is the post's, not the content's: a captured frame is `width + 2` columns (the crop
+ * keeps two spare ones) by `rows` rows, and the capture's Menlo 11 cell is 7.13 by 14.37 points, so
+ * 120 columns at 32 rows is 1740×920 — the 1.9:1 a timeline shows whole, the box `assets/cards/`
+ * draws its link card in. Each story is written to fit that window rather than the other way round:
+ * a picture is what a reader can take in at a glance, and its page says the rest.
  */
-export const SESSION_WINDOW = { width: 100, rows: 46 } as const;
+export const SESSION_WINDOW = { width: 120, rows: 32 } as const;
 
 /** One session window: the same renderer and the same window for every frame, which is the point. */
 function session(frame: SessionFrame): Screen {
