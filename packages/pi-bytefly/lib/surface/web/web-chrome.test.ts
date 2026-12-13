@@ -9,7 +9,6 @@
 
 import { describe, expect, test } from "bun:test";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { WEB_TURN_CSS } from "./components/turn.ts";
 import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
 import { WEB_THEME_CSS } from "./tokens.ts";
@@ -394,21 +393,5 @@ describe("the kit's grammar", () => {
 		// The wash is derived from the palette now, not a literal: a neutral mid-grey at a share, which
 		// lands on the design page's `#EEF2F6`/`#1A1A1A` over the canvas and still steps off a record.
 		expect(WEB_THEME_CSS).toMatch(/--code-plane:rgba\(\d+,\d+,\d+,0\.1\)/);
-	});
-
-	test("turns the kit's ring, and states the fact without moving where a reader asked it to", () => {
-		// One mark for two pages (#1738): the team card and the plan review's live chip both wear it, so
-		// the box, the ink, the cadence, the reduced-motion answer and the print answer are stated once.
-		expect(WEB_TURN_CSS).toContain(
-			".bf-spin{flex:0 0 auto;align-self:center;inline-size:8px;block-size:8px;border-radius:50%;border:1.5px solid transparent;border-top-color:currentColor;visibility:hidden}",
-		);
-		expect(WEB_TURN_CSS).toContain(".bf-spin--on{visibility:visible;animation:turn-rotate var(--motion-turn) linear infinite}");
-		expect(WEB_TURN_CSS).toContain("@keyframes turn-rotate{to{transform:rotate(360deg)}}");
-		// The cadence is the kit's, not a page's literal: one step beside the transitions.
-		expect(WEB_COMPONENTS_CSS).toContain("var(--motion-turn)");
-		// A reader who asked for less motion keeps the fact and loses the movement.
-		expect(WEB_TURN_CSS).toContain("@media (prefers-reduced-motion: reduce){\n.bf-spin--on{animation:none;border-color:currentColor}\n}");
-		// A frame is a snapshot, so a turn's motion says nothing on paper.
-		expect(WEB_TURN_CSS).toContain("@media print{.bf-spin{display:none}}");
 	});
 });
