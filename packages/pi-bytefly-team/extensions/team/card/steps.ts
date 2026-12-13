@@ -495,7 +495,7 @@ export function offer(
 	if (card.owner !== undefined) return { error: heldBy(card, ownerLabel) };
 	// An offer asks a peer to claim, and a parked card is one nobody should be asked to take.
 	if (card.waiting !== undefined) {
-		return { error: `${cardRef(card.id)} is parked (${card.waiting.why}); \`resume\` it first.` };
+		return { error: `${cardRef(card.id)} is parked (${card.waiting.why}); \`advance\` it first.` };
 	}
 	const waiting = waitingOn(card, board);
 	if (waiting !== undefined) return { error: waiting };

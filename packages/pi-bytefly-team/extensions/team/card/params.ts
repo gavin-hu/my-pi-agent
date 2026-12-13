@@ -63,7 +63,7 @@ export const CardParams = Type.Object({
 	archived: Type.Optional(
 		Type.Boolean({
 			description:
-				"`list`: read the archive — the finished cards `archive` set aside; `query` and `mine` narrow it, `lane` and `round` do not.",
+				"`list`: read the archive — the finished cards `sweep` set aside; `query` and `mine` narrow it, `lane` and `round` do not.",
 		}),
 	),
 	olderThan: Type.Optional(
@@ -80,7 +80,8 @@ export const CardParams = Type.Object({
 	why: Type.Optional(
 		Type.String({
 			maxLength: MAX_WAITING,
-			description: "`park`, required: what it waits on, one line; `resume`: the ruling, when one is given.",
+			description:
+				"`park`, required: what it waits on, one line; `advance` on a blocked card: the ruling that lifts it.",
 		}),
 	),
 	waive: Type.Optional(

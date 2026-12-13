@@ -419,7 +419,7 @@ export const AWAY_WORDS: readonly AwayWord[] = [
 	{ typed: "exit", door: { kind: "word", line: "/board close" } },
 	{ typed: "stop", door: { kind: "word", line: "/board close" } },
 	{ typed: "land", door: { kind: "tool", tool: "card", line: "card land <id>", by: "the session holding the seat" } },
-	{ typed: "archive", door: { kind: "tool", tool: "board", line: "board archive", by: "a session on the team" } },
+	{ typed: "archive", door: { kind: "tool", tool: "card", line: "card sweep <id>", by: "a session on the team" } },
 	{
 		typed: "delegate",
 		door: { kind: "tool", tool: "card", line: "card hand <id>", by: "the session holding the card" },

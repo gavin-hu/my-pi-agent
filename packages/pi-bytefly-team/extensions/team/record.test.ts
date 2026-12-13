@@ -224,11 +224,11 @@ describe("the archive result", () => {
 		const { call, callCard, store } = await archiveTool();
 		const card = await store.create({ title: "Finished", paths: [] }, ME, NOW);
 		await advance(store, card.id, "done", { owner: ME }, NOW);
-		const moved = await callCard({ action: "archive", id: card.id });
+		const moved = await callCard({ action: "sweep", id: card.id });
 		expect(moved.details.archive?.moved).toEqual([card.id]);
 		// Asked twice is one state: the outcome names the card already aside, and the sweep after
 		// it is an empty answer — the two calls that used to draw `0 cards` over their sentence.
-		const again = await callCard({ action: "archive", id: card.id });
+		const again = await callCard({ action: "sweep", id: card.id });
 		expect(again.details.archive).toEqual({ moved: [], kept: [], held: [], failed: [], already: card.id });
 		const empty = await call({ action: "sweep" });
 		expect(boardResultText(empty)).toBe("No finished cards to archive.");
@@ -255,21 +255,21 @@ describe("the archive result", () => {
 		await store.mutate(waiting.id, { kind: "edit", dependsOn: [kept.id] }, ME, NOW);
 		// The sweep keeps it, so naming it must not be the way round the same rule: archiving here
 		// would leave a `dependsOn` pointing at a card no read of the board opens.
-		const named = await callCard({ action: "archive", id: kept.id });
+		const named = await callCard({ action: "sweep", id: kept.id });
 		expect(named.details.error).toBe(
 			`#${kept.id} is finished, and #${waiting.id} (backlog) still waits on it: clear the link first, or the dependency would name a card the board no longer opens.`,
 		);
 		// Nothing half-applied, and the way out is one edit by the card that waits.
 		expect((await store.list()).map((card) => card.id)).toContain(kept.id);
 		await store.mutate(waiting.id, { kind: "edit", dependsOn: [] }, ME, NOW);
-		expect((await callCard({ action: "archive", id: kept.id })).details.archive?.moved).toEqual([kept.id]);
+		expect((await callCard({ action: "sweep", id: kept.id })).details.archive?.moved).toEqual([kept.id]);
 	});
 
 	test("closes an archived card's record, and keeps the one write it takes", async () => {
 		const { callCard, store } = await archiveTool();
 		const card = await store.create({ title: "Finished", paths: [] }, ME, NOW);
 		await advance(store, card.id, "done", { owner: ME }, NOW);
-		await callCard({ action: "archive", id: card.id });
+		await callCard({ action: "sweep", id: card.id });
 		// A card set aside is history: the three operations that used to apply to one are refused,
 		// and each names the one that is left. The refusal is the pile's, asked before any step, so
 		// it stands even where the step would have refused for a reason of its own.
@@ -285,7 +285,7 @@ describe("the archive result", () => {
 		}
 		// Asked again is the quiet no-op, and `drop` still ends it — nothing un-archives, so that is
 		// the one way out a card set aside by mistake has.
-		expect((await callCard({ action: "archive", id: card.id })).details.archive?.already).toBe(card.id);
+		expect((await callCard({ action: "sweep", id: card.id })).details.archive?.already).toBe(card.id);
 		expect((await callCard({ action: "drop", id: card.id })).details.dropped).toBe(card.id);
 	});
 });
