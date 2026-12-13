@@ -207,7 +207,12 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 			const thread = '#review-notes .bf-comments[data-line="1"]';
 			await page.waitForSelector(`${thread} .bf-comment__body`, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(`${thread} .bf-comment__body`)).toContain("worth a word");
-			expect(await page.textContent("#review-state")).toContain("unsaved");
+			// A frame that rewords the block under the note keeps the note, and the tab still holds it
+			// unsent: the mark is the Save door's, and the chip says only whose the turn is (#1739).
+			expect(
+				await page.$eval("#save .review-save__dot", (node) => (node as unknown as { hidden: boolean }).hidden),
+			).toBe(false);
+			expect(await page.textContent("#review-state")).not.toContain("unsaved");
 			expect(await page.$$eval(".bf-comment__moved", (nodes) => nodes.length)).toBe(0);
 		} finally {
 			await local.close();
@@ -243,7 +248,10 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 			await page.reload({ waitUntil: "load" });
 			await page.waitForSelector(".bf-comment__body", { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(".bf-comment__body")).toBe("after");
-			expect(await page.textContent("#review-state")).toContain("unsaved");
+			expect(
+				await page.$eval("#save .review-save__dot", (node) => (node as unknown as { hidden: boolean }).hidden),
+			).toBe(false);
+			expect(await page.textContent("#review-state")).not.toContain("unsaved");
 			expect(await page.$$eval(".bf-composer", (nodes) => nodes.length)).toBe(0);
 		} finally {
 			await local.close();
