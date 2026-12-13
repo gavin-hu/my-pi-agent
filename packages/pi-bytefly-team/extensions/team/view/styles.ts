@@ -16,7 +16,6 @@ import { motionAllowed, reducedMotion } from "@gavin-hu/pi-bytefly/lib/surface/w
 import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
 import { CHROME_CSS } from "./chrome.ts";
 import { DESK_CSS } from "./desk.ts";
-import { RING_CSS } from "./ring.ts";
 
 /**
  * The width below which the board shows one lane at a time, with the lane tab rail.
@@ -469,7 +468,6 @@ ${DECISION_WHY_CSS}
    keeps is the one fact a mail row shares with everything else — the body never sets the row's width. */
 .board-mail__body{min-width:0}
 ${DESK_CSS}
-${RING_CSS}
 
 /* The card dialog: the record of one card, as the questions a reader asks of it — what it
    promises, where to start, what it is tied to, what has happened, and what was said.
