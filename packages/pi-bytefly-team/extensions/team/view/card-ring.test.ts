@@ -54,6 +54,8 @@ interface Ring {
 	lane: string | null;
 	working: string | null;
 	spin: boolean;
+	/** Whether the kit's ring is on, which is the class the sheet draws rather than the row's attribute. */
+	on: boolean;
 	text: string;
 }
 
@@ -79,14 +81,22 @@ describe.skipIf(CHROME === undefined)("a card's ring", () => {
 			Array.from(
 				nodes as ArrayLike<{
 					getAttribute(name: string): string | null;
-					querySelector(s: string): { textContent: string | null } | null;
+					querySelector(
+						s: string,
+					): { textContent: string | null; classList: { contains(name: string): boolean } } | null;
 				}>,
-			).map((node) => ({
-				lane: node.getAttribute("data-lane"),
-				working: node.getAttribute("data-working"),
-				spin: node.querySelector(".board-row__spin") !== null,
-				text: node.querySelector(".board-row__spin")?.textContent ?? "",
-			})),
+			).map((node) => {
+				const spin = node.querySelector(".bf-spin");
+				return {
+					lane: node.getAttribute("data-lane"),
+					working: node.getAttribute("data-working"),
+					spin: spin !== null,
+					// The ring itself is the kit's (`components/turn.ts`): the span is the component and the
+					// class is its state, so the case fails if the adoption stops turning the real mark.
+					on: spin?.classList.contains("bf-spin--on") === true,
+					text: spin?.textContent ?? "",
+				};
+			}),
 		);
 	}
 
@@ -100,11 +110,12 @@ describe.skipIf(CHROME === undefined)("a card's ring", () => {
 		// here so a reader of this file sees it rather than discovering it on the page.
 		const turning = marks.filter((ring) => ring.working !== null);
 		expect(turning.map((ring) => ring.lane).sort()).toEqual(["execute", "plan"]);
-		// The ornament is a mark, never a word: the sentence is the row's description below.
-		expect(turning.every((ring) => ring.spin && ring.text === "")).toBe(true);
+		// The ornament is a mark, never a word: the sentence is the row's description below. And the
+		// mark is the kit's ring, on — the class the sheet animates, not a page rule of this page's.
+		expect(turning.every((ring) => ring.spin && ring.on && ring.text === "")).toBe(true);
 		// Nothing in the pool draws one at all, and no card is inked without a turn.
 		expect(marks.filter((ring) => ring.lane === "backlog").every((ring) => !ring.spin)).toBe(true);
-		expect(marks.filter((ring) => ring.working === null).every((ring) => ring.text === "")).toBe(true);
+		expect(marks.filter((ring) => ring.working === null).every((ring) => !ring.on && ring.text === "")).toBe(true);
 	});
 
 	test("says who is working in the row's description, from the column's own words", async () => {

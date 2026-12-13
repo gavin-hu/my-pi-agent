@@ -188,7 +188,9 @@ const SCALES =
 	// whatever plane a page put the document on. `--canvas` and `--surface` are one step apart, so a
 	// fence drawn in `--surface` on a record drawn in `--surface` had no plane at all, and an inline
 	// span stepping up to `--raised` read louder than the block holding it.
-	"--motion-fast:80ms;--motion-base:140ms;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px";
+	// One turn of the kit's ring: a cadence rather than a transition, slow enough to read as work
+	// instead of as a throbber, and the one number a second mark would otherwise restate.
+	"--motion-fast:80ms;--motion-base:140ms;--motion-turn:1.1s;--motion-ease:cubic-bezier(.2,.6,.2,1);--focus-ring:2px";
 
 /** A theme colour value — a hex or the name of one of its vars — as a colour. */
 function resolve(theme: ThemeDocument, value: string | number): string {

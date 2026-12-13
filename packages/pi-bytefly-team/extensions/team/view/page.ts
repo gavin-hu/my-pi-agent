@@ -27,7 +27,6 @@ import {
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { boardKeysSheet } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
-import { RING_CSS } from "./ring.ts";
 import { BOARD_CSS } from "./styles.ts";
 
 /**
@@ -51,10 +50,12 @@ export type PageView = "works" | "mails";
 export const PAGE_VIEWS: readonly PageView[] = ["works", "mails"];
 
 /**
- * The document's whole stylesheet: the board's page sheet, and the ring a card's holder wears inside a
- * turn — two sheets, each owned by the module that decides it, worn together by the one document.
+ * The document's whole stylesheet: the board's page sheet, which the kit's components already sit
+ * under. The ring a card's holder wears inside a turn is the kit's `bf-spin` now, so the page ships
+ * one sheet and no unlayered rule in front of it (#1738: the ring used to be composed here, and an
+ * unlayered sheet outranks every layer a page's own rules live in).
  */
-const PAGE_CSS = raw(`${BOARD_CSS}${RING_CSS}`);
+const PAGE_CSS = BOARD_CSS;
 
 /**
  * Render the document for one initial view.

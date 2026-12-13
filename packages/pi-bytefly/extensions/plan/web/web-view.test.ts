@@ -79,7 +79,10 @@ describe("a viewer's page", () => {
 
 	test("names the page a view, and says what it is", () => {
 		const html = reviewPage(VIEWER_PAGE);
-		expect(html).toContain("plan view");
+		// One product word for both roles: a view is the same page read-only, and the role is what the
+		// block under the rail and the row's left half say (#1738).
+		expect(html).toContain("<title>plan · ");
+		expect(html).not.toContain("plan view");
 		expect(html).toContain("<strong>View only</strong>");
 		// The facts a reader is owed stay: what a machine can prove, how long the review is, and the
 		// notes. The step meter that read `0/5 ticked` is gone — it could not move before approval.

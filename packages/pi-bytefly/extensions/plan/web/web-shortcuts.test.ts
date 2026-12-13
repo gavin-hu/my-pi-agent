@@ -50,6 +50,19 @@ async function addComment(page: Page): Promise<void> {
 	);
 }
 
+/** The chip's turn mark, as the browser draws it: the kit's ring, on or off. */
+function ring(page: Page): Promise<{ animation: string; on: boolean }> {
+	return page.$eval(".bf-live .bf-spin", (node) => {
+		const view = globalThis as unknown as {
+			getComputedStyle(n: unknown): { animationName: string };
+		};
+		return {
+			animation: view.getComputedStyle(node).animationName,
+			on: node.classList.contains("bf-spin--on"),
+		};
+	});
+}
+
 describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", () => {
 	beforeAll(async () => {
 		browser = await launchReviewBrowser();
@@ -80,6 +93,54 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 			await awaitStatus(page, /Filed into rev/);
 			// The page does not leave: it stays for the revision the model writes next.
 			expect(await page.textContent("#review-state")).toContain("with Pi");
+		} finally {
+			await local.close();
+		}
+	});
+
+	test("a parked page keeps one door and its ring, and the revision hands every verb back", async () => {
+		// The turn as a reader meets it (#1738): the ask answers, the page waits with Back alone while the
+		// kit's ring turns, and the revision that lands hands the four verbs back — with the revision they
+		// post, not the one before it, which is why the frame alone cannot release them.
+		let landed = false;
+		const revised = { ...REVIEW_PAGE, round: 1, rev: "rev-2" };
+		const local = await mountReview(() => (landed ? revised : REVIEW_PAGE), {
+			save: async () => {
+				landed = true;
+				return { ok: true, rev: "rev-1" };
+			},
+		});
+		const page = await openReview(browser, local.url);
+		try {
+			await addComment(page);
+			await page.click("#save");
+			await page.click("#confirm-accept");
+			await awaitStatus(page, /Filed into rev/);
+			expect(await page.textContent("#review-state")).toContain("with Pi");
+			// Parked: the round is Pi's, so the three dispositions are off, Back is the reader's one door,
+			// and the chip's mark is the kit's ring, turning.
+			expect(await page.isDisabled("#approve")).toBe(true);
+			expect(await page.isDisabled("#refine")).toBe(true);
+			expect(await page.isDisabled("#save")).toBe(true);
+			expect(await page.isDisabled("#cancel")).toBe(false);
+			// The harness's tabs are a reduced-motion reader (test/helpers/browser.ts), so the ring is the
+			// static one: the arc closed into a ring, which states the turn without moving. The turning
+			// branch is the sheet's, held in the kit's own suite.
+			expect(await ring(page)).toEqual({ animation: "none", on: true });
+
+			// The revision arrives: the frame names the round it moved to, and the island the revision the
+			// verbs will post.
+			local.push("plan", { round: 1, rev: "rev-2" });
+			await awaitStatus(page, /The revision is here/);
+			expect(await page.isDisabled("#approve")).toBe(false);
+			expect(await page.isDisabled("#refine")).toBe(false);
+			expect(await page.isDisabled("#save")).toBe(false);
+			// A review again: the ring is off and the chip is the stream's.
+			expect(await ring(page)).toEqual({ animation: "none", on: false });
+
+			// And Approve reaches its own dialog instead of refusing silently.
+			await page.click("#approve");
+			expect(await page.isVisible("#approve-dialog")).toBe(true);
 		} finally {
 			await local.close();
 		}
