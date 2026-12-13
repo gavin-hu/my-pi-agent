@@ -11,7 +11,7 @@ import { unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_CONTRACT } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { BoardDetails } from "./card/answer.ts";
-import { notOnTeam } from "@gavin-hu/pi-bytefly/lib/record/team/join.ts";
+import { notOnTeam } from "./roster/join.ts";
 import {
 	LEAD,
 	LEAD_ID,

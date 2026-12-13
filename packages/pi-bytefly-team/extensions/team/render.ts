@@ -30,8 +30,8 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { ArchiveOutcome, BoardDetails } from "./card/answer.ts";
 import { CardParams } from "./card/params.ts";
-import type { RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
-import { type RoundTally as BoardTally, roundTally } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import type { RoundSummary } from "./board/round.ts";
+import { type RoundTally as BoardTally, roundTally } from "./round/round-text.ts";
 import { DECISION_TONE, type DecisionKind, LANE_WORDS } from "./card/tone.ts";
 import { boardRowLineFor } from "./rows.ts";
 import { TONE_ROLE } from "./tone.ts";

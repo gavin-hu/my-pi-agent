@@ -30,9 +30,6 @@ import { BROWSE_CSS } from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/b
 
 const root = join(import.meta.dir, "..");
 
-/** The published library, which is where the shared sheets live now. */
-const library = join(root, "packages", "pi-bytefly", "lib");
-
 /** The published extensions, which is where a page that is not a facet lives now. */
 const published = join(root, "packages", "pi-bytefly", "extensions");
 
@@ -79,7 +76,7 @@ interface ServedPage {
 	extraSources?: readonly string[];
 	/**
 	 * Single modules outside the extension that write this page's markup. The narrowest honest
-	 * answer is sometimes one file of a ring, not the ring: `lib/surface/page/file.ts` draws both
+	 * answer is sometimes one file of a ring, not the ring: `codebase/page/file.ts` draws both
 	 * file pages' body, while its neighbours draw the frame and the strip door.
 	 */
 	extraFiles?: readonly string[];
@@ -126,10 +123,15 @@ const PAGES: readonly ServedPage[] = [
 	{
 		page: "codebase/review",
 		dir: join(coded, "codebase/view/review"),
-		// The diff body is `lib/surface/diff`'s markup and the file body is `lib/surface/page/file.ts`'s:
+		// The diff body is this extension's own `diff/` markup and the file body is `codebase/page/file.ts`'s:
 		// the page supplies the diff's rules, so both are read as this page's other writers.
-		extraSources: [join(library, "surface/diff")],
-		extraFiles: [join(library, "surface/page/file.ts")],
+		extraFiles: [
+			join(coded, "codebase/diff/modes.ts"),
+			join(coded, "codebase/diff/parse.ts"),
+			join(coded, "codebase/diff/render.ts"),
+			join(coded, "codebase/diff/status.ts"),
+			join(coded, "codebase/page/file.ts"),
+		],
 		skip: ["styles.ts"],
 		css: CODE_REVIEW_CSS,
 		exceptions: [],
@@ -139,7 +141,7 @@ const PAGES: readonly ServedPage[] = [
 		dir: join(coded, "codebase/view/browse"),
 		// The file page's body is the same module's markup now, so the guard reads it as this page's
 		// second writer too — the file, not the ring, which also draws the frame and the strip's door.
-		extraFiles: [join(library, "surface/page/file.ts")],
+		extraFiles: [join(coded, "codebase/page/file.ts")],
 		skip: ["styles.ts"],
 		css: BROWSE_CSS,
 		exceptions: [],

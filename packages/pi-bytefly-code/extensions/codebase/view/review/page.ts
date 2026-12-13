@@ -11,10 +11,10 @@
  * read, not an empty one.
  */
 
-import { renderDiffLines } from "@gavin-hu/pi-bytefly/lib/surface/diff/render.ts";
-import type { DiffLine } from "@gavin-hu/pi-bytefly/lib/surface/diff/parse.ts";
+import { renderDiffLines } from "../../diff/render.ts";
+import type { DiffLine } from "../../diff/parse.ts";
 import { HIGHLIGHT_PLAIN_NOTE } from "@gavin-hu/pi-bytefly/lib/base/highlight-scan.ts";
-import { renderFileBody } from "@gavin-hu/pi-bytefly/lib/surface/page/file.ts";
+import { renderFileBody } from "../../page/file.ts";
 import { detectLanguage } from "@gavin-hu/pi-bytefly/lib/base/highlight.ts";
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -27,7 +27,7 @@ import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
 import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../../comment/store.ts";
 import { newHref, reviewHref, wholeHref } from "../../transport/review/links.ts";
-import type { DiffSide } from "@gavin-hu/pi-bytefly/lib/surface/diff/modes.ts";
+import type { DiffSide } from "../../diff/modes.ts";
 import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.ts";
 import { compareControl } from "./compare.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
@@ -348,7 +348,7 @@ ${body}${tail}
  * One body for the classes the renderer's rules and the page's stylesheet both read, and for the
  * one `<code>` the rendered rows go inside: a second copy of the opening tag is how the class list
  * drifts from the rules that draw it. A whole file is not a diff and has its own body —
- * `lib/surface/page/file.ts` — so the two gutters this page draws are the comparison's only.
+ * `page/file.ts` — so the two gutters this page draws are the comparison's only.
  */
 function diffPre(rel: string, lines: DiffLine[]): string {
 	const inner = renderDiffLines(lines, detectLanguage(rel));

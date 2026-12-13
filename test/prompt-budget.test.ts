@@ -31,7 +31,7 @@ import { WECHAT_CHANNEL_PROMPT } from "@gavin-hu/pi-bytefly-wechat/extensions/we
 import { formatWorktreeSection } from "@gavin-hu/pi-bytefly/extensions/git/worktree/index.ts";
 import type { WorktreeState } from "@gavin-hu/pi-bytefly/extensions/git/worktree/state.ts";
 import { CARD_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
-import { JOIN_LABEL } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
+import { JOIN_LABEL } from "../packages/pi-bytefly-team/extensions/team/round/round.ts";
 import { numberedCard } from "./helpers/fixtures/board-cards.ts";
 import { type RegisteredTool, registeredTools } from "./helpers/registered.ts";
 

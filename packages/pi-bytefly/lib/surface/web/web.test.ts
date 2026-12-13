@@ -12,7 +12,6 @@ import { appHead, button, chip, docHead, keysSheet } from "../page/atoms.ts";
 import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts";
 import { dialogScript, keysDialogScript } from "../page/keys.ts";
 import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS, WEB_THEME_STORAGE_KEY } from "../page/theme.ts";
-import { KEBAB, namesScript } from "../page/names.ts";
 import { INLINE_MARKDOWN_JS } from "../../base/markdown/inline.ts";
 import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
 import { chipNode, el } from "../page/client/dom.ts";
@@ -206,29 +205,6 @@ describe("web layout", () => {
 	test("keeps the pane the only page scroll when the sidebar collapses", () => {
 		expect(WEB_SHELL_CSS).toContain(".bf-app__main{flex:1 1 auto;min-width:0;min-height:0;");
 		expect(WEB_SHELL_CSS).toContain("overflow-x:hidden;overflow-y:auto");
-	});
-});
-
-describe("web names", () => {
-	const table = { card: "board-card", laneHead: "board-lane__head" } as const;
-
-	test("serializes a table as a script statement a bundle can start with", () => {
-		expect(namesScript(table)).toBe('var N = {"card":"board-card","laneHead":"board-lane__head"};');
-		expect(namesScript(table, "CLASSES")).toBe('var CLASSES = {"card":"board-card","laneHead":"board-lane__head"};');
-	});
-
-	test("refuses a name that is not a class name, naming it", () => {
-		for (const bad of ["board card", "card`", "${x}", "Board-Card", "", "-lead"]) {
-			expect(() => namesScript({ card: bad }), bad).toThrow(/is not a kebab-case name/);
-			expect(KEBAB.test(bad), bad).toBe(false);
-		}
-		expect(() => namesScript(table, "not ok")).toThrow(/is not a name a script can declare/);
-	});
-
-	test("accepts the shapes a stylesheet can select", () => {
-		for (const good of ["card", "board-card", "board-card__head", "board-card--done", "x1"]) {
-			expect(KEBAB.test(good), good).toBe(true);
-		}
 	});
 });
 

@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
-import type { DiffLine } from "@gavin-hu/pi-bytefly/lib/surface/diff/parse.ts";
+import type { DiffLine } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/parse.ts";
 import type { ReviewSnapshot } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/read.ts";
 import type { ReviewCurrent } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/current.ts";
 import { comparisonOf } from "./review-scope.ts";

@@ -39,25 +39,12 @@ import {
 	type BoardAuthority,
 	type WipLimits,
 } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
-import {
-	blockersOf,
-	dependentIndexOf,
-	indexOf,
-	lanesText,
-	openDependentsIn,
-	readiedBy,
-} from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
-import type { DependentIndex } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
-import { noRecordOf, withLiveOwner } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import { blockersOf, dependentIndexOf, indexOf, lanesText, openDependentsIn, readiedBy } from "../board/links.ts";
+import type { DependentIndex } from "../board/links.ts";
+import { noRecordOf, withLiveOwner } from "../round/round-text.ts";
 import { contractRoute } from "./artifact.ts";
-import { buildRound, type RoundSummary } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
-import {
-	refusedSuffix,
-	rosterSignature,
-	type TeammateRow,
-	teammatesOf,
-	type ViewTeammate,
-} from "@gavin-hu/pi-bytefly/lib/record/team/tab.ts";
+import { buildRound, type RoundSummary } from "../board/round.ts";
+import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type ViewTeammate } from "../roster/tab.ts";
 
 export type { TeammateRow, ViewTeammate };
 
