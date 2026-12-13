@@ -22,6 +22,9 @@
  * turns a module's own specifier into a key this process can import a second copy under. That is
  * what a merge needs, and it is why the key's form is spelled here once rather than at each caller
  * — an absolute key works on node and does nothing on bun, and a suite cannot tell the difference.
+ *
+ * `deferredLoad` is the same sentence for the load a session makes later: a module the tree no longer
+ * has answers the one word that repairs the pane, instead of a path a reader cannot act on.
  */
 
 import { createHash } from "node:crypto";
@@ -186,4 +189,37 @@ export function assertDeferredPresent(base: string, files: readonly string[]): v
 			"  the tree moved under this process: /reload, or start a new session",
 		].join("\n"),
 	);
+}
+
+/**
+ * Whether a failure is the runtime saying the tree no longer has the module it named.
+ *
+ * The distinction a caller needs: a specifier the process still holds and a file that is gone is a
+ * module the tree moved, while a module that failed to *evaluate* has a file and a reason of its
+ * own — rewriting that one hides a bug behind a reload nobody needed.
+ */
+export function moduleGone(error: unknown): boolean {
+	if (typeof error === "object" && error !== null) {
+		const code = (error as { code?: unknown }).code;
+		if (code === "ERR_MODULE_NOT_FOUND" || code === "MODULE_NOT_FOUND") return true;
+	}
+	return error instanceof Error && /^Cannot find (module|package)\b/.test(error.message);
+}
+
+/**
+ * One deferred load, with a module the tree no longer has answering in the words of its repair.
+ *
+ * `assertDeferredPresent` is this fact at session start, where the session can still stop cleanly; a
+ * load a session makes later — the bus's file layer, a sweep — has no start to fail at, so the
+ * failure arrives mid-turn with nothing but the specifier to show. This keeps the specifier and adds
+ * the door: `/reload` re-reads what the process holds, and that is the whole repair.
+ *
+ * Every other failure passes through as it came, because a module's own throw is its own.
+ */
+export function deferredLoad<T>(load: Promise<T>): Promise<T> {
+	return load.catch((error: unknown) => {
+		if (!moduleGone(error)) throw error;
+		const specifier = error instanceof Error ? error.message : String(error);
+		throw new Error(`a module this session imports is not in the tree: run /reload, then this call again — ${specifier}`);
+	});
 }
