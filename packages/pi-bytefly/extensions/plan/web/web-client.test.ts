@@ -199,12 +199,17 @@ describe("review client", () => {
 	});
 
 	test("hands a verb back only where the page offers it", () => {
-		// The one place a verb comes back reads the island's caps and the in-flight flag (#1700).
-		expect(REVIEW_CLIENT_JS).toContain("canApprove: data.canApprove === true");
-		expect(REVIEW_CLIENT_JS).toContain("pending || !(owner && caps.canApprove)");
-		expect(REVIEW_CLIENT_JS).toContain("refineButton.disabled");
-		expect(REVIEW_CLIENT_JS).toContain("function unpark() {\n    parked = false;\n    enableActions(pageCaps());");
-		expect(REVIEW_CLIENT_JS).toContain('if (say) setStatus(say, "error");\n    enableActions(pageCaps());');
+		// The one place a verb is written reads the turn's three facts and the island's caps, and a
+		// parked page keeps exactly one door (#1700, #1738).
+		expect(REVIEW_CLIENT_JS).toContain("var busy = asking || parked;");
+		expect(REVIEW_CLIENT_JS).toContain("approveButton.disabled = busy || !(owner && data.canApprove === true)");
+		expect(REVIEW_CLIENT_JS).toContain("refineButton.disabled = busy || role === \"viewer\"");
+		// Back asks a narrower question than the three dispositions: a round that never returns must
+		// not take the reader's one door with it.
+		expect(REVIEW_CLIENT_JS).toContain("cancelButton.disabled = asking || !owner");
+		// A parking answer clears the ask it answered, or every verb comes back disabled.
+		expect(REVIEW_CLIENT_JS).toContain("function markParked() {\n    parked = true;");
+		expect(REVIEW_CLIENT_JS).toContain("asking = false;\n    dirty = false;");
 	});
 
 	test("never assigns plan or comment text as markup", () => {
