@@ -129,11 +129,12 @@ describe.skipIf(BOARD_CHROME === undefined)("a session's name, on every surface 
 		async () => {
 			const page = await board.reuse();
 			// The desk is inside the hidden Mails tab, so its rows are on the document and not visible: a node
-			// that waits for visibility waits forever on the Works tab. A single-recipient row names no
-			// recipient — the desk draws this session's mail — so the message itself is the surface read.
-			await page.waitForSelector('#board-desk-list [data-mail="m-hand"]', { state: "attached", timeout: CASE_MS });
+			// that waits for visibility waits forever on the Works tab. The message names no card, so its row is
+			// the uncarded thread — `data-thread` is the hook the redesign gave the list, and this bus holds the
+			// one message, so the pane's first recipient line is its own.
+			await page.waitForSelector('#board-desk-list [data-thread="none"]', { state: "attached", timeout: CASE_MS });
 			await page.click("#board-view-mails");
-			await page.click('#board-desk-list [data-mail="m-hand"]');
+			await page.click('#board-desk-list [data-thread="none"]');
 			await page.waitForSelector("#board-desk-read .board-mail__to", { timeout: CASE_MS });
 			expect((await page.textContent("#board-desk-read .board-mail__to"))?.trim()).toBe(NAME);
 			expect(await page.getAttribute("#board-desk-read .board-mail__to", "title")).toBe(
