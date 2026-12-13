@@ -1,12 +1,15 @@
 {
   "name": "@gavin-hu/my-pi-agent",
   "version": "0.34.0",
-  "description": "A Pi package of extensions, skills, and themes, in the order they load: serve, question, todo, goal, plan, subagent, job, pending, web-access, codebase, file-read, git, file-open, memory, context, capability, team, wechat, and bytefly.",
   "type": "module",
   "private": true,
   "workspaces": [
     "packages/*"
   ],
+  "packageManager": "bun@1.4.2",
+  "engines": {
+    "bun": ">=1.4.2"
+  },
   "license": "MIT",
   "author": "Gavin Hu",
   "repository": {
@@ -46,44 +49,36 @@
   "scripts": {
     "check": "bun run scripts/check.ts",
     "check:all": "bun run scripts/check.ts --all",
-    "sync:changelog": "bun run scripts/changelog.ts",
-    "sync:palette": "bun run scripts/palette.ts",
-    "sync:design": "bun run scripts/design-page.ts",
     "check:format": "biome format .",
     "check:types": "tsc --noEmit",
     "format": "biome format --write .",
     "verify:boards": "bun run scripts/boards-live.ts",
-    "bench:render": "bun run scripts/render-bench.ts",
-    "bench:load": "bun run scripts/load-bench.ts",
-    "bench:browser": "bun run scripts/browser-bench.ts",
-    "render:tools": "bun run scripts/tools/index.ts",
-    "capture:screens": "bun run scripts/screenshots.ts",
     "verify:screens": "bun run scripts/screens-audit.ts",
+    "bench:browser": "bun run scripts/browser-bench.ts",
+    "bench:load": "bun run scripts/load-bench.ts",
+    "bench:render": "bun run scripts/render-bench.ts",
+    "render:tools": "bun run scripts/tools/index.ts",
     "capture:board": "bun run scripts/shots/board.ts",
     "capture:cards": "bun run scripts/shots/cards.ts",
-    "capture:covers": "bun run scripts/shots/covers.ts",
     "capture:codebase": "bun run scripts/shots/codebase.ts",
+    "capture:covers": "bun run scripts/shots/covers.ts",
     "capture:plan": "bun run scripts/shots/plan-review.ts",
+    "capture:screens": "bun run scripts/screenshots.ts",
     "capture:tool-pngs": "bun run scripts/tools/index.ts tools assets/tools",
-    "report:versions": "bun run scripts/peer-versions.ts",
     "report:notes": "bun run scripts/release-notes.ts",
+    "report:versions": "bun run scripts/peer-versions.ts",
+    "sync:changelog": "bun run scripts/changelog.ts",
+    "sync:design": "bun run scripts/design-page.ts",
     "sync:docs": "bun run scripts/docs-assets.ts",
-    "stage:packages": "bun run scripts/stage.ts",
-    "migrate:config": "bun run scripts/migrate-config.ts"
+    "sync:palette": "bun run scripts/palette.ts",
+    "migrate:config": "bun run scripts/migrate-config.ts",
+    "stage:packages": "bun run scripts/stage.ts"
   },
   "dependencies": {
     "@gavin-hu/pi-bytefly": "workspace:*",
     "@gavin-hu/pi-bytefly-code": "workspace:*",
     "@gavin-hu/pi-bytefly-team": "workspace:*",
-    "@gavin-hu/pi-bytefly-wechat": "workspace:*",
-    "exceljs": "^4.4.0",
-    "fast-xml-parser": "^5.11.2",
-    "fflate": "^0.8.3",
-    "mammoth": "^1.13.0",
-    "qrcode": "^1.5.4",
-    "rtf-parser": "^1.3.3",
-    "unpdf": "^1.8.1",
-    "word-extractor": "^1.0.4"
+    "@gavin-hu/pi-bytefly-wechat": "workspace:*"
   },
   "peerDependencies": {
     "@earendil-works/pi-agent-core": "*",

@@ -28,6 +28,7 @@ import {
 import { type Doc, hidden } from "../../../../../test/helpers/board-dom.ts";
 import { seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
+import { renderBoardPage } from "./page.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
 const clock = makeClock(1_760_000_000_000);
@@ -46,6 +47,30 @@ async function selected(page: Page, id: string): Promise<string | null> {
 function addressed(page: Page): string | null {
 	return new URL(page.url()).searchParams.get("view");
 }
+
+describe("the keys sheet", () => {
+	test("groups its keys by the surface they act on, and names the roster's door", () => {
+		// The page's keys have three scopes, and a flat list read as one: a reader scanning for a key needs
+		// to know where it acts before what it does (#1712).
+		const page = renderBoardPage({ view: "mails", repo: "my-pi-agent", root: "/r", where: "~/.pi/agent/repos/x/team" });
+		expect((page.match(/class="board-keys__group"/g) ?? []).length).toBe(3);
+		expect(page).toContain(">works</h3>");
+		expect(page).toContain(">mails</h3>");
+		expect(page).toContain(">anywhere</h3>");
+		// Two keys of one row are alternatives, and the sheet draws the word between them.
+		expect(page).toContain(
+			'<dt><kbd class="bf-kbd">j</kbd> <span class="board-keys__or">/</span> <kbd class="bf-kbd">k</kbd></dt>',
+		);
+		// w is the roster sheet's door, and the sheet says so rather than leaving the chrome to teach it.
+		expect(page).toContain('<dt><kbd class="bf-kbd">w</kbd></dt><dd>Who is here: the roster sheet</dd>');
+		// `/` is the page's one filter and both surfaces wear it, so its row names the group it acts in:
+		// the works group opens with the walk, and the filter is under `anywhere` (#1716).
+		const works = page.slice(page.indexOf(">works</h3>"), page.indexOf(">mails</h3>"));
+		const anywhere = page.slice(page.indexOf(">anywhere</h3>"));
+		expect(works).not.toContain('<kbd class="bf-kbd">/</kbd>');
+		expect(anywhere).toContain('<kbd class="bf-kbd">Ctrl/Cmd+K</kbd>');
+	});
+});
 
 describe.skipIf(CHROME === undefined)("the window's address", () => {
 	let board: BoardBrowser;
@@ -121,10 +146,10 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 		expect(addressed(page)).toBe("mails");
 	});
 
-	test("draws the Mails desk as three panes, from its own edge", async () => {
+	test("draws the Mails desk as three columns, from its own edge", async () => {
 		// The desk is the tab's whole body: left in a track of a three-column grid it stopped 20rem short of
-		// the window's edge with a blank band beside it. It states its own tracks now — who, the mail that
-		// names them, and the message — and the first pane opens where the desk does.
+		// the window's edge with a blank band beside it. It states its own tracks now — the cards the mail is
+		// about, the mail that names them, and the message — and the first column opens where the desk does.
 		const page = await board.reuse();
 		await page.click("#board-view-mails");
 		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list .bf-section__cap", {
@@ -142,16 +167,19 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 			};
 			return {
 				desk: of("#board-desk"),
-				who: of("#board-desk-who"),
+				cards: of("#board-desk-cards"),
 				list: of("#board-desk-list"),
 				read: of("#board-desk-read"),
 			};
 		});
-		// The who pane opens at the desk's own edge, the list follows it, and the message takes the rest.
-		expect(Math.abs(box.who.left - box.desk.left)).toBeLessThan(1);
-		expect(box.who.right).toBeLessThanOrEqual(box.list.left + 1);
+		// The cards column opens at the desk's own edge, the list follows it, and the message takes the rest.
+		expect(Math.abs(box.cards.left - box.desk.left)).toBeLessThan(1);
+		expect(box.cards.right).toBeLessThanOrEqual(box.list.left + 1);
 		expect(box.list.right).toBeLessThanOrEqual(box.read.left + 1);
 		expect(box.read.right).toBeLessThanOrEqual(box.desk.right + 1);
 		expect(box.read.width).toBeGreaterThan(box.list.width);
+		// The card filter is the page's one filter, and the desk's cards narrow from it: the control is drawn
+		// on the mails tab too, which is where a reader filtering the desk has to reach for it (#1716).
+		expect(await page.isVisible("#board-quick-open")).toBe(true);
 	});
 });

@@ -17,7 +17,6 @@ import {
 	appHead,
 	baseAttribute,
 	docHead,
-	keysSheet,
 	liveChip,
 	pageFooter,
 	reloadChip,
@@ -26,7 +25,7 @@ import {
 	widthWarning,
 } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
-import { BOARD_KEYS } from "./keys.ts";
+import { boardKeysSheet } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
 
@@ -37,7 +36,8 @@ import { BOARD_CSS } from "./styles.ts";
  * members were a column of names with its own tab, costing a third of the width for six rows, and its facts
  * answered three questions a reader asks elsewhere: who is here is a line in the chrome, what each holds is a
  * lane's foot, and what waits on the seat is the band at the top of the works. Two tabs, one noun each: the
- * round and the bus.
+ * round and the bus — and the bus's desk is three columns: the cards its mail is about, the mail that names
+ * them, and the message.
  *
  * The words a reader sees (`Works`, `Mails`) are the strip's labels; these values are the wire — the `?view=`
  * a link carries, the document's `data-view`, the pages' stylesheet — so renaming a tab is a change to one
@@ -124,7 +124,7 @@ ${appHead({
   </section>
   <section class="${N.panel} ${N.deskPanel}" id="board-view-panel-mails" role="tabpanel" aria-labelledby="board-view-mails"${view === "mails" ? "" : " hidden"}>
     <div class="${N.team} ${N.desk}" id="board-desk" data-reading="false">
-      <section class="${N.deskWho}" id="board-desk-who" aria-label="Who"></section>
+      <section class="${N.deskCards}" id="board-desk-cards" aria-label="Cards"></section>
       <section class="${N.deskList}" id="board-desk-list" aria-label="Mail"></section>
       <section class="${N.deskRead}" id="board-desk-read" aria-label="Message" tabindex="-1"></section>
     </div>
@@ -208,7 +208,7 @@ ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
   </div>
 </div>
 
-${keysSheet(BOARD_KEYS, "A dialog keeps /, t, and ? for itself; Esc closes it.")}
+${boardKeysSheet("In a dialog, /, t and ? wait; Esc closes it, and j and k still walk the cards inside it.")}
 <script src="${base}/app.js" defer></script>
 </body>
 </html>

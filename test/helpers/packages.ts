@@ -39,6 +39,17 @@ export interface PackageManifest {
 	readonly themes: readonly string[];
 	/** `pi.image` as written, `""` when the manifest names none. */
 	readonly image: string;
+	/** The sentence the manifest gives for itself, `""` when it names none. */
+	readonly description: string;
+	/**
+	 * The package manager the toolchain runs, `bun@X.Y.Z`, `""` when the manifest names none.
+	 *
+	 * It is the one home for the number a CI workflow would otherwise spell again, so a gate reads it here
+	 * rather than from a second field or a workflow file.
+	 */
+	readonly packageManager: string;
+	/** The floors a runtime has to meet, by name, `{}` when the manifest declares none. */
+	readonly engines: Readonly<Record<string, string>>;
 	/** The peer ranges it declares, by name and range: the host packages the runtime supplies. */
 	readonly peerDependencies: Readonly<Record<string, string>>;
 	/**
@@ -90,6 +101,9 @@ export function manifestAt(root: string, text: string | undefined): PackageManif
 		name?: unknown;
 		version?: unknown;
 		private?: unknown;
+		description?: unknown;
+		packageManager?: unknown;
+		engines?: unknown;
 		pi?: { extensions?: unknown; skills?: unknown; themes?: unknown; image?: unknown };
 		files?: unknown;
 		dependencies?: unknown;
@@ -111,6 +125,9 @@ export function manifestAt(root: string, text: string | undefined): PackageManif
 		skills: stringsOf(manifest.pi?.skills),
 		themes: stringsOf(manifest.pi?.themes),
 		image: typeof manifest.pi?.image === "string" ? manifest.pi.image : "",
+		description: typeof manifest.description === "string" ? manifest.description : "",
+		packageManager: typeof manifest.packageManager === "string" ? manifest.packageManager : "",
+		engines: rangesOf(manifest.engines),
 		peerDependencies: rangesOf(manifest.peerDependencies),
 		publishConfig:
 			publishConfig === undefined

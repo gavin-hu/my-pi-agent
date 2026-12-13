@@ -11,16 +11,90 @@
  */
 
 import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
+import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 
-/** One binding: the key or keys, and what pressing it does. */
-export const BOARD_KEYS: readonly KeyHint[] = [
-	{ keys: ["/", "Ctrl/Cmd+K"], label: "Filter the cards, or jump to one" },
-	{ keys: ["j", "k"], label: "Next or previous card or message, or the next row in an open dialog" },
-	{ keys: "Enter", label: "Open the focused card or message, or the match you are filtering to" },
-	{ keys: "t", label: "Next tab: Works, Mails" },
-	{ keys: "Esc", label: "Close a dialog, leave a message, or clear the filter" },
-	{ keys: "?", label: "This sheet" },
+/** One group of bindings: the surface its keys act on, the head it wears, and the rows under it. */
+export interface KeyGroup {
+	id: string;
+	label: string;
+	rows: readonly KeyHint[];
+}
+
+/**
+ * The bindings, grouped by where they act.
+ *
+ * The page had one flat list, which read as one scope; it has three — the works, the mails, and the keys
+ * that work anywhere — and a reader scanning for a key needs to know where it acts before what it does.
+ * The order inside a group is the order a reader moves: walk, cross, open, then the door out.
+ *
+ * `/` sits in the last group because it is the page's one filter and both surfaces wear it: the works'
+ * lanes and the desk's card column narrow from the same query (#1716).
+ */
+export const BOARD_KEY_GROUPS: readonly KeyGroup[] = [
+	{
+		id: "works",
+		label: "works",
+		rows: [
+			{ keys: ["j", "k"], label: "Walk the focused lane, or the record's rows" },
+			{ keys: "Enter", label: "Open the focused card, or pick a match" },
+		],
+	},
+	{
+		id: "mails",
+		label: "mails",
+		rows: [
+			{ keys: ["h", "l"], label: "Move between the cards, the mails and the message" },
+			{ keys: ["j", "k"], label: "Walk the focused column, or the message's chain" },
+			{ keys: "Enter", label: "Open the focused card or mail" },
+		],
+	},
+	{
+		id: "any",
+		label: "anywhere",
+		rows: [
+			{ keys: ["/", "Ctrl/Cmd+K"], label: "Filter the cards by title, note, owner, or #id" },
+			{ keys: "w", label: "Who is here: the roster sheet" },
+			{ keys: "t", label: "Next tab: Works, Mails" },
+			{ keys: "Esc", label: "Close the sheet or record, leave a message, clear the filter" },
+			{ keys: "?", label: "This sheet" },
+		],
+	},
 ];
+
+/** Every binding, flat and in the groups' order: one list for a caller that does not group. */
+export const BOARD_KEYS: readonly KeyHint[] = BOARD_KEY_GROUPS.flatMap((group) => group.rows);
+
+/**
+ * The sheet `?` opens: the page's keys, grouped by the surface they act on.
+ *
+ * The kit's `keysSheet` draws one flat list, and this page's three scopes are the fact a reader scans
+ * for first. The markup is the kit's own — `bf-dialog`, `bf-keys`, `bf-kbd`, the ids
+ * `keysDialogScript` looks for — with a page-owned group head above each `<dl>`, so the sheet still
+ * opens and closes through the one dialog script and a page that does not group keeps the atom.
+ */
+export function boardKeysSheet(note: string): Html {
+	const kbd = (key: string): string => `<kbd class="bf-kbd">${escapeHtml(key)}</kbd>`;
+	const groups = BOARD_KEY_GROUPS.map((group) => {
+		const rows = group.rows
+			.map((row) => {
+				const keys =
+					typeof row.keys === "string"
+						? kbd(row.keys)
+						: row.keys.map(kbd).join(` <span class="board-keys__or">/</span> `);
+				return `<div><dt>${keys}</dt><dd>${escapeHtml(row.label)}</dd></div>`;
+			})
+			.join("\n");
+		return `<h3 class="board-keys__group">${escapeHtml(group.label)}</h3>\n<dl class="bf-keys">${rows}</dl>`;
+	}).join("\n");
+	return raw(`<div class="bf-dialog" id="keys-dialog" hidden>
+<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="keys-title">
+<div class="bf-dialog__head"><h2 id="keys-title">Keyboard shortcuts</h2><span class="bf-spacer"></span><button type="button" class="bf-btn" id="keys-close">Close</button></div>
+${groups}
+<p class="bf-keys__note">${escapeHtml(note)}</p>
+</div>
+</div>`);
+}
 
 /**
  * The bindings, as the client sees them.
@@ -88,6 +162,8 @@ export const BOARD_KEYS_JS = String.raw`(function () {
       // whose filter is a palette hands a reader the same way in from anywhere on it. It is
       // read before the modifier guard, because it is the one chord this page claims.
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
+        // One filter over one board: the palette narrows the works' lanes and the desk's cards, so the
+        // chord is not the works' own and the mails tab answers it too (#1716).
         if (modal) return;
         event.preventDefault();
         board.openFilter();
@@ -110,8 +186,8 @@ export const BOARD_KEYS_JS = String.raw`(function () {
           board.closeCard();
           return;
         }
-        // The desk is the next ring out: a selected message goes back to its list, which is the one
-        // place the narrow layout can be, before the filter is asked about.
+        // The session filter was a disclosure inside the cards column, and it retired with the session
+        // scope (#1716): what is left under here is the desk's own message, then the query.
         if (board.deskBack !== undefined && board.deskBack()) return;
         // What is left for Escape is the filter: a field with text loses it, and the field
         // itself then gives the keyboard back to the page. The keys sheet and the card
@@ -133,9 +209,24 @@ export const BOARD_KEYS_JS = String.raw`(function () {
         return;
       }
       if (event.key === "/") {
+        // The page's one filter, on both tabs: the desk's cards narrow from the same query the lanes do.
         if (modal) return;
         event.preventDefault();
         board.focusFilter();
+      } else if (event.key === "w") {
+        // The roster sheet is the chrome's own door, opened from the key the chrome advertises: the dialog
+        // script owns its state, focus, and its aria-expanded on the here button.
+        if (modal) return;
+        if (board.toggleRoster !== undefined) {
+          event.preventDefault();
+          board.toggleRoster();
+        }
+      } else if (event.key === "h") {
+        if (modal) return;
+        if (board.deskLens !== undefined && board.deskLens(-1)) event.preventDefault();
+      } else if (event.key === "l") {
+        if (modal) return;
+        if (board.deskLens !== undefined && board.deskLens(1)) event.preventDefault();
       } else if (event.key === "j") {
         if (sheet) return;
         event.preventDefault();

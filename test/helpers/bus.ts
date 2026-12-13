@@ -155,6 +155,23 @@ export const busMessage = (id: string, to: string, at = 100): BusMessage => ({
 });
 
 /**
+ * One message a session filed: stamped, from that session, and overridable field by field.
+ *
+ * The desk's suites each need the same shape — a sender that is not `busMessage`'s default, and a
+ * stamp the case chose — and a body copied into two files is what the shared-helper guard exists for.
+ */
+export const filedBy = (
+	from: { id?: string; label: string },
+	at: number,
+	fields: Partial<BusMessage> & { id: string; to: string; toLabel: string },
+): BusMessage => ({
+	...busMessage(fields.id, fields.to, fields.at ?? at),
+	from: from.id ?? from.label,
+	fromLabel: from.label,
+	...fields,
+});
+
+/**
  * One message landed in its recipient's inbox, arriving at `at`.
  *
  * Written through the store's own writer — the file name is the message id, the directory is
