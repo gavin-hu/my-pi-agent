@@ -51,7 +51,10 @@ type SectionDefaults = unknown | ReadonlyArray<{ prefix: string; defaults: unkno
 
 /** Every section the reference documents, and the defaults that describe it. */
 const SECTIONS: Readonly<Record<string, SectionDefaults>> = {
-	board: { wip: DEFAULT_WIP, authority: DEFAULT_AUTHORITY, waiver: DEFAULT_WAIVER },
+	// The lane limits are the board's; the pen's three rules are its own section's, because a pen is
+	// not a lane.
+	board: { wip: DEFAULT_WIP },
+	pen: { who: DEFAULT_AUTHORITY, waiver: DEFAULT_WAIVER },
 	team: DEFAULT_TEAM_CONFIG,
 	price: DEFAULT_BYTEFLY_CONFIG,
 	notify: DEFAULT_NOTIFY_CONFIG,

@@ -161,8 +161,8 @@ describe("a card a board lets the pen waive", () => {
 	function grantWaiver(cwd: string): void {
 		const path = join(cwd, ".pi", "bytefly.json");
 		const stated = JSON.parse(readFileSync(path, "utf8").toString()) as Record<string, unknown>;
-		const board = { ...(stated.board as Record<string, unknown>), waiver: "lead" };
-		writeFileSync(path, JSON.stringify({ ...stated, board }));
+		const pen = { ...((stated.pen as Record<string, unknown> | undefined) ?? {}), waiver: "lead" };
+		writeFileSync(path, JSON.stringify({ ...stated, pen }));
 	}
 
 	test("the seat closes a presented execution with a reason, and the ask is left standing", async () => {

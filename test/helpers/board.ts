@@ -159,7 +159,8 @@ export function boardHarness(options: BoardHarnessOptions = {}) {
 				team: { teammates: options.teammates ?? [mine] },
 				// An unattended board by default, because a fixture seats a session to make it *act*: the
 				// person's pen is the real default and a case about it says so (#1133).
-				board: { wip: { perOwner: MAX_WIP }, authority: options.authority ?? "lead" },
+				board: { wip: { perOwner: MAX_WIP } },
+				pen: { who: options.authority ?? "lead" },
 				...(options.serve === undefined ? {} : { serve: options.serve }),
 			}),
 		);

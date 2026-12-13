@@ -203,11 +203,7 @@ describe("migrateDocument", () => {
 		// The pen is its own section now, and the file's `authority` is the pen's `who`.
 		expect(document.pen).toEqual({ who: "lead", waiver: "lead", gate: "bun run check" });
 		expect(document.board).toEqual({ wip: { plan: 2 } });
-		expect(moved).toEqual([
-			"board.authority -> #pen.who",
-			"board.waiver -> #pen.waiver",
-			"board.gate -> #pen.gate",
-		]);
+		expect(moved).toEqual(["board.authority -> #pen.who", "board.waiver -> #pen.waiver", "board.gate -> #pen.gate"]);
 		expect(migrateDocument(document).changed).toBe(false);
 	});
 
