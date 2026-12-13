@@ -181,7 +181,7 @@ export function reloadLine(rows: readonly LandRow[]): string | undefined {
 	const named = gone.slice(0, RELOAD_NAMED).join(", ");
 	const rest = gone.length > RELOAD_NAMED ? ` and ${gone.length - RELOAD_NAMED} more` : "";
 	const plural = gone.length === 1 ? "" : "s";
-	return `\nreload: ${gone.length} module${plural} left the tree, and a pane opened before this merge holds ${gone.length === 1 ? "it" : "them"} — /reload every such pane before its next team call: ${named}${rest}`;
+	return `\nreload: this merge took ${gone.length} module${plural} out of the tree — /reload every pane opened before it, before its next team call: ${named}${rest}`;
 }
 
 /**
