@@ -432,7 +432,9 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 		const context: ReviewContext = {
 			caller: (value) => tokens.get(value),
-			canApprove,
+			// Read live, not captured: a revived round may answer differently, and the island is built from
+			// the same `let` — a snapshot here is how a page comes to offer a verb its own route refuses.
+			canApprove: () => canApprove,
 			page,
 			save,
 			draft,

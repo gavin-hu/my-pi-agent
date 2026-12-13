@@ -123,7 +123,7 @@ export function router(overrides: Partial<ReviewContext> = {}) {
 	let nextSave: SaveResult = { ok: true, rev: "rev-1" };
 	const ctx: ReviewContext = {
 		caller: (token) => (token === "tok" ? { role: "owner" } : undefined),
-		canApprove: true,
+		canApprove: () => true,
 		page: async () => PAGE_DATA,
 		save: async (notes) => {
 			saved.push([...notes]);

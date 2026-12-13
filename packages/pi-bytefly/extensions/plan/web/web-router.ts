@@ -52,8 +52,14 @@ export type SaveResult = { ok: true; rev: string } | { ok: false; status: number
 export interface ReviewContext {
 	/** The caller a token names, or undefined when it is not one of this session's. */
 	caller: (token: string) => ReviewCaller | undefined;
-	/** Whether the browser may approve the plan (only the `plan` tool's `present` flow). */
-	canApprove: boolean;
+	/**
+	 * Whether the browser may approve the plan (only the `plan` tool's `present` flow).
+	 *
+	 * A function rather than a boolean because a page outlives its round: `revive()` re-points what a
+	 * later round may do, and the island is built from that live answer — a copy taken when the mount
+	 * started could offer an Approve that this same route then refuses with 403.
+	 */
+	canApprove: () => boolean;
 	/**
 	 * Build the page data for the caller and the token its request carried, so the page
 	 * echoes its own credential rather than the owner's (recomputed per request).
