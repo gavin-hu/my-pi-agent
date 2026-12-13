@@ -77,7 +77,7 @@ export function signMark(actor: Actor): Pick<SignRecord, "by" | "person"> {
 /**
  * The mark a sign carries: the person's own, or the seat's, and always which office answered.
  *
- * `authority` is the word `board.authority` uses, so a setting, a round and an audit line cannot carry
+ * `authority` is the word `pen.who` uses, so a setting, a round and an audit line cannot carry
  * three ideas: `person` for the keyboard, `lead` for the office #1133 requires. A seat's sign carries no
  * `person` mark — the model did not write it, and reading it back as the person's is the confusion the
  * mark exists to end.
@@ -105,7 +105,7 @@ export function signedAs(sign: SignRecord | undefined, actor: Actor): boolean {
  * One rule for the four sentences that name a signer — a refusal (`workflow/lead.ts`), the move gate's
  * missing line (`SIGN_WORDS`), `card present`'s next line, and the notice a sign owes. Read apart, a
  * setting and a seat printed two answers to one question: a `lead` board told a session without the
- * seat to set `board.authority`, which already said `lead`.
+ * seat to set `pen.who`, which already said `lead`.
  *
  * `person` is the setting's own word and the keyboard's hand, so it answers for a session on a
  * `person` board *and* for one holding the seat there: the block is the setting, and the remedy is

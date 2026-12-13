@@ -66,10 +66,10 @@ describe("the settings a worktree session reads", () => {
 
 describe("a setting written while the session runs", () => {
 	test("is obeyed by the store's next call, without reopening it", async () => {
-		const { store, path } = await storeOver({ board: { authority: "person" } });
+		const { store, path } = await storeOver({ pen: { who: "person" } });
 		expect(store.config().authority).toBe("person");
 		// The change a person makes in `/bytefly settings` while the board is in use.
-		writeFileSync(path, JSON.stringify({ board: { authority: "lead" } }));
+		writeFileSync(path, JSON.stringify({ pen: { who: "lead" } }));
 		expect(store.config().authority).toBe("lead");
 	});
 

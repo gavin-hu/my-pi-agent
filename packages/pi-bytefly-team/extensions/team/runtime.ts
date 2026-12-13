@@ -20,7 +20,7 @@
  *
  * The seat is a licence and nothing more (#1173): it removes no tool and refuses no call. A lead is
  * not narrowed — the set is the session's, and only membership writes it — so a coordinator can run
- * the build it lands. What the seat still buys is `penRefusal`'s pen on a `board.authority: lead`
+ * the build it lands. What the seat still buys is `penRefusal`'s pen on a `pen.who: lead`
  * board (sign, stop, decide, and a close by declaration), the lease that says who leads, and the chip.
  *
  * Work and the seat stay exclusive on purpose, and the reason is four eyes rather than a missing

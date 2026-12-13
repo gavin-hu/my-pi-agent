@@ -21,7 +21,7 @@ be a second answer.
 | [`mark.ts`](./mark.ts) | What kind of work a card is, how urgent it is, and whether it breaks an existing user. |
 | [`path.ts`](./path.ts) | Every file name in a board's directory, and the lock's own place outside it. |
 | [`pile.ts`](./pile.ts) | Reading: one file's gate, and the pile a board is. |
-| [`settings.ts`](./settings.ts) | The `board` and `team` sections of `bytefly.json`, and the shape each setting is read into. |
+| [`settings.ts`](./settings.ts) | The `board`, `pen` and `team` sections of `bytefly.json`, and the shape each setting is read into. |
 | [`sign.ts`](./sign.ts) | The signature's record, who may write one, and which one still speaks. |
 | [`write.ts`](./write.ts) | Publishing one card file, and removing one only when it is proved. |
 
@@ -157,16 +157,20 @@ writes: a file is opened here to be read, and nowhere else.
 
 ### settings.ts
 
-The `board` and `team` sections of `bytefly.json`, and the shape and default each setting is read into:
+The `board`, `pen` and `team` sections of `bytefly.json`, and the shape and default each setting is read into:
 `WipLimits` with `DEFAULT_WIP` (one card per session, three planning, five in flight) and `MAX_WIP`,
 `normalizeWip` / `normalizeWipConfig` / `readWipSettings`, and `TeamConfig` with `DEFAULT_TEAM_CONFIG`,
-`MAX_TEAMMATES`, `normalizeTeamConfig` / `normalizeTeammates` / `readTeamConfig`. A missing key keeps its
+`MAX_TEAMMATES`, `normalizeTeamConfig` / `normalizeTeammates` / `readTeamConfig`. The pen's three
+answers are the same shape: `BoardAuthority` / `DEFAULT_AUTHORITY` / `normalizeAuthority` /
+`readAuthoritySetting` reading `pen.who`, `BoardWaiver` / `DEFAULT_WAIVER` / `normalizeWaiver` /
+`readWaiverSetting` reading `pen.waiver`, and `BoardGate` / `DEFAULT_GATE` / `normalizeGate` /
+`readGateSetting` reading `pen.gate`. A missing key keeps its
 default and every number is clamped, so a typo cannot freeze a board; a stated team replaces the list
 whole, `[]` included, because that is a project saying nobody is on its team.
 
 The arithmetic is not here: `workflow/limits.ts` spends a limit and words its refusal, and
-`workflow/config.ts` composes the two sections for a store. This module is the reader — the floor's, so
-both are read downward rather than copied — and `extensions/bytefly` reads the same two sections for its
+`workflow/config.ts` composes the sections for a store. This module is the reader — the floor's, so
+both are read downward rather than copied — and `extensions/bytefly` reads the same sections for its
 settings screen, so the screen shows what the loader keeps rather than a default of its own.
 
 ### sign.ts
