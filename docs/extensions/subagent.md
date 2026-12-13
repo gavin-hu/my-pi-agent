@@ -4,7 +4,7 @@
 The child gets a fresh context window, so a broad search or a second opinion does
 not fill your conversation; only its final reply comes back.
 
-<img src="../../assets/screens/hand-off.png" alt="A `subagent workflow · 2 steps` block in a session: `1/2 steps · 1 failed`, the two steps drawn as `calls ∥ tests` — the explorer that found the retry logic in 8.0s, and the worker whose run ended `Error: check failed: unresolved import` — one block for two children, each on its own rail" width="1678" height="1599">
+<img src="../../assets/screens/hand-off.png" alt="A `subagent workflow · 2 steps` block under a turn's ask and answer: the two steps drawn as `calls ∥ tests`, `1/2 steps · 1 failed`, the explorer's `1. calls` at 8.0s and the worker's `2. tests` at 9.0s, its end named `Error: check failed: unresolved import`, and the totals line counting both runs, three turns, `in 12k`, `out 410` and `cached 1.2k` — one block for two children, each on its own rail" width="1740" height="931">
 
 
 - **Isolated by design**: each agent has its own context and an explicit tool

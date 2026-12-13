@@ -70,6 +70,28 @@ describe("the recorded pictures", () => {
 		const orphans = GROUPS.flatMap((group) => picturesIn(group).filter((path) => !recorded.has(path)));
 		expect(orphans, "an image no record names — shoot it again, or add it to the record").toEqual([]);
 	});
+
+	/**
+	 * One window, one picture: every session frame is shot in `SESSION_WINDOW`, so every session
+	 * picture is the same size.
+	 *
+	 * The renderer half of that rule is `scripts/screens/coverage.test.ts`; this is the picture half,
+	 * and it is the only one that can see a shot taken at another window — a `capture:screens <name>`
+	 * from an older checkout, say, which leaves one picture in the set a different shape while every
+	 * frame in the registry still agrees.
+	 */
+	test("shoot every session frame at the one size the set shares", () => {
+		const shot = Object.values(SCREENS).flatMap((screen) => {
+			const path = `assets/screens/${screen.asset}.png`;
+			const recorded = Object.entries(sizes).find(([recorded]) => recorded === path)?.[1];
+			return recorded === undefined ? [{ path, size: "no record to read" }] : [{ path, size: recorded }];
+		});
+		const found = new Set(shot.map((row) => row.size));
+		expect(
+			[...found],
+			`the session frames are not one picture size: ${shot.map((row) => `${row.path} ${row.size}`).join(", ")}`,
+		).toHaveLength(1);
+	});
 });
 
 describe("a page and the picture beside it", () => {
