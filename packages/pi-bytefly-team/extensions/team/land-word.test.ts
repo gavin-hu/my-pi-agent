@@ -51,7 +51,7 @@ const SIGNED: Card = boardCard("856", {
 } as Partial<Card>);
 
 /** The board a case reads: the card it answers with, and the writes it is asked to make. */
-function boardOf(card: Card | undefined, dir: string): LandStore & { dir: string } {
+function landingBoard(card: Card | undefined, dir: string): LandStore & { dir: string } {
 	return {
 		dir,
 		read: async () => card,
@@ -99,7 +99,7 @@ function parsed(card?: string): WordParse {
 describe("/board land — the keyboard's landing", () => {
 	test("lands the card as the person, and says it started before the merge", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "land-word-"));
-		const board = boardOf(SIGNED, dir);
+		const board = landingBoard(SIGNED, dir);
 		const seams = host();
 		const { ctx, notifications } = fakeCtx({ cwd: dir, sessionId: "s-command" });
 		const line = await landLine(doorFor(board, seams), ctx, parsed("856"));
@@ -116,7 +116,7 @@ describe("/board land — the keyboard's landing", () => {
 		const dir = mkdtempSync(join(tmpdir(), "land-word-"));
 		const seams = host();
 		const { ctx } = fakeCtx({ cwd: dir, sessionId: "s-command" });
-		const line = await landLine(doorFor(boardOf(SIGNED, dir), seams), ctx, parsed());
+		const line = await landLine(doorFor(landingBoard(SIGNED, dir), seams), ctx, parsed());
 		expect(line.text).toBe("board: land needs a card id — e.g. /board land 4");
 	});
 
@@ -125,7 +125,7 @@ describe("/board land — the keyboard's landing", () => {
 		const planned = { ...SIGNED, lane: "plan" as const };
 		const seams = host();
 		const { ctx } = fakeCtx({ cwd: dir, sessionId: "s-command" });
-		const line = await landLine(doorFor(boardOf(planned, dir), seams), ctx, parsed("856"));
+		const line = await landLine(doorFor(landingBoard(planned, dir), seams), ctx, parsed("856"));
 		// The sentence is the door's, and the word only prefixes it: a rule stated twice is a rule that drifts.
 		expect(line.text).toStartWith("board: #856 is in plan; a landing is what its spot-check opened");
 		expect(line.tone).toBe("info");
