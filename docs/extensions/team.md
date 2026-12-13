@@ -64,21 +64,18 @@ or finished card, or card awaiting a signature draws one. Every head is drawn on
 a rule under the word, its text on the lanes' own left edge. Who is here is the chrome's presence button — the count, with the names on its hover and in the sheet — and
 it opens the **roster sheet**: the seat pinned first (drawn even when empty), a card ringed in the accent is
 a turn in progress, what each session holds under its name, and the machines the bus has seen. **Mails** is
-the bus's desk, in three columns: **Cards**, the cards the mail is about; **Mails**, the mail that names
-them; and the **message**. Cards is the index — one card a row, newest first, the uncarded mail in a bucket
-of its own — carrying the card's lane and owner, the debt it holds, and the count of messages the mails
-column will draw under it. Its head is the kit's `cards` caption, and the page's one filter is what narrows it: `filter cards` in the bar (or `/`, or Ctrl/Cmd+K, on either tab) narrows the cards by title, note, owner or `#id`, the mails sections under them follow that set, and the caption states the share (`2/6`) while a query is in force. A card the desk holds no mail for is never a row: mail is what earns one. The mails column draws one row per message: its kind, the two ends, what it still owes, when, and the subject; a card with two or
-more messages is a section under a sub-head that ranks below the caption — ink and space, no rule of its own — and a single message's card is the `#card` chip its
-row wears; a row prints both ends, because no filter states one for it. The message is four blocks: its head
-is its identity — the kind, both ends, the card as a `#id` chip one press from its record, and the time on the
-column's right edge — then its state, the debt alone; then the subject and the body at the measure; then,
-under a rule, what places it: the card's or the reply's other messages as one-line fences a press opens, read
-from the set the list is drawing so a fence never names a message filtered out, and the files it named with a
-broadcast's recipients and their states, the doors a reader types under them (`team read`,
-`team send … replyTo`, `card show`). No fact is said twice: the recipient, the answered message and the card
-are on the head or in the fence, never again below, and from 1400px that reference block takes the width the
-line leaves, beside the text and holding still while the message scrolls under it. The line itself never
-grows past 68 characters of its own face, and the column fills at every width. A row says what the
+the bus's desk, in two columns: the **threads**, one row a card the mail is about, and the **thread** it
+opened. The list is the index, drawn as the board draws that card — its number and kind, its title, what it
+still owes, and its lane, holder, mail count and age — with the debts under `waiting on you` and the rest of
+the bus under its own cap, both counting threads; the uncarded mail is a bucket of its own and says `no
+record` when the card it names is gone. The page's one filter is what narrows it: `filter cards` in the bar
+(or `/`, or Ctrl/Cmd+K, on either tab) narrows the threads by title, note, owner or `#id`, and a card the desk
+holds no mail for is never a row. The pane reads the thread the list is on, and the list is never wider than
+it: one card column, a second only past 1620, never a third. Every message is one row — its kind, both ends,
+the debt alone, the text at the pane's own width, then, under the text, the files it named one path a line,
+who else it reached and the command that answers it — and the doors a reader types close the thread (`team
+read`, `card show`). No fact is said twice: the card is named once, and the recipient, the answered ask sit on the message's own row. The text takes the pane — no measure caps it, and the two
+columns' widths are the desk's — and nothing of a message is printed beside the message it belongs to. A row says what the
 message still owes — `owes an answer`, `owes a start`, `nobody to read` — and the list's foot names the mail
 nobody holds and the door that ends it, `/mails · Unheld`. `j` and `k` walk the list, `h` and `l` move between
 the columns, and the address is `?view=mails&card=<id>&id=<message>` (a `who` from before the session scope
