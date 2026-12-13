@@ -243,11 +243,13 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		section.title === "" || section.line === heading?.line ? [] : [outlineItem(section)],
 	);
 	// A section's size is the content blocks between its line and the next outline item's: the rail's
-	// one fact about length, read from the blocks the island already carries.
+	// one fact about length, read from the blocks the island already carries. The heading at the
+	// section's own line is its name rather than its content, so a `Files` section holding four files
+	// says 4 and not 5 (#1723).
 	outline.forEach((item, index) => {
 		const until = outline[index + 1]?.line ?? Number.POSITIVE_INFINITY;
 		item.size = blocks.filter(
-			(block) => block.start >= item.line && block.start < until && block.kind !== "blank",
+			(block) => block.start > item.line && block.start < until && block.kind !== "blank",
 		).length;
 	});
 	// What each block is drawn as, and the cells a single line already spells. The page is a drawer of
