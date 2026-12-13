@@ -78,10 +78,9 @@ const teamTemplate = String.raw`(function () {
     var decisions = board.decisionsOf(view);
     fill(shell.agents, board.fleetColumn(view, decisions));
     fill(shell.active, board.activeColumn(view, decisions, query, filtering));
-    // The desk is its own surface with its own columns: the cards index is handed the snapshot first,
-    // then the mails and messages panes paint what moved — which is why a mail landing cannot repaint the
-    // band behind it, and a card the reader pressed does not rebuild the text beside it.
-    board.renderCards(view);
+    // The desk is its own surface with its own columns: one frame paints the thread list and then the
+    // thread it opened — which is why a mail landing cannot repaint the band behind it, and a thread the
+    // reader pressed does not rebuild the text beside it.
     board.renderDesk(view);
   };
 })();`;

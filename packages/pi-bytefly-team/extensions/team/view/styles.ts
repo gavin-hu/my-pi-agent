@@ -464,9 +464,6 @@ ${DECISION_WHY_CSS}
 
 /* The band's mission pane: a group of cards under its caption, and nothing of the mail's. */
 .board-team__pane-body{display:flex;flex-direction:column;gap:var(--space-1);min-width:0}
-/* The desk's own rules live beside its client, in view/desk.ts: one subject, one file. What this sheet
-   keeps is the one fact a mail row shares with everything else — the body never sets the row's width. */
-.board-mail__body{min-width:0}
 ${DESK_CSS}
 
 /* The card dialog: the record of one card, as the questions a reader asks of it — what it

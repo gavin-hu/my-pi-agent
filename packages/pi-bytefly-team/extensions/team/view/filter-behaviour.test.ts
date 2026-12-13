@@ -273,11 +273,11 @@ describe.skipIf(CHROME === undefined)("the quick open", () => {
 			await page.keyboard.press("Escape");
 			expect(await paletteOpen(page), key).toBe(false);
 		}
-		// The query is the desk's filter as well, and the cards column states the set it drew: this board
-		// carries no mail, so the caption counts nothing whether or not a card matches.
+		// The query is the desk's filter as well, and the list states the set it drew: this board carries no
+		// mail, so the list says so whether or not a card matches.
 		await filterTo(page, "invoice");
 		expect(await page.textContent("#board-filter-label")).toBe("filter: invoice");
 		await page.keyboard.press("Escape");
-		expect(await page.textContent("#board-desk-cards .bf-section__count")).toBe("0");
+		expect(await page.textContent("#board-desk-list")).toContain("no mail yet");
 	});
 });

@@ -167,14 +167,12 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 			};
 			return {
 				desk: of("#board-desk"),
-				cards: of("#board-desk-cards"),
 				list: of("#board-desk-list"),
 				read: of("#board-desk-read"),
 			};
 		});
-		// The cards column opens at the desk's own edge, the list follows it, and the message takes the rest.
-		expect(Math.abs(box.cards.left - box.desk.left)).toBeLessThan(1);
-		expect(box.cards.right).toBeLessThanOrEqual(box.list.left + 1);
+		// The list opens at the desk's own edge, the pane takes the rest, and the pane is the wider of the two.
+		expect(Math.abs(box.list.left - box.desk.left)).toBeLessThan(1);
 		expect(box.list.right).toBeLessThanOrEqual(box.read.left + 1);
 		expect(box.read.right).toBeLessThanOrEqual(box.desk.right + 1);
 		expect(box.read.width).toBeGreaterThan(box.list.width);
