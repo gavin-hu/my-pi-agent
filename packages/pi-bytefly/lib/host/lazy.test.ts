@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
 	assertDeferredPresent,
-	deferredLoad,
+	loadOrRepair,
 	deferredSpecifiers,
 	digestOfFiles,
 	keyedSpecifier,
@@ -184,24 +184,24 @@ describe("a load the tree no longer has", () => {
 	test("keeps the specifier and adds the word that repairs the pane", async () => {
 		// The pane holds the path, not the file: nothing on this side can put it back, so the sentence
 		// has to name the one thing the reader can do — and still name what went missing.
-		await expect(deferredLoad(Promise.reject(missing("lib/record/session/temps.ts")))).rejects.toThrow(
+		await expect(loadOrRepair(Promise.reject(missing("lib/record/session/temps.ts")))).rejects.toThrow(
 			/run \/reload, then this call again — Cannot find module 'lib\/record\/session\/temps\.ts'/,
 		);
 	});
 
 	test("passes every other failure through as it came", async () => {
 		const thrown = new Error("the module threw on its own first line");
-		await expect(deferredLoad(Promise.reject(thrown))).rejects.toThrow(thrown);
-		expect(await deferredLoad(Promise.resolve("loaded"))).toBe("loaded");
+		await expect(loadOrRepair(Promise.reject(thrown))).rejects.toThrow(thrown);
+		expect(await loadOrRepair(Promise.resolve("loaded"))).toBe("loaded");
 	});
 
 	test("stands a substitute in for the caller whose load is maintenance", async () => {
 		// The bus's sweep is the caller: every mail action prunes first, so a pane that lost the sweep's
 		// module must still answer its mail (#1728).
-		expect(await deferredLoad(Promise.reject(missing("lib/a/sweep.ts")), "nothing to sweep")).toBe("nothing to sweep");
+		expect(await loadOrRepair(Promise.reject(missing("lib/a/sweep.ts")), "nothing to sweep")).toBe("nothing to sweep");
 		// And only for a gone module: a substitute must not swallow a module's own throw.
 		const thrown = new Error("the sweep threw on its own first line");
-		await expect(deferredLoad(Promise.reject(thrown), "nothing to sweep")).rejects.toThrow(thrown);
+		await expect(loadOrRepair(Promise.reject(thrown), "nothing to sweep")).rejects.toThrow(thrown);
 	});
 });
 
