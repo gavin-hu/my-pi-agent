@@ -26,6 +26,7 @@ precondition all three obey.
 | Join the team | `/team join <label>`, or a bare `/team join` for the first free name in `team.teammates` |
 | Replace a live peer's name | `/team join --take <label>`, which displaces the peer wearing it |
 | Work a card | `card list` for the board, `card show <id>`, `card take <id>`, then the lane's verbs |
+| Start a fresh session | `/next` — replaces the session once nothing of yours is open; a card in `plan` or `execute` refuses and names the release, a parked one does not, and `/new` starts a session without the check |
 | Serve the round as a window | `/board open` serves one window at `/team`, on the session's own port; a second session attaches to the tab already open |
 | Take or hand the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` |
 | See what needs the pen | `team state` — the seat's four sections, unfitted: what needs a decision, what is owed a sign |
@@ -40,8 +41,7 @@ Join the team as billing, then tell me who else is here.
 ```
 
 The model asks the round for the name and answers with the join clause — `teammate · free: gavin, tom,
-jack, mike, sam · 0 unread · /team leave to leave.` — and a second `/team` draws every member it can
-see.
+jack, mike, sam · 0 unread · /team leave to leave.` — and a second `/team` draws every member it sees.
 
 ## Reference
 
