@@ -25,6 +25,7 @@ They were three extensions — `board`, `session-bus` and `team` — and are one
 | Join the team | `/team join <label>`, or a bare `/team join` for the first free name in `team.teammates` |
 | Replace a live peer's name | `/team join --take <label>`, which displaces the peer wearing it |
 | Work a card | `card list` for the board, `card show <id>`, `card take <id>`, then the lane's verbs |
+| Start a fresh session | `/next` — replaces the session once nothing of yours is open; a card in `plan` or `execute` refuses and names the release, a parked one does not, and `/new` starts a session without the check |
 | Serve the round as a window | `/board open` serves one window at `/team`, on the session's own port; a second session attaches to the tab already open |
 | Take or hand the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` |
 | See what needs the pen | `team state` — the seat's four sections, unfitted: what needs a decision, what is owed a sign |
@@ -121,8 +122,7 @@ id counter, `seat.json`, `members/`, `mail/`, `claims/`, `hosts/` — with one w
 - The round reads the cards and nothing more: `/team` cannot move one, take the seat, or land anything.
 - A name belongs to a live record. Nothing renames a peer, and no session can take a name another live record holds without `--take`.
 - `/team leave` refuses while a card in your hand is open or the seat is yours — a leave that stranded either would be two refusals away from a session nobody can reach.
-- The switch is the whole round: `PI_DISABLED_EXTENSIONS=team` takes the cards and the mail with it. A
-  build that names an older switch still closes the half it always closed.
+- The switch is the whole round: `PI_DISABLED_EXTENSIONS=team` takes the cards and the mail with it. A build that names an older switch still closes the half it always closed.
 
 ## Settings
 

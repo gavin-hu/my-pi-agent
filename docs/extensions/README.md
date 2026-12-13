@@ -64,6 +64,7 @@ built-in tools are not repeated here.
 |---|---|---|
 | `/board` | [team](./team.md) | Print the board, serve its page, and give a card either signature. |
 | `/lead` | [team](./team.md) | Report the seat; `/lead take` takes or renews it, `/lead drop` gives it back. |
+| `/next` | [team](./team.md) | Start a fresh session once nothing of yours is open; `/new` starts one without the check. |
 | `/browse` | [codebase](./codebase.md) | Serve the working directory as a loopback page and open it. |
 | `/bytefly` | [bytefly](./bytefly.md) | The control center: extensions, settings, skills, and update. |
 | `/capability` | [capability](./capability.md) | Print what this session can do; `on`, `off` and `snippets` move the gate. |

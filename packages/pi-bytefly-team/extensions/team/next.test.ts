@@ -1,5 +1,5 @@
 /**
- * `/board next` — the boundary's one word, and the reasons it says no.
+ * `/next` — the boundary's own door, and the reasons it says no.
  *
  * The command replaces the host session, which is the one call a suite cannot make for itself: the
  * context double records what was asked and in which order, so "it refused" and "it waited first" are
@@ -16,7 +16,7 @@ import { numberedCard } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { BoardSession } from "./card/session.ts";
-import { BOARD_COMMAND, NEXT_CANCELLED, nextRefusal, registerCommands } from "./commands.ts";
+import { NEXT_CANCELLED, NEXT_COMMAND, nextRefusal, registerCommands } from "./commands.ts";
 import { stubDeferred } from "../../../../test/helpers/board.ts";
 
 const temps = makeTempTracker();
@@ -34,7 +34,7 @@ describe("the boundary's answer", () => {
 
 	test("names the card in design, and the release that clears the door", () => {
 		expect(nextRefusal({ held: [numberedCard("916", { lane: "plan" })] })).toBe(
-			"board: #916 in plan is still yours — close it, or `card release 916` to start fresh",
+			"next: #916 in plan is still yours — close it, or `card release 916` to start fresh",
 		);
 	});
 
@@ -49,7 +49,7 @@ describe("the boundary's answer", () => {
 	test("lists every open card rather than the first, so releasing one is not a guess", () => {
 		const held: Card[] = [numberedCard("916", { lane: "plan" }), numberedCard("917", { lane: "execute" })];
 		expect(nextRefusal({ held })).toBe(
-			"board: #916 in plan, #917 in execute are still yours — close each, or `card release <id>` to start fresh",
+			"next: #916 in plan, #917 in execute are still yours — close each, or `card release <id>` to start fresh",
 		);
 	});
 });
@@ -78,8 +78,8 @@ function commandBoard(options: { tainted?: boolean } = {}) {
 		order.length = 0;
 		const fake = createFakePi();
 		registerCommands(fake.pi, session, pageWithNoRecording(), { defer: stubDeferred() });
-		const command = fake.commands.get(BOARD_COMMAND);
-		if (!command) throw new Error("the board command was not registered");
+		const command = fake.commands.get(NEXT_COMMAND);
+		if (!command) throw new Error("the next command was not registered");
 		const { ctx, notices } = fakeCtx({
 			cwd: harness.cwd,
 			sessionId: "s-lead",
@@ -101,14 +101,14 @@ function commandBoard(options: { tainted?: boolean } = {}) {
 	return { run, call: tool.call, callCard: tool.callCard };
 }
 
-describe("/board next", () => {
+describe("/next", () => {
 	test("refuses while this session's card is still in design, and starts nothing", async () => {
 		const board = commandBoard();
 		await board.call({ action: "add", title: "One", paths: [] });
 		await board.callCard({ action: "take", id: "1" });
-		const { notifications, order } = await board.run("next");
+		const { notifications, order } = await board.run("");
 		expect(notifications.at(-1)).toEqual({
-			message: "board: #1 in plan is still yours — close it, or `card release 1` to start fresh",
+			message: "next: #1 in plan is still yours — close it, or `card release 1` to start fresh",
 			kind: "warning",
 		});
 		expect(order).toEqual([]);
@@ -123,26 +123,26 @@ describe("/board next", () => {
 			id: "1",
 			why: "waiting on the API owner",
 		});
-		const { notifications, order } = await board.run("next");
+		const { notifications, order } = await board.run("");
 		expect(notifications).toEqual([]);
 		expect(order).toEqual(["new"]);
 	});
 
 	test("waits for the turn to settle before it replaces it, and not at all when it already has", async () => {
 		const board = commandBoard();
-		expect((await board.run("next", { idle: false })).order).toEqual(["wait", "new"]);
-		expect((await board.run("next", { idle: true })).order).toEqual(["new"]);
+		expect((await board.run("", { idle: false })).order).toEqual(["wait", "new"]);
+		expect((await board.run("", { idle: true })).order).toEqual(["new"]);
 	});
 
 	test("says a replacement the host cancelled, so the one silent failure is not silent", async () => {
 		const board = commandBoard();
-		const { notifications } = await board.run("next", { cancelled: true });
+		const { notifications } = await board.run("", { cancelled: true });
 		expect(notifications.at(-1)).toEqual({ message: NEXT_CANCELLED, kind: "warning" });
 	});
 
 	test("refuses a card named after the word without reading the board at all", async () => {
 		const board = commandBoard({ tainted: true });
-		const { notifications, order } = await board.run("next 916");
+		const { notifications, order } = await board.run("916");
 		expect(notifications.at(-1)?.message).toContain("takes no card");
 		expect(order).toEqual([]);
 	});
