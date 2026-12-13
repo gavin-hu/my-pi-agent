@@ -250,16 +250,14 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		const captions = await page.$$eval(".bf-section__cap", (nodes) =>
 			Array.from(nodes as ArrayLike<ElementLike>, (node) => node.getAttribute("aria-label") ?? ""),
 		);
-		// The page carries more sections than it once did (a needs-you queue and the desk's columns sit beside
-		// the two columns), so each caption is found by its name.
+		// The page carries more sections than it once did (the queue and the desk's columns), so each caption
+		// is found by its name.
 		expect(captions.some((caption) => /^Agents, \d+ agents?$/.test(caption))).toBe(true);
 		// The band is titled for its reader, and this page's session holds no seat: the caption is the plain one.
 		expect(captions.some((caption) => /^Waiting, \d+ asks?$/.test(caption))).toBe(true);
-		// The mail's caption is the desk's own now: the band's Mail section folded into the Mails tab, so the
-		// case names the list the tab draws rather than a heading the works no longer has.
+		// The mail's caption is the desk's own now: the band's Mail section folded into the Mails tab.
 		expect(captions.some((caption) => /^mails, \d+ rows?$/.test(caption))).toBe(true);
 	});
-
 	test("says what a card's age is: the lane it entered, not its last write", async () => {
 		const page = await openPage();
 		const age = await page.$eval("#lane-execute .bf-row .bf-row__meta [data-at]", (n) => ({

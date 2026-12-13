@@ -101,7 +101,7 @@ async function narrow(page: Page, id: string): Promise<void> {
 		(wanted: string) =>
 			(globalThis as unknown as { document: { querySelector(selector: string): Drawn | null } }).document
 				.querySelector("#board-desk-cards .board-desk__who-toggle")
-				?.getAttribute("data-scope") === wanted,
+				?.getAttribute("data-value") === wanted,
 		id,
 		{ timeout: PAINT_MS },
 	);
@@ -227,7 +227,7 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 			await page.reload();
 			await desk(page);
 			expect(new URL(page.url()).searchParams.get("who")).toBe(idOf(CORE));
-			expect(await page.getAttribute("#board-desk-cards .board-desk__who-toggle", "data-scope")).toBe(idOf(CORE));
+			expect(await page.getAttribute("#board-desk-cards .board-desk__who-toggle", "data-value")).toBe(idOf(CORE));
 			expect(await rowIds(page)).toEqual(before);
 		},
 		CASE_MS,

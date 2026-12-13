@@ -165,7 +165,7 @@ const cardsTemplate = String.raw`(function () {
     var head = el("div", N.deskCardsHead);
     var button = el("button", "bf-field bf-field--button " + N.deskWhoToggle, board.whoNameOf(view, scope));
     button.type = "button";
-    button.setAttribute("data-scope", scope);
+    button.setAttribute("data-value", scope);
     button.setAttribute("aria-expanded", board.whoOpen === true ? "true" : "false");
     button.setAttribute("aria-haspopup", "listbox");
     button.title = "Narrow the mail to one session \u2014 the number beside a name is the mail it draws";
