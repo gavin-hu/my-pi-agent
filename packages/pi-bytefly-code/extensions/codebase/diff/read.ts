@@ -15,8 +15,8 @@ import { createHash } from "node:crypto";
 import { open } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { type DiffLine, parseUnifiedDiff } from "@gavin-hu/pi-bytefly/lib/surface/diff/parse.ts";
-import type { DiffSide } from "@gavin-hu/pi-bytefly/lib/surface/diff/modes.ts";
+import { type DiffLine, parseUnifiedDiff } from "./parse.ts";
+import type { DiffSide } from "./modes.ts";
 import {
 	createExecRunner,
 	defaultBranch,
@@ -321,7 +321,7 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 			}
 			// The argv for a side is `lib/diff`'s, loaded where it is used: a start pays nothing for a
 			// fact only a read needs.
-			const { sideArgs } = await import("@gavin-hu/pi-bytefly/lib/surface/diff/modes.ts");
+			const { sideArgs } = await import("./modes.ts");
 			const args = sideArgs(left, scope.to);
 			const listing = await listFiles(repo, args, scope.to.kind === "tree");
 			if (listing.kind === "failed") return listing;

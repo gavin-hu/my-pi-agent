@@ -21,7 +21,7 @@ import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { createDeliver, type Deliver } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { createDeliver, type Deliver } from "../session/client.ts";
 import type { CardOp } from "./answer.ts";
 import type { MutateResult } from "./door.ts";
 import { LAND_BRANCH, LAND_REMOTE, type LandRow } from "./land.ts";

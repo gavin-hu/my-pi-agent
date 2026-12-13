@@ -9,7 +9,7 @@ import {
 } from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
 import { fakeTheme } from "../../../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
+import { ROUND_CLOSED } from "../round/round.ts";
 import { verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { createBusStore } from "./store.ts";
 import { TEAM_DESCRIPTION } from "./tools.ts";

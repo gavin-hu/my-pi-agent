@@ -12,7 +12,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOARD_COMMAND, registerCommands } from "@gavin-hu/pi-bytefly-team/extensions/team/commands.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import type { Deliver, Register, Registered, RegisterInput } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type {
+	Deliver,
+	Register,
+	Registered,
+	RegisterInput,
+} from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
 import type { BoardSession, TeamState } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";

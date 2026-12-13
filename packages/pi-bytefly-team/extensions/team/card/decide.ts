@@ -16,7 +16,7 @@ import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { CardOp, Prepared } from "./answer.ts";
-import type { BoardIndex } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
+import type { BoardIndex } from "../board/links.ts";
 import type { BoardConfig } from "./config.ts";
 import { appendNote } from "./signs.ts";
 import { move } from "./steps.ts";

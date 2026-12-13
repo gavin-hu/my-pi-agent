@@ -34,20 +34,15 @@ import type { BoardDeferred } from "../round.ts";
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Claims } from "./claims.ts";
-import {
-	type SessionName,
-	type TeamStanding,
-	type TeamState,
-	whoAt,
-} from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
-import { liveLabelOf } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import { type SessionName, type TeamStanding, type TeamState, whoAt } from "../roster/who.ts";
+import { liveLabelOf } from "../round/round-text.ts";
 import type { HolderFact } from "./answer.ts";
 import { type BoardStore, type MutateResult, openBoard, openRound, primeRuleGuard, staleRuleOn } from "./door.ts";
 
 /**
  * What a session is called, and how a line says where it stands on the team.
  *
- * The shapes and the two bodies that read them live in `lib/record/team/who.ts` since #1553, because the
+ * The shapes and the two bodies that read them live in `extensions/team/roster/who.ts` since #1553, because the
  * round prints the same words and the two entries may not import each other; they are re-exported here
  * so every board caller keeps one import site.
  */
@@ -58,7 +53,7 @@ export {
 	type TeamStanding,
 	type TeamState,
 	wordOf,
-} from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
+} from "../roster/who.ts";
 
 /** What a tool, a page, and a round need from the session, without any of them owning it. */
 export interface BoardSession {

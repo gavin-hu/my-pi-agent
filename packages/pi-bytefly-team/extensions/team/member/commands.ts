@@ -25,9 +25,9 @@ import {
 	type Register,
 	type Registered,
 	type Unregister,
-} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
-import { LEAD_ROUND } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
-import { stateOfRecord, wordOf } from "@gavin-hu/pi-bytefly/lib/record/team/who.ts";
+} from "../session/client.ts";
+import { LEAD_ROUND } from "../round/round-text.ts";
+import { stateOfRecord, wordOf } from "../roster/who.ts";
 import type { TeamWindow } from "./window.ts";
 import { formatJoined, formatLeft, formatNotJoined, formatNotLeft, joinNote, unnamedNote } from "./format.ts";
 

@@ -15,7 +15,7 @@
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { type Card, laneSince } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardArg, cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { archivableOf } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { archivableOf } from "../board/round.ts";
 import { parseAge, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { BoardStore } from "./door.ts";

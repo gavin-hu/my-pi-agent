@@ -32,7 +32,7 @@ import {
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
 import type { PlanDeferred } from "./types.ts";
-import type { LandedPlan } from "@gavin-hu/pi-bytefly/lib/record/board/live-plans.ts";
+import type { LandedPlan } from "./board/live-plans.ts";
 import { type HeldAnswer, type StoreArtefact, type SweepResult, sweepPlanStore } from "./retention.ts";
 
 /** Removals one automatic pass may make, so a start pays a bound and a person pays the rest. */
@@ -65,7 +65,7 @@ async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAns
 	if (!roundThere && (await stat(join(stale, "cards")).catch(() => undefined)) !== undefined) {
 		return { refused: `the round is not at ${round} but its cards are at ${stale}` };
 	}
-	const { livePlanPaths } = await import("@gavin-hu/pi-bytefly/lib/record/board/live-plans.ts");
+	const { livePlanPaths } = await import("./board/live-plans.ts");
 	const names = new Set(await livePlanPaths(round, storeDir));
 	if (reviewPath !== undefined) {
 		const settled = resolvePlanArg(storeDir, reviewPath);
@@ -89,7 +89,7 @@ async function heldNames(storeDir: string, reviewPath?: string): Promise<HeldAns
  */
 export async function landedPlans(storeDir: string): Promise<LandedPlan[]> {
 	const [{ landedPlanPaths }, { roundDirBesidePlans }] = await Promise.all([
-		import("@gavin-hu/pi-bytefly/lib/record/board/live-plans.ts"),
+		import("./board/live-plans.ts"),
 		import("@gavin-hu/pi-bytefly/lib/record/team/root.ts"),
 	]);
 	return landedPlanPaths(roundDirBesidePlans(storeDir), storeDir);

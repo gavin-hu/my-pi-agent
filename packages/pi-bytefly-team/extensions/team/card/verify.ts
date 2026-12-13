@@ -30,22 +30,10 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import {
-	commitAndTree,
-	pairRefusal,
-	treeOfCommit,
-	type TreeOfSha,
-} from "@gavin-hu/pi-bytefly/lib/record/board/pair.ts";
-import { planEvidence, type RecordedRun, reusedEvidence } from "@gavin-hu/pi-bytefly/lib/record/workflow/evidence.ts";
+import { commitAndTree, pairRefusal, treeOfCommit, type TreeOfSha } from "../board/pair.ts";
+import { planEvidence, type RecordedRun, reusedEvidence } from "../evidence/evidence.ts";
 import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
-import {
-	behindBase,
-	carriedPast,
-	dirtyTree,
-	mergeClean,
-	PLATFORM_PATHS,
-	type TreePaths,
-} from "@gavin-hu/pi-bytefly/lib/host/git/facts.ts";
+import { behindBase, carriedPast, dirtyTree, mergeClean, PLATFORM_PATHS, type TreePaths } from "../git/facts.ts";
 import { landSubject } from "./land-subject.ts";
 import { failedSpotCheck, killedSpotCheck } from "./lead.ts";
 import { presentGate } from "./signs.ts";
@@ -55,7 +43,7 @@ import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 /**
  * The tree one commit names, bound to the tree the run was made in.
  *
- * The rule itself is `lib/record/board/pair.ts`'s, beside the record's shape; the door asks this module for
+ * The rule itself is `extensions/team/board/pair.ts`'s, beside the record's shape; the door asks this module for
  * it because a run and the pair it records are one question, and `card present` imports nothing else.
  */
 export function treeOfSha(pi: Pick<ExtensionAPI, "exec">, cwd: string): TreeOfSha {
@@ -79,9 +67,9 @@ export const VERIFY_TIMEOUT_MS = 10 * 60_000;
  * The retired pre-run: the size gates this board used to run before every card's own line.
  *
  * Kept, and unused, because the record it wrote still reaches readers — `sizeGates` on a sign, and the
- * round's `size gates: skipped (…)` clause (`lib/record/team/round-text.ts`) — and two suites outside
+ * round's `size gates: skipped (…)` clause (`extensions/team/round/round-text.ts`) — and two suites outside
  * this directory build that record from these three names. The decision that replaced it is
- * `board.gate`'s diagnosis in `lib/record/workflow/evidence.ts`; a card that owns the round's text can
+ * `board.gate`'s diagnosis in `extensions/team/evidence/evidence.ts`; a card that owns the round's text can
  * take this away with the field.
  */
 export const SIZE_GATES = "bun test test/gates/";

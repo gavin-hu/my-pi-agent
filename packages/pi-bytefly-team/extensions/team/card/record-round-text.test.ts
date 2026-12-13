@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { buildRound } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { buildRound } from "../board/round.ts";
 import { minuteOldCards } from "../../../../../test/helpers/fixtures/board-cards.ts";
 import {
 	formatRound,
@@ -21,7 +21,7 @@ import {
 	type RosterLabel,
 	roundTally,
 	withLiveOwner,
-} from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+} from "../round/round-text.ts";
 import { buildView } from "@gavin-hu/pi-bytefly-team/extensions/team/card/view.ts";
 
 const NOW = 1_760_000_000_000;
