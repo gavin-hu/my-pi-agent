@@ -19,6 +19,7 @@ import {
 	REVIEW_PAINT_MS,
 } from "../../../../../test/helpers/plan-browser.ts";
 import type { TestBrowser } from "../../../../../test/helpers/browser.ts";
+import type { Page } from "playwright-core";
 import { reviewSuite } from "../../../../../test/helpers/fixtures/plan-web.ts";
 
 let browser: TestBrowser;
@@ -91,6 +92,23 @@ function states(targets: readonly number[]): string {
 		return out;
 	})();
 })(${JSON.stringify(targets)})`;
+}
+
+/** The two scroll positions after two frames: what the wheel moved, and the drive's answer to it. */
+function scrollOf(): string {
+	return `new Promise(function (resolve) {
+		requestAnimationFrame(function () { requestAnimationFrame(function () {
+			var plan = document.getElementById("plan");
+			var list = document.querySelector("#review-notes .bf-aside__list");
+			resolve({ planScroll: Math.round(plan.scrollTop), columnScroll: Math.round(list.scrollTop) });
+		}); });
+	})`;
+}
+
+/** Puts the mouse in the middle of the notes column: the box a reader points at to move the page. */
+async function pointAtColumn(page: Page): Promise<void> {
+	const box = await page.$eval("#review-notes .bf-aside__list", (node) => node.getBoundingClientRect().toJSON());
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
 }
 
 /** A plan taller than any of the widths: sixty blocks, notes near the top, middle and bottom. */
@@ -212,6 +230,68 @@ describe.skipIf(REVIEW_CHROME === undefined)("the column beside the plan", () =>
 			await page.goto("about:blank");
 			await page.close();
 			await tall.close();
+		}
+	});
+
+	// Beside the pane the column has no scroll of its own and the plan is not its ancestor, so a wheel
+	// over it went nowhere: the drawer at 1280 and the track at 1440 are the one predicate's two layouts.
+	for (const width of [1440, 1280]) {
+		test(`forwards a wheel over the column to the plan at ${width}`, async () => {
+			const tall = await mountReview(TALL);
+			const page = await openPlanTab(browser, tall.url, { width, height: 900 });
+			try {
+				await pointAtColumn(page);
+				await page.mouse.wheel(0, 300);
+				const after = (await page.evaluate(scrollOf())) as { planScroll: number; columnScroll: number };
+				expect(after.planScroll, `the wheel scrolled the plan at ${width}`).toBeGreaterThan(0);
+				const drift = Math.abs(after.columnScroll - after.planScroll);
+				expect(drift, `the drive followed at ${width}`).toBeLessThanOrEqual(1);
+			} finally {
+				await page.goto("about:blank");
+				await page.close();
+				await tall.close();
+			}
+		});
+	}
+
+	test("reads a line-mode wheel as lines, not pixels", async () => {
+		// A mouse in Chromium sends pixels, so lines reach the page only as an event it dispatches
+		// itself — and that event must come back prevented: the plan moved, not a box under the pointer.
+		const tall = await mountReview(TALL);
+		const page = await openPlanTab(browser, tall.url, { width: 1280, height: 900 });
+		try {
+			const after = (await page.evaluate(`(function () {
+				var plan = document.getElementById("plan");
+				var list = document.querySelector("#review-notes .bf-aside__list");
+				var event = new WheelEvent("wheel", { deltaY: 3, deltaMode: 1, bubbles: true, cancelable: true });
+				list.dispatchEvent(event);
+				return { prevented: event.defaultPrevented, planScroll: Math.round(plan.scrollTop) };
+			})()`)) as { prevented: boolean; planScroll: number };
+			expect(after.prevented, "the forward consumed the wheel").toBe(true);
+			expect(after.planScroll, "three lines are three steps of sixteen").toBe(48);
+		} finally {
+			await page.goto("about:blank");
+			await page.close();
+			await tall.close();
+		}
+	});
+
+	test("a stacked row keeps the wheel for itself", async () => {
+		// At the phone's width the column is a row under the pane with its own scrollbar, so the forward
+		// is off: the wheel scrolls the row it points at, and the plan behind it does not move. The
+		// fixture is the noted one, because a row of three cards is too short to scroll at all.
+		const noted = await mountReview(NOTED);
+		const page = await openPlanTab(browser, noted.url, { width: 390, height: 900 });
+		try {
+			await pointAtColumn(page);
+			await page.mouse.wheel(0, 300);
+			const after = (await page.evaluate(scrollOf())) as { planScroll: number; columnScroll: number };
+			expect(after.planScroll, "the plan behind the row did not move").toBe(0);
+			expect(after.columnScroll, "the row took the wheel").toBeGreaterThan(0);
+		} finally {
+			await page.goto("about:blank");
+			await page.close();
+			await noted.close();
 		}
 	});
 
