@@ -82,6 +82,15 @@ export const MESSAGE_TTL_MS = 24 * 60 * 60_000;
  */
 export const UNHELD_GRACE_MS = 60 * 60_000;
 
+/**
+ * The sweep a pane older than a landing is without: a sweep is maintenance, so a no-op stands in for it.
+ *
+ * `store.ts` hands this to the deferred load of the temp sweep, the one module whose loss may not cost
+ * a caller its mail: every mail action prunes before it fetches, so a pane older than the merge that
+ * moved the sweep answers its mail still, and its next `/reload` sweeps what this skipped (#1728).
+ */
+export const NO_SWEEP = { dropStaleTemps: async (): Promise<void> => undefined };
+
 import type { SessionMode } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
 
 /**
