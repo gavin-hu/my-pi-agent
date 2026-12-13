@@ -18,7 +18,7 @@
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import { notesTally } from "./web-band.ts";
-import type { ReviewPageData } from "./web-payload.ts";
+import type { ProofCounts, ReviewPageData } from "./web-payload.ts";
 
 /** One entry of the page's `outline` island: a heading, its line, and whether it moved. */
 export interface OutlineEntry {
@@ -284,6 +284,7 @@ export function renderFacts(
 	notes: readonly AnchoredComment[],
 	counters: Record<number, ClientNode>,
 	entries: readonly OutlineEntry[],
+	proof?: ProofCounts,
 ): void {
 	const doc = (
 		globalThis as unknown as {
@@ -293,27 +294,14 @@ export function renderFacts(
 			};
 		}
 	).document;
-	// The plan's own marks, not a meter nobody can move: a check a `run` line proves is counted as
-	// proof, and one a person judges is counted as judged. A plan with no promise block says so.
-	const checks = Array.from(doc.querySelectorAll('.bf-promise__row[data-kind="check"]'));
-	const proven = checks.filter((row) => {
-		const mark = (row.querySelector?.(".bf-promise__mark") as ClientNode | null) ?? null;
-		return (mark?.textContent ?? "").trim() === "\u2713";
-	}).length;
-	let run = proven;
-	let judged = checks.length - proven;
-	if (checks.length === 0) {
-		// A plan with no promise block still names its proof: every step ends `— gate: <command |
-		// judged>`, and a claim a person judges says `judged`. Both are the plan's own marks, read
-		// from the document the page already drew rather than from a second source.
-		const text = doc.getElementById("plan")?.textContent ?? "";
-		const gates = (text.match(/\u2014 gate:/g) ?? []).length;
-		const judgedGates = (text.match(/\u2014 gate:\s*judged/g) ?? []).length;
-		run = Math.max(0, gates - judgedGates);
-		judged = judgedGates;
+	// The island's own count, painted as it stands: the server read the plan's promise once, so the
+	// first HTML paint and this one cannot disagree. An island from a build before the field leaves the
+	// server's text alone rather than recomputing it here.
+	if (proof !== undefined) {
+		const node = doc.getElementById("fact-proof");
+		if (node)
+			node.textContent = proof.run + proof.judged === 0 ? "none" : `${proof.run} run \u00b7 ${proof.judged} judged`;
 	}
-	const proof = doc.getElementById("fact-proof");
-	if (proof) proof.textContent = run + judged === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
 	// How long the review is: the sections the outline lists and the blocks the document drew.
 	const size = doc.getElementById("fact-size");
 	if (size)
@@ -357,13 +345,10 @@ export function renderFacts(
  * rather than in the frame that assembles them (#1678's split of web-page.ts).
  */
 export function reviewFacts(data: ReviewPageData): string {
-	// A step has no done state before approval, so the row that said `0/5 ticked` was a meter that
-	// could not move. These three can: how many checks a machine can prove, how long the review is,
-	// and how much has been said. The client keeps them true as notes are added and a revision lands.
-	const checks = data.promise.filter((line) => line.kind === "check").length;
-	const run = new Set(data.promise.filter((line) => line.kind === "run").map((line) => line.index)).size;
-	const judged = Math.max(0, checks - run);
-	const proof = checks === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
+	// The one count the island carries: the client paints the same field, so the server's first paint
+	// and every repaint word one number.
+	const { run, judged } = data.proof;
+	const proof = run + judged === 0 ? "none" : `${run} run \u00b7 ${judged} judged`;
 	const size = `${data.outline.length} sections \u00b7 ${data.blocks.length} blocks`;
 	const notes = data.notes.length;
 	return `<div class="review-facts" id="review-facts">
