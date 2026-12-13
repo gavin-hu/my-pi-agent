@@ -109,11 +109,6 @@ async function waitingTo(page: Page): Promise<string[]> {
 	);
 }
 
-/** One row's own debt chip, or "" when it owes nothing. */
-async function owedChip(page: Page, id: string): Promise<string> {
-	return drawnText(page, `#board-desk-list [data-mail="${id}"] .bf-tag`);
-}
-
 /** The message pane's own recipient line: the one place a single-recipient row is named. */
 async function readTo(page: Page): Promise<string> {
 	return drawnText(page, "#board-desk-read .board-mail__to");
@@ -160,18 +155,21 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 		"counts every untold file on its card and lists each send once",
 		async () => {
 			const page = await board.reuse();
+			// The rows are the mails panel's, and a case that inherits the works tab cannot see them.
+			await page.click("#board-view-mails");
 			// Each card counts what waits for it: the broadcast copy plus, for the handoff's recipient, one more.
 			expect(await cardMail(page, LEAD.label)).toBe(1);
 			expect(await cardMail(page, CORE.label)).toBe(2);
 			expect(await cardMail(page, PEER.label)).toBe(1);
-			// The desk lists what arrived — news too — newest first: the handoff, then the broadcast, whose
-			// three inboxes are one row naming them all.
-			expect(await headCount(page, "#board-desk-list .bf-section__cap")).toBe("2");
-			// A row names its recipient unless the message is this reader's alone: the desk draws the bus, so the
+			// The desk lists threads, and this bus holds one that no card names: the handoff and the broadcast
+			// are two messages of one thread, drawn as one row.
+			expect(await headCount(page, "#board-desk-list .bf-section__cap")).toBe("1 thread");
+			// A thread drawn is the only one, and the pane under it names each message's recipients: the
 			// handoff to one session says who, and the broadcast says how many it reached.
-			expect(await waitingTo(page)).toEqual([CORE.label, "all (3)"]);
-			const rows = await page.$$eval("#board-desk-list .board-mail", (nodes) => nodes.length);
-			expect(rows).toBe(2);
+			await page.waitForSelector("#board-desk-read .board-mail__to", { timeout: PAINT_MS });
+			expect(await readTo(page)).toContain(CORE.label);
+			const rows = await page.$$eval("#board-desk-list .board-desk__thread", (nodes) => nodes.length);
+			expect(rows).toBe(1);
 		},
 		CASE_MS,
 	);
@@ -180,15 +178,20 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 		"walks the column h and l put the reader in, and w opens the roster",
 		async () => {
 			// The pair the keys sheet promises: h and l move focus between the desk's columns, and j and k
-			// must follow the focus rather than always walking the mails. A reader in the cards column walks
-			// the cards, and the mails column follows the press.
+			// must follow the focus rather than always walking the mails. Two threads, so a step has somewhere
+			// to go: the carded one this message names, and the uncarded bucket the rest of the bus sits in.
+			await landMessage(
+				bus,
+				message({ id: "m-walk", about: "#3", to: idOf(CORE), toLabel: CORE.label, kind: "event" }),
+				clock.now() - 2_000,
+			);
 			const page = await board.reuse();
 			await page.click("#board-view-mails");
 			await page.waitForSelector("#board-view-panel-mails:not([hidden])", { timeout: PAINT_MS });
-			await page.waitForSelector("#board-desk-list .board-mail", { timeout: PAINT_MS });
-			// l enters the mails column at the row the desk is on; j moves the selection down it.
+			await page.waitForSelector("#board-desk-list .board-desk__thread", { timeout: PAINT_MS });
+			// l enters the reading column; j walks the threads from wherever the focus is, and the pane follows.
 			await page.keyboard.press("l");
-			const first = await page.getAttribute('#board-desk-list [aria-selected="true"]', "data-mail");
+			const first = await page.getAttribute('#board-desk-list [aria-selected="true"]', "data-thread");
 			await page.keyboard.press("j");
 			await page.waitForFunction(
 				(was: string) => {
@@ -198,33 +201,39 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 						}
 					).document;
 					const row = document.querySelector('#board-desk-list [aria-selected="true"]');
-					return row !== null && row.getAttribute("data-mail") !== was;
+					return row !== null && row.getAttribute("data-thread") !== was;
 				},
 				first ?? "",
 				{ timeout: PAINT_MS },
 			);
-			// h goes back to the cards column, where j presses a card and the mails column narrows to it. The
-			// column is entered at its own first control, which is the aggregate row: the session filter that
-			// used to hold that stop retired with the session scope (#1716).
+			// h goes back to the list, which is entered at the row the reader is on.
 			await page.keyboard.press("h");
 			const focused = await page.evaluate(() => {
 				const active = (globalThis as unknown as { document: { activeElement: { className?: string } | null } })
 					.document.activeElement;
 				return active === null || active.className === undefined ? "" : active.className;
 			});
-			expect(focused).toContain("board-desk__card-row");
+			expect(focused).toContain("board-desk__thread");
 			await page.keyboard.press("j");
-			await page.waitForSelector('#board-desk-cards .board-desk__card-row[aria-pressed="true"]', { timeout: PAINT_MS });
-			await page.waitForSelector("#board-desk-list .board-mail__group", { timeout: PAINT_MS });
+			await page.waitForSelector('#board-desk-list .board-desk__thread[aria-selected="true"]', { timeout: PAINT_MS });
+			// The pane follows the step: the thread it reads is the row the list selected.
+			const walked = await page.getAttribute(
+				'#board-desk-list .board-desk__thread[aria-selected="true"]',
+				"data-thread",
+			);
+			// The pane names the thread it reads by the card's ref, and the uncarded thread by its own word.
+			expect(await page.textContent("#board-desk-read .board-desk__head")).toContain(
+				walked === "none" ? "no card" : "#" + String(walked),
+			);
 			// w opens the same roster sheet the here button opens, and Esc gives it back.
 			await page.keyboard.press("w");
 			await page.waitForSelector("#board-roster-sheet:not([hidden])", { timeout: PAINT_MS });
 			expect(await page.getAttribute("#board-presence", "aria-expanded")).toBe("true");
 			await page.keyboard.press("Escape");
 			await page.waitForSelector("#board-roster-sheet", { state: "hidden", timeout: PAINT_MS });
-			// Leave the tab as the case found it: every card, and the works in front. `reuse()` reloads the
-			// address this tab is on, so a card left pressed would open the next case narrowed to it.
-			await page.click('#board-desk-cards .board-desk__card-row[data-card="all"]');
+			// Leave the tab as the case found it: no thread pinned, and the works in front. Escape drops the
+			// address's card, and `reuse()` reloads the address this tab is on.
+			await page.keyboard.press("Escape");
 			await page.click("#board-view-works");
 		},
 		CASE_MS,
@@ -274,10 +283,15 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			);
 			const page = await board.reuse();
 			await page.click("#board-view-mails");
-			await page.click('#board-desk-list [data-mail="m-drift"]');
+			// The message names no card, so it is a row of the uncarded thread: the pane is where its recipient
+			// is named, and the id a file claims is not the name the bus resolves it to.
+			await page.click('#board-desk-list [data-thread="none"]');
 			await page.waitForSelector("#board-desk-read .board-mail__whole", { timeout: PAINT_MS });
-			expect(await readTo(page)).toBe(CORE.label);
-			expect(await readTo(page)).not.toBe(PEER.label);
+			const names = await page.$$eval("#board-desk-read .board-mail__to", (nodes) =>
+				Array.from(nodes as ArrayLike<{ textContent: string | null }>, (node) => (node.textContent ?? "").trim()),
+			);
+			expect(names).toContain(CORE.label);
+			expect(names).not.toContain(PEER.label);
 		},
 		CASE_MS,
 	);
@@ -294,10 +308,10 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 				clock.now() - 15_000,
 			);
 			const page = await board.reuse();
-			// A case inherits the address the tab is on, and another may have left a card pressed: read the desk
-			// as every card, which is the state this case is about.
+			// A case inherits the address the tab is on, and another may have left a thread pinned: Escape drops
+			// it, which is the state this case is about.
 			await page.click("#board-view-mails");
-			await page.click('#board-desk-cards .board-desk__card-row[data-card="all"]');
+			await page.keyboard.press("Escape");
 			// The prune lands while the tab is booting, and a frame may still be in flight: wait for the foot
 			// that names the unheld mail before counting, so the case reads one settled frame.
 			await page.waitForFunction(
@@ -310,9 +324,12 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 				{ timeout: PAINT_MS },
 			);
 			expect(await waitingTo(page)).not.toContain("ops-pruned");
-			// The caption counts the rows the list drew, and the row that is not drawn is not one of them.
-			const rows = await page.$$eval("#board-desk-list .board-mail", (nodes) => nodes.length);
-			expect(Number(await headCount(page, "#board-desk-list .bf-section__cap"))).toBe(rows);
+			// The caps count the rows the list drew, section by section, and the row that is not drawn is not one.
+			const rows = await page.$$eval("#board-desk-list .board-desk__thread", (nodes) => nodes.length);
+			const caps = await page.$$eval("#board-desk-list .bf-section__cap .bf-section__count", (nodes) =>
+				nodes.map((node) => node.textContent ?? ""),
+			);
+			expect(caps.reduce((sum, text) => sum + Number(text.split(" ")[0] ?? 0), 0)).toBe(rows);
 			expect(await paneLines(page)).toContain("1 message in an inbox nobody holds \u2014 /mails \u00b7 Unheld ends it");
 		},
 		CASE_MS,
@@ -326,14 +343,20 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			const asked = message({ id: "m-ask", kind: "ask", key: "ask-key", to: idOf(CORE), toLabel: CORE.label });
 			await landMessage(bus, asked, clock.now() - 20_000);
 			const before = await board.reuse();
-			expect(await owedChip(before, "m-ask")).toBe("owes an answer");
+			// The debt lines the pane prints: the ask's own is one of them.
+			const owed = async (page: Page): Promise<number> =>
+				page.$$eval("#board-desk-read .board-mail__debt", (nodes) => nodes.length);
+			const askedLines = await owed(before);
+			expect(askedLines).toBeGreaterThan(0);
 			await landMessage(
 				bus,
 				message({ id: "m-reply", to: idOf(CORE), toLabel: CORE.label, replyTo: "ask-key" }),
 				clock.now() - 5_000,
 			);
 			const after = await board.reuse();
-			expect(await owedChip(after, "m-ask")).toBe("");
+			// The answer names the ask, so one debt line leaves the thread: nobody deleted a file, and the
+			// message that answered is drawn with the rest.
+			expect(await owed(after)).toBe(askedLines - 1);
 		},
 		CASE_MS,
 	);
@@ -344,30 +367,29 @@ describe.skipIf(CHROME === undefined)("the Team tab's mail, over a real bus", ()
 			const page = await board.reuse();
 			// The tab the rows live on: the desk is the mails panel's whole body, and a press needs it visible.
 			await page.click("#board-view-mails");
-			await page.waitForSelector("#board-desk-list .board-mail", { timeout: PAINT_MS });
-			const id = await page.getAttribute("#board-desk-list .board-mail", "data-mail");
-			expect(id).toBeTruthy();
-			const row = `#board-desk-list [data-mail="${String(id)}"]`;
-			// The row a reader presses is the one the message pane holds: the whole body, at the desk's
-			// measure, not in a dialog and not folded under the row.
+			await page.waitForSelector("#board-desk-list .board-desk__thread", { timeout: PAINT_MS });
+			const key = await page.getAttribute("#board-desk-list .board-desk__thread", "data-thread");
+			expect(key).toBeTruthy();
+			const row = `#board-desk-list [data-thread="${String(key)}"]`;
+			// The thread a reader presses is the one the pane reads: the whole thread, one message a row.
 			await page.click(row);
-			await page.waitForSelector("#board-desk-read .board-mail__whole", { timeout: PAINT_MS });
+			await page.waitForSelector("#board-desk-read .board-desk__said", { timeout: PAINT_MS });
 			expect(await page.getAttribute(row, "aria-selected")).toBe("true");
-			// The selection is the address, so the message a reader is on is the message a link names.
-			expect(new URL(page.url()).searchParams.get("id")).toBe(String(id));
-			// A frame rebuilds the list without taking it away: the id is the board's, not a class the paint eats.
+			// The selection is the address, so the thread a reader is on is the thread a link names.
+			expect(new URL(page.url()).searchParams.get("card")).toBe(String(key));
+			// A frame rebuilds the list without taking it away: the key is the board's, not a class the paint eats.
 			await landMessage(
 				bus,
 				message({ id: "m-while-open", to: idOf(CORE), toLabel: CORE.label, kind: "handoff" }),
 				clock.now() - 1_000,
 			);
 			await awaitFrame(page, { after: (await frames(page)) - 1 });
-			await page.waitForSelector("#board-desk-read .board-mail__whole", { timeout: PAINT_MS });
+			await page.waitForSelector("#board-desk-read .board-desk__said", { timeout: PAINT_MS });
 			expect(await page.getAttribute(row, "aria-selected")).toBe("true");
-			// And Escape puts the desk back on its list, which is the one place the narrow layout can go.
+			// And Escape gives the pin up, so a link cannot leave a reader on one thread with no way back.
 			await page.keyboard.press("Escape");
 			await page.waitForFunction(
-				() => (globalThis as unknown as { location: { search: string } }).location.search.includes("id=") === false,
+				() => (globalThis as unknown as { location: { search: string } }).location.search.includes("card=") === false,
 				undefined,
 				{ timeout: PAINT_MS },
 			);
