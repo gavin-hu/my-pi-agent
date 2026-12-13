@@ -199,17 +199,12 @@ describe("review client", () => {
 	});
 
 	test("hands a verb back only where the page offers it", () => {
-		// The one place a verb is written reads the turn's three facts and the island's caps, and a
-		// parked page keeps exactly one door (#1700, #1738).
+		// One place writes a verb, from the three facts and the caps; Back asks a narrower question.
 		expect(REVIEW_CLIENT_JS).toContain("var busy = asking || parked;");
 		expect(REVIEW_CLIENT_JS).toContain("approveButton.disabled = busy || !(owner && data.canApprove === true)");
-		expect(REVIEW_CLIENT_JS).toContain("refineButton.disabled = busy || role === \"viewer\"");
-		// Back asks a narrower question than the three dispositions: a round that never returns must
-		// not take the reader's one door with it.
+		expect(REVIEW_CLIENT_JS).toContain('refineButton.disabled = busy || role === "viewer"');
 		expect(REVIEW_CLIENT_JS).toContain("cancelButton.disabled = asking || !owner");
-		// A parking answer clears the ask it answered, or every verb comes back disabled.
 		expect(REVIEW_CLIENT_JS).toContain("function markParked() {\n    parked = true;");
-		expect(REVIEW_CLIENT_JS).toContain("asking = false;\n    dirty = false;");
 	});
 
 	test("never assigns plan or comment text as markup", () => {

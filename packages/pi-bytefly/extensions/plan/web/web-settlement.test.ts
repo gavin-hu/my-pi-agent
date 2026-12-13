@@ -1,11 +1,15 @@
-/**
- * The settlements the page can post and the keys that reach them: one submit path
- * for saves, approvals, posts, and cancels, and a keymap that reads the surface the
- * page wired.
- */
+/** The settlements the page can post and the keys that reach them: one submit path, one keymap. */
 
 import { describe, expect, test } from "bun:test";
-import { approveReview, busy, cancelReview, refineReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
+import {
+	approveReview,
+	busy,
+	cancelReview,
+	refineReview,
+	saveReview,
+	submitNotes,
+	WEB_SETTLE_JS,
+} from "./web-settle.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { handleKey, rememberSelection, WEB_KEYS_JS } from "./web-keys.ts";
 
@@ -76,8 +80,7 @@ describe("review settlement", () => {
 		expect(calls.draft).toBe(1);
 		expect(onOk).toBe(1);
 		expect(painted).toEqual([{ text: "Saved.", kind: "saved" }]);
-		// The ask answered, so the verbs come back: the handback is the success path's too, which is
-		// what stops a save from taking them away for good (#1738).
+		// The ask answered, so the success path hands the verbs back too — the latch that never did.
 		expect(calls.handed).toEqual([""]);
 	});
 
@@ -103,8 +106,7 @@ describe("review settlement", () => {
 		// The press is not the draft's end: the page re-reads and carries it, so the reader presses
 		// once more against text they can now see.
 		expect(calls.reload).toEqual(["The plan changed; your comments are kept \u2014 check them, then save again."]);
-		// The refusal hands the verbs back with its sentence: the copy asks the reader to press again,
-		// and a page whose doors stayed off made that press impossible (#1738).
+		// The refusal hands the verbs back with its sentence, so the press it asks for can land.
 		expect(calls.handed).toEqual(["a link is bound to @mei"]);
 	});
 
@@ -132,15 +134,11 @@ describe("review settlement", () => {
 		expect(calls.sent).toEqual([]);
 	});
 
-	/**
-	 * A parked page is the one state a verb answers differently from a door: three dispositions are
-	 * Pi's now, and Back is the reader's way out of a round that never returns (891858).
-	 */
+	/** A parked page: three dispositions are Pi's, and Back is the reader's way out (891858). */
 	test("a parked page takes no disposition, and keeps its one door out", () => {
 		const { deps, calls } = harness({ ok: true, status: 200, body: null }, { parked: () => true });
-		expect(saveReview(deps)).toBeNull();
-		expect(refineReview(deps, "tighten the steps")).toBeNull();
-		expect(approveReview(deps)).toBeNull();
+		for (const door of [() => saveReview(deps), () => refineReview(deps, "tighter"), () => approveReview(deps)])
+			expect(door()).toBeNull();
 		expect(calls.sent).toEqual([]);
 		expect(cancelReview(deps)).not.toBeNull();
 		expect(calls.sent).toEqual(["/api/cancel?token=s3cret"]);

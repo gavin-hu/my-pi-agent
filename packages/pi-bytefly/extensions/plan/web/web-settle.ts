@@ -143,8 +143,8 @@ export function submitNotes(
 				deps.markClean();
 				deps.clearDraft();
 				// The ask is over, so the verbs come back here rather than at the parking: a save parks the
-				// page, and a verb handed back after that would be handed back under `parked` and never
-				// return — the latch #1738 found.
+				// page, and one handed back after that would be handed back under `parked` and never come
+				// back at all — the latch #1738 found.
 				deps.handBack();
 				// The revision the write landed in, when the server names one: the page prints it, so
 				// "did my note land" is a fact a reader can compare with the header rather than a feeling.
