@@ -388,7 +388,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	const proof = answer.rows.length === 0 ? "" : `\nproof: ${proofText(answer.rows)}`;
 	// The one fact a landing owes the panes older than it: a module the merge took out of the tree is
 	// one they hold the specifier to, and no write on this side can put it back (#1728).
-	const reload = reloadLine(answer.rows);
+	const reload = reloadLine(answer.rows) ?? "";
 	const told = await tellHolder({
 		pi,
 		ctx,

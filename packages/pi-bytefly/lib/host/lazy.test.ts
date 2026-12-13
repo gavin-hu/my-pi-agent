@@ -194,6 +194,15 @@ describe("a load the tree no longer has", () => {
 		await expect(deferredLoad(Promise.reject(thrown))).rejects.toThrow(thrown);
 		expect(await deferredLoad(Promise.resolve("loaded"))).toBe("loaded");
 	});
+
+	test("stands a substitute in for the caller whose load is maintenance", async () => {
+		// The bus's sweep is the caller: every mail action prunes first, so a pane that lost the sweep's
+		// module must still answer its mail (#1728).
+		expect(await deferredLoad(Promise.reject(missing("lib/a/sweep.ts")), "nothing to sweep")).toBe("nothing to sweep");
+		// And only for a gone module: a substitute must not swallow a module's own throw.
+		const thrown = new Error("the sweep threw on its own first line");
+		await expect(deferredLoad(Promise.reject(thrown), "nothing to sweep")).rejects.toThrow(thrown);
+	});
 });
 
 describe("keyed specifier", () => {
