@@ -81,7 +81,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 			expect(await page.$eval(active, (node) => node.getAttribute("data-line"))).toBe("1");
 			// The step is the reader's, not only the wash's: the keyboard lands on the block and the
 			// quiet region says where in the document that is (#1723).
-			expect(await page.evaluate("document.activeElement.getAttribute('data-line')")).toBe("1");
+			expect(await page.$eval("#plan .bf-block:focus", (node) => node.getAttribute("data-line"))).toBe("1");
 			expect(await page.textContent("#review-announce")).toMatch(/^Block 2 of \d+$/);
 			await page.keyboard.press("k");
 			expect(await page.$eval(active, (node) => node.getAttribute("data-line"))).toBe("0");

@@ -305,12 +305,8 @@ ${WEB_LAYER_CSS}
    carry the state, and dimming the 12px label to 72% put it at 3.12:1 (2.81:1 in light). */
 .bf-comment--resolved .bf-comment__body{color:var(--muted)}
 .bf-comment__resolved{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--success)}
-/* A note's actions are the reader's own errand, so the row waits for the pointer the way the block's
-   plus button does: a column where every card offers three verbs at rest reads as a toolbar (#1723).
-   Opacity rather than display, because the row keeps its box and its tab stop — which is what reveals
-   it again when the keyboard arrives inside the card. */
-.bf-comment__actions{display:flex;gap:4px;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
-.bf-comment:hover .bf-comment__actions,.bf-comment:focus-within .bf-comment__actions{opacity:1}
+/* A note's actions wait for the reader, as the block's plus button does: opacity keeps the row's box and its tab stop, and a hover or the keyboard inside the card is what draws it (#1723). */
+.bf-comment__actions{display:flex;gap:4px;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}.bf-comment:hover .bf-comment__actions,.bf-comment:focus-within .bf-comment__actions{opacity:1}
 /* What the note is, and what became of it: the two facts a refinement adds to a card. The intent is
    the agent's instruction, so it sits before the author and reads at the same weight as a label. */
 .bf-note__intent{font:var(--fw-medium) var(--fs-xs) var(--font-ui);color:var(--accent);letter-spacing:.02em}
