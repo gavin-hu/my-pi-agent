@@ -295,15 +295,15 @@ describe("plan review sections", () => {
 });
 
 describe("plan review actions", () => {
-	test("r refines, w opens the browser, Esc keeps planning", () => {
+	test("r refines, Esc keeps planning, and w is no key at all", () => {
 		for (const [key, action] of [
 			["r", "refine"],
-			["w", "browser"],
+			["w", ""],
 			[ESCAPE, "keep"],
 		] as const) {
 			const chosen = planReview();
 			chosen.component.handleInput(key);
-			expect(chosen.actions).toEqual([action]);
+			expect(chosen.actions).toEqual(action === "" ? [] : [action]);
 		}
 	});
 

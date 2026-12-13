@@ -53,17 +53,17 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     var count = notesTally(notes).open;
     var suffix = " \u00b7 " + count + (count === 1 ? " open note" : " open notes");
     if (dirty && !saved && !approved && !closed) suffix += " \u00b7 unsaved";
-    // Parked is not settled: the review is still this page's, and who has it is the one fact the
-    // chip owes a reader who just pressed Save.
-    if (parked && !saved && !approved && !closed) suffix += " \u00b7 with Pi";
     // A settled review says so whatever the connection is doing: settling ends the stream, and
     // none of these three is a stream state.
     var settled = approved || saved || closed;
+    // Parked is not settled: the round went back to Pi (a save, a refine) and the page stays for the
+    // revision. The word is "working" because that is what the reader is owed — the terminal has the
+    // round, and this page is what follows it (891858).
+    var parkedNow = parked && !settled;
     if (approved) paintLive(stateEl, "success", "approved" + suffix);
-    // A refine ends the page without approving it, so it takes the closed flag and its own word.
-    else if (refined) paintLive(stateEl, "", "refined" + suffix);
     else if (saved) paintLive(stateEl, "success", "saved" + suffix);
     else if (closed) paintLive(stateEl, "", "closed" + suffix);
+    else if (parkedNow) paintLive(stateEl, "accent", "working \u00b7 with Pi" + suffix);
     else paintLiveState(stateEl, liveState, suffix);
     // A stream that has gone is where this page stops being true, so it offers the reload
     // beside the state that says so. A conflict, which said the same thing about the file,
