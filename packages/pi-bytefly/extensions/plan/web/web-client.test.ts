@@ -11,7 +11,7 @@ import { splitModule } from "../../../../../test/helpers/bundle.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { WEB_NOTE_JS } from "./web-note.ts";
 import { WEB_VIEWS_JS } from "./web-views.ts";
-import { approveReview, cancelReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
+import { approveReview, cancelReview, refineReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
 import { RUNTIME_PROVIDES } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
 
 describe("review client", () => {
@@ -62,6 +62,17 @@ describe("review client", () => {
 		expect(save).toContain("deps.markParked()");
 		expect(save).not.toContain("deps.settleStream()");
 		expect(String(approveReview)).toContain('deps.markSettled("approved")');
+	});
+
+	test("a refine parks too, and the parked chip says the page is working", () => {
+		// A refine is answered like a save — the model rewrites and `present` runs again — so the page
+		// keeps its stream and waits; the chip's word is "working", with Pi named as who has it (#1724).
+		const refine = String(refineReview);
+		expect(refine).toContain('deps.base() + "/api/refine"');
+		expect(refine).toContain("deps.markParked()");
+		expect(refine).not.toContain("deps.markSettled");
+		expect(refine).not.toContain("deps.settleStream()");
+		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "accent", "working \\u00b7 with Pi" + suffix)');
 	});
 
 	test("shows the server's own reason when a write conflicts", () => {

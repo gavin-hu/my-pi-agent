@@ -321,10 +321,10 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		let stopTicker: () => void = () => {};
 		const finish = (result: PlanReviewResult): void => {
 			if (settled) return;
-			// A save parks the page: the plan is about to be rewritten and the next ask about it reuses
-			// this tab, its token and its stream. Everything else — approve, cancel, a closed tab, a
-			// shutdown — ends the review for good.
-			if (result.status === "saved" && !viewing) {
+			// A round that goes back to Pi parks the page: the plan is about to be rewritten and the next ask
+			// about it reuses this tab, its token and its stream. A refine is answered the same way as a save —
+			// the direction reaches the model, the model rewrites, `present` runs again — so both park (891858).
+			if ((result.status === "saved" || result.status === "refined") && !viewing) {
 				// The round is answered and the page stays. The next round is opened by the ask that
 				// reuses this tab, so a caller still holding this promise sees the answer it asked for.
 				parked = true;

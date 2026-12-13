@@ -30,7 +30,7 @@ const REVIEW_ENDING: ScreenHint[] = [
 /**
  * The read's first tier: the two ways out, and no key that signs. `Esc` returns to the list a read
  * was opened from — the store on the lane and row it was left on — and `w` is the page.
- */const VIEW_ENDING: ScreenHint[] = ["Esc back", { text: "w browser", color: "accent" }];
+ */ const VIEW_ENDING: ScreenHint[] = ["Esc back", { text: "w browser", color: "accent" }];
 
 /**
  * Second tier: what opens another surface, kept while the ends and the jump fit.

@@ -368,9 +368,10 @@ export async function runBrowserReview(
 			...(published === undefined ? {} : { published }),
 		};
 	} finally {
-		// A save parks the page: the comments are the model's to work from, the tab stays where the
-		// reader left it, and the next `present` answers through it. Closing here would strand a
-		// page that is about to be told the revision — so only a round that ended it is closed.
+		// A round that goes back to Pi parks the page — a save and a refine both do: the comments and the
+		// direction are the model's to work from, the tab stays where the reader left it, and the next
+		// `present` answers through it. Closing here would strand a page that is about to be told the
+		// revision, so only a round that ended the review is closed.
 		if (session.parked !== true) await session.close();
 	}
 }
