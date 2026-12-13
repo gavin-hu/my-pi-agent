@@ -92,7 +92,7 @@ describe("the document", () => {
 			"board-no-cards-hint",
 			"board-no-match-clear",
 			"board-desk",
-			"board-desk-who",
+			"board-desk-cards",
 			"board-desk-list",
 			"board-desk-read",
 			"board-where",

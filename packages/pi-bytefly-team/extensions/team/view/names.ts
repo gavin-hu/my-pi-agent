@@ -103,6 +103,22 @@ export const BOARD_CLASS = {
 	teamColumn: "board-team__column",
 	teamEmpty: "board-team__empty",
 	teamSkeleton: "board-team__skeleton",
+	/** The who filter's head: the scope in force, and the list it opens. */
+	deskCards: "board-desk__cards",
+	deskCardsHead: "board-desk__cards-head",
+	/** The filter's own control: the scope in force, with the list it opens under it. */
+	deskWhoToggle: "board-desk__who-toggle",
+	/** The card list: one row per card a message names, newest first and `no card` last. */
+	deskCardList: "board-desk__card-list",
+	deskCardRow: "board-desk__card-row",
+	/** The row's envelope: the ref, the title, the debt, and the count the mails column keeps. */
+	deskCardTop: "board-desk__card-top",
+	deskCardRef: "board-desk__card-ref",
+	deskCardTitle: "board-desk__card-title",
+	deskCardMark: "board-desk__card-mark",
+	deskCardCount: "board-desk__card-count",
+	/** The row's second line: the card's lane and owner, or what the board holds instead. */
+	deskCardFacts: "board-desk__card-facts",
 
 	// Left: one row per session, the lead pinned first.
 	agents: "board-team__agents",

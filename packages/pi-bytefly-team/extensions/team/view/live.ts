@@ -182,7 +182,7 @@ const liveTemplate = String.raw`(function () {
    * the sheet's column, the mail's — so a host that already has content is left alone.
    */
   function teamSkeleton() {
-    var hosts = ["board-band", "board-fleet", "board-desk-list"];
+    var hosts = ["board-band", "board-fleet", "board-desk-cards", "board-desk-list"];
     for (var h = 0; h < hosts.length; h++) {
       var root = document.getElementById(hosts[h]);
       if (!root || root.childElementCount > 0) continue;
@@ -386,6 +386,8 @@ const liveTemplate = String.raw`(function () {
     board.mailClosed = undefined;
     board.mailId = new URL(window.location.href).searchParams.get("id") || undefined;
     board.whoId = new URL(window.location.href).searchParams.get("who") || undefined;
+    board.cardId = new URL(window.location.href).searchParams.get("card") || undefined;
+    board.whoOpen = false;
     // Where the reader is and has been: the two marks a card face can wear, which live as
     // long as the tab does and never reach the store.
     board.current = undefined;

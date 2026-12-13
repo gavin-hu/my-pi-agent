@@ -1,11 +1,12 @@
 /**
  * The Mails desk: the bus's tab as a place to read, not a queue to clear.
  *
- * Three panes, and each answers a question the other two cannot:
+ * Two panes, and the cards column beside them answers the third question:
  *
- * - **Who** is not mail. It is the filter over the bus's sessions, and its own module — `desk-who.ts`
- *   owns the rows, the counts they promise and the words a state is drawn by. This pane asks it for the
- *   rows and for the rows it will draw under them, and the two halves reach each other through `board`.
+ * - **The cards column** (`desk-cards.ts`) is the index the tab is opened by: one row per card a message
+ *   names, newest first, with the who filter at its head. It is not a list of sessions — the sessions are
+ *   the filter over the mail, and `here` is the roster a reader reads — and it is the column the mails
+ *   pane is narrowed by.
  * - **The list** is what arrived from, to, or about the selected session, newest first — one row per
  *   message: who sent it, who it reached, what it still owes, and the first line of what it says. With
  *   a session selected the end that is that session is not printed, because the filter already said it.
@@ -21,6 +22,7 @@
  * Same rule as the rest of the client: every value arrives as `textContent`.
  */
 
+import { CARDS_CSS } from "./desk-cards.ts";
 import { WHO_CSS } from "./desk-who.ts";
 
 /** The desk's client, spliced into the page's one body beside the other fragments. */
@@ -64,11 +66,10 @@ const deskTemplate = String.raw`(function () {
   function tracks() {
     if (board.deskPanes !== undefined) return board.deskPanes;
     var root = document.getElementById("board-desk");
-    var who = document.getElementById("board-desk-who");
     var list = document.getElementById("board-desk-list");
     var read = document.getElementById("board-desk-read");
-    if (!root || !who || !list || !read) return undefined;
-    board.deskPanes = { root: root, who: who, list: list, read: read };
+    if (!root || !list || !read) return undefined;
+    board.deskPanes = { root: root, list: list, read: read };
     return board.deskPanes;
   }
 
@@ -80,17 +81,15 @@ const deskTemplate = String.raw`(function () {
     build(slot);
   }
 
-  /** The row the desk is filtered by, or the everyone row when the address names a session it no longer draws. */
   function whoSelected(rows) {
     for (var i = 0; i < rows.length; i++) if (rows[i].id === board.whoId) return rows[i];
     return rows[0];
   }
 
-  /** The card a message names, when the board still holds it: "about" carries the ref a card was filed under. */
+  // The card a message names, when the board still holds it: desk-cards.ts owns the key a message's
+  // about is filed under, so this pane asks the same function the cards column groups by.
   function cardOf(view, message) {
-    if (message.about === undefined) return undefined;
-    var id = String(message.about).replace(/^#/, "");
-    return board.findCard(view, id);
+    return board.deskCardOf(view, message);
   }
 
   /** The selected message, or undefined when the address names one this list no longer holds. */
@@ -295,10 +294,10 @@ const deskTemplate = String.raw`(function () {
   /**
    * One frame on the desk.
    *
-   * The three panes have three signatures, because they move on different clocks: a message landing must
-   * not rebuild the text somebody is reading, selecting a row must not rebuild the list it sits in, and a
-   * session going quiet must not rebuild the message — except for the facts that name it, which the read
-   * pane's own signature carries.
+   * The two panes have two signatures, because they move on different clocks: a message landing must not
+   * rebuild the text somebody is reading, and selecting a row must not rebuild the list it sits in — except
+   * for the facts that name the selected one, which the read pane's own signature carries. The cards
+   * column keeps its own signature, in its own module.
    */
   board.renderDesk = function (view) {
     var shell = tracks();
@@ -307,39 +306,19 @@ const deskTemplate = String.raw`(function () {
     var page = view.mail === undefined ? { items: [], remaining: 0, unheld: 0 } : view.mail;
     var remaining = page.remaining === undefined ? 0 : page.remaining;
     var unheld = page.unheld === undefined ? 0 : page.unheld;
-    var rows = board.whoOf(view);
-    var scope = whoSelected(rows);
-    var shown = board.filteredBy(items, scope.id);
+    var scopeId = board.whoId === undefined ? ALL : board.whoId;
+    var scope = { id: scopeId, name: board.whoNameOf(view, scopeId) };
+    var shown = board.messagesOf(view);
     var addressed = selectedOf(shown);
-    // The newest message is what a desk opens on, so the third pane is never an instruction to a reader
+    // The newest message is what a desk opens on, so the message pane is never an instruction to a reader
     // who has not clicked yet — and the closed fact is the one that stops it coming back: Esc said no.
     var showing = addressed === undefined && board.mailClosed !== true && shown.length > 0 ? shown[0] : addressed;
-    board.whoId = scope.id;
     board.deskMail = showing === undefined ? undefined : showing.id;
     board.deskShown = [];
     for (var s = 0; s < shown.length; s++) board.deskShown.push(shown[s].id);
     shell.root.setAttribute("data-reading", showing === undefined ? "false" : "true");
 
-    var whoSig = ["who:" + scope.id + "/" + rows.length];
-    for (var w = 0; w < rows.length; w++) {
-      whoSig.push(
-        rows[w].id + ":" + rows[w].count + ":" + (rows[w].state || "") + ":" + (rows[w].mail === undefined ? "" : rows[w].mail) + ":" + (rows[w].overdue === undefined ? "" : rows[w].overdue.count)
-      );
-    }
-    fillTrack(shell.who, whoSig.join("|"), function (slot) {
-      // The head is drawn at one too: the pane keeps its own count, the way an empty lane keeps its own.
-      slot.appendChild(paneHead("who", rows.length));
-      // No bus is not an empty bus: a page that cannot say who is around says so, rather than drawing
-      // the everyone row alone as if the repository had one session.
-      if (view.teammates === undefined) {
-        slot.appendChild(el("p", N.teamEmpty, "no bus here: this page cannot say who is around \u2014 every message it holds is under everyone"));
-      }
-      var list = el("ul", N.deskWhoList);
-      for (var r = 0; r < rows.length; r++) list.appendChild(board.deskWhoRow(view, rows[r], rows[r].id === scope.id));
-      slot.appendChild(list);
-    });
-
-    var listSig = ["mail:" + shown.length + "/" + remaining + "/" + unheld + "/" + scope.id];
+    var listSig = ["mail:" + shown.length + "/" + remaining + "/" + unheld + "/" + scope.id + "/" + (board.cardId || ALL)];
     listSig.push("sel:" + (showing === undefined ? "-" : showing.id));
     for (var i = 0; i < shown.length; i++) {
       var ends = [];
@@ -403,11 +382,13 @@ const deskTemplate = String.raw`(function () {
     }
   };
 
-  /** The address is the desk's whole state: which session, and which message, or neither. */
+  /** The address is the desk's whole state: which session, which card, and which message, or none. */
   function writeAddress() {
     var url = new URL(window.location.href);
     if (board.whoId === undefined || board.whoId === ALL) url.searchParams.delete("who");
     else url.searchParams.set("who", board.whoId);
+    if (board.cardId === undefined || board.cardId === ALL) url.searchParams.delete("card");
+    else url.searchParams.set("card", board.cardId);
     if (board.mailId === undefined) url.searchParams.delete("id");
     else url.searchParams.set("id", board.mailId);
     window.history.replaceState(null, "", url.toString());
@@ -438,15 +419,41 @@ const deskTemplate = String.raw`(function () {
    */
   board.showWho = function (id) {
     board.whoId = id === undefined ? ALL : id;
+    board.whoOpen = false;
     // A reader who has just chosen a partner wants that partner's mail open, not the pane they closed.
     board.mailClosed = false;
     var view = board.view;
-    var shown = view === undefined ? [] : board.filteredBy(board.itemsOf(view), board.whoId);
+    if (view !== undefined) board.keepCardIn(view);
+    var shown = view === undefined ? [] : board.messagesOf(view);
     var keep = false;
     for (var i = 0; i < shown.length; i++) if (shown[i].id === board.mailId) keep = true;
     if (!keep) board.mailId = undefined;
     writeAddress();
-    if (view !== undefined) board.renderDesk(view);
+    if (view !== undefined) {
+      board.renderCards(view);
+      board.renderDesk(view);
+    }
+  };
+
+  /**
+   * Narrow the mails column to one card, or back to every card.
+   *
+   * The card is the address's third selection, and a message it no longer holds is dropped the way a
+   * filter change drops one: a link that says "#1607, message m-3" must name a message in #1607.
+   */
+  board.showCard = function (key) {
+    board.cardId = key === undefined || key === ALL ? undefined : key;
+    board.mailClosed = false;
+    var view = board.view;
+    var shown = view === undefined ? [] : board.messagesOf(view);
+    var keep = false;
+    for (var i = 0; i < shown.length; i++) if (shown[i].id === board.mailId) keep = true;
+    if (!keep) board.mailId = undefined;
+    writeAddress();
+    if (view !== undefined) {
+      board.renderCards(view);
+      board.renderDesk(view);
+    }
   };
 
   /** The message the desk is on, and the list it is in: the two facts the keys move between. */
@@ -500,8 +507,8 @@ const deskTemplate = String.raw`(function () {
  * message's own head — because three heads across the top of a tri-pane that disagreed by 8px would read
  * as a rendering fault.
  */
-export const DESK_CSS = `${WHO_CSS}${String.raw`
-/* THE DESK — who, the mail that names them, and the message it opened. */
+export const DESK_CSS = `${CARDS_CSS}${WHO_CSS}${String.raw`
+/* THE DESK — the cards the bus's mail is about, the mail that names them, and the message it opened. */
 .board-desk{display:grid;grid-template-columns:minmax(0,18rem) minmax(0,22rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:var(--space-4);min-height:0;height:100%;padding:0 0 var(--space-4)}
 /* The panel is where the desk's height comes from. A pane scrolls only when the box that holds it has a
    definite one: with the panel at auto the desk is as tall as its content, every pane's overflow never

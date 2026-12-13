@@ -1,16 +1,17 @@
 /**
- * The who pane: the filter over the bus's sessions, and the rows it draws.
+ * The who filter's data: the scope over the bus's sessions, and the rows it offers.
  *
- * It is not mail, and it is not the roster #1689 removed. Each row carries the two debts that make the
- * list beside it legible — the mail this desk holds that names that session, and the asks the session
- * has let sit past the bound — and the first is a *promise about the next pane*: the rows the list will
- * draw under this row, computed by the one function that also builds them, never a count from somewhere
- * else. Who is here stays the chrome's `here` sheet, so this column wears no monogram, no machine and
- * no card list: it earns its width as a filter or it does not earn it at all.
+ * It is not mail, and it is not the roster #1689 removed. The rows are drawn only while the filter's
+ * list is open, at the head of the cards column (`desk-cards.ts`), and each carries the two debts that
+ * make the list beside it legible — the mail this desk holds that names that session, and the asks it has
+ * let sit past the bound — and the first is a *promise about the mails pane*: the rows it will draw under
+ * this row, computed by the one function that also builds them, never a count from somewhere else. Who is
+ * here stays the chrome's `here` sheet, so this column wears no monogram, no machine and no card list: the
+ * filter earns its row or it does not earn it at all.
  *
- * Its own module because it is the pane the list is filtered by rather than a part of the list: the
- * desk's client asks it for rows and for the filter, and the two halves publish what they need on
- * `board` the way every fragment of this bundle does.
+ * Its own module because the sessions are the filter the mails pane is narrowed by rather than a
+ * population of their own: the cards column asks it for rows and for the scope, and the two halves
+ * publish what they need on `board` the way every fragment of this bundle does.
  */
 
 /** The who pane's client, spliced into the page's bundle beside the desk's. */
