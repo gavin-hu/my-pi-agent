@@ -61,7 +61,7 @@ describe("plan review footer", () => {
 		expect(scrollRow(plain.component)).not.toContain(GLYPHS.plan);
 	});
 
-	test("colors the approve, refine, and browser hints", () => {
+	test("colors the approve, refine, and note hints", () => {
 		const { component } = planReview(undefined, {
 			theme: coloringTheme,
 			markdownTheme: fakeMarkdownTheme(coloringTheme),
@@ -69,7 +69,8 @@ describe("plan review footer", () => {
 		const hint = hintRow(component, 200);
 		expect(hint).toContain("[success]a approve");
 		expect(hint).toContain("[accent]r refine");
-		expect(hint).toContain("[accent]w browser");
+		// No browser key on a review: the surface was chosen before the screen opened (#1724).
+		expect(hint).not.toContain("w browser");
 	});
 
 	test("leads the inline editor's footer with the safe exit on a narrow screen", () => {

@@ -295,16 +295,20 @@ describe("plan review sections", () => {
 });
 
 describe("plan review actions", () => {
-	test("r refines, w opens the browser, Esc keeps planning", () => {
+	test("r refines, Esc keeps planning, and w is not the review's key", () => {
 		for (const [key, action] of [
 			["r", "refine"],
-			["w", "browser"],
 			[ESCAPE, "keep"],
 		] as const) {
 			const chosen = planReview();
 			chosen.component.handleInput(key);
 			expect(chosen.actions).toEqual([action]);
 		}
+		// The surface was chosen before this screen opened (#1724): a `w` here would answer a
+		// question that is already answered, and open a tab the reader did not ask for.
+		const browser = planReview();
+		browser.component.handleInput("w");
+		expect(browser.actions).toEqual([]);
 	});
 
 	test("a asks y/N before approving", () => {
