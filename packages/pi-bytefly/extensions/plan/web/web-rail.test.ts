@@ -56,6 +56,21 @@ describe("the rail's markup and rules", () => {
 		expect(order).toEqual([...order].sort((left, right) => left - right));
 	});
 
+	test("one chip row, one action row, one rail — a later wave cannot add a second quietly", () => {
+		const html = reviewPage();
+		const count = (needle: string): number => html.split(needle).length - 1;
+		// The shell's head is one row: the state chip, the reload chip and the subject.
+		expect(count('id="review-state"')).toBe(1);
+		// The page has one action row, and the doors each appear in it once.
+		expect(count('class="bf-app__actions"')).toBe(1);
+		for (const id of ['id="approve"', 'id="refine"', 'id="save"']) expect(count(id), id).toBe(1);
+		// One rail, with one list of sections, beside one document: the page is one plan, read once.
+		expect(count('class="review-nav"')).toBe(1);
+		expect(count('id="outline-list"')).toBe(1);
+		expect(count('id="plan"')).toBe(1);
+		expect(count('class="bf-app__sidebar"')).toBe(1);
+	});
+
 	test("names the plan the switch redraws, in words a reader can see", () => {
 		// The switch is a filter over the document, not a fourth segment of the outline, so it
 		// carries a caption the way the outline's title names the sections — and the group takes
