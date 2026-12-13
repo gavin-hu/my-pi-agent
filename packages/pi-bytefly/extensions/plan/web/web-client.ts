@@ -39,6 +39,7 @@ import { WEB_KEYS_JS } from "./web-keys.ts";
 import { WEB_NOTE_JS } from "./web-note.ts";
 import { WEB_OUTLINE_JS } from "./web-outline.ts";
 import { WEB_FRAMES_JS } from "./web-payload.ts";
+import { WEB_HISTORY_JS } from "./history/picker.ts";
 import { WEB_PLAN_JS } from "./web-plan.ts";
 import { WEB_ROW_JS } from "./web-row.ts";
 import { WEB_SETTLE_JS } from "./web-settle.ts";
@@ -107,6 +108,8 @@ ${WEB_CHROME_JS}
 ${WEB_COMMENTS_JS}
 
 ${WEB_FRAMES_JS}
+
+${WEB_HISTORY_JS}
 
 ${WEB_COLLAB_JS}
 
@@ -383,14 +386,11 @@ ${WEB_ROW_JS}
       clearDraft: clearDraft,
       markClean: function () { dirty = false; },
       markParked: markParked,
-  markSettled: function (kind) {
-    if (kind === "saved") saved = true;
-    else if (kind === "approved") approved = true;
-    else closed = true;
-    // A refine ends the page like a close — nothing more is written, the stream stops — and keeps its
-    // own word for the chip, so "refined" is not reported as a closed review.
-    if (kind === "refined") refined = true;
-  },
+      markSettled: function (kind) {
+        if (kind === "saved") saved = true;
+        else if (kind === "approved") approved = true;
+        else closed = true;
+      },
       // Between the press and the answer nothing is settled: the page says what it asked and takes
       // its verbs off, and only a failure hands them back (#1700).
       pending: function () { return pending; },

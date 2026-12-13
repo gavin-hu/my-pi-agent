@@ -170,7 +170,10 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 			await page.uncheck("#shortcuts-toggle");
 			expect(await page.textContent("#status")).toContain("Keyboard shortcuts off.");
 			await page.click("#keys-close");
-			expect(await page.isVisible(".review-hints")).toBe(false);
+			// The sheet's own list is the page's one copy of the keymap, so "off" reads on it.
+			expect(
+				await page.$eval("#keys-dialog .bf-keys", (node) => (node as unknown as { className: string }).className),
+			).toContain("bf-keys--off");
 
 			// No content key acts, and the buttons stop advertising one.
 			await page.keyboard.press("a");
@@ -188,7 +191,9 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 
 			await page.reload({ waitUntil: "load" });
 			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-			expect(await page.isVisible(".review-hints")).toBe(false);
+			expect(
+				await page.$eval("#keys-dialog .bf-keys", (node) => (node as unknown as { className: string }).className),
+			).toContain("bf-keys--off");
 			await page.click("#keys-open");
 			expect(await page.$eval("#shortcuts-toggle", (node) => (node as unknown as { checked: boolean }).checked)).toBe(
 				false,

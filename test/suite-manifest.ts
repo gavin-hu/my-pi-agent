@@ -499,6 +499,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"render/tui",
 		"render/tui-notes",
 		"web/web-lazy",
+		"web/history/history",
 		"web/web-anchor",
 		"web/web-band",
 		"web/web-behaviour",

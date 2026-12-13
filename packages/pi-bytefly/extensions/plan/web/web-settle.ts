@@ -61,7 +61,7 @@ export interface SettleDeps {
 	 */
 	markParked(): void;
 	/** Record how the review ended, stop following it, and stop offering to change it. */
-	markSettled(kind: "saved" | "approved" | "refined" | "closed"): void;
+	markSettled(kind: "saved" | "approved" | "closed"): void;
 	/**
 	 * Whether a door's request is in flight: the page has asked and no answer has come.
 	 *
@@ -174,11 +174,12 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 }
 
 /**
- * Refine the plan from the dialog's words: the round ends as refined, and the comments typed on the
- * way are written first — the route settles them before it answers.
+ * Refine the plan from the dialog's words: the round goes back to Pi with its direction, and the
+ * comments typed on the way are written first — the route settles them before it answers.
  *
- * A refine is not a save: nothing is kept for a next round, the page ends, and the direction is the
- * round's own words rather than a note about one.
+ * A refine parks like a save, because it is answered like one: the model rewrites the plan and the
+ * next `present` publishes that revision into this tab. Nothing is settled here and the stream stays
+ * — a page that closed it could never receive the revision it now waits for (891858).
  */
 export function refineReview(deps: SettleDeps, words: string): Promise<SettleResult> | null {
 	if (deps.settled() || deps.pending()) return null;
@@ -188,11 +189,10 @@ export function refineReview(deps: SettleDeps, words: string): Promise<SettleRes
 	return submitNotes(
 		deps,
 		deps.base() + "/api/refine",
-		"Refined \u2014 return to Pi to continue.",
+		"Refined \u2014 Pi is revising; this page follows it.",
 		"Could not refine: ",
 		function () {
-			deps.markSettled("refined");
-			deps.settleStream();
+			deps.markParked();
 			deps.lockActions();
 		},
 		direction,

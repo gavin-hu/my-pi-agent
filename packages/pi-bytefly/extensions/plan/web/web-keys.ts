@@ -106,8 +106,6 @@ export interface WebKey {
 	keys: readonly string[];
 	/** The sheet's sentence on this page. */
 	label(surface: KeySurface): string;
-	/** The words the sidebar hint adds after the key, if it names the key at all. */
-	hint?(surface: KeySurface): string;
 	/** Whether the page offers it; a key nobody can press is not documented. */
 	offered?(surface: KeySurface): boolean;
 	/** What the key does, for the keys this handler owns; `key` is which binding fired. */
@@ -129,14 +127,12 @@ export function webKeys(): readonly WebKey[] {
 			keys: ["a"],
 			offered: (surface) => surface.canApprove,
 			label: () => "Approve and run the plan",
-			hint: () => "to approve",
 			run: (deps) => deps.askApprove(),
 		},
 		{
 			id: "blocks",
 			keys: ["j", "k"],
 			label: () => "Next and previous block",
-			hint: () => "to move",
 			// The block keys share a row: `j` walks forward, `k` back.
 			run: (deps, key) => deps.moveActive(key === "k" ? -1 : 1),
 		},
@@ -157,7 +153,6 @@ export function webKeys(): readonly WebKey[] {
 			// neither the hint nor the sheet names a key the page would ignore.
 			offered: (surface) => surface.role !== "viewer",
 			label: () => "Comment on the current block",
-			hint: () => "to comment",
 			run: (deps) => deps.commentOnActive(),
 		},
 		{
@@ -187,7 +182,6 @@ export function webKeys(): readonly WebKey[] {
 			keys: ["s"],
 			offered: (surface) => surface.role !== "viewer",
 			label: () => "Save feedback and return to Pi",
-			hint: () => "to save",
 			run: (deps) => {
 				if (deps.hasSaveControl()) deps.save();
 			},
@@ -202,7 +196,6 @@ export function webKeys(): readonly WebKey[] {
 			id: "sheet",
 			keys: ["?"],
 			label: () => "Toggle this sheet",
-			hint: () => "for all shortcuts",
 		},
 	];
 }
@@ -299,22 +292,6 @@ export function rememberSelection(target: unknown, deps: QuoteDeps): void {
 	const wrap = node && typeof node.closest === "function" ? node.closest(".bf-block") : null;
 	const quote = wrap && !wrap.querySelector(".bf-composer") ? deps.selectionIn(wrap) : "";
 	deps.setPending(wrap && quote ? { wrap, quote } : null);
-}
-
-/**
- * The sidebar's one-line keyboard reminder. It names the keys a reader reaches for
- * first and defers to the shortcut sheet (`?`) for the rest, so the line does not
- * have to grow every time a binding is added. It lives beside the table it reads, so the
- * reminder, the sheet and the handler cannot name three different keys.
- */
-export function reviewHints(role: ReviewRole, canApprove: boolean): string {
-	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };
-	const parts = keyRows(surface)
-		.filter((row) => row.hint !== undefined)
-		.map(
-			(row) => `${row.keys.map((key) => `<kbd class="bf-kbd">${key}</kbd>`).join("/")} ${row.hint?.(surface) ?? ""}`,
-		);
-	return `<p class="review-hints">Press ${parts.join(", ")}.</p>`;
 }
 
 /** The shortcut sheet's rows: the same table the handler dispatches through. */
