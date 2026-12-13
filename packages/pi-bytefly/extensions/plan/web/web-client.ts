@@ -394,14 +394,18 @@ ${WEB_ROW_JS}
         if (kind === "saved") saved = true;
         else if (kind === "approved") approved = true;
         else closed = true;
+        // Settling changes what the rail offers as well as what the row's verbs do: the frame renderer
+        // reads settled(), so the repaint goes with the flags and the verbs follow the same fact.
+        syncActions();
+        renderAll();
       },
-      // Between the press and the answer nothing is settled: the page says what it asked and takes
-      // its verbs off, and only a failure hands them back (#1700).
-      pending: function () { return pending; },
-      markPending: markPending,
-      clearPending: clearPending,
+      // The turn's three facts, as the settlement asks them: one request in flight, one round that went
+      // back to Pi, one review over. ask and handBack bracket a door's press.
+      asking: function () { return asking; },
+      parked: function () { return parked; },
+      ask: ask,
+      handBack: handBack,
       settleStream: settleStream,
-      lockActions: lockActions,
       updateState: updateState,
       confirmNoDraft: confirmNoDraft,
       post: postJson,

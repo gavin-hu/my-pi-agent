@@ -5,7 +5,12 @@
  * interpolated into `REVIEW_CLIENT_JS`), kept in its own module so the state
  * chip, the status line, and the reload control are read together and away from
  * the document rendering. It paints only text it was handed: the pill's shape and
- * tone are the kit's (`paintLive`), and what a state *says* is this page's own.
+ * tone are the kit's (`paintLive`), the ring it wears while a round is Pi's is the kit's
+ * too (`components/turn.ts`), and what a state *says* is this page's own.
+ *
+ * It also owns the turn's three facts — a request in flight, a round that went back to
+ * Pi, a review that ended — because every one of them is a reader's verbs going off or
+ * coming back together, and one function writes all four of them.
  */
 
 export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it is stale — by a conflict, or by a stream that has
@@ -16,11 +21,21 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   // is writing the revision this tab will read. Not settled — the stream is still the point.
   var parked = false;
 
+  // The round this page parked on, captured when the ask was answered rather than read back from the
+  // island: a refetch replaces data.round, and a page that compared a frame against the newer number
+  // would call its own answer "nothing new" and stay parked for ever (#1738).
+  var parkedRound = -1;
+
+  // Whether the revision has landed and the island carrying it is being adopted: the verbs are handed
+  // back with the island, never on the frame before it.
+  var unparkAtReload = false;
+
   // Whether a door's request is in flight: the page has asked and the server has not answered yet.
-  // The verbs are off while it is true, and nothing is settled — a failure hands them straight back
-  // (#1700: a close used to settle before its POST, so a dropped request left a tab reading
-  // "Closed" with the round still unanswered).
-  var pending = false;
+  //
+  // One of the three facts a verb asks (settled, asking, parked). It is the request's, not the
+  // turn's: a save that answers parks the page and clears this, or every verb below comes back
+  // disabled once the revision arrives — the latch #1738 found behind "Approve stopped working".
+  var asking = false;
 
   // The state the shared stream client last reported. The states themselves are its, so this
   // page cannot disagree with the board about what a dropped stream is; the words are here.
@@ -65,6 +80,13 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     else if (closed) paintLive(stateEl, "", "closed" + suffix);
     else if (parkedNow) paintLive(stateEl, "accent", "working \u00b7 with Pi" + suffix);
     else paintLiveState(stateEl, liveState, suffix);
+    // The round is Pi's and this page can still be told the revision: the kit's ring turns in the chip's
+    // own mark slot, from the same boolean as the word. A stream that has gone keeps the word and loses
+    // the motion, because a mark turning over a page that can no longer hear the answer is motion that
+    // lies.
+    var working = parkedNow && liveState !== "dead";
+    var spin = stateEl.querySelector ? stateEl.querySelector(".bf-spin") : null;
+    if (spin && spin.classList) spin.classList.toggle("bf-spin--on", working);
     // A stream that has gone is where this page stops being true, so it offers the reload
     // beside the state that says so. A conflict, which said the same thing about the file,
     // keeps offering it too.
@@ -76,79 +98,82 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
    * The page answered its ask and is waiting for the revision.
    *
    * The review is not over, so the chip stops saying "unsaved" and says who has it; the writes go
-   * off because the plan they would land on is about to be replaced.
+   * off because the plan they would land on is about to be replaced. The ask is over either way, so
+   * the in-flight flag clears here: what is true now is that the turn is Pi's (#1738).
    */
   function markParked() {
     parked = true;
+    // The round the frame has to beat, read while the island is still this page's.
+    parkedRound = currentRound();
+    asking = false;
     dirty = false;
     clearDraft();
-    lockActions();
+    syncActions();
     updateState();
   }
 
-  /** The revision arrived: this is a review again, and the reader can save or approve it. */
+  /** Whether the revision this page asked for has landed: the round moved past the one it parked on. */
+  function revisionIsHere(round) {
+    return typeof round === "number" && round > parkedRound;
+  }
+
+  /**
+   * The revision arrived: this is a review again, and the reader can save or approve it.
+   *
+   * Called with the island in hand, never on the frame alone: every verb posts the revision this page
+   * renders, so a verb handed back before the new island lands would post the old one and the store
+   * would refuse it — the 409 that made a returned turn look like a dead page (#1738).
+   */
   function unpark() {
     parked = false;
-    enableActions(pageCaps());
+    parkedRound = -1;
+    syncActions();
     updateState();
   }
 
   /**
-   * Which verbs this page may offer, read from the two facts its island carries.
+   * Set the four verbs from the caps and the turn's three facts, in the one place any of them is
+   * written.
    *
-   * web-page.ts writes the controls and data.role/data.canApprove is what it decided them from;
-   * this is that rule read again on the client, so the one place a page re-enables a verb cannot
-   * disagree with the one place it draws it (#1700).
-   */
-  function pageCaps() {
-    return { role: role, canApprove: data.canApprove === true };
-  }
-
-  /**
-   * Set the four verbs' availability from the caps, and from the one fact that outranks them.
+   * asking and parked are both "not the reader's turn" and are different facts: a request in
+   * flight, and a round that went back to Pi. The caps decide the rest — an owner may save, only a
+   * review that may approve offers Approve, a viewer's page holds neither control. parked takes the
+   * three dispositions and leaves Back alone: a round that never returns must not take the reader's
+   * one door with it (891858).
    *
    * A control the page does not hold is absent from the document, so each is guarded rather than
-   * assumed. Refine is in the same row and takes the same rule: lockActions used to skip it, so a
-   * parked page still offered the one verb it could not answer.
+   * assumed.
    */
-  function enableActions(surface) {
-    var caps = surface || pageCaps();
-    var owner = caps.role === "owner";
-    if (approveButton) approveButton.disabled = pending || !(owner && caps.canApprove);
-    if (refineButton) refineButton.disabled = pending || caps.role === "viewer";
-    if (saveButton) saveButton.disabled = pending || !owner;
-    if (cancelButton) cancelButton.disabled = pending || !owner;
+  function syncActions() {
+    var owner = role === "owner";
+    var busy = asking || parked;
+    if (approveButton) approveButton.disabled = busy || !(owner && data.canApprove === true);
+    if (refineButton) refineButton.disabled = busy || role === "viewer";
+    if (saveButton) saveButton.disabled = busy || !owner;
+    if (cancelButton) cancelButton.disabled = asking || !owner;
   }
 
   /** A door was pressed: the verbs go off and the status line says what is being asked. */
-  function markPending(text) {
-    pending = true;
+  function ask(text) {
+    asking = true;
     setStatus(text);
-    enableActions(pageCaps());
+    syncActions();
     updateState();
   }
 
   /**
-   * The request came back a failure: the verbs return under the caps and the sentence is the reason.
+   * The ask is over, whichever way it went: the verbs come back under the caps, and the sentence is the
+   * reason when there is one.
    *
-   * Nothing was settled, so nothing else is touched — no draft, no stream, no flag — which is what
-   * leaves the page a reader can press again.
+   * One handback for every outcome — a refusal, a conflict, a success — because a page that leaves a
+   * verb off is a page a reader cannot act on. It used to be the failure path's alone, so a refused
+   * request returned the verbs and a successful one took them away for good (#1738).
    */
-  function clearPending(say) {
-    pending = false;
+  function handBack(say) {
+    asking = false;
     if (say) setStatus(say, "error");
-    enableActions(pageCaps());
+    syncActions();
     updateState();
-  }
-
-  function lockActions() {
-    if (approveButton) approveButton.disabled = true;
-    if (saveButton) saveButton.disabled = true;
-    if (cancelButton) cancelButton.disabled = true;
-    // The rail's comment controls go with them: a settled review takes no new comment, and
-    // the frame renderer is the one rule that decides that, so this asks for a repaint
-    // rather than removing the buttons itself.
-    renderAll();
   }
 
   // The stream exists only to notice a closed tab. Once the review is settled it

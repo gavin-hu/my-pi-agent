@@ -17,12 +17,11 @@ describe("review settlement", () => {
 			draft: 0,
 			state: 0,
 			reload: [] as string[],
-			lock: 0,
 			parked: 0,
 			settled: [] as string[],
 			sent: [] as string[],
-			marked: [] as string[],
-			cleared: [] as string[],
+			asked: [] as string[],
+			handed: [] as string[],
 		};
 		const deps = {
 			token: () => "s3cret",
@@ -39,12 +38,13 @@ describe("review settlement", () => {
 			markClean: () => (calls.clean += 1),
 			markParked: () => (calls.parked += 1),
 			markSettled: (kind: string) => calls.settled.push(kind),
-			// The page paints pending in `markPending`; here it is the record of what was asked.
-			pending: () => false,
-			markPending: (text: string) => calls.marked.push(text),
-			clearPending: (say: string) => calls.cleared.push(say),
+			// The page paints the ask in `ask`; here it is the record of what was asked, and of every
+			// handback — one per outcome, a success included.
+			asking: () => false,
+			parked: () => false,
+			ask: (text: string) => calls.asked.push(text),
+			handBack: (say?: string) => calls.handed.push(say ?? ""),
 			settleStream: () => calls.settled.push("stream"),
-			lockActions: () => (calls.lock += 1),
 			updateState: () => (calls.state += 1),
 			confirmNoDraft: () => false,
 			post: async (url: string) => {
@@ -76,6 +76,9 @@ describe("review settlement", () => {
 		expect(calls.draft).toBe(1);
 		expect(onOk).toBe(1);
 		expect(painted).toEqual([{ text: "Saved.", kind: "saved" }]);
+		// The ask answered, so the verbs come back: the handback is the success path's too, which is
+		// what stops a save from taking them away for good (#1738).
+		expect(calls.handed).toEqual([""]);
 	});
 
 	test("a save states the revision it was filed into, from the reply the route sends", async () => {
@@ -90,7 +93,7 @@ describe("review settlement", () => {
 	});
 
 	test("a conflict re-reads the revision that landed, carrying the draft, and says the server's reason", async () => {
-		const { deps, calls, painted } = harness({
+		const { deps, calls } = harness({
 			ok: false,
 			status: 409,
 			body: { error: "a link is bound to @mei" },
@@ -100,13 +103,15 @@ describe("review settlement", () => {
 		// The press is not the draft's end: the page re-reads and carries it, so the reader presses
 		// once more against text they can now see.
 		expect(calls.reload).toEqual(["The plan changed; your comments are kept \u2014 check them, then save again."]);
-		expect(painted).toEqual([{ text: "a link is bound to @mei", kind: "error" }]);
+		// The refusal hands the verbs back with its sentence: the copy asks the reader to press again,
+		// and a page whose doors stayed off made that press impossible (#1738).
+		expect(calls.handed).toEqual(["a link is bound to @mei"]);
 	});
 
 	test("a conflict with no sentence of its own falls back to the plan-moved line", async () => {
-		const { deps, painted } = harness({ ok: false, status: 409, body: null });
+		const { deps, calls } = harness({ ok: false, status: 409, body: null });
 		await submitNotes(deps, "/api/comment", "posted", "failed: ", null);
-		expect(painted).toEqual([{ text: "The plan changed on disk \u2014 reload to review again.", kind: "error" }]);
+		expect(calls.handed).toEqual(["The plan changed on disk \u2014 reload to review again."]);
 	});
 
 	test("a refusal surfaces the server's reason under the caller's prefix", async () => {
@@ -116,7 +121,7 @@ describe("review settlement", () => {
 		// The failure is the page's verbs coming back with the reason, not a line the settlement paints
 		// itself: one call, so the sentence cannot be said twice (#1700).
 		expect(painted).toEqual([]);
-		expect(calls.cleared).toEqual(["Could not save: comment is empty"]);
+		expect(calls.handed).toEqual(["Could not save: comment is empty"]);
 	});
 
 	test("a settled review writes nothing at all", () => {
@@ -127,6 +132,20 @@ describe("review settlement", () => {
 		expect(calls.sent).toEqual([]);
 	});
 
+	/**
+	 * A parked page is the one state a verb answers differently from a door: three dispositions are
+	 * Pi's now, and Back is the reader's way out of a round that never returns (891858).
+	 */
+	test("a parked page takes no disposition, and keeps its one door out", () => {
+		const { deps, calls } = harness({ ok: true, status: 200, body: null }, { parked: () => true });
+		expect(saveReview(deps)).toBeNull();
+		expect(refineReview(deps, "tighten the steps")).toBeNull();
+		expect(approveReview(deps)).toBeNull();
+		expect(calls.sent).toEqual([]);
+		expect(cancelReview(deps)).not.toBeNull();
+		expect(calls.sent).toEqual(["/api/cancel?token=s3cret"]);
+	});
+
 	test("a save parks the page and leaves its stream open; approving and cancelling end it", async () => {
 		const save = harness({ ok: true, status: 200, body: null });
 		await saveReview(save.deps);
@@ -134,7 +153,10 @@ describe("review settlement", () => {
 		// stream is the thing that will carry it — so nothing is marked settled and nothing closes.
 		expect(save.calls.parked).toBe(1);
 		expect(save.calls.settled).toEqual([]);
-		expect(save.calls.lock).toBe(1);
+		// The press asked and then answered, so the verbs came back on both sides of the parking: the
+		// ask is the status line's, the handback is what keeps a returned turn actionable (#1738).
+		expect(save.calls.asked).toEqual(["Saving\u2026"]);
+		expect(save.calls.handed).toEqual([""]);
 
 		const approve = harness({ ok: true, status: 200, body: null });
 		await approveReview(approve.deps);
@@ -158,7 +180,7 @@ describe("review settlement", () => {
 		// so nothing is settled and nothing closes (891858).
 		expect(refine.calls.parked).toBe(1);
 		expect(refine.calls.settled).toEqual([]);
-		expect(refine.calls.lock).toBe(1);
+		expect(refine.calls.handed).toEqual([""]);
 		expect(refine.painted.at(-1)).toEqual({
 			text: "Refined \u2014 Pi is revising; this page follows it.",
 			kind: "saved",
@@ -181,16 +203,15 @@ describe("review settlement", () => {
 		const { deps, calls } = harness({ ok: false, status: 500, body: null });
 		await cancelReview(deps);
 		expect(calls.sent).toEqual(["/api/cancel?token=s3cret"]);
-		expect(calls.marked).toEqual(["Closing\u2026"]);
+		expect(calls.asked).toEqual(["Closing\u2026"]);
 		expect(calls.settled).toEqual([]);
 		expect(calls.draft).toBe(0);
-		expect(calls.lock).toBe(0);
-		expect(calls.cleared).toEqual(["Could not close: server returned 500"]);
+		expect(calls.handed).toEqual(["Could not close: server returned 500"]);
 	});
 
 	test("a door pressed twice asks the server once", () => {
 		// A keyboard is not a disabled button: every door asks whether its request is still out.
-		const { deps, calls } = harness({ ok: true, status: 200, body: null }, { pending: () => true });
+		const { deps, calls } = harness({ ok: true, status: 200, body: null }, { asking: () => true });
 		expect(saveReview(deps)).toBeNull();
 		expect(approveReview(deps)).toBeNull();
 		expect(cancelReview(deps)).toBeNull();
