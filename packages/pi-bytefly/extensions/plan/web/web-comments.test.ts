@@ -314,6 +314,18 @@ test("keeps a settled card's ink, rather than fading it under AA", () => {
 	expect(REVIEW_CSS).toContain(".bf-comment--resolved .bf-comment__body{color:var(--muted)}");
 });
 
+test("keeps a note's actions until the reader is at the card", () => {
+	// Three verbs on every card at rest read as a toolbar beside the plan, and the block's own `+`
+	// already waits for the pointer. Opacity rather than display, so the row keeps its box and its
+	// tab stop: `:focus-within` is what draws it for a keyboard (#1723).
+	expect(REVIEW_CSS).toContain(".bf-comment__actions{display:flex;gap:4px;opacity:0;");
+	expect(REVIEW_CSS).toContain(
+		".bf-comment:hover .bf-comment__actions,.bf-comment:focus-within .bf-comment__actions{opacity:1}",
+	);
+	// A device with no hover never meets that rule, so it draws the row as it draws the block's `+`.
+	expect(REVIEW_CSS).toContain("@media (hover:none){\n.bf-block__add{opacity:1}\n.bf-comment__actions{opacity:1}\n}");
+});
+
 describe.skipIf(REVIEW_CHROME === undefined)("a finger's targets", () => {
 	interface Finger {
 		add: { h: number; up: boolean };
