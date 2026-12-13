@@ -54,7 +54,7 @@ name, so a module's import direction is its own location rather than a row in a 
 | [`base/highlight/python.ts`](./base/highlight/python.ts) | The Python scan, `scanPython`: a triple-quoted string carries across lines. |
 | [`base/highlight/yaml.ts`](./base/highlight/yaml.ts) | The YAML scan, `scanYaml`: a key before `:` is a property, and no block scalar is carried. |
 | [`base/highlight/sql.ts`](./base/highlight/sql.ts) | The SQL scan, `scanSql`: case-insensitive keywords, `--` and block comments. |
-| [`host/lazy.ts`](./host/lazy.ts) | Deferred module loading and its freshness: `lazy`, `lazySeam`, `digestOfFiles` (a list of paths, in order), `keyedSpecifier` (the relative `./x.ts?v=<digest>` a second evaluation is imported under), `assertDeferredPresent`, `deferredSpecifiers`. |
+| [`host/lazy.ts`](./host/lazy.ts) | Deferred module loading and its freshness: `lazy`, `lazySeam`, `digestOfFiles` (a list of paths, in order), `keyedSpecifier` (the relative `./x.ts?v=<digest>` a second evaluation is imported under), `deferredLoad`, `moduleGone`, `assertDeferredPresent`, `deferredSpecifiers`. |
 | [`base/lines.ts`](./base/lines.ts) | `LineSplitter`: a byte-safe splitter for program output, capping an over-long line. Shared by `job`, `watch`, `subagent`. |
 | [`base/path.ts`](./base/path.ts) | Path arithmetic and containment: `normalizeTarget`, `posixPath`, `isInside`, `realPathOfNearest`, `isInsideReal`, `lastSegment`, `encodePath`. |
 | [`base/pool.ts`](./base/pool.ts) | `mapConcurrent`: one async read per entry, at most `limit` in flight, results in input order. |
