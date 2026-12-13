@@ -331,10 +331,11 @@ export const BOARD_CARD_JS = String.raw`(function () {
       var heldBy = board.nameOf(board.view, card.owner);
       var address = board.addressOf(board.view, card.owner);
       // The ring is the holder's turn, drawn on every held card and inked only while the session is inside
-      // one: the box is reserved in both states, so a turn starting never moves the name beside it. It
-      // carries no text of its own — the sentence is the row's description below, from the one resolver
-      // the Agents column reads (#1357).
-      meta.appendChild(el("span", N.rowSpin, ""));
+      // one: the box is reserved in both states, so a turn starting never moves the name beside it. The
+      // mark is the kit's bf-spin, inked by the tone it wears rather than by a colour rule of this
+      // page's. It carries no text of its own — the sentence is the row's description below, from the one
+      // resolver the Agents column reads (#1357).
+      meta.appendChild(el("span", N.rowSpin + " bf-spin bf-tone--success", ""));
       var owner = el("span", N.rowOwner, heldBy);
       // The address stays one hover away and never on the line: it is what a peer sends to, and the
       // name is what a reader knows — the shape #1059 gave the Agents column. Both words come from the
@@ -438,7 +439,12 @@ export const BOARD_CARD_JS = String.raw`(function () {
     var nodes = document.querySelectorAll(".board-row");
     for (var i = 0; i < nodes.length; i++) {
       var card = board.findCard(view, nodes[i].getAttribute("data-card"));
-      marked(nodes[i], "data-working", card !== undefined && card.working === true);
+      var working = card !== undefined && card.working === true;
+      // Two claims, one fact: the attribute is what the row's description and this page's other rules
+      // read, the class is what the kit's ring is drawn by (#1738).
+      marked(nodes[i], "data-working", working);
+      var spin = nodes[i].querySelector(".bf-spin");
+      if (spin) spin.classList.toggle("bf-spin--on", working);
     }
   };
 
