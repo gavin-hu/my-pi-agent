@@ -2,7 +2,7 @@
 
 Plan mode keeps the session read-only, then hands you a plan to approve.
 
-<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing the pack's own sample plan: a title bar naming the plan with the live chip, the comment count, the shortcut key and the theme toggle; the page's own actions in a second header row under it; a rail leading with the plan's proof and its size; and the plan's sections in the body" width="1280" height="3303">
+<img src="../../assets/screens/plan-review.png" alt="The review page in a browser, showing the pack's own sample plan: a title bar naming the plan with the live chip, the shortcut key and the theme toggle; the page's own actions in a second header row under it; a rail leading with the plan's proof and its size; a footer naming the plan's file with its revision chip; and the plan's sections in the body" width="1280" height="3303">
 
 On that screen `◼` is a done step, `◻` a pending one, a dot marks what changed, and a `?` row above the body is a required section a hand edit removed. Nothing in your tree is written until you approve — no file, no command, no commit, the plan file aside. A `board`/`card` write, a `memory` note or a `git fetch` asks once; what changes the tree is refused.
 ## What you can do
@@ -83,7 +83,7 @@ behind its own confirmation), `Refine` (`r`), `Save feedback` (`s`) and `Back to
 on a phone). A door is pending until the server answers; a refused request hands the verbs back and leaves the review standing, and the verbs return with the revision the round asked for while `Back to Pi` stays live. Refine opens a dialog of its own and posts its own answer: the words are the round's `refinement`,
 the notes you added are saved with them, and the page parks so Pi rewrites from the direction. While a round is
 Pi's the chip says `working · with Pi` and its mark turns, and the next `present` publishes the revision into it without asking;
-`rev ▾` compares with a revision the store kept, and `This revision` puts it back. Press `c` — or `+` beside a
+The footer's `rev ▾` compares with a revision the store kept, and `This revision` puts it back. Press `c` — or `+` beside a
 paragraph, or `+ note` in the column — and the card opens under that text: `Note` argues and `Ask` returns words
 (a direction is the row's verb, not a note's kind), `Edit` reopens both, and beside the plan the
 notes column rides the

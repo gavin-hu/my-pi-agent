@@ -263,7 +263,11 @@ export const WEB_SHELL_CSS = `.bf-app{display:flex;flex-direction:column;height:
    the column the pane and a page that wants a measure caps its own content box: file-browse's sheet
    does, and its code page asks for the whole pane instead. */
 .bf-pane__column{width:100%;margin-inline:auto}
-.bf-app__foot{flex:0 0 auto;background:var(--canvas);border-top:1px solid var(--border);color:var(--dim);font-size:var(--fs-xs);padding:var(--space-3) var(--space-6)}
+/* The footer is one line: where the content came from, and — on a page that keeps a control there —
+   the control itself. It is a row rather than a block because a page's own chip stands beside its
+   path (the review's rev chip): a control below the line would read as a second footer, and the
+   facts wrap inside their own item so a long path still keeps both facts on screen. */
+.bf-app__foot{flex:0 0 auto;display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-2);background:var(--canvas);border-top:1px solid var(--border);color:var(--dim);font-size:var(--fs-xs);padding:var(--space-3) var(--space-6)}
 /* One gutter, two verticals: the identity row, the control row, the content and the footer all
    start and end on the same pair, and the separator rules are full-bleed by definition. */
 @media (min-width:1440px){
