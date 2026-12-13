@@ -80,6 +80,14 @@ export interface PageBlock extends PlanBlock {
 	before?: PlanBlock[];
 }
 
+/** How much of a plan a machine can prove: the checks whose row names a command, and the rest. */
+export interface ProofCounts {
+	/** Checks a `— run:` line proves. */
+	run: number;
+	/** Checks a person judges at the close. */
+	judged: number;
+}
+
 /** Everything the browser needs to render one plan review. */
 export interface ReviewPageData {
 	/** The mount prefix the review answers under, so its own script is named from there. */
@@ -103,6 +111,14 @@ export interface ReviewPageData {
 	 * `bandRows()`. Empty when the plan is whole and declares nothing.
 	 */
 	promise: BandLine[];
+	/**
+	 * The rail's Proof fact, counted once where the promise is read.
+	 *
+	 * The page paints this field on the first request and on every repaint, so the server's HTML and the
+	 * client's frame cannot word two different counts. A plan that names no check still names its proof:
+	 * its steps' `— gate:` lines answer for it.
+	 */
+	proof: ProofCounts;
 	/**
 	 * The plan's step progress, from the same `extractPlanSteps` the approval and
 	 * the `steps` action use: the `Steps` section when there is one, so the page
@@ -287,6 +303,9 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		notes: model.notes,
 		outline,
 		promise: model.bands,
+		// The one count behind the rail's Proof fact: the promise's checks, or the steps' gates when a
+		// plan names none. The client paints this rather than reading the band a second time.
+		proof: proofOf(model.promise, current),
 		steps: { done: model.counts.done, total: model.counts.steps },
 		code,
 		limits: { notes: MAX_NOTES, note: MAX_NOTE_LENGTH, quote: MAX_QUOTE_LENGTH },
@@ -303,6 +322,27 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		// says nothing it would have to take back.
 		approval: input.approval ?? { steps: 0, setsGoal: false },
 	};
+}
+
+/**
+ * The proof a plan declares, from the one reading that draws its checks (pure).
+ *
+ * A promise's `check` row is a claim and a `run` row at its index is its proof, which is the pairing
+ * `promiseBand` draws a tick from. A plan that names no check still names its proof: every step ends
+ * `— gate: <command | judged>`, and that line is the fallback here rather than a second count in the
+ * client.
+ */
+function proofOf(promise: readonly BandLine[], body: string): ProofCounts {
+	const checks = promise.filter((line) => line.kind === "check").length;
+	if (checks > 0) {
+		const run = new Set(
+			promise.filter((line) => line.kind === "run" && line.index !== undefined).map((line) => line.index),
+		).size;
+		return { run, judged: checks - run };
+	}
+	const gates = (body.match(/\u2014 gate:/g) ?? []).length;
+	const judged = (body.match(/\u2014 gate:\s*judged/g) ?? []).length;
+	return { run: Math.max(0, gates - judged), judged };
 }
 
 /** The section that names the page: the document's H1, when it has one. */
