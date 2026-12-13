@@ -397,6 +397,8 @@ export interface RunOptions {
 	pid?: number;
 	ppid?: number;
 	env?: Readonly<Record<string, string | undefined>>;
+	/** The machine's budget; defaults to the one in the slot directory. A case keeps it short. */
+	budget?: Budget;
 }
 
 /** What a record says, or nothing when the file is not one. */
@@ -438,6 +440,9 @@ function claimRun(path: string, record: RunRecord): boolean {
  * is claimed by `link` and named by the run, so a `--parallel` run's own workers meet it and stay silent —
  * one line per run rather than one per file, which the first measurement of this feature proved the hard
  * way: 22 files announced 22 times.
+ *
+ * The line names the oldest live run, and ages it against the lease rather than filtering on it: a run
+ * that outlived its lease is wedged unless it is a long gate, and that is news rather than noise.
  */
 export function beginRun(options: RunOptions = {}): RunNotice {
 	const root = options.root ?? machineRoot();
@@ -465,11 +470,12 @@ export function beginRun(options: RunOptions = {}): RunNotice {
 		const first = readdirSync(dir)
 			.map((name) => readRun(join(dir, name)))
 			.filter((record): record is RunRecord => record !== undefined)
-			.filter((record) => record.runId !== runId)
-			.filter((record) => alive(record.runId) && now - record.tookAt < readBudget(root).leaseTtlMs)
+			// Every live run is eligible, however old it is: a run past its lease is the one a reader
+			// needs named, so aging it out of the line would hide exactly the wedge this exists for.
+			.filter((record) => record.runId !== runId && alive(record.runId))
 			.sort((left, right) => left.tookAt - right.tookAt)[0];
 		if (first === undefined) return { announced: undefined };
-		log(runLine(first.runId, first.tookAt, now));
+		log(runLine(first.runId, first.tookAt, now, (options.budget ?? readBudget(root)).leaseTtlMs));
 		return { announced: first };
 	} catch {
 		// A machine that cannot be written to is not a reason to fail a suite: the line is a report.
