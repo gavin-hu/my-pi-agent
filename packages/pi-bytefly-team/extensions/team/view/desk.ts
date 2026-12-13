@@ -365,10 +365,19 @@ const deskTemplate = String.raw`(function () {
 /**
  * The desk's rules, beside its client.
  *
- * Two panes and one measure. The list is 22rem of rows, and the message states the measure a document
- * reads at (68ch) — so a long message never draws a line a reader has to track back across, and the pane
- * beside it never claims a width the text does not use. The cards column's own width is stated here
- * because the grid is: 18rem of cards, then the list, then the message.
+ * Two panes and one measure. The list is `--desk-mails` of rows and the cards `--desk-cards`, both capped
+ * because their rows are one line each; every pixel the window grows goes to the message's cell, which
+ * fills it and spends the surplus as structure rather than as line length.
+ *
+ * The measure is `--desk-measure`, on the *text* and not on the pane: 68 characters of the body's own
+ * face. It is stated in rem because `ch` resolves against the element that uses it, and the five reading
+ * blocks do not share a face — a `ch` on each would give each its own right edge. Putting it on the pane
+ * instead (what this file did before) capped the column rather than the line: a grid item narrower than
+ * its cell sits at the cell's start, so the surplus landed as dead space and the head's rule stopped in
+ * mid-air at ≈1182px — 265px empty at 1440 and 840px at 2560.
+ *
+ * The cell is one grid with two area maps: the reading block (debt, text, chain) at the measure, and the
+ * register (facts, doors) which moves beside it from 1400px and stays there while the text scrolls.
  *
  * No `border-left` and no `border-top` anywhere: an edge in this page is a 2px rule *under* the thing it
  * heads, ink, paper, or space. The three heads are one box at one height — the two captions and the
@@ -376,16 +385,20 @@ const deskTemplate = String.raw`(function () {
  * as a rendering fault.
  */
 export const DESK_CSS = `${CARDS_CSS}${String.raw`
-/* THE DESK — the cards the bus's mail is about, the mail that names them, and the message it opened. */
-.board-desk{display:grid;grid-template-columns:minmax(0,18rem) minmax(0,22rem) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:var(--space-4);min-height:0;height:100%;padding:0 0 var(--space-4)}
+/* THE DESK — the cards the bus's mail is about, the mail that names them, and the message it opened. The
+   four numbers live here and nowhere else: the two index columns, the measure, and the least a register
+   is worth beside the text. */
+.board-desk{--desk-cards:18rem;--desk-mails:22rem;--desk-measure:27.5rem;--desk-rail:16rem;display:grid;grid-template-columns:minmax(0,var(--desk-cards)) minmax(0,var(--desk-mails)) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:var(--space-4);min-height:0;height:100%;padding:0 0 var(--space-4)}
 /* The panel is where the desk's height comes from. A pane scrolls only when the box that holds it has a
    definite one: with the panel at auto the desk is as tall as its content, every pane's overflow never
    fires, and the page scrolls under all three — the message riding away with the list it is beside. */
 .board-desk__panel{flex:1 1 auto;min-height:0}
-.board-desk__list,.board-desk__read{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;min-height:0;overflow:auto;padding-top:var(--space-1)}
-/* The message reads at a measure and the measure is the pane's, so the paper is the width of the text
-   rather than the width of the window: nothing in this column is wider than 68 characters. */
-.board-desk__read{max-width:68ch;padding-right:var(--space-2)}
+.board-desk__list{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;min-height:0;overflow:auto;padding-top:var(--space-1)}
+/* The cell: a grid at every width, so the column fills and the measure is the reading block's own. Its
+   scroll is the reader's place, so the register can hold still inside it. */
+.board-desk__read{display:grid;align-content:start;row-gap:0;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "back" "debt" "text" "chain" "facts" "doors";min-width:0;min-height:0;overflow:auto;padding-top:var(--space-1);padding-right:var(--space-2)}
+/* A message with no reading is a hint in the pane it names, not a line at its corner. */
+.board-desk[data-reading="false"] .board-desk__read{align-content:center}
 .board-desk__list-body{display:flex;flex-direction:column;gap:var(--space-2);margin:0;padding:0;list-style:none}
 
 /* THE LIST — a sender, what it owes, when, and the first line: the whole of it is the message pane's.
@@ -422,7 +435,9 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
 /* THE MESSAGE — its head is the third column's caption: the same box, the same 2px rule under it, at the
    same height as the two words beside it. A caption over one message would count 1, so this head states
    the message's own identity where a caption would sit. */
-.board-mail__head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-height:calc(var(--space-6) + var(--space-1) + 2px);padding:0 var(--space-3) var(--space-1);border-bottom:2px solid var(--border);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
+.board-mail__head{grid-area:head;display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-height:calc(var(--space-6) + var(--space-1) + 2px);padding:0 var(--space-3) var(--space-1);border-bottom:2px solid var(--border);color:var(--muted);font:var(--fs-xs) var(--font-ui)}
+/* The stamp is the column's right-hand landmark: the head spans the cell, so the rule and the time reach
+   the edge together and a column with a gutter still reads as a column. */
 .board-mail__head > .board-stamp{margin-left:auto}
 /* The three heads share one line, so this one may not wrap: the two ends elide and keep their words on
    the hover. Below three panes the desk is two columns, the head has no line to stay on, and it wraps. */
@@ -430,35 +445,38 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
   .board-mail__head{flex-wrap:nowrap}
   .board-mail__head > .board-mail__from,.board-mail__head > .board-mail__to{flex:0 1 auto;min-width:0;max-width:none}
 }
+/* The reading block carries the measure — never wider than 68 characters of its own face — and the cell
+   carries the width. Four margins rank the blocks; the grid's rows carry no gap of their own. */
+.board-mail__debt,.board-mail__whole,.board-mail__chain,.board-mail__facts,.board-mail__doors{max-width:var(--desk-measure)}
 /* The body is the one thing on this tab a reader reads rather than scans: the text's own size, the relaxed
-   leading, and the measure the pane states — never wider than 68 characters. */
-.board-mail__whole{margin:var(--space-1) 0 0;color:var(--text);font:var(--fs-sm)/var(--lh-relaxed) var(--font-ui);white-space:pre-wrap;overflow-wrap:anywhere}
-/* The facts under the text: the rail's two, and the two that place the message. Always drawn, because a
-   fact that needs a fourth column is a fact a narrow window cannot reach. */
-.board-mail__facts{display:grid;grid-template-columns:minmax(0,4rem) minmax(0,1fr);gap:var(--space-1) var(--space-2);margin:var(--space-3) 0 0;font:var(--fs-xs) var(--font-ui)}
-.board-mail__facts dt{margin:0;color:var(--dim)}
-.board-mail__facts dd{margin:0;min-width:0;color:var(--text);overflow-wrap:anywhere}
+   leading, and a rule under it — the one boundary in the cell, between what a reader reads and what
+   places it. */
+.board-mail__whole{grid-area:text;margin:var(--space-3) 0 0;padding-bottom:var(--space-2);border-bottom:2px solid var(--border);color:var(--text);font:var(--fs-sm)/var(--lh-relaxed) var(--font-ui);white-space:pre-wrap;overflow-wrap:anywhere}
+/* The register: the card it is about, the files it named, a broadcast's states, one line each. Always
+   drawn, because a fact a narrow window cannot reach is a fact the desk did not print. */
+.board-mail__facts{grid-area:facts;display:flex;flex-direction:column;gap:var(--space-2);margin:var(--space-4) 0 0;padding:0;list-style:none;color:var(--text);font:var(--fs-xs) var(--font-ui)}
 /* The debt the row promised, stated where it is acted on: the list and the message must not disagree. */
-.board-mail__debt{margin:var(--space-1) 0 0;color:var(--warn);font:var(--fs-xs) var(--font-ui)}
+.board-mail__debt{grid-area:debt;margin:var(--space-1) 0 0;color:var(--warn);font:var(--fs-xs) var(--font-ui)}
 /* The subject is the text's first line: a message has no subject field, and the line that leads it is its name. */
 .board-mail__subject{display:block;font-weight:var(--fw-semibold)}
 /* The chain: the other messages of this card or reply, one line each, pressed to open. Space, never a rule. */
-.board-mail__chain{display:flex;flex-direction:column;gap:2px;margin:var(--space-2) 0 0;padding:0;list-style:none}
+.board-mail__chain{grid-area:chain;display:flex;flex-direction:column;gap:2px;margin:var(--space-2) 0 0;padding:0;list-style:none}
 .board-mail__fence{appearance:none;display:flex;align-items:baseline;gap:var(--space-2);width:100%;min-height:24px;border:0;background:none;padding:0;color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}
 .board-mail__fence:hover{color:var(--text)}
 .board-mail__fence-who{flex:0 0 auto;color:var(--muted)}
 .board-mail__fence-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* A path is something a reader types: one to a line, in the mono face. */
 .board-mail__paths{margin:0;padding:0;list-style:none;font-family:var(--font-mono);font-size:var(--fs-xs)}
-/* The doors: the page reads, so the moves it cannot make are named in words a reader types. */
-.board-mail__doors{margin:var(--space-3) 0 0;color:var(--dim);font:var(--fs-xs) var(--font-ui)}
+/* The doors: the page reads, so the moves it cannot make are named in words a reader types. They are the
+   register's footnote, in the ink the page's other footnotes wear — not the ornament's. */
+.board-mail__doors{grid-area:doors;margin:var(--space-3) 0 0;color:var(--muted);font:var(--fs-xs) var(--font-ui)}
 /* The one control in the block: the board's own affordance — ink that turns accent on the hover — never an
    underline the rest of the page does not wear. */
 .board-mail__fact-link{appearance:none;border:0;background:none;padding:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
 .board-mail__fact-link:hover{color:var(--accent)}
 /* Two panes cannot both be on a phone: the way back is the message's own first control, and it is drawn
    only at the width that shows one pane at a time. */
-.board-mail__back{display:none;align-self:flex-start}
+.board-mail__back{grid-area:back;display:none;align-self:flex-start}
 /* The message pane takes focus when the narrow layout hides the list it was opened from, so the keyboard
    lands where the eye already is. It is a pane, not a control: the ring a browser draws for it is a frame
    around the whole message that reads as a mark, and a pane states focus by what it shows. */
@@ -466,7 +484,7 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
 
 /* Below three columns the cards are a strip over the mails, and the desk is the mails and the message. */
 @media (max-width:1199px){
-  .board-desk{grid-template-columns:minmax(0,22rem) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .board-desk{grid-template-columns:minmax(0,var(--desk-mails)) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
   .board-desk__cards{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:var(--space-1);overflow:visible;padding-top:0}
   /* The caption is a word in the strip, not a lid over a column: it keeps its own box and gives up stickiness,
      which has nothing to stick to in a row that wraps. */
@@ -475,25 +493,22 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
   .board-desk__card-row{width:auto;min-height:24px;flex-direction:row;align-items:center;gap:var(--space-2);padding:0 var(--space-2)}
   .board-desk__card-facts{display:none}
   .board-desk__card-title{max-width:10rem}
-  .board-desk__read{max-width:none}
 }
-/* At 2K the width goes to structure, never to line length: the text keeps its measure and the facts move
-   to a rail beside it, so the column fills with two blocks rather than one strip and a margin. */
-@media (min-width:1800px){
-  .board-desk{grid-template-columns:minmax(0,24rem) minmax(0,26rem) minmax(0,1fr)}
-  .board-desk__read{display:grid;max-width:none;align-content:start;grid-template-columns:minmax(0,68ch) minmax(0,22rem);grid-template-areas:"head head" "back back" "debt facts" "text facts" "chain doors";column-gap:var(--space-5)}
-  .board-mail__head{grid-area:head}
-  .board-mail__back{grid-area:back}
-  .board-mail__debt{grid-area:debt}
-  .board-mail__whole{grid-area:text}
-  .board-mail__chain{grid-area:chain}
-  .board-mail__facts{grid-area:facts;align-self:start}
-  .board-mail__doors{grid-area:doors}
+/* The width goes to structure, never to line length: from 1400px the register moves beside the text and
+   takes everything the measure leaves, so the cell fills at every width above it. A register is the least
+   a second column is worth, and the facts are the one block in the cell that holds still while the text
+   scrolls under it. */
+@media (min-width:1400px){
+  .board-desk__read{grid-template-columns:minmax(0,var(--desk-measure)) minmax(var(--desk-rail),1fr);grid-template-areas:"head head" "back back" "debt facts" "text facts" "chain facts" "doors facts";column-gap:var(--space-5)}
+  .board-mail__facts{align-self:start;position:sticky;top:0}
 }
 @media (max-width:720px){
   .board-desk{grid-template-columns:minmax(0,1fr)}
   .board-desk[data-reading="false"] .board-desk__read{display:none}
   .board-desk[data-reading="true"] .board-desk__list,.board-desk[data-reading="true"] .board-desk__cards{display:none}
+  /* One pane at a time is the page, not a column of a desk: the measure centres instead of starting at
+     the edge, which is what a document does when it has the whole width to itself. */
+  .board-desk__read > *{margin-inline:auto}
   .board-mail__back{display:inline-flex}
 }
 `}`;
