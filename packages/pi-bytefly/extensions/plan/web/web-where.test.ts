@@ -31,6 +31,16 @@ afterAll(async () => {
 	await browser?.close();
 }, 30_000);
 
+/** The band's and a paragraph's text edges, the first block's own box, and the pane, as drawn now. */
+const EDGES = `(function () {
+	function box(selector) {
+		var node = document.querySelector(selector);
+		var r = node.getBoundingClientRect();
+		return { x: Math.round(r.left), w: Math.round(r.width) };
+	}
+	return { band: box(".bf-promise__row"), prose: box("#plan .bf-block p"), block: box("#plan .bf-block"), pane: box(".bf-app__main") };
+})()`;
+
 describe.skipIf(REVIEW_CHROME === undefined)("the header's second row", () => {
 	test("names the section the reading line is in, and clips at the row rather than at a cap", async () => {
 		const local = await mountReview(REVIEW_PAGE);
@@ -189,6 +199,56 @@ describe.skipIf(REVIEW_CHROME === undefined)("the document's rows", () => {
 			expect(measured.band.x, "the band's text starts on the document's edge").toBe(measured.prose.x);
 			expect(Math.abs(measured.band.w - measured.prose.w), "and runs the same width").toBeLessThanOrEqual(1);
 		} finally {
+			await page.close();
+			await local.close();
+		}
+	});
+
+	test("keeps the band and the prose on one measure once the window outgrows it", async () => {
+		// The 1440 case above passes because the pane there is narrower than the measure: at 1920 the pane
+		// is 1368, the band caps at 1012 and travels in, and the body kept filling, so the band's text sat
+		// 178px right of the paragraph's. One rule — the block's own cap — puts all three back on one edge.
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			promise: [{ kind: "outcome", text: "Rate limiting keeps the API usable under load." }],
+		});
+		const page = await browser.newPage({ viewport: { width: 1920, height: 1000 }, reducedMotion: "reduce" });
+		try {
+			await page.goto(local.url, { waitUntil: "load" });
+			await page.waitForSelector("#plan .bf-block p", { timeout: REVIEW_PAINT_MS });
+			const measured = (await page.evaluate(EDGES)) as Record<
+				"band" | "prose" | "block" | "pane",
+				{ x: number; w: number }
+			>;
+			expect(measured.band.x, "the band's text starts on the paragraph's edge").toBe(measured.prose.x);
+			expect(Math.abs(measured.band.w - measured.prose.w), "and runs the same width").toBeLessThanOrEqual(1);
+			// The cap is what makes that true: the pane is wider than the measure, and the block is not.
+			expect(measured.pane.w, "the pane is wider than the measure").toBeGreaterThan(1200);
+			expect(measured.block.w, "the block is the measure, not the pane").toBeLessThanOrEqual(1013);
+			expect(measured.block.w, "and still a document's width").toBeGreaterThan(900);
+		} finally {
+			await page.close();
+			await local.close();
+		}
+	});
+
+	test("prints the band on the document's edge, where the body prints", async () => {
+		// On paper the blocks zero their gutter and the threads zero theirs; the band kept the screen's
+		// 34px rail, so a printed promise sat right of the body it belongs to. The same rule read through
+		// the print block, and no second one.
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			promise: [{ kind: "outcome", text: "Rate limiting keeps the API usable under load." }],
+		});
+		const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+		try {
+			await page.goto(local.url, { waitUntil: "load" });
+			await page.waitForSelector("#plan .bf-block p", { timeout: REVIEW_PAINT_MS });
+			await page.emulateMedia({ media: "print" });
+			const printed = (await page.evaluate(EDGES)) as Record<"band" | "prose", { x: number; w: number }>;
+			expect(printed.band.x, "the band prints on the paragraph's edge").toBe(printed.prose.x);
+		} finally {
+			await page.emulateMedia({ media: null });
 			await page.close();
 			await local.close();
 		}
