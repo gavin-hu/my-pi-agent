@@ -14,6 +14,7 @@ import { LANES } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { BOARD_TONES, LANE_WORDS, type LaneRole } from "../card/tone.ts";
 import { motionAllowed, reducedMotion } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
 import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
+import { CHROME_CSS } from "./chrome.ts";
 import { DESK_CSS } from "./desk.ts";
 
 /**
@@ -105,7 +106,8 @@ export const BOARD_CSS = pageSheet(`
    band as well as on the panel behind the others — the mark has to survive both. */
 .board-match__title mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;text-underline-offset:2px}
 .board-match__owner{flex:0 0 auto;margin-left:auto;color:var(--muted)}
-.board-progress{margin:0}
+/* The meter's two rules — its margin, and the lane's colour it fills in — are the chrome's own. */
+${CHROME_CSS}
 .board-picker{display:none}
 
 /* The main pane is this page's only child of the shell, so it grows to fill the
