@@ -236,7 +236,7 @@ function revisionPattern(path: string): RegExp {
 }
 
 /** The number a revision's name carries, so the newest is the highest. */
-function revisionNumber(name: string): number {
+export function revisionNumber(name: string): number {
 	const digits = /-r(\d+)\.md$/i.exec(name)?.[1];
 	return digits === undefined ? 0 : Number.parseInt(digits, 10);
 }

@@ -18,8 +18,8 @@
 import { type RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { MembershipSeams } from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
 import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
-import { type Register, type RegisterInput } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
-import type { JoinSession } from "@gavin-hu/pi-bytefly/lib/record/team/join.ts";
+import { type Register, type RegisterInput } from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
+import type { JoinSession } from "../../packages/pi-bytefly-team/extensions/team/roster/join.ts";
 import type { TeamStanding, TeamState } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
 import { registeredRecord, writeBusRecord } from "./bus.ts";
 import { stubDeferred } from "./board.ts";

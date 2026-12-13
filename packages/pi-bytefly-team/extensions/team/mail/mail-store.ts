@@ -87,7 +87,7 @@ export type MailStore = Pick<BusStore, "peek"> & {
 
 /** The sweep that clears the temp files a crashed writer leaves, which the store owns the one
  * `import()` of: this file defers no module of its own, so the entry has one literal per target (#1211). */
-export type TempSweep = () => Promise<typeof import("@gavin-hu/pi-bytefly/lib/record/session/temps.ts")>;
+export type TempSweep = () => Promise<typeof import("../session/temps.ts")>;
 
 /** Create the mail family over one repository's bus directory. */
 export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {

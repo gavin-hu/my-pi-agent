@@ -255,9 +255,9 @@ describe("the screen's note keys", () => {
 		expect(actions).toEqual(["send"]);
 	});
 
-	test("w refuses while a draft is unsent, as x does", () => {
-		// The browser round leaves this screen too, so it is the third way out that would close over the
-		// reader's words: one refusal for every key that does.
+	test("w is not the review's key, so a draft has nothing to refuse", () => {
+		// A review's surface is chosen before the screen opens (#1724), so there is no browser round
+		// to leave over the reader's words: `x` is the one way out that refuses while a note is unsent.
 		const { component, actions } = planReview();
 		renderReview(component, 80);
 		write(component, "hold this");
@@ -265,7 +265,7 @@ describe("the screen's note keys", () => {
 		component.handleInput("w");
 
 		expect(actions).toEqual([]);
-		expect(renderReview(component, 80).join("\n")).toContain("There is a draft note");
+		expect(renderReview(component, 80).join("\n")).not.toContain("There is a draft note");
 	});
 
 	test("c says why it cannot file a note on a plan that names no section", () => {

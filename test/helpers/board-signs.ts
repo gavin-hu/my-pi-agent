@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { registerTools } from "@gavin-hu/pi-bytefly-team/extensions/team/tools.ts";
 import type { BoardDetails } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import type { Deliver, SendInput } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { Deliver, SendInput } from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import type { VerifyOutcome, VerifyRun } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";

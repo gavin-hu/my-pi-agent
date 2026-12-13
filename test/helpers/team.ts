@@ -16,7 +16,7 @@ import {
 	TEAM_COMMAND,
 	type Announce,
 } from "@gavin-hu/pi-bytefly-team/extensions/team/member/commands.ts";
-import type { Register, Unregister } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { Register, Unregister } from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
 import { fakeCtx } from "./context.ts";
 import { createFakePi } from "./fakes.ts";

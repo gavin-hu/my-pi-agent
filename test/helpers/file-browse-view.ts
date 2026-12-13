@@ -13,8 +13,8 @@
 
 import type { DirEntry, Listing, TreeNode } from "@gavin-hu/pi-bytefly-code/extensions/codebase/tree/files.ts";
 import type { FileView } from "@gavin-hu/pi-bytefly-code/extensions/codebase/tree/files.ts";
-import type { ChangedFile } from "@gavin-hu/pi-bytefly/lib/surface/diff/status.ts";
-import { changeDirs } from "@gavin-hu/pi-bytefly/lib/surface/diff/status.ts";
+import type { ChangedFile } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/status.ts";
+import { changeDirs } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/status.ts";
 import {
 	type ChangeSummary,
 	type DirectoryPage,

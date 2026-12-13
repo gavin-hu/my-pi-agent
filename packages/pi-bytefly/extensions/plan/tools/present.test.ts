@@ -26,6 +26,7 @@ import {
 import { REVIEW_TUI } from "../../../../../test/helpers/plan-view.ts";
 import { callTool, resultText } from "../../../../../test/helpers/tools.ts";
 import { MAX_STEPS, readPlanDocument } from "../doc/projections.ts";
+import { surfaceOptions } from "../render/dialog.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
 
 /** The agent-dir scope is registered by the helper, so this suite holds one home for its plans. */
@@ -78,8 +79,10 @@ describe("plan present", () => {
 		expect(result.isError).toBeUndefined();
 		expect(result.details).toMatchObject({ action: "present" });
 		expect(result.details.signed).toBeUndefined();
-		// It asked the review once more: no close confirm, no todo write, no restamp.
-		expect(selects).toHaveLength(1);
+		// Two questions since #1724: where to review — the terminal, since no answer here names a
+		// page — and then the review itself.
+		expect(selects).toHaveLength(2);
+		expect(selects[0]).toEqual(surfaceOptions("en"));
 		expect(confirms).toEqual([]);
 		expect(toolCalls).toEqual([]);
 		const restamped = readPlanDocument(readFileSync(planPath, "utf-8"));

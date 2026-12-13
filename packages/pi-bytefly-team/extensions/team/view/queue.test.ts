@@ -14,7 +14,7 @@ import type { Page } from "playwright-core";
 import { untouchedExecution } from "../../../../../test/helpers/board-execution.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { ElementLike } from "../../../../../test/helpers/board-dom.ts";
-import { UNTOUCHED_MS } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { UNTOUCHED_MS } from "../board/round.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
 import {

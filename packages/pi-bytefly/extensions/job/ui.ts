@@ -2,17 +2,13 @@
  * Presentation for the jobs extension: the footer status chips and the failure
  * alert.
  *
- * The chips and the context they paint through come from the shared
- * `lib/surface/tui/status-controller.ts`, so only the vocabulary — the keys, glyphs,
- * counts, and message text — is job-specific.
+ * The chips and the context they paint through come from this extension's own
+ * `status-controller.ts`, so only the vocabulary — the keys, glyphs, counts, and
+ * message text — is job-specific.
  */
 
 import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import {
-	createStatusController,
-	type StatusChip,
-	type StatusController,
-} from "@gavin-hu/pi-bytefly/lib/surface/tui/status-controller.ts";
+import { createStatusController, type StatusChip, type StatusController } from "./status-controller.ts";
 import type { JobsConfig } from "./config.ts";
 import { pendingFailures, shortLabel } from "./format.ts";
 import type { JobRecord } from "./types.ts";

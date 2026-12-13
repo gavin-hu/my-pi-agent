@@ -15,7 +15,7 @@
  *   carry one — the view's own field, filled from `laneSince` — and `undefined` when a lane's cards
  *   all predate the transition log. Earliest, because the age the foot prints is how long the
  *   longest-sitting card has been here, so the moment has to be the smallest one; the same sense as
- *   `lib/record/team/tab.ts`'s "the oldest one's age". `updatedAt` is a different fact and would be
+ *   `extensions/team/roster/tab.ts`'s "the oldest one's age". `updatedAt` is a different fact and would be
  *   wrong exactly when a card is being worked on (`lib/record/board/card.ts:275-282` says so in the
  *   same words).
  *

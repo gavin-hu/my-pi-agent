@@ -13,6 +13,7 @@ import { waitFor } from "../../../../../test/helpers/process.ts";
 import {
 	cancelUrl,
 	eventsUrl,
+	islandOf,
 	nextFrame,
 	pagePost,
 	PATH,
@@ -73,6 +74,57 @@ describe("a review's rounds", () => {
 		await fetch(cancelUrl(session), { method: "POST" });
 		expect((await session.done).status).toBe("cancelled");
 		expect(session.parked).toBe(false);
+	});
+
+	test("a refine parks the page, and the next ask answers through it", async () => {
+		const { review, session, rewrite } = await startWithStore({}, {}, PLAN);
+
+		// The reader refines from the page: the direction and the notes go back to Pi, and the tab
+		// stays where it is — a refine is answered like a save (#1724).
+		const refined = await pagePost(session, "/api/refine", {
+			notes: [postedNote("steps", "say how")],
+			refinement: "tighten the steps",
+		});
+		expect(refined.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("refined");
+		if (result.status === "refined") expect(result.refinement).toBe("tighten the steps");
+		expect(session.parked).toBe(true);
+		expect(review.parkedFor?.(PATH)).toBe(true);
+
+		// The model rewrites and asks again: the same page, told the revision to read.
+		const events = await fetch(eventsUrl(session));
+		const frame = nextFrame(events.body);
+		const next = `${PLAN}\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 2, sections: {}, deviations: [] })}`;
+		rewrite(next);
+		const again = await review.start("/repo", revised(next), { canApprove: true });
+		expect(again.kind).toBe("open");
+		if (again.kind !== "open") return;
+		expect(again.session).toBe(session);
+		expect(again.session.parked).toBe(false);
+		expect(again.revived).toEqual({ rev: expect.any(String) });
+		expect(JSON.parse(await frame)).toEqual({ kind: "plan", round: 1, rev: expect.any(String) });
+
+		// And the round that follows still ends the review like any other.
+		await fetch(cancelUrl(session), { method: "POST" });
+		expect((await session.done).status).toBe("cancelled");
+	});
+
+	test("a revived round's approve is its own round's, not the first one's", async () => {
+		const { review, session, rewrite } = await startWithStore({}, { canApprove: true }, PLAN);
+		expect(islandOf(await (await fetch(session.url)).text()).canApprove).toBe(true);
+
+		// The reader saves, so the round goes back to Pi and the tab parks.
+		await pagePost(session, "/api/feedback", { notes: [postedNote("steps", "say how")] });
+		expect((await session.done).status).toBe("saved");
+		const next = `${PLAN}\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 2, sections: {}, deviations: [] })}`;
+		rewrite(next);
+		await review.start("/repo", revised(next), { canApprove: false });
+
+		// The island is rebuilt per request and the route reads the same answer, so a page cannot
+		// offer a door its own route would refuse after the round changed what it may do.
+		expect(islandOf(await (await fetch(session.url)).text()).canApprove).toBe(false);
+		expect((await pagePost(session, "/api/approve", { notes: [] })).status).toBe(403);
 	});
 
 	test("a parked page whose tab closes ends itself", async () => {

@@ -10,8 +10,8 @@
  *
  * Two exceptions, each a fact about the host rather than a decision about the session: `worktree`
  * re-registers a tool Pi already owns, and its `defaultActive: false` is what stops the copy from
- * re-enabling a tool a person had removed; and `lib/host/tool-set.ts` is plan mode's narrowing — one
- * mode, whose fact outlives a turn and which the person can see and leave.
+ * re-enabling a tool a person had removed; and `extensions/plan/tools/tool-set.ts` is plan mode's
+ * narrowing — one mode, whose fact outlives a turn and which the person can see and leave.
  */
 
 import { insideOf } from "../graph.ts";
@@ -22,7 +22,7 @@ import { EXTENSION_ROOTS, SCANNED_ROOTS, sourcePaths, type Tree, withFiles } fro
 const HOST_OWNED = new Set(["extensions/git/worktree/root-tools.ts"]);
 
 /** The one writer of the active set: a mode that narrows the file tools, and says so. */
-const SET_WRITERS = new Set(["lib/host/tool-set.ts"]);
+const SET_WRITERS = new Set(["extensions/plan/tools/tool-set.ts"]);
 
 /** A registration that starts inactive. */
 const INACTIVE = /defaultActive:\s*false/;

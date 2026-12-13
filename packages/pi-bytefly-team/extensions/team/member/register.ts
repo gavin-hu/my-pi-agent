@@ -13,13 +13,13 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import { createRegister, createUnregister } from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import { createRegister, createUnregister } from "../session/client.ts";
 import { registerCommands } from "./commands.ts";
 import { type TeamDeferred, type TeamWindow, teamWindowFor } from "./window.ts";
 import * as teammateModule from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import * as selfModule from "@gavin-hu/pi-bytefly/lib/record/session/self.ts";
-import * as joinModule from "@gavin-hu/pi-bytefly/lib/record/team/join.ts";
-import * as nameModule from "@gavin-hu/pi-bytefly/lib/record/team/name.ts";
+import * as joinModule from "../roster/join.ts";
+import * as nameModule from "../roster/name.ts";
 
 /**
  * Every module this entry defers, behind one `lazy` each: one place, one idiom, and the record is
