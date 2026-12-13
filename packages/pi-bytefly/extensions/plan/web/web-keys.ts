@@ -301,22 +301,6 @@ export function rememberSelection(target: unknown, deps: QuoteDeps): void {
 	deps.setPending(wrap && quote ? { wrap, quote } : null);
 }
 
-/**
- * The sidebar's one-line keyboard reminder. It names the keys a reader reaches for
- * first and defers to the shortcut sheet (`?`) for the rest, so the line does not
- * have to grow every time a binding is added. It lives beside the table it reads, so the
- * reminder, the sheet and the handler cannot name three different keys.
- */
-export function reviewHints(role: ReviewRole, canApprove: boolean): string {
-	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };
-	const parts = keyRows(surface)
-		.filter((row) => row.hint !== undefined)
-		.map(
-			(row) => `${row.keys.map((key) => `<kbd class="bf-kbd">${key}</kbd>`).join("/")} ${row.hint?.(surface) ?? ""}`,
-		);
-	return `<p class="review-hints">Press ${parts.join(", ")}.</p>`;
-}
-
 /** The shortcut sheet's rows: the same table the handler dispatches through. */
 export function reviewKeys(role: ReviewRole, canApprove: boolean): KeyHint[] {
 	const surface: KeySurface = { role, canApprove, hasCommentWalk: true, hasViewCycle: true };

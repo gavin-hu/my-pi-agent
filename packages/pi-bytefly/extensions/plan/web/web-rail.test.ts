@@ -52,7 +52,6 @@ describe("the rail's markup and rules", () => {
 			'id="review-view"',
 			'id="review-note"',
 			'class="review-finish"',
-			'class="review-hints"',
 		].map((part) => at(html, part));
 		expect(order).toEqual([...order].sort((left, right) => left - right));
 	});
@@ -189,7 +188,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 					head: box(".review-panel--head"),
 					navTitle: box(".review-nav__title"),
 					sections: box("#review-sections"),
-					hints: box(".review-hints"),
 					proof: row("#fact-proof"),
 					comment: row(".review-facts .review-fact:last-child"),
 					value: box("#fact-proof"),
@@ -209,7 +207,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 				head: { bottom: number };
 				navTitle: { top: number };
 				sections: { top: number };
-				hints: { top: number };
 				proof: { height: number; overflow: number } | null;
 				comment: { height: number; overflow: number } | null;
 				captionText: string;
@@ -227,7 +224,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 			expect(rail.caption?.bottom, "the caption sits on the switch").toBeLessThanOrEqual(rail.view.top);
 			expect(rail.view.bottom).toBeLessThanOrEqual(rail.navTitle.top);
 			expect(rail.navTitle.top, "the outline comes before the sentence").toBeLessThan(rail.finish.top);
-			expect(rail.finish.top).toBeLessThan(rail.hints.top);
 			expect(rail.captionText).toBe("Show in the plan");
 			expect(rail.groupName, "the group is named by the caption a reader can see").toBe("review-view-label");
 			// One geometry: the row that carries the progress is the row that carries the count.

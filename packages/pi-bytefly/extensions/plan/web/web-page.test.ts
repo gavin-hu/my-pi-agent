@@ -185,11 +185,13 @@ describe("review page", () => {
 		expect(html).toContain('"blockMarks":true');
 	});
 
-	test("omits the approve hint and shortcut on a comment-only review", () => {
+	test("omits the approve key and its sheet row on a comment-only review", () => {
 		const html = reviewPage({ canApprove: false });
-		expect(html).not.toContain("to approve");
+		// The keymap has one home — the `?` sheet — so a key this page does not offer is absent from
+		// the label and the shortcut alike, rather than named somewhere a reader could act on.
 		expect(html).not.toContain("Approve and run the plan");
-		expect(html).toContain("for all shortcuts");
+		expect(html).not.toContain('data-keyshortcut="a"');
+		expect(html).toContain("Toggle this sheet");
 	});
 });
 
@@ -276,7 +278,9 @@ describe("the page's chrome", () => {
 		const html = reviewPage();
 		const foot = html.slice(html.indexOf('class="bf-rail__foot"'));
 		expect(foot, "the sentence is the foot's, under the outline").toContain('class="review-finish"');
-		expect(foot, "and the key hints follow it").toContain('class="review-hints"');
+		// The key hints are gone from the page: the `?` sheet is generated from the same table the
+		// handler dispatches through, so the line restated a control a reader can open (#1724).
+		expect(html).not.toContain('class="review-hints"');
 		expect(html.slice(0, html.indexOf('class="bf-rail__foot"'))).not.toContain('class="review-finish"');
 	});
 

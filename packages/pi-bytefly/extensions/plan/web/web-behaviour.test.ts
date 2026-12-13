@@ -357,27 +357,29 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 		}
 	});
 
-	test("the sidebar hint stays a hint, and the facts row keeps its labels whole", async () => {
-		// Two rules, both about a 260px panel: the hint line names the keys a reader reaches
-		// for first and leaves the rest to `?`, and no fact's label is squeezed into a column
-		// by the value beside it.
+	test("the sheet keeps the keys the sidebar used to restate, and the facts stay whole", async () => {
+		// Two rules at 260px: the page keeps no second copy of the keymap — `?` is generated from the
+		// same table the handler dispatches through (#1724) — and no fact's label is squeezed into a
+		// column by the value beside it.
 		const page = await openReview(browser, reviewUrl);
 		// A string expression evaluates to `unknown`; this is the shape the page returns,
 		// and the assertions below are what hold it to that.
 		const panel = (await page.evaluate(`(function () {
-			var hints = document.querySelector(".review-hints");
 			var label = document.querySelector("#step-fact > span");
 			var row = document.getElementById("step-fact");
+			var sheet = document.getElementById("keys-dialog");
 			return {
-				keys: document.querySelectorAll(".review-hints .bf-kbd").length,
-				text: hints ? hints.textContent || "" : "",
+				hints: document.querySelectorAll(".review-hints").length,
+				keys: document.querySelectorAll("#keys-dialog .bf-kbd").length,
+				sheet: sheet ? sheet.textContent || "" : "",
 				labelHeight: label ? label.getBoundingClientRect().height : 0,
 				overflow: row ? row.scrollWidth - row.clientWidth : 0
 			};
-		})()`)) as { keys: number; text: string; labelHeight: number; overflow: number };
-		expect(panel.keys).toBe(6);
-		expect(panel.text).not.toContain("walk comments");
-		expect(panel.text).not.toContain("to filter");
+		})()`)) as { hints: number; keys: number; sheet: string; labelHeight: number; overflow: number };
+		expect(panel.hints, "the hint line is gone from the page").toBe(0);
+		expect(panel.keys).toBeGreaterThanOrEqual(6);
+		expect(panel.sheet).toContain("Next and previous block with a comment");
+		expect(panel.sheet).toContain("Show everything, what changed, or the comments");
 		// One line: a wrapped label measures its two rows, which is over 30px here.
 		expect(panel.labelHeight).toBeLessThan(30);
 		expect(panel.overflow).toBeLessThanOrEqual(1);

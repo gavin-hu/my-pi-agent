@@ -29,7 +29,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
 import type { ReviewRole } from "../types.ts";
 import { approveDialog, confirmDialog, refineDialog } from "./web-confirm.ts";
-import { reviewHints, reviewKeys } from "./web-keys.ts";
+import { reviewKeys } from "./web-keys.ts";
 import { reviewFacts } from "./web-outline.ts";
 import type { ReviewPageData } from "./web-payload.ts";
 
@@ -159,8 +159,6 @@ ${WEB_LAYER_CSS}
 .review-nav .lvl-2 a{padding-left:18px}
 .review-nav .lvl-3 a{padding-left:30px}
 .review-nav .lvl-4 a,.review-nav .lvl-5 a,.review-nav .lvl-6 a{padding-left:42px}
-.review-hints{margin:auto 0 0;padding-top:var(--space-3);color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-relaxed)}
-.review-hints .bf-kbd{margin:0 1px}
 /* The notes column's head is a row, not a paragraph: the band's 44px, the cards' 12px edge, a label
    like the rail's caption, the live count in the accent badge, and the door at its end. The row is
    the page's own title: the shell's head has no padding, so this is the whole inset. */
@@ -351,8 +349,7 @@ ${collapsedShell(
    shows the state block and as much list as the capped band leaves, and scrolling the band moves
    the list up under the row that shuts it. */
 .review-nav ul{display:block;margin:0}
-.review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}
-.review-hints{display:none}`,
+.review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}`,
 )}
 /* The notes' rows come after the collapse, which states two of them at its own width: a later word
    is what gives the pane its 45% and the notes their 55%. */
@@ -546,7 +543,7 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 								summary: raw(band),
 								head: raw(railHead ?? ""),
 								list: raw(railList),
-								foot: raw(`${finishBlock(data.role, data.canApprove)}\n${reviewHints(data.role, data.canApprove)}`),
+								foot: raw(finishBlock(data.role, data.canApprove)),
 							},
 						}
 					: {}),
