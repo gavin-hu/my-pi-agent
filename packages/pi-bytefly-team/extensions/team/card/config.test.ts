@@ -165,25 +165,25 @@ describe("readBoardConfig", () => {
 		expect((await readBoardConfig(cwd, { agentDir })).teammates).toEqual([]);
 	});
 
-	test("reads board.authority from the project, which is how a lead board is asked for", async () => {
-		const cwd = projectWith({ board: { authority: "lead" } });
+	test("reads pen.who from the project, which is how a lead board is asked for", async () => {
+		const cwd = projectWith({ pen: { who: "lead" } });
 		expect((await readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).authority).toBe("lead");
 	});
 
 	test("keeps the global authority when the project states none", async () => {
-		const agentDir = agentWith({ board: { authority: "lead" } });
+		const agentDir = agentWith({ pen: { who: "lead" } });
 		const cwd = projectWith({ board: { wip: { plan: 2 } } });
 		expect((await readBoardConfig(cwd, { agentDir })).authority).toBe("lead");
 	});
 
 	test("lets the project's own word win over the global one", async () => {
-		const agentDir = agentWith({ board: { authority: "lead" } });
-		const cwd = projectWith({ board: { authority: "person" } });
+		const agentDir = agentWith({ pen: { who: "lead" } });
+		const cwd = projectWith({ pen: { who: "person" } });
 		expect((await readBoardConfig(cwd, { agentDir })).authority).toBe("person");
 	});
 
 	test("reads a word this build does not know as the person's pen", async () => {
-		const cwd = projectWith({ board: { authority: "self" } });
+		const cwd = projectWith({ pen: { who: "self" } });
 		expect((await readBoardConfig(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) })).authority).toBe(
 			"person",
 		);
@@ -196,10 +196,10 @@ describe("readBoardConfig", () => {
 		);
 	});
 
-	test("reads board.gate as the repository's own gate, and states none until a file does", async () => {
+	test("reads pen.gate as the repository's own gate, and states none until a file does", async () => {
 		const agentDir = temps.track(tempDir("pi-board-agent-"));
 		expect((await readBoardConfig(projectWith({}), { agentDir })).gate).toBeUndefined();
-		const declared = projectWith({ board: { gate: "  bun run check  " } });
+		const declared = projectWith({ pen: { gate: "  bun run check  " } });
 		// Trimmed, because a command a person wrote arrives with the spaces they typed.
 		expect((await readBoardConfig(declared, { agentDir })).gate).toBe("bun run check");
 	});
@@ -207,7 +207,7 @@ describe("readBoardConfig", () => {
 	test("a gate that is not one line is no gate at all", async () => {
 		const agentDir = temps.track(tempDir("pi-board-agent-"));
 		for (const gate of ["", "   ", "make test\nrm -rf /", 42, ["bun", "test"]]) {
-			const cwd = projectWith({ board: { gate } });
+			const cwd = projectWith({ pen: { gate } });
 			expect((await readBoardConfig(cwd, { agentDir })).gate).toBeUndefined();
 		}
 	});
@@ -215,7 +215,7 @@ describe("readBoardConfig", () => {
 
 describe("boardConfigReader", () => {
 	test("answers the record it already read while the documents are still", () => {
-		const cwd = projectWith({ board: { authority: "lead" } });
+		const cwd = projectWith({ pen: { who: "lead" } });
 		const read = boardConfigReader(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) });
 		const first = read();
 		expect(first.authority).toBe("lead");
@@ -236,7 +236,7 @@ describe("boardConfigReader", () => {
 	});
 
 	test("re-reads the defaults once a document that stated them is removed", () => {
-		const cwd = projectWith({ board: { authority: "lead" } });
+		const cwd = projectWith({ pen: { who: "lead" } });
 		const read = boardConfigReader(cwd, { agentDir: temps.track(tempDir("pi-board-agent-")) });
 		expect(read().authority).toBe("lead");
 		rmSync(join(cwd, ".pi", "bytefly.json"));
