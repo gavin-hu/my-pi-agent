@@ -801,6 +801,7 @@ export const SCRIPT_SUITES: readonly string[] = [
 	"screens/audit",
 	"screens/coverage",
 	"shots",
+	"suite",
 ];
 
 /**
