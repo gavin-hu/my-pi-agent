@@ -67,6 +67,9 @@ const liveTemplate = String.raw`(function () {
     // the tab showed; with two bodies there is neither a filter nor a move, and the reader's place, a
     // fold and whatever holds focus survive a switch because nothing is built for it.
     if (board.view && board.renderTeam) board.renderTeam(board.view);
+    // One fact in the chrome is the tab's own — the meter states the round's record, and the mails desk
+    // draws none of it — and a switch is the one move that changes it without a frame (#1714).
+    if (board.view && board.renderChrome) board.renderChrome(board.view);
   }
 
   board.viewName = function () {
