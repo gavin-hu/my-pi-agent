@@ -35,7 +35,7 @@ describe("the round's switch", () => {
 	test("registers the whole round when nothing is switched off", () => {
 		expect(register("")).toEqual({
 			tools: ["card", "team"],
-			commands: ["board", "lead", "mails", "team"],
+			commands: ["board", "lead", "mails", "next", "team"],
 		});
 	});
 
@@ -50,7 +50,7 @@ describe("the round's switch", () => {
 	});
 
 	test("the mail's half alone, when its old name is off", () => {
-		expect(register("session-bus")).toEqual({ tools: ["card"], commands: ["board", "lead", "team"] });
+		expect(register("session-bus")).toEqual({ tools: ["card"], commands: ["board", "lead", "next", "team"] });
 	});
 
 	test("both aliases together leave exactly the membership", () => {
