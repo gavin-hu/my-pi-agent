@@ -16,6 +16,7 @@ import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 export const BOARD_KEYS: readonly KeyHint[] = [
 	{ keys: ["/", "Ctrl/Cmd+K"], label: "Filter the cards, or jump to one" },
 	{ keys: ["j", "k"], label: "Next or previous card or message, or the next row in an open dialog" },
+	{ keys: ["h", "l"], label: "Move between the cards, the mails and the message" },
 	{ keys: "Enter", label: "Open the focused card or message, or the match you are filtering to" },
 	{ keys: "t", label: "Next tab: Works, Mails" },
 	{ keys: "Esc", label: "Close a dialog, leave a message, or clear the filter" },
@@ -136,6 +137,12 @@ export const BOARD_KEYS_JS = String.raw`(function () {
         if (modal) return;
         event.preventDefault();
         board.focusFilter();
+      } else if (event.key === "h") {
+        if (sheet) return;
+        if (board.deskLens !== undefined && board.deskLens(-1)) event.preventDefault();
+      } else if (event.key === "l") {
+        if (sheet) return;
+        if (board.deskLens !== undefined && board.deskLens(1)) event.preventDefault();
       } else if (event.key === "j") {
         if (sheet) return;
         event.preventDefault();

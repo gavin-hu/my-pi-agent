@@ -179,7 +179,6 @@ const whoTemplate = String.raw`(function () {
 export const WHO_CSS = String.raw`
 /* THE WHO — a filter, and the debts that make the mail beside it legible. Not the roster: no monogram,
    no machine, no card list; who is here is the chrome's own here sheet. */
-.board-desk__who{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;min-height:0;overflow:auto;padding-top:var(--space-1)}
 /* Rows sit close: a column of tinted blocks is a board of cards, and this is a filter's list. */
 .board-desk__who-list{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
 .board-desk__who-row{appearance:none;display:flex;align-items:center;gap:var(--space-2);width:100%;min-width:0;min-height:var(--team-row-h);padding:0 var(--space-2);border:0;border-radius:var(--radius-md);background:transparent;color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}
@@ -194,14 +193,9 @@ export const WHO_CSS = String.raw`
 .board-desk__who-mark{flex:0 0 auto;color:var(--warn);font-variant-numeric:tabular-nums;white-space:nowrap}
 .board-desk__who-count{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}
 
-/* Below three panes the who column is a strip over the list: the very rows that were clicked at full
-   width are the ones pressed here, and its caption goes — the count is on every button, and a caption
-   over a strip of buttons is a second count. */
+/* In the cards strip the filter's list is a wrap of the same buttons, not a column over the chips. */
 @media (max-width:1199px){
-  .board-desk__who{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:var(--space-1);max-height:none;overflow:visible;padding-top:0}
-  .board-desk__who > .bf-section__cap{display:none}
-  .board-desk__who-list{flex-direction:row;flex-wrap:wrap;gap:var(--space-1)}
+  .board-desk__cards > .board-desk__who-list{flex-direction:row;flex-wrap:wrap;gap:var(--space-1)}
   .board-desk__who-row{width:auto;padding:0 var(--space-2)}
-  .board-desk__who > .board-team__empty{flex:1 1 100%;margin:0}
 }
 `;

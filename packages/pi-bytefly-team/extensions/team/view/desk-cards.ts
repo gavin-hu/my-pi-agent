@@ -144,12 +144,15 @@ const cardsTemplate = String.raw`(function () {
     }
     top.appendChild(el("span", N.deskCardCount, String(group.messages.length)));
     button.appendChild(top);
-    button.appendChild(el("span", N.deskCardFacts, cardFacts(view, group)));
+    var facts = cardFacts(view, group);
+    button.appendChild(el("span", N.deskCardFacts, facts));
     button.title =
-      group.key === NO_CARD
+      (group.key === NO_CARD
         ? plural(group.messages.length, "message") + " that names no card"
         : "#" + group.key + (group.card === undefined ? " \u2014 the board no longer holds this card" : " " + group.card.title) +
-          " \u2014 " + plural(group.messages.length, "message");
+          " \u2014 " + plural(group.messages.length, "message")) +
+      " \u00b7 " +
+      facts;
     button.addEventListener("click", function () {
       board.showCard(group.key);
     });

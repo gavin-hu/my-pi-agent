@@ -306,6 +306,63 @@ describe.skipIf(CHROME === undefined)("the desk's cards column, over a real bus"
 	);
 
 	test(
+		"moves the facts to a rail beside the text at 2K, and back under it below the band",
+		async () => {
+			// The 68ch cap was invisible at 1280 and dominant at 2560: the rail spends the surplus on structure,
+			// and the width of the text never moves.
+			const page = await desk(await board.reuse());
+			// The newest message names no card and no path, and the facts block is what the rail holds: open the one
+			// that does, so the case measures the same block at both widths.
+			await page.click('#board-desk-list [data-mail="m-about"]');
+			await page.waitForSelector("#board-desk-read .board-mail__facts", { timeout: PAINT_MS });
+			const read = async () =>
+				page.evaluate(() => {
+					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
+						.document;
+					const text = document.querySelector("#board-desk-read .board-mail__whole");
+					const facts = document.querySelector("#board-desk-read .board-mail__facts");
+					if (text === null || facts === null) throw new Error("the message drew no text or facts to measure");
+					const t = text.getBoundingClientRect();
+					const f = facts.getBoundingClientRect();
+					return { textRight: t.right, textWidth: t.width, factsLeft: f.left, factsTop: f.top, textBottom: t.bottom };
+				});
+			await page.setViewportSize({ width: 2560, height: 1440 });
+			await page.waitForFunction(
+				() => {
+					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
+						.document;
+					const text = document.querySelector("#board-desk-read .board-mail__whole");
+					const facts = document.querySelector("#board-desk-read .board-mail__facts");
+					if (text === null || facts === null) return false;
+					return facts.getBoundingClientRect().left > text.getBoundingClientRect().right - 1;
+				},
+				undefined,
+				{ timeout: PAINT_MS },
+			);
+			const wide = await read();
+			expect(wide.factsLeft).toBeGreaterThan(wide.textRight - 1);
+			// The measure holds: the rail takes the surplus, never the line.
+			expect(wide.textWidth).toBeLessThan(700);
+			await page.setViewportSize({ width: 1440, height: 900 });
+			await page.waitForFunction(
+				() => {
+					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
+						.document;
+					const text = document.querySelector("#board-desk-read .board-mail__whole");
+					const facts = document.querySelector("#board-desk-read .board-mail__facts");
+					if (text === null || facts === null) return false;
+					return facts.getBoundingClientRect().top > text.getBoundingClientRect().bottom - 1;
+				},
+				undefined,
+				{ timeout: PAINT_MS },
+			);
+			const narrow = await read();
+			expect(narrow.factsTop).toBeGreaterThan(narrow.textBottom - 1);
+		},
+		CASE_MS,
+	);
+
+	test(
 		"opens the card a message is about, from the facts under its text",
 		async () => {
 			// The card is named as a control rather than printed as text: the record is one press away,
