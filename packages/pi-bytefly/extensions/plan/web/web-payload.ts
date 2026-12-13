@@ -11,6 +11,7 @@
 
 import { basename } from "node:path";
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { fenceLanguage, highlightLines } from "@gavin-hu/pi-bytefly/lib/base/highlight.ts";
 import { codeBody, fenceInfo, planBlocks, type PlanBlock } from "../blocks.ts";
 import { beforeByBlock } from "../doc/diff.ts";
@@ -136,6 +137,8 @@ export interface ReviewPageData {
 	limits: { notes: number; note: number; quote: number };
 	/** Whether the review may approve the plan (only the `plan` tool's `present` flow). */
 	canApprove: boolean;
+	/** The page's own sentences, from the table this island was built with. */
+	words?: PageWords;
 	/** What approving would do, in the words the page's dialog draws: `approvalFacts`' input. */
 	approval: ApprovalEffects;
 	/**
@@ -189,6 +192,8 @@ export interface ReviewPayloadInput {
 	token: string;
 	/** Whether this review may approve the plan. */
 	canApprove: boolean;
+	/** The chat's language, so the page's own words are the session's. Absent means English. */
+	language?: InteractionLanguage;
 	/**
 	 * What approving would do, so the page words the same sentence the screen does.
 	 *
@@ -318,10 +323,65 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		// repaint, the other whether the reader's turn is back.
 		round: input.round ?? 0,
 		canApprove: role === "owner" && input.canApprove,
+		// The page's own words, chosen once: the island carries them so the markup and the client read
+		// one table, and a page cannot say two things about one control.
+		...(input.language === undefined ? {} : { words: pageWords(input.language) }),
 		// A page that cannot approve still carries the facts: the dialog is absent, and a viewer's page
 		// says nothing it would have to take back.
 		approval: input.approval ?? { steps: 0, setsGoal: false },
 	};
+}
+
+/**
+ * The page's sentences, in the chat's language.
+ *
+ * One table rather than a string per call site: a reader who is told which door approves and which one
+ * refines must not meet one of them in another language, and a later string is a row here rather than a
+ * literal somewhere in the markup.
+ *
+ * The boundary this wave draws is the page's *decisions* — the doors, the sentences under them, and the
+ * role chip. The rail's captions and the client's status lines stay English, which is its own step.
+ */
+export interface PageWords {
+	approve: string;
+	refine: string;
+	save: string;
+	back: string;
+	more: string;
+	viewOnly: string;
+	approveSentence: string;
+	saveSentence: string;
+	viewSentence: string;
+}
+
+const WORDS: Record<InteractionLanguage, PageWords> = {
+	en: {
+		approve: "Approve & run",
+		refine: "Refine",
+		save: "Save feedback",
+		back: "Back to Pi",
+		more: "More",
+		viewOnly: "View only",
+		approveSentence: "runs the plan and returns these comments; keeps planning.",
+		saveSentence: "returns these comments to the plan and keeps planning.",
+		viewSentence: "reading the plan in the browser. Open it again to keep up as the plan changes.",
+	},
+	zh: {
+		approve: "批准并运行",
+		refine: "修改",
+		save: "保存反馈",
+		back: "返回 Pi",
+		more: "更多",
+		viewOnly: "只读",
+		approveSentence: "运行计划并带回这些评论；继续规划。",
+		saveSentence: "把这些评论交回计划，并继续规划。",
+		viewSentence: "在浏览器中阅读计划。再次打开即可跟上计划的变化。",
+	},
+};
+
+/** The words a page draws, for the language it was served with. */
+export function pageWords(language: InteractionLanguage): PageWords {
+	return WORDS[language] ?? WORDS.en;
 }
 
 /**

@@ -52,9 +52,23 @@ describe("the rail's markup and rules", () => {
 			'id="review-view"',
 			'id="review-note"',
 			'class="review-finish"',
-			'class="review-hints"',
 		].map((part) => at(html, part));
 		expect(order).toEqual([...order].sort((left, right) => left - right));
+	});
+
+	test("one chip row, one action row, one rail — a later wave cannot add a second quietly", () => {
+		const html = reviewPage();
+		const count = (needle: string): number => html.split(needle).length - 1;
+		// The shell's head is one row: the state chip, the reload chip and the subject.
+		expect(count('id="review-state"')).toBe(1);
+		// The page has one action row, and the doors each appear in it once.
+		expect(count('class="bf-app__actions"')).toBe(1);
+		for (const id of ['id="approve"', 'id="refine"', 'id="save"']) expect(count(id), id).toBe(1);
+		// One rail, with one list of sections, beside one document: the page is one plan, read once.
+		expect(count('class="review-nav"')).toBe(1);
+		expect(count('id="outline-list"')).toBe(1);
+		expect(count('id="plan"')).toBe(1);
+		expect(count('class="bf-app__sidebar"')).toBe(1);
 	});
 
 	test("names the plan the switch redraws, in words a reader can see", () => {
@@ -189,7 +203,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 					head: box(".review-panel--head"),
 					navTitle: box(".review-nav__title"),
 					sections: box("#review-sections"),
-					hints: box(".review-hints"),
 					proof: row("#fact-proof"),
 					comment: row(".review-facts .review-fact:last-child"),
 					value: box("#fact-proof"),
@@ -209,7 +222,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 				head: { bottom: number };
 				navTitle: { top: number };
 				sections: { top: number };
-				hints: { top: number };
 				proof: { height: number; overflow: number } | null;
 				comment: { height: number; overflow: number } | null;
 				captionText: string;
@@ -227,7 +239,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 			expect(rail.caption?.bottom, "the caption sits on the switch").toBeLessThanOrEqual(rail.view.top);
 			expect(rail.view.bottom).toBeLessThanOrEqual(rail.navTitle.top);
 			expect(rail.navTitle.top, "the outline comes before the sentence").toBeLessThan(rail.finish.top);
-			expect(rail.finish.top).toBeLessThan(rail.hints.top);
 			expect(rail.captionText).toBe("Show in the plan");
 			expect(rail.groupName, "the group is named by the caption a reader can see").toBe("review-view-label");
 			// One geometry: the row that carries the progress is the row that carries the count.
