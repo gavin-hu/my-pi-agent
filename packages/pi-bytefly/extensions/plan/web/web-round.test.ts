@@ -13,6 +13,7 @@ import { waitFor } from "../../../../../test/helpers/process.ts";
 import {
 	cancelUrl,
 	eventsUrl,
+	islandOf,
 	nextFrame,
 	pagePost,
 	PATH,
@@ -107,6 +108,23 @@ describe("a review's rounds", () => {
 		// And the round that follows still ends the review like any other.
 		await fetch(cancelUrl(session), { method: "POST" });
 		expect((await session.done).status).toBe("cancelled");
+	});
+
+	test("a revived round's approve is its own round's, not the first one's", async () => {
+		const { review, session, rewrite } = await startWithStore({}, { canApprove: true }, PLAN);
+		expect(islandOf(await (await fetch(session.url)).text()).canApprove).toBe(true);
+
+		// The reader saves, so the round goes back to Pi and the tab parks.
+		await pagePost(session, "/api/feedback", { notes: [postedNote("steps", "say how")] });
+		expect((await session.done).status).toBe("saved");
+		const next = `${PLAN}\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 2, sections: {}, deviations: [] })}`;
+		rewrite(next);
+		await review.start("/repo", revised(next), { canApprove: false });
+
+		// The island is rebuilt per request and the route reads the same answer, so a page cannot
+		// offer a door its own route would refuse after the round changed what it may do.
+		expect(islandOf(await (await fetch(session.url)).text()).canApprove).toBe(false);
+		expect((await pagePost(session, "/api/approve", { notes: [] })).status).toBe(403);
 	});
 
 	test("a parked page whose tab closes ends itself", async () => {

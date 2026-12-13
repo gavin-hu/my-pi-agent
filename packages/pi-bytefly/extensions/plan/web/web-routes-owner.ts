@@ -87,7 +87,7 @@ async function saveFeedback({ ctx, settle }: RouteRequest): Promise<ServeRespons
  * review opened any other way refuses the browser whatever the caller posts.
  */
 async function approvePlan({ ctx, settle }: RouteRequest): Promise<ServeResponse> {
-	if (!ctx.canApprove) return jsonError(403, "This review cannot be approved from the browser.");
+	if (!ctx.canApprove()) return jsonError(403, "This review cannot be approved from the browser.");
 	const settled = await settle();
 	if ("response" in settled) return settled.response;
 	ctx.onAnswer("approved", settled.notes);

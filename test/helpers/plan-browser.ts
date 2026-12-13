@@ -87,7 +87,7 @@ export interface ReviewMount {
 function context(page: () => ReviewPageData): ReviewContext {
 	return {
 		caller: (token) => (token === "tok" ? { role: "owner" } : undefined),
-		canApprove: true,
+		canApprove: () => true,
 		page: async () => page(),
 		save: async (): Promise<SaveResult> => ({ ok: true, rev: "rev-1" }),
 		draft: async (): Promise<SaveResult> => ({ ok: true, rev: "rev-1" }),
