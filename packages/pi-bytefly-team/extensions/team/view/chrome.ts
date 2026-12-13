@@ -46,7 +46,7 @@ export const CHROME_JS = String.raw`  /** The toolbar's subject, its progress, t
     // The presence button: the count, and the sheet it opens (#1689). The label is the number a reader
     // scans the head for — four names outgrew the row and elided before the count — so the names move to
     // the hover and to the sheet, which is where the members' column went: who each one is, what they
-    // hold, and the machines the bus has seen. `here` stays the word, so the number reads as a place
+    // hold, and the machines the bus has seen. The word here stays, so the number reads as a place
     // rather than a total.
     var presence = document.getElementById("board-presence");
     var here = view.teammates === undefined ? [] : view.teammates;

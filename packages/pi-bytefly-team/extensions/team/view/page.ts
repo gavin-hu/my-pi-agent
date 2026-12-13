@@ -124,7 +124,7 @@ ${appHead({
   </section>
   <section class="${N.panel} ${N.deskPanel}" id="board-view-panel-mails" role="tabpanel" aria-labelledby="board-view-mails"${view === "mails" ? "" : " hidden"}>
     <div class="${N.team} ${N.desk}" id="board-desk" data-reading="false">
-      <section class="${N.deskWho}" id="board-desk-who" aria-label="Who"></section>
+      <section class="${N.deskCards}" id="board-desk-cards" aria-label="Cards"></section>
       <section class="${N.deskList}" id="board-desk-list" aria-label="Mail"></section>
       <section class="${N.deskRead}" id="board-desk-read" aria-label="Message" tabindex="-1"></section>
     </div>
