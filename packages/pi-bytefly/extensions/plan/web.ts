@@ -29,9 +29,9 @@ import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
 import { ReviewCaller, ReviewFrame } from "./types.ts";
 import type { ApprovalEffects } from "./types.ts";
+import { revisionReader } from "./web/history/revisions.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
-import { frameText } from "./web/web-payload.ts";
-import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
+import { frameText, reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
 import { PLAN_POLL_MS, landDraft, landNotes, planWatch, refreshPlan } from "./web/web-write.ts";
 import { createStreams } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
@@ -321,9 +321,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		let stopTicker: () => void = () => {};
 		const finish = (result: PlanReviewResult): void => {
 			if (settled) return;
-			// A round that goes back to Pi parks the page: the plan is about to be rewritten and the next ask
-			// about it reuses this tab, its token and its stream. A refine is answered the same way as a save —
-			// the direction reaches the model, the model rewrites, `present` runs again — so both park (891858).
+			// A round that goes back to Pi — a save, a refine — parks the page: the next ask reuses this tab (891858).
 			if ((result.status === "saved" || result.status === "refined") && !viewing) {
 				// The round is answered and the page stays. The next round is opened by the ask that
 				// reuses this tab, so a caller still holding this promise sees the answer it asked for.
@@ -432,8 +430,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 		const context: ReviewContext = {
 			caller: (value) => tokens.get(value),
-			// Read live, not captured: a revived round may answer differently, and the island is built from
-			// the same `let` — a snapshot here is how a page comes to offer a verb its own route refuses.
+			// Live, not captured: the island reads the same `let`, so a revived round cannot offer what its route refuses.
 			canApprove: () => canApprove,
 			page,
 			save,
@@ -445,6 +442,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 					pendingResult = { status: "refined", plan: savedPlan, notes, refinement: refinement ?? "" };
 				else pendingResult = { status: answer, plan: savedPlan, notes };
 			},
+			// The plan's own history, read through the rule that writes it, following the round's own path.
+			...revisionReader(() => plan.path),
 		};
 
 		/** One request on the review's page. */

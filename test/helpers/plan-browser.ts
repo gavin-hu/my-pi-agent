@@ -92,6 +92,10 @@ function context(page: () => ReviewPageData): ReviewContext {
 		save: async (): Promise<SaveResult> => ({ ok: true, rev: "rev-1" }),
 		draft: async (): Promise<SaveResult> => ({ ok: true, rev: "rev-1" }),
 		onAnswer: () => {},
+		// The browser suite photographs and drives the page, not its history: an empty chain is the
+		// honest double for a plan whose first refine has not happened yet.
+		revisions: async () => ({ revs: [] }),
+		revision: async () => undefined,
 	};
 }
 

@@ -278,9 +278,7 @@ describe("the page's chrome", () => {
 		const html = reviewPage();
 		const foot = html.slice(html.indexOf('class="bf-rail__foot"'));
 		expect(foot, "the sentence is the foot's, under the outline").toContain('class="review-finish"');
-		// The key hints are gone from the page: the `?` sheet is generated from the same table the
-		// handler dispatches through, so the line restated a control a reader can open (#1724).
-		expect(html).not.toContain('class="review-hints"');
+		expect(html, "the `?` sheet is the keymap's one home").not.toContain('class="review-hints"');
 		expect(html.slice(0, html.indexOf('class="bf-rail__foot"'))).not.toContain('class="review-finish"');
 	});
 
