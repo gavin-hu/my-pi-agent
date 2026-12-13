@@ -5,7 +5,7 @@ to the model before every turn. The goal is the *what*; the
 [`todo`](../extensions/todo.md) list is the *how*, and
 [`plan`](../extensions/plan.md) is the design.
 
-<img src="../../assets/screens/chrome.png" alt="The goal rail under a completed turn: `Goal · active · Ship the board page` on one line between the turn rule and the todo rail, at the window's own margin and above the composer" width="2354" height="1322">
+<img src="../../assets/screens/chrome.png" alt="The goal rail under a completed turn: `Goal · active · Ship the bytefly chrome` on one line between the turn rule and the `Todos · 1/3 · Refreshing the screenshots` rail, at the window's own margin and above the composer" width="1740" height="931">
 
 
 - **One objective at a time**, replaced whole rather than edited.

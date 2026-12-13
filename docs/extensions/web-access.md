@@ -4,9 +4,6 @@ The model gets two tools for the outside world: `web_search` for a question and
 `web_fetch` for one URL. Both work with no key and no configuration, and both
 return text rather than HTML.
 
-<img src="../../assets/screens/reach.png" alt="`web_fetch https://example.com/docs/retry` answering on its rail — `Retrying requests · 200 · 98 chars` — the page arriving as text under the call that asked for it" width="2354" height="1322">
-
-
 - **You ask; the model calls them.** "Check the changelog for the latest release"
   or "fetch https://pi.dev" is all it takes.
 - **Nothing to install.** Native fetch, no `curl`, no account.
