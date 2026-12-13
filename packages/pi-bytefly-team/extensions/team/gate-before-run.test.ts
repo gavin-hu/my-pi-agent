@@ -4,7 +4,7 @@
  * `lib/record/workflow/verify.test.ts` proves what a run records; what this suite proves is the order — that
  * the lane, the holder, the signer and the note the sign carries are asked *before* the shell a
  * contract names is started, so a sign that will be refused spends no process getting there, and that
- * an override on a card whose contract names a command signs with nothing executed. Both doors are driven, because the tool's
+ * a waiver on a card whose contract names a command signs with nothing executed. Both doors are driven, because the tool's
  * `review` and the person's `/board sign` are two callers of one rule, and the person's is the one
  * that runs as `personActor()`.
  *
@@ -191,7 +191,7 @@ describe("the person's door", () => {
 		next.temps.flush();
 	});
 
-	test("signs an override on a card that names a command, and runs nothing", async () => {
+	test("signs a waiver on a card that names a command, and runs nothing", async () => {
 		const run = runner();
 		const next = await signingBoard({ verify: run });
 		await closedByHand(next);

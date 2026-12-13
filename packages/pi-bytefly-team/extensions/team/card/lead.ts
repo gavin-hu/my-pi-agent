@@ -247,7 +247,7 @@ export function spotCheckRefusal(card: Card): string | undefined {
  * is offered second because the card that changed may now be one somebody can run.
  */
 export function staleWaiver(card: Card): string {
-	return `${cardRef(card.id)} changed since it was waived, so the waiver no longer speaks for it — waive it again with \`card sign ${card.id}\` and \`override\`, or record the run a spot-check keeps: \`card present ${card.id}\`, then \`/board sign ${card.id}\`.`;
+	return `${cardRef(card.id)} changed since it was waived, so the waiver no longer speaks for it — waive it again with \`card sign ${card.id}\` and \`waive\`, or record the run a spot-check keeps: \`card present ${card.id}\`, then \`/board sign ${card.id}\`.`;
 }
 
 /** Whether the record a card carries is a waiver rather than a signature somebody made. */
@@ -336,7 +336,7 @@ export function reviewGate(
 /**
  * Record the spot-check of finished work: the lead's, and never the holder's.
  *
- * `override` is the other way a finished card gets a sign — somebody saying the gate was jumped: the reason
+ * `waive` is the other way a finished card gets a sign — somebody saying the gate was jumped: the reason
  * is required, the card already `done`, and no review on it, because the one rule it relaxes is the lane and
  * a reason is not a second signature. The sign records how it was made. The run is the one a session
  * presented, held by {@link evidenceFor} rather than trusted — this door starts no process, because the

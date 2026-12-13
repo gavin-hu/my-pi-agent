@@ -206,11 +206,9 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		land: "work",
 	},
 	docs: {
-		list:
-			"shows the board; `round` also prints the lead's rollup: owners, ready, unassigned, shelved, unplanned, " +
-			"awaiting approval, awaiting review, untold, requested, blocked, untouched, done, archivable",
+		list: "shows the board; `round` also prints the lead's rollup over the whole board",
 		add: "creates a `backlog` card",
-		sweep: "sets finished cards aside — never one an open card waits on — and `olderThan` bounds the sweep",
+		sweep: "sets finished cards aside — never one an open card waits on",
 		show: "reads it",
 		edit: "fixes what the card says",
 		take: "pulls it into `plan`, if the lane has room",
@@ -221,7 +219,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		note: "appends to its history",
 		contract: "records the plan file and the card's four promises, and drops any approval",
 		present: "asks for the signature its lane owes — the contract in `plan`, the run past `execute`",
-		sign: "writes the signature its gate owes, as the hand the pen allows — `override` waives the check on a `lead` board",
+		sign: "writes the signature its gate owes, as the hand the pen allows — `waive` excuses the check on a `lead` board",
 		resign: "drops the spot-check a moved trunk outgrew, keeping contract and approval",
 		hand: "offers it to a peer, who claims it; the card stays nobody's",
 		archive: "sets one finished card aside",
@@ -236,13 +234,13 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		edit: ["id", "title", "paths", "type", "breaking", "priority", "dependsOn"],
 		take: ["id"],
 		release: ["id", "from"],
-		advance: ["id", "override", "landed"],
+		advance: ["id", "instruction", "landed"],
 		park: ["id", "why", "until"],
 		resume: ["id", "why"],
 		note: ["id", "note"],
 		contract: ["id", "path", "goal", "acceptance", "scopeOut", "verify"],
 		present: ["id", "note", "root"],
-		sign: ["id", "override", "note"],
+		sign: ["id", "waive", "note"],
 		resign: ["id"],
 		hand: ["id", "to", "note"],
 		archive: ["id"],
@@ -343,8 +341,9 @@ export const GIT_VERBS: Verbs<GitAction> = {
 /**
  * The `team` tool: the round's people, its mail and the seat.
  *
- * Two of the verbs are reads (`status`, `round`), and `state` is the seat's line; everything else writes
- * the round's own records — the member file, an inbox, a claim — or, for `send`, another session's.
+ * Two of the verbs are reads (`status`, `state`): this session's standing, and the seat's own line;
+ * everything else writes the round's records — the member file, an inbox, a claim — or, for `send`,
+ * another session's.
  */
 export const TEAM_VERBS: Verbs<TeamAction> = {
 	tool: TEAM_TOOL,

@@ -268,7 +268,7 @@ async function verifiedFor(
 	if (card === undefined) return undefined;
 	// The gate and the run are `lib/record/workflow/verify.ts`'s, so this door and the person's ask one body
 	// where the command may start — the tree it runs in and the seams it uses are the only things each
-	// knows. A close by instruction is the person's word, so no `override` is asked for here: a
+	// knows. A close by instruction is the person's word, so no `waive` is asked for here: a
 	// presentation is a run, and the word that waives the gate is typed at the keyboard.
 	const module = await import("./verify.ts");
 	// The board is the cache: every green run its own records hold, so one made on this very tree and

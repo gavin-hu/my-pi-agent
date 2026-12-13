@@ -382,7 +382,7 @@ function cardFailure(card: Card, cmd: string, failure: VerifyOutcome): string {
  * It names the directory, because the seat's fix is usually a different tree — the card's worktree,
  * through `root` — and it names the other door, because a card whose work is already in the base
  * cannot be reviewed at all: the landing carried the commit, so the merged tree is refused by the
- * same rule, and the close is `done` with an override.
+ * same rule, and the close is `done` with an `instruction`.
  */
 function noWorkSentence(cwd: string, facts: TreeFacts): string {
 	const at = [facts.sha, facts.branch === undefined ? undefined : `on ${facts.branch}`]
@@ -391,7 +391,7 @@ function noWorkSentence(cwd: string, facts: TreeFacts): string {
 	const where = at === "" ? "at its HEAD" : `at ${at}`;
 	return (
 		`the tree at ${treeAt(cwd)} is ${where} and carries no commit past ${facts.base ?? "the base branch"}: ` +
-		"a spot-check there would sign the base — name the card's worktree with `root`, or close the card with `done` and an `override` when the chain declares its merge."
+		"a spot-check there would sign the base — name the card's worktree with `root`, or close the card with `done` and an `instruction` when the chain declares its merge."
 	);
 }
 
@@ -475,9 +475,9 @@ export interface SpotCheck {
  * The gate is asked *before* the process, because a presentation that will be refused must not start
  * one — the lane, the holder, the asker and the note are all its — and it answers no
  * refusal of its own: the store asks the same questions under the lock, in the order a caller reads,
- * and its sentence is the one a result carries. An override runs nothing at all: it is the close a
+ * and its sentence is the one a result carries. An instruction runs nothing at all: it is the close a
  * gate did not get. A card whose contract names no command is `undefined` from
- * {@link verifySpotCheck}, which is the same answer it gives an override.
+ * {@link verifySpotCheck}, which is the same answer it gives an instruction.
  */
 export async function spotCheck(
 	options: SpotCheck,
