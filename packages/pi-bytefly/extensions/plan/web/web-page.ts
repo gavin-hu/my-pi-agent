@@ -159,6 +159,13 @@ ${WEB_LAYER_CSS}
 .review-nav .lvl-2 a{padding-left:18px}
 .review-nav .lvl-3 a{padding-left:30px}
 .review-nav .lvl-4 a,.review-nav .lvl-5 a,.review-nav .lvl-6 a{padding-left:42px}
+/* The revision chip and its list: one control in the head, a panel under it, nothing that moves the
+   document. Drawn hidden; the client shows it only when the plan keeps a revision. */
+.bf-rev{position:relative;flex:0 0 auto}
+.bf-rev__open{cursor:pointer;list-style:none;white-space:nowrap}
+.bf-rev__open::-webkit-details-marker{display:none}
+.bf-rev__list{position:absolute;right:0;top:calc(100% + var(--space-2));z-index:20;min-width:180px;margin:0;padding:var(--space-2);list-style:none;display:flex;flex-direction:column;gap:var(--space-1);background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow-2)}
+.bf-rev__list .bf-btn{width:100%;justify-content:flex-start}
 /* The notes column's head is a row, not a paragraph: the band's 44px, the cards' 12px edge, a label
    like the rail's caption, the live count in the accent badge, and the door at its end. The row is
    the page's own title: the shell's head has no padding, so this is the whole inset. */
@@ -527,6 +534,7 @@ ${data.canApprove ? approveDialog(data.approval, data.notes.filter((placed) => p
 				subject: { id: "plan-title", label: data.title, title: data.path },
 				facts: raw(`${liveChip({ id: "review-state", label: "connecting\u2026" })}
 ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to review the plan again" })}
+<details class="bf-rev" id="rev-menu" hidden><summary class="bf-btn bf-rev__open" id="rev-open" aria-label="Compare with an earlier revision">rev \u25be</summary><ul class="bf-rev__list" id="rev-list"></ul></details>
 <span class="bf-status" id="status"></span>
 <p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`),
 				controls: row === "" ? undefined : raw(row),

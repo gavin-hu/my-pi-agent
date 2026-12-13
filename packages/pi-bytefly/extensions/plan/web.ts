@@ -27,11 +27,12 @@ import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { PlanNote } from "./ledger.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
-import { ReviewCaller, ReviewFrame } from "./types.ts";
+import { ReviewFrame } from "./types.ts";
 import type { ApprovalEffects } from "./types.ts";
 import { revisionReader } from "./web/history/revisions.ts";
+import { islandBuilder } from "./web/history/island.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
-import { frameText, reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
+import { frameText } from "./web/web-payload.ts";
 import { PLAN_POLL_MS, landDraft, landNotes, planWatch, refreshPlan } from "./web/web-write.ts";
 import { createStreams } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
@@ -365,26 +366,22 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		announce = (frame) => streams.broadcast(frameText({ round: roundId, ...frame }));
 
 		/**
-		 * The island for one request, built from the token that request carried, which is
-		 * what makes each page's posts and event stream answer as the role it was served for.
+		 * The island for one request: the round's own facts, read at request time.
+		 *
+		 * `against` names a revision to compare with, which `island.ts` answers with the same marks flipped
+		 * onto that text.
 		 */
-		const page = async (caller: ReviewCaller, pageToken: string): Promise<ReviewPageData> => {
-			const stored = await refreshPageText();
-			// The island is one function of what the page renders: the text, the baseline
-			// the previous review left, and who is asking — with the credential it asks with.
-			return reviewPageData({
-				base,
-				path: plan.relativePath,
-				content: stored.content,
-				baseline,
-				...(baselineText === undefined ? {} : { baselineText }),
-				caller,
-				token: pageToken,
-				round: roundId,
-				canApprove,
-				...(approval === undefined ? {} : { approval }),
-			});
-		};
+		const page = islandBuilder({
+			base: () => base,
+			path: () => plan.relativePath,
+			planPath: () => plan.path,
+			content: async () => (await refreshPageText()).content,
+			baseline: () => baseline,
+			baselineText: () => baselineText,
+			round: () => roundId,
+			canApprove: () => canApprove,
+			approval: () => approval,
+		});
 
 		/**
 		 * The owner's save decides the review; a draft writes the same list and decides nothing. Both land

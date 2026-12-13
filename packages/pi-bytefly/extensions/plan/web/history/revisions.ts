@@ -13,7 +13,7 @@
 
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { reviewText } from "../../doc/digest.ts";
+import { reviewText, sectionDigests, type SectionDigest } from "../../doc/digest.ts";
 import { revisionBaseOf, revisionNumber } from "../../plan-files.ts";
 
 /** One revision a reader can compare against: its id, when it was written, and its size. */
@@ -37,6 +37,17 @@ export interface RevisionChain {
 export interface RevisionText {
 	id: string;
 	text: string;
+}
+
+/**
+ * The baseline a comparison draws with: that revision's own digests and words.
+ *
+ * The island's changed marks are a function of a baseline, so comparing against a revision is the
+ * island built as if that revision were what the review had shown — no second diff, and the page's
+ * mark means one thing wherever it is drawn.
+ */
+export function comparedBaseline(picked: RevisionText): { baseline: SectionDigest[]; baselineText: string } {
+	return { baseline: sectionDigests(picked.text), baselineText: picked.text };
 }
 
 /**

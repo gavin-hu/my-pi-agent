@@ -16,6 +16,8 @@ import { makeTempTracker } from "../../../../../../test/helpers/git.ts";
 import { handleReviewRequest, type ReviewContext } from "../web-router.ts";
 import { LEDGER_SCHEMA, renderLedger } from "../../ledger.ts";
 import { readRevisionChain, readRevisionText } from "./revisions.ts";
+import { islandBuilder } from "./island.ts";
+import { WEB_HISTORY_JS } from "./picker.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
@@ -73,6 +75,49 @@ describe("a plan's chain", () => {
 		expect(await readRevisionText(path, "p-r009")).toBeUndefined();
 		expect(await readRevisionText(path, "../p-r001")).toBeUndefined();
 		expect(await readRevisionText(path, "other-r001")).toBeUndefined();
+	});
+});
+
+describe("a comparison's island", () => {
+	test("draws the page's own marks against the revision picked, and 404s for one that is gone", async () => {
+		const current = "# Plan\n\n## Steps\n- [ ] the one step, as it reads now\n";
+		const path = chain("p.md", ["# Plan\n\n## Steps\n- [ ] the one step, as the reader saw it\n"]);
+		const facts = {
+			base: () => "/plan/abc",
+			path: () => "p.md",
+			planPath: () => path,
+			content: async () => current,
+			baseline: () => undefined,
+			baselineText: () => undefined,
+			round: () => 1,
+			canApprove: () => false,
+			approval: () => undefined,
+		};
+		const build = islandBuilder(facts);
+
+		// A review with no baseline compares with nothing, which is what `blockMarks` being absent says.
+		expect((await build({ role: "owner" }, "tok"))?.blockMarks).toBeUndefined();
+
+		// Picking a revision makes its text the baseline, so the island draws what moved since then.
+		const picked = await build({ role: "owner" }, "tok", "p-r001");
+		expect(picked?.blockMarks).toBe(true);
+		expect((picked?.changed ?? []).length).toBeGreaterThan(0);
+
+		// A revision the store no longer keeps is no island at all: the route answers 404 rather than a page.
+		expect(await build({ role: "owner" }, "tok", "p-r009")).toBeUndefined();
+	});
+});
+
+describe("the picker's own rules", () => {
+	test("asks the chain and a comparison by GET, and writes nothing", () => {
+		// The chip is a read: it names the two reads and no door, and it keeps the review's island in
+		// this tab rather than in storage, so a reopened page is the review it was (#1724).
+		expect(WEB_HISTORY_JS).toContain("/api/revisions?token=");
+		expect(WEB_HISTORY_JS).toContain("&against=");
+		for (const door of ["/api/feedback", "/api/refine", "/api/approve", "/api/draft"])
+			expect(WEB_HISTORY_JS).not.toContain(door);
+		expect(WEB_HISTORY_JS).not.toContain("sessionStorage");
+		expect(WEB_HISTORY_JS).not.toContain("localStorage");
 	});
 });
 
