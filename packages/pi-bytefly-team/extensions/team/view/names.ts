@@ -38,6 +38,9 @@ export const BOARD_CLASS = {
 	band: "board-band",
 	// The chrome's presence button: the count, and the sheet it opens; the names are its hover.
 	presence: "board-presence",
+	// The keys sheet: three scopes, three heads, and the `or` between two keys of one row.
+	keysGroup: "board-keys__group",
+	keysOr: "board-keys__or",
 
 	// One lane: a head with a tone rule, then rows.
 	lanes: "board-lanes",

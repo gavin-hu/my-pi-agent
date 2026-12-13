@@ -124,6 +124,35 @@ const cardsTemplate = String.raw`(function () {
     return parts.join(" \u00b7 ");
   }
 
+  /** The column's first row: every card, the aggregate a pressed row returns to. */
+  function aggregateRow(view, groups, selected) {
+    var item = el("li", "");
+    var button = el("button", N.deskCardRow);
+    button.type = "button";
+    button.setAttribute("data-card", "all");
+    button.setAttribute("data-value", "all");
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+    var top = el("span", N.deskCardTop);
+    top.appendChild(el("span", N.deskCardRef, "all"));
+    top.appendChild(el("span", N.deskCardTitle, "every card"));
+    var messages = 0;
+    var owed = 0;
+    for (var i = 0; i < groups.length; i++) {
+      messages += groups[i].messages.length;
+      owed += groups[i].owed;
+    }
+    if (owed > 0) top.appendChild(el("span", N.deskCardMark, owed + " owed"));
+    top.appendChild(el("span", N.deskCardCount, String(messages)));
+    button.appendChild(top);
+    button.appendChild(el("span", N.deskCardFacts, plural(groups.length, "card")));
+    button.title = "Every card the desk holds mail for";
+    button.addEventListener("click", function () {
+      board.showCard(undefined);
+    });
+    item.appendChild(button);
+    return item;
+  }
+
   /** One card row: the ref, the title, the debt and the count; then the lane and the owner. */
   function cardRow(view, group, selected) {
     var item = el("li", "");
@@ -248,6 +277,7 @@ const cardsTemplate = String.raw`(function () {
       return;
     }
     var list = el("ul", N.deskCardList);
+    list.appendChild(aggregateRow(view, groups, board.cardId === undefined));
     for (var i = 0; i < groups.length; i++) list.appendChild(cardRow(view, groups[i], board.cardId === groups[i].key));
     root.appendChild(list);
     var messages = 0;

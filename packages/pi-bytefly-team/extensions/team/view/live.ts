@@ -159,6 +159,16 @@ const liveTemplate = String.raw`(function () {
   };
 
   /**
+   * The roster sheet's door from the keyboard: w opens the same sheet the here button opens.
+   *
+   * The dialog script owns the sheet's state, its focus and its aria-expanded on the trigger, so the
+   * key goes through it rather than opening the dialog node by hand — a second opener is a second state.
+   */
+  board.toggleRoster = function () {
+    if (window.bfRosterSheet) window.bfRosterSheet.toggle();
+  };
+
+  /**
    * The grey cards a page shows while it waits for its first frame.
    *
    * They are marked as placeholders rather than given a lane status: the renderer
