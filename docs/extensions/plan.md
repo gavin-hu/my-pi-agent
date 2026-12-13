@@ -111,8 +111,8 @@ no file — a count like `maxFiles` is not one, and neither is a key a project q
 - A plan holds at most 50 steps and 256 KiB. Steps are the list under `## Steps`, and one spelling reads it.
   A missing or out-of-order section is refused before
   writing, as is a schema-1 promise field (`outcome`, `checks`, `not_doing`, `alternatives`) — one sentence for all
-  four — and a body spelling the ledger's opener, naming its line. Every shape fault is named at once and
-  counted, never one per write. `— none:` names its reason, on the sections that take it. A `## Verification`
+  four — and a body spelling the ledger's opener, naming its line. Every shape fault is named at once, once per fix — a block of
+  ten lines is one — and counted, never one per write. `— none:` names its reason, on the sections that take it. A `## Verification`
   claim ending `— run:` ticks itself when that command runs, and names the area's command —
   `bun test extensions/plan/`, not a file's, since a moved case strands it. A card's `verify` is one of those
   claims, named at the present. An empty `## Goal` is refused too: the goal is read from it. The
