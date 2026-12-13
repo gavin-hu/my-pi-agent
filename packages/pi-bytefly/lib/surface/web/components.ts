@@ -1,11 +1,13 @@
 /**
  * The kit's component styles (`bf-*`), as the families the sheet serves them in.
  *
- * One string constant, no state, and the order is the sheet's: `identity`, `control`, `panel`,
- * `outline`, `listing`, `code`, `prose`, `comment`. A family is one file and one question — what a
- * page is called, what a reader acts with, what a thing sits in, how a document's sections are
- * listed, how a list is drawn, how code is read, how a document reads, how a comment is written —
- * and a rule that needs another family's selector is the drift this split exists to make visible.
+ * One string constant, no state, and the order is the sheet's: `identity`, `turn`, `control`,
+ * `panel`, `outline`, `listing`, `code`, `diff`, `prose`, `comment`, `thinking`. A family is one file
+ * and one question — what a page is called, what a round wears while it runs, what a reader acts
+ * with, what a thing sits in, how a document's sections are listed, how a list is drawn, how code is
+ * read, how a comparison is read, how a document reads, how a comment is written, and the reasoning
+ * scale — and a rule that needs another family's selector is the drift this split exists to make
+ * visible.
  *
  * Components read tokens only, never literal colours and never a literal shadow: elevation is
  * `--shadow-2`, the step a dialog takes, so a page cannot fork the depth into a second. A card is a
@@ -30,10 +32,12 @@ import { WEB_OUTLINE_CSS } from "./components/outline.ts";
 import { WEB_PANEL_CSS } from "./components/panel.ts";
 import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_THINKING_CSS } from "./components/thinking.ts";
+import { WEB_TURN_CSS } from "./components/turn.ts";
 
 /** The families, in the order the sheet serves them; the order is the cascade's. */
 const COMPONENT_FAMILIES = [
 	WEB_IDENTITY_CSS,
+	WEB_TURN_CSS,
 	WEB_CONTROL_CSS,
 	WEB_PANEL_CSS,
 	WEB_OUTLINE_CSS,
