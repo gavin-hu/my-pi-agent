@@ -270,7 +270,7 @@ async function advanceCard(call: CardCall, raw: string, args: CardArgs): Promise
 	// Decided here, not in `applyOp`: the write must not import the landing module, so the instruction
 	// arrives as an answer beside the verdict it answers for.
 	const instruction =
-		args.override === undefined ? undefined : await call.closingInstruction(raw, args.override, lane, landed);
+		args.instruction === undefined ? undefined : await call.closingInstruction(raw, args.instruction, lane, landed);
 	const { holderFact } = await call.runtime.defer.writes.get();
 	const op = {
 		kind: "move" as const,
@@ -431,7 +431,7 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
  * already recorded: this call starts no process, which is what keeps a spot-check evidence somebody
  * produced rather than a claim the signer invented, and what lets a seat sign work it did not run.
  *
- * `override` is the spot-check's alone, as it is at the keyboard: a contract is signed as read, so a
+ * `waive` is the spot-check's alone, as `--why` is at the keyboard: a contract is signed as read, so a
  * reason offered with an approval is refused rather than quietly dropped.
  */
 /**
@@ -459,11 +459,11 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 	const card = await call.store.read(raw);
 	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
 	const sign = signWord(card);
-	if (sign === "approve" && args.override !== undefined) {
+	if (sign === "approve" && args.waive !== undefined) {
 		return refusal(
 			call.action,
 			call.me,
-			`${raw} owes a contract, which is signed as read — \`override\` is the spot-check's.`,
+			`${raw} owes a contract, which is signed as read — \`waive\` is the spot-check's.`,
 			card,
 		);
 	}
@@ -478,7 +478,7 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 				}
 			: {
 					kind: "review",
-					...(args.override === undefined ? {} : { override: args.override }),
+					...(args.waive === undefined ? {} : { override: args.waive }),
 					...(args.note === undefined ? {} : { text: args.note }),
 				},
 		// A sign owes its owner the message, by the same body the keyboard's door sends it: a tool that

@@ -109,7 +109,7 @@ describe("a landing the card names", () => {
 
 	test("answers none of its refusals with an instruction", () => {
 		// The trap the closed shape closes: a card that named the wrong commit has to name the right
-		// one, and an override is for a card with no landing to name at all.
+		// one, and an instruction is for a card with no landing to name at all.
 		expect(landingGate(ID, LATER, folded, "close it", PLAIN)).toContain("no commit on `main` has that sha");
 		expect(landingGate(ID, LATER, folded, "close it")).toContain("before this card entered `execute`");
 		expect(landingGate(ID, LATER, folded, "close it", CARRIED)).toBeUndefined();

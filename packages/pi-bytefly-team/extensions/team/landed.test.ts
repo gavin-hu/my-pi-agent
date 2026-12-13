@@ -7,7 +7,7 @@
  * other action takes the field at all. The chain's three checks are the rule's
  * (`lib/record/workflow/landing-declared.test.ts`), and what a close writes is proved there too.
  *
- * A card whose merge the chain declares but which records no spot-check closes by `override` (#1070),
+ * A card whose merge the chain declares but which records no spot-check closes by `instruction` (#1070),
  * and that door is real git: the last two cases build a repository and read it.
  */
 
@@ -89,14 +89,14 @@ describe("a card landed with no spot-check", () => {
 		const refused = await session.callCard({ action: "advance", id: "1" });
 		expect(boardResultText(refused)).toContain("records no spot-check");
 		expect(boardResultText(refused)).toContain("declares its merge");
-		expect(boardResultText(refused)).toContain("`override`");
+		expect(boardResultText(refused)).toContain("`instruction`");
 		// Nothing moved: a refusal carries the card it left alone.
 		expect(refused.details.card?.lane).toBe("execute");
 	});
 
 	test("closes by instruction, recording the merge the chain declared", async () => {
 		const { session } = await unspotted("merge(board): one lands by hand (#1)");
-		const closed = await session.callCard({ action: "advance", id: "1", override: "merged by hand" });
+		const closed = await session.callCard({ action: "advance", id: "1", instruction: "merged by hand" });
 		const card: Card | undefined = closed.details.card;
 		expect(card?.lane).toBe("done");
 		expect(card?.landed?.sha).toMatch(/^[0-9a-f]{40}$/);
@@ -105,7 +105,7 @@ describe("a card landed with no spot-check", () => {
 
 	test("keeps today's refusal when no commit on the branch declares the card", async () => {
 		const { session } = await unspotted("merge(board): another card's work (#2)");
-		const refused = await session.callCard({ action: "advance", id: "1", override: "merged by hand" });
+		const refused = await session.callCard({ action: "advance", id: "1", instruction: "merged by hand" });
 		expect(boardResultText(refused)).toContain("no landing to stand in for");
 		expect(boardResultText(refused)).toContain("nothing on the chain declares it");
 		expect(refused.details.card?.lane).toBe("execute");
@@ -119,7 +119,7 @@ describe("a card landed with no spot-check", () => {
 		const closed = await session.callCard({
 			action: "advance",
 			id: "1",
-			override: "merged by hand at once",
+			instruction: "merged by hand at once",
 		});
 		expect(closed.details.card?.lane).toBe("done");
 		expect(closed.details.card?.landed?.sha).toBe(merge);
@@ -131,7 +131,7 @@ describe("a card landed with no spot-check", () => {
 			action: "advance",
 			id: "1",
 			landed: merge.slice(0, 7),
-			override: "merged by hand at once",
+			instruction: "merged by hand at once",
 		});
 		expect(closed.details.card?.landed?.sha).toBe(merge);
 	});
@@ -142,7 +142,7 @@ describe("a card landed with no spot-check", () => {
 			action: "advance",
 			id: "1",
 			landed: "00ff00ff",
-			override: "why not",
+			instruction: "why not",
 		});
 		expect(boardResultText(refused)).toContain("no commit on `main` has that sha");
 		expect(refused.details.card?.lane).toBe("execute");
