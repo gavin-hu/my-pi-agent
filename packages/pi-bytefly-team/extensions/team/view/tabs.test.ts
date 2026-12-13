@@ -146,15 +146,16 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 		expect(addressed(page)).toBe("mails");
 	});
 
-	test("draws the Mails desk as three columns, from its own edge", async () => {
+	test("draws the Mails desk as two columns, and the reading one wider", async () => {
 		// The desk is the tab's whole body: left in a track of a three-column grid it stopped 20rem short of
-		// the window's edge with a blank band beside it. It states its own tracks now — the cards the mail is
-		// about, the mail that names them, and the message — and the first column opens where the desk does.
+		// the window's edge with a blank band beside it. It states its own tracks now — the threads, and the
+		// thread one of them opened — and the list opens where the desk does, with the pane wider than it.
 		const page = await board.reuse();
 		await page.click("#board-view-mails");
-		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list .bf-section__cap", {
+		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list", {
 			timeout: PAINT_MS,
 		});
+		expect(page).toBeDefined();
 		const box = await page.evaluate(() => {
 			const document = (globalThis as unknown as { document: Doc }).document;
 			const of = (selector: string): { left: number; right: number; width: number } => {

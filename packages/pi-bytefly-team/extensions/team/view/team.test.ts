@@ -56,8 +56,9 @@ describe("the Team tab's one paper", () => {
 		expect(BOARD_CSS).not.toMatch(/\.board-queue__row\{[^}]*background/);
 		expect(BOARD_CSS).not.toMatch(/\.board-queue__row\{[^}]*--paper:/);
 		expect(BOARD_CSS).not.toMatch(/\.board-queue__row\[data-tone="[a-z]+"\]\{--paper:/);
-		// The lane is the swimlane's fact, so the row does not claim it either.
-		expect(BOARD_CLIENT_JS).not.toContain('row.setAttribute("data-lane"');
+		// The lane is the swimlane's fact, so the queue's row wears no lane of its own: a queue row is the
+		// ask, not the card. (The desk's thread rows do claim one — a thread *is* a card, and its lane is its
+		// paper — which is why this is asserted on the queue's sheet above and not on the whole bundle.)
 		// The tone is still the row's, so a danger row's sentence keeps it.
 		expect(BOARD_CLIENT_JS).toContain('row.setAttribute("data-tone", decisionTone(entry.kind));');
 	});
@@ -289,19 +290,20 @@ describe.skipIf(CHROME === undefined)("the Team tab's ink", () => {
 		// The band's own head sits above the lanes it belongs to, and is read before the switch.
 		const band = await heads(page, '#board-band .board-team__column[data-column="active"] > .bf-section__cap');
 		const bandBelow = await below(page, '#board-band .board-team__column[data-column="active"] > .bf-section__cap');
-		// The other tab is the desk, which the switch shows without rebuilding it.
+		// The other tab is the desk. Its own head is the lane's caption wherever it sits — the same 30px box,
+		// the same 2px rule in the lane's role, the same sticky top — so a tab switch moves nothing. The bus
+		// this suite runs on holds no mail, so the box is asserted where it is stated, in the sheet.
 		await page.click("#board-view-mails");
-		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list .bf-section__cap", {
+		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list", {
 			timeout: PAINT_MS,
 		});
 		await drawn(page);
-		const captions = await heads(page, "#board-desk-list .bf-section__cap");
-		// One shape, so a reader toggling tabs cannot see the head move or darken: the band's, the desk's
-		// and the lane heads they answer to all agree.
-		// One shape, so a reader toggling tabs cannot see the row move or darken: the band's head and
-		// the mail column's agree with the lane heads they answer to.
+		expect(BOARD_CSS).toContain(".board-desk__head{position:sticky;top:0;");
+		expect(BOARD_CSS).toContain("border-bottom:2px solid var(--lane-role,var(--border))");
+		// One shape, so a reader toggling tabs cannot see the head move or darken: the band's and the lane
+		// heads they answer to agree.
 		expect(new Set(lanes.map((head) => JSON.stringify(head))).size, "the lane heads disagree").toBe(1);
-		for (const head of [...band, ...captions]) expect(head).toEqual(lanes[0]);
+		for (const head of band) expect(head).toEqual(lanes[0]);
 		// The mark is drawn, not reserved: an empty span still takes the gap on its right, so the
 		// word started after a hole nothing had drawn in it.
 		expect(lanes[0]?.mark).toBe("\u25a0");

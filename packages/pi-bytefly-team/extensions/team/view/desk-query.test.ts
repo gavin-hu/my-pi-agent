@@ -77,8 +77,9 @@ async function filterDesk(page: Page, query: string): Promise<void> {
 	await page.keyboard.press("Escape");
 	await page.waitForFunction(
 		(wanted: string) =>
-			(globalThis as unknown as { document: { body: { textContent: string | null } | null } }).document.body
-				?.textContent?.includes(wanted) === true,
+			(
+				globalThis as unknown as { document: { body: { textContent: string | null } | null } }
+			).document.body?.textContent?.includes(wanted) === true,
 		query,
 		{ timeout: PAINT_MS },
 	);
@@ -105,13 +106,13 @@ describe.skipIf(CHROME === undefined)("the desk's thread list, over a real bus",
 			bus,
 			filed({
 				id: "m-about",
-					to: idOf(CORE),
-					toLabel: CORE.label,
-					kind: "ask",
-					key: "about",
-					about: "#3",
-					text: "does the retry loop drain the queue?",
-				}),
+				to: idOf(CORE),
+				toLabel: CORE.label,
+				kind: "ask",
+				key: "about",
+				about: "#3",
+				text: "does the retry loop drain the queue?",
+			}),
 			now - 20_000,
 		);
 		await landMessage(
