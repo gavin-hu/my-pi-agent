@@ -167,9 +167,12 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's narrow band", () => {
 		// The phone's bound moved out by 16 with the row's fourth verb (#1685): approve, refine and save
 		// do not fit beside the reading line at 390, so the row wraps and More takes a second line — the
 		// band still costs its one row, and `planTop - headerBottom` still holds, which is the structural
-		// promise this case protects. The narrow window's number did not move.
+		// promise this case protects. #1702 then raised a plain button's floor to 24px, which grew the
+		// head by 2 and the document start with it: the user's ruling for #1708 was to take those 2px
+		// out of the page's own control row and keep the budget where the page now costs it. So 226 is
+		// the budget and the page's 224 the measurement; the three assertions above did not move.
 		for (const [width, bound] of [
-			[390, 224],
+			[390, 226],
 			[900, 180],
 		] as const) {
 			const page = await open(width);
