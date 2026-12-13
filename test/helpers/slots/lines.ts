@@ -63,13 +63,28 @@ export function reapedLine(ownerPid: number, browserPid: number | undefined, dir
 	return `${SLOT_PREFIX} dropped ${booted} left by pid ${ownerPid}, and swept ${dir}`;
 }
 
+/** How long a lease is, in the unit a reader thinks in: minutes from a minute up, seconds below it. */
+function duration(ms: number): string {
+	const whole = Math.max(0, Math.round(ms / 1000));
+	return whole < 60 ? `${whole}s` : `${Math.round(whole / 60)}m`;
+}
+
 /**
- * A second bare run meeting the first: which run holds the box, for how long, and what that means.
+ * A run meeting another one: which run holds the box, for how long, and what that means.
  *
  * It names the pid and the age rather than the load, because a load average is the symptom and the
  * other run is the cause — and it says what to do with a red, since the red itself already named its
  * own test and its own wait.
+ *
+ * A run past its lease gets a second clause, and it is the whole reason the line exists: a run that
+ * outlives its lease is either a long gate or a wedge, and dropping it from the line at that point
+ * is how a 20-minute-old `bun test` stayed invisible (#1726). The advice is conditional because the
+ * group is: a run `bun run check:suite` started leads its own group, so a signal to `-pid` ends it
+ * whole, while a bare `bun test` from a shell does not — and a reader who guessed wrong would signal
+ * their own shell's group.
  */
-export function runLine(pid: number, tookAt: number, now: number): string {
-	return `${SLOT_PREFIX} another gate run holds this box (pid ${pid}, ${age(tookAt, now)} in) — waits on this machine may starve, and a red under it is the machine rather than the case`;
+export function runLine(pid: number, tookAt: number, now: number, staleAt?: number): string {
+	const line = `${SLOT_PREFIX} another run holds this box (pid ${pid}, ${age(tookAt, now)} in) — waits on this machine may starve, and a red under it is the machine rather than the case`;
+	if (staleAt === undefined || now - tookAt < staleAt) return line;
+	return `${line}; it is past its ${duration(staleAt)} lease, so it is wedged unless it is a long gate — \`ps -p ${pid}\` says which, and a run \`bun run check:suite\` started leads its own group, so \`kill -- -${pid}\` ends it whole`;
 }
