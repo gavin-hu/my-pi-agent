@@ -124,7 +124,7 @@ export function requestRefusal(card: Card): string | undefined {
  *
  * A sign answers the presentation it read, so the request goes with the pen: a second sign needs a
  * second presentation, which is what keeps "somebody signed this" from being read off a request nobody
- * answered. The pen that answers is `board.authority`'s — the person's, or the lead's — and neither is a
+ * answered. The pen that answers is `pen.who`'s — the person's, or the lead's — and neither is a
  * grant that outlives the ask. A release clears the same field for the other reason: the pool holds no
  * signature, so the ask does not travel with the card (`releasedSigns`).
  */
