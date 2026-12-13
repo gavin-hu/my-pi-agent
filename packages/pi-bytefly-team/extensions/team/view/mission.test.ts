@@ -302,7 +302,7 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).toContain("STATE_RANK[state] &lt; STATE_RANK[worst]".replace("&lt;", "<"));
 		// A row says what is owed, in the clause the kind used to spell, and a message that owes nothing
 		// wears no chip at all.
-		expect(BOARD_CLIENT_JS).toContain('chipNode({ label: DEBT_WORD[message.owed] || message.owed, tone: "muted" })');
+		expect(BOARD_CLIENT_JS).toContain('chipNode({ label: board.debtWord(message.owed), tone: "muted" })');
 		expect(BOARD_CLIENT_JS).toContain('if (message.owed !== "read")');
 		expect(BOARD_CLIENT_JS).toContain('nobody: "nobody to read"');
 	});

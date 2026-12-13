@@ -521,7 +521,6 @@ describe("the class contract", () => {
 		"data-at-title": "a stamp's own wording, which the ticker fills from the same stamp",
 		"data-at-label": "a group's own wording, which the ticker fills with the age its stamp draws",
 		"data-card": "the open card is found by its id",
-		"data-scope": "the session the filter holds, which a rendered case reads",
 		"data-mail": "the row a reader pressed, which a frame re-opens by its id",
 		"data-fold": "a fold control names its key, so focus finds it again after the repaint it caused",
 		"data-host": "a machine's row carries the machine it is about, which a rendered case reads",
