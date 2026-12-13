@@ -4,7 +4,8 @@
  * Every extension used to read its own `<name>.json`; they now read a top-level
  * section of one document. This script moves each legacy file's content into its
  * section, renames a section that has since been renamed, moves bytefly's own
- * top-level `currency`/`rates`/`peak` under `price`, retires the keys no loader reads any
+ * top-level `currency`/`rates`/`peak` under `price`, moves the pen's three rules
+ * out of `board` (`authority` becoming `who`), retires the keys no loader reads any
  * more (`board.lead`, `team.lead`), stamps `version`, and (unless `--keep`) deletes the
  * legacy files. It never reads a legacy file that is malformed and never overwrites an
  * existing section, so a partial migration is safe to re-run.
@@ -38,14 +39,21 @@ export const LEGACY_FILES: ReadonlyArray<readonly [file: string, section: string
 export const LEGACY_SECTIONS: ReadonlyArray<readonly [from: string, to: string]> = [["document", "file-read"]];
 
 /**
- * A key that has moved to another section, as `[from, key, to]`.
+ * A key that has moved to another section, as `[from, key, to, as?]`.
  *
  * The team became a project's own: its list left `board`, whose section is now only the two lane
  * limits. The path, though, is what a file states, so the move is this script's — an existing
  * `board.teammates` is read by nothing and would leave a project with no team at all.
+ *
+ * The pen became a section of its own, and its three rules left `board` with it. One is renamed on
+ * the way — the file's `authority` is the pen's `who` — which is the fourth element: the key's name
+ * at the target, when it is not the same word.
  */
-export const LEGACY_KEYS: ReadonlyArray<readonly [from: string, key: string, to: string]> = [
+export const LEGACY_KEYS: ReadonlyArray<readonly [from: string, key: string, to: string, as?: string]> = [
 	["board", "teammates", "team"],
+	["board", "authority", "pen", "who"],
+	["board", "waiver", "pen"],
+	["board", "gate", "pen"],
 ];
 
 /**
@@ -113,18 +121,19 @@ export function migrateDocument(document: Record<string, unknown>): {
 	}
 	if (movedPrice) next.price = price;
 
-	for (const [from, key, to] of LEGACY_KEYS) {
+	for (const [from, key, to, as] of LEGACY_KEYS) {
 		if (!isRecord(next[from]) || !(key in next[from])) continue;
 		const source = { ...(next[from] as Record<string, unknown>) };
 		const target = isRecord(next[to]) ? { ...next[to] } : {};
+		const name = as ?? key;
 		// A section that already states the key keeps it: the loader reads that one, and the old key
 		// is dropped because nothing reads it any more.
-		if (!(key in target)) target[key] = source[key];
+		if (!(name in target)) target[name] = source[key];
 		next[to] = target;
 		delete source[key];
 		if (Object.keys(source).length === 0) delete next[from];
 		else next[from] = source;
-		moved.push(`${from}.${key} -> #${to}.${key}`);
+		moved.push(`${from}.${key} -> #${to}.${name}`);
 		changed = true;
 	}
 

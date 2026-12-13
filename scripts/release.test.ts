@@ -195,6 +195,31 @@ describe("migrateDocument", () => {
 		expect(migrateDocument(document).changed).toBe(false);
 	});
 
+	test("moves the pen's three rules out of board, renaming authority to who", () => {
+		const { document, moved } = migrateDocument({
+			board: { authority: "lead", waiver: "lead", gate: "bun run check", wip: { plan: 2 } },
+			version: 1,
+		});
+		// The pen is its own section now, and the file's `authority` is the pen's `who`.
+		expect(document.pen).toEqual({ who: "lead", waiver: "lead", gate: "bun run check" });
+		expect(document.board).toEqual({ wip: { plan: 2 } });
+		expect(moved).toEqual([
+			"board.authority -> #pen.who",
+			"board.waiver -> #pen.waiver",
+			"board.gate -> #pen.gate",
+		]);
+		expect(migrateDocument(document).changed).toBe(false);
+	});
+
+	test("keeps a pen key the file already states, and drops the board's copy", () => {
+		const { document } = migrateDocument({ board: { authority: "lead", gate: "a" }, pen: { who: "person" } });
+		// The loader reads `pen.who`, so the nearer answer is the one that survives; `gate` was not
+		// stated there, so it moves as any other key would.
+		expect(document.pen).toEqual({ who: "person", gate: "a" });
+		// The board section held nothing else, so it goes rather than leaving an empty object.
+		expect("board" in document).toBe(false);
+	});
+
 	test("retires a stated lead in either section, and keeps the rest", () => {
 		const { document } = migrateDocument({
 			board: { lead: "gavin" },
