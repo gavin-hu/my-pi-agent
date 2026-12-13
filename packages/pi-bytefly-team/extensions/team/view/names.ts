@@ -62,9 +62,9 @@ export const BOARD_CLASS = {
 	// edge, before its name.
 	rowTop: "board-row__top",
 	rowOwner: "board-row__owner",
-	// The ring a holder inside a turn wears, before the name it qualifies: a mark, so the words it
-	// stands for travel in the row's description rather than in the ornament.
-	rowSpin: "board-row__spin",
+	// The ring a holder inside a turn wears is the kit's now (`bf-spin` in components/turn.ts), so this
+	// page's table names no class for it: a name here is a rule this sheet draws, and a dead row is
+	// what pages.test.ts refuses.
 	rowHead: "board-row__head",
 	rowNotes: "board-row__notes",
 	rowPaths: "board-row__paths",
