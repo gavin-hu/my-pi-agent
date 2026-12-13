@@ -70,6 +70,31 @@ describe("the recorded pictures", () => {
 		const orphans = GROUPS.flatMap((group) => picturesIn(group).filter((path) => !recorded.has(path)));
 		expect(orphans, "an image no record names — shoot it again, or add it to the record").toEqual([]);
 	});
+
+	/**
+	 * The ratio a post shows whole, which is what a session frame is shot in.
+	 *
+	 * `assets/cards/` draws itself in this box because a timeline shows it uncropped; a session frame
+	 * is posted the same way, so its window is the same ratio. A re-shoot at a content-sized window —
+	 * the near-square one the set used to have — passes every other test here and is the defect this
+	 * holds: the record is the only place the picture's own shape is written down.
+	 */
+	const POSTING_ASPECT = 16 / 9;
+
+	test("shoot every session frame in the ratio a post shows whole", () => {
+		const problems = Object.values(SCREENS).flatMap((screen) => {
+			const path = `assets/screens/${screen.asset}.png`;
+			const recorded = Object.entries(sizes).find(([recorded]) => recorded === path)?.[1];
+			if (recorded === undefined) return [`${path}: no record to read`];
+			const [width, height] = recorded.split("x").map(Number);
+			if (width === undefined || height === undefined || height === 0) return [`${path}: ${recorded} is not a size`];
+			const off = Math.abs(width / height - POSTING_ASPECT) / POSTING_ASPECT;
+			return off <= 0.01 ? [] : [`${path}: ${recorded} is ${(width / height).toFixed(2)}:1, not 16:9`];
+		});
+		expect(problems, "a session frame is not the ratio it is posted in — resize the window, not the record").toEqual(
+			[],
+		);
+	});
 });
 
 describe("a page and the picture beside it", () => {
