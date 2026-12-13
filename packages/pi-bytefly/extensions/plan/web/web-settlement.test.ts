@@ -10,7 +10,6 @@ import {
 	submitNotes,
 	WEB_SETTLE_JS,
 } from "./web-settle.ts";
-import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { handleKey, rememberSelection, WEB_KEYS_JS } from "./web-keys.ts";
 
 describe("review settlement", () => {
@@ -26,6 +25,7 @@ describe("review settlement", () => {
 			sent: [] as string[],
 			asked: [] as string[],
 			handed: [] as string[],
+			confirmed: [] as Array<{ door: string; sentence: string }>,
 		};
 		const deps = {
 			token: () => "s3cret",
@@ -37,6 +37,8 @@ describe("review settlement", () => {
 			rev: () => "7cfd09448eea",
 			settled: () => false,
 			setStatus: (text: string, kind?: string) => painted.push({ text, kind }),
+			// A parking door's proof: which control says it, and the sentence it was handed.
+			confirm: (door: string, sentence: string) => calls.confirmed.push({ door, sentence }),
 			reload: (say: string) => calls.reload.push(say),
 			clearDraft: () => (calls.draft += 1),
 			markClean: () => (calls.clean += 1),
@@ -85,11 +87,8 @@ describe("review settlement", () => {
 	});
 
 	test("a save states the revision it was filed into, from the reply the route sends", async () => {
-		// The revision is what makes "did my note land" a fact: the page prints the one the server
-		// wrote, and a reply that names none leaves the sentence as it was rather than printing a gap.
-		const filed = harness({ ok: true, status: 200, body: { ok: true, rev: "9f8e" } });
-		await submitNotes(filed.deps, "/api/feedback", "Filed into rev {rev} \u2014 revising.", "Could not save: ", null);
-		expect(filed.painted).toEqual([{ text: "Filed into rev 9f8e \u2014 revising.", kind: "saved" }]);
+		// The revision is what makes "did my note land" a fact: a reply that names none leaves the sentence
+		// as it was rather than printing a gap.
 		const bare = harness({ ok: true, status: 200, body: { ok: true } });
 		await submitNotes(bare.deps, "/api/feedback", "Filed into rev {rev}.", "Could not save: ", null);
 		expect(bare.painted).toEqual([{ text: "Filed into rev {rev}.", kind: "saved" }]);
@@ -145,7 +144,7 @@ describe("review settlement", () => {
 	});
 
 	test("a save parks the page and leaves its stream open; approving and cancelling end it", async () => {
-		const save = harness({ ok: true, status: 200, body: null });
+		const save = harness({ ok: true, status: 200, body: { ok: true, rev: "9f8e" } });
 		await saveReview(save.deps);
 		// A save is a round: the comments are the model's, the page waits for the revision, and the
 		// stream is the thing that will carry it — so nothing is marked settled and nothing closes.
@@ -155,10 +154,16 @@ describe("review settlement", () => {
 		// ask is the status line's, the handback is what keeps a returned turn actionable (#1738).
 		expect(save.calls.asked).toEqual(["Saving\u2026"]);
 		expect(save.calls.handed).toEqual([""]);
+		// The door that was pressed says the outcome, and the line stays empty: a success is not a state.
+		expect(save.painted).toEqual([]);
+		expect(save.calls.confirmed).toEqual([
+			{ door: "save", sentence: "Filed into rev 9f8e \u2014 Pi is revising; this page follows it." },
+		]);
 
 		const approve = harness({ ok: true, status: 200, body: null });
 		await approveReview(approve.deps);
 		expect(approve.calls.settled).toEqual(["approved", "stream"]);
+		expect(approve.calls.confirmed).toEqual([]);
 
 		const close = harness({ ok: true, status: 200, body: null });
 		await cancelReview(close.deps);
@@ -179,12 +184,9 @@ describe("review settlement", () => {
 		expect(refine.calls.parked).toBe(1);
 		expect(refine.calls.settled).toEqual([]);
 		expect(refine.calls.handed).toEqual([""]);
-		expect(refine.painted.at(-1)).toEqual({
-			text: "Refined \u2014 Pi is revising; this page follows it.",
-			kind: "saved",
-		});
-		// And the page's chip says the same word: "working", with Pi named as who has the round.
-		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "accent", "working \\u00b7 with Pi" + suffix)');
+		// Its own door answers, in the same two facts: the line empty, the confirmation on "refine".
+		expect(refine.painted).toEqual([]);
+		expect(refine.calls.confirmed.map((one) => one.door)).toEqual(["refine"]);
 	});
 
 	test("a half-written comment refuses the way out before anything is sent", async () => {

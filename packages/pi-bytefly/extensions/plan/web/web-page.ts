@@ -27,12 +27,10 @@ import {
 	WEB_NOTES_CSS,
 	WEB_NOTES_ROWS_CSS,
 } from "@gavin-hu/pi-bytefly/lib/surface/web/shell.ts";
-import type { ReviewRole } from "../types.ts";
 import { approveDialog, confirmDialog, refineDialog } from "./web-confirm.ts";
 import { reviewKeys } from "./web-keys.ts";
-import { reviewFacts } from "./web-outline.ts";
-import type { ReviewPageData } from "./web-payload.ts";
-import { pageWords, type PageWords } from "./web-payload.ts";
+import { finishBlock, reviewFacts } from "./web-outline.ts";
+import { pageWords, type ReviewPageData } from "./web-payload.ts";
 
 // The island's two types live with the code that builds it (`web-payload.ts`); they are
 // re-exported here because a page's data and the page's markup are read from the same
@@ -91,6 +89,11 @@ ${WEB_LAYER_CSS}
    The row reaches this page through the head's controlsClass hook, because a page may not state a
    rule for a shell zone (page-shell) and the row's height is the page's to spend. */
 .review-ctl{padding-top:4px;padding-bottom:4px}
+/* A tab's unsent notes are marked on the door that would file them: the mark takes the button's own
+   ink, so it reads on the surface plane and on the primary one alike, and it is a shape rather than a
+   statement — the sentence behind it is the button's description (#save-unsaved), which is what a
+   reader who cannot see a dot hears (#1739). */
+.review-save__dot{margin-right:4px}
 /* The finish block: what this page's own decisions do, in the reader's role. No frame — it sat in the
    rail's head as the only boxed thing on the page, above the outline it exists to show (#1680). */
 .review-finish{margin:0 0 var(--space-2);padding:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-snug)}
@@ -424,22 +427,6 @@ ${hoverless(".bf-block__add{opacity:1}\n.bf-comment__actions{opacity:1}")}
 );
 
 /**
- * The finish block: one sentence naming the decisions this reader's role has, because the
- * buttons are the same weight and the difference was only ever in the docs. It sits in the
- * panel, not the sticky header: a taller header would hide the section an outline link just
- * jumped to.
- */
-function finishBlock(role: ReviewRole, canApprove: boolean, words: PageWords): string {
-	// A viewer has no decision at all, so the sentence is about the page rather than about a
-	// button: there is nothing to press, and saying what is absent is the only useful fact.
-	if (role === "viewer")
-		return `<p class="review-finish"><strong>${words.viewOnly}</strong> — ${words.viewSentence}</p>`;
-	if (canApprove)
-		return `<p class="review-finish"><strong>${words.approve}</strong> ${words.approveSentence} <strong>${words.save}</strong></p>`;
-	return `<p class="review-finish"><strong>${words.save}</strong> ${words.saveSentence}</p>`;
-}
-
-/**
  * Render the review page for `data`. The markup is a fixed shell; the client
  * fills every dynamic field, so this function is the only place that needs the
  * JSON-island escaping.
@@ -494,9 +481,12 @@ ${tabStrip({
 	// may only comment still gets — a direction needs no approval (#1685).
 	const refineControl = isViewer
 		? ""
-		: `<button type="button" class="bf-btn" id="refine" data-keyshortcut="r">${words.refine}</button>`;
+		: `<button type="button" class="bf-btn" id="refine" data-keyshortcut="r"><span class="review-door__word">${words.refine}</span></button>`;
+	// A tab's unsent notes are marked on the control that would send them, not spelled out in the
+	// header chip: the mark belongs beside the verb it is about, and the sentence behind it is the
+	// button's own description rather than a second thing a reader has to read (#1739).
 	const saveControl = isOwner
-		? `<button type="button" class="${data.canApprove ? "bf-btn" : "bf-btn bf-btn--primary"}" id="save" data-keyshortcut="s">${words.save}</button>`
+		? `<button type="button" class="${data.canApprove ? "bf-btn" : "bf-btn bf-btn--primary"}" id="save" data-keyshortcut="s" aria-describedby="save-unsaved"><span class="review-save__dot" aria-hidden="true" hidden>\u25cf</span><span class="review-door__word">${words.save}</span></button><span class="sr-only" id="save-unsaved">${words.unsaved}</span>`
 		: "";
 	const closeControl = isOwner
 		? `<button type="button" class="bf-btn" id="cancel" data-keyshortcut="Escape">${words.back}</button>`
