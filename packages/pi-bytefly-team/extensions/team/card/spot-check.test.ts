@@ -178,7 +178,7 @@ describe("a tree with no work of its own", () => {
 		// Neither the gate nor the card's line starts: a sign that will be refused costs no process.
 		expect(attempted).toEqual([]);
 		const sentence = (refused as { error: string }).error;
-		for (const part of [CWD, "no commit past main", "`root`", "`done`", "`override`"]) {
+		for (const part of [CWD, "no commit past main", "`root`", "`done`", "`instruction`"]) {
 			expect(sentence, part).toContain(part);
 		}
 	});

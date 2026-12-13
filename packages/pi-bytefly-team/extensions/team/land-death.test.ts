@@ -4,7 +4,7 @@
  * `land` runs git and, before this card, wrote nothing to the board: the record's `landed` was written by
  * the holder's own `done`, resolved from `card.review.verified.sha`. So a process that died after the
  * merge — or a release that withdrew the sign afterwards — left a card whose reviewed tree no longer
- * existed to sign, and `override` was the only door left.
+ * existed to sign, and `instruction` was the only door left.
  *
  * The cases below are the moments of that repair: the door records the reviewed tree after the fence
  * and *before* the push, so every refusal before that shared mutation writes nothing while a process
@@ -245,7 +245,7 @@ describe("a card whose landing died, and whose sign a release withdrew", () => {
 		const card: Card | undefined = closed.details.card;
 		expect(card?.lane).toBe("done");
 		expect(card?.landed?.sha).toBe(merge);
-		// Not a close by instruction: no note was written, because no `override` was needed.
+		// Not a close by instruction: no note was written, because no `instruction` was needed.
 		expect(card?.notes.some((note) => note.text.startsWith("closed by instruction"))).toBe(false);
 	});
 
@@ -260,6 +260,6 @@ describe("a card whose landing died, and whose sign a release withdrew", () => {
 		const refused = await session.callCard({ action: "advance", id: "1" });
 		// Today's shape, kept as the negative: with no record and no sign there is nothing to resolve.
 		expect(boardResultText(refused)).toContain("records no spot-check");
-		expect(boardResultText(refused)).toContain("`override`");
+		expect(boardResultText(refused)).toContain("`instruction`");
 	});
 });

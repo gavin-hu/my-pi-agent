@@ -84,7 +84,7 @@ not sign a card it holds — it releases it first — and the pen is a session's
 `lead` and it holds the seat; every refusal names the hand that is missing. `sign` runs nothing: the run it signs is the
 presentation's. A sign that the card has outgrown is re-made by presenting again; a sign a
 card no longer owes is refused rather than silently kept. Where `board.waiver` is `lead`, `sign` with
-`override` closes the card without a spot-check instead: the record says `byInstruction` and the reason,
+`waive` closes the card without a spot-check instead: the record says `byInstruction` and the reason,
 the presentation is left standing so the person's own look can still replace it, and the merge proof is
 what vouches for the tree.
 
