@@ -288,6 +288,23 @@ const cardsTemplate = String.raw`(function () {
       section.appendChild(list);
       root.appendChild(section);
     }
+    // What the cap left out, and the mail nobody holds: the two numbers that keep a deep inbox and a
+    // pruned one from reading as a quiet desk. Both count the whole bus, so under a filter they say so.
+    var page = view.mail === undefined ? {} : view.mail;
+    var remaining = page.remaining === undefined ? 0 : page.remaining;
+    var unheld = page.unheld === undefined ? 0 : page.unheld;
+    if (remaining > 0) {
+      root.appendChild(el("p", N.teamEmpty, plural(remaining, "older message") + (query === "" ? "" : " across the whole bus, whatever the filter")));
+    }
+    if (unheld > 0) {
+      root.appendChild(
+        el(
+          "p",
+          N.teamEmpty,
+          plural(unheld, "message") + " in " + (unheld === 1 ? "an inbox" : "inboxes") + " nobody holds \u2014 /mails \u00b7 Unheld ends " + (unheld === 1 ? "it" : "them"),
+        ),
+      );
+    }
   };
 })();`;
 

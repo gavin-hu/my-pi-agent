@@ -31,7 +31,6 @@ import { CORE, LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-
 import { landMessage, writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import {
 	BOARD_CHROME as CHROME,
-	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
 	openBoardBrowser,
 } from "../../../../../test/helpers/board-browser.ts";
@@ -211,13 +210,28 @@ describe.skipIf(CHROME === undefined)("the desk's geometry, over a real bus", ()
 			const narrow = await listWidth();
 			expect(narrow).toBeGreaterThan(300);
 			expect(narrow).toBeLessThan(400);
+			// The width is the measure, not a clock: the viewport grows, and the list's own box follows it.
 			await page.setViewportSize({ width: 1700, height: 900 });
-			await page.waitForTimeout(200);
+			await page.waitForFunction(
+				(was: number) => {
+					const list = (globalThis as unknown as { document: Document }).document.getElementById("board-desk-list");
+					return list !== null && Math.round(list.getBoundingClientRect().width) > was + 100;
+				},
+				narrow,
+				{ timeout: 10_000 },
+			);
 			const wide = await listWidth();
 			expect(wide).toBeGreaterThan(650);
 			expect(wide).toBeLessThan(760);
 			await page.setViewportSize({ width: 2400, height: 900 });
-			await page.waitForTimeout(200);
+			await page.waitForFunction(
+				() => {
+					const list = (globalThis as unknown as { document: Document }).document.getElementById("board-desk-list");
+					return list !== null && Math.round(list.getBoundingClientRect().width) === 704;
+				},
+				undefined,
+				{ timeout: 10_000 },
+			);
 			// A third card column would take the list past 44rem, and the index would outgrow its pane.
 			expect(await listWidth()).toBe(wide);
 		},

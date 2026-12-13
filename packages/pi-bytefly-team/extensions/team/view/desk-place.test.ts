@@ -26,6 +26,8 @@ import {
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
+	awaitFrame,
+	frames,
 	openBoardBrowser,
 } from "../../../../../test/helpers/board-browser.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
@@ -155,6 +157,7 @@ describe.skipIf(CHROME === undefined)("the desk's place, over a real bus", () =>
 			const before = await listPlace(page, "none");
 			expect(before.offset).toBeGreaterThan(0);
 			// A peer's message lands above it: the pixels below move, and the row the reader is on does not.
+			const at = await frames(page);
 			await landMessage(
 				bus,
 				filedAt(clock.now(), {
@@ -167,7 +170,7 @@ describe.skipIf(CHROME === undefined)("the desk's place, over a real bus", () =>
 				}),
 				clock.now(),
 			);
-			await page.waitForTimeout(PAINT_MS);
+			await awaitFrame(page, { after: at });
 			const after = await listPlace(page, "none");
 			expect(Math.abs(after.offset - before.offset)).toBeLessThan(2);
 		},
@@ -187,6 +190,7 @@ describe.skipIf(CHROME === undefined)("the desk's place, over a real bus", () =>
 			const held = await paneScroll(page);
 			expect(held).toBeGreaterThan(0);
 			// A frame that redraws the same thread — a settling reply — leaves the reader where they were.
+			const at = await frames(page);
 			await landMessage(
 				bus,
 				filedAt(clock.now(), {
@@ -199,11 +203,19 @@ describe.skipIf(CHROME === undefined)("the desk's place, over a real bus", () =>
 				}),
 				clock.now(),
 			);
-			await page.waitForTimeout(PAINT_MS);
+			await awaitFrame(page, { after: at });
 			expect(await paneScroll(page)).toBe(held);
-			// A thread the reader moved to is a new place, and a new place starts at the top.
+			// A thread the reader moved to is a new place, and a new place starts at the top — a local repaint,
+			// so the fact is waited for rather than a frame.
 			await page.click('#board-desk-list [data-thread="none"]');
-			await page.waitForTimeout(PAINT_MS);
+			await page.waitForFunction(
+				() => {
+					const read = (globalThis as unknown as { document: Document }).document.getElementById("board-desk-read");
+					return read !== null && Math.round(read.scrollTop) === 0;
+				},
+				undefined,
+				{ timeout: PAINT_MS },
+			);
 			expect(await paneScroll(page)).toBe(0);
 		},
 		CASE_MS,
