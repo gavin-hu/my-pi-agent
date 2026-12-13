@@ -1,10 +1,11 @@
 /**
  * The front door's story: a session that already knows what it is working on (dev tooling).
  *
- * The one session frame the docs lead with. Its turn asks the seat what needs a signature, the
- * blocks answer with the round and the card, a notice names the two runs that finished, and the
- * rails say what the objective is — so the picture proves three capabilities at once: the chrome
- * it wears, the goal it is pursuing, and the list it is working through.
+ * The one session frame the docs lead with. Its turn asks who draws the transcript blocks, and the
+ * answer is the pack's own `edit` block: the diff, the changed lines, the file it wrote. A notice
+ * names the two runs that finished, and the rails say what the objective is — so the picture proves
+ * three capabilities at once: the chrome it wears, the goal it is pursuing, and the list it is
+ * working through. The board's own pictures are in `assets/cards/`, which are drawn for it.
  */
 
 import { cacheHitRateOf } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/collect/entries.ts";
@@ -80,14 +81,15 @@ export const CHROME_SNAPSHOT: StatusSnapshot = {
 };
 
 /** The one turn: what a person asks the seat, and the answer the round pays for. */
-const HERO_PROMPT = "what needs my pen?";
-const HERO_ANSWER = "One signature owed (#6), one decision parked (#3), one card in flight (#1).";
+const HERO_PROMPT = "who draws the transcript blocks — pi, or the pack?";
+const HERO_ANSWER =
+	"The pack does: `edit` is bytefly's own block, so the diff arrives as a patch with the changed lines marked.";
 
 /** What is half-typed in the composer: the next request, which follows from the rails above it. */
-export const HERO_INPUT = "sign #6, then hand #5 to jack";
+export const HERO_INPUT = "re-shoot the hero from this frame";
 
 /** The tool calls the frame draws, in order: the turn rule counts this list, not a number. */
-export const HERO_CALLS = ["board-round-line", "board-round", "card"] as const;
+export const HERO_CALLS = ["edit-hero"] as const;
 
 /**
  * The top rail: the objective the frame is working on.
@@ -96,7 +98,7 @@ export const HERO_CALLS = ["board-round-line", "board-round", "card"] as const;
  * that said `Cut 0.19.0` pending sat under a header already announcing `v0.19.0` — a
  * contradiction in the one part of the frame a reader can check against the other part.
  */
-export const HERO_GOAL: Goal = { objective: "Ship the board page", status: "active" };
+export const HERO_GOAL: Goal = { objective: "Ship the bytefly chrome", status: "active" };
 
 /** The bottom rail: one completed item, the current one, and what follows. */
 export const HERO_TODOS: Todo[] = [

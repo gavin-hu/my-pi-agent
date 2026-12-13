@@ -51,13 +51,13 @@ export interface Screen {
  * `context` reports where the window went — and every other frame fills the difference the way a
  * live window does, with the spare rows between the turn rule and the composer.
  *
- * The width is the posting ratio, not the content's: a captured frame is `width + 2` columns
- * (the crop keeps two spare ones) by `rows` rows, and the capture's Menlo 11 cell is 7.13 by 14.37
- * points, so 163 columns at 46 rows is the 16:9 box `assets/cards/` is posted in — a timeline
- * shows the whole window instead of cropping a square one. Narrowing this to a content width turns
- * every picture into one a feed has to cut.
+ * The width is the post's, not the content's: a captured frame is `width + 2` columns (the crop
+ * keeps two spare ones) by `rows` rows, and the capture's Menlo 11 cell is 7.13 by 14.37 points, so
+ * 120 columns at 32 rows is 1740×920 — the 1.9:1 a timeline shows whole, the box `assets/cards/`
+ * draws its link card in. Each story is written to fit that window rather than the other way round:
+ * a picture is what a reader can take in at a glance, and its page says the rest.
  */
-export const SESSION_WINDOW = { width: 163, rows: 46 } as const;
+export const SESSION_WINDOW = { width: 120, rows: 32 } as const;
 
 /** One session window: the same renderer and the same window for every frame, which is the point. */
 function session(frame: SessionFrame): Screen {

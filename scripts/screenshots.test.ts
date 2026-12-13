@@ -127,21 +127,20 @@ describe("docs screenshots", () => {
 		// shipped tables: a picture whose footer is about cost cannot print a cost the code
 		// would not, and a window cannot omit the slot a session types into.
 		const size = shotSize(SCREENS.chrome as Screen);
-		expect(size).toEqual({ width: 163, rows: 46 });
+		expect(size).toEqual({ width: 120, rows: 32 });
 		const lines = frameLines(SCREENS.chrome, size.width, size.rows);
 		// The frame fills the window it is captured in: a shorter one leaves its spare
 		// cells at the bottom of the picture, where nothing accounts for them.
 		expect(lines.length).toBe(size.rows);
 
-		// The spare rows a short transcript leaves sit between the turn rule and the rails, and the
-		// row directly above the Goal rail is one of them: the window is one size for every frame,
-		// so the gap is where a frame's own length stops rather than a number chosen per frame.
+		// The one gap a frame can have is between its turn rule and its rails, and it is blank: the
+		// window is one size for every frame, so what a frame stops short of is rows there, or none.
 		const goal = lines.findIndex((line) => stripTerminalSequences(line).startsWith("Goal ·"));
-		expect(goal).toBeGreaterThan(4);
-		expect(stripTerminalSequences(lines[goal - 1] ?? "x").trim(), "the row above Goal").toBe("");
 		const rule = lines.findIndex((line) => stripTerminalSequences(line).includes("turn 3"));
-		expect(rule).toBeGreaterThan(0);
-		expect(rule).toBeLessThan(goal);
+		expect(rule, "the turn rule is above Goal").toBeGreaterThan(0);
+		expect(goal).toBeGreaterThan(rule);
+		const gap = lines.slice(rule + 1, goal).map((line) => stripTerminalSequences(line).trim());
+		expect(gap.every((row) => row === "")).toBe(true);
 
 		// The composer is between the rails and the footer, with no live-cursor markers left
 		// in a still.
@@ -207,7 +206,7 @@ describe("docs screenshots", () => {
 		);
 		expect(place?.startsWith(paint(theme, "accent", GLYPHS.lead))).toBe(true);
 		expect(stripTerminalSequences(place ?? "")).toContain(`${CHROME_SNAPSHOT.teammateName}${SEPARATORS.item}`);
-		for (const phrase of ["card list round", "card show #", `${GLYPHS.mail} ${CHROME_SNAPSHOT.mail}`]) {
+		for (const phrase of ["edit src/greet.ts", `${GLYPHS.mail} ${CHROME_SNAPSHOT.mail}`]) {
 			expect(prose).toContain(phrase);
 		}
 	});

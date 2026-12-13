@@ -12,7 +12,6 @@ export const QUESTIONS: Question[] = [
 		options: [
 			{ label: "OAuth bearer tokens", description: "Delegated, revocable, and what the gateway already speaks" },
 			{ label: "Signed cookies", description: "Simpler for the browser, awkward for machine clients" },
-			{ label: "Static API keys", description: "Easiest to issue, hardest to rotate" },
 		],
 		allowOther: true,
 		multiSelect: false,

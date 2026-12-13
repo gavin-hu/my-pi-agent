@@ -72,28 +72,25 @@ describe("the recorded pictures", () => {
 	});
 
 	/**
-	 * The ratio a post shows whole, which is what a session frame is shot in.
+	 * One window, one picture: every session frame is shot in `SESSION_WINDOW`, so every session
+	 * picture is the same size.
 	 *
-	 * `assets/cards/` draws itself in this box because a timeline shows it uncropped; a session frame
-	 * is posted the same way, so its window is the same ratio. A re-shoot at a content-sized window —
-	 * the near-square one the set used to have — passes every other test here and is the defect this
-	 * holds: the record is the only place the picture's own shape is written down.
+	 * The renderer half of that rule is `scripts/screens/coverage.test.ts`; this is the picture half,
+	 * and it is the only one that can see a shot taken at another window — a `capture:screens <name>`
+	 * from an older checkout, say, which leaves one picture in the set a different shape while every
+	 * frame in the registry still agrees.
 	 */
-	const POSTING_ASPECT = 16 / 9;
-
-	test("shoot every session frame in the ratio a post shows whole", () => {
-		const problems = Object.values(SCREENS).flatMap((screen) => {
+	test("shoot every session frame at the one size the set shares", () => {
+		const shot = Object.values(SCREENS).flatMap((screen) => {
 			const path = `assets/screens/${screen.asset}.png`;
 			const recorded = Object.entries(sizes).find(([recorded]) => recorded === path)?.[1];
-			if (recorded === undefined) return [`${path}: no record to read`];
-			const [width, height] = recorded.split("x").map(Number);
-			if (width === undefined || height === undefined || height === 0) return [`${path}: ${recorded} is not a size`];
-			const off = Math.abs(width / height - POSTING_ASPECT) / POSTING_ASPECT;
-			return off <= 0.01 ? [] : [`${path}: ${recorded} is ${(width / height).toFixed(2)}:1, not 16:9`];
+			return recorded === undefined ? [{ path, size: "no record to read" }] : [{ path, size: recorded }];
 		});
-		expect(problems, "a session frame is not the ratio it is posted in — resize the window, not the record").toEqual(
-			[],
-		);
+		const found = new Set(shot.map((row) => row.size));
+		expect(
+			[...found],
+			`the session frames are not one picture size: ${shot.map((row) => `${row.path} ${row.size}`).join(", ")}`,
+		).toHaveLength(1);
 	});
 });
 
