@@ -300,21 +300,60 @@ const WEB_ANCHOR_JS = String.raw`  /** The reader's selection inside this block,
   }
 
   /**
+   * Mark the card with the edge its words left, or clear the mark while they are on the pane.
+   *
+   * The line is the card's own: pinned, it sits over the pane's first or last lines, and without a
+   * word about why it would read as a comment on them.
+   */
+  function pinCard(card, rect, box) {
+    var side = rect.bottom < box.top ? "above" : rect.top > box.bottom ? "below" : "";
+    var line = card.querySelector ? card.querySelector(".bf-composer__pin") : null;
+    if (!side) {
+      if (line) line.remove();
+      card.removeAttribute("data-pinned");
+      return "";
+    }
+    if (!line) {
+      line = el("p", "bf-composer__pin");
+      card.appendChild(line);
+    }
+    line.textContent = side === "above"
+      ? "The words this note is about are above."
+      : "The words this note is about are below.";
+    card.setAttribute("data-pinned", side);
+    return side;
+  }
+
+  /**
    * Place the card under the words it is about: 8px below the last line of the selection, flipped
    * above when the card would leave the pane, and clamped to the pane's width so a selection at the
-   * right edge still reads. "data-flip" and "data-offset" are the facts a reader (and a suite) can see.
+   * right edge still reads. "data-flip", "data-offset" and "data-pinned" are the facts a reader (and
+   * a suite) can see.
+   *
+   * The words can scroll out of the pane while the card is open. Pinned to the edge they left by, the
+   * card is still the reader's and still over nothing it is about, so it says which way they went:
+   * closing instead would be closeComposer, which drops the text being written. The line is written
+   * before the card is measured, because a pinned card is taller and the clamp must include it.
    */
   function placeCard(layer, card, rect) {
     if (!rect) return;
     var box = layer.getBoundingClientRect();
+    var side = pinCard(card, rect, box);
     var width = card.offsetWidth || 0;
     var height = card.offsetHeight || 0;
     var left = Math.max(0, Math.min(rect.left - box.left, box.width - width));
     var below = rect.bottom - box.top + 8;
     var above = rect.top - box.top - 8 - height;
-    var flip = below + height > box.height && above >= 0;
+    // The side a card was placed on is the side it keeps while its words are on the pane: a card that
+    // jumped from above them to below them mid-scroll would be the same bug in a new coat. It leaves
+    // that side only when the room for it is gone.
+    var was = card.getAttribute("data-flip");
+    var flip = was === "above" ? above >= 0 : below + height > box.height && above >= 0;
+    var top = flip ? above : below;
+    if (side === "above") top = 8;
+    else if (side === "below") top = Math.max(0, box.height - height - 8);
     card.style.left = left + "px";
-    card.style.top = (flip ? above : below) + "px";
+    card.style.top = top + "px";
     card.setAttribute("data-flip", flip ? "above" : "below");
   }
 

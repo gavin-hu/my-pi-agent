@@ -101,9 +101,10 @@ function notesColumn(): string {
 .bf-app__aside{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-left:1px solid var(--border);background:var(--raised)}
 .bf-aside__head{flex:0 0 auto;border-bottom:1px solid var(--border)}
 /* Beside the pane this box is driven, not read: the page writes its scrollTop from the plan's, so a
-   scrollbar here would be a second answer to a question the plan already answers (and the one a
-   reader's wheel could use to desync the two). Overflow stays hidden rather than visible because the
-   box is still programmatically scrollable — a focus move into a card below the fold uses that. */
+   scrollbar here would be a second answer to a question the plan already answers. A wheel over the
+   box is the plan's too (the review's boot forwards it), so the two cannot desync. Overflow stays
+   hidden rather than visible because the box is still programmatically scrollable — a focus move
+   into a card below the fold uses that. */
 .bf-aside__list{flex:1 1 auto;min-height:0;overflow:hidden}
 /* A thread is a row of this column, not a part of the document: the measure and the gutter it
    borrowed to line up under a block belong to the pane, so the column's own padding takes over. */

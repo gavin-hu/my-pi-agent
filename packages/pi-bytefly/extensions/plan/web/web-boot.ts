@@ -266,6 +266,9 @@ ${WEB_CONFIRM_JS}
       columnFrame = window.requestAnimationFrame(function () {
         columnFrame = 0;
         syncColumn(planEl, notesList);
+        // The card is placed from its words' viewport position, so a scroll moves them out from
+        // under it: the frame that drives the column puts the card back where they are.
+        repositionComposer();
       });
     });
   }
@@ -282,9 +285,9 @@ ${WEB_CONFIRM_JS}
   // brings the column back with the pads of nothing, so the toggle owes the measure a resize does.
   var sectionsFold = document.getElementById("review-sections");
   if (sectionsFold) sectionsFold.addEventListener("toggle", remeasure);
-  // A card a focus move asks for may sit below the fold, and the column takes no wheel of its own:
-  // the focus is what brings it into the box, since overflow hidden is still scrollable in script.
-  // The plan's next scroll takes the box back.
+  // A card a focus move asks for may sit below the fold: a wheel here is the plan's (below), but a
+  // focus is not a wheel, so the focus is what brings the card into the box — overflow hidden is
+  // still scrollable in script — and the plan's next scroll takes the box back.
   if (notesList) {
     notesList.addEventListener("focusin", function (event) {
       var target = event.target;
@@ -297,6 +300,25 @@ ${WEB_CONFIRM_JS}
       var next = Math.max(0, Math.min(notesList.scrollTop + own.top - box.top - 8, range));
       if (next !== notesList.scrollTop) notesList.scrollTop = next;
     });
+    // The column has no scroll of its own beside the pane — the plan's scroll is its position — so a
+    // wheel over the list is the plan's wheel, and the scroll listener above carries the column with
+    // it. Stacked, the box is a row that scrolls itself, and a control in it keeps its own wheel.
+    if (planEl) {
+      notesList.addEventListener(
+        "wheel",
+        function (event) {
+          var target = event.target;
+          if (target && target.closest && target.closest("textarea, input, select")) return;
+          if (event.ctrlKey || !besidePane(planEl, notesList)) return;
+          event.preventDefault();
+          var step = event.deltaY;
+          if (event.deltaMode === 1) step *= 16;
+          else if (event.deltaMode === 2) step *= planEl.clientHeight;
+          planEl.scrollTop += step;
+        },
+        { passive: false },
+      );
+    }
   }
   renderAll();
   // The chain is read after the first paint, because a page with no revision to compare is the page

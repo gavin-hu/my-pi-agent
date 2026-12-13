@@ -42,6 +42,11 @@ const idOf = (actor: { id?: string; label: string }): string => actor.id ?? acto
  */
 const filed = (fields: Parameters<typeof filedBy>[2]): BusMessage => filedBy(LEAD, clock.now(), fields);
 
+/** A body taller than the pane it is read in, so a case can scroll it and watch the scroll survive a frame. */
+const LONG = Array.from({ length: 40 }, (_, line) => `the retry loop kept the queue full on pass ${line + 1}`).join(
+	"\n",
+);
+
 /** The mails tab, with its first frame drawn. */
 async function desk(page: Page): Promise<Page> {
 	await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-cards .board-desk__card-row", {
@@ -79,8 +84,23 @@ describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus
 				key: "about",
 				about: "#3",
 				paths: ["src/billing"],
+				text: `does the retry loop drain the queue?\n${LONG}`,
 			}),
 			now - 20_000,
+		);
+		// A second message about the same card, so the pane has a thread to draw — and a fence a settling
+		// reply is added beside when the record moves under a reader.
+		await landMessage(
+			bus,
+			filed({
+				id: "m-about-3b",
+				to: idOf(CORE),
+				toLabel: CORE.label,
+				kind: "event",
+				about: "#3",
+				text: "routes wired",
+			}),
+			now - 18_000,
 		);
 		for (let index = 0; index < 24; index += 1) {
 			await landMessage(
@@ -124,6 +144,61 @@ describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus
 			expect(seen.scroll).toBeGreaterThan(0);
 			expect(seen.top).toBeGreaterThanOrEqual(seen.paneTop - 1);
 			expect(seen.bottom).toBeLessThanOrEqual(seen.paneBottom + 1);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"redraws the pane when the record moves, and keeps the reader's place",
+		async () => {
+			// The pane is drawn from two records — the message and what came of it — and a frame that lands an
+			// answer changes neither the message nor its card: a signature that named only the message would
+			// keep the debt line over the answer and never draw the fence (#1713).
+			const page = await openDesk(await board.reuse());
+			await page.click('#board-desk-list [data-mail="m-about"]');
+			await page.waitForSelector("#board-desk-read .board-mail__debt", { timeout: PAINT_MS });
+			expect(await page.textContent("#board-desk-read .board-mail__debt")).toContain("owes an answer");
+			const fences = () => page.$$eval("#board-desk-read .board-mail__fence", (nodes) => nodes.length);
+			expect(await fences()).toBe(1);
+			// The reader is part-way down a long message: the place is theirs, and a frame is not a reason to
+			// lose it.
+			await page.evaluate(() => {
+				const pane = (
+					globalThis as unknown as { document: { getElementById(id: string): Boxed | null } }
+				).document.getElementById("board-desk-read");
+				if (pane !== null) pane.scrollTop = 200;
+			});
+			const scrolled = await page.evaluate(
+				() =>
+					(globalThis as unknown as { document: { getElementById(id: string): Boxed | null } }).document.getElementById(
+						"board-desk-read",
+					)?.scrollTop ?? 0,
+			);
+			expect(scrolled).toBeGreaterThan(0);
+			// A reply that names the ask settles it and joins the thread: one message, two facts the pane prints.
+			await landMessage(
+				bus,
+				filed({
+					id: "m-settles",
+					to: idOf(CORE),
+					toLabel: CORE.label,
+					replyTo: "about",
+					text: "drained, and the loop backs off",
+				}),
+				clock.now() - 1_000,
+			);
+			// The frame that carries the reply: the list is where it lands first, so waiting for its row is the
+			// proof that a frame arrived — the pane's assertions below are then about the pane, not the wait.
+			await page.waitForSelector('#board-desk-list [data-mail="m-settles"]', { timeout: PAINT_MS });
+			expect(await fences()).toBe(2);
+			expect(await page.$$eval("#board-desk-read .board-mail__debt", (nodes) => nodes.length)).toBe(0);
+			const kept = await page.evaluate(
+				() =>
+					(globalThis as unknown as { document: { getElementById(id: string): Boxed | null } }).document.getElementById(
+						"board-desk-read",
+					)?.scrollTop ?? 0,
+			);
+			expect(kept).toBe(scrolled);
 		},
 		CASE_MS,
 	);
