@@ -218,8 +218,11 @@ function pageSubject(options: PageSubjectOptions): string {
  * The live-state line: the state's colour, its glyph, and its word.
  *
  * The tone is a `bf-tone--*` modifier and the glyph is decoration, so a client repaints the
- * word and the class and never the shape ({@link paintLive} does exactly that). `attrs`
- * carries a page's own hooks — the browse pages put their polling interval and the revision
+ * word and the class and never the shape ({@link paintLive} does exactly that). The line also
+ * carries the kit's turn mark (`bf-spin`, drawn by `components/turn.ts`) in the slot the glyph
+ * keeps, for a page whose state is a round in progress: it is absent until a page turns it on,
+ * because at rest the line carries one mark and four served pages pay that width for it.
+ * `attrs` carries a page's own hooks — the browse pages put their polling interval and the revision
  * of what they drew there. The line is not a live region: the header is where a reader looks
  * for the state, and a page that announced every repaint would talk over its own content.
  */
@@ -235,7 +238,7 @@ export function liveChip(options: {
 		.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`)
 		.join("");
 	return raw(
-		`<span class="bf-live bf-tone--accent" id="${escapeHtml(options.id)}"${title}${attrs}${options.hidden ? " hidden" : ""}><span class="bf-live__glyph" aria-hidden="true">◉</span><span class="bf-live__text">${escapeHtml(options.label)}</span></span>`,
+		`<span class="bf-live bf-tone--accent" id="${escapeHtml(options.id)}"${title}${attrs}${options.hidden ? " hidden" : ""}><span class="bf-live__glyph" aria-hidden="true">◉</span><span class="bf-spin bf-live__spin" aria-hidden="true"></span><span class="bf-live__text">${escapeHtml(options.label)}</span></span>`,
 	);
 }
 
