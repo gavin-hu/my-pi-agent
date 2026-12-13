@@ -163,13 +163,15 @@ ${WEB_LAYER_CSS}
 .review-nav .lvl-2 a{padding-left:18px}
 .review-nav .lvl-3 a{padding-left:30px}
 .review-nav .lvl-4 a,.review-nav .lvl-5 a,.review-nav .lvl-6 a{padding-left:42px}
-/* The revision chip and its list: one control in the head, a panel under it, nothing that moves the
-   document. Drawn hidden; the client shows it only when the plan keeps a revision. */
-.bf-rev{position:relative;flex:0 0 auto}
-.bf-rev__open{cursor:pointer;list-style:none;white-space:nowrap}
-.bf-rev__open::-webkit-details-marker{display:none}
-.bf-rev__list{position:absolute;right:0;top:calc(100% + var(--space-2));z-index:20;min-width:180px;margin:0;padding:var(--space-2);list-style:none;display:flex;flex-direction:column;gap:var(--space-1);background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow-2)}
-.bf-rev__list .bf-btn{width:100%;justify-content:flex-start}
+/* The revision chip and its list: one control beside the plan's path, a panel over the document, and
+   nothing that moves the row it is in. Drawn hidden; the client shows it only when the plan keeps a
+   revision. The panel opens upward and to the right of the chip, because the chip sits at the
+   footer's left end — a right-aligned panel would run off the window (#1740). */
+.review-rev{position:relative;flex:0 0 auto}
+.review-rev__open{cursor:pointer;list-style:none;white-space:nowrap}
+.review-rev__open::-webkit-details-marker{display:none}
+.review-rev__list{position:absolute;left:0;bottom:calc(100% + var(--space-2));z-index:20;min-width:180px;max-height:min(320px,40vh);overflow-y:auto;margin:0;padding:var(--space-2);list-style:none;display:flex;flex-direction:column;gap:var(--space-1);background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow-2)}
+.review-rev__list .bf-btn{width:100%;justify-content:flex-start}
 /* The notes column's head is a row, not a paragraph: the band's 44px, the cards' 12px edge, a label
    like the rail's caption, the live count in the accent badge, and the door at its end. The row is
    the page's own title: the shell's head has no padding, so this is the whole inset. */
@@ -468,6 +470,9 @@ ${tabStrip({
 		: undefined;
 	const railList = `<nav class="review-nav" aria-labelledby="outline-title"><p class="review-nav__title" id="outline-title">Sections</p><ul id="outline-list"></ul></nav>`;
 	const band = `<span class="review-sections__name">Sections</span><span class="review-band"><span class="review-band__chip review-band__chip--view" id="band-view">All</span><span class="review-band__chip" id="band-steps"></span><span class="review-band__chip" id="band-comments">0</span></span>`;
+	// The plan's own history, beside the plan's own name: a revision is a property of the file, and the
+	// header carries the page's condition (#1740).
+	const revChip = `<details class="review-rev" id="rev-menu" hidden><summary class="bf-btn review-rev__open" id="rev-open" aria-label="Compare with an earlier revision">rev \u25be</summary><ul class="review-rev__list" id="rev-list"></ul></details>`;
 	const isOwner = data.role === "owner";
 	const isViewer = data.role === "viewer";
 	const approveButton = data.canApprove
@@ -536,7 +541,6 @@ ${data.canApprove ? approveDialog(data.approval, data.notes.filter((placed) => p
 				subject: { id: "plan-title", label: data.title, title: data.path },
 				facts: raw(`${liveChip({ id: "review-state", label: "connecting\u2026" })}
 ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to review the plan again" })}
-<details class="bf-rev" id="rev-menu" hidden><summary class="bf-btn bf-rev__open" id="rev-open" aria-label="Compare with an earlier revision">rev \u25be</summary><ul class="bf-rev__list" id="rev-list"></ul></details>
 <span class="bf-status" id="status"></span>
 <p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`),
 				controls: row === "" ? undefined : raw(row),
@@ -580,7 +584,7 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 					foot: raw(""),
 				},
 			},
-			tail: { footer: { facts: `plan ${data.path}` }, after: raw(tail) },
+			tail: { footer: { facts: `plan ${data.path}`, extra: raw(revChip) }, after: raw(tail) },
 		}),
 	);
 }
