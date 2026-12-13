@@ -27,6 +27,7 @@ export const BROWSER_SUITES: readonly string[] = [
 	"packages/pi-bytefly-team/extensions/team/view/chrome.test.ts",
 	"packages/pi-bytefly-team/extensions/team/view/dialog-behaviour.test.ts",
 	"packages/pi-bytefly-team/extensions/team/view/desk-pane.test.ts",
+	"packages/pi-bytefly-team/extensions/team/view/desk-place.test.ts",
 	"packages/pi-bytefly-team/extensions/team/view/desk-query.test.ts",
 	"packages/pi-bytefly-team/extensions/team/view/face.test.ts",
 	"packages/pi-bytefly-team/extensions/team/view/fields-behaviour.test.ts",
