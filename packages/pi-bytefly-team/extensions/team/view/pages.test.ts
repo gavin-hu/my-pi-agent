@@ -507,7 +507,7 @@ describe("the class contract", () => {
 	const SOURCES = [...DOCUMENTS, BOARD_CLIENT_JS];
 	/** The page's own vocabulary: what its table declares, the kit's names aside. */
 	const PAGE = new Set<string>(Object.values(BOARD_CLASS).filter((name) => !name.startsWith("bf-")));
-	const DRAWN = defined(BOARD_CSS, "board-");
+	const DRAWN = defined(DOCUMENTS.join("\n"), "board-");
 	/** Every id, which the client finds an element by and no stylesheet dresses. */
 	const IDS = new Set<string>(
 		DOCUMENTS.flatMap((document) => [...document.matchAll(/\bid="([a-z0-9_-]+)"/g)].map((match) => match[1] ?? "")),
