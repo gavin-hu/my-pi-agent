@@ -60,7 +60,7 @@ and never runs the project's full check.
 **The handoff.** Nothing is taken, advanced, parked, signed or dropped by the triage. When you
 pick a row, the chosen `board` and `card` writes are applied one at a time, with the result of
 each — `card take` into `plan`, `card advance` into `execute` or `done`, `card park` out of the
-lane with its `why`, `card resume` back in. Contract and approval remain the board's gates.
+lane with its `why`, `card advance` back in. Contract and approval remain the board's gates.
 
 **Pre-approval.** `card release` keeps a contract and its approval, so a wave can be approved in
 `plan`, released, and executed just-in-time. Keep that queue to one wave: the default branch

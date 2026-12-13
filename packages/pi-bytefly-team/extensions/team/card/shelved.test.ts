@@ -166,7 +166,7 @@ describe("shelve and unshelve", () => {
 	test("a parked card is not offered", () => {
 		const card = aside();
 		expect(refusal(applyOp(card, { kind: "offer" }, LEAD, NOW, boardOf(card)))).toBe(
-			"#4 is parked (waiting on pi 1.7); `resume` it first.",
+			"#4 is parked (waiting on pi 1.7); `advance` it first.",
 		);
 	});
 

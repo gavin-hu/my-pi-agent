@@ -64,7 +64,7 @@ describe("/board's words", () => {
 			["exit", "that door is /board close"],
 			["stop", "that door is /board close"],
 			["land", "card land <id> is the card tool's, and the session holding the seat runs it"],
-			["archive", "board archive is the board tool's, and a session on the team runs it"],
+			["archive", "card sweep <id> is the card tool's, and a session on the team runs it"],
 			["delegate", "card hand <id> is the card tool's, and the session holding the card runs it"],
 		];
 		expect(AWAY_WORDS.map((away) => away.typed)).toEqual(moved.map(([typed]) => typed));
