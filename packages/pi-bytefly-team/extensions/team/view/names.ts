@@ -206,6 +206,19 @@ export const BOARD_CLASS = {
 	mailKind: "board-mail__kind",
 	/** The card a single-message row is about: the ref, pressed to narrow the desk to it. */
 	mailCard: "board-mail__card",
+	/** The debt a message states under its head: what the row promised, where it is acted on. */
+	mailDebt: "board-mail__debt",
+	/** The text's first line, weighted as the message's subject. */
+	mailSubject: "board-mail__subject",
+	/** The other messages this one is read with, one fence a line. */
+	mailChain: "board-mail__chain",
+	mailFence: "board-mail__fence",
+	mailFenceWho: "board-mail__fence-who",
+	mailFenceText: "board-mail__fence-text",
+	/** The named files, one to a line and in mono: paths are something a reader types. */
+	mailPaths: "board-mail__paths",
+	/** The commands the message makes available, in words a reader types. */
+	mailDoors: "board-mail__doors",
 	/** A card's head over its mail: the caption's box with a ref, a title and a count. */
 	mailGroup: "board-mail__group",
 	mailGroupRef: "board-mail__group-ref",
