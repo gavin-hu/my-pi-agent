@@ -14,12 +14,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import type {
-	ClaimPathsResult,
-	Deliver,
-	ReleasePathsResult,
-	SendInput,
-} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+import type { ClaimPathsResult, Deliver, ReleasePathsResult, SendInput } from "./session/client.ts";
 import type { Claims } from "./card/claims.ts";
 import type { BoardSession } from "./card/session.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";

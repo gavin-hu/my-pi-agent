@@ -16,7 +16,7 @@ import { stubSession } from "../../../../test/helpers/board.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../../../test/helpers/env.ts";
 import { takeSeat } from "./card/seat-text.ts";
-import { ROUND_CLOSED } from "@gavin-hu/pi-bytefly/lib/base/round.ts";
+import { ROUND_CLOSED } from "./round/round.ts";
 import { doorContext, MAX_CONTEXT_CHARS } from "./board-context.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";

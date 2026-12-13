@@ -17,7 +17,7 @@ import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.t
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { reasonFor } from "./card/reason.ts";
-import { buildRound } from "@gavin-hu/pi-bytefly/lib/record/board/round.ts";
+import { buildRound } from "./board/round.ts";
 import { readSeat, termText } from "./card/seat-text.ts";
 import type { BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import type { BoardSession } from "./card/session.ts";

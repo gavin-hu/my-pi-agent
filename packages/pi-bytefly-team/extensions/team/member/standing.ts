@@ -40,8 +40,8 @@ export async function joinClause(input: {
 	 * Taken rather than imported: `joinClause`'s only caller is `round/commands.ts`, and a second
 	 * `import()` here would be a second deferred site for two modules the record already loads.
 	 */
-	namePool: typeof import("@gavin-hu/pi-bytefly/lib/record/team/join.ts").namePool;
-	freeNames: typeof import("@gavin-hu/pi-bytefly/lib/record/team/name.ts").freeNames;
+	namePool: typeof import("../roster/join.ts").namePool;
+	freeNames: typeof import("../roster/name.ts").freeNames;
 }): Promise<string> {
 	const { freeNames, namePool } = input;
 	// One read of this machine's roster for both halves of the line: the pool it draws from is
@@ -64,7 +64,7 @@ export function standingLine(free: readonly string[], mail: number): string {
 /**
  * The notice a displaced session is owed when another takes its name: `lib/record/workflow/team-name.ts`'s.
  */
-export { takenNotice } from "@gavin-hu/pi-bytefly/lib/record/team/name.ts";
+export { takenNotice } from "../roster/name.ts";
 
 /** The unread mail this session's roster row reports. */
 export function unreadMail(roster: readonly RosterSession[] | undefined, me: StandingActor): number {

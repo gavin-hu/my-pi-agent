@@ -7,7 +7,7 @@
  */
 
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { teamPhrase } from "@gavin-hu/pi-bytefly/lib/record/team/round-text.ts";
+import { teamPhrase } from "../round/round-text.ts";
 
 /**
  * `/team join` landed: the name this session wears, whether mail will reach it, and what the bar will

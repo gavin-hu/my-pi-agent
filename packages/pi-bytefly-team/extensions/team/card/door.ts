@@ -44,7 +44,7 @@ import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { type CardType, type Priority } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
-import { indexOf } from "@gavin-hu/pi-bytefly/lib/record/board/links.ts";
+import { indexOf } from "../board/links.ts";
 import { gonePlans } from "./artifact.ts";
 import { type BoardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { applyOp, createCard, mayOp } from "./rules.ts";

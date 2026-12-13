@@ -49,7 +49,7 @@ import {
 	type SessionStatusRequest,
 	type Unregistered,
 	type UnregisterRequest,
-} from "@gavin-hu/pi-bytefly/lib/record/session/client.ts";
+} from "../session/client.ts";
 import type { SessionBus } from "./runtime.ts";
 import type { SessionStatus } from "./types.ts";
 
