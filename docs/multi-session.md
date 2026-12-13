@@ -39,8 +39,9 @@ loaded rather than waiting.
    arm `join` with `wake` and end the turn: mail waits in an inbox, where a `sleep` sits inside a
    turn that mail cannot reach.
 7. **Land, then close.** The person's `/board sign 4` is the second signature, taken in the
-   card's tree; the seat lands it with `card land 4` — or merges `--no-ff` by hand and pushes —
-   and the holder closes it with `card advance 4`, which records the merge.
+   card's tree; the keyboard publishes it with `/board land 4` — the seat lands it too, `card land 4`,
+   and a hand merge `--no-ff` is the same act — and the holder closes it with `card advance 4`, which
+   records the merge.
 
 **Three gates, three jobs.** A claim is *visibility*: it puts a collision in front of a peer and
 refuses nothing. A card's `paths` is *scope*: it bounds this card's own file tools and shell by
