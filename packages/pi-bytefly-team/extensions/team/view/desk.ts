@@ -444,6 +444,9 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
 @media (min-width:1200px){
   .board-mail__head{flex-wrap:nowrap}
   .board-mail__head > .board-mail__from,.board-mail__head > .board-mail__to{flex:0 1 auto;min-width:0;max-width:none}
+  /* The card's chip is the head's one press: it gives way before the ends do, and keeps the whole of its
+     words on the hover. */
+  .board-mail__head > .board-mail__fact-link{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 /* The reading block carries the measure — never wider than 68 characters of its own face — and the cell
    carries the width. The register does not: it is a column beside the text at 1400 and the message's
@@ -454,13 +457,19 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
    leading, and a rule under it — the one boundary in the cell, between what a reader reads and what
    places it. */
 .board-mail__whole{grid-area:text;margin:var(--space-3) 0 0;padding-bottom:var(--space-2);border-bottom:2px solid var(--border);color:var(--text);font:var(--fs-sm)/var(--lh-relaxed) var(--font-ui);white-space:pre-wrap;overflow-wrap:anywhere}
-/* The register: the card it is about, the files it named, a broadcast's states, one line each. Always
-   drawn, because a fact a narrow window cannot reach is a fact the desk did not print. */
-.board-mail__facts{grid-area:facts;display:flex;flex-direction:column;gap:var(--space-2);margin:var(--space-4) 0 0;padding:0;list-style:none;color:var(--text);font:var(--fs-xs) var(--font-ui)}
+/* The register: the card it is about, the files it named, a broadcast's states. Always drawn, because a
+   fact a narrow window cannot reach is a fact the desk did not print. The lines pack from the text's edge
+   and take the width they need, so a wide rail is one margin after the facts rather than a gap between
+   two stretched columns — and under the text the same rule wraps them. */
+.board-mail__facts{grid-area:facts;display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,max-content));justify-content:start;align-content:start;gap:var(--space-2) var(--space-5);margin:var(--space-4) 0 0;padding:0;list-style:none;color:var(--text);font:var(--fs-xs) var(--font-ui)}
 /* The debt the row promised, stated where it is acted on: the list and the message must not disagree. */
 .board-mail__debt{grid-area:debt;margin:var(--space-1) 0 0;color:var(--warn);font:var(--fs-xs) var(--font-ui)}
 /* The subject is the text's first line: a message has no subject field, and the line that leads it is its name. */
 .board-mail__subject{display:block;font-weight:var(--fw-semibold)}
+/* The reference block — the thread and the register — is one wrapper, so it can be one column where the
+   window pays for one. Below the rail band it is display:contents: its two children keep their own places
+   in the cell's map and the block reads as two rows of the message. */
+.board-mail__rail{display:contents}
 /* The chain: the other messages of this card or reply, one line each, pressed to open. Space, never a rule. */
 .board-mail__chain{grid-area:chain;display:flex;flex-direction:column;gap:2px;margin:var(--space-2) 0 0;padding:0;list-style:none}
 .board-mail__fence{appearance:none;display:flex;align-items:baseline;gap:var(--space-2);width:100%;min-height:24px;border:0;background:none;padding:0;color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}
@@ -499,11 +508,17 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
 /* The width goes to structure, never to line length: from 1400px the register moves beside the text and
    takes everything the measure leaves, so the cell fills at every width above it. A register is the least
    a second column is worth, and the facts are the one block in the cell that holds still while the text
-   scrolls under it. */
+   scrolls under it. The desk itself keeps the window's whole width: the two index columns stay capped
+   because their rows are one line each, and the message column takes the rest. */
 @media (min-width:1400px){
   .board-desk__read{grid-template-columns:minmax(0,var(--desk-measure)) minmax(var(--desk-rail),1fr);grid-template-areas:"head head" "back back" "debt facts" "text facts" "chain facts" "doors facts";column-gap:var(--space-5)}
-  .board-mail__facts{align-self:start;position:sticky;top:0}
+  /* The rail holds the thread above the register and stays put while the text scrolls under it: the two
+     blocks whose content grows with the record are the ones that take the width, so a threaded message
+     fills its column instead of leaving the right of the cell empty. */
+  .board-mail__rail{grid-area:facts;display:flex;flex-direction:column;align-items:start;gap:var(--space-5);align-self:start;position:sticky;top:0;min-width:0}
+  .board-mail__rail > .board-mail__chain,.board-mail__rail > .board-mail__facts{margin-top:0}
 }
+
 @media (max-width:720px){
   .board-desk{grid-template-columns:minmax(0,1fr)}
   .board-desk[data-reading="false"] .board-desk__read{display:none}
