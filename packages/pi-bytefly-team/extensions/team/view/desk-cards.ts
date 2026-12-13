@@ -1,27 +1,29 @@
 /**
- * The cards column: the index the desk is opened by — one row per card a message names.
+ * The thread list: the desk's left column, one row a card.
  *
- * A card is the round's unit, and `about` is the only thing a message says about which one it
- * belongs to. Grouping by it is what turns the bus's mail into something a reader scans by subject
- * rather than by sender: the rows answer "which card", and the mails column answers "what was said".
+ * The desk is two columns, so this module draws the one a reader scans: every card the bus holds mail
+ * for, drawn as the board draws that card — its number and kind, its title, the sentence it owes, and
+ * its lane, holder, count and age — because a thread is named by the card it is about and the two tabs
+ * must not teach a reader two shapes for one thing. The uncarded mail is a thread of its own, with no
+ * record behind it.
  *
  * Three rules the column keeps:
  *
- * - **One filter, and it is the chrome's.** Rows are the desk's cards matching `board.query` through
+ * - **One filter, and it is the chrome's.** Rows are the desk's threads matching `board.query` through
  *   `matchRank` — the same body the Works board and the palette read — so the desk narrows from the one
  *   control the page already has. A query can drop a card and can never add one: mail is what earns a row.
- * - **A row's number is the messages the mails column will draw.** The groups are built once, and both
- *   the list and every count read them, so a count cannot promise rows the pane beside it does not hold.
- * - **A card the board no longer has is still a group.** Mail outlives the card it names; the row
- *   keeps `#id`, and its second line says the record is gone rather than drawing a blank.
+ * - **A row's count is the messages the pane will print.** The threads are built once here and the pane
+ *   reads the same list, so a count cannot promise messages the column beside it does not hold.
+ * - **Two sections, one order.** What still owes somebody comes first — an ask or a start is why the tab
+ *   is opened — and the round's other traffic sits under it. Both are newest first.
  *
- * The head is the kit's caption, like every other head on the page: `here` is where a reader asks who is
- * on the bus, so this column is a list of cards and nothing else (#1716).
+ * The head is the page's caption, like every other head on the page: a dot, a word, a count in its own
+ * unit, and the 2px rule under it in the section's role.
  *
  * Same rule as the rest of the client: every value arrives as `textContent`.
  */
 
-/** The cards column's client, spliced into the page's bundle beside the desk's. */
+/** The list's client, spliced into the page's bundle beside the desk's. */
 export function cardsJs(): string {
 	return cardsTemplate;
 }
@@ -30,30 +32,25 @@ const cardsTemplate = String.raw`(function () {
   "use strict";
   var board = window.bfBoard || (window.bfBoard = {});
   var el = board.el;
-  var paneHead = board.paneHead;
   var plural = board.plural;
-  // The aggregate row's key: the desk's whole set, and the one value a press returns to. One literal in
-  // the bundle, published for the desk's own reader.
-  var ALL = "all";
-  board.ALL_KEY = ALL;
-  var NO_CARD = "none";
+  // The uncarded thread's key: a bucket rather than a subject, so it can never outrank a card.
+  var NONE = "none";
 
-  // The card a message names: #1607 and 1607 are one card, and no about is the uncarded group.
+  /** What a message still owes, in the words a row prints. "read" is nothing, and draws no mark. */
+  var DEBT_WORD = { answer: "owes an answer", start: "owes a start", nobody: "nobody to read" };
+  board.debtWord = function (owed) {
+    return DEBT_WORD[owed] || owed;
+  };
+
+  // The card a message names: #1607 and 1607 are one card, and no about is the uncarded thread.
   function cardKey(message) {
     if (message.about === undefined) return undefined;
     var key = String(message.about).replace(/^#/, "").trim();
     return key === "" ? undefined : key;
   }
-  board.cardKey = cardKey;
-
-  /** The card a message names, when the board still holds it. */
-  board.deskCardOf = function (view, message) {
-    var key = cardKey(message);
-    return key === undefined ? undefined : board.findCard(view, key);
-  };
 
   /**
-   * Whether the filter names one group.
+   * Whether the filter names one thread.
    *
    * A card is matched by the one body every surface reads. A card the board no longer holds has no
    * title, owner or note to match, so the id its row prints is what a needle may name; and the
@@ -62,163 +59,159 @@ const cardsTemplate = String.raw`(function () {
   function matches(card, key, needle) {
     if (needle === "") return true;
     if (card !== undefined) return board.rank(card, needle) !== undefined;
-    if (key === NO_CARD) return false;
+    if (key === NONE) return false;
     return needle.replace(/^#/, "").replace(/^0+(?=\d)/, "") === key;
   }
 
+  /** The message a thread's line speaks about: the newest one still owing somebody, else the newest. */
+  function spoke(messages) {
+    for (var i = 0; i < messages.length; i++) if (messages[i].owed !== "read") return messages[i];
+    return messages[0];
+  }
+
   /**
-   * The groups the desk draws under one needle: one per card, newest first, and the uncarded group
+   * The threads the desk holds under one needle: one per card, newest first, and the uncarded bucket
    * last — it is a bucket rather than a subject, so it cannot outrank one.
    *
    * The needle is a parameter rather than board.query, so the column can count the set it narrowed
-   * from as well as the set it draws, without a second rule for what a group is.
+   * from as well as the set it draws, without a second rule for what a thread is.
    */
-  function groupsOf(view, needle) {
+  function threadsOf(view, needle) {
     var items = board.itemsOf(view);
     var query = needle.trim().toLowerCase();
-    var groups = [];
+    var threads = [];
     var byKey = {};
     for (var i = 0; i < items.length; i++) {
       var message = items[i];
       var named = cardKey(message);
-      var key = named === undefined ? NO_CARD : named;
-      var group = byKey[key];
-      if (group === undefined) {
+      var key = named === undefined ? NONE : named;
+      var thread = byKey[key];
+      if (thread === undefined) {
         var card = named === undefined ? undefined : board.findCard(view, named);
         if (!matches(card, key, query)) continue;
-        group = { key: key, card: card, messages: [], newest: message.at, owed: 0 };
-        byKey[key] = group;
-        groups.push(group);
+        thread = { key: key, card: card, messages: [], newest: message.at, owed: 0 };
+        byKey[key] = thread;
+        threads.push(thread);
       }
-      group.messages.push(message);
-      if (message.at > group.newest) group.newest = message.at;
-      if (message.owed !== "read") group.owed = group.owed + 1;
+      thread.messages.push(message);
+      if (message.at > thread.newest) thread.newest = message.at;
+      if (message.owed !== "read") thread.owed = thread.owed + 1;
     }
-    groups.sort(function (a, b) {
-      if (a.key === NO_CARD) return 1;
-      if (b.key === NO_CARD) return -1;
+    threads.sort(function (a, b) {
+      if (a.key === NONE) return 1;
+      if (b.key === NONE) return -1;
       return b.newest - a.newest;
     });
-    return groups;
+    return threads;
   }
-
-  /** The groups the column draws: the desk's cards, narrowed by the chrome's one filter. */
-  function cardGroupsOf(view) {
-    return groupsOf(view, board.query === undefined ? "" : board.query);
-  }
-  board.cardGroupsOf = cardGroupsOf;
 
   /**
-   * The messages the mails column draws: the groups the cards column shows, then one card if pressed.
+   * The desk's two sections: the threads that still owe somebody, and the rest of the bus.
    *
-   * One function for the list and for the count a card row prints, so the two cannot disagree: a
-   * section is drawn exactly when its card is a row.
+   * A section with nothing in it is not drawn at all: an empty "waiting on you" over a full bus of read
+   * mail is a heading that answers a question nobody asked.
    */
-  board.messagesOf = function (view) {
-    var groups = cardGroupsOf(view);
+  board.sectionsOf = function (view) {
+    var query = board.query === undefined ? "" : board.query;
+    var threads = threadsOf(view, query);
+    var waiting = [];
+    var rest = [];
+    for (var i = 0; i < threads.length; i++) (threads[i].owed > 0 ? waiting : rest).push(threads[i]);
     var out = [];
-    for (var g = 0; g < groups.length; g++) {
-      if (board.cardId !== undefined && board.cardId !== ALL && groups[g].key !== board.cardId) continue;
-      for (var m = 0; m < groups[g].messages.length; m++) out.push(groups[g].messages[m]);
-    }
+    if (waiting.length > 0) out.push({ key: "waiting", word: "waiting on you", tone: "warn", threads: waiting });
+    if (rest.length > 0) out.push({ key: "rest", word: "the rest of the bus", tone: "", threads: rest });
     return out;
   };
 
-  /**
-   * Drop the card filter when the filter no longer shows that card.
-   *
-   * The query and the card narrow one list, so a query that hides the card a reader was on leaves a
-   * selection the mails column cannot draw: the press goes with it, and so does its address.
-   */
-  board.keepCardIn = function (view) {
-    if (board.cardId === undefined || board.cardId === ALL) return;
-    var groups = cardGroupsOf(view);
-    for (var i = 0; i < groups.length; i++) if (groups[i].key === board.cardId) return;
-    board.cardId = undefined;
-    if (board.writeAddress !== undefined) board.writeAddress();
+  /** The selected thread, or undefined when the address names one the desk no longer draws. */
+  board.threadOf = function (view, key) {
+    if (key === undefined) return undefined;
+    var threads = threadsOf(view, "");
+    for (var i = 0; i < threads.length; i++) if (threads[i].key === key) return threads[i];
+    return undefined;
   };
 
-  /** The card's lane and owner, as the row's second line; what it is when the board holds no record. */
-  function cardFacts(view, group) {
-    if (group.card === undefined) return group.key === NO_CARD ? "mail that names no card" : "the board no longer holds it";
-    var parts = [];
-    var lane = board.laneOf(view, group.card.lane);
-    parts.push(lane === undefined ? group.card.lane : lane.label.toLowerCase());
-    if (group.card.owner !== undefined) parts.push(board.nameOf(view, group.card.owner));
-    return parts.join(" \u00b7 ");
-  }
+  /** The thread the pane should read: the address's, else the newest the desk draws. */
+  board.shownThread = function (view) {
+    var found = board.threadOf(view, board.threadId);
+    if (found !== undefined) return found;
+    var sections = board.sectionsOf(view);
+    for (var i = 0; i < sections.length; i++) if (sections[i].threads.length > 0) return sections[i].threads[0];
+    return undefined;
+  };
 
-  /** The column's first row: every card, the aggregate a pressed row returns to. */
-  function aggregateRow(view, groups, selected) {
-    var item = el("li", "");
-    var button = el("button", N.deskCardRow);
-    button.type = "button";
-    button.setAttribute("data-card", ALL);
-    button.setAttribute("data-value", ALL);
-    button.setAttribute("aria-pressed", selected ? "true" : "false");
-    var top = el("span", N.deskCardTop);
-    top.appendChild(el("span", N.deskCardRef, "all"));
-    top.appendChild(el("span", N.deskCardTitle, "every card"));
-    var messages = 0;
-    var owed = 0;
-    for (var i = 0; i < groups.length; i++) {
-      messages += groups[i].messages.length;
-      owed += groups[i].owed;
+  /**
+   * One thread, as the card it is about.
+   *
+   * The four blocks are the board's: the number and the kind, the title at a card's size, the sentence
+   * the card owes — this desk's own reason line — and the meta line, where the lane is a word and not
+   * only a paper tone. The title's whole text is on the row's hover: a clamped title has nowhere else
+   * to be read on this tab, and the thread pane names the column rather than repeating the card.
+   */
+  function threadRow(view, thread, selected, tabbable) {
+    var row = el("li", "bf-row " + N.thread);
+    row.setAttribute("role", "option");
+    row.setAttribute("data-thread", thread.key);
+    row.setAttribute("data-lane", thread.card === undefined ? "muted" : thread.card.lane);
+    row.setAttribute("aria-selected", selected ? "true" : "false");
+    row.setAttribute("tabindex", tabbable ? "0" : "-1");
+    var ref = el("span", "bf-row__id", thread.key === NONE ? "no card" : "#" + thread.key);
+    var top = el("span", N.threadTop);
+    top.appendChild(ref);
+    if (thread.card !== undefined) {
+      var kind = board.kindLabel(thread.card);
+      if (kind !== undefined) top.appendChild(kind);
     }
-    if (owed > 0) top.appendChild(el("span", N.deskCardMark, owed + " owed"));
-    top.appendChild(el("span", N.deskCardCount, String(messages)));
-    button.appendChild(top);
-    button.appendChild(el("span", N.deskCardFacts, plural(groups.length, "card")));
-    button.title = "Every card the desk holds mail for";
-    button.addEventListener("click", function () {
-      board.showCard(undefined);
-    });
-    item.appendChild(button);
-    return item;
-  }
-
-  /** One card row: the ref, the title, the debt and the count; then the lane and the owner. */
-  function cardRow(view, group, selected) {
-    var item = el("li", "");
-    var button = el("button", N.deskCardRow);
-    button.type = "button";
-    button.setAttribute("data-card", group.key);
-    button.setAttribute("data-value", group.key);
-    button.setAttribute("aria-pressed", selected ? "true" : "false");
-    var top = el("span", N.deskCardTop);
-    top.appendChild(el("span", N.deskCardRef, group.key === NO_CARD ? "no card" : "#" + group.key));
-    top.appendChild(
-      el(
-        "span",
-        N.deskCardTitle,
-        group.card === undefined
-          ? group.key === NO_CARD
-            ? board.firstLine(group.messages[0].text)
-            : "#" + group.key
-          : group.card.title
+    row.appendChild(top);
+    var title =
+      thread.card !== undefined
+        ? thread.card.title
+        : String(thread.messages[0].text).split("\n")[0];
+    var head = el("span", N.threadTitle, title);
+    head.title = title;
+    row.appendChild(head);
+    var last = spoke(thread.messages);
+    var reason = el("span", N.threadReason);
+    if (thread.owed > 0) reason.appendChild(el("b", N.threadOwed, thread.owed + " owed"));
+    reason.appendChild(
+      document.createTextNode(
+        (thread.owed > 0 ? " \u00b7 " : "") +
+          board.nameOf(view, last.from) +
+          ": " +
+          board.firstLine(last.text)
       )
     );
-    if (group.owed > 0) {
-      var mark = el("span", N.deskCardMark, group.owed + " owed");
-      mark.title = plural(group.owed, "message") + " still owes an answer or a start";
-      top.appendChild(mark);
+    reason.title = board.firstLine(last.text);
+    row.appendChild(reason);
+    var meta = el("span", N.threadMeta);
+    if (thread.card !== undefined) {
+      var lane = board.laneOf(view, thread.card.lane);
+      var word = el("span", "board-lane-word", lane === undefined ? thread.card.lane : lane.label.toLowerCase());
+      word.setAttribute("data-lane", thread.card.lane);
+      meta.appendChild(word);
+      if (thread.card.owner !== undefined) {
+        meta.appendChild(el("span", "", "\u00b7"));
+        meta.appendChild(el("span", "board-row__owner", board.nameOf(view, thread.card.owner)));
+      }
+    } else if (thread.key !== NONE) {
+      // Mail outlives the card it names, and the row keeps the number: the record it points at is gone,
+      // and a row that said nothing about that would send a reader to a card the board does not hold.
+      meta.appendChild(el("span", N.threadRecord, "no record"));
     }
-    top.appendChild(el("span", N.deskCardCount, String(group.messages.length)));
-    button.appendChild(top);
-    var facts = cardFacts(view, group);
-    button.appendChild(el("span", N.deskCardFacts, facts));
-    button.title =
-      (group.key === NO_CARD
-        ? plural(group.messages.length, "message") + " that names no card"
-        : "#" + group.key + (group.card === undefined ? " \u2014 the board no longer holds this card" : " " + group.card.title) +
-          " \u2014 " + plural(group.messages.length, "message")) +
-      " \u00b7 " +
-      facts;
-    button.addEventListener("click", function () {
-      board.showCard(group.key);
+    if (thread.card !== undefined || thread.key !== NONE) meta.appendChild(el("span", "", "\u00b7"));
+    meta.appendChild(el("span", N.threadMail, plural(thread.messages.length, "message")));
+    meta.appendChild(board.stamp(thread.newest, undefined, true));
+    row.appendChild(meta);
+    row.title = title;
+    row.addEventListener("click", function () {
+      board.showThread(thread.key);
     });
-    item.appendChild(button);
-    return item;
+    row.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      board.showThread(thread.key);
+    });
+    return row;
   }
 
   /**
@@ -227,92 +220,130 @@ const cardsTemplate = String.raw`(function () {
    * A card's title and lane move when the card does; an age is drawn by the ticker and is not one. The
    * query is in it because a query can empty the list, and two empty lists say different things.
    */
-  function signature(view, groups, query) {
-    var parts = ["cards:" + (query || "") + ":" + (board.cardId || ALL)];
-    for (var i = 0; i < groups.length; i++) {
-      var group = groups[i];
-      parts.push(
-        [
-          group.key,
-          group.messages.length,
-          group.owed,
-          group.newest,
-          group.card === undefined ? "" : group.card.rev,
-          group.card === undefined ? "" : group.card.title,
-          group.card === undefined ? "" : group.card.lane,
-          group.card === undefined || group.card.owner === undefined ? "" : group.card.owner.id || group.card.owner.label,
-        ].join(":"),
-      );
+  function signature(sections, query) {
+    var parts = ["threads:" + (query || "") + ":" + (board.deskThread || "")];
+    for (var s = 0; s < sections.length; s++) {
+      parts.push("s:" + sections[s].key + ":" + sections[s].threads.length);
+      for (var t = 0; t < sections[s].threads.length; t++) {
+        var thread = sections[s].threads[t];
+        parts.push(
+          [
+            thread.key,
+            thread.messages.length,
+            thread.owed,
+            thread.newest,
+            thread.card === undefined ? "" : thread.card.rev,
+            thread.card === undefined ? "" : thread.card.title,
+            thread.card === undefined ? "" : thread.card.lane,
+            thread.card === undefined || thread.card.owner === undefined ? "" : thread.card.owner.id || thread.card.owner.label,
+          ].join(":"),
+        );
+      }
     }
     return parts.join("|");
   }
 
-  /** One frame on the column: the caption, then the cards the filter allows. */
-  board.renderCards = function (view) {
-    var root = document.getElementById("board-desk-cards");
+  /** One frame on the column: the sections the filter allows, or the sentence that says why none. */
+  board.renderIndex = function (view) {
+    var root = document.getElementById("board-desk-list");
     if (root === null) return;
-    // The card a reader pressed is one of these rows, so it leaves with the query that hid it.
-    board.keepCardIn(view);
     var query = board.query === undefined ? "" : board.query;
-    var groups = cardGroupsOf(view);
-    // What the filter narrowed from: the same groups under no needle, so the pill's two numbers count one
-    // fact — the cards the desk holds — rather than two rules of what a card is.
-    var total = query === "" ? groups.length : groupsOf(view, "").length;
-    // One width for the ref column: the aggregate's word, a card's id and the uncarded bucket are three
-    // lengths, and a ref that sized itself to its own words gave one list three title columns. The widest
-    // ref this render draws sets it, so a longer one widens the column instead of eliding (#1714).
-    var refWidth = ALL.length;
-    for (var w = 0; w < groups.length; w += 1) {
-      var ref = groups[w].key === NO_CARD ? "no card" : "#" + groups[w].key;
-      if (ref.length > refWidth) refWidth = ref.length;
-    }
-    root.style.setProperty("--desk-card-ref", refWidth + "ch");
-    var sig = signature(view, groups, query);
+    var sections = board.sectionsOf(view);
+    var sig = signature(sections, query);
     if (root.getAttribute("data-sig") === sig) return;
     root.setAttribute("data-sig", sig);
     root.textContent = "";
-    root.appendChild(paneHead("cards", groups.length, total));
-    if (groups.length === 0) {
+    // A file this build cannot parse is not a row and not a count: it is a note under the caption,
+    // drawn first, so an inbox whose only file is that one does not read as a quiet desk.
+    var refused = view.mail === undefined || view.mail.refused === undefined ? [] : view.mail.refused;
+    if (refused.length > 0) root.appendChild(el("p", N.teamEmpty, board.unreadableText(refused)));
+    if (sections.length === 0) {
       root.appendChild(
         el(
           "p",
           N.teamEmpty,
           board.itemsOf(view).length === 0 || query === ""
             ? "no mail yet: nothing is waiting, and nothing has been said \u2014 a peer writes here with team send"
-            : "nothing matches \u201c" + query + "\u201d \u2014 the filter names a card by its title, a note, an owner, or #id"
-        )
+            : "nothing matches \u201c" + query + "\u201d \u2014 the filter names a card by its title, a note, an owner, or #id",
+        ),
       );
       return;
     }
-    var list = el("ul", N.deskCardList);
-    list.appendChild(aggregateRow(view, groups, board.cardId === undefined));
-    for (var i = 0; i < groups.length; i++) list.appendChild(cardRow(view, groups[i], board.cardId === groups[i].key));
-    root.appendChild(list);
+    var shown = board.deskThread;
+    for (var s = 0; s < sections.length; s++) {
+      var section = el("section", "bf-section");
+      if (sections[s].tone !== "") section.setAttribute("data-tone", sections[s].tone);
+      var count = plural(sections[s].threads.length, "thread");
+      var head = board.paneHead(sections[s].word, count);
+      // The count is a phrase in its own unit, so the caption's own name is said once, here.
+      head.setAttribute("aria-label", sections[s].word + ", " + count);
+      section.appendChild(head);
+      var list = el("ul", N.deskThreads);
+      list.setAttribute("role", "listbox");
+      list.setAttribute("aria-label", sections[s].word);
+      for (var t = 0; t < sections[s].threads.length; t++) {
+        var thread = sections[s].threads[t];
+        list.appendChild(threadRow(view, thread, shown === thread.key, shown === thread.key || (shown === undefined && s === 0 && t === 0)));
+      }
+      section.appendChild(list);
+      root.appendChild(section);
+    }
+    // What the cap left out, and the mail nobody holds: the two numbers that keep a deep inbox and a
+    // pruned one from reading as a quiet desk. Both count the whole bus, so under a filter they say so.
+    var page = view.mail === undefined ? {} : view.mail;
+    var remaining = page.remaining === undefined ? 0 : page.remaining;
+    var unheld = page.unheld === undefined ? 0 : page.unheld;
+    if (remaining > 0) {
+      root.appendChild(el("p", N.teamEmpty, plural(remaining, "older message") + (query === "" ? "" : " across the whole bus, whatever the filter")));
+    }
+    if (unheld > 0) {
+      root.appendChild(
+        el(
+          "p",
+          N.teamEmpty,
+          plural(unheld, "message") + " in " + (unheld === 1 ? "an inbox" : "inboxes") + " nobody holds \u2014 /mails \u00b7 Unheld ends " + (unheld === 1 ? "it" : "them"),
+        ),
+      );
+    }
   };
 })();`;
 
 /**
- * The cards column's rules, beside its client.
+ * The list's rules, beside its client.
  *
- * The head is the kit's caption — `paneHead` draws it, so the three heads on the desk are one box at one
- * height and this stylesheet states none of them. A card row wears no paper until it is pointed at or
- * pressed — the desk's rule for mail rows applies here too, because this is an index and not a board of
- * cards — and the pressed row is the same 2px outline a pressed lane wears.
+ * The column is the width the desk gave it (`--desk-list`), and its rows are the board's cards: the lane's
+ * paper, the card's radius and padding, and the four blocks a lane card draws. Nothing here states a head:
+ * the section's caption is the page's, in `styles.ts`, so the desk's heads and a lane's head are one box.
  */
 export const CARDS_CSS = String.raw`
-/* THE CARDS — the index the desk is opened by: one row per card a message names. */
-.board-desk__cards{display:flex;flex-direction:column;gap:var(--space-1);min-width:0;min-height:0;overflow:auto;padding-top:var(--space-1)}
-/* The card list: one row per card, no paper until pointed at or pressed. */
-.board-desk__card-list{display:flex;flex-direction:column;gap:2px;margin:0;padding:0;list-style:none}
-.board-desk__card-row{appearance:none;display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;min-height:var(--team-row-h);padding:var(--space-2);border:0;border-radius:var(--radius-md);background:transparent;color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}
-.board-desk__card-row:hover{background:var(--raised)}
-.board-desk__card-row[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:-2px;background:var(--raised)}
-/* The row's first line is its envelope: the ref, the title, the debt, and the promise about the pane beside it. */
-.board-desk__card-top{display:flex;align-items:baseline;gap:var(--space-2);min-width:0}
-.board-desk__card-ref{flex:0 0 var(--desk-card-ref,5ch);color:var(--text);font-family:var(--font-mono)}
-.board-desk__card-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
-.board-desk__card-mark{flex:0 0 auto;color:var(--warn);font-variant-numeric:tabular-nums;white-space:nowrap}
-.board-desk__card-count{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}
-/* The second line is the card's place: the lane and the owner, the two facts the id cannot carry. */
-.board-desk__card-facts{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+/* THE LIST — the threads, one row a card. The width is the desk's token: 22rem, or 44rem when the list
+   answers a wide window with a second column of cards, never a third. */
+.board-desk__list{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;padding:var(--space-1) var(--space-1) 0}
+.board-desk__list > .bf-section + .bf-section{margin-top:var(--space-2)}
+.board-desk__threads{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2);margin:var(--space-2) 0 0;padding:0;list-style:none;align-items:start}
+/* A thread is a card: it wears the lane's paper rather than drawing an edge — the paper comes from the
+   kit's --note-paper table, one row per lane, so this sheet states no lane twice. */
+.board-desk__thread{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-1);min-width:0;padding:var(--space-2) var(--space-3);border:0;border-radius:var(--radius-md);background:var(--note-paper,var(--raised));color:var(--muted);font:var(--fs-xs) var(--font-ui);cursor:pointer}
+/* The reader's place is a frame one pixel off the paper, so two card tones never touch as one mark. */
+.board-desk__thread[aria-selected="true"]{outline:2px solid var(--accent);outline-offset:1px}
+.board-desk__thread:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* The identity line: the number is never dropped; the kind and the order give way in a narrow column. */
+.board-desk__thread-top{display:flex;align-items:baseline;gap:var(--space-2);min-width:0;white-space:nowrap;overflow:hidden}
+.board-desk__thread-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-width:0;color:var(--text);font-size:var(--fs-base);font-weight:var(--fw-medium);line-height:var(--lh-snug);overflow-wrap:anywhere}
+/* What the card owes, in the words the rows and the pane use: the count in the card's ink, the sentence
+   it opens in the muted one, so a card that owes nothing never reads as a warning. */
+.board-desk__thread-reason{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;min-width:0;color:var(--muted);font:var(--fs-xs)/var(--lh-normal) var(--font-ui);overflow-wrap:anywhere}
+.board-desk__thread-owed{color:var(--text);font-weight:var(--fw-normal)}
+/* The footer: the lane in its own colour, whose it is, how much mail it holds, and when it last moved. */
+.board-desk__thread-meta{display:flex;flex-wrap:nowrap;align-items:baseline;gap:var(--space-2);min-width:0;overflow:hidden;white-space:nowrap;color:var(--muted);font:var(--fs-xs) var(--font-ui)}
+.board-desk__thread-meta > .board-row__owner{color:var(--text)}
+.board-desk__thread-meta > .board-stamp{margin-left:auto}
+.board-desk__thread-mail{font-variant-numeric:tabular-nums}
+/* Mail outlives the card it names: the row keeps the number and says the record is gone, so a reader
+   is not sent to a card the board no longer holds. */
+.board-desk__thread-record{color:var(--muted)}
+/* Below 1620 the list is one column of cards; at 1620 the desk gives it 44rem and the cards share it. */
+@media (min-width:1620px){
+  .board-desk__threads{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 `;

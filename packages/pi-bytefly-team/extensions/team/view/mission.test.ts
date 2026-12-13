@@ -205,7 +205,7 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).toContain('board.captionOf("Agents"');
 		// The asks' head is the reader's: the seat's session reads "Needs you", every other "Waiting".
 		expect(BOARD_CLIENT_JS).toContain('mine ? "Needs you" : "Waiting"');
-		expect(BOARD_CLIENT_JS).toContain('paneHead("mails", shown.length, items.length + remaining');
+		expect(BOARD_CLIENT_JS).toContain("board.paneHead(sections[s].word, count)");
 		// A caption is a count, not a share — except a filtered column, whose head names what it
 		// hid ("0 of 6 asks") because the rows it would have counted are the ones missing.
 		expect(BOARD_CLIENT_JS).toContain("board.captionOf = function (text, count, noun, total)");
@@ -300,9 +300,9 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).toContain('el("span", N.mailName, "all (" + to.length + ")")');
 		// The worst state among the recipients is the one the row wears, and its name is on the hover.
 		expect(BOARD_CLIENT_JS).toContain("STATE_RANK[state] &lt; STATE_RANK[worst]".replace("&lt;", "<"));
-		// A row says what is owed, in the clause the kind used to spell, and a message that owes nothing
-		// wears no chip at all.
-		expect(BOARD_CLIENT_JS).toContain('chipNode({ label: board.debtWord(message.owed), tone: "muted" })');
+		// A row says what is owed, in the clause the kind used to spell: the debt is a line above the
+		// message's text, drawn only when the message still owes somebody.
+		expect(BOARD_CLIENT_JS).toContain("board.debtWord(message.owed)");
 		expect(BOARD_CLIENT_JS).toContain('if (message.owed !== "read")');
 		expect(BOARD_CLIENT_JS).toContain('nobody: "nobody to read"');
 	});
@@ -314,9 +314,8 @@ describe("the mission control's contracts", () => {
 		// thing this page never draws.
 		expect(BOARD_CLIENT_JS).toContain('plural(agent.mail, "unread file") + " in its inbox"');
 		expect(BOARD_CLIENT_JS).not.toContain('plural(agent.mail, "message")');
-		// The desk's caption names its own unit and the count it left out, and the list's hover says one
-		// row is one send — the arithmetic a reader does across the cards is the one thing never drawn.
-		expect(BOARD_CLIENT_JS).toContain('paneHead("mails", shown.length, items.length + remaining');
+		// The desk's sections name their own unit and the count the cap left out.
+		expect(BOARD_CLIENT_JS).toContain("board.paneHead(sections[s].word, count)");
 		expect(BOARD_CLIENT_JS).toContain('plural(remaining, "older message")');
 		// The chip itself keeps the column's own word: the unit is the hover, not a second label.
 		expect(BOARD_CLIENT_JS).toContain('plural(agent.mail, "mail")');
@@ -377,9 +376,9 @@ describe("the mission control's contracts", () => {
 		// slices again — a second slice would hide a row the signature still counted.
 		expect(MAIL_LIMIT).toBe(40);
 		expect(BOARD_CLIENT_JS).not.toContain("view.mail.items.slice");
-		// What the cap left out is drawn, not dropped: a deep inbox says 40/52 rather than reading like
-		// a quiet desk.
-		expect(BOARD_CLIENT_JS).toContain("items.length + remaining");
+		// What the cap left out is drawn, not dropped: a deep inbox says how many it left out rather
+		// than reading like a quiet desk.
+		expect(BOARD_CLIENT_JS).toContain("page.remaining === undefined ? 0 : page.remaining");
 	});
 
 	test("says a mission line's lane in its word, not in a bar before it", () => {
