@@ -23,15 +23,17 @@ import {
 	mintToken,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { PlanNote } from "./ledger.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
-import { ReviewCaller, ReviewFrame } from "./types.ts";
+import { ReviewFrame } from "./types.ts";
 import type { ApprovalEffects } from "./types.ts";
+import { revisionReader } from "./web/history/revisions.ts";
+import { islandBuilder } from "./web/history/island.ts";
 import { handleReviewRequest, type ReviewContext, type SaveResult } from "./web/web-router.ts";
 import { frameText } from "./web/web-payload.ts";
-import { reviewPageData, type ReviewPageData } from "./web/web-payload.ts";
 import { PLAN_POLL_MS, landDraft, landNotes, planWatch, refreshPlan } from "./web/web-write.ts";
 import { createStreams } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { createTokens } from "./web/web-tokens.ts";
@@ -113,19 +115,18 @@ export interface PlanReviewOptions {
 	 */
 	baselineText?: string;
 	/**
-	 * Whether this turn is answered from outside the terminal.
-	 *
-	 * A remote turn is skipped by the opener before any launcher runs: the tab would open on
-	 * a machine nobody is sitting at. Entering plan mode already refuses a remote turn, so
-	 * this is the rule enforced where the page is, not a second policy.
+	 * Whether this turn is answered from outside the terminal. A remote turn is skipped by the opener
+	 * before any launcher runs: the tab would open on a machine nobody is sitting at.
 	 */
 	remote?: boolean;
 	/**
-	 * Called once when the browser could not be opened, with the launcher's own words and
-	 * the URL the page answers on.
-	 *
-	 * The tab is the step, so a review that opens none waits on nobody: the caller says why —
-	 * and where to paste — instead of letting the decision time out in silence.
+	 * The chat's language, so the page speaks what the session speaks. Absent means English, which is
+	 * what every page said before it could be told.
+	 */
+	language?: InteractionLanguage;
+	/**
+	 * Called once when the browser could not be opened, with the launcher's own words and the URL the
+	 * page answers on: the tab is the step, so a review that opens none waits on nobody.
 	 */
 	onOpenFailure?: (reason: string, url: string) => void;
 }
@@ -280,6 +281,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		let baselineText = options.baselineText;
 		// What approving would do this round; a later round replaces it, because the todo list may have moved.
 		let approval = options.approval;
+		let language = options.language;
 		const bodyLimit = deps.maxBodyBytes ?? MAX_BODY_BYTES;
 		// One token per holder: the page's own is minted here. The table owns the collision
 		// rule. A view's token is a viewer's, which is the whole of its write policy.
@@ -321,10 +323,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		let stopTicker: () => void = () => {};
 		const finish = (result: PlanReviewResult): void => {
 			if (settled) return;
-			// A save parks the page: the plan is about to be rewritten and the next ask about it reuses
-			// this tab, its token and its stream. Everything else — approve, cancel, a closed tab, a
-			// shutdown — ends the review for good.
-			if (result.status === "saved" && !viewing) {
+			// A round that goes back to Pi — a save, a refine — parks the page: the next ask reuses this tab (891858).
+			if ((result.status === "saved" || result.status === "refined") && !viewing) {
 				// The round is answered and the page stays. The next round is opened by the ask that
 				// reuses this tab, so a caller still holding this promise sees the answer it asked for.
 				parked = true;
@@ -367,26 +367,23 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		announce = (frame) => streams.broadcast(frameText({ round: roundId, ...frame }));
 
 		/**
-		 * The island for one request, built from the token that request carried, which is
-		 * what makes each page's posts and event stream answer as the role it was served for.
+		 * The island for one request: the round's own facts, read at request time.
+		 *
+		 * `against` names a revision to compare with, which `island.ts` answers with the same marks flipped
+		 * onto that text.
 		 */
-		const page = async (caller: ReviewCaller, pageToken: string): Promise<ReviewPageData> => {
-			const stored = await refreshPageText();
-			// The island is one function of what the page renders: the text, the baseline
-			// the previous review left, and who is asking — with the credential it asks with.
-			return reviewPageData({
-				base,
-				path: plan.relativePath,
-				content: stored.content,
-				baseline,
-				...(baselineText === undefined ? {} : { baselineText }),
-				caller,
-				token: pageToken,
-				round: roundId,
-				canApprove,
-				...(approval === undefined ? {} : { approval }),
-			});
-		};
+		const page = islandBuilder({
+			base: () => base,
+			path: () => plan.relativePath,
+			planPath: () => plan.path,
+			content: async () => (await refreshPageText()).content,
+			baseline: () => baseline,
+			baselineText: () => baselineText,
+			round: () => roundId,
+			canApprove: () => canApprove,
+			approval: () => approval,
+			language: () => language,
+		});
 
 		/**
 		 * The owner's save decides the review; a draft writes the same list and decides nothing. Both land
@@ -432,7 +429,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 
 		const context: ReviewContext = {
 			caller: (value) => tokens.get(value),
-			canApprove,
+			// Live, not captured: the island reads the same `let`, so a revived round cannot offer what its route refuses.
+			canApprove: () => canApprove,
 			page,
 			save,
 			draft,
@@ -443,6 +441,8 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 					pendingResult = { status: "refined", plan: savedPlan, notes, refinement: refinement ?? "" };
 				else pendingResult = { status: answer, plan: savedPlan, notes };
 			},
+			// The plan's own history, read through the rule that writes it, following the round's own path.
+			...revisionReader(() => plan.path),
 		};
 
 		/** One request on the review's page. */
@@ -535,6 +535,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			plan = next;
 			canApprove = !viewing && options_.canApprove === true;
 			approval = options_.approval;
+			language = options_.language;
 			baseline = options_.baseline;
 			baselineText = options_.baselineText;
 			watch.adopt(next.content);

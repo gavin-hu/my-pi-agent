@@ -14,7 +14,8 @@
  * closes the screen with `interrupt`, whatever layer has the keyboard, so an
  * interrupt is never answered as if the reader had dismissed something. `mode: "view"` is the store's
  * read: the same drawing, with `a`, `r` and `x` gone rather than inert — a key that is drawn and signs
- * nothing is worse than a missing one — and `Esc` back to the list or `w` the page as its ways out. It
+ * nothing is worse than a missing one — and `Esc` back to the list or `w` the page as its ways out; the
+ * review itself has no `w`, because its surface was chosen before the screen opened (#1724). It
  * returns the chosen action through `onClose` so the caller can act only after
  * the screen is gone and input focus is free again.
  */
@@ -87,8 +88,8 @@ export interface PlanViewOptions {
 	/** Markdown theme for the body; defaults to Pi's active theme. */
 	markdownTheme?: MarkdownTheme;
 	/**
-	 * What the screen is for: the review that can sign (`a`, `r`, `c`, `w`, `x`), or the read `/plans`
-	 * opens, which keeps `Esc` and `w` and has no key that signs. Defaults to `"review"`.
+	 * What the screen is for: the review that can sign (`a`, `r`, `c`, `x`), or the read `/plans` opens,
+	 * which keeps `Esc` and `w` and has no key that signs. Defaults to `"review"`.
 	 */
 	mode?: PlanViewMode;
 	/**
@@ -487,9 +488,9 @@ export class PlanViewComponent implements Component {
 		} else if (!this.viewing && data === "r") this.startRefine();
 		else if (!this.viewing && data === "c") this.startNote();
 		else if (!this.viewing && data === "s" && this.drafts.size > 0) this.options.onClose("send");
-		else if (data === "w") {
-			// The browser round leaves this screen too, so a draft is refused here as it is at `x`.
-			if (!this.viewing && this.holdingDraft()) return;
+		else if (this.viewing && data === "w") {
+			// `w` is the read's alone: a review's surface was chosen before this screen opened, so a key
+			// here would be a second answer to a question already answered (#1724).
 			this.options.onClose("browser");
 		} else if (!this.viewing && data === "x") {
 			// Leaving plan mode throws the review away, and a draft with it.

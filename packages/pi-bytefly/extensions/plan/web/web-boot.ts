@@ -79,8 +79,6 @@ ${WEB_CONFIRM_JS}
   function applyShortcuts() {
     if (shortcutsToggle) shortcutsToggle.checked = shortcutsOn;
     if (shortcutsList) shortcutsList.classList.toggle("bf-keys--off", !shortcutsOn);
-    var hints = document.querySelector(".review-hints");
-    if (hints) hints.hidden = !shortcutsOn;
     var controls = document.querySelectorAll("[data-keyshortcut]");
     for (var i = 0; i < controls.length; i++) {
       var control = controls[i];
@@ -323,5 +321,8 @@ ${WEB_CONFIRM_JS}
     }
   }
   renderAll();
+  // The chain is read after the first paint, because a page with no revision to compare is the page
+  // every reader gets and a request per load should not delay it.
+  loadRevisions();
   if (role !== "viewer")
     reopenComposer(composer(), restoredTyping, { saved: saved, approved: approved, closed: closed }, blocks());`;

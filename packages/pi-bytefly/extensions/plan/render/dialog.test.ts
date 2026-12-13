@@ -2,10 +2,13 @@ import { describe, expect, test } from "bun:test";
 import { reviewModel } from "../review/model.ts";
 import {
 	parsePlanReviewOption,
+	parseSurfaceOption,
 	planReviewDigest,
 	planReviewOptions,
 	planReviewQuestion,
 	refinePrompt,
+	surfaceOptions,
+	surfaceQuestion,
 } from "./dialog.ts";
 
 const PLAN = ["# Test plan", "", "## Steps", "1. One", "2. Two", "3. Three", "4. Four"].join("\n");
@@ -52,6 +55,34 @@ describe("the review's four options", () => {
 		expect(planReviewQuestion("zh")).toBe("审阅计划：");
 		expect(refinePrompt("en")).toContain("cancel");
 		expect(refinePrompt("zh")).toContain("取消");
+	});
+});
+
+describe("the surface question", () => {
+	test("offers the terminal first, then the page", () => {
+		expect(surfaceOptions("en")).toEqual(["Terminal", "Browser page"]);
+		expect(surfaceOptions("zh")).toEqual(["终端", "浏览器页面"]);
+	});
+
+	test("asks it in the chat's language", () => {
+		expect(surfaceQuestion("en")).toBe("Where do you want to review it?");
+		expect(surfaceQuestion("zh")).toBe("在哪里审阅？");
+	});
+
+	test("reads a label or the bare word back, in either language", () => {
+		for (const [answer, surface] of [
+			["Terminal", "terminal"],
+			["terminal", "terminal"],
+			["终端", "terminal"],
+			["Browser page", "browser"],
+			["browser", "browser"],
+			["浏览器页面", "browser"],
+		] as const) {
+			expect(parseSurfaceOption(`  ${answer}  `)).toBe(surface);
+		}
+		// A dismissal is not a surface: the caller keeps planning from the terminal screen.
+		expect(parseSurfaceOption("")).toBeUndefined();
+		expect(parseSurfaceOption("page")).toBeUndefined();
 	});
 });
 

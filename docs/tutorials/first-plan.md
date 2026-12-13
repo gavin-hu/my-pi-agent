@@ -42,7 +42,8 @@ the sections that changed.
 | `r` | refine: edit the plan inline, then `Enter` sends it back to the model |
 | `Esc` | keep planning: nothing is approved, the model is told to keep going |
 | `x` | leave plan mode without approving; the plan file stays for later |
-| `w` | open the same plan in your browser to comment on it |
+
+The browser is not a key: `present` asks where to review, and **Terminal** is the first answer.
 
 ## Approve it
 
@@ -58,7 +59,7 @@ tool marks a step completed — the plan file is not rewritten for it.
 
 ## Comment in the browser
 
-`w` opens the review page on `127.0.0.1`. Hover a block and press the `+` in its
+Answer **Browser page** when `present` asks where to review, and the plan opens on `127.0.0.1`. Hover a block and press the `+` in its
 margin, or select text first to quote it; **Save feedback** files the notes in the
 plan's ledger, under the section the block sits in, and returns them to the model as
 a revision request. A note keeps the words it quotes, so it still says what it was

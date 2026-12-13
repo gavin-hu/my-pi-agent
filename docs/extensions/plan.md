@@ -12,8 +12,8 @@ On that screen `◼` is a done step, `◻` a pending one, a dot marks what chang
 | Start a task read-only | `/plan add rate limiting to the public API` |
 | Switch plan mode on or off | `/plan`, or `Shift+Tab` with bytefly |
 | Let the model start plan mode | it asks once per session: “allow for this session” stops it asking, and `plan.enter: auto` skips the ask |
-| Read the plan | the review screen: `n`/`p` across sections, scroll keys for the body |
-| Approve and start | `a`, then `y` — steps become your todo list |
+| Read the plan | `present` asks where: **Terminal** first, or the browser page |
+| Approve and start | `a`, then `y` — steps become your todo list (or `Approve & run` on the page) |
 | Ask for a change | `r` to refine the whole plan, or `c` to note one section — `s` sends what you noted |
 | Leave without approving | `Esc` sends it back for a round; `x` leaves plan mode — the file stays either way |
 | Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one on the terminal screen, read-only: no `a`/`r`/`x`, and `w` inside it is the page. A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
@@ -22,7 +22,7 @@ On that screen `◼` is a done step, `◻` a pending one, a dot marks what chang
 ## Try it
 
 The model reads the code and the git history. When it is done it saves a plan under
-`~/.pi/agent/repos/<repo-id>/plans/` and opens the review screen; `a` approves it, `r` sends it back.
+`~/.pi/agent/repos/<repo-id>/plans/` and asks where to review it; `a` approves, `r` sends it back.
 
 ```text
 plan present 2026-10-09-1809-add-rate-limiting
@@ -30,8 +30,7 @@ plan present 2026-10-09-1809-add-rate-limiting
 ```
 
 `present` is the ask and the signature: the person's approve stamps the ledger, ends plan mode, hands write
-access back, and puts the plan's steps into `/todos`, after any items already there. There is no second
-call — an answer already given is not re-described by another verb.
+access back, and puts the plan's steps into `/todos`, after any items already there.
 ## Reference
 
 | Action | What it does |
@@ -69,23 +68,24 @@ checks a landing left unproven, each by digest, and the merge that answered them
 and a session that starts without having heard the merge stamps the same close from that record. Where the plan
 declared its files, the close compares them with the merge's own list and records any difference as a deviation;
 a plan no card records is never closed. **Progress.** The todo list is what is next; a completed row ticks its
-step in the file, and a box is not a word.
+step, and a box is not a word.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms, and the footer names what it will do: plan mode off, the
 steps it seeds, the goal it sets, the notes it carries), `r` refine the whole plan, `c` note the section the
 viewport is in (`Tab` moves between the place and the kind, `Enter` adds, `Esc` puts the pen down), `s` sends the
-notes, `Esc` keep planning, `x` exit without approving, `w` the page, `n`/`p` jump sections; `Ctrl+C` interrupts
-and approves nothing. A draft is the reader's until they send it, so `Esc` and `x` refuse while one is unsent.
-Notes are drawn once, after the plan's own words: each row says what became of it (`rev 3 applied`, `open`,
-`draft`), and the scroll row carries the count.
-**Browser review.** `w` opens the plan as a page. Its row holds four doors, strongest first: `Approve & run` (`a`,
+notes, `Esc` keep planning, `x` exit without approving, `n`/`p` jump sections; `Ctrl+C` interrupts and approves
+nothing. There is no browser key: `present` asks where to review — **Terminal first**, Browser page second — before
+either surface opens. A draft is the reader's until they send it, so `Esc` and `x` refuse while one is unsent;
+each note's row says what became of it (`rev 3 applied`, `open`, `draft`).
+**Browser review.** Choose **Browser page** at `present`: the plan opens as a page and every later round of it
+publishes into that tab. Its row holds four doors, strongest first: `Approve & run` (`a`,
 behind its own confirmation), `Refine` (`r`), `Save feedback` (`s`) and `Back to Pi` (`Esc`, which folds into More
 on a phone). A door is pending until the server answers; a refused request hands the verbs back and leaves the review standing. Refine opens a dialog of its own and posts its own answer: the words are the round's `refinement`,
-the notes you added are saved with them, and the page closes so Pi rewrites from the direction — a direction is
-never filed as a note. Select words and press `c` — or `+` beside a paragraph, or `+ note` in the column — and the
-card opens under that text: `Note` argues and `Ask` returns words (a direction is the row's verb, not a note's
-kind), the row explains the pressed one, and `Edit` reopens both. A note written before Refine became the page's
-verb still reads: its card wears `REFINE · this plan`, and editing it offers the page's two kinds. Beside the plan the
+the notes you added are saved with them, and the page parks so Pi rewrites from the direction. While a round is
+Pi's the chip says `working · with Pi`, and the next `present` publishes the revision into it without asking;
+`rev ▾` compares with a revision the store kept, and `This revision` puts it back. Press `c` — or `+` beside a
+paragraph, or `+ note` in the column — and the card opens under that text: `Note` argues and `Ask` returns words
+(a direction is the row's verb, not a note's kind), `Edit` reopens both, and beside the plan the
 notes column rides the
 plan's own scroll rather than carrying a scrollbar of its own — a note's line is the line of the block it is on —
 and under 860 the column is a row under the document, where it scrolls itself. A note is written the moment you add it, so

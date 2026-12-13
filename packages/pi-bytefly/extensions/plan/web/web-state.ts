@@ -63,7 +63,6 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   var saved = false;
   var approved = false;
   var closed = false;
-  var refined = false;
   var dirty = false;
   /** Whether the single keys answer; the ? sheet's toggle sets it, and a reload reads it. */
   var shortcutsOn = true;
