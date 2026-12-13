@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { approveReview, cancelReview, refineReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
+import { approveReview, busy, cancelReview, refineReview, saveReview, submitNotes, WEB_SETTLE_JS } from "./web-settle.ts";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
 import { handleKey, rememberSelection, WEB_KEYS_JS } from "./web-keys.ts";
 
@@ -62,7 +62,7 @@ describe("review settlement", () => {
 	};
 
 	test("carries the source, safe to splice into the client bundle", () => {
-		for (const fn of [submitNotes, saveReview, approveReview, cancelReview]) {
+		for (const fn of [busy, submitNotes, saveReview, approveReview, cancelReview]) {
 			expect(WEB_SETTLE_JS.split(String(fn)).length, String(fn).slice(0, 40)).toBe(2);
 		}
 	});

@@ -110,7 +110,7 @@ export interface SettleResult {
  * cannot disagree about when the page is busy — and so a new state cannot be added to one and
  * forgotten in the other.
  */
-function busy(deps: SettleDeps): boolean {
+export function busy(deps: SettleDeps): boolean {
 	return deps.settled() || deps.asking() || deps.parked();
 }
 
@@ -275,6 +275,6 @@ export function cancelReview(deps: SettleDeps): Promise<void> | null {
 }
 
 /** The settlement rules as source, for the client bundle. */
-export const WEB_SETTLE_JS = [submitNotes, saveReview, approveReview, refineReview, cancelReview]
+export const WEB_SETTLE_JS = [busy, submitNotes, saveReview, approveReview, refineReview, cancelReview]
 	.map(pageSource)
 	.join("\n\n");

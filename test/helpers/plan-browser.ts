@@ -78,8 +78,14 @@ export const REVIEW_PAGE: ReviewPageData = {
 export interface ReviewMount {
 	origin: string;
 	url: string;
-	/** Write the frame a broadcast would, to every stream this mount has open. */
-	push(kind: ReviewFrame): void;
+	/**
+	 * Write the frame a broadcast would, to every stream this mount has open.
+	 *
+	 * A bare kind is the frame a tab from before the round understands. `facts` is what a real
+	 * broadcast carries — `{ round: 1, rev: "rev-2" }` for the present that answers a parked page — so
+	 * a case can drive the reader's turn coming back rather than only the document moving.
+	 */
+	push(kind: ReviewFrame, facts?: { round?: number; rev?: string; count?: number }): void;
 	/** Close the listener; the case owns it, the way `serve` hands one out. */
 	close(): Promise<void>;
 }
@@ -141,8 +147,9 @@ export async function mountReview(
 		origin,
 		url: `${origin}${base}/?token=tok`,
 		close: release,
-		push: (kind) => {
-			for (const sink of sinks) sink.write(`data: ${kind}\n\n`);
+		push: (kind, facts) => {
+			const frame = facts === undefined ? kind : JSON.stringify({ kind, ...facts });
+			for (const sink of sinks) sink.write(`data: ${frame}\n\n`);
 		},
 	};
 }
