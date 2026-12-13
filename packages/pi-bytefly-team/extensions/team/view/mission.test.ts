@@ -205,7 +205,7 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).toContain('board.captionOf("Agents"');
 		// The asks' head is the reader's: the seat's session reads "Needs you", every other "Waiting".
 		expect(BOARD_CLIENT_JS).toContain('mine ? "Needs you" : "Waiting"');
-		expect(BOARD_CLIENT_JS).toContain('paneHead("mail", shown.length, scope.id === ALL ? items.length + remaining');
+		expect(BOARD_CLIENT_JS).toContain('paneHead("mails", shown.length, items.length + remaining');
 		// A caption is a count, not a share — except a filtered column, whose head names what it
 		// hid ("0 of 6 asks") because the rows it would have counted are the ones missing.
 		expect(BOARD_CLIENT_JS).toContain("board.captionOf = function (text, count, noun, total)");
@@ -302,7 +302,7 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).toContain("STATE_RANK[state] &lt; STATE_RANK[worst]".replace("&lt;", "<"));
 		// A row says what is owed, in the clause the kind used to spell, and a message that owes nothing
 		// wears no chip at all.
-		expect(BOARD_CLIENT_JS).toContain('chipNode({ label: DEBT_WORD[message.owed] || message.owed, tone: "muted" })');
+		expect(BOARD_CLIENT_JS).toContain('chipNode({ label: board.debtWord(message.owed), tone: "muted" })');
 		expect(BOARD_CLIENT_JS).toContain('if (message.owed !== "read")');
 		expect(BOARD_CLIENT_JS).toContain('nobody: "nobody to read"');
 	});
@@ -316,7 +316,7 @@ describe("the mission control's contracts", () => {
 		expect(BOARD_CLIENT_JS).not.toContain('plural(agent.mail, "message")');
 		// The desk's caption names its own unit and the count it left out, and the list's hover says one
 		// row is one send — the arithmetic a reader does across the cards is the one thing never drawn.
-		expect(BOARD_CLIENT_JS).toContain('paneHead("mail", shown.length, scope.id === ALL ? items.length + remaining');
+		expect(BOARD_CLIENT_JS).toContain('paneHead("mails", shown.length, items.length + remaining');
 		expect(BOARD_CLIENT_JS).toContain('plural(remaining, "older message")');
 		// The chip itself keeps the column's own word: the unit is the hover, not a second label.
 		expect(BOARD_CLIENT_JS).toContain('plural(agent.mail, "mail")');

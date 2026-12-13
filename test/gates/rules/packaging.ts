@@ -10,7 +10,14 @@
  * So the rules read the manifests rather than a table: the all-in-one's entries must be exactly the
  * entries the other packages declare, each one once, with the chrome last; its skills, themes and card
  * image must be the ones the package that owns them states; and the root — which npm must not pack —
- * says `private: true` and carries no `files` and no `publishConfig`.
+ * says `private: true`, carries no `files`, no `publishConfig` and no `description`, and depends on the
+ * four workspace names and nothing else. A fact the root restates is a copy that can drift away from
+ * its owner, so each refusal names the file that does own it.
+ *
+ * The toolchain is the fourth copy and the newest: `bun@1.4.2` was spelled in three workflow steps and
+ * no manifest field owned the number. `packageManager` owns it now, `engines.bun` states the floor it
+ * means, and every `bun-version` a workflow pins is held to it — so moving bun is one edit in the
+ * manifest plus the workflows it names, never three silent ones.
  *
  * The packaging itself is `scripts/stage.ts`'s: npm never packs above a package root, so every name's
  * tarball is written into a directory of its own first. Nothing here proves that happened; the
@@ -45,12 +52,23 @@ function versionProblems(pkgs: readonly PackageManifest[]): string[] {
 	return [`version: ${listed.join(" | ")} — one tag releases every name, so all five carry one number`];
 }
 
+/** The bin `packageManager` names, as the number it pins: `bun@1.4.2` is `bun` and `1.4.2`. */
+const PACKAGE_MANAGER = /^([a-z]+)@(\d+\.\d+\.\d+)$/u;
+
+/** A workflow's `bun-version:` line, as the number it pins. */
+const BUN_VERSION = /^\s*bun-version:\s*"?([0-9.]+)"?\s*$/gmu;
+
 /** What the root says about publishing, which is nothing: it is the workspace, not a package. */
 function rootProblems(root: PackageManifest): string[] {
 	const problems: string[] = [];
 	if (!root.private) {
 		problems.push(
 			`package.json: ${root.name} publishes; each of the five tarballs is staged from its own package, so the root says \`private: true\``,
+		);
+	}
+	if (root.description !== "") {
+		problems.push(
+			"package.json: the root describes itself — the all-in-one's card sentence is `scripts/packages.ts`'s `view.description`, and the nineteen entries are `pi.extensions`', so a sentence here is a copy of both",
 		);
 	}
 	if (root.files.length > 0) {
@@ -70,12 +88,65 @@ function rootProblems(root: PackageManifest): string[] {
 function dependencyProblems(root: PackageManifest, pkgs: readonly PackageManifest[]): string[] {
 	const names = new Set(pkgs.map((pkg) => pkg.name));
 	const shipped = new Set(pkgs.flatMap((pkg) => pkg.dependencies));
-	return root.dependencies
+	/** The runtime dependencies a pack declares: the workspace names the packs depend on are not one. */
+	const runtime = new Set([...shipped].filter((dependency) => !names.has(dependency)));
+	const problems = root.dependencies
 		.filter((dependency) => !names.has(dependency) && !shipped.has(dependency))
 		.map(
 			(dependency) =>
 				`package.json: ${dependency} is a dependency of the root and of no pack — nothing packs the root, so no tarball ships it`,
 		);
+	// The mirror: a runtime dependency a pack already declares is the pack's, since the pack is what a
+	// tarball is staged from. The four workspace names stay, because the root is where they are linked.
+	problems.push(
+		...root.dependencies
+			.filter((dependency) => runtime.has(dependency))
+			.map(
+				(dependency) =>
+					`package.json: ${dependency} is declared here and by a pack — the pack is what npm stages, so the root keeps the four workspace names and no runtime dependency`,
+			),
+	);
+	return problems;
+}
+
+/**
+ * The toolchain, pinned once.
+ *
+ * `packageManager` is the home for the number and `engines.bun` states the floor it means; a workflow
+ * that pins bun is held to both, so a bump is the manifest plus the files it names rather than a search
+ * for every spelling. Two names are not this check's: a row that pins nothing is the manifest's to
+ * state, and a workflow that pins some other tool says nothing here.
+ */
+function toolchainProblems(root: PackageManifest, tree: Tree): string[] {
+	const problems: string[] = [];
+	const pinned = PACKAGE_MANAGER.exec(root.packageManager);
+	if (root.packageManager === "") {
+		problems.push(
+			"package.json: the root names no packageManager — bun is the toolchain this workspace installs and gates with, so `packageManager: bun@X.Y.Z` is where its number lives",
+		);
+	} else if (pinned === null || pinned[1] !== "bun") {
+		problems.push(
+			`package.json: packageManager is ${root.packageManager}, not a \`bun@X.Y.Z\` pin — bun is the toolchain this workspace installs and gates with`,
+		);
+	}
+	const version = pinned?.[1] === "bun" ? pinned[2] : undefined;
+	if (version !== undefined) {
+		const floor = root.engines.bun;
+		if (floor !== `>=${version}`) {
+			problems.push(
+				`package.json: engines.bun is ${floor ?? "absent"}, and packageManager pins ${version} — the floor is \`>=${version}\`, the one number the toolchain is proved at`,
+			);
+		}
+	}
+	for (const path of tree.paths()) {
+		if (!path.startsWith(".github/workflows/") || !path.endsWith(".yml")) continue;
+		for (const match of (tree.text(path) ?? "").matchAll(BUN_VERSION)) {
+			const spelled = match[1];
+			if (version === undefined || spelled === version) continue;
+			problems.push(`${path}: pins bun ${spelled}, and package.json's packageManager pins ${version}`);
+		}
+	}
+	return problems;
 }
 
 /** Every published manifest's own claim about how it is published. */
@@ -161,7 +232,7 @@ function sharedProblems(root: PackageManifest, pkgs: readonly PackageManifest[])
 
 export const packaging: Law = {
 	id: "packaging",
-	why: "the root does not publish, every name carries one version and its own provenance, and the all-in-one's surface and shared fields are exactly the packs'",
+	why: "the root does not publish, every name carries one version and its own provenance, the all-in-one's surface and shared fields are exactly the packs', the root restates no fact a pack or the toolchain already owns, and bun is pinned once",
 	check(tree: Tree): string[] {
 		const all = packagesOf(tree);
 		const root = all.find((pkg) => pkg.root === "");
@@ -176,17 +247,30 @@ export const packaging: Law = {
 			...dependencyProblems(root, packs),
 			...surfaceProblems(root, packs),
 			...sharedProblems(root, packs),
+			...toolchainProblems(root, tree),
 		];
 	},
 	broken(tree: Tree): Tree {
-		// The root publishing again: the shape this change removed, and the one a stray `npm pack` ships.
+		// The root publishing again, restating a sentence and a dependency a pack owns, with the toolchain
+		// pinned nowhere: the shapes this change removed, and the one a stray `npm pack` ships.
 		const manifest = JSON.parse(tree.text("package.json") ?? "{}") as Record<string, unknown>;
+		const rest: Record<string, unknown> = { ...manifest };
+		delete rest.packageManager;
+		const shipped = packagesOf(tree)
+			.filter((pkg) => pkg.root !== "")
+			.flatMap((pkg) => pkg.dependencies)
+			.filter((name) => !name.startsWith("@gavin-hu/"));
+		const restated = shipped[0];
 		return withFiles(tree, {
 			"package.json": JSON.stringify({
-				...manifest,
+				...rest,
 				private: false,
+				description: "A Pi package of extensions, skills, and themes.",
 				files: ["packages/pi-bytefly/**", "!**/*.test.ts"],
 				publishConfig: { access: "public", provenance: true },
+				...(restated === undefined
+					? {}
+					: { dependencies: { "@gavin-hu/pi-bytefly": "workspace:*", [restated]: "^1.0.0" } }),
 			}),
 		});
 	},

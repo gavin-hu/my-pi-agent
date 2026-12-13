@@ -50,7 +50,9 @@ import { BOARD_CARD_JS } from "./card.ts";
 import { dialogFragment } from "./dialog.ts";
 import { BOARD_EMPTY_JS } from "./empty.ts";
 import { deskJs } from "./desk.ts";
-import { whoJs } from "./desk-who.ts";
+import { cardsJs } from "./desk-cards.ts";
+import { readJs } from "./desk-read.ts";
+import { deskKeysJs } from "./desk-keys.ts";
 import { fleetJs } from "./fleet.ts";
 import { BOARD_KEYS_JS } from "./keys.ts";
 import { liveJs } from "./live.ts";
@@ -163,8 +165,10 @@ export function boardFragments(periods: BoardPeriods = SHIPPED_PERIODS): Fragmen
 				penHand: PEN_HAND_JS,
 			}),
 		},
-		{ name: "deskWho", provides: [], needs: ["N"], source: whoJs() },
+		{ name: "deskCards", provides: [], needs: ["N"], source: cardsJs() },
 		{ name: "desk", provides: [], needs: ["N"], source: deskJs() },
+		{ name: "deskRead", provides: [], needs: ["N"], source: readJs() },
+		{ name: "deskKeys", provides: [], needs: [], source: deskKeysJs() },
 		{ name: "team", provides: [], needs: ["N"], source: teamJs() },
 		{ name: "card", provides: [], needs: ["N"], source: BOARD_CARD_JS },
 		{ name: "empty", provides: [], source: BOARD_EMPTY_JS },

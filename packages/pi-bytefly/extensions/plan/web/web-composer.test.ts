@@ -5,6 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { REVIEW_CLIENT_JS } from "./web-client.ts";
+import { clientFunction } from "../../../../../test/helpers/fixtures/plan-web.ts";
 import { blockElements, setActive } from "./web-blocks.ts";
 import { closeComposer, commentOnActive, reopenComposer, WEB_COMPOSER_JS } from "./web-composer.ts";
 import { promiseBand, renderPlanFrame, WEB_PLAN_JS } from "./web-plan.ts";
@@ -249,6 +250,21 @@ describe("review plan renderer", () => {
 		expect(WEB_PLAN_JS.split(String(promiseBand)).length).toBe(2);
 		expect(REVIEW_CLIENT_JS).toContain("bf-promise");
 		expect(REVIEW_CLIENT_JS).toContain("renderPlanFrame(planFrame(), watchSections, sectionWatch)");
+	});
+
+	test("applies the view before it measures the notes column", () => {
+		// The column's pads are distances in the document on screen, and `syncView` is what makes the
+		// document on screen: it hides the diff halves and the blocks a filter leaves out. Measuring
+		// first drew every card against the page the frame built, so a returning review opened in All
+		// (the halves hidden) with its cards below their blocks. This holds the order on a machine with
+		// no browser, where the column's own suite skips.
+		const all = clientFunction("renderAll");
+		const view = all.indexOf("syncView();");
+		const measure = all.indexOf("measurePads(planEl, notesList);");
+		const drive = all.indexOf("syncColumn(planEl, notesList);");
+		expect(view, "the view is applied").toBeGreaterThan(-1);
+		expect(measure, "the pads are measured after it").toBeGreaterThan(view);
+		expect(drive, "and the drive follows the measure").toBeGreaterThan(measure);
 	});
 
 	test("draws one block per non-blank line, and nothing for a blank", () => {

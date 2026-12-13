@@ -70,15 +70,18 @@ const teamTemplate = String.raw`(function () {
   board.renderTeam = function (view) {
     var shell = slots();
     if (shell === undefined) return;
-    // The toolbar's filter is one control for the works, and it narrows cards: the band's asks stand still,
-    // because a filter over cards is not a filter over the round.
+    // The toolbar's filter is one control for the whole page, and it narrows cards: the band's asks stand
+    // still, because a filter over cards is not a filter over the round — and the desk's card column
+    // narrows from it too, so the two surfaces cannot come to find two different sets (#1716).
     var query = board.query || "";
     var filtering = query !== "";
     var decisions = board.decisionsOf(view);
     fill(shell.agents, board.fleetColumn(view, decisions));
     fill(shell.active, board.activeColumn(view, decisions, query, filtering));
-    // The desk is its own surface with its own three tracks: this frame hands it the snapshot and it paints
-    // what moved, which is why a mail landing cannot repaint the band behind it.
+    // The desk is its own surface with its own columns: the cards index is handed the snapshot first,
+    // then the mails and messages panes paint what moved — which is why a mail landing cannot repaint the
+    // band behind it, and a card the reader pressed does not rebuild the text beside it.
+    board.renderCards(view);
     board.renderDesk(view);
   };
 })();`;

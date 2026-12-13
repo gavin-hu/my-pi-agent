@@ -338,11 +338,14 @@ ${WEB_ROW_JS}
     // The card is a layer's, not the document's: the frame rebuilt the words it points at, so it is
     // placed again from the offsets it kept rather than closed and lost.
     repositionComposer();
-    // The column: its distances first, then the position the plan's scroll picks. The frame rebuilt the
+    // The view first: it hides the blocks and the diff halves the reader is not shown, and a pad
+    // measured against them would draw every card on a page that is not on screen. The column is a
+    // distance in what the reader sees, so the filter owns the layout before the ruler does.
+    syncView();
+    // The column: its distances, then the position the plan's scroll picks. The frame rebuilt the
     // threads, so both are owed after it — the drive reads what the measure wrote.
     measurePads(planEl, notesList);
     syncColumn(planEl, notesList);
-    syncView();
   }
 
   // Save, approve, and post share the same POST shape; what differs is whether
