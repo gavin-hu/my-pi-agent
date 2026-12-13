@@ -131,7 +131,7 @@ describe("the tool's sign", () => {
 		await claimedWithContract(who);
 		await seatedHarness(who.lead.board);
 		await who.peer.callCard({ action: "present", id: "1" });
-		const refused = await who.lead.callCard({ action: "sign", id: "1", override: "it is fine" });
+		const refused = await who.lead.callCard({ action: "sign", id: "1", waive: "it is fine" });
 		expect(refused.isError).toBe(true);
 		expect(boardResultText(refused)).toContain("signed as read");
 	});
@@ -173,7 +173,7 @@ describe("a card a board lets the pen waive", () => {
 		await who.peer.callCard({ action: "present", id: "1" });
 		await who.lead.callCard({ action: "sign", id: "1" });
 		expect((await who.peer.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
-		const waived = await who.lead.callCard({ action: "sign", id: "1", override: "the merge is the proof" });
+		const waived = await who.lead.callCard({ action: "sign", id: "1", waive: "the merge is the proof" });
 		expect(waived.isError).toBeFalsy();
 		expect(waived.details.card?.review).toMatchObject({
 			byInstruction: "the merge is the proof",
@@ -191,7 +191,7 @@ describe("a card a board lets the pen waive", () => {
 		await who.peer.callCard({ action: "present", id: "1" });
 		await who.lead.callCard({ action: "sign", id: "1" });
 		await who.peer.callCard({ action: "present", id: "1" });
-		const refused = await who.lead.callCard({ action: "sign", id: "1", override: "the merge is the proof" });
+		const refused = await who.lead.callCard({ action: "sign", id: "1", waive: "the merge is the proof" });
 		expect(refused.isError).toBe(true);
 		expect(boardResultText(refused)).toContain("`board.waiver`");
 	});

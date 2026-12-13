@@ -205,7 +205,7 @@ export function absentFromBranch(branch: string, reviewed: string, id: string): 
  * older tree, or a commit that landed with no merge to point at. Only the second is the instruction's.
  */
 export function landedWithoutMerge(branch: string, reviewed: string, id: string): string {
-	return `${ref(id)}'s spot-check was of \`${shortSha(reviewed)}\`, which is on \`${branch}\` and is not the merge that carried this card: either the run was taken on an older tree, or the commit landed with no merge to point at. Sign again from the card's own commit if the tree was older; if the commit is the card's write and it landed without a merge, the lead may close the card by instruction — \`override\` with the one line saying why.`;
+	return `${ref(id)}'s spot-check was of \`${shortSha(reviewed)}\`, which is on \`${branch}\` and is not the merge that carried this card: either the run was taken on an older tree, or the commit landed with no merge to point at. Sign again from the card's own commit if the tree was older; if the commit is the card's write and it landed without a merge, the lead may close the card by instruction — \`instruction\` with the one line saying why.`;
 }
 
 /**
@@ -213,7 +213,7 @@ export function landedWithoutMerge(branch: string, reviewed: string, id: string)
  *
  * It is its own sentence because the old one was wrong for the repository that squashes: a card whose
  * work landed and only then moved to `execute` fell through to `landedWithoutMerge`, which speaks of a
- * merge a squashing repository never makes — so the reader was pointed at `override` for a cause that
+ * merge a squashing repository never makes — so the reader was pointed at `instruction` for a cause that
  * was the order of two steps (#475). The cause is said first, and the two ways out are the order and a
  * relocate, never an instruction.
  */
@@ -229,7 +229,7 @@ export function beforeExecute(branch: string, reviewed: string, id: string): str
  * base, so no tree carries a commit past it and the review gate refuses every one of them.
  */
 export function landedWithoutSpotCheck(branch: string, id: string, landed: string): string {
-	return `${ref(id)} records no spot-check, and the chain on \`${branch}\` declares its merge \`${shortSha(landed)}\`: a sign cannot be taken on a tree that carries nothing past the base, so close it by instruction — \`override\` with the one line saying why.`;
+	return `${ref(id)} records no spot-check, and the chain on \`${branch}\` declares its merge \`${shortSha(landed)}\`: a sign cannot be taken on a tree that carries nothing past the base, so close it by instruction — \`instruction\` with the one line saying why.`;
 }
 
 /**
@@ -237,7 +237,7 @@ export function landedWithoutSpotCheck(branch: string, id: string, landed: strin
  * `execute`: the order `#641` refused for a review, and the one an instruction may answer (#1072).
  */
 export function landedBeforeExecute(branch: string, id: string, landed: string): string {
-	return `${ref(id)} records no spot-check, and the merge the chain declares for it, \`${shortSha(landed)}\` on \`${branch}\`, was committed before this card entered \`execute\`: a sign cannot be taken on a tree that carries nothing past the base, so close it by instruction — \`override\`, with the one line saying why.`;
+	return `${ref(id)} records no spot-check, and the merge the chain declares for it, \`${shortSha(landed)}\` on \`${branch}\`, was committed before this card entered \`execute\`: a sign cannot be taken on a tree that carries nothing past the base, so close it by instruction — \`instruction\`, with the one line saying why.`;
 }
 
 /** What `done` is refused with when a named sha is not one commit on the branch, on a card with no spot-check. */

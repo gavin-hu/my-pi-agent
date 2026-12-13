@@ -83,10 +83,16 @@ export const CardParams = Type.Object({
 			description: "`park`, required: what it waits on, one line; `resume`: the ruling, when one is given.",
 		}),
 	),
-	override: Type.Optional(
+	waive: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`sign`: why the gate was overridden; `advance` to `done`: why, for an unsigned merge on the chain.",
+			description: "`sign`: why the spot-check is excused — `board.waiver` must say `lead`.",
+		}),
+	),
+	instruction: Type.Optional(
+		Type.String({
+			maxLength: MAX_CONTRACT,
+			description: "`advance` to `done`: why, for an unsigned merge on the chain.",
 		}),
 	),
 	landed: Type.Optional(

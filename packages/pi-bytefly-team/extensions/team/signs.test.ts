@@ -108,19 +108,19 @@ describe("a presentation tells nobody", () => {
 });
 
 describe("a close made by instruction", () => {
-	test("is the keyboard's, so the tool refuses it and names the word that makes one", async () => {
+	test("is the keyboard's, so the tool refuses it and names the verb that owns the word", async () => {
 		const board = bench();
 		await claimedWithContract(board);
-		const refused = await board.peer.callCard({ action: "present", id: "1", override: "closed on my instruction" });
+		const refused = await board.peer.callCard({ action: "present", id: "1", instruction: "closed on my instruction" });
 		expect(refused.isError).toBe(true);
-		// The parameter is not this action's at all: `override` is `move`'s, and a close is a person's.
-		expect(boardResultText(refused)).toContain("override");
+		// The parameter is not this action's at all: `instruction` is `advance`'s, and a close is a person's.
+		expect(boardResultText(refused)).toContain("instruction");
 	});
 
 	test("refuses an approval that names it too, because a sign is not a close", async () => {
 		const board = bench();
 		await claimedWithContract(board);
-		const refused = await board.peer.callCard({ action: "present", id: "1", override: "closed on my instruction" });
+		const refused = await board.peer.callCard({ action: "present", id: "1", instruction: "closed on my instruction" });
 		expect(refused.isError).toBe(true);
 	});
 });
