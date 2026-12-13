@@ -77,12 +77,12 @@ notes, `Esc` keep planning, `x` exit without approving, `n`/`p` jump sections; `
 nothing. There is no browser key: `present` asks where to review — **Terminal first**, Browser page second — before
 either surface opens. A draft is the reader's until they send it, so `Esc` and `x` refuse while one is unsent;
 each note's row says what became of it (`rev 3 applied`, `open`, `draft`).
-**Browser review.** Choose **Browser page** at `present`: the plan opens as a page and every later round of it
+**Browser review.** Choose **Browser page** at `present`: the plan opens as a page called `plan`, and every later round of it
 publishes into that tab. Its row holds four doors, strongest first: `Approve & run` (`a`,
 behind its own confirmation), `Refine` (`r`), `Save feedback` (`s`) and `Back to Pi` (`Esc`, which folds into More
-on a phone). A door is pending until the server answers; a refused request hands the verbs back and leaves the review standing. Refine opens a dialog of its own and posts its own answer: the words are the round's `refinement`,
+on a phone). A door is pending until the server answers; a refused request hands the verbs back and leaves the review standing, and the verbs return with the revision the round asked for while `Back to Pi` stays live. Refine opens a dialog of its own and posts its own answer: the words are the round's `refinement`,
 the notes you added are saved with them, and the page parks so Pi rewrites from the direction. While a round is
-Pi's the chip says `working · with Pi`, and the next `present` publishes the revision into it without asking;
+Pi's the chip says `working · with Pi` and its mark turns, and the next `present` publishes the revision into it without asking;
 `rev ▾` compares with a revision the store kept, and `This revision` puts it back. Press `c` — or `+` beside a
 paragraph, or `+ note` in the column — and the card opens under that text: `Note` argues and `Ask` returns words
 (a direction is the row's verb, not a note's kind), `Edit` reopens both, and beside the plan the
