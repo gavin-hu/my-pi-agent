@@ -73,7 +73,7 @@ interface SettingOption {
 }
 
 /** The `bytefly.json` sections a row still reaches, in catalogue order. */
-export const CONFIG_SECTIONS = ["notify", "price", "rewind", "job", "board", "team"] as const;
+export const CONFIG_SECTIONS = ["notify", "price", "rewind", "job", "board", "pen", "team"] as const;
 
 /** One of those sections. A closed set: a row folds in a section only if its name is here. */
 export type ConfigSectionName = (typeof CONFIG_SECTIONS)[number];
@@ -369,28 +369,28 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 	{
 		// The pen and the names are one subject, which is why both are under Team: a heading here
 		// names the job, not the `bytefly.json` section the value happens to live in.
-		id: "board.authority",
+		id: "pen.who",
 		group: "Team",
 		label: "Who signs",
 		description:
-			"Whether a person answers the board's pen or the lead does: `person` (the default) needs a keyboard for every sign, land and decision, `lead` lets the lead run unattended. `bytefly.json` `board.authority`.",
+			"Whether a person answers the board's pen or the lead does: `person` (the default) needs a keyboard for every sign, land and decision, `lead` lets the lead run unattended. `bytefly.json` `pen.who`.",
 		source: "bytefly",
 		kind: "enum",
 		fallback: DEFAULT_AUTHORITY,
 		options: AUTHORITY,
-		config: { section: "board", path: ["authority"] },
+		config: { section: "pen", path: ["who"] },
 	},
 	{
-		id: "board.waiver",
+		id: "pen.waiver",
 		group: "Team",
 		label: "Spot-check waiver",
 		description:
-			"Whether the pen may close a card nobody looked at: `off` needs a spot-check for every card, and `lead` lets a lead that holds the seat waive it per card, naming a reason the card keeps. `bytefly.json` `board.waiver`.",
+			"Whether the pen may close a card nobody looked at: `off` needs a spot-check for every card, and `lead` lets a lead that holds the seat waive it per card, naming a reason the card keeps. `bytefly.json` `pen.waiver`.",
 		source: "bytefly",
 		kind: "enum",
 		fallback: DEFAULT_WAIVER,
 		options: WAIVER,
-		config: { section: "board", path: ["waiver"] },
+		config: { section: "pen", path: ["waiver"] },
 	},
 	{
 		id: "team.teammates",
@@ -496,17 +496,16 @@ const SECTION_READERS: Partial<Record<ConfigSectionName, SectionReader>> = {
 	// (`{perOwner, plan, execute}`) while a row's path is the document's spelling — `["wip",
 	// "plan"]`. Both halves of that difference were wrong once: the section was given to a
 	// document reader, and the answer was looked up under `wip`. So the reader rebuilds the
-	// document's own shape: the limits under `wip`, and the pen's answers beside them — every
-	// row this section carries has to be named here, or it reads as its default while the file
-	// states otherwise.
+	// document's own shape, and every row this section carries has to be named here, or it reads
+	// as its default while the file states otherwise.
 	board: (globalRaw, projectRaw, path) =>
+		configValueAt({ wip: normalizeWipConfig(projectRaw, normalizeWipConfig(globalRaw, DEFAULT_WIP)) }, path),
+	// The pen's two answers are the same rebuild, one section over: `who` and `waiver` are stated
+	// beside each other in the file and read through the loader's own clamps.
+	pen: (globalRaw, projectRaw, path) =>
 		configValueAt(
 			{
-				wip: normalizeWipConfig(projectRaw, normalizeWipConfig(globalRaw, DEFAULT_WIP)),
-				authority: normalizeAuthority(
-					projectRaw?.authority,
-					normalizeAuthority(globalRaw?.authority, DEFAULT_AUTHORITY),
-				),
+				who: normalizeAuthority(projectRaw?.who, normalizeAuthority(globalRaw?.who, DEFAULT_AUTHORITY)),
 				waiver: normalizeWaiver(projectRaw?.waiver, normalizeWaiver(globalRaw?.waiver, DEFAULT_WAIVER)),
 			},
 			path,

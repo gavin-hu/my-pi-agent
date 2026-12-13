@@ -385,7 +385,7 @@ export const HAND_WORDS_JS = JSON.stringify(HAND_WORDS);
  * `penHand`'s three answers, because a presentation is asked on every board and the answer is not
  * the same sentence on two of them: a `person` board sends the reader to a keyboard, a `lead` board
  * to this session's own verb, and a `lead` board whose seat nobody holds to the seat first — naming
- * `board.authority` there would send a session to a setting that already says `lead`.
+ * `pen.who` there would send a session to a setting that already says `lead`.
  */
 export function signNext(id: string, hand: PenHand): string {
 	if (hand === "seat") return `the seat signs it: \`card sign ${id}\``;

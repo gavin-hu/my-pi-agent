@@ -46,7 +46,7 @@ describe("configStamp", () => {
 		const { cwd, agentDir, projectPath } = documents();
 		const before = configStamp(cwd, { agentDir });
 		mkdirSync(join(cwd, ".pi"), { recursive: true });
-		writeFileSync(projectPath, JSON.stringify({ board: { authority: "lead" } }));
+		writeFileSync(projectPath, JSON.stringify({ pen: { who: "lead" } }));
 		expect(sameConfigStamp(before, configStamp(cwd, { agentDir }))).toBe(false);
 	});
 
@@ -54,17 +54,17 @@ describe("configStamp", () => {
 		// The stamp is the write time beside the size, and the write time is the filesystem's to record:
 		// two writes microseconds apart are one tick there, so the case states the second document's
 		// time and keeps the length equal, which is the half a size cannot answer.
-		const { cwd, agentDir, projectPath } = documents(undefined, { board: { authority: "lead" } });
+		const { cwd, agentDir, projectPath } = documents(undefined, { pen: { who: "lead" } });
 		const before = configStamp(cwd, { agentDir });
-		writeFileSync(projectPath, JSON.stringify({ board: { authority: "leax" } }));
+		writeFileSync(projectPath, JSON.stringify({ pen: { who: "leax" } }));
 		utimesSync(projectPath, 0, 0);
 		expect(sameConfigStamp(before, configStamp(cwd, { agentDir }))).toBe(false);
 	});
 
 	test("reads the global document as well as the project one", () => {
-		const { cwd, agentDir } = documents({ board: { authority: "lead" } });
+		const { cwd, agentDir } = documents({ pen: { who: "lead" } });
 		const before = configStamp(cwd, { agentDir });
-		writeFileSync(join(agentDir, "bytefly.json"), JSON.stringify({ board: { authority: "person" } }));
+		writeFileSync(join(agentDir, "bytefly.json"), JSON.stringify({ pen: { who: "person" } }));
 		expect(sameConfigStamp(before, configStamp(cwd, { agentDir }))).toBe(false);
 	});
 });

@@ -15,6 +15,7 @@ key, section by section, with its type, default, and bounds.
 - [Look up a key](#look-up-a-key)
 - [Document metadata](#document-metadata)
 - [`board` — the shared feature board](#board--the-shared-feature-board)
+- [`pen` — the board's pen](#pen--the-boards-pen)
 - [`team` — the project's own team](#team--the-projects-own-team)
 - [`price` — cost calculation](#price--cost-calculation)
 - [`notify` — OS notifications](#notify--os-notifications)
@@ -133,7 +134,7 @@ the file for the scope you want, and the next session reads it.
 | pin the port every page of a session shares, so a bookmarked URL survives a restart | [`serve`](#serve--the-sessions-page-server) |
 | use a self-hosted search service or a Brave key | [`web-access`](#web-access--search-and-fetch) |
 | change document read limits | [`file-read`](#file-read--document-and-spreadsheet-extraction) |
-| raise the board's WIP limits, say who signs and whether a check may be waived, or say who is on the team | **Plan limit**, **Execute limit**, **Who signs**, **Spot-check waiver**, **Teammates** in `/bytefly settings`, or [`board`](#board--the-shared-feature-board) and [`team`](#team--the-projects-own-team) |
+| raise the board's WIP limits, say who signs and whether a check may be waived, or say who is on the team | **Plan limit**, **Execute limit**, **Who signs**, **Spot-check waiver**, **Teammates** in `/bytefly settings`, or [`board`](#board--the-shared-feature-board), [`pen`](#pen--the-boards-pen) and [`team`](#team--the-projects-own-team) |
 
 `/bytefly settings` is a shortlist of the preferences a session changes — sixteen
 rows across five headings (Setup, Notifications, Session, Board, and Team), named in
@@ -153,7 +154,7 @@ The sections, by what they are for:
 
 | Group | Sections |
 |---|---|
-| Plan and delegate | [`board`](#board--the-shared-feature-board), [`todo`](#todo--the-todo-widget), [`job`](#job--background-jobs), [`watch`](#watch--file-and-command-watchers), [`subagent`](#subagent--delegated-runs) |
+| Plan and delegate | [`board`](#board--the-shared-feature-board), [`pen`](#pen--the-boards-pen), [`todo`](#todo--the-todo-widget), [`job`](#job--background-jobs), [`watch`](#watch--file-and-command-watchers), [`subagent`](#subagent--delegated-runs) |
 | Keep your work safe | [`worktree`](#worktree--isolated-worktrees), [`rewind`](#rewind--snapshots), [`memory`](#memory--durable-notes) |
 | Reach the world | [`web-access`](#web-access--search-and-fetch), [`serve`](#serve--the-sessions-page-server), [`codebase`](#codebase--the-trees-limits-and-the-diff-a-review-reads), [`file-read`](#file-read--document-and-spreadsheet-extraction), [`wechat`](#wechat--the-wechat-bridge) |
 | Chrome and upkeep | [`price`](#price--cost-calculation), [`notify`](#notify--os-notifications), [`chrome`](#chrome--transcript-chrome) |
@@ -170,6 +171,7 @@ Each section is named for its owner or the concept it holds.
 | Extension | Section | Covers |
 |---|---|---|
 | [`board`](extensions/team.md) | `board` | WIP limits for `plan` and `execute`. |
+| [`board`](extensions/team.md) | `pen` | Who answers the pen: who signs, whether a spot-check may be waived, and the repository's own gate command. |
 | [`board`](extensions/team.md) | `team` | The team a project names: the names a bare join draws from. |
 | [`bytefly`](extensions/bytefly.md) | `price`, `notify`, `chrome` | Cost rates/currency/peak schedule, OS notifications, and the transcript rail glyph. |
 | [`serve`](extensions/serve.md) | `serve` | The port every page of a session shares. |
@@ -198,31 +200,44 @@ Each section is named for its owner or the concept it holds.
 
 ## `board` — the shared feature board
 
-The board's own section: how many cards a lane holds, who answers its pen, and whether that pen may
-excuse a spot-check. `/bytefly settings` edits the three limits under `Board`, and the pen's two
-answers — `authority` and `waiver` — under `Team`, beside the names it draws them from. The section
-is read at the call that spends it, through a stamp of the two documents: a change lands on the
-board's next call, without a restart.
+The board's section holds one fact: how many cards a lane holds. `/bytefly settings` edits the three
+limits under `Board`, beside who answers the pen. The section is read at the call that spends it,
+through a stamp of the two documents: a change lands on the board's next call, without a restart.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
 | `wip.perOwner` | integer | `1` | `1`–`20` | Cards one session may hold in flight at once, counting `plan`, `execute` and `blocked`; a claim or an assignment past it names the card the session already holds and the way out. |
 | `wip.plan` | integer | `3` | `1`–`20` | Cards a repository may hold in `plan` at once; a claim that would exceed it is refused with the count, the limit, and the ways out. |
 | `wip.execute` | integer | `5` | `1`–`20` | Cards a repository may hold in `execute` at once, on the same terms. |
-| `authority` | string | `"person"` | `person`, `lead` | Who answers the pen: `person` refuses every sign, land and decision the lead takes on its own authority, `lead` lets a lead that holds the seat run unattended — it signs with `card sign`, lands, stops and decides, and each act records `authority: lead`. An unknown word is `person`, so an older build reads a newer setting as the default rather than as autonomy. |
-| `waiver` | string | `"off"` | `off`, `lead` | Whether that pen may close a card with no spot-check: `off` needs one, and `lead` lets it waive the check per card, naming a reason the card keeps (`review.byInstruction`, plus `authority: lead`). A waiver is not a signature and does not widen `authority` — it says nobody looked, so the merge proof is what vouches for the tree — and a person's real review replaces one afterwards. With `waiver: lead` every card still costs one recorded reason, which a board that says nothing does not pay. |
-| `gate` | string | absent | one line, ≤ 200 chars | The command this repository's own merge gate runs — `bun run check` here. A review runs the card's check once and never this; a *failed* check runs it once to say whose failure it is, so the refusal reads "the repository's gates are red" when the tree is at fault and the card's own sentence when it is not. Absent means a failure is always the card's, which is true and cheaper; a value that is not one line is no gate at all. |
 
 The project document's section is normalized over the global one key by key, so a repository
 can raise its own numbers and keep everything else.
+
+## `pen` — the board's pen
+
+The pen's own section: who answers it, whether it may excuse a spot-check, and the command a red
+check is diagnosed against. `board` and `pen` are one subject each — the lanes a card is pulled
+into, and the judgement that closes it — which is why the pen's three keys sit together rather than
+beside the limits whose name they used to borrow. `/bytefly settings` edits `who` and `waiver` under
+`Team`; `gate` is a `bytefly.json` edit. The section is read at the call that spends it, through the
+same stamp as `board`, so `migrate:config` carries a file written before it existed.
+
+| Key | Type | Default | Values | What it does |
+|---|---|---|---|---|
+| `who` | string | `"person"` | `person`, `lead` | Who answers the pen: `person` refuses every sign, land and decision the lead takes on its own authority, `lead` lets a lead that holds the seat run unattended — it signs with `card sign`, lands, stops and decides, and each act records `authority: lead`. An unknown word is `person`, so an older build reads a newer setting as the default rather than as autonomy. |
+| `waiver` | string | `"off"` | `off`, `lead` | Whether that pen may close a card with no spot-check: `off` needs one, and `lead` lets it waive the check per card, naming a reason the card keeps (`review.byInstruction`, plus `authority: lead`). A waiver is not a signature and does not widen `who` — it says nobody looked, so the merge proof is what vouches for the tree — and a person's real review replaces one afterwards. With `waiver: lead` every card still costs one recorded reason, which a board that says nothing does not pay. |
+| `gate` | string | absent | one line, ≤ 200 chars | The command this repository's own merge gate runs — `bun run check` here. A review runs the card's check once and never this; a *failed* check runs it once to say whose failure it is, so the refusal reads "the repository's gates are red" when the tree is at fault and the card's own sentence when it is not. Absent means a failure is always the card's, which is true and cheaper; a value that is not one line is no gate at all. |
+
+The project document's section is normalized over the global one key by key, so a repository may
+state only the pen's answer it changes and keep the global one for the rest.
 
 ## `team` — the project's own team
 
 Who the footer names, and who a bare join draws from. The section has a default — five names — so a
 repository that says nothing has a name to draw; a file states the team it wants instead, whole, and
 one that states nobody draws no chip. Who signs is the pen, not a name: a session holding the board's seat presents a card, and the signature
-is the keyboard's — or that seat's, where `board.authority` is `lead`.
-`/bytefly settings` edits `authority`, `waiver` and the list under `Team`. The section is read at the call that needs it,
+is the keyboard's — or that seat's, where [`pen.who`](#pen--the-boards-pen) is `lead`.
+`/bytefly settings` edits the pen's `who` and `waiver` and the list under `Team`. The section is read at the call that needs it,
 through the same stamp, so a new name is drawn by the next turn.
 
 | Key | Type | Default | Values | What it does |
@@ -556,9 +571,10 @@ bun run migrate:config --project <repo-root>   # --dry-run previews, --keep keep
 
 It moves each legacy file into its section, renames an already-migrated
 `document` section to `file-read`, moves bytefly's former top-level
-`currency`/`rates`/`peak` under `price`, retires the `board.lead` and `team.lead` keys
-no loader reads any more, stamps `version`, and deletes the legacy
-files. It skips an existing section and refuses to touch a malformed document,
+`currency`/`rates`/`peak` under `price`, moves the pen's `board.authority`,
+`board.waiver` and `board.gate` into `pen` — `authority` becoming `who` — and
+retires the `board.lead` and `team.lead` keys no loader reads any more, stamps
+`version`, and deletes the legacy files. It skips an existing section and refuses to touch a malformed document,
 so it is safe to re-run. It reads the same agent directory an installed `pi`
 writes, so the checkout migrates what the package left behind.
 ## Environment variables
