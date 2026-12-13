@@ -74,7 +74,7 @@ describe("re-signing a spot-check the trunk outgrew", () => {
 
 	test("leaves a park to resume: a blocked card is told the door that answers it", () => {
 		const parked = stepOf(checked(), { kind: "move", lane: "blocked", why: "waiting on legal" }, CORE);
-		expect(refusal(applyOp(parked, { kind: "resign" }, CORE, NOW, boardOf(parked)))).toContain("`resume` it first");
+		expect(refusal(applyOp(parked, { kind: "resign" }, CORE, NOW, boardOf(parked)))).toContain("`advance` it first");
 	});
 
 	test("refuses a card this session does not hold", () => {

@@ -39,7 +39,7 @@ describe("a zero-padded card id", () => {
 		const open = await callCard({ action: "show", id: "0001" });
 		expect(open.details.card?.id).toBe("1");
 		expect(boardResultText(open)).toContain("#1 backlog · Open one");
-		await callCard({ action: "archive", id: "2" });
+		await callCard({ action: "sweep", id: "2" });
 		const aside = await callCard({ action: "show", id: "0002" });
 		expect(aside.details.card?.id).toBe("2");
 		expect(boardResultText(aside)).toContain("#2 done · Finished one");
@@ -64,7 +64,7 @@ describe("a zero-padded card id", () => {
 		const line = (args: Record<string, unknown>): string =>
 			tool.renderCall(args, fakeTheme, { lastComponent: undefined }).render(80).join("\n");
 		expect(line({ action: "show", id: "#0001" })).toContain("show #1");
-		expect(line({ action: "resume", id: "0004" })).toContain("resume #4");
+		expect(line({ action: "advance", id: "0004" })).toContain("advance #4");
 		// A name that is no card draws no ref at all, rather than a ref for nothing.
 		expect(line({ action: "show", id: "four" })).not.toContain("#four");
 	});
