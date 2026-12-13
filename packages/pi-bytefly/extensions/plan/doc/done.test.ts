@@ -113,6 +113,24 @@ describe("every line that is not the opener or a claim", () => {
 		expect(said.join(" ")).toContain("a claim is a checkbox");
 	});
 
+	test("words that mention a kind line are prose or a claim, never the opener", () => {
+		// `lineAttributeOf` reads a *trailing* attribute and the opener walk used to accept a `- `
+		// bullet, so prose naming a kind line became the section's second opener — and a claim whose
+		// words did the same earned three faults, none naming its own defect (#1743).
+		const said = faults(section(["— keeps: a → b", "- [ ] One — judged", "So the `— keeps:` value names the pair."]));
+		expect(said.join(" ")).toContain("is prose");
+		expect(said.join(" ")).not.toContain("is a second");
+		expect(said.join(" ")).not.toContain("names both readings");
+	});
+
+	test("a bullet that is not the opener is a claim's fault, not the opener's", () => {
+		// The same misreading from the other end: a `- ` line on the section's first line is a claim
+		// written without its box, and the sentence says so instead of reading its words as a kind.
+		const said = faults(section(["- the chip's words — keeps: live, working"]));
+		expect(said.join(" ")).toContain("is not the opener");
+		expect(said.join(" ")).not.toContain("names both readings");
+	});
+
 	test("a claim with no proof is told both spellings", () => {
 		const said = faults(section(["— keeps: a → b", "- [ ] One"]));
 		expect(said.join(" ")).toContain("a claim names its proof");

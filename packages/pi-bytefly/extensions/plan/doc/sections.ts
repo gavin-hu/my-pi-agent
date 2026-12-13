@@ -105,8 +105,9 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 	{
 		id: "verification",
 		title: "Verification",
-		rule: "`— keeps:`/`— reproduces:` first as `now → after`, then a `- [ ]` claim each, `— run: <the area's command>` or `— judged`",
-		specimen: "— keeps: a → a\n\n- [ ] It shows — run: `bun test`\n- [ ] The page reads — judged",
+		rule: "one opener first, `— keeps:`/`— reproduces:` as `now → after`; then a `- [ ]` claim each, `— run: <the area's command>` or `— judged`",
+		specimen:
+			"— keeps: the line it read is the specimen → the line it read is the line\n\n- [ ] It shows — run: `bun test`\n- [ ] The page reads — judged",
 		refusal:
 			"the claims that show it is done, each `— run: `command`` or `— judged` — this section was `## Done` and `## Definition of Done` before that: write `## Verification`",
 	},

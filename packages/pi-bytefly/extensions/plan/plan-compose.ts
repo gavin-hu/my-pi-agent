@@ -38,7 +38,7 @@ export interface ComposeInput {
 }
 
 /** A composed file, or the refusal that stopped it being written. */
-export type ComposeResult = { ok: true; text: string; body: string } | { ok: false; message: string };
+export type ComposeResult = { ok: true; text: string; body: string; name?: string } | { ok: false; message: string };
 
 /** The refusal a caller's own file carries: a broken ledger or block is not composed over. */
 function refusalOf(message: string): ComposeResult {
@@ -63,31 +63,35 @@ function gapsOf(body: string): string | undefined {
 	return undefined;
 }
 
-/** The heading a body opens with, when its first non-blank line is a level-1 heading. */
-function openingHeading(body: string): string | undefined {
-	const first = body.split("\n").find((line) => line.trim() !== "");
+/**
+ * The heading a body opens with, when its first non-blank line is a level-1 heading.
+ *
+ * Exported because it is the plan's own name: `write` reads it from the file it refines when the
+ * caller passed no title, and the composer reads it from the body it was handed, so a fifth caller
+ * cannot spell a second answer to "what is this plan called" (#1743).
+ */
+export function planHeadingOf(source: string): string | undefined {
+	const first = source.split("\n").find((line) => line.trim() !== "");
 	if (first === undefined) return undefined;
 	const match = HEADING.exec(first.trim());
 	return match !== null && match[1] === "#" ? normalizeHeadingText(match[2] ?? "") : undefined;
 }
 
 /**
- * The body with the file's title on it, or the refusal a disagreement earns.
+ * The body with the file's title on it, and the name the document carries.
  *
- * The H1 *is* the title: a body that already opens with one keeps it — a refinement of a stored
- * plan must not grow a second — and a `title` that says something else is refused rather than
- * silently outvoted, because the slug, the review's rule and the document's first line would then
- * name three different plans.
+ * The H1 *is* the title: a body that already opens with one keeps it — a refinement of a stored plan
+ * must not grow a second — and that heading is the name the file is filed under, because the
+ * document naming itself is one fact a slug follows rather than a second fact to compare. A `title`
+ * the body contradicts used to be refused; it is now outvoted by the heading the writer actually
+ * wrote, and the write says which name it filed the plan under (#1743).
  */
-function withTitle(body: string, title: string | undefined): { body: string } | { message: string } {
+function withTitle(body: string, title: string | undefined): { body: string; name?: string } {
 	const wanted = title?.trim() ?? "";
+	const carried = planHeadingOf(body);
+	if (carried !== undefined) return { body, name: carried };
 	if (wanted === "") return { body };
-	const carried = openingHeading(body);
-	if (carried === undefined) return { body: `# ${wanted}\n\n${body}` };
-	if (carried.toLowerCase() === normalizeHeadingText(wanted).toLowerCase()) return { body };
-	return {
-		message: `the body opens with \`# ${carried}\` and the title says "${wanted}": the H1 is the title, so pass the one the body already carries`,
-	};
+	return { body: `# ${wanted}\n\n${body}`, name: wanted };
 }
 
 /** The 1-based line a text first spells a ledger opener on, or undefined when it spells none. */
@@ -167,7 +171,6 @@ export function composeSchemaTwo(input: ComposeInput): ComposeResult {
 	const bodyRead = bodyOf(input, stored?.ok === true ? stored.file.body : undefined);
 	if ("message" in bodyRead) return refusalOf(bodyRead.message);
 	const titled = withTitle(bodyRead.body, input.title);
-	if ("message" in titled) return refusalOf(titled.message);
 	const body = withFileChanges(titled.body);
 
 	const gaps = gapsOf(body);
@@ -189,7 +192,7 @@ export function composeSchemaTwo(input: ComposeInput): ComposeResult {
 		deviations: previousLedger?.deviations ?? [],
 	};
 	const text = `${body.trimEnd()}\n\n${renderLedger(ledger)}`;
-	return { ok: true, text, body: body.trim() };
+	return { ok: true, text, body: body.trim(), ...(titled.name === undefined ? {} : { name: titled.name }) };
 }
 
 /** A file with an approval written into it, or the refusal that stopped it. */

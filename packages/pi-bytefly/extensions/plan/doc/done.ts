@@ -42,23 +42,33 @@ export interface Readings {
 	after: string;
 }
 
+/** What an opener's value is missing, when it names no pair: the one fact a refusal has to say. */
+export type ReadingFault = "no-arrow" | "empty-before" | "empty-after";
+
+/** An opener's pair, or the one reason its value carries none — a value is never just `undefined`. */
+export type ReadingsResult = { ok: true; readings: Readings } | { ok: false; reason: ReadingFault };
+
 /**
- * The two readings an opener carries, split on the arrow a person types.
+ * The two readings an opener carries, split on the arrow a person types, or the reason it carries none.
  *
  * `→` is the frame's, and `->` is what a keyboard produces when the habit wins; both are read, and
  * a side that is blank is not a reading. This is the whole of what is checked in an opener's value:
- * whether the reading is honest is the reviewer's question, never a parser's.
+ * whether the reading is honest is the reviewer's question, never a parser's. The *reason* is part of
+ * the answer because a refusal that only says "names both readings" leaves a writer whose value has
+ * an arrow to guess whether the arrow or a side is what it refused (#1743).
  */
-export function readingsOf(value: string | undefined): Readings | undefined {
-	if (value === undefined) return undefined;
+export function readingsOf(value: string | undefined): ReadingsResult {
+	if (value === undefined) return { ok: false, reason: "no-arrow" };
 	const at = value.search(/→|->/);
-	if (at < 0) return undefined;
+	if (at < 0) return { ok: false, reason: "no-arrow" };
 	const before = value.slice(0, at).trim();
 	const after = value
 		.slice(at)
 		.replace(/^(→|->)/, "")
 		.trim();
-	return before === "" || after === "" ? undefined : { before, after };
+	if (before === "") return { ok: false, reason: "empty-before" };
+	if (after === "") return { ok: false, reason: "empty-after" };
+	return { ok: true, readings: { before, after } };
 }
 
 /** The opener a body writes, and the line it sits on. */
@@ -141,11 +151,21 @@ function doneRange(body: string): DoneRange | undefined {
 	return undefined;
 }
 
-/** An opener's fault: the specimen to copy, the value this body carried, and the same-reading escape. */
-function kindRefusal(key: PlanKind, value: string | undefined): string {
+/** What each reason is, in the words that name the one thing to fix rather than the shape again. */
+const READING_REASON: Record<ReadingFault, string> = {
+	"no-arrow": "it carries no `→` between the reading it shows now and the one it must show after",
+	"empty-before": "the reading before `→` is empty",
+	"empty-after": "the reading after `→` is empty",
+};
+
+/**
+ * An opener's fault: the specimen to copy, the value this body carried, why it was refused, and the
+ * same-reading escape.
+ */
+function kindRefusal(key: PlanKind, value: string | undefined, reason: ReadingFault): string {
 	const said = value === undefined ? "" : `; this line reads \`${clipText(value, 60)}\``;
 	const same = key === "keeps" ? ", and a plan that changes nothing writes the same reading twice" : "";
-	return `\`— ${key}:\` names both readings, \`— ${key}: <what it shows now> → <what it must show after>\`${said}${same}`;
+	return `\`— ${key}:\` names both readings, \`— ${key}: <what it shows now> → <what it must show after>\`${said}: ${READING_REASON[reason]}${same}`;
 }
 
 /** The claim a body's `## Verification` lists, in order, with the proof each names. */
@@ -227,13 +247,21 @@ export function scanDone(body: string): DoneScan {
 		reader: "write",
 		words: detail,
 	});
-	/** The kind a line declares, when it is the opener's own shape and not a claim's trailing attribute. */
+	/**
+	 * The kind a line declares, when the line is the opener's own shape.
+	 *
+	 * The declaration opens the line: `lineAttributeOf` answers a leading attribute with no words
+	 * before it, and a *trailing* one carrying the words it followed — so a claim whose prose happens
+	 * to name `— keeps:` is a claim, never the section's opener. A plain `- ` bullet is a list marker,
+	 * not a dash a declaration can open with, for the same reason. Before this, one claim line whose
+	 * words mentioned a kind line earned three faults and none of them named its own defect (#1743).
+	 */
 	const kindOfLine = (
 		trimmed: string,
 	): { declared: NonNullable<ReturnType<typeof lineAttributeOf>>; kind: PlanKind } | undefined => {
-		if (!/^[—–-]\s+\S/.test(trimmed)) return undefined;
+		if (!/^[—–]\s+\S/.test(trimmed)) return undefined;
 		const declared = lineAttributeOf(trimmed);
-		if (declared === undefined) return undefined;
+		if (declared === undefined || declared.text !== "") return undefined;
 		return (KIND_KEYS as readonly string[]).includes(declared.key)
 			? { declared, kind: declared.key as PlanKind }
 			: undefined;
@@ -268,24 +296,32 @@ export function scanDone(body: string): DoneScan {
 		if (first) {
 			const openerShape = kindOfLine(trimmed);
 			if (openerShape === undefined) {
-				faults.push(fault(at, trimmed, `is not the opener: line 1 is ${OPENER_SHAPE}`));
+				faults.push(
+					fault(
+						at,
+						trimmed,
+						`is not the opener: the section's first line is ${OPENER_SHAPE}, and a claim's box goes below it`,
+					),
+				);
 				continue;
 			}
-			const readings = readingsOf(openerShape.declared.value);
-			if (readings === undefined) {
+			const read = readingsOf(openerShape.declared.value);
+			if (!read.ok) {
 				faults.push({
 					line: at,
 					text: clipText(trimmed, 60),
-					words: kindRefusal(openerShape.kind, openerShape.declared.value),
+					words: kindRefusal(openerShape.kind, openerShape.declared.value, read.reason),
 				});
 			} else {
-				opener = { key: openerShape.kind, readings, line: at };
+				opener = { key: openerShape.kind, readings: read.readings, line: at };
 			}
 			continue;
 		}
 		const openerShape = kindOfLine(trimmed);
 		if (openerShape !== undefined) {
-			faults.push(fault(at, trimmed, `is a second \`— ${openerShape.kind}:\`: one opener per plan, on line 1`));
+			faults.push(
+				fault(at, trimmed, `is a second \`— ${openerShape.kind}:\`: the section has one opener, on its first line`),
+			);
 			continue;
 		}
 		const item = owned.get(at);

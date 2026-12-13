@@ -363,6 +363,17 @@ describe("plan write", () => {
 		expect(runtime.lastPlanPath()).toBeUndefined();
 	});
 
+	test("takes the name from the body's H1 when no title is given", async () => {
+		// The H1 *is* the title: a body that names itself was refused for a name it had already
+		// written, and the store needs a title only to name a file nothing else names (#1743).
+		const { plan, runtime } = harness();
+		await planEnter(plan, runtime, root);
+		const { ctx } = planCtx({ cwd: root });
+		const result = await planAct(plan, "write", { body: titled("Named by its heading", planBody("- [ ] One")) }, ctx);
+		expect(result.content[0].text).toContain("the name the body carries");
+		expect(String(runtime.lastPlanPath())).toContain("named-by-its-heading");
+	});
+
 	test("reports an oversized plan from the store", async () => {
 		const { plan, runtime } = harness();
 		await planEnter(plan, runtime, root);
