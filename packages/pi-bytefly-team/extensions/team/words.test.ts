@@ -101,7 +101,7 @@ describe("/board's words", () => {
 		for (const prefix of ["a", "d", "t"]) expect(complete(prefix)).toBeNull();
 		// The landing's own prefix completes the word rather than nothing: the crossing it used to be is a
 		// word here now, which is the whole of what the row moved for.
-		expect(complete("l")?.map((item) => item.value)).toEqual(["land"]);
+		expect(complete("l")?.map((item: { value: string }) => item.value)).toEqual(["land"]);
 	});
 
 	test("refuses a flag the word does not declare, naming the ones it has", async () => {
