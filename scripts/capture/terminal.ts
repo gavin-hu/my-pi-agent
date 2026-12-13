@@ -40,11 +40,14 @@ function osascript(script: string): string {
 	return execFileSync("osascript", ["-e", script], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 }
 
+/** The size the capture profile draws its font at. */
+const FONT_POINTS = 11;
+
 /** Create the temporary Terminal profile, unless it is already present. */
 export function createProfile(): void {
 	osascript(`tell application "Terminal"
 		if (name of every settings set) contains "${PROFILE}" then delete settings set "${PROFILE}"
-		make new settings set with properties {name:"${PROFILE}", font name:"Menlo-Regular", font size:13, background color:{3341, 4369, 5911}, normal text color:{51657, 53713, 55769}, cursor color:{51657, 53713, 55769}, title displays device name:false, title displays shell path:false, title displays window size:false, title displays settings name:false, title displays custom title:true}
+		make new settings set with properties {name:"${PROFILE}", font name:"Menlo-Regular", font size:${FONT_POINTS}, background color:{3341, 4369, 5911}, normal text color:{51657, 53713, 55769}, cursor color:{51657, 53713, 55769}, title displays device name:false, title displays shell path:false, title displays window size:false, title displays settings name:false, title displays custom title:true}
 	end tell`);
 }
 
@@ -111,12 +114,14 @@ function shellQuote(value: string): string {
 /**
  * The cell a Terminal window at the capture profile draws, in points.
  *
- * Measured once, from the `chrome` screen's own window: its 102×36 grid fills 839×664 points,
- * title bar already cropped out of the frame. Every other window is sized from it, so a frame
- * measured at 13 rows gets a window 13 rows tall instead of a hand-picked rectangle that has to
- * be re-guessed whenever the body moves.
+ * Measured from a real window at the profile's own 11 points: 169 columns fit 1205 points and the
+ * 46-row frame came out 1322 pixels tall, so the cell is 7.13 by 14.37 — Menlo's metrics rounded
+ * to the device pixel grid, which is why neither number is the 13-point cell scaled by 11/13. The
+ * height is asked over on purpose: Terminal snaps a window down to whole rows, and a row short
+ * scrolls the frame so the capture shows its tail, while a spare row is off the bottom of the
+ * picture already (`spareBottomPoints`).
  */
-const CELL = { width: 839 / 102, height: 664 / 36 } as const;
+const CELL = { width: 7.13, height: 16 } as const;
 
 /** The window a frame of `size` needs, before Terminal snaps it to whole cells. */
 function boundsFor(size: { width: number; rows: number }): typeof WINDOW_BOUNDS {
