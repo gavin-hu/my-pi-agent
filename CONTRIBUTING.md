@@ -13,16 +13,16 @@ tooling in [`scripts/README.md`](./scripts/README.md), and the user documentatio
 ## Checks
 
 ```bash
-bun install              # once per worktree
-bun run check            # the run: format, types, this branch's tests, the test/ sweeps
-bun test <path>          # localise a red, at the gate's own budget
-bun run check:all        # the full sweep: what CI and a release owe
+bun install                 # once per worktree
+bun run check               # the run: format, types, this branch's tests, the test/ sweeps
+bun run check:suite <path>  # localise a red, at the gate's own budget
+bun run check:all           # the full sweep: what CI and a release owe
 ```
 
 Write the change whole, then run `bun run check` once: the gate selects this branch's tests
-itself, by Bun's graph, so there is no list to curate. A fresh worktree's first gate is cold,
-so run it twice ([measurements](./test/README.md#what-a-change-costs)). A red names its step
-and its file — `bun test <path>` confirms or clears it, and one that passes alone was load.
+itself, by Bun's graph, so no list to curate. A fresh worktree's first gate is cold, so run it
+twice ([measurements](./test/README.md#what-a-change-costs)). A red names its step and file —
+`bun run check:suite <path>` confirms or clears it, and one that passes alone was load.
 
 | Command | What it does |
 |---|---|
