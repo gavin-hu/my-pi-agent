@@ -4,6 +4,11 @@
  * `packages-smoke.ts` holds the reading; these are the cases that keep the reading honest, and the one
  * that runs it over the five real tarballs — the card's acceptance criterion, which no suite that imports
  * the checkout can answer.
+ *
+ * That case is also the tree's slowest and the only one that pays five real `bun pm pack` calls, so it
+ * declares `PACK_BUDGET_MS` rather than inherit `CASE_BUDGET_MS`: a box carrying a full sweep starved it
+ * past a minute while its manifests were right (#1727). The file's other cases keep the tree's one budget,
+ * because nothing else here packs anything.
  */
 
 import { describe, expect, test } from "bun:test";
@@ -11,8 +16,23 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ALL_IN_ONE, PUBLISHED } from "./packages.ts";
+import { CASE_BUDGET_MS } from "../test/helpers/budget.ts";
 import { type Manifest, manifestProblems, pathsOf, smoke, smokeProblems } from "./packages-smoke.ts";
 import { stage } from "./stage.ts";
+
+/**
+ * The slowest time the five packs have been measured at with nothing else on the box: 27 s on the machine
+ * that filed #1727, against 10.5 s on a quiet one. The worst of them is the one the budget is derived
+ * from, so a quiet box buys margin rather than lending it.
+ */
+const PACK_ALONE_MS = 27_000;
+
+/**
+ * What the pack case declares: three times its slowest measured time, and above the tree's one budget.
+ * A box with four copies of this file alive at once ran the case at 43.7–43.8 s, so this leaves it room
+ * to be contended and still report — the shape #1727 reded at exactly 60000 ms with nothing wrong.
+ */
+const PACK_BUDGET_MS = 3 * PACK_ALONE_MS;
 
 const MANIFEST: Manifest = {
 	name: "@gavin-hu/pi-bytefly-code",
@@ -189,10 +209,24 @@ describe("the five names this workspace publishes", () => {
 		}
 	});
 
-	test("carries exactly what each manifest names", async () => {
-		// The real tarballs: a `files` entry and a `pi` entry are two lists, and only the packed tree says
-		// whether they agree. The five packs run at once — in turn they were 22 to 24 seconds, which a full
-		// sweep on a busy box starved past this case's budget while nothing was wrong with packaging (#1726).
-		expect(await smoke()).toEqual([]);
+	test(
+		"carries exactly what each manifest names",
+		async () => {
+			// The real tarballs: a `files` entry and a `pi` entry are two lists, and only the packed tree says
+			// whether they agree. The five packs run at once — in turn they were 22 to 24 seconds — and the I/O is
+			// `bun`'s, so a full sweep on a busy box starved it past the inherited budget while nothing was wrong
+			// with packaging. Hence `PACK_BUDGET_MS`, which is this case's own and nobody else's (#1727).
+			expect(await smoke()).toEqual([]);
+		},
+		PACK_BUDGET_MS,
+	);
+});
+
+describe("the budget the pack case gets", () => {
+	test("is three times the slowest alone-time measured, and above the tree's one budget", () => {
+		// The guard on the exception: a trim to the tree's number, or a factor cut to two, reds here rather
+		// than on a loaded box six months from now, where it reads as a packaging fault.
+		expect(PACK_BUDGET_MS).toBeGreaterThanOrEqual(3 * PACK_ALONE_MS);
+		expect(PACK_BUDGET_MS).toBeGreaterThan(CASE_BUDGET_MS);
 	});
 });
