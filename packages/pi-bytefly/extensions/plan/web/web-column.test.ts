@@ -40,6 +40,13 @@ interface ColumnState {
 	threads: Array<{ line: number; cardTop: number; blockTop: number; pad: number }>;
 }
 
+/** One read of the filtered page: the two scroll positions and every thread's line. */
+interface FilterState {
+	planScroll: number;
+	columnScroll: number;
+	threads: Array<{ line: number; hidden: boolean; cardTop: number; blockTop: number; pad: number }>;
+}
+
 /**
  * The states a case reads: each scroll target, in order, after two frames so the drive has run.
  *
@@ -106,6 +113,26 @@ const TALL = {
 };
 
 const SCROLLS = [0, 400, 800, 1200, 1600, 2000] as const;
+
+/** A filtered view that still scrolls: every third block carries a note, and each paragraph is ten lines. */
+const NOTED = {
+	...REVIEW_PAGE,
+	blocks: Array.from({ length: 24 }, (_, index) => ({
+		start: index,
+		end: index,
+		...(index === 0
+			? { kind: "heading" as const, level: 1, text: "Part one", lines: [] }
+			: {
+					kind: "paragraph" as const,
+					lines: Array.from({ length: 10 }, (_, line) => `Line ${index}.${line + 1} of a plan long enough to scroll.`),
+				}),
+		section: "context",
+	})),
+	outline: [{ id: "s-0", line: 0, level: 1, text: "Part one" }],
+	notes: Array.from({ length: 8 }, (_, index) => reviewNote(index * 3 + 2, `A note on line ${index * 3 + 2}.`)),
+};
+/** Notes the fixture carries, which is the Comments view's block count. */
+const NOTED_COUNT = NOTED.notes.length;
 
 describe.skipIf(REVIEW_CHROME === undefined)("the column beside the plan", () => {
 	for (const width of [1440, 1280, 1000]) {
@@ -185,6 +212,82 @@ describe.skipIf(REVIEW_CHROME === undefined)("the column beside the plan", () =>
 			await page.goto("about:blank");
 			await page.close();
 			await tall.close();
+		}
+	});
+
+	test("measures the filtered page: a card stays on its block in the Comments view", async () => {
+		// `renderAll` used to measure before `syncView` applied the view, so every pad was a distance in
+		// the document the frame built — unchanged blocks and diff halves still laid out. The filter then
+		// hid them, and the cards kept the positions of a page nobody sees. This reads the browser's boxes
+		// in the one view whose filter rewrites the document, at the desk and in the drawer; at 1000 the
+		// switch lives in the band, and shutting the band is what brings the drawer back.
+		for (const width of [1280, 1000]) {
+			const tall = await mountReview(NOTED);
+			const page = await openPlanTab(browser, tall.url, { width, height: 900 });
+			try {
+				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				if (width <= 1180) await page.click("#review-sections > summary");
+				await page.click('[data-value="comments"]');
+				if (width <= 1180) {
+					await page.click("#review-sections > summary");
+					await page.waitForSelector("#review-notes", { state: "visible" });
+				}
+				const states = (await page.evaluate(`(function () {
+					var plan = document.getElementById("plan");
+					var list = document.querySelector("#review-notes .bf-aside__list");
+					function frame() {
+						return new Promise(function (resolve) {
+							requestAnimationFrame(function () { requestAnimationFrame(resolve); });
+						});
+					}
+					function read() {
+						return {
+							planScroll: Math.round(plan.scrollTop),
+							columnScroll: Math.round(list.scrollTop),
+							threads: [].map.call(document.querySelectorAll("#review-notes .bf-comments[data-line]"), function (box) {
+								var block = document.querySelector('#plan .bf-block[data-line="' + box.getAttribute("data-line") + '"]');
+								var pad = box.previousElementSibling;
+								return {
+									line: Number(box.getAttribute("data-line")),
+									hidden: box.hidden,
+									cardTop: Math.round(box.getBoundingClientRect().top),
+									blockTop: block ? Math.round(block.getBoundingClientRect().top) : -1,
+									pad: pad ? Math.round(pad.getBoundingClientRect().height) : 0
+								};
+							})
+						};
+					}
+					return (async function () {
+						await frame();
+						var top = read();
+						plan.scrollTop = plan.scrollHeight;
+						await frame();
+						return { top: top, end: read() };
+					})();
+				})()`)) as { top: FilterState; end: FilterState };
+				const kept = (state: FilterState): FilterState["threads"] =>
+					state.threads.filter((thread) => thread.hidden !== true);
+				const drift = (state: FilterState): string[] =>
+					kept(state).flatMap((thread) => {
+						const delta = thread.cardTop - thread.blockTop;
+						if (thread.pad === 0) return delta >= -1 ? [] : [`line ${thread.line}: ${delta}`];
+						return Math.abs(delta) <= 1 ? [] : [`line ${thread.line}: ${delta}`];
+					});
+				expect(kept(states.top).length, `the filter kept the noted blocks at ${width}`).toBe(NOTED_COUNT);
+				expect(drift(states.top), `every card on its block at ${width}`).toEqual([]);
+				// The tail is measured on the filtered page too: at the end the drive still reaches the
+				// plan's last line instead of clamping short.
+				expect(states.end.planScroll, `the plan took the scroll at ${width}`).toBeGreaterThan(0);
+				expect(
+					Math.abs(states.end.columnScroll - states.end.planScroll),
+					`the column follows to the end at ${width}`,
+				).toBeLessThanOrEqual(1);
+				expect(drift(states.end), `and every card is still on its block at ${width}`).toEqual([]);
+			} finally {
+				await page.goto("about:blank");
+				await page.close();
+				await tall.close();
+			}
 		}
 	});
 
