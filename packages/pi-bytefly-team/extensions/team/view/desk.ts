@@ -260,7 +260,7 @@ const deskTemplate = String.raw`(function () {
       rows.push({ label: "about", text: String(message.about) });
     }
     var paths = message.paths === undefined ? [] : message.paths;
-    if (paths.length > 0) rows.push({ label: "paths", text: paths.join(" \u00b7 ") });
+    if (paths.length > 0) rows.push({ label: "paths", text: paths.join(" \u00b7 "), paths: paths });
     if (message.to.length > 1) {
       var names = [];
       for (var i = 0; i < message.to.length; i++) {
@@ -297,6 +297,12 @@ const deskTemplate = String.raw`(function () {
       if (rows[i].card !== undefined) {
         value.appendChild(aboutLink(rows[i].card, rows[i].text));
         if (rows[i].rest !== "") value.appendChild(document.createTextNode(" " + rows[i].rest));
+      } else if (rows[i].paths !== undefined) {
+        // A path is something a reader types, so it is one to a line and in the mono face, the shape the
+        // card dialog already gives its own list.
+        var paths = el("ul", N.mailPaths);
+        for (var p = 0; p < rows[i].paths.length; p++) paths.appendChild(el("li", "", rows[i].paths[p]));
+        value.appendChild(paths);
       } else {
         value.appendChild(document.createTextNode(rows[i].text));
       }
@@ -305,7 +311,49 @@ const deskTemplate = String.raw`(function () {
     return list;
   }
 
-  /** The selected message, whole: what it is, who it is between, the text at the desk's measure, its facts. */
+  /**
+   * The other messages this one is read with: the same card when it names one, else the reply it answers
+   * or the reply that answers it. A thread is the unit a reader reads, and one message is a fragment of it.
+   */
+  function threadOf(view, message) {
+    var key = board.cardKey(message);
+    var items = board.itemsOf(view);
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var other = items[i];
+      if (other.id === message.id) continue;
+      if (key !== undefined && board.cardKey(other) === key) out.push(other);
+      else if (other.replyTo === message.id || message.replyTo === other.id) out.push(other);
+    }
+    return out;
+  }
+
+  /** One earlier message of this card or chain, as a line a press opens: the whole of it is one press away. */
+  function fence(view, message) {
+    var button = el("button", N.mailFence);
+    button.type = "button";
+    button.setAttribute("data-mail", message.id);
+    button.appendChild(el("span", N.mailFenceWho, board.nameOf(view, message.from)));
+    button.appendChild(el("span", N.mailFenceText, firstLine(message.text)));
+    button.appendChild(board.stamp(message.at, undefined, true));
+    button.title = message.text;
+    button.addEventListener("click", function () {
+      board.showMail(message.id);
+    });
+    return button;
+  }
+
+  /** The doors a reader types, named under the text: the page reads, and these are the moves it cannot make. */
+  function doorsLine(view, message) {
+    var key = board.cardKey(message);
+    var said = ['team send \u2026 replyTo "' + message.id + '"'];
+    if (key !== undefined) said.unshift("card show #" + key);
+    var line = el("p", N.mailDoors, "team read marks this told \u00b7 " + said.join(" \u00b7 "));
+    line.title = "This page reads: these are the commands a reader types";
+    return line;
+  }
+
+  /** The selected message, whole: what it is, what it owes, the text at the desk's measure, its chain, its facts. */
   function messagePane(view, message) {
     var head = el("div", N.mailHead);
     head.appendChild(el("span", "bf-tag", message.kind));
@@ -322,7 +370,35 @@ const deskTemplate = String.raw`(function () {
     back.addEventListener("click", function () {
       board.showMail(undefined);
     });
-    return [back, head, el("p", N.mailWhole, message.text), factsBlock(view, message)];
+    var parts = [back, head];
+    // What the message still owes: the row promised it, and the pane is where it is acted on — the one
+    // fact the list printed and the message did not.
+    if (message.owed !== "read") {
+      var debt = el("p", N.mailDebt, DEBT_WORD[message.owed] || message.owed);
+      if (message.to.length === 1) debt.appendChild(document.createTextNode(" \u00b7 " + board.nameOf(view, message.to[0])));
+      parts.push(debt);
+    }
+    // The subject is the first line and the body is the rest: a message has no subject field, and the line
+    // that leads it is the one every surface reads as its name.
+    var lines = String(message.text).split("\n");
+    var subject = lines.shift() || "";
+    var whole = el("p", N.mailWhole);
+    whole.appendChild(el("span", N.mailSubject, subject));
+    if (lines.length > 0) whole.appendChild(document.createTextNode("\n" + lines.join("\n")));
+    parts.push(whole);
+    var others = threadOf(view, message);
+    if (others.length > 0) {
+      var chain = el("ul", N.mailChain);
+      for (var i = 0; i < others.length; i++) {
+        var item = el("li", "");
+        item.appendChild(fence(view, others[i]));
+        chain.appendChild(item);
+      }
+      parts.push(chain);
+    }
+    parts.push(factsBlock(view, message));
+    parts.push(doorsLine(view, message));
+    return parts;
   }
 
   /** What the message pane prints besides the text, as the signature that says those facts moved. */
@@ -640,6 +716,20 @@ export const DESK_CSS = `${CARDS_CSS}${WHO_CSS}${String.raw`
 .board-mail__facts{display:grid;grid-template-columns:minmax(0,4rem) minmax(0,1fr);gap:var(--space-1) var(--space-2);margin:var(--space-3) 0 0;font:var(--fs-xs) var(--font-ui)}
 .board-mail__facts dt{margin:0;color:var(--dim)}
 .board-mail__facts dd{margin:0;min-width:0;color:var(--text);overflow-wrap:anywhere}
+/* The debt the row promised, stated where it is acted on: the list and the message must not disagree. */
+.board-mail__debt{margin:var(--space-1) 0 0;color:var(--warn);font:var(--fs-xs) var(--font-ui)}
+/* The subject is the text's first line: a message has no subject field, and the line that leads it is its name. */
+.board-mail__subject{display:block;font-weight:var(--fw-semibold)}
+/* The chain: the other messages of this card or reply, one line each, pressed to open. Space, never a rule. */
+.board-mail__chain{display:flex;flex-direction:column;gap:2px;margin:var(--space-2) 0 0;padding:0;list-style:none}
+.board-mail__fence{appearance:none;display:flex;align-items:baseline;gap:var(--space-2);width:100%;min-height:24px;border:0;background:none;padding:0;color:var(--muted);font:var(--fs-xs) var(--font-ui);text-align:left;cursor:pointer}
+.board-mail__fence:hover{color:var(--text)}
+.board-mail__fence-who{flex:0 0 auto;color:var(--muted)}
+.board-mail__fence-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A path is something a reader types: one to a line, in the mono face. */
+.board-mail__paths{margin:0;padding:0;list-style:none;font-family:var(--font-mono);font-size:var(--fs-xs)}
+/* The doors: the page reads, so the moves it cannot make are named in words a reader types. */
+.board-mail__doors{margin:var(--space-3) 0 0;color:var(--dim);font:var(--fs-xs) var(--font-ui)}
 /* The one control in the block: the board's own affordance — ink that turns accent on the hover — never an
    underline the rest of the page does not wear. */
 .board-mail__fact-link{appearance:none;border:0;background:none;padding:0;color:var(--text);font:inherit;text-align:left;cursor:pointer}
