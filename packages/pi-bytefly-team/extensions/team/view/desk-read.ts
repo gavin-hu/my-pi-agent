@@ -102,20 +102,13 @@ const readTemplate = String.raw`(function () {
   /**
    * The facts a message wears under its text, one line each.
    *
-   * The register: the card it is about, the files it named, and — only for a broadcast — the names and the
-   * state each one is in. The recipient of a single-addressed message is not a fact here, because the head
-   * above states it; the message a reply answers is not a fact here either, because the chain draws it by
-   * name, when and first line. A label is the signature's key and never a printed word: with three lines
-   * the values name themselves.
+   * The register: the files it named, and — only for a broadcast — the names and the state each one is in.
+   * Three facts are the head's now, because the head states them in fewer words: the recipient, the message
+   * a reply answers (the chain names it) and the card, which is a chip beside the time. A label is the
+   * signature's key and never a printed word: with two lines the values name themselves.
    */
   function factsOf(view, message) {
     var rows = [];
-    var card = cardOf(view, message);
-    if (card !== undefined) {
-      rows.push({ label: "about", text: "#" + card.id + " " + card.title, card: card });
-    } else if (message.about !== undefined) {
-      rows.push({ label: "about", text: String(message.about) });
-    }
     var paths = message.paths === undefined ? [] : message.paths;
     if (paths.length > 0) rows.push({ label: "paths", text: paths.join(" \u00b7 "), paths: paths });
     if (message.to.length > 1) {
@@ -128,14 +121,27 @@ const readTemplate = String.raw`(function () {
     return rows;
   }
 
+  /**
+   * The card a message is about, as the head's one press: the ref and the title in one chip, elided by the
+   * head's own rule, or a bare ref when the board no longer holds the card. It is identity, not a fact of
+   * the register — the head says what it is about, and the record stays one press away.
+   */
+  function cardChip(view, message) {
+    var card = cardOf(view, message);
+    if (card !== undefined) return aboutLink(card, "#" + card.id);
+    if (message.about === undefined) return undefined;
+    return el("span", N.mailKind, "#" + message.about);
+  }
+
   /** The card a message is about, as the one control in the block: the record is a press away. */
   function aboutLink(card, text) {
     var link = el("button", N.mailFactLink, text);
     link.type = "button";
     link.setAttribute("data-card", card.id);
-    // A press opens the record, so the block's one control reports the sheet it opens.
+    // A press opens the record, so the block's one control reports the sheet it opens — and names the card
+    // it opens, since the chip itself is three characters.
     link.setAttribute("aria-haspopup", "dialog");
-    link.title = "Open the card this message is about";
+    link.title = "Open #" + card.id + " " + card.title;
     link.addEventListener("click", function () {
       board.openCard(card.id);
     });
@@ -232,6 +238,10 @@ const readTemplate = String.raw`(function () {
     arrow.setAttribute("aria-hidden", "true");
     head.appendChild(arrow);
     head.appendChild(recipients(view, message.to));
+    // The card is part of the message's identity, so it is stated on the identity line: a chip the reader
+    // presses to open the record, and the register keeps to the facts the head cannot say in a chip.
+    var chip = cardChip(view, message);
+    if (chip !== undefined) head.appendChild(chip);
     // The stamp is the head's trailing edge: the flag is what gives it the class the head's own rule pushes
     // to the column's right, so the time lands on the rule's end rather than trailing the names.
     head.appendChild(board.stamp(message.at, undefined, true));
@@ -255,6 +265,10 @@ const readTemplate = String.raw`(function () {
     whole.appendChild(el("span", N.mailSubject, subject));
     if (lines.length > 0) whole.appendChild(document.createTextNode("\n" + lines.join("\n")));
     parts.push(whole);
+    // The reference block: the thread, then the register. One wrapper, because they are one column when the
+    // window has width to give them and two rows of the same stack when it has not — the wrapper is
+    // display:contents below 1400, so the two keep their own places in the cell's map.
+    var rail = el("div", N.mailRail);
     var others = threadOf(view, message);
     if (others.length > 0) {
       var chain = el("ul", N.mailChain);
@@ -263,9 +277,11 @@ const readTemplate = String.raw`(function () {
         item.appendChild(fence(view, others[i]));
         chain.appendChild(item);
       }
-      parts.push(chain);
+      rail.appendChild(chain);
     }
-    parts.push(factsBlock(view, message));
+    var register = factsBlock(view, message);
+    if (register !== undefined) rail.appendChild(register);
+    parts.push(rail);
     parts.push(doorsLine(view, message));
     return parts;
   }
@@ -285,6 +301,10 @@ const readTemplate = String.raw`(function () {
     }
     // The debt line is a record fact: an answer that settles the ask has to leave it.
     parts.push("owed=" + message.owed);
+    // The card is printed on the identity line, so a retitled or relinked card is a repaint too.
+    var card = cardOf(view, message);
+    if (card !== undefined) parts.push("card=" + card.id + ":" + card.title);
+    else if (message.about !== undefined) parts.push("card=" + message.about);
     var rows = factsOf(view, message);
     for (var r = 0; r < rows.length; r++) parts.push(rows[r].label + "=" + rows[r].text);
     // The fences, in the order the pane draws them: the ids and the arrival they print, and the name beside

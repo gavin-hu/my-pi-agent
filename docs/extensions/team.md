@@ -69,18 +69,19 @@ of its own — carrying the card's lane and owner, the debt it holds, and the co
 column will draw under it. Its head is the kit's `cards` caption, and the page's one filter is what narrows it: `filter cards` in the bar (or `/`, or Ctrl/Cmd+K, on either tab) narrows the cards by title, note, owner or `#id`, the mails sections under them follow that set, and the caption states the share (`2/6`) while a query is in force. A card the desk holds no mail for is never a row: mail is what earns one. The mails column draws one row per message: its kind, the two ends, what it still owes, when, and the subject; a card with two or
 more messages is a section under the card's own head, and a single message's card is the `#card` chip its
 row wears; a row prints both ends, because no filter states one for it. The message is four blocks. Its head
-is its identity — the kind, both ends, the time at the column's right edge — and under that rule its state:
-the debt, alone, because the head already says who it is for. Then the subject and the body at the measure,
-and a second rule, under which the rest is reference: the card's or the reply's other messages as one-line
-fences a press opens, read from the set the list is drawing so a fence never names a message filtered out,
-and then the register — the card it is about, one press from its record; the files it named, one to a line;
-every recipient of a broadcast with its state — with the doors a reader types under it (`team read`,
-`team send … replyTo`, `card show`). No fact is said twice: the recipient and the answered message are in the
-head and in the fence, so the pane does not print them again. The register is always drawn — a fact a narrow
-window cannot reach is a fact the desk did not print — and from 1400px it takes the width the line leaves,
-beside the text and holding still while the message scrolls under it; the line itself never grows past 68
-characters of its own face, and the column fills at every width, so a gap beside the text is a gutter under a
-rule rather than a column that stopped short. A row says what the
+is its identity — the kind, both ends, the card it is about as a `#id` chip one press from its record, and
+the time at the column's right edge — and under that rule its state: the debt, alone, because the head
+already says who it is for. Then the subject and the body at the measure, and a second rule, under which the
+rest is reference: the card's or the reply's other messages as one-line fences a press opens, read from the
+set the list is drawing so a fence never names a message filtered out, and then the register — the files it
+named, one to a line, and every recipient of a broadcast with its state — with the doors a reader types
+under it (`team read`, `team send … replyTo`, `card show`). No fact is said twice: the recipient and the
+answered message are in the head and in the fence, and the card is in the head, so the pane does not print
+them again. The register is always drawn — a fact a narrow window cannot reach is a fact the desk did not
+print — and from 1400px the reference block takes the width the line leaves, beside the text and holding
+still while the message scrolls under it; the line itself never grows past 68 characters of its own face,
+and the column fills at every width, so a gap beside the text is a gutter under a rule rather than a column
+that stopped short. A row says what the
 message still owes — `owes an answer`, `owes a start`, `nobody to read` — and the list's foot names the mail
 nobody holds and the door that ends it, `/mails · Unheld`. `j` and `k` walk the list, `h` and `l` move between
 the columns, and the address is `?view=mails&card=<id>&id=<message>` (a `who` from before the session

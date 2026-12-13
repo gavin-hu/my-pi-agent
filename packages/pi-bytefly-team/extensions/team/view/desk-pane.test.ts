@@ -1,13 +1,12 @@
 /**
- * The desk's geometry, over a real bus: the three heads on one line, the list's one scroll per
- * selection, the register the message's facts move to when the window is wide enough to pay for it, and
- * the cell that fills its column at every width.
+ * The desk's geometry, over a real bus: the three heads on one line, the list's one scroll per selection,
+ * the rail the message's reference block moves to when the window is wide enough to pay for it, and the
+ * cell that fills its column at every width.
  *
- * These are the claims no case that counts rows can make. A head that disagrees with the one beside it
- * by 8px reads as a rendering fault rather than as three columns; a row the key walked to that is below
- * the fold is a row the page did not move; and a measure carried by the pane instead of by the text is
- * invisible at 1280 and a hole at 2560 — 265px empty at 1440, 840px at 2560 — so the line is the line's
- * and the column is the column's.
+ * These are the claims no case that counts rows can make. A head that disagrees with the one beside it by
+ * 8px reads as a rendering fault rather than as three columns; a row the key walked to that is below the
+ * fold is a row the page did not move; and a measure carried by the pane instead of by the text is
+ * invisible at 1280 and a hole at 2560, so the line is the line's and the column is the column's.
  *
  * The column's filter and its counts are `desk-query.test.ts`, on the same bus, and nothing here
  * registers `session-bus`: the records and inboxes are files its peers wrote.
@@ -63,13 +62,8 @@ async function openDesk(page: Page): Promise<Page> {
 	return desk(page);
 }
 
-/**
- * The cell's boxes, measured once per viewport.
- *
- * The head's rule *is* the column's edge, so a case asserts about the head and the cell it sits in rather
- * than about the pane's contents: the whole fault this suite now guards was a box that stopped at the
- * text's measure inside a cell that went on to the window's edge.
- */
+/** The cell's boxes, measured once per viewport: the head's rule *is* the column's edge, so a case asserts
+ * about it and the cell it sits in rather than about the pane's contents. */
 async function boxes(page: Page) {
 	return page.evaluate(() => {
 		const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
@@ -80,12 +74,15 @@ async function boxes(page: Page) {
 			return node.getBoundingClientRect();
 		};
 		const text = of("#board-desk-read .board-mail__whole");
+		// The facts' own box, not the rail's: below 1400 the rail has no box to measure.
 		const facts = of("#board-desk-read .board-mail__facts");
 		const head = of("#board-desk-read .board-mail__head");
 		const cell = of("#board-desk-read");
+		const rail = of("#board-desk-read .board-mail__rail");
 		const stamp = of("#board-desk-read .board-mail__head .board-stamp");
 		return {
 			cellTop: Math.round(cell.top),
+			railTop: Math.round(rail.top),
 			headRight: head.right,
 			stampRight: stamp.right,
 			textTop: Math.round(text.top),
@@ -324,10 +321,9 @@ describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus
 			// in both cases the width of the line never moves, and the cell is never left with a hole.
 			const page = await openDesk(await board.reuse());
 			await page.click('#board-desk-list [data-mail="m-about"]');
-			await page.waitForSelector("#board-desk-read .board-mail__facts", { timeout: PAINT_MS });
+			await page.waitForSelector("#board-desk-read .board-mail__rail", { timeout: PAINT_MS });
 			const read = async () => boxes(page);
-			// The band edge is 1400, and the register must be beside the text on both sides of it that matter:
-			// at the edge itself and far above it.
+			// The band edge is 1400: the register must be beside the text at the edge and far above it.
 			for (const width of [1400, 2560]) {
 				await page.setViewportSize({ width, height: 900 });
 				await waitForRegister(page, true);
@@ -349,11 +345,10 @@ describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus
 	test(
 		"holds the register still while the message scrolls under it",
 		async () => {
-			// The register is what places the message, so it is what a reader keeps in view while the text moves:
-			// a rail that scrolled with the body would be a footer with extra steps.
+			// The reference block is what places the message, so it must not scroll away with it.
 			const page = await openDesk(await board.reuse());
 			await page.click('#board-desk-list [data-mail="m-about"]');
-			await page.waitForSelector("#board-desk-read .board-mail__facts", { timeout: PAINT_MS });
+			await page.waitForSelector("#board-desk-read .board-mail__rail", { timeout: PAINT_MS });
 			await page.setViewportSize({ width: 2560, height: 620 });
 			await waitForRegister(page, true);
 			const before = await boxes(page);
@@ -364,11 +359,12 @@ describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus
 				if (pane !== null) pane.scrollTop = 200;
 			});
 			const after = await boxes(page);
-			// The text travelled, and the register pinned itself to the cell's own top rather than scrolling out
-			// with it: a rail that left the pane would be a footer with extra steps.
+			// The text travelled, and the rail pinned itself to the cell's own top rather than scrolling out with
+			// it: a reference block that left the pane would be a footer with extra steps. The facts travel with
+			// the rail — they sit under the thread in it.
 			expect(before.textTop - after.textTop).toBeGreaterThan(50);
-			expect(after.factsTop - after.cellTop).toBeLessThan(6);
-			expect(after.factsTop).toBeGreaterThanOrEqual(after.cellTop);
+			expect(after.railTop - after.cellTop).toBeLessThan(6);
+			expect(after.railTop).toBeGreaterThanOrEqual(after.cellTop);
 		},
 		CASE_MS,
 	);
@@ -381,8 +377,11 @@ describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus
 			const page = await openDesk(await board.reuse());
 			await page.click('#board-desk-list [data-mail="m-about"]');
 			await page.waitForSelector("#board-desk-read .board-mail__fact-link", { timeout: PAINT_MS });
-			expect(await page.textContent("#board-desk-read .board-mail__fact-link")).toBe(
-				"#3 Billing webhook accepts orders",
+			// The card is the head's chip now: three characters, with the record's name on the hover — the
+			// register keeps to the facts a chip cannot say.
+			expect(await page.textContent("#board-desk-read .board-mail__fact-link")).toBe("#3");
+			expect(await page.getAttribute("#board-desk-read .board-mail__fact-link", "title")).toBe(
+				"Open #3 Billing webhook accepts orders",
 			);
 			await page.click("#board-desk-read .board-mail__fact-link");
 			await page.waitForSelector("#board-card-dialog:not([hidden])", { timeout: PAINT_MS });
