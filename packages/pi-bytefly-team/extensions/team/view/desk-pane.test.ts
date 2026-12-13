@@ -1,11 +1,12 @@
 /**
- * The desk's geometry, over a real bus: the three heads on one line, the list's one scroll per
- * selection, and the rail the message's facts move to when the window is wide enough to pay for it.
+ * The desk's geometry, over a real bus: the three heads on one line, the list's one scroll per selection,
+ * the rail the message's reference block moves to when the window is wide enough to pay for it, and the
+ * cell that fills its column at every width.
  *
- * These are the claims no case that counts rows can make. A head that disagrees with the one beside it
- * by 8px reads as a rendering fault rather than as three columns; a row the key walked to that is below
- * the fold is a row the page did not move; and the 68ch cap that is invisible at 1280 dominates at
- * 2560, so the surplus has to go to structure and never to the line.
+ * These are the claims no case that counts rows can make. A head that disagrees with the one beside it by
+ * 8px reads as a rendering fault rather than as three columns; a row the key walked to that is below the
+ * fold is a row the page did not move; and a measure carried by the pane instead of by the text is
+ * invisible at 1280 and a hole at 2560, so the line is the line's and the column is the column's.
  *
  * The column's filter and its counts are `desk-query.test.ts`, on the same bus, and nothing here
  * registers `session-bus`: the records and inboxes are files its peers wrote.
@@ -15,17 +16,17 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { Page } from "playwright-core";
-import { makeClock } from "../../../../../test/helpers/clock.ts";
+import {
+	type BoardBrowser,
+	BOARD_CHROME as CHROME,
+	openBoardBrowser,
+	BOARD_PAINT_MS as PAINT_MS,
+} from "../../../../../test/helpers/board-browser.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
 import { filedBy, landMessage, writeBusRecord } from "../../../../../test/helpers/bus.ts";
-import {
-	BOARD_CHROME as CHROME,
-	BOARD_PAINT_MS as PAINT_MS,
-	type BoardBrowser,
-	openBoardBrowser,
-} from "../../../../../test/helpers/board-browser.ts";
-import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { makeClock } from "../../../../../test/helpers/clock.ts";
 
 /** A fixed clock: the list is ordered by arrival, and a wall clock would reorder it under the case. */
 const clock = makeClock(1_760_000_000_000);
@@ -59,6 +60,59 @@ async function desk(page: Page): Promise<Page> {
 async function openDesk(page: Page): Promise<Page> {
 	await page.click("#board-view-mails");
 	return desk(page);
+}
+
+/** The cell's boxes, measured once per viewport: the head's rule *is* the column's edge, so a case asserts
+ * about it and the cell it sits in rather than about the pane's contents. */
+async function boxes(page: Page) {
+	return page.evaluate(() => {
+		const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
+			.document;
+		const of = (selector: string) => {
+			const node = document.querySelector(selector);
+			if (node === null) throw new Error(`the pane drew no ${selector} to measure`);
+			return node.getBoundingClientRect();
+		};
+		const text = of("#board-desk-read .board-mail__whole");
+		// The facts' own box, not the rail's: below 1400 the rail has no box to measure.
+		const facts = of("#board-desk-read .board-mail__facts");
+		const head = of("#board-desk-read .board-mail__head");
+		const cell = of("#board-desk-read");
+		const rail = of("#board-desk-read .board-mail__rail");
+		const stamp = of("#board-desk-read .board-mail__head .board-stamp");
+		return {
+			cellTop: Math.round(cell.top),
+			railTop: Math.round(rail.top),
+			headRight: head.right,
+			stampRight: stamp.right,
+			textTop: Math.round(text.top),
+			textBottom: text.bottom,
+			textRight: text.right,
+			textWidth: text.width,
+			factsLeft: facts.left,
+			factsTop: Math.round(facts.top),
+			headWidth: head.width,
+			cellWidth: cell.width,
+		};
+	});
+}
+
+/** Wait until the register is beside the text or under it, which is the band the window is in. */
+async function waitForRegister(page: Page, beside: boolean): Promise<void> {
+	await page.waitForFunction(
+		(want) => {
+			const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
+				.document;
+			const text = document.querySelector("#board-desk-read .board-mail__whole");
+			const facts = document.querySelector("#board-desk-read .board-mail__facts");
+			if (text === null || facts === null) return false;
+			return want
+				? facts.getBoundingClientRect().left > text.getBoundingClientRect().right - 1
+				: facts.getBoundingClientRect().top > text.getBoundingClientRect().bottom - 1;
+		},
+		beside,
+		{ timeout: PAINT_MS },
+	);
 }
 
 let board: BoardBrowser;
@@ -239,6 +293,18 @@ describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus
 			expect(heads.list.top).toBe(heads.read.top);
 			expect(heads.read.height).toBe(heads.list.height);
 			expect(heads.cards.height).toBe(heads.list.height);
+			// The head's rule is the column's edge. The pane used to carry the measure itself, and a grid item
+			// narrower than its cell sits at the cell's start — so the rule stopped at 503px and the surplus read
+			// as a column that failed to fill: 108px at 1280, 265px at 1440, 840px at 2560.
+			for (const width of [1280, 1440, 2560]) {
+				await page.setViewportSize({ width, height: 900 });
+				const drawn = await boxes(page);
+				// A scrollbar is the only thing allowed to narrow the rule; a cap on the pane is not.
+				expect(drawn.cellWidth - drawn.headWidth).toBeLessThan(20);
+				// And the stamp is the column's other edge: the head spans the cell, so the time it prints sits on
+				// the rule's own end instead of trailing the names mid-column.
+				expect(drawn.headRight - drawn.stampRight).toBeLessThan(20);
+			}
 			// The three are the kit's caption and the message's own head, one box each: a page that drew a
 			// second kind of head in its place would fail here rather than in a screenshot.
 			expect(
@@ -249,56 +315,56 @@ describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus
 	);
 
 	test(
-		"moves the facts to a rail beside the text at 2K, and back under it below the band",
+		"moves the register beside the text from 1400, and back under it below the band",
 		async () => {
-			// The 68ch cap was invisible at 1280 and dominant at 2560: the rail spends the surplus on structure,
-			// and the width of the text never moves.
+			// The measure is the text's now, so the surplus is the register's from 1400 up and a gutter below it:
+			// in both cases the width of the line never moves, and the cell is never left with a hole.
 			const page = await openDesk(await board.reuse());
 			await page.click('#board-desk-list [data-mail="m-about"]');
-			await page.waitForSelector("#board-desk-read .board-mail__facts", { timeout: PAINT_MS });
-			const read = async () =>
-				page.evaluate(() => {
-					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
-						.document;
-					const text = document.querySelector("#board-desk-read .board-mail__whole");
-					const facts = document.querySelector("#board-desk-read .board-mail__facts");
-					if (text === null || facts === null) throw new Error("the message drew no text or facts to measure");
-					const t = text.getBoundingClientRect();
-					const f = facts.getBoundingClientRect();
-					return { textRight: t.right, textWidth: t.width, factsLeft: f.left, factsTop: f.top, textBottom: t.bottom };
-				});
-			await page.setViewportSize({ width: 2560, height: 1440 });
-			await page.waitForFunction(
-				() => {
-					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
-						.document;
-					const text = document.querySelector("#board-desk-read .board-mail__whole");
-					const facts = document.querySelector("#board-desk-read .board-mail__facts");
-					if (text === null || facts === null) return false;
-					return facts.getBoundingClientRect().left > text.getBoundingClientRect().right - 1;
-				},
-				undefined,
-				{ timeout: PAINT_MS },
-			);
-			const wide = await read();
-			expect(wide.factsLeft).toBeGreaterThan(wide.textRight - 1);
-			// The measure holds: the rail takes the surplus, never the line.
-			expect(wide.textWidth).toBeLessThan(700);
-			await page.setViewportSize({ width: 1440, height: 900 });
-			await page.waitForFunction(
-				() => {
-					const document = (globalThis as unknown as { document: { querySelector(selector: string): Boxed | null } })
-						.document;
-					const text = document.querySelector("#board-desk-read .board-mail__whole");
-					const facts = document.querySelector("#board-desk-read .board-mail__facts");
-					if (text === null || facts === null) return false;
-					return facts.getBoundingClientRect().top > text.getBoundingClientRect().bottom - 1;
-				},
-				undefined,
-				{ timeout: PAINT_MS },
-			);
+			await page.waitForSelector("#board-desk-read .board-mail__rail", { timeout: PAINT_MS });
+			const read = async () => boxes(page);
+			// The band edge is 1400: the register must be beside the text at the edge and far above it.
+			for (const width of [1400, 2560]) {
+				await page.setViewportSize({ width, height: 900 });
+				await waitForRegister(page, true);
+				const wide = await read();
+				expect(wide.factsLeft).toBeGreaterThan(wide.textRight - 1);
+				// The measure holds: the register takes the surplus, never the line.
+				expect(wide.textWidth).toBeLessThan(700);
+			}
+			// Below the band the register is the message's footer again, and the line is the same line.
+			await page.setViewportSize({ width: 1280, height: 900 });
+			await waitForRegister(page, false);
 			const narrow = await read();
 			expect(narrow.factsTop).toBeGreaterThan(narrow.textBottom - 1);
+			expect(narrow.textWidth).toBeLessThan(700);
+		},
+		CASE_MS,
+	);
+
+	test(
+		"holds the register still while the message scrolls under it",
+		async () => {
+			// The reference block is what places the message, so it must not scroll away with it.
+			const page = await openDesk(await board.reuse());
+			await page.click('#board-desk-list [data-mail="m-about"]');
+			await page.waitForSelector("#board-desk-read .board-mail__rail", { timeout: PAINT_MS });
+			await page.setViewportSize({ width: 2560, height: 620 });
+			await waitForRegister(page, true);
+			const before = await boxes(page);
+			await page.evaluate(() => {
+				const pane = (
+					globalThis as unknown as { document: { getElementById(id: string): Boxed | null } }
+				).document.getElementById("board-desk-read");
+				if (pane !== null) pane.scrollTop = 200;
+			});
+			const after = await boxes(page);
+			// The text travelled, and the rail pinned itself to the cell's own top rather than scrolling out with
+			// it: a reference block that left the pane would be a footer with extra steps. The facts travel with
+			// the rail — they sit under the thread in it.
+			expect(before.textTop - after.textTop).toBeGreaterThan(50);
+			expect(after.railTop - after.cellTop).toBeLessThan(6);
+			expect(after.railTop).toBeGreaterThanOrEqual(after.cellTop);
 		},
 		CASE_MS,
 	);
@@ -311,8 +377,11 @@ describe.skipIf(CHROME === undefined)("the desk's three columns, over a real bus
 			const page = await openDesk(await board.reuse());
 			await page.click('#board-desk-list [data-mail="m-about"]');
 			await page.waitForSelector("#board-desk-read .board-mail__fact-link", { timeout: PAINT_MS });
-			expect(await page.textContent("#board-desk-read .board-mail__fact-link")).toBe(
-				"#3 Billing webhook accepts orders",
+			// The card is the head's chip now: three characters, with the record's name on the hover — the
+			// register keeps to the facts a chip cannot say.
+			expect(await page.textContent("#board-desk-read .board-mail__fact-link")).toBe("#3");
+			expect(await page.getAttribute("#board-desk-read .board-mail__fact-link", "title")).toBe(
+				"Open #3 Billing webhook accepts orders",
 			);
 			await page.click("#board-desk-read .board-mail__fact-link");
 			await page.waitForSelector("#board-card-dialog:not([hidden])", { timeout: PAINT_MS });
