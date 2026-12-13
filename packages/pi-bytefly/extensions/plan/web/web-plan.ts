@@ -417,6 +417,12 @@ function measurePads(planEl: ClientNode | null, notesList: ClientNode | null): v
 		if (!box) continue;
 		const pad = (box as unknown as Sized).previousElementSibling;
 		if (!pad || pad.className !== "bf-notes__pad") continue;
+		// A thread the view hid draws nothing, so it holds no distance: a pad carried over from a
+		// measure of the unfiltered page would open a column of air under the plan's filtered rows.
+		if ((box as unknown as { hidden?: boolean }).hidden === true) {
+			(pad as unknown as Sized).style.height = "";
+			continue;
+		}
 		const block = planEl.querySelector('.bf-block[data-line="' + box.getAttribute("data-line") + '"]');
 		if (!block) continue;
 		const padStyle = (pad as unknown as Sized).style;
