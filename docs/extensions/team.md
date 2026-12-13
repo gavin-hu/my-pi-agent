@@ -68,15 +68,25 @@ them; and the **message**. Cards is the index — one card a row, newest first, 
 of its own — carrying the card's lane and owner, the debt it holds, and the count of messages the mails
 column will draw under it. Its head is the kit's `cards` caption, and the page's one filter is what narrows it: `filter cards` in the bar (or `/`, or Ctrl/Cmd+K, on either tab) narrows the cards by title, note, owner or `#id`, the mails sections under them follow that set, and the caption states the share (`2/6`) while a query is in force. A card the desk holds no mail for is never a row: mail is what earns one. The mails column draws one row per message: its kind, the two ends, what it still owes, when, and the subject; a card with two or
 more messages is a section under the card's own head, and a single message's card is the `#card` chip its
-row wears; a row prints both ends, because no filter states one for it. The message is the whole of it at a reading measure — the debt under its head, the subject weighted over the body, the card's or the reply's other messages as one-line fences a press opens, read from the set the list is drawing, so a fence never names a message filtered out — and under it the facts that place it: the card it is about, one press from its record, the files it named one to
-a line, every recipient of a broadcast with its state, the message it answers, and the doors a reader types
-(`team read`, `team send … replyTo`, `card show`). Those are always drawn: a fact a narrow window cannot
-reach is a fact the desk did not print, and at 2K the facts take a rail beside the text. A row says what the
+row wears; a row prints both ends, because no filter states one for it. The message is four blocks. Its head
+is its identity — the kind, both ends, the time at the column's right edge — and under that rule its state:
+the debt, alone, because the head already says who it is for. Then the subject and the body at the measure,
+and a second rule, under which the rest is reference: the card's or the reply's other messages as one-line
+fences a press opens, read from the set the list is drawing so a fence never names a message filtered out,
+and then the register — the card it is about, one press from its record; the files it named, one to a line;
+every recipient of a broadcast with its state — with the doors a reader types under it (`team read`,
+`team send … replyTo`, `card show`). No fact is said twice: the recipient and the answered message are in the
+head and in the fence, so the pane does not print them again. The register is always drawn — a fact a narrow
+window cannot reach is a fact the desk did not print — and from 1400px it takes the width the line leaves,
+beside the text and holding still while the message scrolls under it; the line itself never grows past 68
+characters of its own face, and the column fills at every width, so a gap beside the text is a gutter under a
+rule rather than a column that stopped short. A row says what the
 message still owes — `owes an answer`, `owes a start`, `nobody to read` — and the list's foot names the mail
 nobody holds and the door that ends it, `/mails · Unheld`. `j` and `k` walk the list, `h` and `l` move between
 the columns, and the address is `?view=mails&card=<id>&id=<message>` (a `who` from before the session
 scope retired is ignored, and the next selection deletes it); below three columns the cards are a strip
-over the mails, and at one column one pane at a time, with `← mail` and `Esc` back to it. The tab
+over the mails, and at one column one pane at a time, with `← mail` and `Esc` back to it and the measure
+centred, because a pane with the window to itself is a page rather than a column. The tab
 lists and never writes: the page answers `GET` and `HEAD`, and a post is refused before the token is
 read. The two tabs are two bodies in one document, so a switch costs no request and moves nothing, and
 the address names the tab: `/team?view=mails` opens Mails, while the names the window answered to before
