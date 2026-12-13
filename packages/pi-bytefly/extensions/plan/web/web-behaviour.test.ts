@@ -256,13 +256,13 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 			// Settled: the body stays — a quote is not stored, so the text is the record.
 			expect(await page.textContent(".bf-comment--resolved .bf-comment__body")).toBe("mine to settle");
 			expect(await page.textContent("#comment-total")).toBe("1 open · 1 resolved");
-			// The other three figures follow the same tally: the header counts the open one, the band's
-			// chip says so in words, and the column's head keeps the list's length with the split beside
-			// it — no figure can answer "how many notes" differently from another (#1674).
+			// The other three figures follow the same tally: the band's chip says it in words and the
+			// column's head keeps the list's length with the split beside it — no figure can answer "how
+			// many notes" differently from another (#1674) — while the header names the turn and no figure.
 			expect(await page.textContent("#notes-count")).toBe("2");
 			expect(await page.textContent("#notes-open")).toBe("· 1 open");
 			expect(await page.textContent("#band-comments")).toBe("1 open");
-			expect(await page.textContent(".bf-live__text")).toContain("1 open note");
+			expect(await page.textContent(".bf-live__text")).not.toContain("open");
 			// Reopen puts it back.
 			await page.click(".bf-comment__actions .bf-btn");
 			expect(await page.$eval(".bf-comment", (node) => node.className)).not.toContain("bf-comment--resolved");
@@ -295,7 +295,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the served review", () => {
 			expect(await page.textContent("#comment-total")).toBe("2 open · 1 resolved");
 			expect(await page.textContent("#notes-count")).toBe("3");
 			expect(await page.textContent("#notes-open")).toBe("· 2 open");
-			expect(await page.textContent(".bf-live__text"), "the header counts the open ones").toContain("2 open notes");
+			// The chip carries the state alone, so the count's two homes are the ones that answer it.
+			expect(await page.textContent(".bf-live__text")).not.toContain("open");
 			const overflow = await page.evaluate(
 				"document.documentElement.scrollWidth - document.documentElement.clientWidth",
 			);

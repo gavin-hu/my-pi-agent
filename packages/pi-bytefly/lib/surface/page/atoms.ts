@@ -329,16 +329,26 @@ export function appHead(options: AppHeadOptions): Html {
  * survives. `factsId` is for a page whose client keeps the line true after a frame; the
  * facts ride the document so a slow frame never leaves the footer blank.
  */
-/** The footer's inputs: one line of facts, and the id a client keeps it true through. */
+/** The footer's inputs: one line of facts, the id a client keeps it true through, and a page's own control. */
 export interface PageFooterOptions {
 	facts: string;
 	factsId?: string;
+	/**
+	 * A page's own control, beside the line of facts.
+	 *
+	 * The facts are text and stay escaped; a page that wants a control here hands markup, and the one
+	 * reason to is that the fact *is* a control — the plan review's `rev ▾` compares the plan with a
+	 * revision the store kept, and a revision is a property of the artifact the footer already names,
+	 * not of the page's condition in its header (#1740). Absent, the footer emits exactly what it did.
+	 */
+	extra?: Html;
 }
 
 export function pageFooter(options: PageFooterOptions): Html {
 	const id = options.factsId === undefined ? "" : ` id="${escapeHtml(options.factsId)}"`;
+	const extra = options.extra === undefined ? "" : options.extra;
 	return raw(
-		`<footer class="bf-app__foot"><span class="bf-footer__facts"${id}>${escapeHtml(options.facts)}</span></footer>`,
+		`<footer class="bf-app__foot"><span class="bf-footer__facts"${id}>${escapeHtml(options.facts)}</span>${extra}</footer>`,
 	);
 }
 
