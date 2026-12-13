@@ -25,6 +25,7 @@ import {
 	BOARD_PAINT_MS as PAINT_MS,
 } from "../../../../../test/helpers/board-browser.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
+import { openDesk } from "../../../../../test/helpers/board-desk.ts";
 import { filedBy, landMessage, writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
 
@@ -47,20 +48,6 @@ const filed = (fields: Parameters<typeof filedBy>[2]): BusMessage => filedBy(LEA
 const LONG = Array.from({ length: 40 }, (_, line) => `the retry loop kept the queue full on pass ${line + 1}`).join(
 	"\n",
 );
-
-/** The mails tab, with its first frame drawn. */
-async function desk(page: Page): Promise<Page> {
-	await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-cards .board-desk__card-row", {
-		timeout: PAINT_MS,
-	});
-	return page;
-}
-
-/** The mails tab, opened from the works it lands on. */
-async function openDesk(page: Page): Promise<Page> {
-	await page.click("#board-view-mails");
-	return desk(page);
-}
 
 /** The cell's boxes, measured once per viewport: the head's rule *is* the column's edge, so a case asserts
  * about it and the cell it sits in rather than about the pane's contents. */
