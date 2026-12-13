@@ -22,6 +22,7 @@ import { isPerson, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts"
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
+import type { BoardSession } from "./session.ts";
 import type { CardOp } from "./answer.ts";
 import type { MutateResult } from "./door.ts";
 import { LAND_BRANCH, LAND_REMOTE, type LandRow } from "./land.ts";
@@ -102,6 +103,23 @@ export type LandDoorAnswer =
 /** What one landing's proof reads like: `lead.ts 41/1 · lib/record/workflow/land.ts 30/9`. */
 export function proofText(rows: readonly LandRow[]): string {
 	return rows.map((row) => `${row.path} ${row.added}/${row.deleted}`).join(" · ");
+}
+
+/**
+ * The seat a landing asks, assembled from the session that is asking.
+ *
+ * One body for the two doors that land — the tool's and `/board`'s — because the three facts are the
+ * session's own: the lease beside the board's directory, the roster the holder's word is resolved from,
+ * and the clock the term is measured on. A door that assembled them itself would be the second copy of a
+ * rule about where a lease lives, and it would be the copy to drift (#1736).
+ */
+export async function landSeatFrom(session: BoardSession, dir: string, cwd: string): Promise<LandSeat> {
+	const { readSeat } = await session.defer.seatLease.get();
+	const { namedRows, wordFor } = await session.defer.teammate.get();
+	// A bus that cannot be read is not a refusal that cannot be worded: the namer falls back to the id's
+	// tail, which is what a reader of a one-session board needs anyway.
+	const rows = namedRows((await session.roster(cwd).catch(() => undefined)) ?? []);
+	return { read: await readSeat(dir), namer: (id: string) => wordFor(id, rows), now: session.now() };
 }
 
 /**
