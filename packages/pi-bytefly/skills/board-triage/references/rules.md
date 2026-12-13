@@ -61,8 +61,8 @@ The card cannot move until the answer exists.
   cannot be written without an answer. Name the question, not the card's title.
 - **Write**: none in triage. If the user wants it queued, the handoff is `card take` then
   `card park <id> why: "<the question>"`, which holds the card and spends the session's
-  in-flight slot until `card resume` answers it; say that cost. A card already in `blocked` is
-  this decision already queued: read its `why`, and `card resume <id> why: "<the ruling>"` is
+  in-flight slot until `card advance` answers it; say that cost. A card already in `blocked` is
+  this decision already queued: read its `why`, and `card advance <id> why: "<the ruling>"` is
   the write that clears it.
 
 ## Ready

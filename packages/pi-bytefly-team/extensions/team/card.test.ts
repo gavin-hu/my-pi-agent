@@ -80,16 +80,18 @@ describe("claim, release, and advance", () => {
 		expect(result.details.card?.owner).toBeUndefined();
 	});
 
-	test("park sets a card aside, and resume answers it", async () => {
+	test("park sets a card aside, and advance answers it", async () => {
 		const { call, callCard } = harness();
 		await call({ action: "add", title: "One" });
 		await callCard({ action: "take", id: "1" });
 		expect((await callCard({ action: "park", why: "parked", id: "1" })).details.card?.lane).toBe("blocked");
-		const resumed = await callCard({ action: "resume", id: "1" });
+		const resumed = await callCard({ action: "advance", id: "1" });
 		expect(resumed.details.card?.lane).toBe("plan");
 		expect(resumed.details.card?.waiting).toBeUndefined();
 		// A card that is not parked owes no answer.
-		expect(boardResultText(await callCard({ action: "resume", id: "1" }))).toContain("a card parked in `blocked`");
+		// A card that is not parked owes no answer: `advance` is the lane's own move, and the contract gate
+		// is what a second call meets.
+		expect(boardResultText(await callCard({ action: "advance", id: "1" }))).toContain("its contract needs");
 	});
 
 	test("`resign` is published, and reaches the rule rather than an unknown action", async () => {
@@ -130,23 +132,12 @@ describe("claim, release, and advance", () => {
 		expect(boardResultText(await call({ action: "list" }))).not.toContain("blocked: legal has to sign");
 	});
 
-	test("every card verb needs the id the schema requires of all fourteen", async () => {
+	test("every card verb needs the id the schema requires of each one", async () => {
 		const { callCard } = harness();
 		// The schema requires `id` of every verb, so a call without one is the one shape a suite has to
 		// reach past the host for: the dispatch refuses it by name rather than answering for a card
 		// nobody named.
-		for (const action of [
-			"show",
-			"take",
-			"release",
-			"advance",
-			"park",
-			"resume",
-			"note",
-			"contract",
-			"present",
-			"drop",
-		]) {
+		for (const action of ["show", "take", "release", "advance", "park", "note", "contract", "present", "drop"]) {
 			expect(boardResultText(await callCard({ action })), action).toContain("card needs an id");
 		}
 	});
