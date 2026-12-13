@@ -109,6 +109,12 @@ One row is a habit rather than a number. A document or an asset reaches no suite
 imports one, so a narrow run says nothing about it: add `bun test test/` (43 files) for the sweeps
 that read the tree.
 
+A localised run is started bounded, never under `timeout`: `bun run check:suite <path…>` gives
+`bun test` its own process group, hands it the gate's `--timeout`, and signals that group at its
+deadline — 600 s, `--seconds` to change it — so no run outlives the wrapper watching it.
+`timeout N bun test …` signals only the direct child, and the `bun test` under it goes on holding
+the box: five of those were found expired 20 to 80 minutes earlier with a live child each (#1726).
+
 #### Where a run's wall clock goes
 
 That table says what a *change* costs; this one says where a single *run* goes, and the two answer
