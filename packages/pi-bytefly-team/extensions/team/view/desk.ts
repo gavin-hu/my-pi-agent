@@ -231,6 +231,14 @@ export const DESK_CSS = `${CARDS_CSS}${String.raw`
 @media (min-width:1620px){
   .board-desk{--desk-list:44rem}
 }
+/* Below 900 the desk is one column: the list, then the thread it opened, on the page's own scroll. The
+   pane's head stops pinning, because a band pinned inside a page scroll is a lid over the rows. */
+@media (max-width:900px){
+  .board-desk{display:block;height:auto}
+  .board-desk__list,.board-desk__read{overflow:visible}
+  .board-desk__read{margin-top:var(--space-4);padding-inline:0}
+  .board-desk__head{position:static}
+}
 @media print{
   .board-desk{grid-template-columns:minmax(0,1fr)}
 }
