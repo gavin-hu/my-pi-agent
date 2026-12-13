@@ -127,30 +127,35 @@ async function pack(dir: string, into: string): Promise<string[]> {
 	return pathsOf(listing);
 }
 
-/** Every published name's problems, each judged against its own staged tree and tarball. */
+/**
+ * Every published name's problems, each judged against its own staged tree and tarball.
+ *
+ * The five names are packed at once rather than in turn. Every one of them stages from the repository
+ * and writes into its own tarball directory, so nothing here depends on another name's pack; in turn,
+ * the five packs were 22 to 24 seconds of one case, and a full sweep on a busy box starved it past the
+ * 60 s case budget — a red that said nothing about packaging (#1726).
+ */
 export async function smoke(): Promise<string[]> {
-	const problems: string[] = [];
 	const scratch = mkdtempSync(join(tmpdir(), "pi-pack-"));
 	try {
-		for (const pkg of PUBLISHED) {
-			const staged = stage(pkg, scratch);
-			const into = join(scratch, "tarballs", pkg.name.replace(/[@/]/g, "_"));
-			await $`mkdir -p ${into}`.quiet();
-			const paths = await pack(staged, into);
-			if (paths.length === 0) {
-				problems.push(`${pkg.name}: the tarball carries no files at all`);
-				continue;
-			}
-			const manifest = JSON.parse(readFileSync(join(staged, "package.json"), "utf-8")) as Manifest;
-			// A card image is repo-relative whichever form it takes: a raw URL of this repository names the same
-			// tree, so one resolver answers both. The script runs from the repository root.
-			const resolves = (path: string): boolean => existsSync(path.replace(/^\.\//, ""));
-			problems.push(...manifestProblems(manifest), ...smokeProblems(manifest, paths, resolves));
-		}
+		const judged = await Promise.all(
+			PUBLISHED.map(async (pkg) => {
+				const staged = stage(pkg, scratch);
+				const into = join(scratch, "tarballs", pkg.name.replace(/[@/]/g, "_"));
+				await $`mkdir -p ${into}`.quiet();
+				const paths = await pack(staged, into);
+				if (paths.length === 0) return [`${pkg.name}: the tarball carries no files at all`];
+				const manifest = JSON.parse(readFileSync(join(staged, "package.json"), "utf-8")) as Manifest;
+				// A card image is repo-relative whichever form it takes: a raw URL of this repository names the same
+				// tree, so one resolver answers both. The script runs from the repository root.
+				const resolves = (path: string): boolean => existsSync(path.replace(/^\.\//, ""));
+				return [...manifestProblems(manifest), ...smokeProblems(manifest, paths, resolves)];
+			}),
+		);
+		return judged.flat();
 	} finally {
 		rmSync(scratch, { recursive: true, force: true });
 	}
-	return problems;
 }
 
 if (import.meta.main) {

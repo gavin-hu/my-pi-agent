@@ -267,7 +267,9 @@ describe("a bare run", () => {
 
 		const notice = beginRun({ root, ...seams() });
 
-		expect(lines[0]).toContain("another gate run holds this box (pid 999");
+		expect(lines[0]).toContain("another run holds this box (pid 999");
+		// A run inside its lease is news, not a warning: no wedge clause on a young one.
+		expect(lines[0]).not.toContain("past its");
 		expect(notice.announced?.runId).toBe(999);
 		const slot = await leaseSlot("browser", { root, budget: BUDGET, ...seams() });
 		expect(slot.index).toBe(0);
@@ -311,6 +313,28 @@ describe("a bare run", () => {
 		// This suite's own run keeps its record, and its name is the run's rather than the process's: under
 		// `--parallel` a worker answers the runner's pid, which is the whole point of `runIdOf`.
 		expect(left).toHaveLength(1);
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("names a live run past its lease as wedged, rather than dropping it", () => {
+		// The case #1726 was opened about: a run 20 minutes wedged with its pid still answering. The
+		// announcement used to age it out at the lease, which is exactly when it stopped being noise.
+		const root = machine();
+		const { seams, lines, living } = world();
+		living.add(999);
+		mkdirSync(runsRoot(root), { recursive: true });
+		writeFileSync(
+			runRecordPath(root, 999),
+			`${JSON.stringify({ pid: 999, runId: 999, tookAt: -BUDGET.leaseTtlMs - 1_000 })}\n`,
+		);
+
+		const notice = beginRun({ root, budget: BUDGET, ...seams() });
+
+		expect(notice.announced?.runId).toBe(999);
+		expect(lines[0]).toContain("past its 1s lease");
+		// The advice is about the group a run leads, and it says which run that is.
+		expect(lines[0]).toContain("`kill -- -999` ends it whole");
+		expect(lines[0]).toContain("`ps -p 999` says which");
 		rmSync(root, { recursive: true, force: true });
 	});
 });
