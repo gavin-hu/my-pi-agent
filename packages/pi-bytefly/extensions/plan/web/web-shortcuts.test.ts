@@ -104,15 +104,12 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 		// post, not the one before it, which is why the frame alone cannot release them.
 		let landed = false;
 		const revised = { ...REVIEW_PAGE, round: 1, rev: "rev-2" };
-		const local = await mountReview(
-			() => (landed ? revised : REVIEW_PAGE),
-			{
-				save: async () => {
-					landed = true;
-					return { ok: true, rev: "rev-1" };
-				},
+		const local = await mountReview(() => (landed ? revised : REVIEW_PAGE), {
+			save: async () => {
+				landed = true;
+				return { ok: true, rev: "rev-1" };
 			},
-		);
+		});
 		const page = await openReview(browser, local.url);
 		try {
 			await addComment(page);
