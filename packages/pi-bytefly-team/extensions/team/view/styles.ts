@@ -321,9 +321,8 @@ ${DECISION_WHY_CSS}
    alternative chord reads as an alternative, not as a sequence. */
 .board-keys__group{margin:0;padding:var(--space-3) var(--space-4) 0;color:var(--muted);font:var(--fw-semibold) var(--fs-xs) var(--font-ui)}
 .board-keys__or{color:var(--dim);padding:0 var(--space-1)}
-/* The card filter is the works' tool: on the mails tab it has nothing to filter, and a control with nothing
-   behind it is a promise a reader tests once. */
-html[data-view="mails"] .board-filter,html[data-view="mails"] .board-filter-clear{display:none}
+/* The card filter is the page's one filter and both tabs wear it: on the mails tab it narrows the desk's
+   cards, so the control stands where the cards do rather than waiting on the works (#1716). */
 /* The sheet's column is the roster: the agents' rows are two columns of their own, and the sheet gives
    them the dialog's own padding rather than a card's plane. */
 #board-fleet{min-width:0}
