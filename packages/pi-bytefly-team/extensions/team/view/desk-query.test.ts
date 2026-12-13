@@ -26,6 +26,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Page } from "playwright-core";
+// The mails tab, opened from the works it lands on: one helper for the three desk suites, under this one's
+// own name — every case here starts on the works and reads the desk, and two of them after a reload.
+import { openDesk as desk } from "../../../../../test/helpers/board-desk.ts";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
 import { filedBy, landMessage, writeBusRecord } from "../../../../../test/helpers/bus.ts";
@@ -104,15 +107,6 @@ async function filterDesk(page: Page, text: string): Promise<void> {
 	await page.fill("#board-filter", text);
 	await page.keyboard.press("Escape");
 	await page.waitForSelector("#board-filter-dialog", { state: "hidden", timeout: PAINT_MS });
-}
-
-/** The mails tab, with its first frame drawn. */
-async function desk(page: Page): Promise<Page> {
-	await page.click("#board-view-mails");
-	await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-cards .board-desk__card-row", {
-		timeout: PAINT_MS,
-	});
-	return page;
 }
 
 let board: BoardBrowser;

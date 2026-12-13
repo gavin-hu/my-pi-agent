@@ -215,6 +215,50 @@ describe.skipIf(CHROME === undefined)("a dropped stream", () => {
 		}
 	});
 });
+
+/**
+ * The bar's meter, over a real page: it is the round's record, so it belongs to the tab about the round.
+ * The Mails desk counts mail, and a gauge over it stating `4/9 done` lends it the works' record (#1714).
+ */
+describe.skipIf(CHROME === undefined)("the meter's tab", () => {
+	let meter: BoardBrowser;
+
+	beforeAll(async () => {
+		meter = await openBoardBrowser({
+			now: clock.now,
+			seed: seedWorkingBoard,
+			display: { repo: REPO, root: ROOT, where: WHERE },
+		});
+	}, 30_000);
+
+	afterAll(async () => {
+		await meter?.close();
+	}, 30_000);
+
+	test("is shown on the works and absent on the mails desk", async () => {
+		const page = await meter.reuse();
+		const progress = () =>
+			page.evaluate(() => {
+				const node = (
+					globalThis as unknown as {
+						document: {
+							getElementById(id: string): { hidden: boolean; getAttribute(name: string): string | null } | null;
+						};
+					}
+				).document.getElementById("board-progress");
+				return { hidden: node?.hidden ?? false, max: Number(node?.getAttribute("aria-valuemax") ?? "0") };
+			});
+		// The fixture holds more than two cards, so the meter is not hidden by its own threshold: the only
+		// thing that can hide it here is the tab.
+		const works = await progress();
+		expect(works.max, "the fixture's board is large enough for the meter to draw").toBeGreaterThanOrEqual(3);
+		expect(works.hidden).toBe(false);
+		await page.click("#board-view-mails");
+		expect((await progress()).hidden, "the works' ratio drew over the mails desk").toBe(true);
+		await page.click("#board-view-works");
+		expect((await progress()).hidden, "the meter did not come back with the tab").toBe(false);
+	});
+});
 describe("the page's elevation", () => {
 	test("lifts only the dialog through the kit's tokens, never a literal", () => {
 		// A note is a flat sheet of the lane's paper until a reader points at it, and the dialog floats

@@ -37,6 +37,9 @@ export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
 	"extensions/team/view/agent-age.test.ts": 3.8,
 	"extensions/team/view/behaviour.test.ts": 7.5,
 	"extensions/team/view/chrome.test.ts": 1.7,
+	// #1714: three cases over one bus — a message landed under a scrolled list, the heads measured, and the
+	// cards' refs. 2.18 s alone on this machine, so the ceiling is that at 1.5x.
+	"extensions/team/view/desk-place.test.ts": 3.3,
 	"extensions/team/view/dialog-behaviour.test.ts": 3.4,
 	"extensions/team/view/face.test.ts": 1.7,
 	"extensions/team/view/fields-behaviour.test.ts": 1.7,
