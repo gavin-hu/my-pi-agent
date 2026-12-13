@@ -201,6 +201,9 @@ describe("the package manifest", () => {
 			skills: [],
 			themes: [],
 			image: "",
+			description: "",
+			packageManager: "",
+			engines: {},
 			peerDependencies: {},
 			publishConfig: undefined,
 		});
@@ -221,6 +224,9 @@ describe("the package manifest", () => {
 			skills: [],
 			themes: [],
 			image: "",
+			description: "",
+			packageManager: "",
+			engines: {},
 			peerDependencies: {},
 			publishConfig: undefined,
 		});

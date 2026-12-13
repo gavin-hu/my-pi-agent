@@ -12,6 +12,13 @@
  * member of a verb's family, a value runs what it names, and a `&&` chain is the one composition
  * allowed, every segment of it naming a declared script or a toolchain command.
  *
+ * Two things are about ownership rather than shape. The order: `KINDS` already states which verbs this
+ * surface has, so it states the order too — each family in that order, members alphabetical — and the
+ * manifest and this table read in it alike, so a command is where a reader looks for it rather than
+ * wherever it was last added. And the surface's one owner: no published pack declares `scripts`, since
+ * `scripts/stage.ts` copies a pack's manifest verbatim into a tarball whose `files` ship no `scripts/`,
+ * so a value there would name a file the tarball lost — and this law reads the root's manifest only.
+ *
  * The Layout table is held the same way: every module under `scripts/` names its own file in
  * `scripts/README.md`. The file name is what is required, never a bare basename a command happens to
  * repeat — `capture:code-review` read as documentation for `shots/code-review.ts` while the module had
@@ -70,13 +77,24 @@ function docs(tree: Tree): string[] {
 }
 
 /** Every declared script and what it runs, from the tree's own manifest. */
-function declaredOf(tree: Tree): Record<string, string> {
+function declaredOf(tree: Tree, path = "package.json"): Record<string, string> {
 	try {
-		const manifest = JSON.parse(tree.text("package.json") ?? "{}") as { scripts?: Record<string, string> };
+		const manifest = JSON.parse(tree.text(path) ?? "{}") as { scripts?: Record<string, string> };
 		return manifest.scripts ?? {};
 	} catch {
 		return {};
 	}
+}
+
+/** A declared name's family, and where that family sits in the order the surface states. */
+function familyRank(name: string): number {
+	return Object.keys(KINDS).indexOf(name.split(":")[0] ?? "");
+}
+
+/** The order the surface states: each verb's family in `KINDS` order, members alphabetical within it. */
+function surfaceOrder(scripts: readonly string[]): string[] {
+	const byText = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
+	return [...scripts].sort((left, right) => familyRank(left) - familyRank(right) || byText(left, right));
 }
 
 /** Every `bun run <name>` one file names, in order. */
@@ -86,7 +104,7 @@ function commandsIn(tree: Tree, path: string): string[] {
 
 export const scriptsSurface: Law = {
 	id: "scripts-surface",
-	why: "every command the docs, workflows and sources name is a declared script, the scripts table lists them all, and a name and a value say what they run",
+	why: "every command the docs, workflows and sources name is a declared script, the scripts table lists them all in the manifest's order, the order is the surface's, no pack declares scripts, and a name and a value say what they run",
 	check(tree: Tree): string[] {
 		const declared = declaredOf(tree);
 		const scripts = Object.keys(declared);
@@ -104,6 +122,32 @@ export const scriptsSurface: Law = {
 		}
 		for (const name of table.filter((entry) => !scripts.includes(entry))) {
 			problems.push(`scripts/README.md: the table names \`${name}\`, which package.json does not declare`);
+		}
+
+		// One order, both lists: the families as `KINDS` declares them, members alphabetical, so a command
+		// sits beside its family rather than wherever it was added.
+		const owed = surfaceOrder(scripts);
+		const outOfOrder = scripts.findIndex((name, at) => name !== owed[at]);
+		if (outOfOrder !== -1) {
+			problems.push(
+				`package.json: position ${outOfOrder + 1} is \`${scripts[outOfOrder] ?? ""}\`, and the surface's order puts \`${owed[outOfOrder] ?? ""}\` there — each verb's family in KINDS order, members alphabetical`,
+			);
+		}
+		const row = table.findIndex((name, at) => name !== scripts[at]);
+		if (row !== -1) {
+			problems.push(
+				`scripts/README.md: row ${row + 1} is \`${table[row] ?? ""}\`, and package.json's script ${row + 1} is \`${scripts[row] ?? ""}\` — the table reads in the manifest's order`,
+			);
+		}
+
+		// The surface's one owner: a pack's manifest is copied into a tarball that ships no `scripts/`.
+		for (const path of tree.paths()) {
+			if (!/^packages\/[^/]+\/package\.json$/u.test(path)) continue;
+			const own = Object.keys(declaredOf(tree, path));
+			if (own.length === 0) continue;
+			problems.push(
+				`${path}: declares ${own.map((name) => `\`${name}\``).join(", ")} — the dev surface is the root's: this manifest is copied into a tarball whose \`files\` ship no \`scripts/\`, so a command here names a file the tarball lost`,
+			);
 		}
 
 		const readme = tree.text("scripts/README.md") ?? "";
@@ -201,7 +245,14 @@ export const scriptsSurface: Law = {
 		return problems;
 	},
 	broken(tree: Tree): Tree {
-		// A page that names a retired command: the hint a reader follows and the runner does not know.
-		return withFiles(tree, { "docs/gap.md": "Run `bun run not-a-script` to see it.\n" });
+		// A page that names a retired command, and a pack that declares one of its own: the hint a reader
+		// follows and the runner does not know, and the command a tarball would ship with no file behind it.
+		return withFiles(tree, {
+			"docs/gap.md": "Run `bun run not-a-script` to see it.\n",
+			"packages/pi-bytefly-code/package.json": JSON.stringify({
+				name: "@gavin-hu/pi-bytefly-code",
+				scripts: { "check:format": "biome format ." },
+			}),
+		});
 	},
 };
