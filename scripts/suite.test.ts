@@ -14,11 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { describe, expect, test } from "bun:test";
-import {
-	isPidAlive,
-	type NodeSpawnOptions,
-	type SpawnedProcess,
-} from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
+import { isPidAlive, type NodeSpawnOptions, type SpawnedProcess } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { settle, waitFor } from "../test/helpers/process.ts";
 import {
 	DEFAULT_SECONDS,
@@ -141,7 +137,11 @@ describe("the arguments", () => {
 	});
 
 	test("refuses a bound that is not a whole number of seconds", () => {
-		for (const argv of [["scripts/", "--seconds", "soon"], ["scripts/", "--seconds=0"], ["scripts/", "--seconds"]]) {
+		for (const argv of [
+			["scripts/", "--seconds", "soon"],
+			["scripts/", "--seconds=0"],
+			["scripts/", "--seconds"],
+		]) {
 			const parsed = parseArgs(argv);
 			expect(parsed.ok, argv.join(" ")).toBe(false);
 			if (parsed.ok) continue;
@@ -192,7 +192,9 @@ describe("the bound", () => {
 		expect(child.options.shell).toBe(false);
 		// Inherited rather than piped: a pipe turns `bun test`'s own reporter off.
 		expect([child.options.stdio[1], child.options.stdio[2]]).toEqual([1, 1]);
-		expect(lines[0]).toBe(`${SUITE_PREFIX} bun test test/slots.test.ts in its own process group (pid 4242), bound at 30s`);
+		expect(lines[0]).toBe(
+			`${SUITE_PREFIX} bun test test/slots.test.ts in its own process group (pid 4242), bound at 30s`,
+		);
 		expect(lines[0]).toContain("bound at 30s");
 		child.end(0);
 		expect(await pending).toEqual({ code: 0, reason: "ended" });
