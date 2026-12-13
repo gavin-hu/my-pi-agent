@@ -139,6 +139,8 @@ describe("the chrome's atoms", () => {
 		expect(footer).not.toContain("bf-live");
 		expect(footer).not.toContain("bf-kbd");
 		expect(footer).not.toContain("reload-hint");
+		// A fact that is a control — the review's revision chip — rides the slot after the line (#1740).
+		expect(pageFooter({ facts: "plan /p.md", extra: raw("<i></i>") })).toContain("plan /p.md</span><i></i></footer>");
 	});
 
 	test("wraps the footer's line rather than cutting a fact off it", () => {

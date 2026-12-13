@@ -255,8 +255,11 @@ describe.skipIf(CHROME === undefined)("the served page", () => {
 		expect(captions.some((caption) => /^Agents, \d+ agents?$/.test(caption))).toBe(true);
 		// The band is titled for its reader, and this page's session holds no seat: the caption is the plain one.
 		expect(captions.some((caption) => /^Waiting, \d+ asks?$/.test(caption))).toBe(true);
-		// The mail's caption is the desk's own now: the band's Mail section folded into the Mails tab.
-		expect(captions.some((caption) => /^mails, \d+ rows?$/.test(caption))).toBe(true);
+		// This bus holds no mail, so the desk draws no caption at all: it says so in its own words, and a
+		// heading that counted nothing would be the glued word this case is about. The caption's unit —
+		// threads — is asserted where the desk has mail to count, in `desk-query.test.ts`.
+		expect(await page.textContent("#board-desk-list")).toContain("no mail yet");
+		expect(captions.some((caption) => /^mail, \d+ (messages?|rows?)$/.test(caption))).toBe(false);
 	});
 	test("says what a card's age is: the lane it entered, not its last write", async () => {
 		const page = await openPage();
