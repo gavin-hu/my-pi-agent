@@ -227,6 +227,9 @@ export const LANES_JS = String.raw`  /** What a query names, and how strongly: t
       var toggle = section.querySelector(".board-lane__toggle");
       if (toggle) toggle.setAttribute("aria-expanded", String(!collapsed));
     }
+    // The turn each holder is in, on the nodes the frame kept: one walk after the faces are drawn, because
+    // a turn starting moves no key and so replaces no card (view/card.ts).
+    board.paintSpin(view);
     board.renderEmpty(view, query, shownTotal);
     renderPicker(view);
   }

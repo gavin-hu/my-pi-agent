@@ -23,6 +23,7 @@
 /** Every suite that boots a browser, repo-relative. The hook rule and the declaration read this. */
 export const BROWSER_SUITES: readonly string[] = [
 	"packages/pi-bytefly-team/extensions/team/view/agent-age.test.ts",
+	"packages/pi-bytefly-team/extensions/team/view/card-ring.test.ts",
 	"packages/pi-bytefly-team/extensions/team/view/behaviour.test.ts",
 	"packages/pi-bytefly-team/extensions/team/view/chrome.test.ts",
 	"packages/pi-bytefly-team/extensions/team/view/dialog-behaviour.test.ts",
