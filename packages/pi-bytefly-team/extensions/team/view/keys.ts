@@ -27,13 +27,15 @@ export interface KeyGroup {
  * The page had one flat list, which read as one scope; it has three — the works, the mails, and the keys
  * that work anywhere — and a reader scanning for a key needs to know where it acts before what it does.
  * The order inside a group is the order a reader moves: walk, cross, open, then the door out.
+ *
+ * `/` sits in the last group because it is the page's one filter and both surfaces wear it: the works'
+ * lanes and the desk's card column narrow from the same query (#1716).
  */
 export const BOARD_KEY_GROUPS: readonly KeyGroup[] = [
 	{
 		id: "works",
 		label: "works",
 		rows: [
-			{ keys: ["/", "Ctrl/Cmd+K"], label: "Find a card by title, note, owner, or #id" },
 			{ keys: ["j", "k"], label: "Walk the focused lane, or the record's rows" },
 			{ keys: "Enter", label: "Open the focused card, or pick a match" },
 		],
@@ -44,16 +46,17 @@ export const BOARD_KEY_GROUPS: readonly KeyGroup[] = [
 		rows: [
 			{ keys: ["h", "l"], label: "Move between the cards, the mails and the message" },
 			{ keys: ["j", "k"], label: "Walk the focused column, or the message's chain" },
-			{ keys: "Enter", label: "Open the focused card or mail, or pick a session" },
+			{ keys: "Enter", label: "Open the focused card or mail" },
 		],
 	},
 	{
 		id: "any",
 		label: "anywhere",
 		rows: [
+			{ keys: ["/", "Ctrl/Cmd+K"], label: "Filter the cards by title, note, owner, or #id" },
 			{ keys: "w", label: "Who is here: the roster sheet" },
 			{ keys: "t", label: "Next tab: Works, Mails" },
-			{ keys: "Esc", label: "Close the sheet or record, leave a message, drop the session list, clear the filter" },
+			{ keys: "Esc", label: "Close the sheet or record, leave a message, clear the filter" },
 			{ keys: "?", label: "This sheet" },
 		],
 	},
@@ -159,9 +162,9 @@ export const BOARD_KEYS_JS = String.raw`(function () {
       // whose filter is a palette hands a reader the same way in from anywhere on it. It is
       // read before the modifier guard, because it is the one chord this page claims.
       if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
-        // The palette filters cards, and the mails tab draws none: a chord that opened it there would
-        // offer a filter over a list the tab does not have.
-        if (modal || board.viewName() === "mails") return;
+        // One filter over one board: the palette narrows the works' lanes and the desk's cards, so the
+        // chord is not the works' own and the mails tab answers it too (#1716).
+        if (modal) return;
         event.preventDefault();
         board.openFilter();
         return;
@@ -183,14 +186,8 @@ export const BOARD_KEYS_JS = String.raw`(function () {
           board.closeCard();
           return;
         }
-        // The session filter is a disclosure inside the cards column: Esc closes the list it opened,
-        // before the desk asks about the message behind it.
-        if (board.whoOpen === true && board.toggleWho !== undefined) {
-          board.toggleWho();
-          return;
-        }
-        // The desk is the next ring out: a selected message goes back to its list, which is the one
-        // place the narrow layout can be, before the filter is asked about.
+        // The session filter was a disclosure inside the cards column, and it retired with the session
+        // scope (#1716): what is left under here is the desk's own message, then the query.
         if (board.deskBack !== undefined && board.deskBack()) return;
         // What is left for Escape is the filter: a field with text loses it, and the field
         // itself then gives the keyboard back to the page. The keys sheet and the card
@@ -212,7 +209,8 @@ export const BOARD_KEYS_JS = String.raw`(function () {
         return;
       }
       if (event.key === "/") {
-        if (modal || board.viewName() === "mails") return;
+        // The page's one filter, on both tabs: the desk's cards narrow from the same query the lanes do.
+        if (modal) return;
         event.preventDefault();
         board.focusFilter();
       } else if (event.key === "w") {
