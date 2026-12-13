@@ -268,6 +268,9 @@ ${WEB_CONFIRM_JS}
       columnFrame = window.requestAnimationFrame(function () {
         columnFrame = 0;
         syncColumn(planEl, notesList);
+        // The card is placed from its words' viewport position, so a scroll moves them out from
+        // under it: the frame that drives the column puts the card back where they are.
+        repositionComposer();
       });
     });
   }
