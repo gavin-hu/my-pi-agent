@@ -311,10 +311,11 @@ ${DECISION_WHY_CSS}
 /* The band above the lanes: the head the seat reads first, and the ask rows under it. Its paper is the
    page's own plane — the band is not a card and not a lane — so it states no background and no frame; the
    caption above the rows is a head like any other, and the 2px rule under it is the one edge. */
-/* The presence line in the chrome: four names, then the count, and the sheet it opens. It is a button
-   because it opens one, and it sits with the live chip rather than beside the tabs: it is a fact about
-   this bus, not a place on the page. */
-.board-presence{max-width:22rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+/* The presence button in the chrome: the count, and the sheet it opens. Its label is the number a reader
+   scans for — four names outgrew the row and elided before the count — so the names live on the hover and
+   in the sheet. It sits with the live chip rather than beside the tabs: it is a fact about this bus, not a
+   place on the page. */
+.board-presence{color:var(--muted)}
 .board-presence:hover{color:var(--text)}
 /* The sheet's column is the roster: the agents' rows are two columns of their own, and the sheet gives
    them the dialog's own padding rather than a card's plane. */
