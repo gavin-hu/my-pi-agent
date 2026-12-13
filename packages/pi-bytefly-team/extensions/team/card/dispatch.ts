@@ -72,10 +72,11 @@ export async function runAction(input: ActionInput): Promise<CallResult> {
 			case "add":
 				return await add(call.store, call.me, args, call.now);
 			case "sweep": {
-				// The archive lives with the sweep it runs, loaded when it is called. `card`'s is the
-				// sweep: one finished card is the `archive` verb, so this form names a bound and no id.
+				// One verb, two arities: `id` sets one card aside, `olderThan` sweeps the bound. Both at once
+				// asks for two errands, which `archiveCards` refuses. The archive lives with the sweep it runs,
+				// loaded when it is called.
 				const { archiveCards } = await call.runtime.defer.archive.get();
-				return await archiveCards(call.store, call.me, { olderThan: args.olderThan }, call.now);
+				return await archiveCards(call.store, call.me, { card: args.id, olderThan: args.olderThan }, call.now);
 			}
 			default:
 				// Only a collection verb reaches this dispatch; anything else is a routing bug rather than a
