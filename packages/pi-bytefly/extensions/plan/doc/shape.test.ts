@@ -11,7 +11,7 @@
 import { describe, expect, test } from "bun:test";
 import { contractBullets, shapeProblems } from "./contract.ts";
 import { SECTION_RULES } from "./contract.ts";
-import { SHAPE_RULES } from "./shape.ts";
+import { SHAPE_RULES, shapeFaults } from "./shape.ts";
 import { planSkeleton, sectionTitle } from "./sections.ts";
 import { readPlanDocument } from "./projections.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
@@ -120,6 +120,54 @@ describe("the specimens a teaching surface prints", () => {
 
 	test("every row carries one", () => {
 		for (const rule of SHAPE_RULES) expect(rule.specimen, rule.id).toBeTruthy();
+	});
+});
+
+describe("one fault per fix", () => {
+	/** The body with a `## Files` section listing the lines given: the block is the case's subject. */
+	function withFiles(lines: readonly string[]): string {
+		return `${BODY}\n\n## ${sectionTitle("files")}\n\n${lines.join("\n")}\n`;
+	}
+
+	test("a run of unmarked file lines is one fault, with a span and the first line it read", () => {
+		// Ten lines of a list are ten lines and one edit; the refusal counted lines where it owed a
+		// count of fixes, and printed the specimen for each of them (#1743).
+		const unmarked = Array.from({ length: 10 }, (_, at) => `- file-${at + 1}.ts`);
+		const problems = shapeProblems(withFiles(unmarked), "write").filter((problem) =>
+			problem.includes("no marker and path"),
+		);
+		expect(problems).toHaveLength(1);
+		expect(problems[0]).toContain("lines ");
+		expect(problems[0]).toContain("read `file-1.ts`");
+	});
+
+	test("a paragraph under the opener is one fault, not one per line", () => {
+		const wrapped = BODY.replace(
+			"- [ ] It still shows — run: `bun test`.",
+			"The wait stops double-waiting.\nSo the second call returns.\nAnd the third waits.",
+		);
+		const prose = shapeProblems(wrapped, "write").filter((problem) => problem.includes("is prose"));
+		expect(prose).toHaveLength(1);
+		expect(prose[0]).toContain("lines ");
+	});
+
+	test("a line fault carries the line it read, and a section fault carries none", () => {
+		const faults = shapeFaults(withFiles(["- a.ts", "- b.ts"]), "write");
+		const onLines = faults.filter((fault) => fault.line !== undefined);
+		expect(onLines.length).toBeGreaterThan(0);
+		for (const fault of onLines) expect(fault.saw, fault.words).toBeTruthy();
+		for (const fault of faults.filter((fault) => fault.line === undefined)) expect(fault.saw).toBeUndefined();
+	});
+
+	test("no refusal quotes a path the body did not name", () => {
+		// The specimen is the row's, and a refusal that quotes it is a sentence a writer cannot act on:
+		// the `## Files` refusal printed `- ~ src/a.ts` ten times for ten lines it had read (#1743).
+		const bodies = [
+			withFiles(["- a.ts", "- server.ts"]),
+			threeFaults(),
+			BODY.replace("— keeps: it shows → it still shows", "— keeps: it shows"),
+		];
+		for (const body of bodies) expect(refusalOf(body)).not.toContain("src/a.ts");
 	});
 });
 
