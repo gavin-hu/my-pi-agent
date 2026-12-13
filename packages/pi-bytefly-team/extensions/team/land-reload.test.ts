@@ -62,8 +62,8 @@ describe("the reload clause", () => {
 
 	test("reads one module in the singular and names the pane's own path", () => {
 		const line = reloadLine([row(TEMPS, 0, 12)]) ?? "";
-		expect(line).toContain("1 module left the tree");
-		expect(line).toContain("holds it");
+		expect(line).toContain("this merge took 1 module out of the tree");
+		expect(line).toContain("every pane opened before it");
 		expect(line).toContain("/reload");
 		expect(line).toContain(TEMPS);
 		expect(line).not.toContain("more");
@@ -72,8 +72,7 @@ describe("the reload clause", () => {
 	test("names five and counts the rest, so a moved directory still fits a line", () => {
 		const rows = [1, 2, 3, 4, 5, 6].map((n) => row(`packages/pi-bytefly/lib/a/m${n}.ts`, 0, 3));
 		const line = reloadLine(rows) ?? "";
-		expect(line).toContain("6 modules left the tree");
-		expect(line).toContain("holds them");
+		expect(line).toContain("this merge took 6 modules out of the tree");
 		expect(line).toContain("m5.ts");
 		expect(line).not.toContain("m6.ts");
 		expect(line).toContain("and 1 more");
@@ -137,7 +136,7 @@ describe("the landed answer a pane older than the merge reads", () => {
 		const { answer, git } = await land(cleanLanding({ "diff --numstat": { stdout: `0\t12\t${TEMPS}\n` } }));
 		expect(answer.kind).toBe("landed");
 		const text = answer.kind === "landed" ? answer.text : "";
-		expect(text).toContain("reload: 1 module left the tree");
+		expect(text).toContain("reload: this merge took 1 module out of the tree");
 		expect(text).toContain(TEMPS);
 		// The order a reader acts on: what merged, what it costs a pane, then where it published.
 		expect(text.indexOf("reload:")).toBeGreaterThan(text.indexOf("proof:"));
