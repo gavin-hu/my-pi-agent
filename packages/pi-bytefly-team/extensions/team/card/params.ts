@@ -87,7 +87,7 @@ export const CardParams = Type.Object({
 	waive: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`sign`: why the spot-check is excused — `board.waiver` must say `lead`.",
+			description: "`sign`: why the spot-check is excused — `pen.waiver` must say `lead`.",
 		}),
 	),
 	instruction: Type.Optional(

@@ -4,7 +4,7 @@
  * A review proves the card, and the landing proves the repository — so the green path is one
  * command: the contract's `verify`. What used to run before it, the repository's size gates, was a
  * classifier rather than evidence: its one job was the sentence that blames the tree instead of the
- * card. That sentence is now bought on the failing path, by `board.gate`, where a reader needs it.
+ * card. That sentence is now bought on the failing path, by `pen.gate`, where a reader needs it.
  *
  * The second answer here is reuse. A run is evidence about a *tree and a command*: two asks about the
  * same commit and the same command are the same question, so the second one is the first record cited

@@ -45,7 +45,7 @@ import { withoutRequest, owesAnnouncement, requestRefusal, signNote } from "./si
  * Why `actor` may not spend the pen, or `undefined` when it may.
  *
  * The pen is the board's one judgement — a sign, a stop, a decision, and the close by declaration — and two hands hold it:
- * the person at a keyboard, always, and the session that holds the seat when `board.authority` is
+ * the person at a keyboard, always, and the session that holds the seat when `pen.who` is
  * `lead`, which is the board that runs unattended (#1133). One function rather than four, because a
  * gate that answered differently at `sign` than at `land` would be four rules wearing one name.
  *
@@ -59,11 +59,11 @@ export function penRefusal(actor: Actor, authority: BoardAuthority): string | un
 	const hand = penHand(actor, authority);
 	if (hand === "seat") return undefined;
 	if (hand === "unheld") {
-		return `the pen is the seat's on this board — \`board.authority\` is already \`lead\` — and this session holds none: take it with \`/lead take\` at a keyboard, or \`/board sign <id>\`.`;
+		return `the pen is the seat's on this board — \`pen.who\` is already \`lead\` — and this session holds none: take it with \`/lead take\` at a keyboard, or \`/board sign <id>\`.`;
 	}
 	return leadAuthority(actor)
-		? `the pen is the person's: \`board.authority\` is \`person\`, so a lead may not sign, land, stop or decide for itself — that is \`/board sign <id>\` at the keyboard.`
-		: `the pen is the person's, or the lead's on a board whose \`board.authority\` is \`lead\`; this session is ${actor.label}.`;
+		? `the pen is the person's: \`pen.who\` is \`person\`, so a lead may not sign, land, stop or decide for itself — that is \`/board sign <id>\` at the keyboard.`
+		: `the pen is the person's, or the lead's on a board whose \`pen.who\` is \`lead\`; this session is ${actor.label}.`;
 }
 
 /**
@@ -312,7 +312,7 @@ export function reviewGate(
 		// its executions with a spot-check, and the refusal names the word rather than the keyboard.
 		if (waiver !== "lead") {
 			return {
-				error: `${cardRef(card.id)} is executing; excusing its spot-check is \`board.waiver\`'s \`lead\`, and this board says \`${waiver}\` — a spot-check is what closes it.`,
+				error: `${cardRef(card.id)} is executing; excusing its spot-check is \`pen.waiver\`'s \`lead\`, and this board says \`${waiver}\` — a spot-check is what closes it.`,
 			};
 		}
 		// A waiver excuses judgement, not evidence: an execution nobody presented has no run to waive, and

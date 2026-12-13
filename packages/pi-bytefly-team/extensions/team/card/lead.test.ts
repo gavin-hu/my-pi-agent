@@ -131,7 +131,7 @@ describe("penRefusal", () => {
 		const seated = { ...OTHER, seat: "held" as const };
 		expect(penRefusal(seated, "lead")).toBeUndefined();
 		// The remedy is one of two things, and a session cannot type either: it names them both.
-		expect(penRefusal(seated, "person")).toContain("board.authority");
+		expect(penRefusal(seated, "person")).toContain("pen.who");
 		expect(penRefusal(seated, "person")).toContain("/board sign <id>");
 	});
 });
@@ -310,7 +310,7 @@ describe("a waived spot-check", () => {
 	test("needs the grant, and needs an execution to close", () => {
 		expect(
 			refusal(applyOp(asked(), { kind: "review", override: "why" }, LEAD, NOW, boardOf(asked()), CONFIG)),
-		).toContain("`board.waiver`");
+		).toContain("`pen.waiver`");
 		// A plan card has no execution, so there is nothing to excuse: the lane answers before the grant.
 		const planning = presentedApproval(written());
 		expect(refusal(applyOp(planning, { kind: "review", override: "why" }, LEAD, NOW, boardOf(planning), WAIVING))).toBe(

@@ -54,7 +54,7 @@ export function treeOfSha(pi: Pick<ExtensionAPI, "exec">, cwd: string): TreeOfSh
 export const VERIFY_TIMEOUT_MS = 10 * 60_000;
 
 /**
- * What a red check is diagnosed against, when the repository names one: `board.gate`'s line.
+ * What a red check is diagnosed against, when the repository names one: `pen.gate`'s line.
  *
  * The board used to run this repository's size gates before every card's own line, so a green sign
  * meant the repository's bars held whatever the card remembered to name (#849, #853). That pre-run is
@@ -69,7 +69,7 @@ export const VERIFY_TIMEOUT_MS = 10 * 60_000;
  * Kept, and unused, because the record it wrote still reaches readers — `sizeGates` on a sign, and the
  * round's `size gates: skipped (…)` clause (`extensions/team/round/round-text.ts`) — and two suites outside
  * this directory build that record from these three names. The decision that replaced it is
- * `board.gate`'s diagnosis in `extensions/team/evidence/evidence.ts`; a card that owns the round's text can
+ * `pen.gate`'s diagnosis in `extensions/team/evidence/evidence.ts`; a card that owns the round's text can
  * take this away with the field.
  */
 export const SIZE_GATES = "bun test test/gates/";

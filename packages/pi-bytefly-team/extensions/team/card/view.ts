@@ -340,7 +340,7 @@ export interface ViewInput {
 	self?: string;
 	/** When the lease ran out, for a page that draws a vacant seat — a stamp, not a phrase. */
 	seatLapsedAt?: number;
-	/** The hand `board.authority` grants; absent reads the default, which is the keyboard. */
+	/** The hand `pen.who` grants; absent reads the default, which is the keyboard. */
 	authority?: BoardAuthority;
 	/**
 	 * The cards whose recorded plan is gone, from `artifact.ts`'s one stat: supplying it is the plan store's

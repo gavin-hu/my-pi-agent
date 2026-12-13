@@ -152,7 +152,7 @@ describe("the tool's sign", () => {
 /**
  * The waiver, through the door that writes it: a card closed with no spot-check.
  *
- * `board.waiver` is the person's grant and the card's record is the lead's decision, so a case needs
+ * `pen.waiver` is the person's grant and the card's record is the lead's decision, so a case needs
  * both: the file states the word, and a seated session spends it with a reason. The presented run is
  * what the waiver leaves standing, which is why the person can still look afterwards.
  */
@@ -193,6 +193,6 @@ describe("a card a board lets the pen waive", () => {
 		await who.peer.callCard({ action: "present", id: "1" });
 		const refused = await who.lead.callCard({ action: "sign", id: "1", waive: "the merge is the proof" });
 		expect(refused.isError).toBe(true);
-		expect(boardResultText(refused)).toContain("`board.waiver`");
+		expect(boardResultText(refused)).toContain("`pen.waiver`");
 	});
 });
