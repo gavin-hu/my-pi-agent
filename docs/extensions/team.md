@@ -120,6 +120,7 @@ id counter, `seat.json`, `members/`, `mail/`, `claims/`, `hosts/` — with one w
 - A name belongs to a live record. Nothing renames a peer, and no session can take a name another live record holds without `--take`.
 - `/team leave` refuses while a card in your hand is open or the seat is yours — a leave that stranded either would be two refusals away from a session nobody can reach.
 - The switch is the whole round: `PI_DISABLED_EXTENSIONS=team` takes the cards and the mail with it. A build that names an older switch still closes the half it always closed.
+- A pane older than a landing that moved a module it imports keeps answering. Every mail action prunes before it fetches, and a prune whose sweep module left the tree is skipped rather than made the door's failure; a read that really lost a module it needs says `/reload`, not the bare specifier (#1728).
 
 ## Settings
 
