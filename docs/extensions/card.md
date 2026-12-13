@@ -28,12 +28,12 @@ card, and the other sixteen take an `id` — a call with an id is a card's verb,
 | Record what it promises | `card contract 4 path <plan file> goal … acceptance … scopeOut … verify …` |
 | Ask for the contract's signature | `card present 4` — the approval gate, then a person types `/board sign 4` |
 | Park a card | `card park 4 why "waiting on the API owner" [until "30d"]` — the reason is required |
-| Answer a park | `card resume 4 why "keep the old schema"` — the ruling lands as a note |
+| Answer a park | `card advance 4 why "keep the old schema"` — the ruling lands as a note |
 | Explain something | `card note 4 "why the retry is capped at three"` |
 | Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
 | Re-sign after the trunk moved | `card resign 4` — drops only the spot-check, keeping the contract and its approval |
 | Sign off finished work | `card present 4` runs the contract's command, a person signs, then `card advance 4` |
-| Put a finished card away | `card archive 4` — never one an open card still waits on; nothing un-archives |
+| Put a finished card away | `card sweep 4` — one card, or every one `olderThan` clears; never one an open card still waits on, and nothing un-archives |
 | Delete one | `card drop 4` — a `backlog` or a `done` card, or one you hold |
 | Land a reviewed card | `card land 4` — from the seat, on the trunk |
 
@@ -57,15 +57,15 @@ rest: contract, approval, execute, review, done.
 
 ## Reference
 
-**Verbs.** Sixteen, ten of them state changes beyond a note: `show` (read), `edit`, `take`, `release`, `advance`, `park`, `resume`, `note`, `contract`, `present`, `sign`, `resign`, `hand`, `archive`, `drop`, `land`. Every one reads `id` and its own fields; a field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
+**Verbs.** Fourteen, and every one reads `id` and its own fields: `show` (read), `edit`, `take`, `release`, `advance`, `park`, `note`, `contract`, `present`, `sign`, `resign`, `hand`, `drop`, `land` — plus the collection's three, which name no card but `sweep`'s. A field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
 
 **Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person or a decision, and `done` is closed. A lane is computed from the card's facts, never stored: a merge closes it, a park on an owned card blocks it, an approval that still covers the wording and the plan's text opens `execute`, an owned card is being planned, and nobody's card is in the pool. So `advance` is needed only for the step the facts have not taken yet, and re-planning an executing card is `contract`, which keeps the approval as a record and stops it speaking — the digest decides. `execute` needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
 needs the spot-check, a landing and the same plan, and is refused while a dependency is open. `park` records one
-`why` — there is no kind — and `resume` clears it: the lane the card returns to is the one its facts derive, so a
-card parked out of `execute` resumes there and one parked out of `plan` has to be planned again. `execute` and
+`why` — there is no kind — and `advance` clears it: the lane the card returns to is the one its facts derive, so a
+card parked out of `execute` returns there and one parked out of `plan` has to be planned again. `execute` and
 `done` re-read the plan where the write lands and refuse a card whose plan is gone. A card parked by somebody other
-than its holder resumes only for that session or the person, and one a person held (`/board hold 4` at a keyboard)
-resumes for a person alone — autonomy decides around a human decision, never through it.
+than its holder is lifted only for that session or the person, and one a person held (`/board hold 4` at a keyboard)
+is lifted for a person alone — autonomy decides around a human decision, never through it.
 
 **Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take` and the move to `execute`; under an `execute` card the work runs, bounded by the paths it claimed. The tools themselves are the build's, so a session on no team holds `card` and is refused every verb of it, with the same sentence its description opens on. `release` gives it back to `backlog` and
 frees only the holder's own claims. A claim dies with the card that earned it: at each turn start a session
@@ -96,9 +96,9 @@ conflict releases nothing. Past twelve hints the refusal asks for the directory 
 files would have been, because the paths are a boundary before they are a list.
 
 **Parking, archiving, dropping.** `park` keeps a card in the pool but takes it out of offers and the unassigned
-count until `until` (`30d`, `12h`, `90m`) or a `resume`; a claim puts it back too. On an owned card it moves the card
+count until `until` (`30d`, `12h`, `90m`) or an `advance`; a claim puts it back too. On an owned card it moves the card
 to `blocked`, and it leaves the spot-check alone: the run a moved trunk outgrew is superseded by `resign`, the one
-write that drops one. `archive` is one finished card, refused while another open card still records it as a
+write that drops one. `sweep` is one finished card (`id`) or every one a bound clears, each refused while another open card still records it as a
 dependency. `drop` is the delete: a `backlog` or a `done` card, or one this session holds, refused while another
 card waits on it — and it is also the only way to remove an archived card, since nothing un-archives.
 
