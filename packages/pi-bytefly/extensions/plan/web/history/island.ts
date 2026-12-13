@@ -13,6 +13,7 @@
 
 import type { ReviewPageData } from "../web-payload.ts";
 import { reviewPageData } from "../web-payload.ts";
+import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import type { SectionDigest } from "../../doc/digest.ts";
 import type { ReviewCaller } from "../../types.ts";
 import type { ApprovalEffects } from "../../types.ts";
@@ -36,6 +37,8 @@ export interface IslandFacts {
 	round(): number;
 	/** Whether this round may approve. */
 	canApprove(): boolean;
+	/** The chat's language, so the page's words are the session's. */
+	language(): InteractionLanguage | undefined;
 	/** What approving would do, for the dialog's own words. */
 	approval(): ApprovalEffects | undefined;
 	/** The revision to compare against, when the page named one. */
@@ -67,6 +70,7 @@ export function islandBuilder(facts: IslandFacts) {
 			token,
 			round: facts.round(),
 			canApprove: facts.canApprove(),
+			...(facts.language() === undefined ? {} : { language: facts.language() }),
 			...(approval === undefined ? {} : { approval }),
 		});
 	};

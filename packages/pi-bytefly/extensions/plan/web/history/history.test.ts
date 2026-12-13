@@ -92,6 +92,7 @@ describe("a comparison's island", () => {
 			round: () => 1,
 			canApprove: () => false,
 			approval: () => undefined,
+			language: () => undefined,
 		};
 		const build = islandBuilder(facts);
 

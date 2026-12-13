@@ -23,6 +23,7 @@ import {
 	mintToken,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { PlanNote } from "./ledger.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
@@ -114,19 +115,18 @@ export interface PlanReviewOptions {
 	 */
 	baselineText?: string;
 	/**
-	 * Whether this turn is answered from outside the terminal.
-	 *
-	 * A remote turn is skipped by the opener before any launcher runs: the tab would open on
-	 * a machine nobody is sitting at. Entering plan mode already refuses a remote turn, so
-	 * this is the rule enforced where the page is, not a second policy.
+	 * Whether this turn is answered from outside the terminal. A remote turn is skipped by the opener
+	 * before any launcher runs: the tab would open on a machine nobody is sitting at.
 	 */
 	remote?: boolean;
 	/**
-	 * Called once when the browser could not be opened, with the launcher's own words and
-	 * the URL the page answers on.
-	 *
-	 * The tab is the step, so a review that opens none waits on nobody: the caller says why —
-	 * and where to paste — instead of letting the decision time out in silence.
+	 * The chat's language, so the page speaks what the session speaks. Absent means English, which is
+	 * what every page said before it could be told.
+	 */
+	language?: InteractionLanguage;
+	/**
+	 * Called once when the browser could not be opened, with the launcher's own words and the URL the
+	 * page answers on: the tab is the step, so a review that opens none waits on nobody.
 	 */
 	onOpenFailure?: (reason: string, url: string) => void;
 }
@@ -281,6 +281,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 		let baselineText = options.baselineText;
 		// What approving would do this round; a later round replaces it, because the todo list may have moved.
 		let approval = options.approval;
+		let language = options.language;
 		const bodyLimit = deps.maxBodyBytes ?? MAX_BODY_BYTES;
 		// One token per holder: the page's own is minted here. The table owns the collision
 		// rule. A view's token is a viewer's, which is the whole of its write policy.
@@ -381,6 +382,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			round: () => roundId,
 			canApprove: () => canApprove,
 			approval: () => approval,
+			language: () => language,
 		});
 
 		/**
@@ -533,6 +535,7 @@ export function createPlanWebReview(store: PlanStore, deps: PlanWebReviewDeps): 
 			plan = next;
 			canApprove = !viewing && options_.canApprove === true;
 			approval = options_.approval;
+			language = options_.language;
 			baseline = options_.baseline;
 			baselineText = options_.baselineText;
 			watch.adopt(next.content);
