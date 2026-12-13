@@ -9,7 +9,16 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { assertDeferredPresent, deferredSpecifiers, digestOfFiles, keyedSpecifier, lazy, lazySeam } from "./lazy.ts";
+import {
+	assertDeferredPresent,
+	loadOrRepair,
+	deferredSpecifiers,
+	digestOfFiles,
+	keyedSpecifier,
+	lazy,
+	lazySeam,
+	moduleGone,
+} from "./lazy.ts";
 
 /**
  * One entry, run by a real runtime, printing whether two imports were one module.
@@ -155,6 +164,44 @@ describe("deferred modules", () => {
 		expect(digestOfFiles([here])).toMatch(/^[0-9a-f]{64}$/);
 		expect(digestOfFiles([here, here])).not.toBe(digestOfFiles([here]));
 		expect(digestOfFiles([join(dir, "missing.ts")])).toBeUndefined();
+	});
+});
+
+describe("a load the tree no longer has", () => {
+	/** The runtime's own answer to a specifier whose file is gone, on the two fields it varies. */
+	function missing(path: string, code = "ERR_MODULE_NOT_FOUND"): Error {
+		return Object.assign(new Error(`Cannot find module '${path}' imported from /pane/bus.ts`), { code });
+	}
+
+	test("is told apart from a module that has a file and a reason of its own", () => {
+		expect(moduleGone(missing("lib/a.ts"))).toBe(true);
+		expect(moduleGone(Object.assign(new Error("x"), { code: "MODULE_NOT_FOUND" }))).toBe(true);
+		expect(moduleGone(Object.assign(new Error("x"), { code: "ENOENT" }))).toBe(false);
+		expect(moduleGone(new Error("the module threw on its own first line"))).toBe(false);
+		expect(moduleGone("not a failure at all")).toBe(false);
+	});
+
+	test("keeps the specifier and adds the word that repairs the pane", async () => {
+		// The pane holds the path, not the file: nothing on this side can put it back, so the sentence
+		// has to name the one thing the reader can do — and still name what went missing.
+		await expect(loadOrRepair(Promise.reject(missing("lib/record/session/temps.ts")))).rejects.toThrow(
+			/run \/reload, then this call again — Cannot find module 'lib\/record\/session\/temps\.ts'/,
+		);
+	});
+
+	test("passes every other failure through as it came", async () => {
+		const thrown = new Error("the module threw on its own first line");
+		await expect(loadOrRepair(Promise.reject(thrown))).rejects.toThrow(thrown);
+		expect(await loadOrRepair(Promise.resolve("loaded"))).toBe("loaded");
+	});
+
+	test("stands a substitute in for the caller whose load is maintenance", async () => {
+		// The bus's sweep is the caller: every mail action prunes first, so a pane that lost the sweep's
+		// module must still answer its mail (#1728).
+		expect(await loadOrRepair(Promise.reject(missing("lib/a/sweep.ts")), "nothing to sweep")).toBe("nothing to sweep");
+		// And only for a gone module: a substitute must not swallow a module's own throw.
+		const thrown = new Error("the sweep threw on its own first line");
+		await expect(loadOrRepair(Promise.reject(thrown), "nothing to sweep")).rejects.toThrow(thrown);
 	});
 });
 

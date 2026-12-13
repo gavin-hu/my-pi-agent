@@ -21,11 +21,12 @@ import {
 	writeJsonAtomic,
 } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { busPaths, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+import { loadOrRepair } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { type HostIdentity, type HostRecord } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import { type BusMessage, holdsMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { ClaimsStore } from "./claims-store.ts";
 import type { MailStore } from "./mail-store.ts";
-import { MESSAGE_TTL_MS, UNHELD_GRACE_MS } from "./protocol.ts";
+import { MESSAGE_TTL_MS, NO_SWEEP, UNHELD_GRACE_MS } from "./protocol.ts";
 import type {
 	ClaimConflict,
 	ClaimRecord,
@@ -45,9 +46,9 @@ const STANDING_SWEEP_MS = 60_000;
  * load. This file is the entry's one statically-loaded module with room for them — `open.ts` and
  * `status.ts` reach the thunks, and the mail family is handed the sweep (#1211).
  */
-export const recordTypes = () => import("@gavin-hu/pi-bytefly/lib/record/session/record.ts");
-export const hostTypes = () => import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts");
-export const tempSweep = () => import("../session/temps.ts");
+export const recordTypes = () => loadOrRepair(import("@gavin-hu/pi-bytefly/lib/record/session/record.ts"));
+export const hostTypes = () => loadOrRepair(import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"));
+export const tempSweep = () => loadOrRepair(import("../session/temps.ts"), NO_SWEEP);
 
 export interface BusStoreOptions {
 	/** The repository bus directory, e.g. `<agent-dir>/repos/<id>/session-bus`. */
