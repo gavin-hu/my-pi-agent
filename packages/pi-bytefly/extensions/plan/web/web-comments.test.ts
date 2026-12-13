@@ -58,7 +58,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("a note written on the page", () =>
 			await page.keyboard.press("v");
 			await page.waitForSelector(card, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent(card)).toBe("say which flag");
-			expect(await page.textContent("#review-state")).toContain("unsaved");
+			// The tab's unsent notes are the Save door's mark, not a word in the chip (#1739).
+			expect(await page.isVisible("#save .review-save__dot")).toBe(true);
 		} finally {
 			await local.close();
 		}

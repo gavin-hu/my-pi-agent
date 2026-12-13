@@ -13,6 +13,7 @@
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Page } from "playwright-core";
+import { CASE_BUDGET_MS } from "../../../../../test/helpers/budget.ts";
 import { type TestBrowser } from "../../../../../test/helpers/browser.ts";
 import {
 	type Doc,
@@ -34,6 +35,23 @@ async function awaitStatus(page: Page, pattern: RegExp): Promise<void> {
 			return new RegExp(source).test(text);
 		},
 		pattern.source,
+		{ timeout: REVIEW_PAINT_MS },
+	);
+}
+
+/**
+ * Wait until a parking door says its own outcome.
+ *
+ * A save that lands confirms on the control that was pressed — the tick is the door's word, and the
+ * line a reader reads for a state stays empty, because a success is not a state (#1739).
+ */
+async function awaitDoor(page: Page, selector: string): Promise<void> {
+	await page.waitForFunction(
+		(target) => {
+			const word = (globalThis as unknown as { document: Doc }).document.querySelector(`${target} .review-door__word`);
+			return word !== null && /\u2713/.test(word.textContent ?? "");
+		},
+		selector,
 		{ timeout: REVIEW_PAINT_MS },
 	);
 }
@@ -90,7 +108,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 
 			await page.click("#save");
 			await page.click("#confirm-accept");
-			await awaitStatus(page, /Filed into rev/);
+			await awaitDoor(page, "#save");
+			expect(await page.textContent("#status")).toBe("");
 			// The page does not leave: it stays for the revision the model writes next.
 			expect(await page.textContent("#review-state")).toContain("with Pi");
 		} finally {
@@ -115,7 +134,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 			await addComment(page);
 			await page.click("#save");
 			await page.click("#confirm-accept");
-			await awaitStatus(page, /Filed into rev/);
+			await awaitDoor(page, "#save");
+			expect(await page.textContent("#status")).toBe("");
 			expect(await page.textContent("#review-state")).toContain("with Pi");
 			// Parked: the round is Pi's, so the three dispositions are off, Back is the reader's one door,
 			// and the chip's mark is the kit's ring, turning.
@@ -191,7 +211,8 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 		try {
 			await page.click("#save");
 			expect(await page.isVisible("#confirm-dialog")).toBe(false);
-			await awaitStatus(page, /Filed into rev/);
+			await awaitDoor(page, "#save");
+			expect(await page.textContent("#status")).toBe("");
 			expect(await page.textContent("#review-state")).toContain("with Pi");
 		} finally {
 			await local.close();
@@ -267,4 +288,37 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's deliberate endings", 
 			await local.close();
 		}
 	});
+
+	test(
+		"the door's confirmation expires, and the page's own word comes back",
+		async () => {
+			// A confirmation nobody asked for must not outlive its press: the tick is the door's for
+			// DOOR_WORDS_MS and then the label is the page's again. The sentence it replaced stays in the
+			// tooltip and the announce region, so the rev proof is still there after the word has gone (#1739).
+			const local = await mountReview(REVIEW_PAGE);
+			const page = await openReview(browser, local.url);
+			try {
+				await page.click("#save");
+				await awaitDoor(page, "#save");
+				expect(await page.$eval("#save", (node) => node.getAttribute("title"))).toContain("Filed into rev");
+				expect(await page.textContent("#review-announce")).toContain("Filed into rev");
+				// The chip carries the turn and the plan's count, never the tab's unsent notes.
+				expect(await page.textContent("#review-state")).not.toContain("unsaved");
+				await page.waitForFunction(
+					() => {
+						const word = (globalThis as unknown as { document: Doc }).document.querySelector(
+							"#save .review-door__word",
+						);
+						return word !== null && !/\u2713/.test(word.textContent ?? "");
+					},
+					undefined,
+					{ timeout: REVIEW_PAINT_MS },
+				);
+				expect(await page.textContent("#save .review-door__word")).toBe("Save feedback");
+			} finally {
+				await local.close();
+			}
+		},
+		CASE_BUDGET_MS,
+	);
 });

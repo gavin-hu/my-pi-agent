@@ -350,6 +350,8 @@ export interface PageWords {
 	save: string;
 	back: string;
 	more: string;
+	/** The mark's sentence: what a tab's unsent notes mean, read as the Save button's description. */
+	unsaved: string;
 	viewOnly: string;
 	approveSentence: string;
 	saveSentence: string;
@@ -363,6 +365,7 @@ const WORDS: Record<InteractionLanguage, PageWords> = {
 		save: "Save feedback",
 		back: "Back to Pi",
 		more: "More",
+		unsaved: "Unsaved notes \u2014 save to file them.",
 		viewOnly: "View only",
 		approveSentence: "runs the plan and returns these comments; keeps planning.",
 		saveSentence: "returns these comments to the plan and keeps planning.",
@@ -374,6 +377,7 @@ const WORDS: Record<InteractionLanguage, PageWords> = {
 		save: "保存反馈",
 		back: "返回 Pi",
 		more: "更多",
+		unsaved: "笔记尚未保存。",
 		viewOnly: "只读",
 		approveSentence: "运行计划并带回这些评论；继续规划。",
 		saveSentence: "把这些评论交回计划，并继续规划。",
