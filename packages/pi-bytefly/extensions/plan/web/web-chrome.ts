@@ -57,9 +57,9 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     if (reloadEl) reloadEl.hidden = false;
   }
 
-  // The always-visible header chip: connection, comment count, and whether there are edits
-  // the file does not have yet. The three settled words are this page's; the stream's four words
-  // and their tones are the kit's table, so a reader sees the same ones on every served page.
+  // The always-visible header chip: whose the turn is, and how many of the plan's notes are open.
+  // The three settled words are this page's; the stream's four words and their tones are the kit's
+  // table, so a reader sees the same ones on every served page.
   function updateState() {
     if (!stateEl) return;
     // The count is the *open* notes — what a reader is left to answer — and it says so: the one
@@ -67,10 +67,15 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     // and the column's head cannot disagree about how many notes there are (#1674).
     var count = notesTally(notes).open;
     var suffix = " \u00b7 " + count + (count === 1 ? " open note" : " open notes");
-    if (dirty && !saved && !approved && !closed) suffix += " \u00b7 unsaved";
     // A settled review says so whatever the connection is doing: settling ends the stream, and
     // none of these three is a stream state.
     var settled = approved || saved || closed;
+    // This tab's unsent notes are the *door's* fact, not the chip's: the chip names the turn, and the
+    // count beside it is the plan's list. A dot on the Save control says "something here is not
+    // filed" where a reader would press to file it, and the sentence behind the mark is the
+    // button's own description — so nothing is encoded by the dot alone (#1739).
+    var dot = saveButton && saveButton.querySelector ? saveButton.querySelector(".review-save__dot") : null;
+    if (dot) dot.hidden = !dirty || settled;
     // Parked is not settled: the round went back to Pi (a save, a refine) and the page stays for the
     // revision. The word is "working" because that is what the reader is owed — the terminal has the
     // round, and this page is what follows it (891858).
@@ -97,8 +102,8 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   /**
    * The page answered its ask and is waiting for the revision.
    *
-   * The review is not over, so the chip stops saying "unsaved" and says who has it; the writes go
-   * off because the plan they would land on is about to be replaced. The ask is over either way, so
+   * The review is not over, so the chip says who has it; the writes go off because the plan they
+   * would land on is about to be replaced. The ask is over either way, so
    * the in-flight flag clears here: what is true now is that the turn is Pi's (#1738).
    */
   function markParked() {
@@ -151,6 +156,64 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     if (refineButton) refineButton.disabled = busy || role === "viewer";
     if (saveButton) saveButton.disabled = busy || !owner;
     if (cancelButton) cancelButton.disabled = asking || !owner;
+    paintDoors();
+  }
+
+  // A parking door's own word, and the outcome it shows for a moment after the round goes to Pi.
+  //
+  // The clean label is read once from the word the page served it in, so a door returns to the page's
+  // language rather than to a string this bundle repeats — a zh page confirms in zh, and the door
+  // never learns a second name. A page with no Refine control (a viewer) simply paints nothing.
+  var DOOR_WORDS_MS = 2500;
+  var doorNames = ["save", "refine"];
+  var doorClean = { save: "", refine: "" };
+  var doorShown = { save: "", refine: "" };
+  var doorTimer = 0;
+
+  function doorWord(name) {
+    var button = name === "refine" ? refineButton : saveButton;
+    return button && button.querySelector ? button.querySelector(".review-door__word") : null;
+  }
+
+  function paintDoors() {
+    for (var i = 0; i < doorNames.length; i += 1) {
+      var word = doorWord(doorNames[i]);
+      if (word) word.textContent = doorShown[doorNames[i]] || doorClean[doorNames[i]];
+    }
+  }
+
+  // The words the page served those doors in, captured before anything can repaint them.
+  for (var d = 0; d < doorNames.length; d += 1) {
+    var served = doorWord(doorNames[d]);
+    if (served) doorClean[doorNames[d]] = served.textContent || "";
+  }
+
+  /**
+   * A parking door landed: it says its own outcome for a moment, and the server's sentence rides its
+   * tooltip and the announce region.
+   *
+   * The line stays quiet, because a success is not a state: the chip has already turned to
+   * working-with-Pi, and the reader's question ("did mine land?") is asked and answered on the
+   * control they pressed. The word expires, because a confirmation nobody asked for must not outlive
+   * its press — the same rule the note undo follows on this page (web-comments.ts).
+   */
+  function confirmDoor(name, sentence) {
+    var button = name === "refine" ? refineButton : saveButton;
+    var word = doorWord(name);
+    if (!button || !word || !doorClean[name]) return;
+    doorShown[name] = doorClean[name] + " \u2713";
+    paintDoors();
+    button.title = sentence;
+    // The ask this door painted ("Saving…") is not a state the page still has: the door that answered
+    // owns the sentence now, and the line is left empty rather than holding the request it sent.
+    setStatus("");
+    if (announceEl) announceEl.textContent = sentence;
+    if (doorTimer) window.clearTimeout(doorTimer);
+    doorTimer = window.setTimeout(function () {
+      doorTimer = 0;
+      doorShown[name] = "";
+      paintDoors();
+    }, DOOR_WORDS_MS);
   }
 
   /** A door was pressed: the verbs go off and the status line says what is being asked. */

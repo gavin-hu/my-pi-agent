@@ -384,6 +384,8 @@ ${WEB_ROW_JS}
       rev: function () { return typeof data.rev === "string" ? data.rev : ""; },
       settled: function () { return saved || approved || closed; },
       setStatus: setStatus,
+      // A parking door's success lands on the door: the chip has the turn, the door has the proof.
+      confirm: confirmDoor,
       // Both islands are in this page's hands, so a conflict is answered by re-reading and carrying
       // the draft onto the revision that landed, not by disabling the writes.
       reload: function (say) { reloadIsland(say); },
