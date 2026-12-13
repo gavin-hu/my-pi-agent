@@ -83,6 +83,13 @@ ${WEB_LAYER_CSS}
    styles it through the toolbar rather than wearing a class of its own. */
 .review-bar .bf-status{max-width:42ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .review-bar .bf-status:empty{display:none}
+/* The control row gives the kit's new target its air back: #1702 raised a plain button's floor to
+   24px for a finger, which grew this row by 2px and the document start with it (#1708). The button
+   keeps its 24 — the page takes the pixels out of the row's own padding, 5 to 4, so the phone's
+   document begins at 224 again and the fold's 44 target and the band's one row are untouched.
+   The row reaches this page through the head's controlsClass hook, because a page may not state a
+   rule for a shell zone (page-shell) and the row's height is the page's to spend. */
+.review-ctl{padding-top:4px;padding-bottom:4px}
 /* The finish block: what this page's own decisions do, in the reader's role. No frame — it sat in the
    rail's head as the only boxed thing on the page, above the outline it exists to show (#1680). */
 .review-finish{margin:0 0 var(--space-2);padding:0;color:var(--muted);font-size:var(--fs-xs);line-height:var(--lh-snug)}
@@ -527,6 +534,8 @@ ${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to re
 <p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`),
 				controls: row === "" ? undefined : raw(row),
 				identityClass: "review-bar",
+				// The control row is the page's own row, and the page spends 2px of its padding here (#1708).
+				controlsClass: "review-ctl",
 			},
 			body: {
 				...(hasOutline
