@@ -27,6 +27,7 @@ import {
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { boardKeysSheet } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
+import { RING_CSS } from "./ring.ts";
 import { BOARD_CSS } from "./styles.ts";
 
 /**
@@ -48,6 +49,12 @@ export type PageView = "works" | "mails";
 
 /** Every view, in the order the strip lists them. */
 export const PAGE_VIEWS: readonly PageView[] = ["works", "mails"];
+
+/**
+ * The document's whole stylesheet: the board's page sheet, and the ring a card's holder wears inside a
+ * turn — two sheets, each owned by the module that decides it, worn together by the one document.
+ */
+const PAGE_CSS = raw(`${BOARD_CSS}${RING_CSS}`);
 
 /**
  * Render the document for one initial view.
@@ -73,7 +80,7 @@ export function renderBoardPage(input: {
 	return `<!doctype html>
 <html lang="en" data-view="${view}"${baseAttribute(base)}>
 <head>
-${docHead({ title: tabTitle("team"), css: BOARD_CSS, base })}
+${docHead({ title: tabTitle("team"), css: PAGE_CSS, base })}
 </head>
 <body class="bf-app">
 ${widthWarning()}

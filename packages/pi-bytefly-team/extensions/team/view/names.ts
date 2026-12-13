@@ -62,6 +62,9 @@ export const BOARD_CLASS = {
 	// edge, before its name.
 	rowTop: "board-row__top",
 	rowOwner: "board-row__owner",
+	// The ring a holder inside a turn wears, before the name it qualifies: a mark, so the words it
+	// stands for travel in the row's description rather than in the ornament.
+	rowSpin: "board-row__spin",
 	rowHead: "board-row__head",
 	rowNotes: "board-row__notes",
 	rowPaths: "board-row__paths",

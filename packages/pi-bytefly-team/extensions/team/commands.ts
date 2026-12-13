@@ -3,7 +3,9 @@
  *
  * A bare `/board` prints the board — the text `card list` returns, run through the
  * dispatch that call uses — while `open` serves the page and `close` ends it; `sign <id>` writes the one
- * signature the card owes; `hold <id> --why` is a person's brake; `next` is this session's own. The
+ * signature the card owes; `hold <id> --why` is a person's brake. Four words, and the boundary that used
+ * to be a fifth is `/next`'s: replacing the session is the session's own act, so it has a command rather
+ * than a word of this one. The
  * signs are the keyboard's: a `/` word is a keystroke, which is the one fact this host can read as
  * attendance, so the label a session carries is what the record *keeps* and never what admits a sign.
  * Everything else a session does to a card is `card`'s, so none of it has a second door here —
@@ -33,6 +35,15 @@ export const BOARD_COMMAND = "board";
 
 /** The lead mode's own door, beside the page's: one command each, so neither word grows a dialect. */
 export const LEAD_COMMAND = "lead";
+
+/**
+ * The boundary's own door: replacing the session is not one of the board's four words.
+ *
+ * It is a command of its own and not a word of the board's because the act is the session's, while a
+ * board word reads the board or spends the pen. The gate it keeps is the board's, read fresh at the
+ * keystroke: a card this session still holds is what a replacement would be leaving rather than finishing.
+ */
+export const NEXT_COMMAND = "next";
 
 /**
  * The words `/lead` takes, in the order a person meets them — a spelling, the one slot it takes, and
@@ -307,7 +318,7 @@ const runRead = async (door: Door, ctx: ExtensionCommandContext): Promise<void> 
 	});
 };
 
-const runNext: Runner = async (door, ctx) => {
+const runNext = async (door: Door, ctx: ExtensionCommandContext): Promise<void> => {
 	// The boundary is this session's own: what it still holds is the one fact that decides whether
 	// a fresh transcript is a start or an escape. A `blocked` card is parked by somebody else's
 	// decision, so it does not hold the door — and can say so on the next session's own line.
@@ -361,21 +372,20 @@ const runClose: Runner = async (door, ctx) => {
 };
 
 /** The one failure a replacement can report, because the replacement is the thing that says nothing. */
-export const NEXT_CANCELLED = "board: the new session was cancelled — nothing was replaced";
+export const NEXT_CANCELLED = "next: the new session was cancelled — nothing was replaced";
 
 /** What a card typed after `next` gets: the boundary is the session's, not the word's. */
-export const NEXT_TAKES_NO_CARD =
-	"board: /board next takes no card — the session it starts finds yours on its first turn";
+export const NEXT_TAKES_NO_CARD = "next: /next takes no card — the session it starts finds yours on its first turn";
 
 /** What a word typed after `open` gets: the tab is drawn by the page, not spelled at a keyboard. */
 export const OPEN_TAKES_NO_WORDS =
 	"board: open takes no words — the page's own Board and Team tabs switch in the browser";
 
 /**
- * The words the command accepts, in the order a user meets them: the page's pair, the pen's three, then
- * the session's own. One table, four surfaces — the description, the mistyped-word line, the completer
- * and the parser — so a word is added once. `sign` takes no term because the gate is the card's, not the
- * person's to name.
+ * The words the command accepts, in the order a user meets them: the page's pair, then the pen's. One
+ * table, four surfaces — the description, the mistyped-word line, the completer and the parser — so a
+ * word is added once. `sign` takes no term because the gate is the card's, not the person's to name;
+ * `next` is not here, because it replaces the session and that is `/next`'s own door.
  *
  * `land` is the pen's third act and not a tool's, since #1736: a sign that cannot be published is half a
  * judgement, and the two callers who most need the landing — the person who signed, and a session holding
@@ -387,7 +397,6 @@ export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "sign", card: true, flags: [WHY_FLAG], run: runSign },
 	{ word: "hold", card: true, flags: [HOLD_FLAG], run: runHold },
 	{ word: "land", card: true, run: runLand },
-	{ word: "next", strays: NEXT_TAKES_NO_CARD, run: runNext },
 ];
 
 /** The door a word belongs to that this command does not have, as the line that hands it over. */
@@ -433,6 +442,7 @@ export const AWAY_WORDS: readonly AwayWord[] = [
 	{ typed: "review", door: { kind: "word", line: "/board sign <id>" } },
 	{ typed: "exit", door: { kind: "word", line: "/board close" } },
 	{ typed: "stop", door: { kind: "word", line: "/board close" } },
+	{ typed: "next", door: { kind: "word", line: "/next" } },
 	{ typed: "archive", door: { kind: "tool", tool: "card", line: "card sweep <id>", by: "a session on the team" } },
 	{
 		typed: "delegate",
@@ -462,7 +472,7 @@ export function registerCommands(
 ): void {
 	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
 	pi.registerCommand(BOARD_COMMAND, {
-		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, land the card that sign released, hold a card only a person lifts, or start a fresh session: ${usageLine()} The seat is \`/lead\`'s — a word from it is answered here.`,
+		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, land the card that sign released, or hold a card only a person lifts: ${usageLine()} The seat is \`/lead\`'s, and the session's own boundary \`/next\`'s — a word from either is answered with it.`,
 		getArgumentCompletions: (prefix: string) => {
 			// Lowercased, because that is what the handler parses: `/board SI 4` signs, so `/board SI`
 			// has to complete. The table is the whole vocabulary: this door has no flag to offer.
@@ -482,7 +492,7 @@ export function registerCommands(
 			const row = BOARD_WORDS.find((entry) => entry.word === word);
 			if (row === undefined) {
 				// A word another door owns is answered with that door, and only a word nobody owns earns the
-				// list of the ones here: a crossing is one line a reader can act on, and five are not.
+				// list of the ones here: a crossing is one line a reader can act on, and four are not.
 				const away = AWAY_WORDS.find((entry) => entry.typed === word);
 				const text =
 					away === undefined ? `board: "${word}" is not a word this command knows — try ${wordHelp()}` : awayLine(away);
@@ -496,6 +506,16 @@ export function registerCommands(
 				return say(ctx, { text: row.strays ?? strayRefusal(row), tone: "warning" });
 			}
 			return row.run(door, ctx, row, read.parsed);
+		},
+	});
+	// The boundary's own door. It takes no word and no flag, because the one fact it decides on is the
+	// cards this session still holds and not a term the reader supplies; a stray word earns the sentence
+	// that says where the session it starts finds them.
+	pi.registerCommand(NEXT_COMMAND, {
+		description: `Start a fresh session once nothing of yours is open: \`/next\`. It refuses while a card of this session's is in \`plan\` or \`execute\`, naming each and the release that clears the door; \`/new\` starts a session without the check.`,
+		handler: async (args: string, ctx: ExtensionCommandContext) => {
+			if (args.trim() !== "") return say(ctx, { text: NEXT_TAKES_NO_CARD, tone: "warning" });
+			return runNext(door, ctx);
 		},
 	});
 }
@@ -544,7 +564,7 @@ function dropLine(dropped: StaleDrop, status: BoardPageStatus): string {
 export type NextAsk = { unreadable: true } | { held: readonly Card[] };
 
 /**
- * Why `/board next` will not start a session yet, or `undefined` when the boundary is clear.
+ * Why `/next` will not start a session yet, or `undefined` when the boundary is clear.
  *
  * The gate is this session's own work: a card in `plan` or `execute` is one the transcript was still
  * holding, and a new one would be leaving rather than finishing. `blocked` is not that — it waits on
@@ -554,15 +574,15 @@ export type NextAsk = { unreadable: true } | { held: readonly Card[] };
  */
 export function nextRefusal(ask: NextAsk): string | undefined {
 	if ("unreadable" in ask) {
-		return "board: /board next could not read the board just now — nothing is proved about your cards; /new starts a session anyway";
+		return "next: /next could not read the board just now — nothing is proved about your cards; /new starts a session anyway";
 	}
 	const open = ask.held.filter((card) => card.lane === "plan" || card.lane === "execute");
 	const first = open[0];
 	if (first === undefined) return undefined;
 	const named = open.map((card) => `${cardRef(card.id)} in ${card.lane}`).join(", ");
 	return open.length === 1
-		? `board: ${named} is still yours — close it, or \`card release ${first.id}\` to start fresh`
-		: `board: ${named} are still yours — close each, or \`card release <id>\` to start fresh`;
+		? `next: ${named} is still yours — close it, or \`card release ${first.id}\` to start fresh`
+		: `next: ${named} are still yours — close each, or \`card release <id>\` to start fresh`;
 }
 
 /** The cards this session holds, or the answer that says the board could not be read for them. */

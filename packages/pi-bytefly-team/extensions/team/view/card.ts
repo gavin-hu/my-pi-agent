@@ -330,6 +330,11 @@ export const BOARD_CARD_JS = String.raw`(function () {
     if (card.owner !== undefined) {
       var heldBy = board.nameOf(board.view, card.owner);
       var address = board.addressOf(board.view, card.owner);
+      // The ring is the holder's turn, drawn on every held card and inked only while the session is inside
+      // one: the box is reserved in both states, so a turn starting never moves the name beside it. It
+      // carries no text of its own — the sentence is the row's description below, from the one resolver
+      // the Agents column reads (#1357).
+      meta.appendChild(el("span", N.rowSpin, ""));
       var owner = el("span", N.rowOwner, heldBy);
       // The address stays one hover away and never on the line: it is what a peer sends to, and the
       // name is what a reader knows — the shape #1059 gave the Agents column. Both words come from the
@@ -337,6 +342,17 @@ export const BOARD_CARD_JS = String.raw`(function () {
       // since would otherwise hover a word nothing answers.
       if (heldBy !== address) owner.title = "Addressed as " + address + " on the bus.";
       meta.appendChild(owner);
+      if (card.working === true) {
+        var mate = board.teammateOf(board.view, card.owner);
+        var said = board.wordOf(mate === undefined ? { state: "live" } : mate);
+        // The words, not a stamp: a stamp draws the age alone and keeps the wording on its title, and
+        // this sentence is read rather than hovered.
+        var turn = said.at === undefined ? said.word : board.sentence(said.wording, board.ago(said.at));
+        var working = el("span", "sr-only", heldBy + " \u2014 " + turn);
+        working.id = "card-working-" + card.id;
+        meta.appendChild(working);
+        described.push(working.id);
+      }
     }
     // The stamp is the age of the lane, not of the last write. updatedAt moves on every write, so a
     // card three days into blocked read "5m" the moment somebody filed a note against it -- the one
@@ -409,6 +425,22 @@ export const BOARD_CARD_JS = String.raw`(function () {
   }
 
   board.cardNode = cardNode;
+
+  /**
+   * Whether each drawn card's holder is inside a turn, painted on the node the frame kept.
+   *
+   * Its own pass rather than a term in the face's key: a turn starting is not the record moving, and
+   * replacing the node for it would take the reader's hover and focus off the card they are on — the loss
+   * the face key exists to prevent. The frame is the answer, so a lane repainted whole gets the same
+   * attribute from this walk, and a card nobody holds is never asked.
+   */
+  board.paintSpin = function (view) {
+    var nodes = document.querySelectorAll(".board-row");
+    for (var i = 0; i < nodes.length; i++) {
+      var card = board.findCard(view, nodes[i].getAttribute("data-card"));
+      marked(nodes[i], "data-working", card !== undefined && card.working === true);
+    }
+  };
 
   /**
    * Draw one lane's cards: the faces' own key decides, and a column whose keys did not move is not
