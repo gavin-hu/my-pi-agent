@@ -146,15 +146,16 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 		expect(addressed(page)).toBe("mails");
 	});
 
-	test("draws the Mails desk as three columns, from its own edge", async () => {
+	test("draws the Mails desk as two columns, and the reading one wider", async () => {
 		// The desk is the tab's whole body: left in a track of a three-column grid it stopped 20rem short of
-		// the window's edge with a blank band beside it. It states its own tracks now — the cards the mail is
-		// about, the mail that names them, and the message — and the first column opens where the desk does.
+		// the window's edge with a blank band beside it. It states its own tracks now — the threads, and the
+		// thread one of them opened — and the list opens where the desk does, with the pane wider than it.
 		const page = await board.reuse();
 		await page.click("#board-view-mails");
-		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list .bf-section__cap", {
+		await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list", {
 			timeout: PAINT_MS,
 		});
+		expect(page).toBeDefined();
 		const box = await page.evaluate(() => {
 			const document = (globalThis as unknown as { document: Doc }).document;
 			const of = (selector: string): { left: number; right: number; width: number } => {
@@ -167,14 +168,12 @@ describe.skipIf(CHROME === undefined)("the window's address", () => {
 			};
 			return {
 				desk: of("#board-desk"),
-				cards: of("#board-desk-cards"),
 				list: of("#board-desk-list"),
 				read: of("#board-desk-read"),
 			};
 		});
-		// The cards column opens at the desk's own edge, the list follows it, and the message takes the rest.
-		expect(Math.abs(box.cards.left - box.desk.left)).toBeLessThan(1);
-		expect(box.cards.right).toBeLessThanOrEqual(box.list.left + 1);
+		// The list opens at the desk's own edge, the pane takes the rest, and the pane is the wider of the two.
+		expect(Math.abs(box.list.left - box.desk.left)).toBeLessThan(1);
 		expect(box.list.right).toBeLessThanOrEqual(box.read.left + 1);
 		expect(box.read.right).toBeLessThanOrEqual(box.desk.right + 1);
 		expect(box.read.width).toBeGreaterThan(box.list.width);

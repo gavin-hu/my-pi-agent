@@ -104,24 +104,22 @@ export const BOARD_CLASS = {
 	dialogNoteAt: "board-dialog__note-at",
 	dialogNoteText: "board-dialog__note-text",
 
-	// The bus, as the mails tab draws it — the panes, and the agents' column the roster's sheet keeps.
+	// The bus, as the mails tab draws it — two columns: the threads, and the thread one of them opened.
 	team: "board-team",
 	teamColumn: "board-team__column",
 	teamEmpty: "board-team__empty",
 	teamSkeleton: "board-team__skeleton",
-	/** The cards column: the cards the mail is about, under the kit's `cards` caption. */
-	deskCards: "board-desk__cards",
-	/** The card list: one row per card a message names, newest first and `no card` last. */
-	deskCardList: "board-desk__card-list",
-	deskCardRow: "board-desk__card-row",
-	/** The row's envelope: the ref, the title, the debt, and the count the mails column keeps. */
-	deskCardTop: "board-desk__card-top",
-	deskCardRef: "board-desk__card-ref",
-	deskCardTitle: "board-desk__card-title",
-	deskCardMark: "board-desk__card-mark",
-	deskCardCount: "board-desk__card-count",
-	/** The row's second line: the card's lane and owner, or what the board holds instead. */
-	deskCardFacts: "board-desk__card-facts",
+	/** The thread list: one row a card, newest first, under the two section caps. */
+	deskThreads: "board-desk__threads",
+	/** One thread, drawn as the board draws the card that names it. */
+	thread: "board-desk__thread",
+	threadTop: "board-desk__thread-top",
+	threadTitle: "board-desk__thread-title",
+	threadReason: "board-desk__thread-reason",
+	threadOwed: "board-desk__thread-owed",
+	threadMeta: "board-desk__thread-meta",
+	threadMail: "board-desk__thread-mail",
+	threadRecord: "board-desk__thread-record",
 
 	// Left: one row per session, the lead pinned first.
 	agents: "board-team__agents",
@@ -165,57 +163,37 @@ export const BOARD_CLASS = {
 	teamLanes: "board-team__lanes",
 	// A person's lines: the cards one session holds, one line each.
 
-	// The desk: the bus's own tab — the cards the mail is about, the mail list, and the message it opened.
-	// The three columns are one element's children, so a frame paints a pane and moves nothing.
+	// The desk: two hosts in one element, so a frame paints a host and moves nothing else.
 	desk: "board-desk",
 	/** The mails panel itself: the desk's height comes from here, or no pane can scroll. */
 	deskPanel: "board-desk__panel",
 	deskList: "board-desk__list",
 	deskRead: "board-desk__read",
-	/** The list's own box: one row per message, the newest at the top. */
-	deskListBody: "board-desk__list-body",
+	/** The pane's head: the column's name, the card's ref, and the count. */
+	deskHead: "board-desk__head",
+	deskHeadRef: "board-desk__head-ref",
+	/** One message, one row: byline, debt, text, and its own register under the text. */
+	said: "board-desk__said",
+	saidWho: "board-desk__who",
+	saidFacts: "board-desk__facts",
+	saidPaths: "board-desk__paths",
+	saidDoors: "board-desk__doors",
 	/** The band's own pane body: a mission group's box, under its caption. */
 	paneBody: "board-team__pane-body",
-	mail: "board-mail",
-	mailBody: "board-mail__body",
+	/** A message's two ends: a name, its dot, and the arrow between them. */
 	mailFrom: "board-mail__from",
 	mailArrow: "board-mail__arrow",
 	mailTo: "board-mail__to",
-	/** The message clipped under a row's own line: what the reader opens the row to read whole. */
-	mailText: "board-mail__text",
-	/** The opened message's own head: the kind, the two ends, and the stamp. */
-	mailHead: "board-mail__head",
-	/** The whole body, at the desk's measure. */
+	/** The whole body, as the message said it. */
 	mailWhole: "board-mail__whole",
-	mailFacts: "board-mail__facts",
-	mailRail: "board-mail__rail",
-	/** The one link in that block: the card a message is about, pressed to open its record. */
-	mailFactLink: "board-mail__fact-link",
 	/** A name inside a row: it is the flex item that may be cut, so the ellipsis lands on a box. */
 	mailName: "board-mail__name",
-	/** The way back from a message to the list, at the width that shows one track at a time. */
-	mailBack: "board-mail__back",
 	/** The kind, as a row's first word: the act a reader sorts by before opening one. */
 	mailKind: "board-mail__kind",
-	/** The card a single-message row is about: the ref, pressed to narrow the desk to it. */
-	mailCard: "board-mail__card",
-	/** The debt a message states under its head: what the row promised, where it is acted on. */
+	/** The debt a message states under its byline: what it owes, and the one line it is acted on. */
 	mailDebt: "board-mail__debt",
 	/** The text's first line, weighted as the message's subject. */
 	mailSubject: "board-mail__subject",
-	/** The other messages this one is read with, one fence a line. */
-	mailChain: "board-mail__chain",
-	mailFence: "board-mail__fence",
-	mailFenceWho: "board-mail__fence-who",
-	mailFenceText: "board-mail__fence-text",
-	/** The named files, one to a line and in mono: paths are something a reader types. */
-	mailPaths: "board-mail__paths",
-	/** The commands the message makes available, in words a reader types. */
-	mailDoors: "board-mail__doors",
-	/** A card's head over its mail: the caption's box with a ref, a title and a count. */
-	mailGroup: "board-mail__group",
-	mailGroupRef: "board-mail__group-ref",
-	mailGroupTitle: "board-mail__group-title",
 
 	// An age, wherever one is printed: a stamp the ticker keeps honest, pushed to the row's edge.
 	stamp: "board-stamp",

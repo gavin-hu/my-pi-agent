@@ -36,8 +36,7 @@ import { BOARD_CSS } from "./styles.ts";
  * members were a column of names with its own tab, costing a third of the width for six rows, and its facts
  * answered three questions a reader asks elsewhere: who is here is a line in the chrome, what each holds is a
  * lane's foot, and what waits on the seat is the band at the top of the works. Two tabs, one noun each: the
- * round and the bus — and the bus's desk is three columns: the cards its mail is about, the mail that names
- * them, and the message.
+ * round and the bus — and the bus's desk is two columns: the threads, and the thread one of them opened.
  *
  * The words a reader sees (`Works`, `Mails`) are the strip's labels; these values are the wire — the `?view=`
  * a link carries, the document's `data-view`, the pages' stylesheet — so renaming a tab is a change to one
@@ -131,10 +130,9 @@ ${appHead({
     </div>
   </section>
   <section class="${N.panel} ${N.deskPanel}" id="board-view-panel-mails" role="tabpanel" aria-labelledby="board-view-mails"${view === "mails" ? "" : " hidden"}>
-    <div class="${N.team} ${N.desk}" id="board-desk" data-reading="false">
-      <section class="${N.deskCards}" id="board-desk-cards" aria-label="Cards"></section>
-      <section class="${N.deskList}" id="board-desk-list" aria-label="Mail"></section>
-      <section class="${N.deskRead}" id="board-desk-read" aria-label="Message" tabindex="-1"></section>
+    <div class="${N.team} ${N.desk}" id="board-desk">
+      <section class="${N.deskList}" id="board-desk-list" aria-label="Threads"></section>
+      <section class="${N.deskRead}" id="board-desk-read" aria-label="Thread" tabindex="-1"></section>
     </div>
   </section>
 </main>

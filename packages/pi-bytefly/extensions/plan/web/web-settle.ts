@@ -12,6 +12,12 @@
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
+/**
+ * The door a parking write came through: the control that says its own outcome, in its own words, once
+ * the round has gone back to Pi.
+ */
+export type SettleDoor = "save" | "refine";
+
 /** What a settlement reads of the page, and the changes it reports. */
 export interface SettleDeps {
 	/** The path a write goes to, without its query string. */
@@ -35,6 +41,14 @@ export interface SettleDeps {
 	/** Whether the review has already ended, by any of the three routes. */
 	settled(): boolean;
 	setStatus(text: string, kind?: string): void;
+	/**
+	 * A parking door landed: it says its own outcome, and the server's sentence rides its tooltip and the
+	 * announce region.
+	 *
+	 * A success is not a state, so it does not go to the line: the chip has already turned to `working ·
+	 * with Pi`, and the reader's question — did mine land — is asked on the control they pressed.
+	 */
+	confirm(door: SettleDoor, sentence: string): void;
 	/**
 	 * Re-read the island that replaced this page's, carrying the draft onto it, and say why.
 	 *
@@ -129,6 +143,7 @@ export function submitNotes(
 	failText: string,
 	onOk: (() => void) | null,
 	direction?: string,
+	door?: SettleDoor,
 ): Promise<SettleResult> {
 	return deps
 		.post(url + "?token=" + encodeURIComponent(deps.token()), {
@@ -150,7 +165,11 @@ export function submitNotes(
 				// "did my note land" is a fact a reader can compare with the header rather than a feeling.
 				const body = result.body as { rev?: unknown } | null;
 				const rev = body && typeof body.rev === "string" ? body.rev : undefined;
-				deps.setStatus(rev === undefined ? okText : okText.replace("{rev}", rev), "saved");
+				const said = rev === undefined ? okText : okText.replace("{rev}", rev);
+				// A round that goes back to Pi confirms on the door that was pressed; a review that ends
+				// states itself in the line, because the line is the last thing that page says.
+				if (door === undefined) deps.setStatus(said, "saved");
+				else deps.confirm(door, said);
 				if (onOk) onOk();
 				deps.updateState();
 				return { outcome: "ok" as const };
@@ -183,7 +202,9 @@ export function submitNotes(
  *
  * A save is a round, not an ending. The plan is about to be rewritten from what the reader just
  * sent, and the page is the place to read it, so nothing closes here: the writes go off, the stream
- * stays, and the revision the next `present` broadcasts turns the page back into a review.
+ * stays, and the revision the next `present` broadcasts turns the page back into a review. Its
+ * success confirms on the door that was pressed rather than in the line, because a save that lands
+ * is not a state — the chip already says whose the round is.
  */
 export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	if (busy(deps)) return null;
@@ -197,6 +218,8 @@ export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 		function () {
 			deps.markParked();
 		},
+		undefined,
+		"save",
 	);
 }
 
@@ -222,6 +245,7 @@ export function refineReview(deps: SettleDeps, words: string): Promise<SettleRes
 			deps.markParked();
 		},
 		direction,
+		"refine",
 	);
 }
 
