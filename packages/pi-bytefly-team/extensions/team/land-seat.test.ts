@@ -15,7 +15,7 @@ import { LEASE_MS, SEAT_VERSION, type SeatHolder, type SeatNamer, type SeatRead 
 import { signBus } from "../../../../test/helpers/board-signs.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
-import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { personActor, promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { cleanLanding, fakeGit, REVIEWED } from "../../../../test/helpers/land-git.ts";
 
@@ -107,6 +107,36 @@ describe("the seat a landing asks for", () => {
 		expect(answer.kind, answer.kind === "refused" ? answer.error : "").toBe("landed");
 	});
 
+	test("lands for the person at a keyboard while a peer holds the seat", async () => {
+		const { pi, notify } = host();
+		// #1734's state exactly: the office is a live peer's, the card is in `execute`, and the caller is the
+		// keyboard that signed it. Publishing a judgement is not making one, so no lease is asked for.
+		const answer = await landCardDoor({
+			pi,
+			notify,
+			...door({ read: leased("s-gavin"), now: NOW, namer }),
+			ctx: { cwd: "/checkout" },
+			me: personActor(),
+			card: "856",
+		});
+		expect(answer.kind, answer.kind === "refused" ? answer.error : "").toBe("landed");
+	});
+
+	test("lands for the keyboard on a board whose seat nobody holds", async () => {
+		const { pi, notify } = host();
+		// No record at all is a board nobody seated, not one the keyboard may not publish on: the two hands
+		// are independent, and a person who has signed is not waiting for an office to appear.
+		const answer = await landCardDoor({
+			pi,
+			notify,
+			...door({ read: { kind: "none" }, now: NOW, namer }),
+			ctx: { cwd: "/checkout" },
+			me: personActor(),
+			card: "856",
+		});
+		expect(answer.kind, answer.kind === "refused" ? answer.error : "").toBe("landed");
+	});
+
 	test("refuses a session whose only claim is the mode, because the store names nobody", async () => {
 		const { pi, notify } = host();
 		const answer = await landCardDoor({
@@ -150,8 +180,12 @@ describe("the seat a landing asks for", () => {
 		const said = answer.kind === "refused" ? answer.error : "";
 		expect(said).toContain("jack holds it, 10m left");
 		expect(said).toContain("this session is tom");
-		// A live holder is displaced by the person's own word, so the door this sentence names is `steal`.
+		// A live holder is displaced by the person's own word, so the door this sentence names is `steal` —
+		// and beside it the keyboard's, because the session refused here is most often the one that cannot
+		// take the seat at all: it holds a card in `execute`, which the office may not work (#1734).
 		expect(said).toContain("`/lead steal` takes it over");
+		expect(said).toContain("`/board land <id>` at a keyboard");
+		expect(said).toContain("a session holding a card in `execute` cannot take the seat");
 	});
 
 	test("refuses a record it cannot read, naming the reason rather than guessing a holder", async () => {
