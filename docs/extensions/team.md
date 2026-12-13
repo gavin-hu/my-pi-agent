@@ -68,34 +68,27 @@ them; and the **message**. Cards is the index — one card a row, newest first, 
 of its own — carrying the card's lane and owner, the debt it holds, and the count of messages the mails
 column will draw under it. Its head is the kit's `cards` caption, and the page's one filter is what narrows it: `filter cards` in the bar (or `/`, or Ctrl/Cmd+K, on either tab) narrows the cards by title, note, owner or `#id`, the mails sections under them follow that set, and the caption states the share (`2/6`) while a query is in force. A card the desk holds no mail for is never a row: mail is what earns one. The mails column draws one row per message: its kind, the two ends, what it still owes, when, and the subject; a card with two or
 more messages is a section under the card's own head, and a single message's card is the `#card` chip its
-row wears; a row prints both ends, because no filter states one for it. The message is four blocks. Its head
-is its identity — the kind, both ends, the card it is about as a `#id` chip one press from its record, and
-the time at the column's right edge — and under that rule its state: the debt, alone, because the head
-already says who it is for. Then the subject and the body at the measure, and a second rule, under which the
-rest is reference: the card's or the reply's other messages as one-line fences a press opens, read from the
-set the list is drawing so a fence never names a message filtered out, and then the register — the files it
-named, one to a line, and every recipient of a broadcast with its state — with the doors a reader types
-under it (`team read`, `team send … replyTo`, `card show`). No fact is said twice: the recipient and the
-answered message are in the head and in the fence, and the card is in the head, so the pane does not print
-them again. The register is always drawn — a fact a narrow window cannot reach is a fact the desk did not
-print — and from 1400px the reference block takes the width the line leaves, beside the text and holding
-still while the message scrolls under it; the line itself never grows past 68 characters of its own face,
-and the column fills at every width, so a gap beside the text is a gutter under a rule rather than a column
-that stopped short. A row says what the
+row wears; a row prints both ends, because no filter states one for it. The message is four blocks: its head
+is its identity — the kind, both ends, the card as a `#id` chip one press from its record, and the time on the
+column's right edge — then its state, the debt alone; then the subject and the body at the measure; then,
+under a rule, what places it: the card's or the reply's other messages as one-line fences a press opens, read
+from the set the list is drawing so a fence never names a message filtered out, and the files it named with a
+broadcast's recipients and their states, the doors a reader types under them (`team read`,
+`team send … replyTo`, `card show`). No fact is said twice: the recipient, the answered message and the card
+are on the head or in the fence, never again below, and from 1400px that reference block takes the width the
+line leaves, beside the text and holding still while the message scrolls under it. The line itself never
+grows past 68 characters of its own face, and the column fills at every width. A row says what the
 message still owes — `owes an answer`, `owes a start`, `nobody to read` — and the list's foot names the mail
 nobody holds and the door that ends it, `/mails · Unheld`. `j` and `k` walk the list, `h` and `l` move between
-the columns, and the address is `?view=mails&card=<id>&id=<message>` (a `who` from before the session
-scope retired is ignored, and the next selection deletes it); below three columns the cards are a strip
-over the mails, and at one column one pane at a time, with `← mail` and `Esc` back to it and the measure
-centred, because a pane with the window to itself is a page rather than a column. The tab
-lists and never writes: the page answers `GET` and `HEAD`, and a post is refused before the token is
-read. The two tabs are two bodies in one document, so a switch costs no request and moves nothing, and
-the address names the tab: `/team?view=mails` opens Mails, while the names the window answered to before
-it had two tabs still resolve — `?view=cards` and `?view=roster` open Works, and `roster` opens the roster
-sheet with it, so a link written last month is not a 404. The page writes the tab a reader switches to
-into the address, so a link copied out of the strip opens where it was copied. `/board open` serves it at
-`/team` on the session's own port, and a second session attaches to the tab already open; `/board close`
-ends it. `/board` is not an address.
+the columns, and the address is `?view=mails&card=<id>&id=<message>` (a `who` from before the session scope
+retired is ignored, and the next selection deletes it); below three columns the cards are a strip over the
+mails, at one column one pane at a time with `← mail` and `Esc` back to it, and the measure centred there
+because a pane with the window to itself is a page rather than a column. The tab lists and never writes: the
+page answers `GET` and `HEAD`, and a post is refused before the token is read. The two tabs are two bodies in
+one document, so a switch costs no request and moves nothing; the address names the tab, `/team?view=mails`,
+and the older `?view=cards`/`?view=roster` still open their lanes and the sheet, so a link written last month
+is not a 404. It is `/team` on the session's own port, a second session attaches to the tab already open, and
+`/board` is not an address.
 
 **The mail.** `team send` reaches one session by name, or `*` for every live one; `read` pages the inbox
 and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a message
@@ -116,21 +109,18 @@ session — the build ships them — and until the join lands every call answers
 `join` draws from `team.teammates` and asks first: a name the project does not state is refused with the
 list, nothing is written when you say no, and a turn with nobody to ask names `/team join` instead. The
 `name` verb is that door's rename half and takes the same two rules; a typed `/team join <label>` is a
-person's own word, so it neither asks nor is held to the list. A leave
-drops the record, its name and its claims, refusing while a card or the seat is yours.
+person's own word, so it neither asks nor is held to the list. A leave drops the record, its name and its
+claims, refusing while a card or the seat is yours.
 
 **One store.** The round keeps `~/.pi/agent/repos/<repo-id>/team/` — `cards/` and its two piles, the
 id counter, `seat.json`, `members/`, `mail/`, `claims/`, `hosts/` — with one write lock in
-`~/.pi/agent/presence/<repo-id>/`. A store an older release filed at `board/`, `session-bus/` or the
-flat spelling is carried in on the first read, once, without a manual step.
+`~/.pi/agent/presence/<repo-id>/`. A store an older release filed at `board/`, `session-bus/` or the flat spelling is carried in on the first read, without a manual step.
 
 ## Limits
 
 - The round reads the cards and nothing more: `/team` cannot move one, take the seat, or land anything.
-- A name belongs to a live record. Nothing renames a peer, and no session can take a name another live
-  record holds without `--take`.
-- `/team leave` refuses while a card in your hand is open or the seat is yours — a leave that stranded
-  either would be two refusals away from a session nobody can reach.
+- A name belongs to a live record. Nothing renames a peer, and no session can take a name another live record holds without `--take`.
+- `/team leave` refuses while a card in your hand is open or the seat is yours — a leave that stranded either would be two refusals away from a session nobody can reach.
 - The switch is the whole round: `PI_DISABLED_EXTENSIONS=team` takes the cards and the mail with it. A
   build that names an older switch still closes the half it always closed.
 
