@@ -18,7 +18,8 @@
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import { notesTally } from "./web-band.ts";
-import type { ProofCounts, ReviewPageData } from "./web-payload.ts";
+import { type PageWords, type ProofCounts, type ReviewPageData } from "./web-payload.ts";
+import type { ReviewRole } from "../types.ts";
 
 /** One entry of the page's `outline` island: a heading, its line, and whether it moved. */
 export interface OutlineEntry {
@@ -370,6 +371,24 @@ export function reviewFacts(data: ReviewPageData): string {
 <div class="review-fact"><span>Size</span><span class="review-fact__value" id="fact-size">${size}</span></div>
 <div class="review-fact"><span>Notes</span><span class="review-fact__value" id="comment-total">${notes}</span></div>
 </div>`;
+}
+
+/**
+ * The finish block: one sentence naming the decisions this reader's role has, because the buttons are
+ * the same weight and the difference was only ever in the docs. It sits in the panel, not the sticky
+ * header: a taller header would hide the section an outline link just jumped to.
+ *
+ * It lives beside `reviewFacts`, the rail's other markup, for the reason #1678 split web-page.ts: a
+ * region's markup belongs with its region, and the foot is the rail's third part (#1739).
+ */
+export function finishBlock(role: ReviewRole, canApprove: boolean, words: PageWords): string {
+	// A viewer has no decision at all, so the sentence is about the page rather than about a
+	// button: there is nothing to press, and saying what is absent is the only useful fact.
+	if (role === "viewer")
+		return `<p class="review-finish"><strong>${words.viewOnly}</strong> — ${words.viewSentence}</p>`;
+	if (canApprove)
+		return `<p class="review-finish"><strong>${words.approve}</strong> ${words.approveSentence} <strong>${words.save}</strong></p>`;
+	return `<p class="review-finish"><strong>${words.save}</strong> ${words.saveSentence}</p>`;
 }
 
 /** The section list, the facts beside it, and the pass that marks where the reader is. */
