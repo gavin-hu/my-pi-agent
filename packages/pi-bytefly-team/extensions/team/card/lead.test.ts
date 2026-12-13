@@ -179,7 +179,7 @@ describe("signedText", () => {
 			'Signature: #4 "feature 4" — its contract is approved by the person.\nNext: `execute` is open — `card` action `advance` while the lane has room. `done` still needs a spot-check.',
 		);
 		expect(signedText(CARD, "review", PERSON_SIGN)).toBe(
-			'Signature: #4 "feature 4" — spot-checked by the person.\nNext: the seat lands it — `card` action `land` merges the reviewed branch, publishes it, and closes the card.',
+			'Signature: #4 "feature 4" — spot-checked by the person.\nNext: the pen lands it — `/board land 4` at a keyboard, or `card` action `land` from the seat, which merges the reviewed branch, publishes it, and closes the card.',
 		);
 	});
 });
