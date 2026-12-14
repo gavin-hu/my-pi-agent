@@ -1,23 +1,14 @@
 /**
  * Pure text for the live working line.
  *
- * A plain count while the run has started nothing (`working · 42s`), then how
- * many top-level tools this run has started and the elapsed time
- * (`working · 3 tools · 42s`). The line no longer names the tool: it is one word
- * a reader can skim, and the transcript already draws each call as its own block.
- * Whole seconds, because the tick advances once a second; negative and
- * non-finite input reads as `0s`.
+ * One word and one clock: `working · 42s`. The tool count the line used to carry was a number a
+ * reader cannot act on — the transcript already draws each call as its own block — and the columns
+ * it spent are the ones a border status needs at the other end of the same row (#1769). Whole
+ * seconds, because the tick advances once a second; negative and non-finite input reads as `0s`.
  */
 
-import { formatToolCount } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { WORKING_CONFIG } from "./config.ts";
-
-/** What the current run has done so far, for the live line. */
-export interface WorkingRun {
-	/** Top-level tool calls started in this run. */
-	readonly tools: number;
-}
 
 /** Compact elapsed time in whole seconds: `0s`, `42s`, `1m05s`, `1h02m`. */
 export function formatElapsed(ms: number): string {
@@ -30,10 +21,7 @@ export function formatElapsed(ms: number): string {
 	return `${seconds}s`;
 }
 
-/** The working line's message: `working · 4s`, then `working · 3 tools · 4s`. */
-export function workingCounter(ms: number, run?: WorkingRun): string {
-	const elapsed = formatElapsed(ms);
-	const tools = run?.tools ?? 0;
-	const count = tools > 0 ? formatToolCount(tools) : "";
-	return [WORKING_CONFIG.working, count, elapsed].filter((part) => part !== "").join(SEPARATORS.item);
+/** The working line's message: `working · 4s`. */
+export function workingLine(ms: number): string {
+	return [WORKING_CONFIG.working, formatElapsed(ms)].join(SEPARATORS.item);
 }
