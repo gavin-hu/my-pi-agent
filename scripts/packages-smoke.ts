@@ -89,7 +89,7 @@ export function smokeProblems(
 		if (!present(entry)) problems.push(`${manifest.name}: names ${entry}, which the tarball does not carry`);
 	}
 	if (!present("README.md")) {
-		problems.push(`${manifest.name}: carries no README.md, so its npm page renders no front door`);
+		problems.push(`${manifest.name}: carries no README.md, its npm page is bare`);
 	}
 	for (const path of paths) {
 		if (!path.endsWith(".test.ts")) continue;

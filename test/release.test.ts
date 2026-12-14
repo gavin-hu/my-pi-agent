@@ -199,11 +199,8 @@ const MARKDOWN_IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
 const HTML_IMAGE = /<img[^>]+src="([^"]+)"/g;
 const PAGE_IMAGE = /\.(?:png|jpe?g|gif|svg|webp)$/i;
 
-/**
- * Every image these pages load, resolved from the staged page that names it. Both shapes count,
- * because both are what a reader opens; a *link* to an image is not one of them, since the page never
- * loads it.
- */
+/** Every image these pages load, resolved from the staged page that names it. Both shapes count, because
+ * both are what a reader opens; a *link* to an image is not one, since the page never loads it. */
 function pageImages(dir: string, pages: readonly string[]): PageImage[] {
 	const images: PageImage[] = [];
 	for (const page of pages) {
