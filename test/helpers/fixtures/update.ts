@@ -45,6 +45,20 @@ export const OTHER: PackageUpdate = {
 	type: "git",
 	scope: "project",
 };
+/** A facet install: one of the pack's names, never the base's. */
+export const FACET: PackageUpdate = {
+	source: "@gavin-hu/pi-bytefly-team",
+	displayName: "@gavin-hu/pi-bytefly-team",
+	type: "npm",
+	scope: "user",
+};
+/** This repository installed by git, as Pi spells a git row: `host/path`, no scheme. */
+export const OUR_REPOSITORY: PackageUpdate = {
+	source: "github.com/gavin-hu/my-pi-agent",
+	displayName: "github.com/gavin-hu/my-pi-agent",
+	type: "git",
+	scope: "user",
+};
 export const UPDATES: PackageUpdate[] = [
 	{ source: "@gavin-hu/pi-bytefly", displayName: "@gavin-hu/pi-bytefly", type: "npm", scope: "user" },
 ];
