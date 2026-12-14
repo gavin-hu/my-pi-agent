@@ -170,7 +170,9 @@ const ENTRY_READMES = ["README.md", "README.zh-CN.md"];
  */
 interface StagedTree {
 	name: string;
-	/** The pages this tarball carries: the entry READMEs and the extension pages `files` names. */
+	/** The staged package root the tarball was packed from. */
+	dir: string;
+	/** The pages this tarball carries: the READMEs and the extension pages `files` names. */
 	pages: readonly string[];
 	/** What `files` publishes, without the negations that narrow it. */
 	published: readonly string[];
@@ -187,7 +189,7 @@ const STAGED: readonly StagedTree[] = PUBLISHED.map((pkg) => {
 	const published = (manifest.files ?? []).filter((entry) => !entry.startsWith("!"));
 	const isPage = (entry: string): boolean =>
 		ENTRY_READMES.includes(entry) || (entry.startsWith("docs/extensions/") && entry.endsWith(".md"));
-	return { name: pkg.name, pages: published.filter(isPage), published, image: manifest.pi?.image ?? "" };
+	return { name: pkg.name, dir, pages: published.filter(isPage), published, image: manifest.pi?.image ?? "" };
 });
 
 /** One image a packaged page loads, where the page names it, and which shape said so. */
@@ -198,13 +200,14 @@ const HTML_IMAGE = /<img[^>]+src="([^"]+)"/g;
 const PAGE_IMAGE = /\.(?:png|jpe?g|gif|svg|webp)$/i;
 
 /**
- * Every image these pages load, resolved from the page that names it. Both shapes count, because both
- * are what a reader opens; a *link* to an image is not one of them, since the page never loads it.
+ * Every image these pages load, resolved from the staged page that names it. Both shapes count,
+ * because both are what a reader opens; a *link* to an image is not one of them, since the page never
+ * loads it.
  */
-function pageImages(pages: readonly string[]): PageImage[] {
+function pageImages(dir: string, pages: readonly string[]): PageImage[] {
 	const images: PageImage[] = [];
 	for (const page of pages) {
-		const text = readFileSync(join(repo, page), "utf-8");
+		const text = readFileSync(join(dir, page), "utf-8");
 		for (const [kind, pattern] of [
 			["markdown", MARKDOWN_IMAGE],
 			["html", HTML_IMAGE],
@@ -229,7 +232,7 @@ describe("the published tarballs", () => {
 		// A packaged page is one the tarball carries, so its frame has to resolve inside the unpacked
 		// package: eight pages shipped a dead `<img>` while only the READMEs were read.
 		const unpublished = STAGED.flatMap((tree) =>
-			pageImages(tree.pages).flatMap((image) =>
+			pageImages(tree.dir, tree.pages).flatMap((image) =>
 				publishes(tree, image.path) ? [] : [`${tree.name}: ${image.page}: ${image.path}`],
 			),
 		);
@@ -238,7 +241,7 @@ describe("the published tarballs", () => {
 
 	test("publish no screenshot a packaged page does not show", () => {
 		const unused = STAGED.flatMap((tree) => {
-			const shown = new Set(pageImages(tree.pages).map((image) => image.path));
+			const shown = new Set(pageImages(tree.dir, tree.pages).map((image) => image.path));
 			return tree.published.filter((entry) => entry.startsWith("assets/screens/") && !shown.has(entry));
 		});
 		expect(unused, "delete it from package.json files, or show it on a packaged page").toEqual([]);
@@ -254,7 +257,7 @@ describe("the published tarballs", () => {
 
 	test("have an image to publish", () => {
 		// A regex that stopped matching would make the cases above vacuously pass.
-		for (const tree of STAGED) expect(pageImages(tree.pages).length, tree.name).toBeGreaterThan(0);
+		for (const tree of STAGED) expect(pageImages(tree.dir, tree.pages).length, tree.name).toBeGreaterThan(0);
 	});
 });
 
