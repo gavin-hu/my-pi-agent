@@ -1,41 +1,41 @@
 {
   "card": {
-    "fingerprint": "a874e8ef35cc990f",
+    "fingerprint": "d8e30e00dae68c74",
     "width": 120,
     "rows": 32
   },
   "chrome": {
-    "fingerprint": "8b1e1f50697fb044",
+    "fingerprint": "4c9f5cf83cd56781",
     "width": 120,
     "rows": 32
   },
   "context": {
-    "fingerprint": "3aa3e3cd0acf1867",
+    "fingerprint": "aa3007db83ccd6ca",
     "width": 120,
     "rows": 32
   },
   "hand-off": {
-    "fingerprint": "1e65917c0ef89031",
+    "fingerprint": "b99dc32059d97a05",
     "width": 120,
     "rows": 32
   },
   "outlives": {
-    "fingerprint": "d1d5509ca0d166b3",
+    "fingerprint": "97f0a242504489ca",
     "width": 120,
     "rows": 32
   },
   "question": {
-    "fingerprint": "c67e1216bafc5f89",
+    "fingerprint": "235ff796a881196c",
     "width": 120,
     "rows": 32
   },
   "reach": {
-    "fingerprint": "7fc1667cb03d1111",
+    "fingerprint": "4fe2b10b559087b2",
     "width": 120,
     "rows": 32
   },
   "wechat": {
-    "fingerprint": "958827a091a303d6",
+    "fingerprint": "eee01450b8a24b46",
     "width": 120,
     "rows": 32
   }
