@@ -195,44 +195,70 @@ function surfaceProblems(root: PackageManifest, pkgs: readonly PackageManifest[]
 	return problems;
 }
 
-/** The fields one package owns and the all-in-one restates: skills and themes. */
-const SHARED: readonly { field: string; of: (pkg: PackageManifest) => readonly string[] }[] = [
-	{ field: "pi.skills", of: (pkg) => pkg.skills.map(atPackageRoot) },
-	{ field: "pi.themes", of: (pkg) => pkg.themes.map(atPackageRoot) },
+/** The fields one package owns and the all-in-one restates: themes whole, skills merged. */
+const SHARED: readonly { field: string; of: (pkg: PackageManifest) => readonly string[]; merged: boolean }[] = [
+	// Skills are the one merged field: every pack's `skills/` lands in the all-in-one's one directory, so
+	// the all-in-one declares the pack's paths as a set and not the single owner themes have.
+	{ field: "pi.skills", of: (pkg) => pkg.skills.map(atPackageRoot), merged: true },
+	{ field: "pi.themes", of: (pkg) => pkg.themes.map(atPackageRoot), merged: false },
 ];
 
-/** The restated fields, held to the one package that declares them. */
-function sharedProblems(root: PackageManifest, pkgs: readonly PackageManifest[]): string[] {
+/** Two lists of paths as the one set they claim, so order and repetition are not the claim. */
+function sameSet(left: readonly string[], right: readonly string[]): boolean {
+	const a = new Set(left);
+	const b = new Set(right);
+	return a.size === b.size && [...a].every((value) => b.has(value));
+}
+
+/** The restated fields, held to the packages that declare them. */
+function sharedProblems(root: PackageManifest, pkgs: readonly PackageManifest[], tree: Tree): string[] {
 	const problems: string[] = [];
-	for (const { field, of } of SHARED) {
-		const written = pkgs.map((pkg) => of(pkg).join(",")).filter((value) => value !== "");
-		const owners = [...new Set(written)];
-		const mine = of(root).join(",");
-		if (owners.length === 0) {
+	for (const { field, of, merged } of SHARED) {
+		const written = pkgs.map((pkg) => of(pkg)).filter((value) => value.length > 0);
+		const mine = of(root);
+		if (written.length === 0) {
 			problems.push(
 				`package.json: ${field} is declared here and by no pack, so the all-in-one carries a path with no owner`,
 			);
-		} else if (owners.length > 1) {
+			continue;
+		}
+		if (merged) {
+			// The all-in-one's one directory holds every pack's skills, so its list is the packs' paths and
+			// nothing else — a path nobody declares would ship a directory the stager never fills.
+			const union = [...new Set(written.flat())];
+			if (!sameSet(mine, union)) {
+				problems.push(
+					`package.json: ${field} is ${mine.join(",") || "absent"}, and the packs carry ${union.join(", ")} — the all-in-one merges every pack's skills`,
+				);
+			}
+			continue;
+		}
+		const owners = [...new Set(written.map((value) => value.join(",")))];
+		if (owners.length > 1) {
 			problems.push(`${field}: the packs disagree (${owners.join(" | ")}) — the all-in-one carries one set`);
-		} else if (mine !== owners[0]) {
+		} else if (mine.join(",") !== owners[0]) {
 			problems.push(
-				`package.json: ${field} is ${mine || "absent"}, and the pack that owns it says ${owners[0] ?? "nothing"}`,
+				`package.json: ${field} is ${mine.join(",") || "absent"}, and the pack that owns it says ${owners[0] ?? "nothing"}`,
 			);
 		}
 	}
-	// The card image is each pack's own — four names, four screens — so the all-in-one is held to a
-	// picture one of them ships rather than to a particular one.
-	if (root.image !== "" && !pkgs.some((pkg) => pkg.image === root.image)) {
-		problems.push(
-			`package.json: pi.image is ${root.image}, which no pack ships — the all-in-one's card shows a screen that is not one of theirs`,
-		);
+	// The card image is each pack's own — four names, four screens — so the all-in-one's is a picture of
+	// a file this repository holds and not one of theirs: it shows the whole pack, which no single pack
+	// ships. `hero-alt` holds that picture to the one the front door leads with.
+	if (root.image !== "") {
+		const raw = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[^/]+\/(.+)$/u.exec(root.image)?.[1];
+		if (raw === undefined) {
+			problems.push(`package.json: pi.image is ${root.image}, not the absolute raw URL the package card needs`);
+		} else if (tree.text(raw) === undefined) {
+			problems.push(`package.json: pi.image is ${root.image}, and this tree holds no ${raw}`);
+		}
 	}
 	return problems;
 }
 
 export const packaging: Law = {
 	id: "packaging",
-	why: "the root does not publish, every name carries one version and its own provenance, the all-in-one's surface and shared fields are exactly the packs', the root restates no fact a pack or the toolchain already owns, and bun is pinned once",
+	why: "the root does not publish, every name carries one version and its own provenance, the all-in-one's surface is exactly the packs' with its skills their union, the root restates no fact a pack or the toolchain already owns, and bun is pinned once",
 	check(tree: Tree): string[] {
 		const all = packagesOf(tree);
 		const root = all.find((pkg) => pkg.root === "");
@@ -246,13 +272,14 @@ export const packaging: Law = {
 			...provenanceProblems(packs),
 			...dependencyProblems(root, packs),
 			...surfaceProblems(root, packs),
-			...sharedProblems(root, packs),
+			...sharedProblems(root, packs, tree),
 			...toolchainProblems(root, tree),
 		];
 	},
 	broken(tree: Tree): Tree {
-		// The root publishing again, restating a sentence and a dependency a pack owns, with the toolchain
-		// pinned nowhere: the shapes this change removed, and the one a stray `npm pack` ships.
+		// The root publishing again, restating a sentence and a dependency a pack owns, a skills path no pack
+		// fills where the union belongs, with the toolchain pinned nowhere: the shapes this change removed,
+		// and the one a stray `npm pack` ships.
 		const manifest = JSON.parse(tree.text("package.json") ?? "{}") as Record<string, unknown>;
 		const rest: Record<string, unknown> = { ...manifest };
 		delete rest.packageManager;
@@ -261,6 +288,7 @@ export const packaging: Law = {
 			.flatMap((pkg) => pkg.dependencies)
 			.filter((name) => !name.startsWith("@gavin-hu/"));
 		const restated = shipped[0];
+		const pi = manifest.pi as Record<string, unknown> | undefined;
 		return withFiles(tree, {
 			"package.json": JSON.stringify({
 				...rest,
@@ -268,6 +296,7 @@ export const packaging: Law = {
 				description: "A Pi package of extensions, skills, and themes.",
 				files: ["packages/pi-bytefly/**", "!**/*.test.ts"],
 				publishConfig: { access: "public", provenance: true },
+				...(pi === undefined ? {} : { pi: { ...pi, skills: ["./skills", "./skills-of-nobody"] } }),
 				...(restated === undefined
 					? {}
 					: { dependencies: { "@gavin-hu/pi-bytefly": "workspace:*", [restated]: "^1.0.0" } }),

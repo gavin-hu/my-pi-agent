@@ -14,7 +14,7 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { capabilitiesOf, extensionOwners, shotsOf, STORIES, storiesByPackage } from "./stories.ts";
-import { SCREENS, SESSION_WINDOW } from "./index.ts";
+import { HERO, HERO_WINDOW, SCREENS, SESSION_WINDOW } from "./index.ts";
 import { repo } from "../theme.ts";
 
 /** Every page under `docs/extensions/`, as a capability stem: the four packs' twenty. */
@@ -63,14 +63,18 @@ describe("the spine", () => {
 	test("shoots every session frame in one window, tall enough for the tallest", () => {
 		// A reader compares pictures, so two frames in two window sizes read as two terminals. One
 		// window serves the set; the tallest content — the context report — sets it, and every other
-		// frame fills the difference with spare rows where a live window leaves them.
+		// frame fills the difference with spare rows where a live window leaves them. The hero is the
+		// set's one exception and its own height: it is the entry README's picture, met alone, and
+		// three blocks over the rails need the rows.
 		const sessions = shotsOf().filter((shot) => shot.kind === "session");
 		expect(sessions.length).toBeGreaterThan(0);
+		expect(sessions.filter((shot) => shot.name === HERO).length, `${HERO} is the hero and no story shoots it`).toBe(1);
 		for (const shot of sessions) {
 			const screen = SCREENS[shot.name];
 			expect(screen, `${shot.name} is a session shot with a frame`).toBeDefined();
 			if (screen === undefined) continue;
-			expect(screen.size, `${shot.name} uses the set's window`).toEqual({ ...SESSION_WINDOW });
+			const window = shot.name === HERO ? HERO_WINDOW : SESSION_WINDOW;
+			expect(screen.size, `${shot.name} uses ${window.width}×${window.rows}`).toEqual({ ...window });
 			// Drawn for one row the renderer pads nothing, so a session's own length comes back: it
 			// must fit the window, or the capture keeps the frame's tail and drops its header.
 			const natural = screen.render(screen.size.width, 1).length;

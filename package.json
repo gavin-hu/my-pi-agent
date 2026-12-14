@@ -44,7 +44,7 @@
     "themes": [
       "./packages/pi-bytefly/themes/*.json"
     ],
-    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/chrome.png"
+    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/pack.png"
   },
   "scripts": {
     "check": "bun run scripts/check.ts",

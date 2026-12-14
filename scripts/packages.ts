@@ -3,7 +3,8 @@
  *
  * Five npm names over one source. `packages/pi-bytefly` owns what a reader would otherwise keep twice:
  * the version, the eight runtime dependencies, the five peer ranges, the themes, five of the six skills
- * and sixteen of the all-in-one's nineteen entries. This table is the one place a *name* is spelled, so
+ * and sixteen of the all-in-one's nineteen entries. The sixth skill is `pi-bytefly-team`'s, and the
+ * all-in-one merges both packs' `skills/` into the one directory its manifest declares. This table is the one place a *name* is spelled, so
  * `scripts/stage.ts` can assemble a publishable tree from it and `scripts/packages-smoke.ts` can judge
  * what npm would ship — neither of them re-reading a manifest to learn which names exist.
  *

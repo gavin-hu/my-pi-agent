@@ -21,6 +21,7 @@ import {
 	OPEN_THE_SESSION,
 	SEE_WHERE_THE_WINDOW_GOES,
 	THE_REPO_WAITS,
+	THE_WHOLE_PACK,
 	WINDOW_BOUNDS,
 	WHAT_IT_MAY_TOUCH,
 } from "./fixtures/index.ts";
@@ -59,6 +60,23 @@ export interface Screen {
  */
 export const SESSION_WINDOW = { width: 120, rows: 32 } as const;
 
+/**
+ * The front door's window: the set's width, and four rows taller.
+ *
+ * The hero proves four packs — the round's line, a card, a review page, the port and bridge chips,
+ * the two rails — and three blocks over a shareable answer need the rows. It keeps the set's 120
+ * columns so every picture in the docs is the same width on the page, and is the only frame at 36
+ * rows: it is met alone at the top of the entry README, so there is no second frame of its shape
+ * for a reader to compare it with.
+ */
+export const HERO_WINDOW = { width: 120, rows: 36 } as const;
+
+/**
+ * The one frame shot in `HERO_WINDOW`: the entry README's hero. Named here, because the picture's
+ * own size rule and the spine's one-window rule both ask which frame is the exception.
+ */
+export const HERO = "pack";
+
 /** One session window: the same renderer and the same window for every frame, which is the point. */
 function session(frame: SessionFrame): Screen {
 	return {
@@ -71,6 +89,13 @@ function session(frame: SessionFrame): Screen {
 
 /** The frames, each named and titled for its window. */
 export const SCREENS: Record<string, Screen> = {
+	// The front door's hero: four packs in one session, four rows taller than the set's window.
+	pack: {
+		...session(THE_WHOLE_PACK),
+		asset: "pack",
+		title: "π - my-pi-agent · the whole pack",
+		size: { ...HERO_WINDOW },
+	},
 	chrome: {
 		...session(OPEN_THE_SESSION),
 		asset: "chrome",
