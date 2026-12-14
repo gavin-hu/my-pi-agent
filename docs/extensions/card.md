@@ -24,8 +24,7 @@ card, and the other fifteen take an `id` — a call with an id is a card's verb,
 | Take a card | `card take 4` — into `plan`, owned by this session, if the lane has room |
 | Give it back | `card release 4` — to `backlog`; `from <owner>` takes back a stopped owner's |
 | Fix what it says | `card edit 4 title … paths … type … priority … dependsOn …`; `[]` clears a list |
-| Move it on | `card resume 4` — opens the lane its facts allow: off a park, off the shelf, or from `plan` once its contract is approved; the refusal names the one fact missing |
-| Close it | `card close 4` — ends a card in `execute`, recording the merge the caller names; the refusal names the one fact missing |
+| Move it on | `card resume 4` opens the lane its facts allow — off a park, off the shelf, or from `plan` once approved — and `card close 4` ends it in `execute`, recording the merge; the refusal names the one fact missing |
 | Record what it promises | `card contract 4 path <plan file> goal … acceptance … scopeOut … verify …` |
 | Ask for the contract's signature | `card present 4` — the approval gate, then a person types `/board sign 4` |
 | Park a card | `card park 4 why "waiting on the API owner" [until "30d"]` — the reason is required |
