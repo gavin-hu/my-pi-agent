@@ -123,12 +123,33 @@ describe("every line that is not the opener or a claim", () => {
 		expect(said.join(" ")).not.toContain("names both readings");
 	});
 
-	test("a bullet that is not the opener is a claim's fault, not the opener's", () => {
+	test("a bullet that is not the opener answers once, not once per reader", () => {
 		// The same misreading from the other end: a `- ` line on the section's first line is a claim
-		// written without its box, and the sentence says so instead of reading its words as a kind.
+		// written without its box, so the walk and the claim reader both refused it. The walk's
+		// sentence is the fix — the claim faults are the consequences of that one typo (#1743).
 		const said = faults(section(["- the chip's words — keeps: live, working"]));
+		expect(said).toHaveLength(1);
 		expect(said.join(" ")).toContain("is not the opener");
 		expect(said.join(" ")).not.toContain("names both readings");
+	});
+
+	test("a kind line typed as a plain bullet is one fault, named as a list marker", () => {
+		const scan = scanVerification(section(["- keeps: a → b", "- [ ] One — judged"]));
+		expect(scan.faults).toHaveLength(1);
+		expect(scan.faults[0]?.words).toContain("is a kind line with a list marker");
+		expect(scan.faults[0]?.words).toContain("<what it shows now> → <what it must show after>");
+		expect(scan.faults[0]?.text).toBe("- keeps: a → b");
+	});
+
+	test("a plain bullet that opens a kind key names the list marker wherever it sits", () => {
+		const said = faults(section(["— keeps: a → b", "- [ ] One — judged", "- reproduces: it fails → it passes"]));
+		expect(said).toHaveLength(1);
+		expect(said.join(" ")).toContain("is a kind line with a list marker");
+	});
+
+	test("a checkbox that opens a kind key stays a claim, not a list-marker near miss", () => {
+		const said = faults(section(["— keeps: a → b", "- [ ] keeps: a → b — judged"]));
+		expect(said).toEqual([]);
 	});
 
 	test("a claim with no proof is told both spellings", () => {

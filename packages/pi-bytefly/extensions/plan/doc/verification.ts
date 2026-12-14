@@ -194,8 +194,12 @@ function hasCheckbox(item: DocItem): boolean {
  *
  * A `run` with no command is as unprovable as no suffix at all, so both earn the one sentence: the
  * close reads a command or a person, and an empty `— run:` is neither.
+ *
+ * A line the walk already named is skipped: one line earns one fault, and the claim faults a
+ * refused line also carries are the consequences of the fault the walk reported, not new ones.
  */
-function claimFaults(claim: VerificationClaim): VerificationFault[] {
+function claimFaults(claim: VerificationClaim, faulted: ReadonlySet<number>): VerificationFault[] {
+	if (faulted.has(claim.item.line)) return [];
 	const faults: VerificationFault[] = [];
 	const text = clipText(claim.item.raw, 60);
 	if (!hasCheckbox(claim.item)) {
@@ -241,12 +245,12 @@ export function scanVerification(body: string): VerificationScan {
 	);
 
 	const faults: VerificationFault[] = [];
-	const fault = (at: number, text: string, detail: string): VerificationFault => ({
-		line: at,
-		text: clipText(text, 60),
-		reader: "write",
-		words: detail,
-	});
+	/** The lines the walk named, so `claimFaults` never names one a second time. */
+	const faulted = new Set<number>();
+	const fault = (at: number, text: string, detail: string): VerificationFault => {
+		faulted.add(at);
+		return { line: at, text: clipText(text, 60), reader: "write", words: detail };
+	};
 	/**
 	 * The kind a line declares, when the line is the opener's own shape.
 	 *
@@ -265,6 +269,21 @@ export function scanVerification(body: string): VerificationScan {
 		return (KIND_KEYS as readonly string[]).includes(declared.key)
 			? { declared, kind: declared.key as PlanKind }
 			: undefined;
+	};
+	/**
+	 * The kind a plain bullet declares when the bullet marker was typed where the opener's dash belongs.
+	 *
+	 * `- ` is a list marker, so the walk cannot read the line as a declaration and the claim reader
+	 * counts it as a claim written without its box — one typo, and three sentences. Only an item whose
+	 * own text opens the key answers: a claim that merely mentions a kind line, and a checkbox that
+	 * opens one, stay claims.
+	 */
+	const kindBulletOf = (item: DocItem | undefined): PlanKind | undefined => {
+		if (item === undefined || hasCheckbox(item)) return undefined;
+		const opened = /^([a-z][a-z-]*)\s*:/i.exec(item.raw.trim());
+		if (opened === null) return undefined;
+		const key = opened[1].toLowerCase();
+		return (KIND_KEYS as readonly string[]).includes(key) ? (key as PlanKind) : undefined;
 	};
 
 	let opener: VerificationOpener | undefined;
@@ -300,7 +319,9 @@ export function scanVerification(body: string): VerificationScan {
 					fault(
 						at,
 						trimmed,
-						`is not the opener: the section's first line is ${OPENER_SHAPE}, and a claim's box goes below it`,
+						kindBulletOf(owned.get(at)) === undefined
+							? `is not the opener: the section's first line is ${OPENER_SHAPE}, and a claim's box goes below it`
+							: `is a kind line with a list marker: the dash comes first — ${OPENER_SHAPE}`,
 					),
 				);
 				continue;
@@ -326,6 +347,10 @@ export function scanVerification(body: string): VerificationScan {
 		}
 		const item = owned.get(at);
 		if (item !== undefined) {
+			if (at === item.line && kindBulletOf(item) !== undefined) {
+				faults.push(fault(at, item.raw, `is a kind line with a list marker: the dash comes first — ${OPENER_SHAPE}`));
+				continue;
+			}
 			if (!claimLines.has(item.line)) {
 				faults.push(
 					fault(at, item.raw, "is a nested bullet: one claim per item, and the detail belongs in `## Steps`"),
@@ -359,7 +384,7 @@ export function scanVerification(body: string): VerificationScan {
 			words: `is empty: line 1 is ${OPENER_SHAPE}`,
 		});
 	}
-	for (const claim of claims) faults.push(...claimFaults(claim));
+	for (const claim of claims) faults.push(...claimFaults(claim, faulted));
 	if (claims.length === 0) {
 		faults.push({
 			text: "",
