@@ -2,13 +2,12 @@
  * The test tree's layout.
  *
  * A suite lives beside the extension or `lib/` subsystem it covers; `test/` holds only the shared
- * helpers, the manifest, the tiers and the package-level contracts; and every test file is declared
- * in `test/suite-manifest.ts` — a root contract under `ROOT_SUITES`, a capability suite under its
- * owner's list. A file outside that shape is a file the next session will not find, which is why this
- * is a law and not a feature test.
+ * helpers, the tiers and the package-level contracts; and the path is the declaration: any `*.test.ts`
+ * under a package's `extensions/` or `lib/`, under `scripts/`, or under `test/` is a suite, and a
+ * `.test.ts` anywhere else is a layout failure. A file outside that shape is a file the next session
+ * will not find, which is why this is a law and not a feature test.
  */
 
-import { EXTENSION_SUITES, declaredRootSuites, declaredSuiteFiles } from "../../suite-manifest.ts";
 import type { Law } from "../law.ts";
 import { kindDirs, sourceRoots, type Tree, withFiles } from "../tree.ts";
 
@@ -37,14 +36,9 @@ function dirsUnder(tree: Tree, prefix: string): string[] {
 	return [...found].sort();
 }
 
-/** Every test file under one of the roots the layout governs. */
-function testsUnder(tree: Tree, roots: readonly string[]): string[] {
-	return tree.paths().filter((path) => roots.some((root) => path.startsWith(root)) && path.endsWith(".test.ts"));
-}
-
 export const layout: Law = {
 	id: "layout",
-	why: "a suite lives beside what it covers, `test/` holds only the tiers and the declared contracts, and every test file is declared",
+	why: "a suite lives beside what it covers, `test/` holds only the tiers and the package-level contracts, and a test file outside those roots is refused",
 	check(tree: Tree): string[] {
 		const problems: string[] = [];
 		const dirs = dirsUnder(tree, "test/");
@@ -52,21 +46,15 @@ export const layout: Law = {
 		if (stray.length > 0)
 			problems.push(`test/: add the tier to the list with the first file that lives in it (${stray.join(", ")})`);
 		if (!dirs.includes("helpers")) problems.push("test/: the shared helpers are the one directory that always exists");
-		// The manifest's fourth list is the whole set: a contract here that is not declared, or a
-		// declared one that is gone, is the same failure in either direction.
-		const roots = testsUnder(tree, ["test/"]);
-		const undeclaredRoot = roots.filter((path) => !declaredRootSuites().includes(path));
-		const missingRoot = declaredRootSuites().filter((path) => !roots.includes(path));
-		if (undeclaredRoot.length > 0)
-			problems.push(`test/: declare the contract in test/suite-manifest.ts (${undeclaredRoot.join(", ")})`);
-		if (missingRoot.length > 0)
-			problems.push(`test/: create the declared contract, or remove it (${missingRoot.join(", ")})`);
 
-		const suiteLess = kindDirs(tree, "extensions/")
-			.flatMap((prefix) => dirsUnder(tree, prefix))
-			.filter((name) => (EXTENSION_SUITES[name] ?? []).length === 0);
+		const tests = tree.paths().filter((path) => path.endsWith(".test.ts"));
+		const suiteLess = kindDirs(tree, "extensions/").flatMap((prefix) =>
+			dirsUnder(tree, prefix)
+				.filter((name) => !tests.some((path) => path.startsWith(`${prefix}${name}/`)))
+				.map((name) => `${prefix}${name}`),
+		);
 		if (suiteLess.length > 0)
-			problems.push(`declare a capability suite in test/suite-manifest.ts (${suiteLess.join(", ")})`);
+			problems.push(`every extension directory holds a suite beside it (${suiteLess.join(", ")})`);
 
 		const sourceKinds = [...sourceRoots(tree), ...kindDirs(tree, "scripts/")];
 		const looseHelpers = tree
@@ -76,16 +64,14 @@ export const layout: Law = {
 			.filter((path) => !path.startsWith("test/helpers"));
 		if (looseHelpers.length > 0) problems.push(`a helper lives only under test/helpers (${looseHelpers.join(", ")})`);
 
-		const declared = new Set(declaredSuiteFiles());
-		const undeclared = testsUnder(tree, sourceKinds).filter((path) => !declared.has(path));
-		if (undeclared.length > 0) problems.push(`declare the suite in test/suite-manifest.ts (${undeclared.join(", ")})`);
-		const gone = declaredSuiteFiles().filter((path) => tree.text(path) === undefined);
-		if (gone.length > 0)
-			problems.push(`create the declared suite, or remove it from the manifest (${gone.join(", ")})`);
+		const roots = ["test/", ...sourceKinds];
+		const strayTests = tests.filter((path) => !roots.some((root) => path.startsWith(root)));
+		if (strayTests.length > 0)
+			problems.push(`a suite lives under test/, scripts/, or beside its extension or lib (${strayTests.join(", ")})`);
 		return problems;
 	},
 	broken(tree: Tree): Tree {
-		// A test file nobody declared: the suite the next session will not find.
-		return withFiles(tree, { "test/orphan.test.ts": "export {};\n" });
+		// A test file outside every root the layout admits: the suite the next session will not find.
+		return withFiles(tree, { "docs/orphan.test.ts": "export {};\n" });
 	},
 };

@@ -5,20 +5,19 @@
  * answer nothing, and handed its own broken tree and must answer something — so the case nobody wrote
  * is the case that cannot be skipped. The three structural facts cover what the loops cannot: ids are
  * unique and sorted, every module under `rules/` is in the registry, and the ceiling of contracts that
- * are still not laws is exactly the manifest minus this registry's own two suites.
+ * are still not laws is exactly the tree's root contracts minus this registry's own suites.
  */
 
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { filesIn, relative, repo } from "../helpers/scan.ts";
-import { declaredRootSuites, ROOT_SUITES } from "../suite-manifest.ts";
 import { NOT_YET_LAWS } from "./migration.ts";
 import { LAWS } from "./registry.ts";
-import { realTree } from "./tree.ts";
+import { realTree, rootSuites } from "./tree.ts";
 
 /**
- * The manifest ids this registry declares: the seam's cases, the laws' suite, the gates' own
+ * The root suite ids this registry declares: the seam's cases, the laws' suite, the gates' own
  * support suites, and the ratchet's cases.
  */
 const OWN: readonly string[] = [
@@ -72,15 +71,16 @@ describe("the laws", () => {
 		expect([...ruleFiles()].sort()).toEqual([...new Set(LAWS.map((law) => law.id))].sort());
 	});
 
-	test("the ceiling is the manifest minus this registry's own suites, and every row has a reason", () => {
-		// The migration's whole value: a contract leaves `ROOT_SUITES` only by being named here with
+	test("the ceiling is the tree's root contracts minus this registry's own suites, and every row has a reason", () => {
+		// The migration's whole value: a contract leaves the pending list only by being named here with
 		// its reason, so a gate is never dropped by silence.
-		const pending = ROOT_SUITES.filter((id) => !OWN.includes(id));
+		const ids = rootSuites(REPO).map((path) => path.slice("test/".length, -".test.ts".length));
+		const pending = ids.filter((id) => !OWN.includes(id));
 		expect(NOT_YET_LAWS.map((row) => row.id)).toEqual([...pending].sort());
 		expect(
 			NOT_YET_LAWS.filter((row) => row.why.trim() === ""),
 			"a row without a reason is an omission in a table of decisions",
 		).toEqual([]);
-		expect(declaredRootSuites().length, "the contracts are still measured").toBeGreaterThan(30);
+		expect(ids.length, "the contracts are still measured").toBeGreaterThan(30);
 	});
 });
