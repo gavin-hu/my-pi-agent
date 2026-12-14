@@ -39,7 +39,8 @@
       "./packages/pi-bytefly/extensions/bytefly/index.ts"
     ],
     "skills": [
-      "./packages/pi-bytefly/skills"
+      "./packages/pi-bytefly/skills",
+      "./packages/pi-bytefly-team/skills"
     ],
     "themes": [
       "./packages/pi-bytefly/themes/*.json"
