@@ -1,9 +1,9 @@
 # pi-bytefly — the base
 
 The base is what the other three packs are built on: the shared library, the two themes, the
-six packaged skills, and the sixteen extensions that are not a repository page, a round, or a
-bridge. `@gavin-hu/my-pi-agent` is the same package under a second name, so the all-in-one
-and this part are one install.
+five packaged skills, and the sixteen extensions that are not a repository page, a round, or a
+bridge. `@gavin-hu/my-pi-agent` carries it beside the three packs, so the all-in-one installs
+the nineteen extensions and all six skills.
 
 ## What it ships
 
