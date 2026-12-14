@@ -17,7 +17,8 @@ import { editorTheme } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { isShiftTab } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import { coloringTheme, createFakePi, ROLE_SGR, roleSgrTheme } from "../../../../../test/helpers/fakes.ts";
 import { stateEntry } from "../../../../../test/helpers/fixtures/plan.ts";
-import { attachModeKey, ModeEditor } from "./editor.ts";
+import { setBorderStatus } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
+import { attachModeKey, ModeEditor, placeBorderText } from "./editor.ts";
 
 /** The editor factory the extension installs, as the host declares it. */
 type EditorFactory = NonNullable<ReturnType<ExtensionContext["ui"]["getEditorComponent"]>>;
@@ -145,7 +146,7 @@ describe("ModeEditor", () => {
 
 		subject.setWorkingStatusIndicator({
 			kind: "working",
-			renderInBorder: () => "◐ working · 3 tools · 12s",
+			renderInBorder: () => "◐ working · 12s",
 			renderSpinnerInBorder: () => "◐",
 			// The host's indicator extends `Loader`, so the ink it painted can always be repainted.
 			invalidate: () => {},
@@ -153,7 +154,7 @@ describe("ModeEditor", () => {
 		} as unknown as Parameters<ModeEditor["setWorkingStatusIndicator"]>[0]);
 
 		const top = subject.render(60)[0] ?? "";
-		expect(top).toContain("◐ working · 3 tools · 12s");
+		expect(top).toContain("◐ working · 12s");
 		// The rules around it take the mode's role, the same one the border paints with.
 		expect(top).toContain("[accent]");
 	});
@@ -227,6 +228,53 @@ describe("ModeEditor", () => {
 	});
 });
 
+describe("the border status", () => {
+	/** The landing's two spellings, as the verb composes them (#1769). */
+	const status = { text: "▸ landing #1768 · merge 9s", brief: "▸ merge 9s" };
+	const rule = (width: number) => "─".repeat(width);
+
+	test("draws the widest spelling that fits, and nothing when neither does", () => {
+		// 120/80/60 hold the whole sentence, 40 the phase and its clock, and 24 says nothing rather than
+		// spending more than half the row — a status that took more would read as a footer.
+		for (const width of [120, 80, 60]) {
+			expect(placeBorderText(rule(width), status, width)).toBe(`${rule(width - 30)} ▸ landing #1768 · merge 9s ──`);
+		}
+		expect(placeBorderText(rule(40), status, 40)).toBe(`${rule(26)} ▸ merge 9s ──`);
+		expect(placeBorderText(rule(24), status, 24)).toBe(rule(24));
+	});
+
+	test("hands back the row byte for byte when there is no status", () => {
+		expect(placeBorderText(rule(60), undefined, 60)).toBe(rule(60));
+	});
+
+	test("rides the right end beside the working line, and yields when the two would touch", () => {
+		const subject = new ModeEditor(tui, editorTheme(coloringTheme), getKeybindings(), {
+			onToggle: () => {},
+			isPlanning: () => false,
+			theme: () => coloringTheme,
+		});
+		subject.setWorkingStatusIndicator({
+			kind: "working",
+			renderInBorder: () => "◐ working · 12s",
+			renderSpinnerInBorder: () => "◐",
+			invalidate: () => {},
+			dispose: () => {},
+		} as unknown as Parameters<ModeEditor["setWorkingStatusIndicator"]>[0]);
+		subject.setBorderStatus(status);
+
+		// Wide: both tenants, one role, the working line on the left and the status on the right.
+		const wide = subject.render(60)[0] ?? "";
+		expect(wide).toContain("◐ working · 12s");
+		expect(wide).toContain("▸ landing #1768 · merge 9s");
+
+		// Tighter than the border can hold both: the working line is the streaming turn's own signal, so the
+		// status is the one that stands down.
+		const tight = subject.render(24)[0] ?? "";
+		expect(tight).toContain("◐ working");
+		expect(tight).not.toContain("▸ merge 9s");
+	});
+});
+
 describe("attachModeKey", () => {
 	test("does nothing without the plan extension", () => {
 		const { pi } = createFakePi();
@@ -266,6 +314,27 @@ describe("attachModeKey", () => {
 		await Promise.resolve();
 
 		expect(asked).toBe(1);
+		detach?.();
+	});
+
+	test("takes a published status onto the border, and reads the row it drew once cleared", () => {
+		const { ctx } = modeCtx([stateEntry(true)]);
+		const pi = piWithPlan();
+		const detach = attachModeKey(pi, ctx);
+		const installed = ctx.ui.getEditorComponent();
+		const subject = installed?.(
+			tui,
+			editorTheme(coloringTheme),
+			getKeybindings() as Parameters<EditorFactory>[2],
+		) as ModeEditor;
+		const plain = subject.render(60)[0] ?? "";
+
+		setBorderStatus(pi, { text: "▸ landing #1768 · merge 9s", brief: "▸ merge 9s" });
+		expect(subject.render(60)[0]).toContain("▸ landing #1768 · merge 9s");
+
+		setBorderStatus(pi, undefined);
+		expect(subject.render(60)[0]).toBe(plain);
+
 		detach?.();
 	});
 

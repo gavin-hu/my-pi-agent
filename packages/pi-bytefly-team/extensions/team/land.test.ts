@@ -8,7 +8,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { type LandRow, landCard, parseNumstat } from "./card/land.ts";
+import { landCard } from "./card/land.ts";
+import { type LandRow, parseNumstat } from "./card/git-call.ts";
 import {
 	ARENA,
 	BASE,
@@ -18,6 +19,7 @@ import {
 	fakeGit,
 	landingFor,
 	landingWith,
+	LIB_CARD,
 	MERGE,
 	REAL_VERB,
 	REVIEWED,
@@ -240,6 +242,51 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		});
 		expect(answer).toMatchObject({ error: "the landing read failed: the chain could not be read" });
 		expect(git.argv("worktree")).toEqual([]);
+	});
+});
+
+describe("the phases a landing states", () => {
+	/** A clean landing, and the git verbs that had run each time a phase was announced. */
+	async function phasesOf(script = cleanLanding(), card = CARD) {
+		const git = fakeGit(script);
+		const seen: Array<{ phase: string; calls: string[] }> = [];
+		const answer = await landCard({
+			card,
+			cwd: "/checkout",
+			reviewed: { sha: REVIEWED, branch: "worktree-one" },
+			run: git.run,
+			verb: REAL_VERB,
+			token: TOKEN,
+			phase: (phase) => seen.push({ phase, calls: git.calls.map((args) => args[0] ?? "") }),
+		});
+		return { git, answer, seen };
+	}
+
+	test("states the verb's own four, each before the command it names", async () => {
+		const { seen } = await phasesOf();
+		expect(seen.map((entry) => entry.phase)).toEqual(["fetch", "arena", "merge", "push"]);
+		// Nothing had run when the fetch was announced, and each later phase is announced after the command
+		// that reached it and before the one it names — the order a reader watching the line infers.
+		expect(seen[0]?.calls).toEqual([]);
+		expect(seen[1]?.calls).toContain("worktree");
+		expect(seen[1]?.calls).not.toContain("merge");
+		expect(seen[2]?.calls).not.toContain("merge");
+		expect(seen[3]?.calls).toContain("merge");
+		expect(seen[3]?.calls).not.toContain("push");
+	});
+
+	test("states nothing for a refusal the verb can answer before the fetch", async () => {
+		// A card whose paths name no surface is refused before its first command, so no phase fires and a
+		// caller drawing the phases paints nothing at all — the defect the old toast shipped (#1769).
+		const { seen, git } = await phasesOf(cleanLanding(), LIB_CARD);
+		expect(seen).toEqual([]);
+		expect(git.calls).toEqual([]);
+	});
+
+	test("names only the phases it reached when a refusal stops it half way", async () => {
+		const { seen } = await phasesOf(cleanLanding({ "rev-parse worktree-one": { stdout: `${BRANCH}\n` } }));
+		// The branch moved past the sign: the arena was opened and the branch read, and no merge ran.
+		expect(seen.map((entry) => entry.phase)).toEqual(["fetch", "arena"]);
 	});
 });
 
