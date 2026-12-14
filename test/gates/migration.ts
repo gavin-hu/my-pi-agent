@@ -3,17 +3,17 @@
  *
  * A law is pure over a `Tree` — text in, violations out — so a contract that needs the runtime (a
  * registered tool, a rendered frame, a fake turn), git, the TypeScript AST, a spawned browser or a
- * process cannot be one, and stays a root contract in `test/suite-manifest.ts`.
+ * process cannot be one, and stays a root contract under `test/`.
  *
- * This list is the migration's ceiling and it may only fall: `laws.test.ts` asserts it equals
- * `ROOT_SUITES` minus the two suites that are this registry's own machinery, so a contract cannot be
- * dropped without being named here, and every row carries its reason so a reader sees a decision
+ * This list is the migration's ceiling and it may only fall: `laws.test.ts` asserts it equals the
+ * tree's root contracts minus the suites that are this registry's own machinery, so a contract cannot
+ * be dropped without being named here, and every row carries its reason so a reader sees a decision
  * rather than an omission.
  */
 
-/** One contract that is not a law: the id `ROOT_SUITES` declares it by, and why it stays one. */
+/** One contract that is not a law: its id under `test/` without the suffix, and why it stays one. */
 export interface Pending {
-	/** The suite's manifest id, which is its path under `test/` without the suffix. */
+	/** The suite's id, which is its path under `test/` without the suffix. */
 	readonly id: string;
 	/** What it needs that a tree cannot give it; never empty. */
 	readonly why: string;

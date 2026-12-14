@@ -23,18 +23,16 @@ import { fileURLToPath } from "node:url";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { digestOfFiles, keyedSpecifier } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { LandAnswer, LandOptions } from "./land.ts";
-import type { DeclaredSuite, SuiteOwner } from "./suite-declarations.ts";
 
 /**
  * The files whose text *is* the landing's judgement.
  *
- * `land.ts` decides the merge, `suite-declarations.ts` what the merge may delete, and
- * `land-subject.ts` the words the merge is given. `verb.ts` is last because this file spells the
- * list: a loader-only edit then changes the digest the other three are imported under.
+ * `land.ts` decides the merge, `land-subject.ts` answers the words the merge is given, and
+ * `verb.ts` is last because this file spells the list: a loader-only edit then changes the digest
+ * the other two are imported under.
  */
 export const LANDING_SOURCES: readonly string[] = [
 	fileURLToPath(new URL("./land.ts", import.meta.url)),
-	fileURLToPath(new URL("./suite-declarations.ts", import.meta.url)),
 	fileURLToPath(new URL("./land-subject.ts", import.meta.url)),
 	fileURLToPath(import.meta.url),
 ];
@@ -52,10 +50,6 @@ export interface LandingVerb {
 	landSubject: (card: Pick<Card, "id" | "title" | "paths">) => string;
 	/** Why the card names no surface, from `land-subject.ts`. */
 	landScopeProblem: (card: Pick<Card, "title" | "paths">) => string | undefined;
-	/** The suite groups a manifest declares, from `suite-declarations.ts`. */
-	declaredSuites: (text: string) => DeclaredSuite[] | undefined;
-	/** The file a declaration names, from `suite-declarations.ts`. */
-	suiteFileOf: (owner: SuiteOwner, stem: string) => string;
 }
 
 /** What a caller may replace: the sources, the digest, and the import. A suite needs all three. */
@@ -93,24 +87,17 @@ export async function loadLandingVerb(seams: LandingVerbSeams = {}): Promise<Loa
 	const load = seams.importModule ?? defaultImport;
 	const busted = (specifier: string): string => keyedSpecifier(specifier, digest);
 	try {
-		const [land, subject, suites] = await Promise.all([
-			load(busted("./land.ts")),
-			load(busted("./land-subject.ts")),
-			load(busted("./suite-declarations.ts")),
-		]);
+		const [land, subject] = await Promise.all([load(busted("./land.ts")), load(busted("./land-subject.ts"))]);
 		// The cast states the guarantee the URL carries: each specifier is the file that was hashed,
 		// and these are its exports. A module that does not answer with them is a broken build, and
 		// the access below is where that surfaces.
 		const landModule = land as typeof import("./land.ts");
 		const subjectModule = subject as typeof import("./land-subject.ts");
-		const suiteModule = suites as typeof import("./suite-declarations.ts");
 		return {
 			verb: {
 				landCard: landModule.landCard,
 				landSubject: subjectModule.landSubject,
 				landScopeProblem: subjectModule.landScopeProblem,
-				declaredSuites: suiteModule.declaredSuites,
-				suiteFileOf: suiteModule.suiteFileOf,
 			},
 		};
 	} catch (error) {

@@ -92,8 +92,7 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 
 1. Add the entrypoint to the `pi` manifest of the pack that owns it, and to the root
    [`package.json`](./package.json) beside it.
-2. Add the capability suites to [`test/suite-manifest.ts`](./test/suite-manifest.ts) and
-   write them (see [`test/README.md`](./test/README.md)).
+2. Write capability suites beside the owning extension under `extensions/<name>/` (see [`test/README.md`](./test/README.md)).
 3. Write `docs/extensions/<name>.md` on the page template below, and list it in
    `docs/extensions/README.md`. Nothing is written beside the code.
 4. Add the extension to the catalog in both entry READMEs — its row is the page's own

@@ -16,7 +16,6 @@ import { boardCard } from "./fixtures/board-cards.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { landCard } from "@gavin-hu/pi-bytefly-team/extensions/team/card/land.ts";
 import { landScopeProblem, landSubject } from "@gavin-hu/pi-bytefly-team/extensions/team/card/land-subject.ts";
-import { declaredSuites, suiteFileOf } from "@gavin-hu/pi-bytefly-team/extensions/team/card/suite-declarations.ts";
 import type { LandingVerb } from "@gavin-hu/pi-bytefly-team/extensions/team/card/verb.ts";
 import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 
@@ -112,7 +111,7 @@ export const LIB_CARD: Card = boardCard("857", {
  * a case that needs to prove *that* is `verb.test.ts`'s. Here the real code keeps a suite about the
  * landing's order from also being a suite about module loading.
  */
-export const REAL_VERB: LandingVerb = { landCard, landSubject, landScopeProblem, declaredSuites, suiteFileOf };
+export const REAL_VERB: LandingVerb = { landCard, landSubject, landScopeProblem };
 
 /**
  * What a landing is handed: the card, the checkout, the review's own evidence, and the verb.
