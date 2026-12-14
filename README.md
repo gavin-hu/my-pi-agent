@@ -11,9 +11,9 @@
 of extensions, skills, and themes to the agent you already use — install the pack, turn
 off what you do not want, and keep using Pi unchanged.
 
-This page is the catalog and the setup instructions. Each feature's own page
-under [`docs/extensions/`](./docs/extensions/) carries the keys, the commands, and
-what you should see.
+This page is the map: one row per extension, and a link to the page that owns it. Each of
+those pages under [`docs/extensions/`](./docs/extensions/) says what the extension does, how
+to try it, and every name it answers to.
 
 ![A terminal window running the Pi TUI wearing bytefly: the header naming Pi v1.10.0 and bytefly v0.35.0, three key-hint rows, a nameplated question — who draws the transcript blocks, pi or the pack? — with its one-line answer, the pack's own edit block for src/greet.ts with its +1 −1 count and a four-line diff drawing the changed line struck and added, a notice counting two finished jobs, the turn rule counting one tool, the goal and todo rails, the composer's half-typed line, and the two-line footer naming the seat, the directory, the branch two commits ahead of its upstream, the session's mode, the context gauge, the priced cost, and the model](assets/screens/chrome.png)
 
@@ -37,7 +37,7 @@ want the agent to *think first and work safely*:
   file that the agent then follows step by step.
 - **Delegate and parallelize.** Specialist subagents in their own Pi processes,
   long builds in background jobs, and several sessions on one repository through
-  a shared bus.
+  the round — a board, the mail between sessions, and one seat that signs.
 - **Never wreck the checkout.** Isolation is one command: the task moves onto its
   own branch in a `git worktree`, and each prompt's first change is snapshotted,
   so a bad turn is one `/rewind` away.
@@ -49,108 +49,99 @@ want the agent to *think first and work safely*:
 
 ## Install
 
-Requires a working [Pi](https://pi.dev) installation.
+Requires a working [Pi](https://pi.dev) installation. Install one of these five names — not
+all of them — and the sentence beside it says what that name brings; a part also wants the
+base, which owns the session's `serve`, and [the install page](./docs/install.md) says which.
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent                        # the latest release
-pi install git:github.com/gavin-hu/my-pi-agent@v0.35.0      # a pinned release
+pi install npm:@gavin-hu/my-pi-agent         # The all-in-one: the base pack and its three facets — nineteen extensions, six skills and two themes in one install.
+pi install npm:@gavin-hu/pi-bytefly          # The base of the bytefly packs: the shared library, the chrome, and the extensions every other pack builds on.
+pi install npm:@gavin-hu/pi-bytefly-code     # bytefly's code pack: the repository as a page — browse, diff and review, with comments that stay on the line.
+pi install npm:@gavin-hu/pi-bytefly-team     # bytefly's team pack: the board, the round and the mail — one card at a time, with the lead's own signature.
+pi install npm:@gavin-hu/pi-bytefly-wechat   # bytefly's wechat pack: the bridge between Pi and your own WeChat, one account, one owner.
+
+# or hold a release, the whole pack or the base:
+pi install git:github.com/gavin-hu/my-pi-agent@v0.35.0
+pi install git:github.com/gavin-hu/pi-bytefly@v0.35.0
 ```
 
-`git` on `PATH` is needed by [`worktree`](./docs/extensions/git.md) and
-[`rewind`](./docs/extensions/git.md); everything else degrades or disables
-cleanly. Windows, macOS, and Linux all work, and the full check suite runs on each
-in CI.
+All five carry one version and publish from the same tag, so an install is never a mix of
+releases. `git` on `PATH` is needed by [`worktree`](./docs/extensions/git.md) and
+[`rewind`](./docs/extensions/git.md); everything else degrades or disables cleanly. Windows,
+macOS, and Linux all work, and the full check suite runs on each in CI.
 
-That is the all-in-one, and it stays published for anyone already on it. The same work is also
-published as four packs —
-[`pi-bytefly`](./docs/install.md#the-all-in-one-or-a-part-of-it) (the library, five skills, the
-themes and sixteen extensions), `pi-bytefly-code`, `pi-bytefly-team`, and `pi-bytefly-wechat` —
-so a session can install one surface instead of all of them. A page-bearing part also wants
-the base, which owns the session's `serve`; the install page says which. All five carry one
-version and publish from the same tag.
-
-Everything is optional and independently toggleable. Nothing is forked, and no
-installed Pi file is written to: Pi discovers the resources through the `pi`
-manifest in the package's own `package.json`, so the pack upgrades with Pi like
-any other.
-
-Then, from inside Pi:
-
-- `/bytefly` opens the control center: the sixteen preferences a session changes,
-  and every loaded extension and skill with its checkbox and one verdict word.
-- `/plan <task>` starts a task in read-only planning mode.
-- `/plans` is a board of the saved plans — unsigned, approved, closed, unrecorded — and the
-  screen it opens manages them.
-- `/skill:init` creates or updates the instruction file Pi reads through a short
-  interview and a plan you review first.
+Nothing is forked, and no installed Pi file is written to: Pi discovers the resources through
+the `pi` manifest in the package's own `package.json`, so the pack upgrades with Pi like any
+other. Then, from inside Pi, `/bytefly` opens the control center, and
+[`docs/install.md`](./docs/install.md) walks the first session.
 
 ## What you get
 
 19 extensions, 6 packaged skills, and 2 themes, grouped by the package that ships them:
 the base, `@gavin-hu/pi-bytefly`, the three that carry one surface each, and
 `@gavin-hu/my-pi-agent`, the all-in-one over all four. [Packages](./docs/packages/README.md)
-has what each one ships, what it needs, and what it costs. Each extension's own page in
-`docs/extensions/` has the full tool and command surface, opening with its capabilities.
+has what each one ships, what it needs, and what it costs, and the
+[extension index](./docs/extensions/README.md) lists every name the pack registers, by name.
 
 ### Base — plan and delegate
 
-| Extension | Tools and commands | What it does |
-|---|---|---|
-| [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `/plans`, `--plan` | Read-only planning: investigate, then approve before it lands. |
-| [`subagent`](./docs/extensions/subagent.md) | `subagent` | Delegate to a specialist agent in its own process: one run, or a declared graph of steps. |
-| [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | A persistent task list, one in progress, in one line. |
-| [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | An objective kept in a widget and restated each turn. |
-| [`question`](./docs/extensions/question.md) | `question` | Ask a question with labelled options, and wait for the answer. |
-| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | Run long commands in the background and tail a file or command; a job's outcome reaches its session. |
-| [`pending`](./docs/extensions/pending.md) | — | A count per source for pending work, and how to expand it. |
-| [`capability`](./docs/extensions/capability.md) | `/capability` | The roster in front of the model, and a refusal instead of a script. |
-| [`serve`](./docs/extensions/serve.md) | — | One loopback server for `/board`, `/browse`, and a plan review. |
-| [`git`](./docs/extensions/git.md) | `git`, `worktree`, `/worktree` (screen, `enter\|exit\|prune`), `--worktree`, `/rewind`, `↺ N` chip | The repository as one surface: sixteen verbs, an isolated checkout, and the undo. |
-| [`context`](./docs/extensions/context.md) | `/context` | Show where the context window goes, and compact from it. |
+| Extension | What it does |
+|---|---|
+| [`plan`](./docs/extensions/plan.md) | Read-only planning: investigate, save a plan, approve it before anything is written. |
+| [`subagent`](./docs/extensions/subagent.md) | Delegate a task to a specialist Pi process, alone or in parallel. |
+| [`todo`](./docs/extensions/todo.md) | A persistent task list with a one-line widget. |
+| [`goal`](./docs/extensions/goal.md) | A session objective kept in view and restated before each turn. |
+| [`question`](./docs/extensions/question.md) | Structured questions with labelled options, answered before the turn continues. |
+| [`job`](./docs/extensions/job.md) | Long-lived shell commands in the background, and watchers over the lines they write. |
+| [`pending`](./docs/extensions/pending.md) | One notice for what the session owes the model: a count per source, and the command that expands it. |
+| [`capability`](./docs/extensions/capability.md) | The roster in front of the model each turn, a refusal for a shell program, and a question instead of a script. |
+| [`serve`](./docs/extensions/serve.md) | The session's one loopback server, shared by every browser surface. |
+| [`git`](./docs/extensions/git.md) | Git without a shell: ten readers and six writers, admitted by the session's mode. |
+| [`context`](./docs/extensions/context.md) | See where the context window goes, and compact from the report. |
 
 ### Base — keep your work safe
 
-| Extension | Tools and commands | What it does |
-|---|---|---|
-| [`memory`](./docs/extensions/memory.md) | `memory`, `/memory` | Durable cross-session notes as markdown you can edit. |
+| Extension | What it does |
+|---|---|
+| [`memory`](./docs/extensions/memory.md) | Durable cross-session notes as human-editable markdown. |
 
 ### Base — reach the world
 
-| Extension | Tools and commands | What it does |
-|---|---|---|
-| [`web-access`](./docs/extensions/web-access.md) | `web_search`, `web_fetch` | Search the web and fetch pages as text, with paging and `find`. |
-| [`file-read`](./docs/extensions/file-read.md) | `read_doc` | Extract text from a PDF, DOCX, DOC, ODT, RTF, or XLSX, paged. |
-| [`file-open`](./docs/extensions/file-open.md) | `/open`, `open_path` | Open or reveal a file or directory in the OS app. |
+| Extension | What it does |
+|---|---|
+| [`web-access`](./docs/extensions/web-access.md) | Search the web and fetch a page as readable text. |
+| [`file-read`](./docs/extensions/file-read.md) | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX. |
+| [`file-open`](./docs/extensions/file-open.md) | Open or reveal a file or directory in the OS-native app. |
 
 ### Base — chrome and upkeep
 
-| Extension | Tools and commands | What it does |
-|---|---|---|
-| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly` (with `settings`, `skills`, `update`, `upgrade` subcommands) | Header, footer, blocks, settings and notifications, plus `bytefly.json`. |
+| Extension | What it does |
+|---|---|
+| [`bytefly`](./docs/extensions/bytefly.md) | The visible layer: header, footer, transcript blocks, and the control center. |
 
 ### Team — the round
 
-| Extension | Tools and commands | What it does |
-|---|---|---|
-| [`team`](./docs/extensions/team.md) | `team`, `card`, `/board`, `/lead`, `/team`, `/mails` (screen) | The round: who is here, what is on the board, and what it says to its peers. |
+| Extension | What it does |
+|---|---|
+| [`team`](./docs/extensions/team.md) | The round: who is here, what is on the board, and what it says to its peers. |
 
 ### Code — the repository page
 
-| Extension | Tools and commands | What it does |
-|---|---|---|
-| [`codebase`](./docs/extensions/codebase.md) | `/browse`, `code_review`, `/review` | The working directory as a page: the tree, and a diff you comment line by line. |
+| Extension | What it does |
+|---|---|
+| [`codebase`](./docs/extensions/codebase.md) | The working directory as a page: the tree at /browse, a diff at /review, commented line by line. |
 
 ### WeChat — the bridge
 
-| Extension | Tools and commands | What it does |
-|---|---|---|
-| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | Bridge a WeChat chat to the session: message in, answer out. |
+| Extension | What it does |
+|---|---|
+| [`wechat`](./docs/extensions/wechat.md) | Bridge one WeChat conversation to the live session. |
 
 ### Skills
 
 Packaged workflows loaded on demand: each skill's name and description are
 advertised to the model, and its instructions load only when the task matches
-(`/skill:<name>` forces one).
+(`/skill:<name>` forces one). The [skill index](./docs/skills/README.md) has the rest.
 
 | Skill | What it does |
 |---|---|
@@ -168,8 +159,7 @@ and [`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) its light
 optional automatic light/dark switching. Installing the pack does not change
 your theme: pick one through `/settings` → **Theme** (or `/bytefly settings` →
 **Theme**), or set `"theme"` in Pi's `settings.json` to
-`"bytefly-light/bytefly-dark"` for switching. The screenshot above
-uses `bytefly-dark`.
+`"bytefly-light/bytefly-dark"` for switching. The screenshot above uses `bytefly-dark`.
 
 Frames come from [`assets/screens/`](./assets/screens/), and the pages under
 [`docs/extensions/`](./docs/extensions/) use them where a screen shows what the
@@ -188,17 +178,17 @@ cache, [`docs/security.md`](./docs/security.md) the trust boundaries.
 
 ## Configuration
 
-Most extensions need no configuration. Every extension setting lives in one
-shared document, `bytefly.json`, read from `<agent-dir>/bytefly.json` and
-merged with `<cwd>/.pi/bytefly.json` (project wins), under a top-level section
-named for the extension. Each extension's page under `docs/extensions/` covers
-the behaviour around its keys, and
-[`docs/configuration.md`](./docs/configuration.md) has the resolution rules, the
-settings screen walkthrough, and every section's keys with their type, default,
-and bounds.
+Every extension setting lives in one document, `bytefly.json`, read from
+`<agent-dir>/bytefly.json` and merged with the checkout root's `.pi/bytefly.json` (project
+wins), under a top-level section named for the extension. Most extensions need no
+configuration at all, and the ones that do are the sixteen preferences a session changes in
+`/bytefly`, each of which is one key here.
+[`docs/configuration.md`](./docs/configuration.md) has the resolution rules, the settings
+screen walkthrough, and every key with its type, default, and bounds.
 
-Every extension is on by default. To load the pack without some of them, name them
-in `PI_DISABLED_EXTENSIONS` (the directory names under [`packages/`](./packages/)):
+Every extension is on by default. To load the pack without some of them, name them in
+`PI_DISABLED_EXTENSIONS`, by the directory under
+[`packages/*/extensions/`](./packages/pi-bytefly/extensions/):
 
 ```bash
 PI_DISABLED_EXTENSIONS=todo,job pi -e .
@@ -210,18 +200,17 @@ drop the whole package, use Pi's `--no-extensions` or remove it from your settin
 
 ## Documentation
 
-| Guide | What it covers |
+| Guide | The question it answers |
 |---|---|
-| [Documentation site](https://gavin-hu.github.io/my-pi-agent/) | The browser edition: a home page, install and configuration, and a sidebar over every extension page. |
-| [Install](./docs/install.md) | Adding the pack, pinning a release, upgrading, and removing it. |
-| [Configuration](./docs/configuration.md) | Resolution, the settings screen, and every key with its default and bounds. |
-| [Tutorials](./docs/tutorials/README.md) | Seven walkthroughs: a task, a plan, a board, a worktree, a delegation, a browse, and WeChat. |
-| [Extension docs](./docs/extensions/) | One page per extension: what it does, how to try it, and the reference half — with a tutorial for each workflow. |
-| [Tools and commands](./docs/extensions/README.md#tools-and-commands) | Every tool and slash command the pack registers, by name, with the page that owns it. |
-| [Security](./docs/security.md) | Trust boundaries for the loopback and remote surfaces. |
-| [Troubleshooting](./docs/troubleshooting.md) | Start from the sentence your terminal printed: the cause, the fix, and the page that owns it. |
-| [Design system](./packages/pi-bytefly/lib/surface/tui/README.md) | What the colors, glyphs, and blocks on screen mean, and the rules any surface keeps. |
-| [Contributing](./CONTRIBUTING.md) | Setup, the branch flow, the checks, and the release process. |
+| [Documentation site](https://gavin-hu.github.io/my-pi-agent/) | The same pages in a browser, with a sidebar over all of them. |
+| [Install](./docs/install.md) | How do I add it, pin a release, upgrade it, or take it away? |
+| [Configuration](./docs/configuration.md) | Where does a setting live, and what does this key do? |
+| [Tutorials](./docs/tutorials/README.md) | Walk me through one task, from first prompt to finished. |
+| [Extension docs](./docs/extensions/) | What does this one do, and what can I type? |
+| [Security](./docs/security.md) | What does it open on my machine, and what is each surface gated by? |
+| [Troubleshooting](./docs/troubleshooting.md) | My terminal printed a sentence — what now? |
+| [Design system](./packages/pi-bytefly/lib/surface/tui/README.md) | What do the colors, glyphs, and blocks mean? |
+| [Contributing](./CONTRIBUTING.md) | How do I change the pack itself? |
 
 ## Contributing
 
