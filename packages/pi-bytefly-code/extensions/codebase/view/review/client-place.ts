@@ -208,12 +208,15 @@ export const REVIEW_PLACE_JS = String.raw`  // ── the cursor ─────
     fitTail();
   }
 
-  /** Each head's measured height, so a hunk jump lands below the pinned head at any width. */
+  /**
+   * Each head's measured height, written to the diff kit's own --diff-head-h lever on the section:
+   * the hunk rows beneath it read it as their scroll-margin-top, so a jump clears the pinned head.
+   */
   function measureHeads() {
     sections().forEach(function (section) {
       var head = section.querySelector(".rv-file__head");
       var height = head && head.offsetHeight;
-      if (height) section.style.setProperty("--rv-head-h", height + "px");
+      if (height) section.style.setProperty("--diff-head-h", height + "px");
     });
   }
 
