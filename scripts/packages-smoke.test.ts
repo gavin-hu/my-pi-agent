@@ -271,6 +271,26 @@ describe("the five names this workspace publishes", () => {
 		]);
 	});
 
+	test("stages every pack's skill into the all-in-one's one skills directory", async () => {
+		// The base carries five skills and the team pack the sixth, and a session's Pi reads one
+		// directory: the all-in-one used to copy the base's `skills/` alone, so `board-triage` shipped
+		// in the team tarball and reachable from no other install. Both directions are the claim.
+		const owned = [...new Bun.Glob("packages/*/skills/*/SKILL.md").scanSync({ cwd: join(import.meta.dir, "..") })].map(
+			(file) => file.split("/").at(-2) ?? file,
+		);
+		expect(owned.length, "the packs carry the skills this case compares").toBeGreaterThan(1);
+		const into = mkdtempSync(join(tmpdir(), "pi-stage-skills-"));
+		try {
+			const dir = stage(ALL_IN_ONE, into);
+			const staged = [...new Bun.Glob("skills/*/SKILL.md").scanSync({ cwd: dir })].map(
+				(file) => file.split("/").at(-2) ?? file,
+			);
+			expect(staged.sort(), "the all-in-one's skills are every pack's skills").toEqual([...new Set(owned)].sort());
+		} finally {
+			rmSync(into, { recursive: true, force: true });
+		}
+	});
+
 	test("stages the all-in-one's nineteen surfaces in the order the root declares", async () => {
 		// The root's `pi.extensions` is the git install's list, so the tarball reuses it rather than
 		// keeping a second order: nineteen entries, the chrome last, each one a directory of its own.

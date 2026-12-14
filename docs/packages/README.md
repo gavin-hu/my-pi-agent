@@ -13,8 +13,9 @@ surface and nothing else.
 | `@gavin-hu/pi-bytefly-wechat` | `wechat`: the bridge between a session and your own account | [pi-bytefly-wechat](./pi-bytefly-wechat.md) |
 
 `@gavin-hu/my-pi-agent` is not a second name for the base: it carries all four packs, so it
-installs nineteen extensions where the base installs sixteen. Pick it to keep what an earlier
-install already had; pick a pack when one surface is all a session needs.
+installs nineteen extensions where the base installs sixteen, and it merges the packs' `skills/`
+into one directory, so the team pack's `board-triage` arrives with it as well. Pick it to keep
+what an earlier install already had; pick a pack when one surface is all a session needs.
 
 ## One version, one tag
 
