@@ -34,7 +34,7 @@
     },
     "packages/pi-bytefly": {
       "name": "@gavin-hu/pi-bytefly",
-      "version": "0.35.0",
+      "version": "0.35.1",
       "dependencies": {
         "exceljs": "^4.4.0",
         "fast-xml-parser": "^5.11.2",
@@ -55,7 +55,7 @@
     },
     "packages/pi-bytefly-code": {
       "name": "@gavin-hu/pi-bytefly-code",
-      "version": "0.35.0",
+      "version": "0.35.1",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
       },
@@ -69,7 +69,7 @@
     },
     "packages/pi-bytefly-team": {
       "name": "@gavin-hu/pi-bytefly-team",
-      "version": "0.35.0",
+      "version": "0.35.1",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
       },
@@ -83,7 +83,7 @@
     },
     "packages/pi-bytefly-wechat": {
       "name": "@gavin-hu/pi-bytefly-wechat",
-      "version": "0.35.0",
+      "version": "0.35.1",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
         "qrcode": "^1.5.4",
