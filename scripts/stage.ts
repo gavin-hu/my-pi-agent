@@ -9,9 +9,12 @@
  * exact version the tag names.
  *
  * The base pack is the authority for the version, and the all-in-one takes the base's shared fields —
- * license, author, repository, peers, `publishConfig`, keywords, skills, themes, image — because it owns
- * no directory to carry them. Everything else about a pack is the pack's own manifest, copied untouched:
- * a second copy of a fact is what this change removes, not what it adds.
+ * license, author, repository, peers, `publishConfig`, keywords, themes, image — because it owns no
+ * directory to carry them. Skills are the one field it does not inherit whole: each pack's `skills/`
+ * merges into the one `./skills` a session's Pi reads, so the all-in-one carries the union (five from
+ * the base, `board-triage` from the team pack) rather than the base's five. Everything else about a
+ * pack is the pack's own manifest, copied untouched: a second copy of a fact is what this change
+ * removes, not what it adds.
  *
  * The all-in-one ships no `lib/`. Every one of its entries names the library by its bare specifier
  * (`@gavin-hu/pi-bytefly/lib/…`), which resolves through the dependency it declares — so a copy of the
@@ -187,7 +190,9 @@ export function shippedPictures(pages: readonly string[]): string[] {
 	return [...found].sort();
 }
 
-/** The all-in-one's manifest: the base's shared fields, the packs' entries, and no library copy. */
+/**
+ * The all-in-one's manifest: the base's shared fields, the packs' entries, and no library copy.
+ */
 function allInOneManifest(pages: readonly string[], pictures: readonly string[]): Manifest {
 	const base = manifestOf(BASE);
 	const version = baseVersion();
@@ -213,14 +218,49 @@ function allInOneManifest(pages: readonly string[], pictures: readonly string[])
 		publishConfig: base.publishConfig,
 		pi: {
 			extensions: listedSurfaces().map((surface) => `./extensions/${surface}/index.ts`),
-			skills: base.pi?.skills,
+			skills: mergedSkills(),
 			themes: base.pi?.themes,
 			image: base.pi?.image,
 		},
 	};
 }
 
-/** The all-in-one, assembled: every pack's surfaces under one `extensions/`, the base's skills and themes. */
+/** The packs the all-in-one merges skills from, in the order it carries them. */
+function skillOwners(): string[] {
+	const view = ALL_IN_ONE.allInOne;
+	if (view === undefined) throw new Error(`${ALL_IN_ONE.name}: the all-in-one names no view`);
+	return [BASE, ...view.carries];
+}
+
+/** The directory one pack declares for a `pi` field, as its own root spells it: `./skills` is `skills`. */
+function declaredDir(root: string, field: "skills" | "themes"): string[] {
+	return (manifestOf(root).pi?.[field] ?? []).map((path) => path.replace(/^\.\//, ""));
+}
+
+/**
+ * The skills directory the all-in-one declares: the one its packs' skills merge into.
+ *
+ * The base carries five skills and the team pack the sixth, and a session's Pi reads one
+ * directory, so the stager copies every pack's skills into that one path. A pack that declared a
+ * different directory would land its skills where the manifest does not point, so that is refused
+ * here rather than shipped half-listed.
+ */
+function mergedSkills(): string[] | undefined {
+	const declared = [...new Set(skillOwners().flatMap((root) => declaredDir(root, "skills")))];
+	if (declared.length === 0) return undefined;
+	const [only] = declared;
+	if (declared.length > 1 || only === undefined) {
+		throw new Error(
+			`${ALL_IN_ONE.name}: the packs declare ${declared.join(", ")} for pi.skills, and one install reads one directory`,
+		);
+	}
+	return [`./${only}`];
+}
+
+/**
+ * The all-in-one, assembled: every pack's surfaces under one `extensions/`, their skills in one
+ * `skills/`, and the base's themes.
+ */
 function stageAllInOne(into: string): string {
 	const dir = stageDir(into, ALL_IN_ONE.name);
 	rmSync(dir, { recursive: true, force: true });
@@ -232,7 +272,11 @@ function stageAllInOne(into: string): string {
 		if (owner === undefined) throw new Error(`${ALL_IN_ONE.name}: ${surface} is in no pack this name carries`);
 		copyTree(join(REPO, owner, "extensions", surface), join(dir, "extensions", surface));
 	}
-	for (const kind of ["skills", "themes"]) copyTree(join(REPO, BASE, kind), join(dir, kind));
+	copyTree(join(REPO, BASE, "themes"), join(dir, declaredDir(BASE, "themes")[0] ?? "themes"));
+	const skills = mergedSkills();
+	for (const root of skillOwners()) {
+		for (const skill of declaredDir(root, "skills")) copyTree(join(REPO, root, skill), join(dir, skills?.[0] ?? skill));
+	}
 	const pages = shippedPages(listedSurfaces(), true);
 	const pictures = copyShipped(dir, pages);
 	writeFileSync(join(dir, "package.json"), `${JSON.stringify(allInOneManifest(pages, pictures), null, 2)}\n`);
