@@ -199,14 +199,12 @@ Publishing runs in
 [`../.github/workflows/publish.yml`](./.github/workflows/publish.yml): a dispatch of the
 tag, an environment approval, the same checks CI runs, and `npm publish --provenance` for
 each name `bun run stage:packages` wrote first, since npm never packs above a package root
-([`scripts/README.md`](./scripts/README.md)). No npm publish token is
-stored anywhere — the job
-authenticates with npm trusted publishing (OIDC). Read
-[one-time setup](#one-time-publish-setup) before releasing.
+([`scripts/README.md`](./scripts/README.md)). The job authenticates over OIDC, so no publish token
+is stored. Read [one-time setup](#one-time-publish-setup) first.
 
 1. Work on a branch in a worktree (see [the branch flow](#branch-flow)).
 2. Land the version:
-   - Push what you landed, run `bun run sync:changelog`, then read its bullets and its gaps: no
+   - Push what you landed, run `bun run sync:changelog`, then read its bullets and gaps: no
      bullet may describe a state reverted in the same window.
    - One subsection set in Keep a Changelog's order — `Added`, `Changed`, `Deprecated`,
      `Removed`, `Fixed`, `Security` — with nothing empty. `test/release.test.ts` fails a
@@ -222,10 +220,10 @@ authenticates with npm trusted publishing (OIDC). Read
      `bun run capture:screens chrome` re-renders the hero from the new `package.json`,
      which needs macOS and Terminal.app — see
      [`scripts/README.md`](./scripts/README.md#when-an-asset-is-recaptured). An
-     `assets/cards/` poster instead follows its page, recaptured in the change that makes
-     it stale.
-3. Run `bun run check:all`, commit as `chore(release): X.Y.Z`, and merge the branch into `main`
-   without pushing it.
+     `assets/cards/` poster follows its page instead.
+3. Run `bun run check:all` — which installs the five tarballs into a scratch tree and loads their
+   entries, so a publish is proved before the tag — commit as `chore(release): X.Y.Z`, and merge
+   the branch into `main` without pushing it.
 4. Tag `main`'s HEAD and push the tag with `main` — one push, never after it:
 
    ```bash
@@ -275,8 +273,7 @@ window first, because one with feature bullets is a mis-numbered minor.
    organization `gavin-hu`, repository `my-pi-agent`, workflow `publish.yml`, environment
    `npm`, and tick **Allow npm publish** — an entry created after 2026-09-03 defaults to
    stage-publish only and would reject the workflow. The first
-   publish must succeed within two days of saving, or the entry expires and has to be
-   recreated, first publish and all.
+   publish must succeed within two days, or the entry expires and has to be recreated.
 2. **GitHub** → Settings → Environments → create `npm` and add a required reviewer. That
    reviewer is the per-release approval, and the workflow names the version twice, so a
    dispatch copied from the previous release fails on the confirmation.
@@ -287,6 +284,6 @@ window first, because one with feature bullets is a mis-numbered minor.
 
 ### When a publish fails
 
-npm checks none of the setup when it is saved: a wrong repository, workflow or environment
+npm checks no setup when it is saved: a wrong repository, workflow or environment
 fails here as a credential error. [Troubleshooting](./docs/troubleshooting.md) has the
 causes.

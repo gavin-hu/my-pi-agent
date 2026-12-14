@@ -13,7 +13,7 @@
 本页是目录与安装说明。每个功能在 [`docs/extensions/`](./docs/extensions/) 下都有自己的页面，
 写清按键、命令以及应有的效果。
 
-![一个运行 Pi TUI 的终端窗口，穿着 bytefly：头部标出 Pi v1.10.0 与 bytefly v0.34.0 的版本、三行按键提示、带名板的提问「who draws the transcript blocks — pi, or the pack?」及其一行式回答、包自己的 edit 块（src/greet.ts，调用旁标着 +1 −1，四行 diff 把改动的那行先划掉再加一遍）、两个后台任务已完成的通知、计一个工具的回合分隔线、目标与待办两栏、已输入半句的输入框，以及两行页脚（上行为席位名、工作目录、领先上游两次提交的分支，下行为会话模式、上下文指示、按价目计算的费用与模型名）](assets/screens/chrome.png)
+![一个运行 Pi TUI 的终端窗口，穿着 bytefly：头部标出 Pi v1.10.0 与 bytefly v0.35.0 的版本、三行按键提示、带名板的提问「who draws the transcript blocks — pi, or the pack?」及其一行式回答、包自己的 edit 块（src/greet.ts，调用旁标着 +1 −1，四行 diff 把改动的那行先划掉再加一遍）、两个后台任务已完成的通知、计一个工具的回合分隔线、目标与待办两栏、已输入半句的输入框，以及两行页脚（上行为席位名、工作目录、领先上游两次提交的分支，下行为会话模式、上下文指示、按价目计算的费用与模型名）](assets/screens/chrome.png)
 
 ## 目录
 
@@ -47,7 +47,7 @@ Pi 提供一个精简而锐利的内核。这个包是在其之上的一层，�
 
 ```bash
 pi install npm:@gavin-hu/my-pi-agent                        # 最新发布版
-pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # 固定版本
+pi install git:github.com/gavin-hu/my-pi-agent@v0.35.0      # 固定版本
 ```
 
 `git` 需在 `PATH` 上，供 [`worktree`](./docs/extensions/git.md) 与

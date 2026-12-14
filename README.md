@@ -15,7 +15,7 @@ This page is the catalog and the setup instructions. Each feature's own page
 under [`docs/extensions/`](./docs/extensions/) carries the keys, the commands, and
 what you should see.
 
-![A terminal window running the Pi TUI wearing bytefly: the header naming Pi v1.10.0 and bytefly v0.34.0, three key-hint rows, a nameplated question — who draws the transcript blocks, pi or the pack? — with its one-line answer, the pack's own edit block for src/greet.ts with its +1 −1 count and a four-line diff drawing the changed line struck and added, a notice counting two finished jobs, the turn rule counting one tool, the goal and todo rails, the composer's half-typed line, and the two-line footer naming the seat, the directory, the branch two commits ahead of its upstream, the session's mode, the context gauge, the priced cost, and the model](assets/screens/chrome.png)
+![A terminal window running the Pi TUI wearing bytefly: the header naming Pi v1.10.0 and bytefly v0.35.0, three key-hint rows, a nameplated question — who draws the transcript blocks, pi or the pack? — with its one-line answer, the pack's own edit block for src/greet.ts with its +1 −1 count and a four-line diff drawing the changed line struck and added, a notice counting two finished jobs, the turn rule counting one tool, the goal and todo rails, the composer's half-typed line, and the two-line footer naming the seat, the directory, the branch two commits ahead of its upstream, the session's mode, the context gauge, the priced cost, and the model](assets/screens/chrome.png)
 
 ## Contents
 
@@ -53,7 +53,7 @@ Requires a working [Pi](https://pi.dev) installation.
 
 ```bash
 pi install npm:@gavin-hu/my-pi-agent                        # the latest release
-pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # a pinned release
+pi install git:github.com/gavin-hu/my-pi-agent@v0.35.0      # a pinned release
 ```
 
 `git` on `PATH` is needed by [`worktree`](./docs/extensions/git.md) and
