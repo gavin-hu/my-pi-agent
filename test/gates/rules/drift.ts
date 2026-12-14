@@ -13,7 +13,7 @@ import type { Law } from "../law.ts";
 import { kindDirs, type Tree, withFiles } from "../tree.ts";
 
 /** The catalog's two ceilings, which may only fall. */
-const CATALOG_WORDS = 565;
+const CATALOG_WORDS = 466;
 const ROW_WORDS = 35;
 
 /** The contributor guide's ceiling, which only a trim may lower. */
