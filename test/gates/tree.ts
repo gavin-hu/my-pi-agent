@@ -143,6 +143,23 @@ export function sourceRoots(tree: Tree, kinds: readonly string[] = SCANNED_ROOTS
 	return kinds.flatMap((kind) => kindDirs(tree, kind));
 }
 
+/** Every suite the tree holds: a `*.test.ts` under `test/`, beside a package's extension or `lib/`, or under `scripts/`. */
+export function suitePaths(tree: Tree): string[] {
+	const roots = ["test/", ...sourceRoots(tree), ...kindDirs(tree, "scripts/")];
+	return tree
+		.paths()
+		.filter((path) => path.endsWith(".test.ts") && roots.some((root) => path.startsWith(root)))
+		.sort();
+}
+
+/** Every package-level contract: the suites under `test/`, which have no module to sit beside. */
+export function rootSuites(tree: Tree): string[] {
+	return tree
+		.paths()
+		.filter((path) => path.startsWith("test/") && path.endsWith(".test.ts"))
+		.sort();
+}
+
 /** Every source module under the named kinds — `.ts`, suites excluded — sorted. */
 export function sourcePaths(tree: Tree, roots: readonly string[] = SCANNED_ROOTS): string[] {
 	const prefixes = sourceRoots(tree, roots);
