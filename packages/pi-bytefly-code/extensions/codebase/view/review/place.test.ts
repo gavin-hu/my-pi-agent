@@ -36,6 +36,10 @@ interface Place {
 	offset: number | null;
 	/** Whether the file's head is pinned at the scrollport's top. */
 	headPinned: boolean;
+	/** The head's height, the section's kit lever, and a hunk row's scroll-margin. */
+	headHeight: number;
+	headLever: number;
+	hunkMargin: number;
 	/** The bar's ref, the hash, the toast, the file, and whether the row is a changed line. */
 	ref: string;
 	hash: string;
@@ -54,6 +58,8 @@ function placeOf(page: Page): Promise<Place> {
 		var section = picked ? picked.closest(".rv-file") : null;
 		var head = section ? section.querySelector(".rv-file__head") : null;
 		var height = head ? head.offsetHeight : 0;
+		var lever = section ? section.style.getPropertyValue("--diff-head-h") : "";
+		var hunk = section ? section.querySelector(".bf-diff-line--hunk") : null;
 		var line = box.top + height + (main.clientHeight - height) / 3;
 		var rect = picked ? picked.getBoundingClientRect() : null;
 		return {
@@ -61,6 +67,9 @@ function placeOf(page: Page): Promise<Place> {
 			max: Math.round(main.scrollHeight - main.clientHeight),
 			offset: rect ? Math.round((rect.top - line) * 10) / 10 : null,
 			headPinned: head ? Math.abs(head.getBoundingClientRect().top - box.top) <= 1 : false,
+			headHeight: height,
+			headLever: parseFloat(lever) || 0,
+			hunkMargin: hunk ? parseFloat(doc.defaultView.getComputedStyle(hunk).scrollMarginTop) || 0 : 0,
 			ref: doc.getElementById("rv-selbar-ref").textContent,
 			hash: location.hash,
 			toast: doc.getElementById("rv-toast").textContent,
@@ -340,7 +349,7 @@ gated("the review page's place", () => {
 							const section = doc.querySelector(".rv-file");
 							const head = section?.querySelector(".rv-file__head");
 							if (section === null || head === null || head === undefined) return false;
-							return section.style.getPropertyValue("--rv-head-h") === `${head.offsetHeight}px`;
+							return section.style.getPropertyValue("--diff-head-h") === `${head.offsetHeight}px`;
 						},
 						undefined,
 						{ timeout: REVIEW_PAINT_MS },
@@ -349,6 +358,8 @@ gated("the review page's place", () => {
 					await nextPlace(page);
 					const place = await placeOf(page);
 					expect(place.ref).toBe("f2.ts:80");
+					expect(place.headLever, "the section writes the kit's head-height lever").toBe(place.headHeight);
+					expect(place.hunkMargin, "the hunk clears the pinned head by that lever").toBe(place.headHeight);
 					expect(place.offset).toBeGreaterThanOrEqual(-1);
 					expect(place.offset).toBeLessThanOrEqual(1);
 				},
