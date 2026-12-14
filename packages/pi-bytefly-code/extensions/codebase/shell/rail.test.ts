@@ -62,6 +62,46 @@ describe("the page's one rail row", () => {
 		expect(html).not.toContain("cb-rail-row__tw");
 	});
 
+	test("prints only a non-zero side of the totals, and both zeros for a mode-only change", () => {
+		const added = String(
+			railRow({
+				path: "a.ts",
+				kind: "change",
+				mark: "A",
+				name: "a.ts",
+				meta: { add: 4, del: 0 },
+				href: "#rv-file-0",
+			}),
+		);
+		expect(added).toContain('<span class="cb-rail-row__add">+4</span>');
+		expect(added).not.toContain("cb-rail-row__del");
+		const deleted = String(
+			railRow({
+				path: "b.ts",
+				kind: "change",
+				mark: "D",
+				name: "b.ts",
+				meta: { add: 0, del: 3 },
+				href: "#rv-file-1",
+			}),
+		);
+		expect(deleted).not.toContain("cb-rail-row__add");
+		expect(deleted).toContain('<span class="cb-rail-row__del">−3</span>');
+		// A mode-only change has neither side, and says so explicitly rather than leaving the cell empty.
+		const mode = String(
+			railRow({
+				path: "c.ts",
+				kind: "change",
+				mark: "M",
+				name: "c.ts",
+				meta: { add: 0, del: 0 },
+				href: "#rv-file-2",
+			}),
+		);
+		expect(mode).toContain('<span class="cb-rail-row__add">+0</span>');
+		expect(mode).toContain('<span class="cb-rail-row__del">−0</span>');
+	});
+
 	test("escapes every value a path can carry, because a path is a reader's text", () => {
 		const html = String(
 			railRow({
@@ -144,5 +184,16 @@ describe("the rail's one head", () => {
 		const diff = String(railHead({ count: "3 of 7 files", progress: "2 of 7 reviewed" }));
 		expect(diff).toContain('id="cb-progress"');
 		expect(diff).toContain("2 of 7 reviewed");
+	});
+
+	test("announces the progress when it changes, and never the count the filter rewrites", () => {
+		const html = String(railHead({ count: "3 of 7 files", progress: "2 of 7 reviewed" }));
+		expect(html).toContain(
+			'<span class="cb-rail-head__progress" id="cb-progress" aria-live="polite">2 of 7 reviewed</span>',
+		);
+		// The count still updates for a reader who navigates to it; only the live region goes, because the
+		// filter rewrites it on every keystroke (#1761).
+		expect(html).toContain('<span class="cb-rail-head__count" id="cb-count">3 of 7 files</span>');
+		expect(html).not.toContain('id="cb-count" aria-live');
 	});
 });
