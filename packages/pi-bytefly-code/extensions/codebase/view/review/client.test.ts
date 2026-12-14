@@ -15,6 +15,7 @@ import {
 } from "../../../../../../test/helpers/bundle.ts";
 import { SIDE_FOLD_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/side.ts";
 import { REVIEW_CLIENT_JS } from "./client.ts";
+import { REVIEW_CSS } from "./styles.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
 import { REVIEW_KEYS_CLIENT_JS } from "./client-keys.ts";
@@ -58,6 +59,21 @@ describe("the review bundle", () => {
 		expect(REVIEW_CLIENT_JS).not.toContain("innerHTML");
 		expect(REVIEW_CLIENT_JS).not.toContain("insertAdjacentHTML");
 		expect(REVIEW_CLIENT_JS).not.toContain("document.write");
+	});
+
+	test("measures each file head into the diff kit's head-height lever", () => {
+		expect(REVIEW_CLIENT_JS).toContain('setProperty("--diff-head-h"');
+		expect(REVIEW_CLIENT_JS).not.toContain("--rv-head-h");
+	});
+
+	test("derives the thread and composer inset from the diff's gutter lever", () => {
+		const inset = "margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6))";
+		expect(REVIEW_CSS).toContain(`.rv-thread{display:block;${inset}`);
+		expect(REVIEW_CSS).toContain(`.rv-compose{display:block;${inset}`);
+		expect(REVIEW_CSS).toContain(
+			".rv-thread[data-parent]{margin-left:calc(var(--diff-gutter) + var(--space-6) + var(--space-5))}",
+		);
+		expect(REVIEW_CSS, "no literal gutter arithmetic").not.toContain("132px");
 	});
 
 	test("keeps an unsent composer by the id it carries, across the snapshot it was typed on", () => {

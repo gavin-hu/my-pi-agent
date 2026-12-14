@@ -95,18 +95,20 @@ export const REVIEW_CSS = `${RAIL_CSS}
 .rv-diff{margin:0;padding:0;background:var(--canvas)}
 .rv-diff .bf-diff-line[data-picked="true"]{box-shadow:inset 2px 0 0 var(--accent);background:var(--accent-soft);z-index:1}
 .rv-diff.bf-code--wrap .bf-diff-line{white-space:pre-wrap;overflow-wrap:anywhere}
-/* A thread is the page's width, not the diff's: it ends the row it follows. It names its own face
-   because it sits inside that row's <code>, whose browser rule is a generic monospace — prose in a
-   thread has to read like the composer it was typed in. */
-.rv-thread{display:block;margin:0 var(--space-4) var(--space-1) 132px;max-width:820px;background:var(--raised);border-left:2px solid var(--accent);border-radius:var(--radius-md);font-family:var(--font-ui);white-space:normal}
+/* A thread is the page's width, not the diff's: it ends the row it follows, and starts one
+   --space-6 in from the code's edge — the diff's own --diff-gutter lever plus --space-6, so moving
+   the gutter moves the thread with it. It names its own face because it sits inside that row's
+   <code>, whose browser rule is a generic monospace — prose in a thread has to read like the
+   composer it was typed in. */
+.rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-left:2px solid var(--accent);border-radius:var(--radius-md);font-family:var(--font-ui);white-space:normal}
 .rv-thread .bf-comment{display:block;border:0;background:none;padding:var(--space-2) var(--space-3)}
 .rv-thread .bf-comment__label{display:block;margin-bottom:2px}
 .rv-thread .bf-comment__quote,.rv-thread .bf-comment__body{display:block}
 /* The one thing in a thread that is code: the lines it quotes, in the face a diff line wears. */
 .rv-thread .bf-comment__quote{font-family:var(--font-mono)}
 .rv-thread[data-state="sent"]{border-left-color:var(--success);opacity:.86}
-.rv-thread[data-parent]{margin-left:calc(132px + var(--space-5))}
-.rv-compose{display:block;margin:0 var(--space-4) var(--space-1) 132px;max-width:820px;background:var(--raised);border:1px solid var(--accent);border-radius:var(--radius-md);overflow:hidden}
+.rv-thread[data-parent]{margin-left:calc(var(--diff-gutter) + var(--space-6) + var(--space-5))}
+.rv-compose{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border:1px solid var(--accent);border-radius:var(--radius-md);overflow:hidden}
 .rv-compose__area{display:block;width:100%;min-height:74px;resize:vertical;border:0;outline:0;background:transparent;color:var(--text);padding:var(--space-3);font:var(--fs-sm)/1.6 var(--font-ui);box-sizing:border-box}
 .rv-compose__head{display:flex;align-items:baseline;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-bottom:1px solid var(--border);color:var(--muted);font-size:var(--fs-xs)}
 .rv-compose__acts{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-top:1px solid var(--border)}
