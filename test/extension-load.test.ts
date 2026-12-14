@@ -64,10 +64,6 @@ function declaredFromDisk(): string[] {
 		.map(({ name, dir }) => `./${dir}/${name}/index.ts`)
 		.sort();
 }
-/** Every packaged skill, found on disk: one `SKILL.md` per skill directory, in whichever pack ships it. */
-function skillFiles(): string[] {
-	return sourceDirs("skills").flatMap((dir) => walkFiles(dir).filter((file) => file.endsWith("/SKILL.md")));
-}
 
 /** Every theme the package ships. */
 function themeFiles(): string[] {
