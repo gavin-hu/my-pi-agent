@@ -21,11 +21,20 @@ import type { PanelRow } from "../types.ts";
 /** The indent a heading hangs under: the body indent every row uses. */
 const INDENT = " ".repeat(BODY_INDENT);
 
-/** One group heading: its label, and how many rows sit under it. Written, never focused. */
-export function groupLine(theme: Theme, width: number, entry: { label: string; count: number }): string {
+/**
+ * One group heading: its label, how many rows sit under it, and — for a Settings heading whose
+ * extension this install does not have — the one word that says so. Written, never focused.
+ */
+export function groupLine(
+	theme: Theme,
+	width: number,
+	entry: { label: string; count: number; qualifier?: string },
+): string {
 	const label = paint(theme, "meta", sanitizeLine(entry.label));
 	const count = entry.count > 0 ? paint(theme, "faint", ` (${entry.count})`) : "";
-	return clip(`${INDENT}${label}${count}`, width);
+	// Last in the line and clipped last: a narrow heading loses the qualifier, not the label.
+	const qualifier = entry.qualifier === undefined ? "" : paint(theme, "warn", ` · ${sanitizeLine(entry.qualifier)}`);
+	return clip(`${INDENT}${label}${count}${qualifier}`, width);
 }
 
 /** Columns the verdict keeps before the name is clipped instead. */

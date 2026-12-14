@@ -13,7 +13,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
-import { buildPanel } from "../../../../../test/helpers/fixtures/panel.ts";
+import { buildPanel, TEAM_INSTALLED } from "../../../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot } from "../../../../../test/helpers/fixtures/settings.ts";
 import { settingViews } from "./settings.ts";
 import { SCOPE_ENTRY, settingEntries } from "./tui/entries.ts";
@@ -26,7 +26,7 @@ import { FOOTER_ROWS } from "../footer/render/lines.ts";
  */
 /** The Settings list as the screen draws it — the scope row, then the real catalogue. */
 function entries() {
-	return [SCOPE_ENTRY, ...settingEntries(settingViews(settingsSnapshot(), "project"))];
+	return [SCOPE_ENTRY, ...settingEntries(settingViews(settingsSnapshot(), "project"), TEAM_INSTALLED)];
 }
 
 /** One real Settings frame at the width and terminal height it is asked for. */

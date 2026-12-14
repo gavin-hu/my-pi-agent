@@ -46,7 +46,11 @@ export function rowMatches(row: PanelRow, filter: PanelFilter): boolean {
 	return mentions([row.label, row.key, row.item.path, row.skill?.description, rowBadge(row).text], filter.query);
 }
 
-/** Whether a settings row survives the filter; its origin is one of the facts it matches. */
-export function settingMatches(view: SettingView, filter: PanelFilter): boolean {
-	return mentions([view.label, view.id, view.description, view.valueLabel, view.origin], filter.query);
+/**
+ * Whether a settings row survives the filter; its origin is one of the facts it matches, and so
+ * is its heading's qualifier: a row under a heading this install cannot serve needs the look
+ * `not loaded` gives an off extension, even though the row itself carries no mark.
+ */
+export function settingMatches(view: SettingView, filter: PanelFilter, qualifier?: string): boolean {
+	return mentions([view.label, view.id, view.description, view.valueLabel, view.origin, qualifier], filter.query);
 }
