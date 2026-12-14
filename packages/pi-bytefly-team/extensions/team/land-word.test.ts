@@ -19,7 +19,7 @@ import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { LandStore } from "./card/land-door.ts";
 import type { BoardStore } from "./card/door.ts";
 import type { Door, WordParse } from "./commands.ts";
-import { landLine } from "./land.ts";
+import { LANDED_TYPE, landLine } from "./land.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { fakeBoardSession, pageWithNoRecording } from "../../../../test/helpers/board-command.ts";
 import { type Sent, signBus } from "../../../../test/helpers/board-signs.ts";
@@ -70,13 +70,14 @@ function landingBoard(card: Card | undefined, dir: string): LandStore & { dir: s
 function host(script: Record<string, Answer | Answer[]> = cleanLanding()) {
 	const git = fakeGit(script);
 	const sent: Sent[] = [];
-	const pi = createFakePi({
+	const fake = createFakePi({
 		exec: async (_command: string, args: string[], options?: { cwd?: string }) => {
 			const result = await git.run(args, { cwd: options?.cwd ?? "/checkout" });
 			return { stdout: result.stdout, stderr: result.stderr, code: result.code };
 		},
-	}).pi;
-	return { pi, sent, notify: signBus({ sent, delivered: "jack" }) };
+	});
+	// `customMessages` is the transcript: what the word pushed the session to draw, in order.
+	return { pi: fake.pi, sent, landed: fake.customMessages, notify: signBus({ sent, delivered: "jack" }) };
 }
 
 /** The command's door: one session whose board is the fake above, and a page the word never touches. */
@@ -105,13 +106,23 @@ describe("/board land — the keyboard's landing", () => {
 		const seams = host();
 		const { ctx, notifications } = fakeCtx({ cwd: dir, sessionId: "s-command" });
 		const line = await landLine(doorFor(board, seams), ctx, parsed("856"));
-		expect(line.text).toContain("board: Landed: merge");
-		expect(line.text).toContain("closed: #856 is done");
-		// The word a person typed answers with what the door did, including the close that left the card done.
+		// The glance, and the whole of what the terminal gets: the record is the transcript's.
+		expect(line.text).toBe("board: #856 landed — merge 44444444");
 		expect(line.tone).toBe("info");
-		// A landing cuts an arena, merges and pushes, so the line that says it began comes first: a word that
-		// printed nothing until the merge was over would read like a word that did nothing.
-		expect(notifications[0]).toContain("landing 856");
+		// The record the door wrote, verbatim and whole: the merge, the proof, the push, the close and the
+		// claims — one message, so a repaint minutes later cannot replace it.
+		expect(seams.landed).toHaveLength(1);
+		const message = seams.landed[0]?.message;
+		expect(message?.customType).toBe(LANDED_TYPE);
+		expect(message?.display).toBe(true);
+		expect(message?.content).toBe(
+			`board: Landed: merge 44444444 — ${SUBJECT}\nproof: extensions/team/lead-gate.test.ts 59/0\npublished: origin main\nbranch: deleted the branch \`worktree-one\` it landed\nclosed: #856 is done\n  told jack`,
+		);
+		// The line that says it began comes first — a landing takes minutes — and it names the door's steps:
+		// four of them, because the gate ran at `present` and a landing only proves the tree it carries.
+		expect(notifications[0]).toBe("board: landing 856 — arena, merge, proof, push");
+		// A landing with no bus listener left is silent about the holder: the message must not name one.
+		expect(notifications[0]).not.toContain("gate");
 	});
 
 	test("refuses a line that names no card, naming the word's shape", async () => {
@@ -120,9 +131,10 @@ describe("/board land — the keyboard's landing", () => {
 		const { ctx } = fakeCtx({ cwd: dir, sessionId: "s-command" });
 		const line = await landLine(doorFor(landingBoard(SIGNED, dir), seams), ctx, parsed());
 		expect(line.text).toBe("board: land needs a card id — e.g. /board land 4");
+		expect(seams.landed).toHaveLength(0);
 	});
 
-	test("prints the door's refusal in the command's voice", async () => {
+	test("prints the door's refusal in the command's voice, and leaves the transcript alone", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "land-word-"));
 		const planned = { ...SIGNED, lane: "plan" as const };
 		const seams = host();
@@ -131,5 +143,7 @@ describe("/board land — the keyboard's landing", () => {
 		// The sentence is the door's, and the word only prefixes it: a rule stated twice is a rule that drifts.
 		expect(line.text).toStartWith("board: #856 is in plan; a landing is what its spot-check opened");
 		expect(line.tone).toBe("info");
+		// Nothing moved the trunk, so nothing owes the transcript a record: a refusal stays a line.
+		expect(seams.landed).toHaveLength(0);
 	});
 });

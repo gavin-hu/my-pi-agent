@@ -20,19 +20,33 @@ import { landCardDoor, landSeatFrom } from "./card/land-door.ts";
 import type { Door, Line, WordParse } from "./commands.ts";
 
 /**
+ * The custom-message type a landing posts its record under.
+ *
+ * The team pack's own, spelled the way `board-context.ts` spells `board-context` (#1265): `display: true`
+ * with no renderer registered means Pi draws the content with its built-in markdown box, which wraps.
+ * A type that a renderer claimed would be a second place the landing's sentence is decided.
+ */
+export const LANDED_TYPE = "landed";
+
+/**
  * Land the card this session's board holds in `execute`, as the person whose keyboard typed the line.
  *
  * A landing is minutes rather than a keystroke — it cuts an arena, merges, runs the repository's gate and
  * pushes — so the first thing it says is that it started: a word that prints nothing until the merge is
- * over reads like a word that did nothing. What it prints last is the door's own answer, which already
- * carries the merge, the push, the close and any clause that refused one of them.
+ * over reads like a word that did nothing. What it says then is the door's own answer, and it says it
+ * twice over: the whole record — the merge, the proof, what the merge took out of the tree, the push,
+ * the close and the claims it freed — goes to the transcript as a `landed` message, where a repaint
+ * cannot replace it and `/resume` still reads it; the line the terminal gets is the glance, because a
+ * toast is a thing the person is looking at and not a thing the session can read back.
  */
 export async function landLine(door: Door, ctx: ExtensionCommandContext, parsed: WordParse): Promise<Line> {
 	const id = parsed.card === undefined ? undefined : normalizeCardId(parsed.card);
 	if (id === undefined) return { text: "board: land needs a card id — e.g. /board land 4", tone: "info" };
 	// No backticks in a `ui.notify` line: this one goes to the terminal directly, not through `say`, and
-	// `plainDoor` is that door's.
-	ctx.ui.notify(`board: landing ${id} — arena, merge, gate, push`, "info");
+	// `plainDoor` is that door's. The steps are the door's own — `landCard` fetches, cuts the arena, merges,
+	// proves the tree, publishes and closes — and none of them is a gate: the gate ran at `present`, on the
+	// tree the sign recorded, and a landing that moves the branch past it is refused rather than re-run.
+	ctx.ui.notify(`board: landing ${id} — arena, merge, proof, push`, "info");
 	try {
 		// The store is opened twice on purpose: once here for the directory the lease lies beside, and once
 		// by the door's own seam, which is the same open on the session's memo — one call, one directory.
@@ -46,12 +60,35 @@ export async function landLine(door: Door, ctx: ExtensionCommandContext, parsed:
 			seat: () => landSeatFrom(door.session, store, ctx.cwd),
 			...(door.notify === undefined ? {} : { notify: door.notify }),
 		});
-		return answer.kind === "landed"
-			? { text: `board: ${answer.text}`, tone: "info" }
-			: { text: `board: ${answer.error}`, tone: "info" };
+		if (answer.kind === "refused") return { text: `board: ${answer.error}`, tone: "info" };
+		// The record is the door's sentence and nothing else: a second summary here is the copy that drifts.
+		const record = `board: ${answer.text}`;
+		const recorded = send(door.pi, record);
+		// A host with no transcript (a surface that cannot take a custom message) still owes the word its
+		// answer, so the old behaviour is the fallback rather than a second channel: the toast carries it all.
+		if (!recorded) return { text: record, tone: "info" };
+		const resumed = answer.resumed ? ", resumed" : "";
+		return { text: `board: ${cardRef(id)} landed — merge ${answer.merge.slice(0, 8)}${resumed}`, tone: "info" };
 	} catch (error) {
 		// A seam that threw is the door's failure, not a refusal: the notice says so rather than reading as
 		// the board's judgement on the card.
 		return { text: `board: land ${cardRef(id)} failed — ${messageOf(error)}`, tone: "error" };
+	}
+}
+
+/**
+ * Put the landing's record in the transcript, and answer whether it went.
+ *
+ * `display: true` is what makes Pi draw it, and `LANDED_TYPE` has no renderer registered anywhere: Pi's
+ * own markdown box draws the message, which wraps — the shared notice's renderer clips every row to the
+ * terminal's width, and the one clause a landing must not cut is the `/reload` list (#1728). A refusal
+ * from the host is a throw here and nothing more: the caller falls back to the line it was going to say.
+ */
+function send(pi: Door["pi"], content: string): boolean {
+	try {
+		pi.sendMessage({ customType: LANDED_TYPE, content, display: true });
+		return true;
+	} catch {
+		return false;
 	}
 }
