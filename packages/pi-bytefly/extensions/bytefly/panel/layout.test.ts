@@ -9,7 +9,7 @@ import { visibleWidth } from "@earendil-works/pi-tui";
 import { ListCursor } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import { tabRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import { ROLE_SGR, coloringTheme, fakeTheme, roleSgrTheme } from "../../../../../test/helpers/fakes.ts";
-import { enabledItem, pathRow } from "../../../../../test/helpers/fixtures/panel.ts";
+import { enabledItem, pathRow, TEAM_INSTALLED } from "../../../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot, settingView } from "../../../../../test/helpers/fixtures/settings.ts";
 import { resourceKey } from "../picker/resources.ts";
 import { attentionSegments } from "./format.ts";
@@ -35,7 +35,7 @@ describe("panel entries", () => {
 	});
 
 	test("groups the Settings list under its five headings, in catalogue order", () => {
-		const entries = settingEntries(settingViews(settingsSnapshot(), "global"));
+		const entries = settingEntries(settingViews(settingsSnapshot(), "global"), TEAM_INSTALLED);
 
 		expect(entries.filter((entry) => entry.kind === "group").map((entry) => entry.label)).toEqual([
 			"Setup",
