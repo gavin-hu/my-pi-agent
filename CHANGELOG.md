@@ -6,6 +6,50 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-12-14
+
+### Added
+
+- `packages`: `type` is the one withdrawable word
+
+- `land`: a live phase line for `/board land`, not a four-noun toast
+
+### Changed
+
+- `test`: a suite is declared by its path, not the manifest
+
+- `packages`: a retired verb cannot survive on the card surface
+
+- `ci`: a publish dispatch names the packages it runs, and a name already at that version is skipped so a half-published release can finish
+
+- `packages`: split `advance` into `resume` and `close`
+
+- `docs`: the catalog's four Base sections become one, with the purpose as a column
+
+- `docs(root)`: the front door becomes a router with one catalog, and the hero proves the pack
+
+- `codebase`: the review island ports to pageSource(), so both pages share a kit
+
+### Fixed
+
+- `codebase`: the rail prints one number and announces one count (+4 −0, and no aria-live per keystroke)
+
+- `packages`: land door tolerates a merge that deletes the suite manifest
+
+- `codebase`: the review page measures from the kit's levers (dead --rv-head-h, literal 132px)
+
+- `codebase`: fold the review's rail band below the fold, as the tree does
+
+- `codebase`: give the wrap control one policy on both drawings
+
+- `footer`: resolve teammate name against bytefly.json team defaults with a fresh roster read
+
+- `packages`: name what a write retired from inside the write
+
+- `packages`: every published pack ships its own README.md
+
+- `test`: a checkout install registers every pack's skills, not only the base pack's
+
 ## [0.35.0] - 2026-12-14
 
 ### Added
@@ -10026,7 +10070,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.0...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.1...HEAD
+[0.35.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.0...v0.35.1
 [0.35.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.32.0...v0.33.0
