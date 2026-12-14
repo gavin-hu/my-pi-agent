@@ -16,7 +16,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { cardArg, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardArg, cardRef, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { signNext } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { penHand, signMark, signWord } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
@@ -245,14 +245,14 @@ async function resumeCard(call: CardCall, raw: string, args: CardArgs): Promise<
 		return refusal(
 			call.action,
 			call.me,
-			`${raw} is in ${card.lane}; \`why\` is the ruling a blocked card waits for.`,
+			`${cardRef(card.id)} is in ${card.lane}; \`why\` is the ruling a blocked card waits for.`,
 			card,
 		);
 	}
 	if (card.lane !== "plan") {
 		const route =
 			card.lane === "execute" ? "`close` ends it" : card.lane === "backlog" ? "`take` it first" : "it is finished";
-		return refusal(call.action, call.me, `${raw} is in ${card.lane}; ${route}.`, card);
+		return refusal(call.action, call.me, `${cardRef(card.id)} is in ${card.lane}; ${route}.`, card);
 	}
 	// Entering `execute` owes the plan proof every entry into that lane owes.
 	const { artifact: proved } = await call.proofOf(raw, "execute");
@@ -271,6 +271,7 @@ async function closeCard(call: CardCall, raw: string, args: CardArgs): Promise<C
 	const card = await call.store.read(raw).catch(() => undefined);
 	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
 	if (card.lane !== "execute") {
+		const ref = cardRef(card.id);
 		const route =
 			card.lane === "plan"
 				? "`resume` opens `execute` once its contract is approved"
@@ -279,7 +280,7 @@ async function closeCard(call: CardCall, raw: string, args: CardArgs): Promise<C
 					: card.lane === "backlog"
 						? "`take` it first"
 						: "it is finished";
-		const sentence = card.lane === "blocked" ? `${raw} is parked; ${route}.` : `${raw} is in ${card.lane}; ${route}.`;
+		const sentence = card.lane === "blocked" ? `${ref} is parked; ${route}.` : `${ref} is in ${card.lane}; ${route}.`;
 		return refusal(call.action, call.me, sentence, card);
 	}
 	// A landing the card names is validated before the chain is read: a bad argument costs no git call,

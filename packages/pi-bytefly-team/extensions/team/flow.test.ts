@@ -107,9 +107,7 @@ describe("the whole flow, two sessions", () => {
 		expect((await peer.callCard({ action: "close", id: "1" })).details.card?.lane).toBe("execute");
 
 		// Finished work needs somebody else's look, and the plan must have survived.
-		expect(boardResultText(await peer.callCard({ action: "close", id: "1" }))).toContain(
-			"has no spot-check recorded",
-		);
+		expect(boardResultText(await peer.callCard({ action: "close", id: "1" }))).toContain("has no spot-check recorded");
 		expect((await board.callCard({ action: "present", id: "1" })).details.card?.review).toBeUndefined();
 		await peer.sign("1", "review");
 		const done = await peer.callCard({ action: "close", id: "1" });
