@@ -21,6 +21,7 @@ import {
 	OPEN_THE_SESSION,
 	SEE_WHERE_THE_WINDOW_GOES,
 	THE_REPO_WAITS,
+	THE_WHOLE_PACK,
 	WINDOW_BOUNDS,
 	WHAT_IT_MAY_TOUCH,
 } from "./fixtures/index.ts";
@@ -59,6 +60,26 @@ export interface Screen {
  */
 export const SESSION_WINDOW = { width: 120, rows: 32 } as const;
 
+/**
+ * The front door's window: the one frame that is not in `SESSION_WINDOW`.
+ *
+ * The hero proves four packs at once — the round's line, a card, a review page, the phone — and four
+ * blocks over the rails and the composer do not fit in the set's 32 rows. It is the entry README's own
+ * picture rather than a page's, so the comparison the set's one size exists for (two frames of one
+ * product read as two terminals) does not apply to it: a reader meets it alone, at the top of the front
+ * door, and every other frame stays the set's size.
+ */
+export const HERO_WINDOW = { width: 160, rows: 46 } as const;
+
+/**
+ * The one frame shot in `HERO_WINDOW`: the entry README's hero.
+ *
+ * Named here rather than in a suite, because three readers need the same answer — the picture's own
+ * size rule, the spine's one-window rule, and the front door's alt text — and a magic string in each
+ * of them is how a second hero arrives unnoticed.
+ */
+export const HERO = "pack";
+
 /** One session window: the same renderer and the same window for every frame, which is the point. */
 function session(frame: SessionFrame): Screen {
 	return {
@@ -71,6 +92,13 @@ function session(frame: SessionFrame): Screen {
 
 /** The frames, each named and titled for its window. */
 export const SCREENS: Record<string, Screen> = {
+	// The front door's hero: four packs in one session, at the one window wider than the set's.
+	pack: {
+		...session(THE_WHOLE_PACK),
+		asset: "pack",
+		title: "π - my-pi-agent · the whole pack",
+		size: { ...HERO_WINDOW },
+	},
 	chrome: {
 		...session(OPEN_THE_SESSION),
 		asset: "chrome",

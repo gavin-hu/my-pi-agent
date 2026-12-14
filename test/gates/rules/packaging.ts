@@ -211,7 +211,7 @@ function sameSet(left: readonly string[], right: readonly string[]): boolean {
 }
 
 /** The restated fields, held to the packages that declare them. */
-function sharedProblems(root: PackageManifest, pkgs: readonly PackageManifest[]): string[] {
+function sharedProblems(root: PackageManifest, pkgs: readonly PackageManifest[], tree: Tree): string[] {
 	const problems: string[] = [];
 	for (const { field, of, merged } of SHARED) {
 		const written = pkgs.map((pkg) => of(pkg)).filter((value) => value.length > 0);
@@ -242,12 +242,16 @@ function sharedProblems(root: PackageManifest, pkgs: readonly PackageManifest[])
 			);
 		}
 	}
-	// The card image is each pack's own — four names, four screens — so the all-in-one is held to a
-	// picture one of them ships rather than to a particular one.
-	if (root.image !== "" && !pkgs.some((pkg) => pkg.image === root.image)) {
-		problems.push(
-			`package.json: pi.image is ${root.image}, which no pack ships — the all-in-one's card shows a screen that is not one of theirs`,
-		);
+	// The card image is each pack's own — four names, four screens — so the all-in-one's is a picture of
+	// a file this repository holds and not one of theirs: it shows the whole pack, which no single pack
+	// ships. `hero-alt` holds that picture to the one the front door leads with.
+	if (root.image !== "") {
+		const raw = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[^/]+\/(.+)$/u.exec(root.image)?.[1];
+		if (raw === undefined) {
+			problems.push(`package.json: pi.image is ${root.image}, not the absolute raw URL the package card needs`);
+		} else if (tree.text(raw) === undefined) {
+			problems.push(`package.json: pi.image is ${root.image}, and this tree holds no ${raw}`);
+		}
 	}
 	return problems;
 }
@@ -268,7 +272,7 @@ export const packaging: Law = {
 			...provenanceProblems(packs),
 			...dependencyProblems(root, packs),
 			...surfaceProblems(root, packs),
-			...sharedProblems(root, packs),
+			...sharedProblems(root, packs, tree),
 			...toolchainProblems(root, tree),
 		];
 	},

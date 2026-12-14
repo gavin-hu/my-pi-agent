@@ -18,6 +18,7 @@ export { FINISH_ONE_CARD } from "./stories/finish-one-card.ts";
 export { WHAT_IT_MAY_TOUCH } from "./stories/what-it-may-touch.ts";
 export { IT_ASKS_INSTEAD_OF_GUESSING, SEE_WHERE_THE_WINDOW_GOES } from "./stories/the-question-and-the-report.ts";
 export { MY_PHONE_ASKS, THE_REPO_WAITS } from "./stories/what-lives-outside-the-window.ts";
+export { THE_WHOLE_PACK } from "./stories/the-whole-pack.ts";
 export { QUESTIONS } from "./questions.ts";
 export { JOBS } from "./jobs.ts";
 export { MEMORY_CALLBACKS, MEMORY_ENTRIES } from "./memory.ts";
