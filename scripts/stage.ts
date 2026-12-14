@@ -21,11 +21,14 @@
  * library inside the tarball would be weight nothing loads.
  *
  * It does ship the pages a reader opens and the pictures they load: every extension page of the
- * extensions a name carries, the two entry READMEs for the base, and every image those pages name —
- * derived from the pages themselves, so a screenshot no page shows cannot ride along and one a page
- * shows cannot be left behind. A pack and the all-in-one read the one derivation (`shippedPages`),
- * so the two cannot disagree about which picture a page loads, and the all-in-one's nineteen pages
- * are the packs' union — the same rule its entries follow.
+ * extensions a name carries, the name's own README — the two entry READMEs for the all-in-one, the
+ * pack directory's `README.md` for each pack — and every image those pages name — derived from the
+ * pages themselves, so a screenshot no page shows cannot ride along and one a page shows cannot be
+ * left behind. A pack and the all-in-one read the one derivation (`shippedPages`), so the two cannot
+ * disagree about which picture a page loads, and the all-in-one's nineteen pages are the packs' union
+ * — the same rule its entries follow. A pack README's relative links are rerooted from its package
+ * directory to the staged package root, so `../../docs/…` in the checkout becomes `docs/…` in the
+ * tarball.
  */
 
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -88,17 +91,26 @@ function copyTree(from: string, to: string): void {
 	});
 }
 
-/** The two entry READMEs the npm gallery renders, when this checkout has them. */
+/** The two entry READMEs the all-in-one ships, when this checkout has them. */
 const ENTRY_READMES: readonly string[] = ["README.md", "README.zh-CN.md"];
+
+/** One file a name ships: where it lives in the checkout and where it lands in the staged tree. */
+interface ShippedPage {
+	readonly from: string;
+	readonly to: string;
+}
 
 /** The page that documents one extension, named by the surface its entry sits in. */
 function pageOf(surface: string): string {
 	return `docs/extensions/${surface}.md`;
 }
 
-/** The pages that exist for these surfaces, in the order the surfaces are listed. */
-function pagesOf(surfaces: readonly string[]): string[] {
-	return surfaces.map(pageOf).filter((page) => existsSync(join(REPO, page)));
+/** The extension pages that exist for these surfaces, in the order the surfaces are listed. */
+function pagesOf(surfaces: readonly string[]): ShippedPage[] {
+	return surfaces
+		.map(pageOf)
+		.filter((page) => existsSync(join(REPO, page)))
+		.map((page) => ({ from: page, to: page }));
 }
 
 /** The surfaces a pack's own manifest declares: `./extensions/team/index.ts` is `team`. */
@@ -106,19 +118,61 @@ function surfacesOf(pkg: Publishable): string[] {
 	return (manifestOf(pkg.root).pi?.extensions ?? []).map((entry) => entry.split("/").at(-2) ?? entry);
 }
 
-/**
- * The pages a name ships: the page of every extension it carries, and — for the base, which is the
- * catalog's home — the two entry READMEs. A facet ships its own page and nothing else's.
- */
-function shippedPages(surfaces: readonly string[], withReadmes: boolean): string[] {
-	const readmes = withReadmes ? ENTRY_READMES.filter((page) => existsSync(join(REPO, page))) : [];
+/** The all-in-one's two entry READMEs, in the order they ship. */
+function entryReadmes(): ShippedPage[] {
+	return ENTRY_READMES.filter((page) => existsSync(join(REPO, page))).map((page) => ({ from: page, to: page }));
+}
+
+/** One pack's `README.md`, staged at the package root under the same name. */
+function packReadme(root: string): ShippedPage {
+	const from = `${root}/README.md`;
+	if (!existsSync(join(REPO, from))) throw new Error(`${root}: README.md is missing`);
+	return { from, to: "README.md" };
+}
+
+/** The pages a name ships, its README first and its extensions' pages after. */
+function shippedPages(surfaces: readonly string[], readmes: readonly ShippedPage[]): ShippedPage[] {
 	return [...readmes, ...pagesOf(surfaces)];
 }
 
+/** The markdown link and the raw `<img src>` a page names a local target through. */
+const MARKDOWN_LINK = /(!?\[[^\]]*\]\()([^)\s]+)((?:\s+"[^"]*")?\))/gu;
+const HTML_SOURCE = /(<img\b[^>]*\bsrc=")([^"]+)(")/gu;
+
+/** One relative target, rerooted from `from` to the staged package root; absolute and anchored targets stay. */
+function rerootedTarget(target: string, from: string): string {
+	if (/^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/iu.test(target)) return target;
+	const hash = target.indexOf("#");
+	const path = hash === -1 ? target : target.slice(0, hash);
+	const anchor = hash === -1 ? "" : target.slice(hash);
+	const resolved = posix.normalize(posix.join(from, path));
+	if (resolved.startsWith("..")) return target;
+	return `${resolved}${anchor}`;
+}
+
+/** A page's text with relative links rerooted from its checkout directory to the package root. */
+function rerootedLinks(text: string, from: string): string {
+	return text
+		.replace(MARKDOWN_LINK, (_all, open: string, target: string, tail: string) =>
+			`${open}${rerootedTarget(target, from)}${tail}`,
+		)
+		.replace(HTML_SOURCE, (_all, open: string, target: string, tail: string) =>
+			`${open}${rerootedTarget(target, from)}${tail}`,
+		);
+}
+
 /** Copy the pages a name ships, and the pictures they load, into its staged tree. */
-function copyShipped(dir: string, pages: readonly string[]): string[] {
-	const pictures = shippedPictures(pages);
-	for (const path of [...pages, ...pictures]) {
+function copyShipped(dir: string, pages: readonly ShippedPage[]): string[] {
+	const pictures = shippedPictures(pages.map((page) => page.from));
+	for (const page of pages) {
+		const from = join(REPO, page.from);
+		if (!existsSync(from)) continue;
+		const to = join(dir, page.to);
+		mkdirSync(dirname(to), { recursive: true });
+		if (page.from === page.to) cpSync(from, to);
+		else writeFileSync(to, rerootedLinks(readFileSync(from, "utf-8"), posix.dirname(page.from)));
+	}
+	for (const path of pictures) {
 		const from = join(REPO, path);
 		if (!existsSync(from)) continue;
 		mkdirSync(dirname(join(dir, path)), { recursive: true });
@@ -134,8 +188,8 @@ function stagePack(pkg: Publishable, into: string): string {
 	mkdirSync(dir, { recursive: true });
 	for (const kind of ["extensions", "lib", "skills", "themes"]) copyTree(join(REPO, pkg.root, kind), join(dir, kind));
 	const own = manifestOf(pkg.root);
-	// The base is the catalog's home, so it ships the two entry READMEs beside its sixteen pages.
-	const pages = shippedPages(surfacesOf(pkg), pkg.root === BASE);
+	// Each pack ships its own README.md rather than the all-in-one's two entry READMEs.
+	const pages = shippedPages(surfacesOf(pkg), [packReadme(pkg.root)]);
 	const pictures = copyShipped(dir, pages);
 	const version = baseVersion();
 	const manifest: Manifest = {
@@ -143,7 +197,7 @@ function stagePack(pkg: Publishable, into: string): string {
 		version,
 		// The pages are this name's to ship, so they come first and the pack's own `files` — which end
 		// with the suite exclusion — follow, so one negation still covers the whole list.
-		files: [...pages, ...pictures, ...(own.files ?? [])],
+		files: [...pages.map((page) => page.to), ...pictures, ...(own.files ?? [])],
 		dependencies: exact(own.dependencies ?? {}, version),
 	};
 	writeFileSync(join(dir, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -277,9 +331,12 @@ function stageAllInOne(into: string): string {
 	for (const root of skillOwners()) {
 		for (const skill of declaredDir(root, "skills")) copyTree(join(REPO, root, skill), join(dir, skills?.[0] ?? skill));
 	}
-	const pages = shippedPages(listedSurfaces(), true);
+	const pages = shippedPages(listedSurfaces(), entryReadmes());
 	const pictures = copyShipped(dir, pages);
-	writeFileSync(join(dir, "package.json"), `${JSON.stringify(allInOneManifest(pages, pictures), null, 2)}\n`);
+	writeFileSync(
+		join(dir, "package.json"),
+		`${JSON.stringify(allInOneManifest(pages.map((page) => page.to), pictures), null, 2)}\n`,
+	);
 	return dir;
 }
 
