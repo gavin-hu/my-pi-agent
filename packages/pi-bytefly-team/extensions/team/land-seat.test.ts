@@ -188,6 +188,67 @@ describe("the seat a landing asks for", () => {
 		expect(said).toContain("a session holding a card in `execute` cannot take the seat");
 	});
 
+	test("hands the holder of a signed card to the seat by name, instead of refusing blind", async () => {
+		// #1746/#1747: the four-eyes rule is right and stays — no session lands a card it holds — but a
+		// refusal that says only "not you" is a dead end. The one session that may never land the card is
+		// handed to the one that can, and both doors are named so nothing is left to guess.
+		const held: Card = { ...SIGNED, owner: { id: "s-tom", label: "tom" } };
+		const { pi, notify } = host();
+		const answer = await landCardDoor({
+			pi,
+			notify,
+			...door({ read: leased("s-jack"), now: NOW, namer }, held),
+			ctx: { cwd: "/checkout" },
+			me: { id: "s-tom", label: "tom" },
+			card: "856",
+		});
+		expect(answer).toMatchObject({
+			kind: "refused",
+			error:
+				"#856 is signed and in `execute`; jack holds the seat — ask jack to land it (`/board land #856` at that keyboard, or `card land #856` from that session). This session cannot land its own card.",
+		});
+	});
+
+	test("keeps the plain seat sentence for a holder whose card is not signed yet", async () => {
+		// The handoff names a landing, so it is only true of a card one can land: an unsigned execution keeps
+		// the seat sentence, which already names the keyboard. One predicate decides it (`landOwed`).
+		const unsigned: Card = { ...SIGNED, owner: { id: "s-tom", label: "tom" }, review: undefined };
+		const { pi, notify } = host();
+		const answer = await landCardDoor({
+			pi,
+			notify,
+			...door({ read: leased("s-jack"), now: NOW, namer }, unsigned),
+			ctx: { cwd: "/checkout" },
+			me: { id: "s-tom", label: "tom" },
+			card: "856",
+		});
+		const said = answer.kind === "refused" ? answer.error : "";
+		expect(said).toContain("A card is landed by the seat or the keyboard");
+		expect(said).not.toContain("cannot land its own card");
+	});
+
+	test("reads the card before the seat, so a missing id is the sentence a stranger meets", async () => {
+		// #1749's order: the handoff names the card, which a refusal cannot do unread. So the card is read
+		// first, and a caller that holds nothing asking for an id nobody has gets the sharper sentence — a
+		// card id is no secret on a shared board, and the seat sentence is what it meets once the id is real.
+		const { pi, notify } = host();
+		// A board holding no such card: the door's own store, because `door()`'s default is the card it lands.
+		const missing: LandStore = {
+			read: async () => undefined,
+			mutate: async () => ({ ok: false, error: "no card" }),
+		};
+		const answer = await landCardDoor({
+			pi,
+			notify,
+			runtime: { cross: async () => undefined, store: async () => missing },
+			seat: async () => ({ read: leased("s-jack"), now: NOW, namer }),
+			ctx: { cwd: "/checkout" },
+			me: { id: "s-tom", label: "tom" },
+			card: "999",
+		});
+		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("#999 does not exist") });
+	});
+
 	test("refuses a record it cannot read, naming the reason rather than guessing a holder", async () => {
 		const { pi, notify } = host();
 		const answer = await landCardDoor({
