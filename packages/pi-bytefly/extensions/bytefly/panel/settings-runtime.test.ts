@@ -19,7 +19,6 @@ import { UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
-
 interface RuntimeBootOptions {
 	app?: Settings;
 	globalDoc?: Record<string, unknown>;

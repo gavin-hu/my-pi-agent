@@ -331,7 +331,7 @@ const READS_AGENT_DIR = new Map<string, string>([
 /** Every non-test module under `directory`, relative to the repository root. */
 function modulesIn(directory: string): string[] {
 	return readdirSync(join(root, directory), { withFileTypes: true }).flatMap((entry) => {
-		const path = `${directory}/${entry.name}`;
+		const path = posixPath(`${directory}/${entry.name}`);
 		if (entry.isDirectory()) return modulesIn(path);
 		if (!entry.name.endsWith(".ts") || entry.name.endsWith(".test.ts")) return [];
 		return [path];
@@ -340,10 +340,7 @@ function modulesIn(directory: string): string[] {
 
 describe("the stores under the agent directory", () => {
 	test("declares every module that anchors on the agent directory", () => {
-		const anchored = [
-			...extensionDirs.flatMap((dir) => modulesIn(posixPath(relative(root, dir)))),
-			...modulesIn(LIBRARY),
-		]
+		const anchored = [...extensionDirs.flatMap((dir) => modulesIn(relative(root, dir))), ...modulesIn(LIBRARY)]
 			.filter((module) => /getAgentDir|CONFIG_DIR_NAME/.test(readFileSync(join(root, module), "utf-8")))
 			.sort();
 		// A scan that stopped matching would make the ratchet vacuous.
