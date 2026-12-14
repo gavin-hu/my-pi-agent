@@ -64,6 +64,18 @@ export interface Story {
  */
 export const STORIES: readonly Story[] = [
 	{
+		id: "the-whole-pack",
+		want: "One session shows me the card I took, the diff a reviewer commented on, and the answer my phone got",
+		extensions: ["bytefly", "goal", "todo", "card", "team", "serve", "codebase", "wechat"],
+		shots: [
+			{
+				name: "pack",
+				kind: "session",
+				proves: ["bytefly", "goal", "todo", "card", "team", "codebase", "serve", "wechat"],
+			},
+		],
+	},
+	{
 		id: "open-the-session",
 		want: "I open a session and it already shows me what I am working on",
 		extensions: ["bytefly", "goal", "todo"],

@@ -15,7 +15,7 @@ This page is the map: one row per extension, and a link to the page that owns it
 those pages under [`docs/extensions/`](./docs/extensions/) says what the extension does, how
 to try it, and every name it answers to.
 
-![A terminal window running the Pi TUI wearing bytefly: the header naming Pi v1.10.0 and bytefly v0.35.0, three key-hint rows, a nameplated question — who draws the transcript blocks, pi or the pack? — with its one-line answer, the pack's own edit block for src/greet.ts with its +1 −1 count and a four-line diff drawing the changed line struck and added, a notice counting two finished jobs, the turn rule counting one tool, the goal and todo rails, the composer's half-typed line, and the two-line footer naming the seat, the directory, the branch two commits ahead of its upstream, the session's mode, the context gauge, the priced cost, and the model](assets/screens/chrome.png)
+![A terminal running Pi wearing bytefly: the goal and todo rails, a card taken on the team's board, the review page codebase serves, the port serve holds, the message that left to WeChat, and the footer naming the seat, the worktree, the spend and the model](assets/screens/pack.png)
 
 ## Contents
 

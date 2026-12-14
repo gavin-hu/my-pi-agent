@@ -80,17 +80,31 @@ describe("the recorded pictures", () => {
 	 * from an older checkout, say, which leaves one picture in the set a different shape while every
 	 * frame in the registry still agrees.
 	 */
-	test("shoot every session frame at the one size the set shares", () => {
-		const shot = Object.values(SCREENS).flatMap((screen) => {
+	/**
+	 * One window, one picture: every session frame shot in the same window is the same size.
+	 *
+	 * The renderer half of that rule is `scripts/screens/coverage.test.ts`; this is the picture half,
+	 * and it is the only one that can see a shot taken at another window — a `capture:screens <name>`
+	 * from an older checkout, say, which leaves one picture in the set a different shape while every
+	 * frame in the registry still agrees. Two windows exist: the set's, and the hero's (`HERO_WINDOW`),
+	 * which is the entry README's picture and met alone; frames at one window share one size.
+	 */
+	test("shoot every session frame at the size its own window gives", () => {
+		// One size per window, not one size for the set: the hero is the entry README's picture, met
+		// alone, so it is shot at `HERO_WINDOW`; every other frame shares the set's window.
+		const byWindow = new Map<string, Set<string>>();
+		const where = new Map<string, string[]>();
+		for (const [name, screen] of Object.entries(SCREENS)) {
 			const path = `assets/screens/${screen.asset}.png`;
-			const recorded = Object.entries(sizes).find(([recorded]) => recorded === path)?.[1];
-			return recorded === undefined ? [{ path, size: "no record to read" }] : [{ path, size: recorded }];
-		});
-		const found = new Set(shot.map((row) => row.size));
-		expect(
-			[...found],
-			`the session frames are not one picture size: ${shot.map((row) => `${row.path} ${row.size}`).join(", ")}`,
-		).toHaveLength(1);
+			const size = Object.entries(sizes).find(([recorded]) => recorded === path)?.[1] ?? "no record to read";
+			const window = `${screen.size.width}x${screen.size.rows}`;
+			byWindow.set(window, new Set([...(byWindow.get(window) ?? []), size]));
+			where.set(window, [...(where.get(window) ?? []), `${name} ${size}`]);
+		}
+		const split = [...byWindow]
+			.filter(([, found]) => found.size > 1)
+			.map(([window]) => `${window}: ${where.get(window)?.join(", ")}`);
+		expect(split, "frames at one window are one picture size — recapture the ones that are not").toEqual([]);
 	});
 });
 

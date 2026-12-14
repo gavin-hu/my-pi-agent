@@ -13,7 +13,7 @@
 本页是一张地图：每个扩展一行，并指向拥有它的那个页面。[`docs/extensions/`](./docs/extensions/) 下的每一页
 都写清它做什么、如何上手，以及它应答的每一个名字。
 
-![一个运行 Pi TUI 的终端窗口，穿着 bytefly：头部标出 Pi v1.10.0 与 bytefly v0.35.0 的版本、三行按键提示、带名板的提问「who draws the transcript blocks — pi, or the pack?」及其一行式回答、包自己的 edit 块（src/greet.ts，调用旁标着 +1 −1，四行 diff 把改动的那行先划掉再加一遍）、两个后台任务已完成的通知、计一个工具的回合分隔线、目标与待办两栏、已输入半句的输入框，以及两行页脚（上行为席位名、工作目录、领先上游两次提交的分支，下行为会话模式、上下文指示、按价目计算的费用与模型名）](assets/screens/chrome.png)
+![一个运行 Pi、穿着 bytefly 的终端：目标与待办两栏、团队看板上被接下的卡片、codebase 提供的评审页面、serve 持有的端口、发往微信的那条消息，以及标出席位、worktree、花费与模型的两行页脚](assets/screens/pack.png)
 
 ## 目录
 
