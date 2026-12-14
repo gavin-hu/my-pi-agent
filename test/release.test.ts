@@ -308,7 +308,7 @@ describe("the publish workflow", () => {
 
 	test("requires a version and a confirmation that repeats it", () => {
 		const inputs = (workflow.on?.workflow_dispatch as { inputs?: Record<string, { required?: boolean }> }).inputs ?? {};
-		expect(Object.keys(inputs).sort()).toEqual(["confirm", "version"]);
+		expect(Object.keys(inputs).sort()).toEqual(["confirm", "names", "version"]);
 		expect(inputs.version?.required).toBe(true);
 		expect(inputs.confirm?.required).toBe(true);
 		const confirm = commands.find((run) => run.includes("$CONFIRM")) ?? "";
