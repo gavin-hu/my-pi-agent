@@ -331,6 +331,17 @@ describe("footer segments", () => {
 		// The same chip tightened through the bar's steps gives up its word and never its space.
 		const word = new Map([[STATUS_KEYS.jobs, "≡plan"]]);
 		expect(formsOf(modesSegment(fullSnapshot({ statuses: word }), fakeTheme))).toEqual(["≡ plan", "≡"]);
+		// A mixed row states both shapes at the badge rung: the count loses its space, the word keeps
+		// its own until the words rung takes it.
+		const mixed = new Map([
+			[STATUS_KEYS.jobs, "✗1"],
+			[STATUS_KEYS.rewind, "≡plan"],
+		]);
+		expect(formsOf(modesSegment(fullSnapshot({ statuses: mixed }), fakeTheme))).toEqual([
+			"✗ 1 · ≡ plan",
+			"✗1 · ≡ plan",
+			"✗1 ≡",
+		]);
 		// The label reader respaces first, so a tight word chip keeps its word instead of losing it.
 		expect(chipLabel("\x1b[33m⑂smoke\x1b[39m")).toBe("smoke");
 	});
