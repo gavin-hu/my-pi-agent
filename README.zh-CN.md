@@ -75,41 +75,26 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.35.0
 [包一览](./docs/packages/README.md) 写明每个包带什么、需要什么、代价是什么，
 [扩展索引](./docs/extensions/README.md) 则按名称列出本包注册的每一个名字。
 
-### 基础包 —— 规划与委派
+### 基础包
 
-| 扩展 | 说明 |
-|---|---|
-| [`plan`](./docs/extensions/plan.md) | 只读规划：先调研、保存计划，经批准后才写入任何内容。 |
-| [`subagent`](./docs/extensions/subagent.md) | 把任务委派给一个专职的 Pi 进程，单独运行或并行运行。 |
-| [`todo`](./docs/extensions/todo.md) | 带一行式 widget 的持久任务列表。 |
-| [`goal`](./docs/extensions/goal.md) | 保存在视野内、并在每个回合前重述的会话目标。 |
-| [`question`](./docs/extensions/question.md) | 带标签选项的结构化提问，得到回答后回合才继续。 |
-| [`job`](./docs/extensions/job.md) | 后台的长时 shell 命令，以及盯住它们输出的监视器。 |
-| [`pending`](./docs/extensions/pending.md) | 把会话欠模型的东西并成一条通知：按来源计数，并给出展开它的命令。 |
-| [`capability`](./docs/extensions/capability.md) | 每个回合摆在模型面前的工具清单、对 shell 程序的拒绝，以及用提问代替脚本。 |
-| [`serve`](./docs/extensions/serve.md) | 本会话唯一的 loopback 服务，所有浏览器界面共用。 |
-| [`git`](./docs/extensions/git.md) | 不用 shell 的 Git：十个读取与六个写入，按会话模式放行。 |
-| [`context`](./docs/extensions/context.md) | 看清上下文窗口的去向，并从报告中压缩。 |
-
-### 基础包 —— 保护你的工作
-
-| 扩展 | 说明 |
-|---|---|
-| [`memory`](./docs/extensions/memory.md) | 跨会话的持久笔记，以可读可改的 Markdown 保存。 |
-
-### 基础包 —— 连通外部世界
-
-| 扩展 | 说明 |
-|---|---|
-| [`web-access`](./docs/extensions/web-access.md) | 搜索网络，并把页面抓取为可读文本。 |
-| [`file-read`](./docs/extensions/file-read.md) | 从本地 PDF、DOCX、DOC、ODT、RTF 或 XLSX 中提取文本。 |
-| [`file-open`](./docs/extensions/file-open.md) | 用操作系统原生应用打开或定位文件/目录。 |
-
-### 基础包 —— 界面与维护
-
-| 扩展 | 说明 |
-|---|---|
-| [`bytefly`](./docs/extensions/bytefly.md) | 可见的那一层：头部、页脚、转录块，以及控制中心。 |
+| 扩展 | 分组 | 说明 |
+|---|---|---|
+| [`plan`](./docs/extensions/plan.md) | 规划 | 只读规划：先调研、保存计划，经批准后才写入任何内容。 |
+| [`subagent`](./docs/extensions/subagent.md) | 规划 | 把任务委派给一个专职的 Pi 进程，单独运行或并行运行。 |
+| [`todo`](./docs/extensions/todo.md) | 规划 | 带一行式 widget 的持久任务列表。 |
+| [`goal`](./docs/extensions/goal.md) | 规划 | 保存在视野内、并在每个回合前重述的会话目标。 |
+| [`question`](./docs/extensions/question.md) | 规划 | 带标签选项的结构化提问，得到回答后回合才继续。 |
+| [`job`](./docs/extensions/job.md) | 规划 | 后台的长时 shell 命令，以及盯住它们输出的监视器。 |
+| [`pending`](./docs/extensions/pending.md) | 规划 | 把会话欠模型的东西并成一条通知：按来源计数，并给出展开它的命令。 |
+| [`capability`](./docs/extensions/capability.md) | 规划 | 每个回合摆在模型面前的工具清单、对 shell 程序的拒绝，以及用提问代替脚本。 |
+| [`serve`](./docs/extensions/serve.md) | 规划 | 本会话唯一的 loopback 服务，所有浏览器界面共用。 |
+| [`git`](./docs/extensions/git.md) | 规划 | 不用 shell 的 Git：十个读取与六个写入，按会话模式放行。 |
+| [`context`](./docs/extensions/context.md) | 规划 | 看清上下文窗口的去向，并从报告中压缩。 |
+| [`memory`](./docs/extensions/memory.md) | 守住 | 跨会话的持久笔记，以可读可改的 Markdown 保存。 |
+| [`web-access`](./docs/extensions/web-access.md) | 连通 | 搜索网络，并把页面抓取为可读文本。 |
+| [`file-read`](./docs/extensions/file-read.md) | 连通 | 从本地 PDF、DOCX、DOC、ODT、RTF 或 XLSX 中提取文本。 |
+| [`file-open`](./docs/extensions/file-open.md) | 连通 | 用操作系统原生应用打开或定位文件/目录。 |
+| [`bytefly`](./docs/extensions/bytefly.md) | 界面 | 可见的那一层：头部、页脚、转录块，以及控制中心。 |
 
 ### 团队包 —— 轮次
 
