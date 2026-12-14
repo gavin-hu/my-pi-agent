@@ -14,6 +14,7 @@ import { fakeSettingsSurface } from "../../../../../test/helpers/fixtures/settin
 import { makeItem } from "../../../../../test/helpers/fixtures/picker.ts";
 import { settle, waitFor } from "../../../../../test/helpers/process.ts";
 import type { ResourceItem } from "../picker/types.ts";
+import { installedExtensions } from "./join.ts";
 import { PanelComponent } from "./tui.ts";
 
 describe("PanelComponent input", () => {
@@ -195,6 +196,7 @@ describe("PanelComponent input", () => {
 		const component = new PanelComponent({
 			runtime,
 			settings: fakeSettingsSurface().surface,
+			installed: installedExtensions([items]),
 			skills: () => new Map(),
 			theme: coloringTheme,
 			agentDir: "/agent",

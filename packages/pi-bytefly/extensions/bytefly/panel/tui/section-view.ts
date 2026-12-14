@@ -27,6 +27,8 @@ export interface ViewSource {
 	items(kind: ResourceKind): readonly ResourceItem[];
 	/** The settings surface, for its rows. */
 	settings: SettingsSurface;
+	/** The extension directories the install resolved, for the Settings headings' qualifier. */
+	installed: ReadonlySet<string>;
 	/** The agent directory the resource groups are labelled from. */
 	agentDir: string;
 	/** What the reader narrowed the rows to. */
@@ -74,7 +76,7 @@ export function tallestBody(source: ViewSource): number {
 	const lists = (["extensions", "skills"] as const).map((kind) =>
 		groupedEntryCount(source.items(kind), source.agentDir, kind),
 	);
-	const settings = settingEntries(source.settings.views(source.scope)).length + 1;
+	const settings = settingEntries(source.settings.views(source.scope), source.installed).length + 1;
 	return Math.max(1, ...lists, settings);
 }
 

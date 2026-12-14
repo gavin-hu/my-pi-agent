@@ -49,6 +49,12 @@ export interface PanelComponentOptions {
 	runtime: PickerRuntime;
 	/** The Settings section's rows, values, and writes. */
 	settings: SettingsSurface;
+	/**
+	 * The extension directories the install resolved: what a Settings heading is checked
+	 * against. Required, because a screen that was not told would qualify nothing and say
+	 * nothing about it.
+	 */
+	installed: ReadonlySet<string>;
 	/** Narrow to one extension directory, when the command named one. */
 	filter?: string;
 	/** The active section to open on; Extensions by default. */
@@ -121,6 +127,7 @@ export class PanelComponent extends DockListScreen<PanelEntry> {
 		this.section = panel.section ?? "extensions";
 		this.settingsSection = new SettingsSection({
 			surface: panel.settings,
+			installed: panel.installed,
 			scope: () => panel.runtime.scope(),
 			filter: () => this.filter,
 			cursor: this.caret,
@@ -148,6 +155,7 @@ export class PanelComponent extends DockListScreen<PanelEntry> {
 			scope: this.panel.runtime.scope(),
 			items: (kind) => this.panel.runtime.items(kind),
 			settings: this.panel.settings,
+			installed: this.panel.installed,
 			agentDir: this.panel.agentDir,
 			filter: this.filter,
 			commandFilter: this.panel.filter,

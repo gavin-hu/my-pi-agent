@@ -12,12 +12,12 @@
  * index arithmetic.
  */
 
-import type { SettingView } from "../settings.ts";
+import type { SettingGroup, SettingView } from "../settings.ts";
 import type { PanelModel, PanelRow } from "../types.ts";
 
 /** A flat display entry: a group header, a selectable row, or the scope row. */
 export type PanelEntry =
-	| { kind: "group"; key: string; label: string; count: number }
+	| { kind: "group"; key: string; label: string; count: number; qualifier?: string }
 	| { kind: "row"; row: PanelRow }
 	| { kind: "setting"; setting: SettingView }
 	| { kind: "scope"; key: string };
@@ -80,22 +80,50 @@ export function entriesOf(model: PanelModel): PanelEntry[] {
 	return entries;
 }
 
+/** The word a heading carries when the extension behind its rows is not in this install. */
+export const NOT_INSTALLED = "not installed";
+
+/**
+ * The extension each Settings heading is served by, and nothing for this package's own.
+ *
+ * Exhaustive by type: a heading added to the catalogue cannot be listed without answering
+ * whose rows it holds. A declared word rather than a derived one — the directory is the
+ * identity every route shares (`join.ts`), and a facet that renames its directory edits
+ * this line beside the cases `installedExtensions` keeps.
+ */
+export const SETTING_SERVED_BY: Readonly<Record<SettingGroup, string | undefined>> = {
+	Setup: undefined,
+	Notifications: undefined,
+	Session: undefined,
+	Board: "team",
+	Team: "team",
+};
+
+/** Whether a heading's rows belong to an extension this install does not have. */
+export function unserved(group: SettingGroup, installed: ReadonlySet<string>): boolean {
+	const serving = SETTING_SERVED_BY[group];
+	return serving !== undefined && !installed.has(serving);
+}
+
 /**
  * The Settings entries: one heading per group, in catalogue order, then its rows.
- * The group key names the heading so a filter cannot collide a setting id with it.
+ * The group key names the heading so a filter cannot collide a setting id with it, and a
+ * heading whose extension is absent carries the one qualifier a group-wide fact gets: the
+ * rows stay listed and editable under it.
  */
-export function settingEntries(views: readonly SettingView[]): PanelEntry[] {
+export function settingEntries(views: readonly SettingView[], installed: ReadonlySet<string>): PanelEntry[] {
 	const entries: PanelEntry[] = [];
 	for (const [group, settings] of groupSettings(views)) {
-		entries.push({ kind: "group", key: `setting:${group}`, label: group, count: settings.length });
+		const qualifier = unserved(group, installed) ? NOT_INSTALLED : undefined;
+		entries.push({ kind: "group", key: `setting:${group}`, label: group, count: settings.length, qualifier });
 		for (const setting of settings) entries.push({ kind: "setting", setting });
 	}
 	return entries;
 }
 
 /** The views by their group, in catalogue order of first appearance. */
-function groupSettings(views: readonly SettingView[]): Map<string, SettingView[]> {
-	const groups = new Map<string, SettingView[]>();
+function groupSettings(views: readonly SettingView[]): Map<SettingGroup, SettingView[]> {
+	const groups = new Map<SettingGroup, SettingView[]>();
 	for (const view of views) {
 		const list = groups.get(view.group) ?? [];
 		list.push(view);

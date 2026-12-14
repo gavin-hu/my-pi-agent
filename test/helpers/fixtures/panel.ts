@@ -12,7 +12,7 @@
 
 import type { PendingWrite } from "@gavin-hu/pi-bytefly/extensions/bytefly/picker/pending.ts";
 import { registerPanel } from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/commands.ts";
-import { buildPanelModel } from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/join.ts";
+import { buildPanelModel, installedExtensions } from "@gavin-hu/pi-bytefly/extensions/bytefly/panel/join.ts";
 import type {
 	SettingsRuntime,
 	SettingsRuntimeDeps,
@@ -51,6 +51,9 @@ export const enabledItem = (name: string, enabled = true): ResourceItem =>
 export const pathRow = (path: string): ResourceItem => makeItem({ path });
 export const userRow = (name: string, fileName = "index.ts"): ResourceItem =>
 	makeItem({ path: `/home/me/.pi/extensions/${name}/${fileName}` });
+
+/** The extension directory a full install has, for a suite that builds entries without a screen. */
+export const TEAM_INSTALLED: ReadonlySet<string> = new Set(["team"]);
 
 export function textModel(
 	items: ResourceItem[] = [enabledItem("plan"), enabledItem("todo"), enabledItem("memory", false)],
@@ -110,6 +113,8 @@ export function buildPanel(options: {
 	scope?: "global" | "project";
 	themes?: readonly string[];
 	settings?: SettingsSurface;
+	/** The extension directories the install has; the rows themselves unless a test says otherwise. */
+	installed?: ReadonlySet<string>;
 }) {
 	const store = options.store ?? makeStore();
 	const { discovery, projectStore } = makeDiscovery({
@@ -139,6 +144,7 @@ export function buildPanel(options: {
 	const component = new PanelComponent({
 		runtime,
 		settings,
+		installed: options.installed ?? installedExtensions([options.items]),
 		filter: options.filter,
 		section: options.section,
 		theme: (options.theme as typeof fakeTheme) ?? fakeTheme,
