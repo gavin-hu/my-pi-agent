@@ -21,7 +21,7 @@ import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { button, liveChip, reloadChip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { sheetFor } from "../../shell/keys.ts";
-import { railHead, railRow as railRowOf } from "../../shell/rail.ts";
+import { railHead, railRow as railRowOf, statusWord } from "../../shell/rail.ts";
 import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review, ReviewComment } from "../../comment/store.ts";
@@ -223,10 +223,10 @@ function railRow(
 		kind: "change",
 		state,
 		mark: file.status,
+		markLabel: statusWord(file.status),
 		name,
 		dir,
-		// The cell is always drawn, and hidden when it has nothing to say: a client that sets its text
-		// needs a box to set it on, and an empty one costs no line.
+		// Always drawn, hidden when empty: a client sets the count on a box, and an empty cell costs no line.
 		notes: count === 0 ? "" : commentWords(count),
 		meta: { add: file.add, del: file.del },
 		href: `#rv-file-${index}`,
@@ -296,7 +296,7 @@ function fileSection(input: FileSectionInput): string {
 			? ""
 			: `  <span class="rv-file__mode">whole · ${escapeHtml(sideWord(whole.side))}${sideLink(scope, preset, file.rel, whole.side)}</span>`;
 	const head = `<div class="rv-file__head">
-  <span class="rv-file__mark" aria-hidden="true">${escapeHtml(file.status)}</span>
+  <span class="rv-file__mark" aria-hidden="true">${escapeHtml(file.status)}</span><span class="sr-only">${escapeHtml(statusWord(file.status))}</span>
   <h2 class="rv-file__path"><span class="rv-file__dir">${escapeHtml(dir ? `${dir}/` : "")}</span>${escapeHtml(name)}</h2>${mode}
   <span class="rv-file__stats"><span class="rv-add">+${file.add}</span><span class="rv-del">−${file.del}</span></span>  <span class="rv-file__acts">
     ${act}
