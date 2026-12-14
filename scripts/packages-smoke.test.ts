@@ -224,6 +224,10 @@ describe("what an installed name loads", () => {
 			"team: @gavin-hu/pi-bytefly/lib/… resolves to /repo/packages/pi-bytefly/lib/host/env.ts, outside the install at /tmp/x/install",
 		]);
 		expect(resolutionProblems("team", inside, "/tmp/x/install")).toEqual([]);
+		// Each platform's own separator: the install is made with it, so the judgement is a relative path.
+		const scratch = join(tmpdir(), "pi-install-case");
+		expect(resolutionProblems("team", join(scratch, "node_modules", "a", "lib", "env.ts"), scratch)).toEqual([]);
+		expect(resolutionProblems("team", join(scratch, "..", "checkout", "lib", "env.ts"), scratch)).toHaveLength(1);
 	});
 
 	test("holds the installed entries to the ones its manifest declares, both ways", () => {
