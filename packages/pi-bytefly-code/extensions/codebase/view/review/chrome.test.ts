@@ -15,7 +15,6 @@ import type { Page } from "playwright-core";
 import { launchBrowser, type TestBrowser } from "../../../../../../test/helpers/browser.ts";
 import {
 	CASE_MS,
-	reloadReview,
 	REVIEW_CHROME,
 	REVIEW_PAINT_MS,
 	type ReviewDom,
@@ -192,7 +191,7 @@ gated("the review page's chrome", () => {
 
 				// Below the fold the page wraps on its own, and a fresh load says so.
 				await page.setViewportSize({ width: 760, height: 900 });
-				await reloadReview(page);
+				await page.reload({ waitUntil: "load" });
 				await page.waitForFunction(
 					() =>
 						(globalThis as unknown as ReviewDom).document.getElementById("rv-wrap")?.getAttribute("aria-pressed") ===
@@ -225,13 +224,20 @@ gated("the review page's chrome", () => {
 				await page.waitForFunction(
 					() => {
 						const doc = (globalThis as unknown as ReviewDom).document;
-						const summary = doc.querySelector(".bf-app__sidebar .bf-panel__summary");
-						return summary !== null && summary.offsetHeight > 0;
+						const bar = doc.querySelector(".bf-app__sidebar");
+						const sum = doc.querySelector(".bf-app__sidebar .bf-panel__summary");
+						return bar !== null && sum !== null && bar.getAttribute("open") === null && sum.offsetHeight > 0;
 					},
 					undefined,
 					{ timeout: REVIEW_PAINT_MS },
 				);
 				expect(await page.locator(".bf-app__sidebar .bf-panel__summary").isVisible()).toBe(true);
+				const sidebarOpen = async () => (await page.locator(".bf-app__sidebar").getAttribute("open")) !== null;
+				expect(await sidebarOpen(), "the band starts shut below the fold").toBe(false);
+				await page.reload({ waitUntil: "load" });
+				expect(await sidebarOpen(), "a load below the fold starts shut").toBe(false);
+				await page.locator(".bf-app__sidebar .bf-panel__summary").click();
+				expect(await sidebarOpen(), "the summary opens the band").toBe(true);
 				const band = await page.locator(".bf-app__sidebar").boundingBox();
 				const main = await page.locator("#rv-main").boundingBox();
 				const viewport = page.viewportSize();

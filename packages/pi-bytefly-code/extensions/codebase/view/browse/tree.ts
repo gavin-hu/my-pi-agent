@@ -357,13 +357,7 @@ export const TREE_CLIENT_JS = `	var tree = document.querySelector("nav.bf-tree")
 	}
 
 	var panel = document.querySelector("details.bf-app__sidebar");
-	if (panel && window.matchMedia) {
-		var mq = window.matchMedia("(max-width: ${CODEBASE_NARROW_PX}px)");
-		var syncSide = function () { panel.open = !mq.matches; };
-		syncSide();
-		if (mq.addEventListener) mq.addEventListener("change", syncSide);
-		else if (mq.addListener) mq.addListener(syncSide);
-	}
+	syncSide(panel, window.matchMedia ? window.matchMedia("(max-width: ${CODEBASE_NARROW_PX}px)") : null);
 	// Below the fold the panel starts closed, so there is no box to reveal into until a reader
 	// opens it: the toggle is where the band gets the same place the rail got on load.
 	if (panel) panel.addEventListener("toggle", function () { if (panel.open) revealCurrent(); });
