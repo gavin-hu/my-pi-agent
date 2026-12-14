@@ -20,7 +20,7 @@
 import { sectionOf, tablesOf } from "../../helpers/docs.ts";
 import { drifted, type Row } from "../../helpers/ratchet.ts";
 import { descriptionOf, positions } from "../../helpers/skill.ts";
-import { skillsRoot } from "../graph.ts";
+import { skillDir } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -29,7 +29,7 @@ const NAME = "refactor";
 
 /** The skill's own directory, in whichever package ships it. */
 function dirOf(tree: Tree): string {
-	return `${skillsRoot(tree)}/${NAME}`;
+	return skillDir(tree, NAME) ?? `skills/${NAME}`;
 }
 
 /** A measured ceiling, which may only fall. */
@@ -122,6 +122,7 @@ export const refactorSkill: Law = {
 	id: "refactor-skill",
 	why: "the `refactor` skill's pages stay under their caps, its promotion table confirms with a read rather than a measurement, and its steps keep their order",
 	check(tree: Tree): string[] {
+		if (skillDir(tree, NAME) === undefined) return [`no ${NAME} skill in the tree; the law it guards is gone`];
 		const skill = tree.text(page(tree, "SKILL.md")) ?? "";
 		const signals = tree.text(page(tree, "references/signals.md")) ?? "";
 		const handoff = tree.text(page(tree, "references/handoff.md")) ?? "";

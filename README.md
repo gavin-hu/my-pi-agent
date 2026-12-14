@@ -157,7 +157,7 @@ advertised to the model, and its instructions load only when the task matches
 | [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | Renders real UI options and returns the one you pick. |
 | [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | Suggests what to do next from this conversation, or the tree when empty. |
-| [`board-triage`](./packages/pi-bytefly/skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
+| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
 | [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | Checks the live session and this package for what is broken or degraded. |
 
 ### Themes

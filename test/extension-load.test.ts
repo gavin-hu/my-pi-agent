@@ -44,8 +44,10 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")) as {
 /** The extension entry files the package manifest declares. */
 const manifest: string[] = pkg.pi.extensions;
 
-/** The package that publishes the extensions and skills the facets build on. */
-const PUBLISHED = join(root, "packages", "pi-bytefly");
+/** Every packaged skill, found on disk: one `SKILL.md` per skill directory, in whichever pack ships it. */
+function skillFiles(): string[] {
+	return sourceDirs("skills").flatMap((dir) => walkFiles(dir).filter((file) => file.endsWith("/SKILL.md")));
+}
 
 /** Every extension directory the checkout holds, with the package-relative root that holds it. */
 function extensionEntries(): Array<{ name: string; dir: string }> {
@@ -62,14 +64,9 @@ function declaredFromDisk(): string[] {
 		.map(({ name, dir }) => `./${dir}/${name}/index.ts`)
 		.sort();
 }
-/** Every packaged skill, found on disk: one `SKILL.md` per skill directory. */
+/** Every packaged skill, found on disk: one `SKILL.md` per skill directory, in whichever pack ships it. */
 function skillFiles(): string[] {
-	return walkFiles(join(PUBLISHED, "skills")).filter((file) => file.endsWith("/SKILL.md"));
-}
-
-/** The skill directory a `SKILL.md` sits in, as the README links it. */
-function skillName(file: string): string {
-	return file.slice(posixPath(join(PUBLISHED, "skills")).length + 1).split("/")[0];
+	return sourceDirs("skills").flatMap((dir) => walkFiles(dir).filter((file) => file.endsWith("/SKILL.md")));
 }
 
 /** Every theme the package ships. */
@@ -104,14 +101,16 @@ describe("extension manifest", () => {
 });
 
 describe("skill manifest", () => {
-	const pkg = JSON.parse(readFileSync(join(PUBLISHED, "package.json"), "utf-8")) as {
-		files?: string[];
-		pi?: { skills?: string[] };
-	};
-
-	test("declares and publishes the packaged skills", () => {
-		expect(pkg.pi?.skills).toContain("./skills");
-		expect(pkg.files).toContain("skills/**");
+	test("declares and publishes every packaged skill's own directory", () => {
+		// A skill ships from the pack whose verbs it drives, so each directory holding one says so itself.
+		for (const dir of sourceDirs("skills")) {
+			const pkg = JSON.parse(readFileSync(join(posixPath(join(dir, "..")), "package.json"), "utf-8")) as {
+				files?: string[];
+				pi?: { skills?: string[] };
+			};
+			expect(pkg.pi?.skills, `${dir}: declares ./skills`).toContain("./skills");
+			expect(pkg.files, `${dir}: publishes skills/**`).toContain("skills/**");
+		}
 
 		const skills = skillFiles();
 		expect(skills.length).toBeGreaterThan(0);
@@ -130,7 +129,7 @@ describe("skill manifest", () => {
 		}));
 		const missing = skillFiles().flatMap((file) =>
 			pages
-				.filter(({ text }) => !text.includes(`](./packages/pi-bytefly/skills/${skillName(file)}/SKILL.md)`))
+				.filter(({ text }) => !text.includes(`](./${relative(file)})`))
 				.map(({ page }) => `${file}: no row in ${page}`),
 		);
 		expect(missing, "a packaged skill the entry READMEs do not list").toEqual([]);
