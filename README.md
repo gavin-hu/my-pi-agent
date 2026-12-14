@@ -83,41 +83,26 @@ the base, `@gavin-hu/pi-bytefly`, the three that carry one surface each, and
 has what each one ships, what it needs, and what it costs, and the
 [extension index](./docs/extensions/README.md) lists every name the pack registers, by name.
 
-### Base — plan and delegate
+### Base
 
-| Extension | What it does |
-|---|---|
-| [`plan`](./docs/extensions/plan.md) | Read-only planning: investigate, save a plan, approve it before anything is written. |
-| [`subagent`](./docs/extensions/subagent.md) | Delegate a task to a specialist Pi process, alone or in parallel. |
-| [`todo`](./docs/extensions/todo.md) | A persistent task list with a one-line widget. |
-| [`goal`](./docs/extensions/goal.md) | A session objective kept in view and restated before each turn. |
-| [`question`](./docs/extensions/question.md) | Structured questions with labelled options, answered before the turn continues. |
-| [`job`](./docs/extensions/job.md) | Long-lived shell commands in the background, and watchers over the lines they write. |
-| [`pending`](./docs/extensions/pending.md) | One notice for what the session owes the model: a count per source, and the command that expands it. |
-| [`capability`](./docs/extensions/capability.md) | The roster in front of the model each turn, a refusal for a shell program, and a question instead of a script. |
-| [`serve`](./docs/extensions/serve.md) | The session's one loopback server, shared by every browser surface. |
-| [`git`](./docs/extensions/git.md) | Git without a shell: ten readers and six writers, admitted by the session's mode. |
-| [`context`](./docs/extensions/context.md) | See where the context window goes, and compact from the report. |
-
-### Base — keep your work safe
-
-| Extension | What it does |
-|---|---|
-| [`memory`](./docs/extensions/memory.md) | Durable cross-session notes as human-editable markdown. |
-
-### Base — reach the world
-
-| Extension | What it does |
-|---|---|
-| [`web-access`](./docs/extensions/web-access.md) | Search the web and fetch a page as readable text. |
-| [`file-read`](./docs/extensions/file-read.md) | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX. |
-| [`file-open`](./docs/extensions/file-open.md) | Open or reveal a file or directory in the OS-native app. |
-
-### Base — chrome and upkeep
-
-| Extension | What it does |
-|---|---|
-| [`bytefly`](./docs/extensions/bytefly.md) | The visible layer: header, footer, transcript blocks, and the control center. |
+| Extension | Group | What it does |
+|---|---|---|
+| [`plan`](./docs/extensions/plan.md) | plan | Read-only planning: investigate, save a plan, approve it before anything is written. |
+| [`subagent`](./docs/extensions/subagent.md) | plan | Delegate a task to a specialist Pi process, alone or in parallel. |
+| [`todo`](./docs/extensions/todo.md) | plan | A persistent task list with a one-line widget. |
+| [`goal`](./docs/extensions/goal.md) | plan | A session objective kept in view and restated before each turn. |
+| [`question`](./docs/extensions/question.md) | plan | Structured questions with labelled options, answered before the turn continues. |
+| [`job`](./docs/extensions/job.md) | plan | Long-lived shell commands in the background, and watchers over the lines they write. |
+| [`pending`](./docs/extensions/pending.md) | plan | One notice for what the session owes the model: a count per source, and the command that expands it. |
+| [`capability`](./docs/extensions/capability.md) | plan | The roster in front of the model each turn, a refusal for a shell program, and a question instead of a script. |
+| [`serve`](./docs/extensions/serve.md) | plan | The session's one loopback server, shared by every browser surface. |
+| [`git`](./docs/extensions/git.md) | plan | Git without a shell: ten readers and six writers, admitted by the session's mode. |
+| [`context`](./docs/extensions/context.md) | plan | See where the context window goes, and compact from the report. |
+| [`memory`](./docs/extensions/memory.md) | keep | Durable cross-session notes as human-editable markdown. |
+| [`web-access`](./docs/extensions/web-access.md) | reach | Search the web and fetch a page as readable text. |
+| [`file-read`](./docs/extensions/file-read.md) | reach | Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX. |
+| [`file-open`](./docs/extensions/file-open.md) | reach | Open or reveal a file or directory in the OS-native app. |
+| [`bytefly`](./docs/extensions/bytefly.md) | chrome | The visible layer: header, footer, transcript blocks, and the control center. |
 
 ### Team — the round
 
