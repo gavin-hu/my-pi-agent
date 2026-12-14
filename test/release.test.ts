@@ -39,7 +39,7 @@ import { tempDir } from "./helpers/env.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 import { packageRoots } from "./helpers/packages.ts";
 import { duplicateMechanisms } from "../scripts/changelog.ts";
-import { ALL_IN_ONE } from "../scripts/packages.ts";
+import { PUBLISHED } from "../scripts/packages.ts";
 import { stage } from "../scripts/stage.ts";
 
 const repo = join(import.meta.dir, "..");
@@ -162,52 +162,49 @@ describe("release consistency", () => {
 	});
 });
 
-/** The staged all-in-one: what the gallery and an unpacking reader get — npm never packs above a package root. */
-const STAGED = stage(ALL_IN_ONE, tempDir("release-stage-"));
-const manifest = JSON.parse(readFileSync(join(STAGED, "package.json"), "utf-8")) as {
-	files?: string[];
-	pi?: { image?: string };
-};
-
-/** What `files` publishes, without the negations that narrow it. */
-const published = (manifest.files ?? []).filter((entry) => !entry.startsWith("!"));
-
-/** One image a packaged page loads, and how the page names it. */
-interface PageImage {
-	/** The image's path from the package root, for example `assets/screens/board.png`. */
-	path: string;
-	/** The page that names it, relative to the package root. */
-	page: string;
-	/** `markdown` is the shape the gallery rewrites to the npm CDN; `html` is a raw `<img src>`. */
-	kind: "markdown" | "html";
-}
-
 /** The two entry READMEs, which the gallery renders at the published version. */
 const ENTRY_READMES = ["README.md", "README.zh-CN.md"];
+/**
+ * The staged trees, one per published name. A pack used to publish bare while the all-in-one published
+ * nineteen, so each tree is now judged against the pages it carries, the all-in-one staying the control.
+ */
+interface StagedTree {
+	name: string;
+	/** The pages this tarball carries: the entry READMEs and the extension pages `files` names. */
+	pages: readonly string[];
+	/** What `files` publishes, without the negations that narrow it. */
+	published: readonly string[];
+	/** `pi.image`, the one preview the gallery service reads from the manifest. */
+	image: string;
+}
 
-/** A Markdown image, a raw `src`, and the extensions a page loads as a picture. */
+const STAGED: readonly StagedTree[] = PUBLISHED.map((pkg) => {
+	const dir = stage(pkg, tempDir(`release-stage-${pkg.name.replace(/[@/]/g, "_")}-`));
+	const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf-8")) as {
+		files?: string[];
+		pi?: { image?: string };
+	};
+	const published = (manifest.files ?? []).filter((entry) => !entry.startsWith("!"));
+	const isPage = (entry: string): boolean =>
+		ENTRY_READMES.includes(entry) || (entry.startsWith("docs/extensions/") && entry.endsWith(".md"));
+	return { name: pkg.name, pages: published.filter(isPage), published, image: manifest.pi?.image ?? "" };
+});
+
+/** One image a packaged page loads, where the page names it, and which shape said so. */
+type PageImage = { path: string; page: string; kind: "markdown" | "html" };
+
 const MARKDOWN_IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
 const HTML_IMAGE = /<img[^>]+src="([^"]+)"/g;
 const PAGE_IMAGE = /\.(?:png|jpe?g|gif|svg|webp)$/i;
 
 /**
- * Every image a packaged page loads, resolved from the page that names it.
- *
- * Both shapes count, because both are what a reader opens: the gallery rewrites a
- * Markdown `![…](path)` to the npm CDN, and a raw `<img src>` in `docs/extensions/`
- * resolves inside the unpacked package. A *link* to an image is not one of them — a
- * reader can follow it to GitHub, but the page never loads it, which is why a sheet
- * as large as `assets/screens/`'s frame gallery stays a link rather than an image.
+ * Every image these pages load, resolved from the page that names it. Both shapes count, because both
+ * are what a reader opens; a *link* to an image is not one of them, since the page never loads it.
  */
-function packagedPageImages(): PageImage[] {
-	const pages = [
-		...ENTRY_READMES.map((name) => join(repo, name)),
-		...walkFiles(join(repo, "docs", "extensions")).filter((file) => file.endsWith(".md")),
-	];
+function pageImages(pages: readonly string[]): PageImage[] {
 	const images: PageImage[] = [];
-	for (const file of pages) {
-		const page = posixPath(relative(repo, file));
-		const text = readFileSync(file, "utf-8");
+	for (const page of pages) {
+		const text = readFileSync(join(repo, page), "utf-8");
 		for (const [kind, pattern] of [
 			["markdown", MARKDOWN_IMAGE],
 			["html", HTML_IMAGE],
@@ -222,39 +219,42 @@ function packagedPageImages(): PageImage[] {
 	return images;
 }
 
-/** Whether `files` publishes a path, by the glob rules the manifest uses. */
-function publishes(path: string): boolean {
-	return published.some((entry) => new Bun.Glob(entry).match(path));
+/** Whether a tree's `files` publishes a path, by the glob rules the manifest uses. */
+function publishes(tree: StagedTree, path: string): boolean {
+	return tree.published.some((entry) => new Bun.Glob(entry).match(path));
 }
 
-describe("the published tarball", () => {
-	test("publishes every image a packaged page shows", () => {
-		// A packaged page is one the tarball carries, so its frame has to resolve inside the
-		// unpacked package: eight pages shipped a dead `<img>` while only the READMEs were read.
-		const unpublished = packagedPageImages()
-			.filter((image) => !publishes(image.path))
-			.map((image) => `${image.page}: ${image.path}`);
+describe("the published tarballs", () => {
+	test("publish every image a packaged page shows", () => {
+		// A packaged page is one the tarball carries, so its frame has to resolve inside the unpacked
+		// package: eight pages shipped a dead `<img>` while only the READMEs were read.
+		const unpublished = STAGED.flatMap((tree) =>
+			pageImages(tree.pages).flatMap((image) =>
+				publishes(tree, image.path) ? [] : [`${tree.name}: ${image.page}: ${image.path}`],
+			),
+		);
 		expect(unpublished, "add it to package.json files, or the unpacked page shows a broken image").toEqual([]);
 	});
 
-	test("publishes no screenshot a packaged page does not show", () => {
-		const shown = new Set(packagedPageImages().map((image) => image.path));
-		const unused = published.filter((entry) => entry.startsWith("assets/screens/") && !shown.has(entry));
+	test("publish no screenshot a packaged page does not show", () => {
+		const unused = STAGED.flatMap((tree) => {
+			const shown = new Set(pageImages(tree.pages).map((image) => image.path));
+			return tree.published.filter((entry) => entry.startsWith("assets/screens/") && !shown.has(entry));
+		});
 		expect(unused, "delete it from package.json files, or show it on a packaged page").toEqual([]);
 	});
 
-	test("points pi.image at an absolute raw screenshot that exists", () => {
-		const image = manifest.pi?.image ?? "";
+	test("point pi.image at an absolute raw screenshot that exists", () => {
 		const prefix = "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/";
-		expect(image.startsWith(prefix), "the preview service requires an absolute raw.githubusercontent.com URL").toBe(
-			true,
+		const broken = STAGED.filter(
+			(tree) => !tree.image.startsWith(prefix) || !existsSync(join(repo, tree.image.slice(prefix.length))),
 		);
-		expect(existsSync(join(repo, image.slice(prefix.length)))).toBe(true);
+		expect(broken, "the preview service reads an absolute raw URL of a file this tree holds").toEqual([]);
 	});
 
-	test("has an image to publish", () => {
+	test("have an image to publish", () => {
 		// A regex that stopped matching would make the cases above vacuously pass.
-		expect(packagedPageImages().length).toBeGreaterThan(0);
+		for (const tree of STAGED) expect(pageImages(tree.pages).length, tree.name).toBeGreaterThan(0);
 	});
 });
 

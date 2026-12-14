@@ -11,6 +11,7 @@
   },
   "files": [
     "extensions/**",
+    "skills/**",
     "!**/*.test.ts"
   ],
   "publishConfig": {
@@ -30,6 +31,9 @@
   "pi": {
     "extensions": [
       "./extensions/team/index.ts"
+    ],
+    "skills": [
+      "./skills"
     ],
     "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/board.png"
   }

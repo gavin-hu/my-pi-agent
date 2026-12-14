@@ -271,16 +271,25 @@ export function insideOf(tree: Tree, path: string): string {
 }
 
 /**
- * The directory the packaged skills live in, wherever the package that ships them roots it.
+ * Every packaged skill's own directory, by the name its directory gives it.
  *
- * A skill is a directory holding a `SKILL.md`, so the root is one segment above the first one found —
- * the same rule a loader uses, and the reason a law about a skill reads the tree rather than a path.
+ * A skill is a directory holding a `SKILL.md` — the loader's own rule — and the packs' skills no longer
+ * share one root: `board-triage` is the team pack's while `next` is the base's. A law that read a single
+ * root would stop seeing whichever skill moved, and go on counting the ones left behind.
  */
-export function skillsRoot(tree: Tree): string {
-	const found = tree.paths().find((path) => path.endsWith("/SKILL.md"));
-	if (found === undefined) return "skills";
-	const at = found.slice(0, found.length - "/SKILL.md".length);
-	return at.slice(0, at.lastIndexOf("/")) || "skills";
+export function skillDirs(tree: Tree): Map<string, string> {
+	const dirs = new Map<string, string>();
+	for (const path of tree.paths()) {
+		if (!path.endsWith("/SKILL.md")) continue;
+		const dir = path.slice(0, path.length - "/SKILL.md".length);
+		dirs.set(dir.slice(dir.lastIndexOf("/") + 1), dir);
+	}
+	return dirs;
+}
+
+/** The directory a named skill sits in, wherever the package that ships it roots it. */
+export function skillDir(tree: Tree, name: string): string | undefined {
+	return skillDirs(tree).get(name);
 }
 
 /**

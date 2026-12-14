@@ -15,7 +15,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ALL_IN_ONE, PUBLISHED } from "./packages.ts";
+import { ALL_IN_ONE, BASE, PUBLISHED } from "./packages.ts";
 import { CASE_BUDGET_MS } from "../test/helpers/budget.ts";
 import { type Manifest, manifestProblems, pathsOf, smoke, smokeProblems } from "./packages-smoke.ts";
 import { stage } from "./stage.ts";
@@ -204,6 +204,29 @@ describe("the five names this workspace publishes", () => {
 			expect(entries.at(-1)).toBe("bytefly");
 			expect(new Set(entries).size).toBe(19);
 			for (const entry of manifest.pi?.extensions ?? []) expect(existsSync(join(dir, entry))).toBe(true);
+		} finally {
+			rmSync(into, { recursive: true, force: true });
+		}
+	});
+
+	test("ships every name's own page, and the READMEs with the base alone", async () => {
+		// A pack used to publish bare while the all-in-one published nineteen, and `files` and `pi` are two
+		// lists only a staged tree can settle: the page an extension's card needs is the page its pack stages.
+		const into = mkdtempSync(join(tmpdir(), "pi-stage-pages-"));
+		try {
+			for (const pkg of PUBLISHED) {
+				const dir = stage(pkg, into);
+				const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf-8")) as Manifest;
+				const surfaces = (manifest.pi?.extensions ?? []).map((entry) => entry.split("/").at(-2) ?? entry);
+				for (const surface of surfaces) {
+					const page = `docs/extensions/${surface}.md`;
+					expect(existsSync(join(dir, page)), `${pkg.name}: ${page} is staged`).toBe(true);
+					expect(manifest.files, `${pkg.name}: files names ${page}`).toContain(page);
+				}
+				// The base is the catalog's home, so the two entry READMEs travel with it and with nobody else.
+				const readmes = ["README.md", "README.zh-CN.md"].filter((page) => manifest.files?.includes(page));
+				expect(readmes.length, `${pkg.name}: entry READMEs`).toBe(pkg.root === BASE ? 2 : 0);
+			}
 		} finally {
 			rmSync(into, { recursive: true, force: true });
 		}
