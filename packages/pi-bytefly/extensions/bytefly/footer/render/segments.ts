@@ -8,7 +8,6 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { stripTerminalSequences } from "@earendil-works/pi-tui";
 import { formatTokens, placeForms, sanitize, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { gaugeBar } from "@gavin-hu/pi-bytefly/lib/surface/tui/gauge.ts";
 import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -16,7 +15,7 @@ import { chip, separatorInk } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { CONFIG, LADDER } from "../config.ts";
 import { contextRole, formatCost, formatPercent, truncateLabel } from "./format.ts";
-import { compactStatus, spacedStatus, tightenStatus } from "./status.ts";
+import { chipLabel, compactStatus, spacedStatus, tightenStatus } from "./status.ts";
 import type { Segment, Shift, StatusSnapshot } from "../types.ts";
 
 /**
@@ -39,16 +38,6 @@ function steps(previous: string, forms: readonly Shift[]): Shift[] {
 
 /** Tertiary text: de-emphasized meters and the breakdown beside a total. */
 const faint = (theme: Theme, text: string): string => paint(theme, "faint", text);
-
-/**
- * The label part of a themed status chip: strip its escape sequences, sanitize
- * it to one safe line, then drop the leading icon.
- */
-function chipLabel(raw: string): string {
-	return sanitizeLine(stripTerminalSequences(raw))
-		.replace(/^\S+\s*/, "")
-		.trim();
-}
 
 /**
  * The session's teammate: its mark (the state) and its exact name (the identity).
@@ -168,24 +157,23 @@ export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 	if (!raw) return null;
 	const icon = CONFIG.icons.worktree;
 	const separator = separatorInk(theme);
+	const mark = paint(theme, "meta", icon);
 	const label = chipLabel(raw);
 	if (!label) {
 		return {
 			id: "worktree",
-			text: paint(theme, "meta", icon),
+			text: mark,
 			shifts: [],
 			drop: LADDER.worktreeCell,
 			separator,
 		};
 	}
 	const short = truncateLabel(label, CONFIG.worktreeLabelMax);
-	const forms = [chip(theme, icon, label, "meta")];
-	if (short !== label) forms.push(chip(theme, icon, short, "meta"));
-	forms.push(paint(theme, "meta", icon));
-	const [text, ...steps] = forms;
+	const text = chip(theme, icon, label);
+	const steps = short === label ? [mark] : [chip(theme, icon, short), mark];
 	return {
 		id: "worktree",
-		text: text ?? paint(theme, "meta", icon),
+		text,
 		// The name is the first thing to go — the path's tail already carries it — and the glyph is the
 		// floor before the cell leaves with the price and the other chips.
 		shifts: steps.map((form) => ({ text: form, rung: LADDER.worktreeName })),
@@ -206,14 +194,13 @@ export function worktreeSegment(snapshot: StatusSnapshot, theme: Theme): Segment
 export function portsSegment(snapshot: StatusSnapshot, theme: Theme): Segment | null {
 	const published = snapshot.statuses.get(CONFIG.httpStatusKey);
 	if (published === undefined) return null;
-	const icon = paint(theme, "meta", CONFIG.icons.http);
+	const glyph = chip(theme, CONFIG.icons.http, "");
 	const port = chipLabel(published);
-	const text = port ? `${icon} ${paint(theme, "meta", port)}` : icon;
 	return {
 		id: "ports",
-		text,
+		text: port === "" ? glyph : chip(theme, CONFIG.icons.http, port),
 		// The number goes, the glyph stays: a page being up is a state, and `◉` says it in one column.
-		shifts: text === icon ? [] : [{ text: icon, rung: LADDER.portNumber }],
+		shifts: port === "" ? [] : [{ text: glyph, rung: LADDER.portNumber }],
 		drop: LADDER.portCell,
 		separator: separatorInk(theme),
 	};
@@ -302,12 +289,14 @@ export function modesSegment(snapshot: StatusSnapshot, theme: Theme): Segment | 
 		.map(([, value]) => sanitize(value))
 		.filter(Boolean);
 	if (others.length === 0) return null;
-	const full = others.map((status) => spacedStatus(status)).join(separatorInk(theme));
+	const spaced = others.map((status) => spacedStatus(status));
+	const full = spaced.join(separatorInk(theme));
 	// A badge keeps its count and drops its space first — the step every count on the bar takes
 	// together (see `Shift.together`); an icon plus a label then gives up the label, since a status
-	// can be read again from the session it came from.
-	const badges = others.map((status) => tightenStatus(status)).join(separatorInk(theme));
-	const icons = others.map((status) => compactStatus(status)).join(" ");
+	// can be read again from the session it came from. Both steps read the respaced chip, so a word
+	// written tight gives up its word and never its space.
+	const badges = spaced.map((status) => tightenStatus(status)).join(separatorInk(theme));
+	const icons = spaced.map((status) => compactStatus(status)).join(" ");
 	return {
 		id: "statuses",
 		text: full,

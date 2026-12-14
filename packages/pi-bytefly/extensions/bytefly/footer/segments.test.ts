@@ -17,7 +17,7 @@ import {
 	unpricedSegment,
 	worktreeSegment,
 } from "./render/segments.ts";
-import { spacedStatus, tightenStatus } from "./render/status.ts";
+import { chipLabel, spacedStatus, tightenStatus } from "./render/status.ts";
 
 describe("footer segments", () => {
 	test("anchors the session's directory at `~` and spends its head, not its tail", () => {
@@ -138,6 +138,16 @@ describe("footer segments", () => {
 	test("shrinks the worktree chip to its label, then its icon", () => {
 		expect(worktreeSegment(fullSnapshot({ statuses: new Map() }), fakeTheme)).toBeNull();
 		expect(formsOf(worktreeSegment(fullSnapshot(), fakeTheme))).toEqual([`${GLYPHS.worktree} smoke`, GLYPHS.worktree]);
+		// A hand that wrote the chip tight still gets its name drawn: the space is the bar's, and the
+		// reader that takes the mark keeps the word behind it.
+		expect(
+			formsOf(
+				worktreeSegment(
+					fullSnapshot({ statuses: new Map([[STATUS_KEYS.worktree, `${GLYPHS.worktree}smoke`]]) }),
+					fakeTheme,
+				),
+			),
+		).toEqual([`${GLYPHS.worktree} smoke`, GLYPHS.worktree]);
 		expect(
 			formsOf(
 				worktreeSegment(fullSnapshot({ statuses: new Map([[STATUS_KEYS.worktree, GLYPHS.worktree]]) }), fakeTheme),
@@ -159,6 +169,12 @@ describe("footer segments", () => {
 
 		expect(formsOf(segment)).toEqual([`${GLYPHS.http} 4780`, GLYPHS.http]);
 		expect(segment?.separator).toBe(SEPARATORS.item);
+		// Tight is the same chip: `◉4780` is drawn `◉ 4780`, never a bare glyph with the number gone.
+		const tight = new Map([[STATUS_KEYS.http, `${GLYPHS.http}4780`]]);
+		expect(formsOf(portsSegment(fullSnapshot({ statuses: tight }), fakeTheme))).toEqual([
+			`${GLYPHS.http} 4780`,
+			GLYPHS.http,
+		]);
 	});
 
 	test("has no port segment when nothing is serving", () => {
@@ -301,11 +317,33 @@ describe("footer segments", () => {
 		expect(spacedStatus("R96k")).toBe("R96k");
 		expect(spacedStatus("◉ 4780")).toBe("◉ 4780");
 		expect(spacedStatus("2024")).toBe("2024");
+		// A word written tight is the same badge — mark, one space, label — and it is not split on a
+		// letter opening the chip, nor after its mark's first column.
+		expect(spacedStatus("≡plan")).toBe("≡ plan");
+		expect(spacedStatus("⑂smoke")).toBe("⑂ smoke");
+		expect(spacedStatus("smoke")).toBe("smoke");
 		// The colour a chip carries comes through both shapes, which is why they parse the escapes.
 		expect(spacedStatus("\x1b[33m✉2\x1b[39m")).toBe("\x1b[33m✉ 2\x1b[39m");
+		expect(spacedStatus("\x1b[33m≡plan\x1b[39m")).toBe("\x1b[33m≡ plan\x1b[39m");
 		expect(tightenStatus("\x1b[33m✉ 2\x1b[39m")).toBe("\x1b[33m✉2\x1b[39m");
 		// A word chip is not a count: it keeps its word until `compactStatus` takes it.
 		expect(tightenStatus("≡ plan")).toBe("≡ plan");
+		// The same chip tightened through the bar's steps gives up its word and never its space.
+		const word = new Map([[STATUS_KEYS.jobs, "≡plan"]]);
+		expect(formsOf(modesSegment(fullSnapshot({ statuses: word }), fakeTheme))).toEqual(["≡ plan", "≡"]);
+		// A mixed row states both shapes at the badge rung: the count loses its space, the word keeps
+		// its own until the words rung takes it.
+		const mixed = new Map([
+			[STATUS_KEYS.jobs, "✗1"],
+			[STATUS_KEYS.rewind, "≡plan"],
+		]);
+		expect(formsOf(modesSegment(fullSnapshot({ statuses: mixed }), fakeTheme))).toEqual([
+			"✗ 1 · ≡ plan",
+			"✗1 · ≡ plan",
+			"✗1 ≡",
+		]);
+		// The label reader respaces first, so a tight word chip keeps its word instead of losing it.
+		expect(chipLabel("\x1b[33m⑂smoke\x1b[39m")).toBe("smoke");
 	});
 
 	test("reads the money family at one ink level", () => {
