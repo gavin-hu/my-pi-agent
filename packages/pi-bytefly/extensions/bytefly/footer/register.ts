@@ -66,37 +66,92 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
 }
 
 /**
- * The chip's answer: `lib/record/session/membership.ts`'s, and the row's name only while it is a membership.
+ * One row's word for the chip: its recorded team name when it carries one, else the configured
+ * teammate its label names — matched without case — and nothing when neither answers.
+ *
+ * Exported for the footer's own suite: the fallback is a rule over a row and the team's list, and
+ * stating it here keeps the chip and the default `team.teammates` list on one reading.
+ */
+export async function teammateNameOf(
+	row: { readonly details?: Readonly<Record<string, unknown>>; readonly label: string },
+	teammates: readonly string[],
+): Promise<string | null> {
+	const [{ teammateOf }, { sameWord }] = await Promise.all([
+		import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/session/who.ts"),
+	]);
+	const named = teammateOf(row.details)?.name;
+	if (named !== undefined) return named;
+	return teammates.find((name) => sameWord(name, row.label)) ?? null;
+}
+
+/**
+ * The chip's answer: `lib/record/session/membership.ts`'s, and the row's word only while it is a membership.
  *
  * One rule, asked by the bar and by `/lead` alike — which is the point: a name drawn from a record
  * whose process has ended was a chip the gate would refuse, and this reader used to take the row's
  * name alone, so the two surfaces disagreed for the life of the record. A read that does not name
  * this machine cannot vouch for any row (`recordFacts` calls every hosted one foreign), so it draws
  * nothing rather than guessing.
+ *
+ * The store and the settings root follow the session's current effective directory: a session that
+ * enters a worktree or moves repositories reads that root's roster and `bytefly.json`, not the first
+ * one it saw. A missed host identity is asked again on the next read, while a found one is held.
  */
-async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionContext) => Promise<string | null>> {
-	const [{ openTeamStore }, { readRoster }, { membershipOf }, { teammateOf }, { sessionIdOf }, { readHostIdentity }] =
-		await Promise.all([
-			import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/membership.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
-			import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"),
-		]);
-	// Asked once and held: the bus's directory is one per working directory, and this machine's
-	// identity is one per installation, while the bar re-reads the roster every two seconds.
+export async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: ExtensionContext) => Promise<string | null>> {
+	const [
+		{ openTeamStore },
+		{ readRoster },
+		{ membershipOf },
+		{ sessionIdOf },
+		{ readHostIdentity },
+		{ readTeamConfig },
+		{ checkoutRoot, resolveEffectiveCwd },
+	] = await Promise.all([
+		import("@gavin-hu/pi-bytefly/lib/record/team/open.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/session/membership.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/session/self.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"),
+		import("@gavin-hu/pi-bytefly/lib/record/board/settings.ts"),
+		import("@gavin-hu/pi-bytefly/lib/host/env.ts"),
+	]);
 	const agentDir = getAgentDir();
-	let dir: Promise<string> | undefined;
+	/** The store and settings root one effective directory resolves to, keyed by that directory. */
+	const roots = new Map<string, Promise<{ dir: string; settingsRoot: string }>>();
+	const rootOf = (base: string): Promise<{ dir: string; settingsRoot: string }> => {
+		const cached = roots.get(base);
+		if (cached !== undefined) return cached;
+		const pending = openTeamStore(pi, base, agentDir)
+			.then((located) => ({
+				dir: located.dir,
+				settingsRoot: checkoutRoot(located.repo.root) ?? located.repo.root,
+			}))
+			.catch((error: unknown) => {
+				roots.delete(base);
+				throw error;
+			});
+		roots.set(base, pending);
+		return pending;
+	};
+	// This machine's identity: a miss on a fresh agent dir is asked again on the next read, while a
+	// found identity is held, as `member/window.ts` and `card/session.ts` settle it.
 	let host: Promise<string | undefined> | undefined;
+	const hostId = async (): Promise<string | undefined> => {
+		const found = await (host ??= readHostIdentity(agentDir).then((identity) => identity?.id));
+		if (found === undefined) host = undefined;
+		return found;
+	};
 	return async (ctx) => {
 		const id = sessionIdOf(ctx);
 		if (id === undefined) return null;
-		dir ??= openTeamStore(pi, ctx.cwd, agentDir).then((located) => located.dir);
-		host ??= readHostIdentity(agentDir).then((found) => found?.id);
-		const rows = await readRoster(await dir, { host: await host });
+		const base = resolveEffectiveCwd(ctx.cwd);
+		const [located, machine] = await Promise.all([rootOf(base), hostId()]);
+		const rows = await readRoster(located.dir, { host: machine });
 		const membership = membershipOf(rows, { id, pid: process.pid }, Date.now());
-		return membership.kind === "member" ? (teammateOf(membership.row.details)?.name ?? null) : null;
+		if (membership.kind !== "member") return null;
+		const { teammates } = readTeamConfig(located.settingsRoot, { agentDir });
+		return teammateNameOf(membership.row, teammates);
 	};
 }
 
