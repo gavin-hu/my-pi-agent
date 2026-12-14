@@ -28,6 +28,11 @@
  * screen in the dock's editor slot, which shares the terminal with the rails,
  * so a screen that wants the rails out of the way emits open/close and each
  * rail hides until the last screen closes. See `withRailsSuppressed`.
+ *
+ * The third thing on it is the border status: one line a verb with a long run
+ * publishes for the right end of the composer's top border, and clears when it
+ * is done (#1769). It is not a notice — `notice` is already the transcript's and
+ * the card's — and not a line, which is a command's answer.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -89,4 +94,37 @@ export function onRailsSuppressed(
 		depth = Math.max(0, depth + (data === true ? 1 : -1));
 		onChange(depth > 0);
 	});
+}
+
+/**
+ * One line for the right end of the composer's top border, in the two widths it may be drawn at.
+ *
+ * Two spellings, not four: the drawer knows the row's width and the publisher does not, so the
+ * publisher states the sentence whole and the short form it falls back to, and the widest that fits
+ * wins. Both are composed where the fact is known, so the drawer never edits a sentence.
+ */
+export interface BorderStatus {
+	/** The whole sentence: `▸ landing #1768 · merge 9s`. */
+	text: string;
+	/** The same fact when the row is short: `▸ merge 9s`. */
+	brief: string;
+}
+
+/** EventBus channel: the border status a long-running verb is in, or `undefined` for none. */
+const BORDER_CHANNEL = "my-pi-agent/border-status";
+
+/**
+ * Publish, or clear, the border status. `undefined` is the clear, and a clear nobody asked for
+ * costs nothing: an editor with no status draws the row it was given.
+ */
+export function setBorderStatus(pi: Pick<ExtensionAPI, "events">, status: BorderStatus | undefined): void {
+	pi.events.emit(BORDER_CHANNEL, status);
+}
+
+/** Run `onChange` on every published border status, cleared ones included; returns the unsubscribe. */
+export function onBorderStatus(
+	pi: Pick<ExtensionAPI, "events">,
+	onChange: (status: BorderStatus | undefined) => void,
+): () => void {
+	return pi.events.on(BORDER_CHANNEL, (data) => onChange(data as BorderStatus | undefined));
 }

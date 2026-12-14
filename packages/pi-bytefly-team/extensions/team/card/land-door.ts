@@ -25,7 +25,8 @@ import { createDeliver, type Deliver } from "../session/client.ts";
 import type { BoardSession } from "./session.ts";
 import type { CardOp } from "./answer.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
-import { LAND_BRANCH, LAND_REMOTE, type LandRow } from "./land.ts";
+import { LAND_BRANCH, LAND_REMOTE, type LandPhase } from "./land.ts";
+import type { LandRow } from "./git-call.ts";
 import { loadLandingVerb } from "./verb.ts";
 import { deliverNotice } from "./notices.ts";
 import { resolveLanding } from "./landing.ts";
@@ -99,6 +100,13 @@ export interface LandDoorOptions {
 	me: Actor;
 	/** The card the call named, as the model sent it: a call without one is refused, not defaulted. */
 	card: string | undefined;
+	/**
+	 * Told the phase this landing has reached, and drawn by whoever asked for the call (#1769).
+	 *
+	 * Handed straight to the verb: the door asks the board's questions and adds none of its own, so the
+	 * phases a caller sees are the verb's own four and nothing this layer invented.
+	 */
+	phase?: (phase: LandPhase) => void;
 	/** The bus seam, for the notice the holder gets; the production default is `createDeliver(pi)`. */
 	notify?: Deliver;
 }
@@ -360,6 +368,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		reviewed,
 		run: createExecRunner(pi),
 		verb: loaded.verb,
+		...(options.phase === undefined ? {} : { phase: options.phase }),
 		// The one board write a landing makes, and `landCard` places it after the fence and immediately before
 		// the push: a process that dies after the push leaves the reviewed commit on the card, so the close
 		// still resolves the merge the chain declares (#1161) — and a refusal before the push leaves nothing.

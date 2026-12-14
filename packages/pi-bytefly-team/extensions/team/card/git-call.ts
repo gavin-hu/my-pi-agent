@@ -22,3 +22,39 @@ export function firstLine(text: string): string {
 	const line = text.split("\n").find((entry) => entry.trim() !== "");
 	return (line ?? "").trim();
 }
+
+/** One numstat row, as the proof reports it. */
+export interface LandRow {
+	/** The path git names, which a rename spells `old => new`. */
+	path: string;
+	/** Lines the merge added. */
+	added: number;
+	/** Lines it removed. */
+	deleted: number;
+}
+
+/**
+ * One numstat's rows, in git's order.
+ *
+ * A binary file reports `-` for both counts; it is read as zero rather than a number, because the
+ * count is the thing a reader acts on and "-" is how git says it cannot give one. A rename's
+ * `old => new` spelling is kept whole: the path is what a hotspot check needs, and no hotspot is
+ * ever renamed by hand.
+ */
+export function parseNumstat(text: string): LandRow[] {
+	const rows: LandRow[] = [];
+	for (const line of text.split("\n")) {
+		if (line.trim() === "") continue;
+		const [added = "", deleted = "", ...rest] = line.split("\t");
+		const path = rest.join("\t").trim();
+		if (path === "") continue;
+		rows.push({ path, added: numstatCount(added), deleted: numstatCount(deleted) });
+	}
+	return rows;
+}
+
+/** `-` is git saying it cannot count; anything else is a count. */
+function numstatCount(raw: string): number {
+	const value = Number.parseInt(raw, 10);
+	return Number.isFinite(value) ? value : 0;
+}
