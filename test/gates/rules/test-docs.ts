@@ -8,9 +8,9 @@
  *
  * Two claims, because the rotation had two halves. Every `test/<name>.test.ts` that a document or a
  * source comment names exists; and `test/README.md` — the inventory a session reads before it looks
- * at the tree — names every contract `ROOT_SUITES` declares, and no root contract nowhere. A listed
- * suite that is gone and a contract that is unlisted are the same failure in opposite directions:
- * the inventory stops being the place the next session finds the contract.
+ * at the tree — names every `.test.ts` file the tree holds under `test/`, and no contract nowhere.
+ * A listed suite that is gone and a contract that is unlisted are the same failure in opposite
+ * directions: the inventory stops being the place the next session finds the contract.
  *
  * A Markdown page is read whole. A TypeScript file is read for its **comments** only, because a path
  * in a comment is a claim about this tree and a path in a string literal is a sample: a case's
@@ -25,9 +25,8 @@
  * read, where `test/orphan.test.ts` and `test/gone.test.ts` are the trees a law must refuse.
  */
 
-import { declaredRootSuites } from "../../suite-manifest.ts";
 import type { Law } from "../law.ts";
-import { type Tree, withFiles } from "../tree.ts";
+import { type Tree, rootSuites, withFiles } from "../tree.ts";
 
 /** How prose and comments spell a citation: a repo-relative test path, never a link. */
 const CITED = /\btest\/[A-Za-z0-9_/-]+\.test\.ts\b/g;
@@ -107,7 +106,7 @@ function citedIn(text: string): string[] {
 
 export const testDocs: Law = {
 	id: "test-docs",
-	why: "every test a document or a source comment names exists, and test/README.md lists every root contract the manifest declares",
+	why: "every test a document or a source comment names exists, and test/README.md lists every root contract the tree holds",
 	check(tree: Tree): string[] {
 		const problems: string[] = [];
 		for (const path of claims(tree)) {
@@ -126,7 +125,7 @@ export const testDocs: Law = {
 			problems.push(`${INVENTORY}: the test tree's inventory is gone`);
 			return problems;
 		}
-		const declared = declaredRootSuites();
+		const declared = rootSuites(tree);
 		const unlisted = declared.filter((path) => !inventory.includes(path));
 		const retired = citedIn(inventory).filter((cited) => tree.text(cited) !== undefined && !declared.includes(cited));
 		if (unlisted.length > 0) {

@@ -10,8 +10,8 @@
  * treatment: the mistype line is the migration, and it names the word that replaced it.
  *
  * Its own suite because `commands.test.ts`, which held both the words and the page's lifecycle,
- * crossed the 400-line bar doing it; `test/suite-manifest.ts` declares this one and the page suite
- * keeps the cases that touch the page.
+ * crossed the 400-line bar doing it; this suite's path declares it and the page suite keeps the
+ * cases that touch the page.
  */
 
 import { describe, expect, test } from "bun:test";
