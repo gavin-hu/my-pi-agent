@@ -61,9 +61,10 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # a pinned release
 cleanly. Windows, macOS, and Linux all work, and the full check suite runs on each
 in CI.
 
-That is the all-in-one. The pack is also published as four parts —
-[`pi-bytefly`](./docs/install.md#one-package-or-a-part-of-it) (the library, skills, themes
-and sixteen extensions), `pi-bytefly-code`, `pi-bytefly-team`, and `pi-bytefly-wechat` —
+That is the all-in-one, and it stays published for anyone already on it. The same work is also
+published as four packs —
+[`pi-bytefly`](./docs/install.md#the-all-in-one-or-a-part-of-it) (the library, five skills, the
+themes and sixteen extensions), `pi-bytefly-code`, `pi-bytefly-team`, and `pi-bytefly-wechat` —
 so a session can install one surface instead of all of them. A page-bearing part also wants
 the base, which owns the session's `serve`; the install page says which. All five carry one
 version and publish from the same tag.
@@ -86,10 +87,10 @@ Then, from inside Pi:
 ## What you get
 
 19 extensions, 6 packaged skills, and 2 themes, grouped by the package that ships them:
-the base, `@gavin-hu/pi-bytefly` — published too as `my-pi-agent` — and three parts that
-carry one surface each. [Packages](./docs/packages/README.md) has what each one ships, what it
-needs, and what it costs. Each extension's own page in `docs/extensions/` has the full tool
-and command surface, opening with its capabilities.
+the base, `@gavin-hu/pi-bytefly`, the three that carry one surface each, and
+`@gavin-hu/my-pi-agent`, the all-in-one over all four. [Packages](./docs/packages/README.md)
+has what each one ships, what it needs, and what it costs. Each extension's own page in
+`docs/extensions/` has the full tool and command surface, opening with its capabilities.
 
 ### Base — plan and delegate
 

@@ -13,6 +13,10 @@ precondition all three obey.
 - [`card`](../extensions/card.md) — one card's own verbs: take it, contract it, present it,
   move it, close it.
 
+And the skill the two drive: [`board-triage`](../skills/board-triage.md), which turns a board's
+open cards into a prioritized wave plan and hands off to `card`. It reads these verbs, so it
+ships with them rather than with the base.
+
 ## Install
 
 ```bash
