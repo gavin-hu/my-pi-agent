@@ -8,7 +8,7 @@
  * readers used to disagree about, and `lead.test.ts` is at its height in `test/gates/rules/suite-sizes.ts`.
  */
 
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import {
 	CORE,
 	NOW,
@@ -17,7 +17,10 @@ import {
 	stepOf,
 	verifying,
 } from "../../../../../test/helpers/fixtures/board-rules.ts";
-import { numberedCard } from "../../../../../test/helpers/fixtures/board-cards.ts";
+import { boardResultText, numberedCard } from "../../../../../test/helpers/fixtures/board-cards.ts";
+import { tempDir } from "../../../../../test/helpers/env.ts";
+import { makeTempTracker } from "../../../../../test/helpers/git.ts";
+import { advance, permissiveStore } from "../../../../../test/helpers/board-flow.ts";
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Contract } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { promiseEvidence, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
@@ -25,6 +28,10 @@ import { laneOf } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { gateOf } from "../board/round.ts";
 import { reasonFor } from "@gavin-hu/pi-bytefly-team/extensions/team/card/reason.ts";
 import { droppedLine, presentGate } from "@gavin-hu/pi-bytefly-team/extensions/team/card/signs.ts";
+import { mutate } from "./writes.ts";
+
+const temps = makeTempTracker();
+afterAll(() => temps.flush());
 
 /** The contract every case signs, so a changed line is a changed promise. */
 const CONTRACT = {
@@ -170,5 +177,65 @@ describe("the review sign under the same rule", () => {
 		const parkedEdit = stepOf(parked, { kind: "edit", title: "a different outcome" }, CORE);
 		expect(speaks(parkedEdit, "review")).toBeUndefined();
 		expect(droppedLine(parked, parkedEdit)).toContain(`\`card resume #${parkedEdit.id}\` first, then \`card present`);
+	});
+});
+
+describe("an edit's reply reads the write's own cards", () => {
+	/** A card in `execute`, owned by `CORE`, with its contract approved. */
+	async function executing(store: ReturnType<typeof permissiveStore>): Promise<string> {
+		const made = await store.create({ title: "Billing webhook accepts orders", paths: ["src/billing"] }, CORE, NOW);
+		await advance(store, made.id, "execute", { owner: CORE }, NOW);
+		return made.id;
+	}
+
+	/** The run a spot-check answers, matching the contract `advance` wrote. */
+	const RUN = { cmd: "bun run check", exit: 0, at: NOW };
+
+	test("a concurrent resign before the lock leaves no retirement sentence", async () => {
+		// The old pre-read saw a signed card and the edit afterward saw none, so the reply claimed a retirement
+		// the edit did not make. The locked write's own `previous` is already resigned, so there is nothing to say.
+		const dir = temps.track(tempDir("pi-edit-retirement-"));
+		const peer = permissiveStore(dir);
+		let armed = false;
+		const store = permissiveStore(dir, {
+			beforeWrite: async (id, kind) => {
+				if (!armed || kind !== "edit") return;
+				armed = false;
+				const resigned = await peer.mutate(id, { kind: "resign" }, CORE, NOW + 1);
+				if (!resigned.ok) throw new Error(resigned.error);
+			},
+		});
+		const id = await executing(store);
+		const presented = await store.mutate(id, { kind: "present", sign: "review", verified: RUN }, CORE, NOW);
+		if (!presented.ok) throw new Error(presented.error);
+		const signed = await store.mutate(id, { kind: "review" }, PERSON, NOW);
+		if (!signed.ok) throw new Error(signed.error);
+		armed = true;
+
+		const edited = await mutate(store, "edit", CORE, NOW + 2, id, { kind: "edit", title: "A different outcome" });
+		expect(boardResultText(edited)).not.toContain("merge subject moved");
+	});
+
+	test("a concurrent review before the lock names the spot-check as the retired sign", async () => {
+		// The old pre-read saw only a presented ask, so the reply named a presented run. The locked write read
+		// the spot-check another session had just signed, and that is the sign its edit retires.
+		const dir = temps.track(tempDir("pi-edit-retirement-"));
+		const peer = permissiveStore(dir);
+		let armed = false;
+		const store = permissiveStore(dir, {
+			beforeWrite: async (id, kind) => {
+				if (!armed || kind !== "edit") return;
+				armed = false;
+				const signed = await peer.mutate(id, { kind: "review" }, PERSON, NOW + 1);
+				if (!signed.ok) throw new Error(signed.error);
+			},
+		});
+		const id = await executing(store);
+		const presented = await store.mutate(id, { kind: "present", sign: "review", verified: RUN }, CORE, NOW);
+		if (!presented.ok) throw new Error(presented.error);
+		armed = true;
+
+		const edited = await mutate(store, "edit", CORE, NOW + 2, id, { kind: "edit", title: "A different outcome" });
+		expect(boardResultText(edited)).toContain("the spot-check (and any presented ask) is gone");
 	});
 });

@@ -14,6 +14,7 @@ import type { AnyVerb } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.t
 import { type BoardDetails, refusal } from "./answer.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
 import { formatCard, formatDropped } from "./row.ts";
+import { droppedLine } from "./signs.ts";
 import type { CardOp } from "./answer.ts";
 import type { BoardSession } from "./session.ts";
 import type { HolderFact } from "./answer.ts";
@@ -69,12 +70,12 @@ export async function holderFact(
  */
 export interface WriteReport {
 	/**
-	 * The line that follows the row: a sentence, or a body that words one from the card the write left.
+	 * The line that follows the row: a sentence the door already knows.
 	 *
-	 * A door that can only describe its result after the fact — `edit` retires a sign the write itself decides —
-	 * answers with the card the write left rather than a guess made from the arguments.
+	 * The one line a write itself decides — an `edit` retiring a sign from the card it read under its lock —
+	 * is `mutate`'s, because only the write holds both the card it read and the card it left.
 	 */
-	next?: string | ((card: Card) => string | undefined);
+	next?: string;
 	/**
 	 * The clause a write that owes a notice carries: who was told, or why nobody.
 	 *
@@ -129,7 +130,13 @@ export async function mutate(
 		report.ownerLabel === undefined || card.owner === undefined
 			? card
 			: { ...card, owner: { ...card.owner, label: report.ownerLabel } };
-	const next = typeof report.next === "function" ? report.next(card) : report.next;
+	// An edit's retirement sentence is the locked write's own: both cards are the ones it read and left, so a
+	// concurrent sign or resign before the lock cannot make the reply claim a retirement it did not make.
+	const retired =
+		action === "edit" && result.changed && result.previous !== undefined
+			? droppedLine(result.previous, result.card)
+			: undefined;
+	const next = report.next ?? retired;
 	const body = [
 		formatCard(row),
 		next,
