@@ -14,7 +14,9 @@
  * content line; a claim is a top-level checkbox naming its proof; everything else — prose, a fence,
  * a table, a `—`-led sentence, a plain bullet, a nested bullet, a `###` — is named with its number
  * and the shape it owes. A claim may wrap: the continuation folds into the item it belongs to, which
- * is why a fault names a line and a claim names its whole words.
+ * is why a fault names a line and a claim names its whole words. The pass decides each line once, and
+ * the opener, the claims and the faults are three projections of that one list, so no line can be
+ * refused twice.
  *
  * Two readers, on purpose. The write path owns the whole grammar; the review reports only the
  * classes it reported before the grammar was written down — a signed plan is a document, not a
@@ -118,11 +120,43 @@ export interface VerificationScan {
 	faults: VerificationFault[];
 }
 
+/**
+ * The one thing a line of `## Verification` is.
+ *
+ * Eight shapes, because eight sentences the pass can say: the opener, the claim it numbers, a line
+ * that nearly opens the section, an item nested under one, a fence, a table run, prose, and the
+ * heading that ends the walk. A claim's two fixes are `claim`'s own; every other kind owes its one
+ * sentence instead, which is why one line cannot be refused once by each reader.
+ */
+type SlotKind = "opener" | "near" | "claim" | "nested" | "fence" | "table" | "prose" | "heading";
+
+/** One line of `## Verification`, the lines it owns, and what its kind owes. */
+interface Slot {
+	/** What the line is, decided once by the pass. */
+	kind: SlotKind;
+	/** The body's 0-based source line the slot starts at. */
+	line: number;
+	/**
+	 * The top-level item the line holds, when it holds one.
+	 *
+	 * A claim is a number in a list rather than a kind of line: a `- keeps:` bullet typed where the
+	 * opener's dash belongs is still claim #1, so the projection counts the items the slots carry.
+	 */
+	item?: DocItem;
+	/** The opener the line declares, when its kind is `opener` and its value names both readings. */
+	opener?: VerificationOpener;
+	/** The sentences this line owes, in the order a writer fixes them. */
+	faults: VerificationFault[];
+}
+
 /** The claim a fault asks for, printed once so the faults that ask for it agree. */
 const CLAIM_SHAPE = "`- [ ] <words> — run: `command`` or `— judged`";
 
 /** The specimen an absent or malformed opener is told to copy. */
 const OPENER_SHAPE = "`— keeps: <what it shows now> → <what it must show after>`, or `— reproduces:`";
+
+/** The one sentence a kind line earns when the list marker was typed where the opener's dash belongs. */
+const LIST_MARKER = `is a kind line with a list marker: the dash comes first — ${OPENER_SHAPE}`;
 
 /** Where a body's `## Verification` sits, and how far each reader may look. */
 interface VerificationRange {
@@ -168,20 +202,21 @@ function kindRefusal(key: PlanKind, value: string | undefined, reason: ReadingFa
 	return `\`— ${key}:\` names both readings, \`— ${key}: <what it shows now> → <what it must show after>\`${said}: ${READING_REASON[reason]}${same}`;
 }
 
-/** The claim a body's `## Verification` lists, in order, with the proof each names. */
-function claimsOf(items: readonly DocItem[]): VerificationClaim[] {
-	return topLevel(items).map((item, at) => {
-		const attribute = attributeOf(item.text);
-		const proof =
-			attribute !== undefined && (attribute.key === "run" || attribute.key === "judged") ? attribute : undefined;
-		return {
-			item,
-			claim: proof === undefined ? item.text : proof.text,
-			...(proof?.key === "run" && proof.value !== undefined ? { run: proof.value } : {}),
-			...(proof?.key === "judged" ? { judged: proof.value ?? "" } : {}),
-			index: at + 1,
-		};
-	});
+/** A claim's words and the proof it names: the one read its faults and the projection share. */
+function proofOf(item: DocItem): { claim: string; run?: string; judged?: string } {
+	const attribute = attributeOf(item.text);
+	const proof =
+		attribute !== undefined && (attribute.key === "run" || attribute.key === "judged") ? attribute : undefined;
+	return {
+		claim: proof === undefined ? item.text : proof.text,
+		...(proof?.key === "run" && proof.value !== undefined ? { run: proof.value } : {}),
+		...(proof?.key === "judged" ? { judged: proof.value ?? "" } : {}),
+	};
+}
+
+/** One top-level item as the claim a close names: the item, its words, its proof, and its place. */
+function claimOf(item: DocItem, index: number): VerificationClaim {
+	return { item, index, ...proofOf(item) };
 }
 
 /** Whether an item is the checkbox a claim is written as, rather than a plain bullet. */
@@ -195,24 +230,25 @@ function hasCheckbox(item: DocItem): boolean {
  * A `run` with no command is as unprovable as no suffix at all, so both earn the one sentence: the
  * close reads a command or a person, and an empty `— run:` is neither.
  *
- * A line the walk already named is skipped: one line earns one fault, and the claim faults a
- * refused line also carries are the consequences of the fault the walk reported, not new ones.
+ * Only a slot whose kind is `claim` asks this: a line the pass named as something else owes that one
+ * sentence instead, which is what "one line, one fault" means now that it is the kind's property
+ * rather than a Set reconciled after the walk.
  */
-function claimFaults(claim: VerificationClaim, faulted: ReadonlySet<number>): VerificationFault[] {
-	if (faulted.has(claim.item.line)) return [];
+function slotFaults(item: DocItem): VerificationFault[] {
 	const faults: VerificationFault[] = [];
-	const text = clipText(claim.item.raw, 60);
-	if (!hasCheckbox(claim.item)) {
+	const text = clipText(item.raw, 60);
+	if (!hasCheckbox(item)) {
 		faults.push({
-			line: claim.item.line,
+			line: item.line,
 			text,
 			reader: "write",
 			words: `a claim is a checkbox, ${CLAIM_SHAPE}`,
 		});
 	}
-	if (claim.run === undefined && claim.judged === undefined) {
+	const proof = proofOf(item);
+	if (proof.run === undefined && proof.judged === undefined) {
 		faults.push({
-			line: claim.item.line,
+			line: item.line,
 			text,
 			reader: "write",
 			words: "a claim names its proof, `— run: `command`` or `— judged`",
@@ -222,35 +258,72 @@ function claimFaults(claim: VerificationClaim, faulted: ReadonlySet<number>): Ve
 }
 
 /**
- * Every fault a `## Verification` body has, in the order a reader meets them, and the opener it holds.
+ * `## Verification` read once: the opener, the claims, and every line the grammar refuses.
  *
- * The opener is the section's first content line, so one below prose is a fault rather than the line
- * a reader silently keeps. The walk stops at the first `###`, because that heading already says the
- * section has no subsections and the lines under it belong to nobody.
+ * Three projections of one classify pass — the opener the `opener` slot carries, the claims the
+ * items the slots hold, and the faults each slot owes — so the two readers cannot disagree about a
+ * line: there is one place a line is decided, and a claim's own checks run only for a claim.
  */
 export function scanVerification(body: string): VerificationScan {
+	const slots = classify(body);
+	if (slots === undefined) return { claims: [], faults: [] };
+	const opener = slots.find((slot) => slot.kind === "opener")?.opener;
+	const claims: VerificationClaim[] = [];
+	for (const slot of slots) {
+		if (slot.item !== undefined) claims.push(claimOf(slot.item, claims.length + 1));
+	}
+	const faults = slots.flatMap((slot) => slot.faults);
+	if (slots.length === 0) {
+		faults.push({
+			text: "",
+			reader: "write",
+			words: `is empty: line 1 is ${OPENER_SHAPE}`,
+		});
+	}
+	if (claims.length === 0) {
+		faults.push({
+			text: "",
+			reader: "write",
+			words: `holds no claim: the opener is not a claim — write at least one ${CLAIM_SHAPE} line`,
+		});
+	}
+	faults.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
+	return { ...(opener === undefined ? {} : { opener }), claims, faults };
+}
+
+/**
+ * Every line of `## Verification`, decided once, in the order a reader meets them.
+ *
+ * The pass is the section's only reader of shape: a fence is taken as a block, an item with its
+ * continuation, and the first non-blank line is the opener's candidate — so a line belongs to
+ * exactly one slot, and what that slot's kind owes is the whole of what is said about it.
+ * `undefined` for a body holding no `## Verification`, which the missing-section fault owns.
+ */
+function classify(body: string): Slot[] | undefined {
 	const range = verificationRange(body);
-	if (range === undefined) return { claims: [], faults: [] };
+	if (range === undefined) return undefined;
 	const scan = scanDoc(body);
 	const lines = scan.lines;
-	const inSection = scan.items.filter((item) => item.line > range.start && item.line < range.end);
-	const claims = claimsOf(inSection.filter((item) => item.line < range.stop));
-	const claimLines = new Set(claims.map((claim) => claim.item.line));
-	const owned = new Map<number, DocItem>();
-	for (const item of inSection) {
-		for (let at = item.line; at <= item.end; at += 1) owned.set(at, item);
-	}
+	const items = scan.items.filter((item) => item.line > range.start && item.line < range.end);
+	// A claim is a top-level item, wherever the list happens to begin: an indented list is still a
+	// list, and its shallowest items are the ones a close and a tick number.
+	const claims = topLevel(items.filter((item) => item.line < range.stop));
+	const itemAt = new Map(items.map((item) => [item.line, item]));
 	const headings = new Set(
 		scan.headings.filter((heading) => heading.line > range.start && heading.line < range.end).map((h) => h.line),
 	);
 
-	const faults: VerificationFault[] = [];
-	/** The lines the walk named, so `claimFaults` never names one a second time. */
-	const faulted = new Set<number>();
-	const fault = (at: number, text: string, detail: string): VerificationFault => {
-		faulted.add(at);
-		return { line: at, text: clipText(text, 60), reader: "write", words: detail };
-	};
+	const slots: Slot[] = [];
+	/** A line's fault: the typed words, the sentence it owes, and the reader that owes it. */
+	const fault = (at: number, text: string, detail: string): VerificationFault => ({
+		line: at,
+		text: clipText(text, 60),
+		reader: "write",
+		words: detail,
+	});
+	/** The claim a line holds, when the line holds one of the section's own top-level items. */
+	const claimIn = (item: DocItem | undefined): DocItem | undefined =>
+		item !== undefined && claims.includes(item) ? item : undefined;
 	/**
 	 * The kind a line declares, when the line is the opener's own shape.
 	 *
@@ -286,114 +359,155 @@ export function scanVerification(body: string): VerificationScan {
 		return (KIND_KEYS as readonly string[]).includes(key) ? (key as PlanKind) : undefined;
 	};
 
-	let opener: VerificationOpener | undefined;
-	let fenced = false;
+	/** The one slot an item's lines make: the claim it numbers, and what its kind owes. */
+	const slotOf = (item: DocItem): Slot => {
+		const claim = claimIn(item);
+		if (kindBulletOf(item) !== undefined) {
+			return {
+				kind: "near",
+				line: item.line,
+				...(claim === undefined ? {} : { item: claim }),
+				faults: [fault(item.line, item.raw, LIST_MARKER)],
+			};
+		}
+		if (claim !== undefined) return { kind: "claim", line: item.line, item: claim, faults: slotFaults(claim) };
+		return {
+			kind: "nested",
+			line: item.line,
+			faults: [
+				fault(item.line, item.raw, "is a nested bullet: one claim per item, and the detail belongs in `## Steps`"),
+			],
+		};
+	};
+
 	let tableNamed = false;
-	let firstAt: number | undefined;
+	/** Whether the section's first content line has been met: only it may open, and it must. */
+	let opened = false;
 	for (let at = range.start + 1; at < range.end; at += 1) {
 		const line = lines[at] ?? "";
 		const trimmed = line.trim();
+		if (trimmed === "") continue;
+		const first = !opened;
+		opened = true;
 		if (FENCE.test(line)) {
-			if (!fenced)
-				faults.push(
+			// A fence is one sketch: the rows inside it say what its opening already refused, and the
+			// closing run is the same typo's other half.
+			slots.push({
+				kind: "fence",
+				line: at,
+				faults: [
 					fault(at, trimmed, "starts a fenced block: a claim is one line, and a sketch belongs under `## Context`"),
-				);
-			fenced = !fenced;
-			if (firstAt === undefined) firstAt = at;
+				],
+			});
+			const close = lines.findIndex((candidate, index) => index > at && index < range.end && FENCE.test(candidate));
+			at = close < 0 ? range.end : close;
 			continue;
 		}
-		if (fenced) continue;
-		if (trimmed === "") continue;
-		const first = firstAt === undefined;
-		if (first) firstAt = at;
 		if (headings.has(at)) {
-			faults.push(
-				fault(at, trimmed, "is a heading: the section has no subsections, and the detail belongs in `## Steps`"),
-			);
+			slots.push({
+				kind: "heading",
+				line: at,
+				faults: [
+					fault(at, trimmed, "is a heading: the section has no subsections, and the detail belongs in `## Steps`"),
+				],
+			});
 			break;
 		}
+		const item = itemAt.get(at);
 		if (first) {
 			const openerShape = kindOfLine(trimmed);
 			if (openerShape === undefined) {
-				faults.push(
-					fault(
-						at,
-						trimmed,
-						kindBulletOf(owned.get(at)) === undefined
-							? `is not the opener: the section's first line is ${OPENER_SHAPE}, and a claim's box goes below it`
-							: `is a kind line with a list marker: the dash comes first — ${OPENER_SHAPE}`,
-					),
-				);
-				continue;
-			}
-			const read = readingsOf(openerShape.declared.value);
-			if (!read.ok) {
-				faults.push({
+				const claim = claimIn(item);
+				slots.push({
+					kind: "near",
 					line: at,
-					text: clipText(trimmed, 60),
-					words: kindRefusal(openerShape.kind, openerShape.declared.value, read.reason),
+					...(claim === undefined ? {} : { item: claim }),
+					faults: [
+						fault(
+							at,
+							trimmed,
+							kindBulletOf(item) === undefined
+								? `is not the opener: the section's first line is ${OPENER_SHAPE}, and a claim's box goes below it`
+								: LIST_MARKER,
+						),
+					],
 				});
 			} else {
-				opener = { key: openerShape.kind, readings: read.readings, line: at };
+				const read = readingsOf(openerShape.declared.value);
+				slots.push(
+					read.ok
+						? {
+								kind: "opener",
+								line: at,
+								opener: { key: openerShape.kind, readings: read.readings, line: at },
+								faults: [],
+							}
+						: {
+								kind: "near",
+								line: at,
+								faults: [
+									{
+										line: at,
+										text: clipText(trimmed, 60),
+										words: kindRefusal(openerShape.kind, openerShape.declared.value, read.reason),
+									},
+								],
+							},
+				);
 			}
+			// The section's first line owns its continuation too: a wrapped opener is one fact.
+			if (item !== undefined) at = item.end;
 			continue;
 		}
 		const openerShape = kindOfLine(trimmed);
 		if (openerShape !== undefined) {
-			faults.push(
-				fault(at, trimmed, `is a second \`— ${openerShape.kind}:\`: the section has one opener, on its first line`),
-			);
+			slots.push({
+				kind: "near",
+				line: at,
+				faults: [
+					fault(at, trimmed, `is a second \`— ${openerShape.kind}:\`: the section has one opener, on its first line`),
+				],
+			});
 			continue;
 		}
-		const item = owned.get(at);
 		if (item !== undefined) {
-			if (at === item.line && kindBulletOf(item) !== undefined) {
-				faults.push(fault(at, item.raw, `is a kind line with a list marker: the dash comes first — ${OPENER_SHAPE}`));
-				continue;
-			}
-			if (!claimLines.has(item.line)) {
-				faults.push(
-					fault(at, item.raw, "is a nested bullet: one claim per item, and the detail belongs in `## Steps`"),
-				);
-			}
+			slots.push(slotOf(item));
+			at = item.end;
 			continue;
 		}
 		if (trimmed.startsWith("|")) {
-			if (!tableNamed) {
-				faults.push({
-					line: at,
-					text: clipText(trimmed, 60),
-					words:
-						"holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands",
-				});
-			}
+			slots.push({
+				kind: "table",
+				line: at,
+				faults: tableNamed
+					? []
+					: [
+							{
+								line: at,
+								text: clipText(trimmed, 60),
+								words:
+									"holds a table: the readers read bullets, not rows — write one bullet per line, or a row once the projection lands",
+							},
+						],
+			});
 			tableNamed = true;
 			continue;
 		}
 		if (/^[—–-]\s+\S/.test(trimmed)) {
-			faults.push(fault(at, trimmed, `opens with a dash: a claim is ${CLAIM_SHAPE}, and the opener is line 1`));
+			slots.push({
+				kind: "near",
+				line: at,
+				faults: [fault(at, trimmed, `opens with a dash: a claim is ${CLAIM_SHAPE}, and the opener is line 1`)],
+			});
 			continue;
 		}
-		faults.push(fault(at, trimmed, "is prose: the section holds the opener and claims, nothing else"));
-	}
-
-	if (firstAt === undefined) {
-		faults.push({
-			text: "",
-			reader: "write",
-			words: `is empty: line 1 is ${OPENER_SHAPE}`,
+		slots.push({
+			kind: "prose",
+			line: at,
+			faults: [fault(at, trimmed, "is prose: the section holds the opener and claims, nothing else")],
 		});
 	}
-	for (const claim of claims) faults.push(...claimFaults(claim, faulted));
-	if (claims.length === 0) {
-		faults.push({
-			text: "",
-			reader: "write",
-			words: `holds no claim: the opener is not a claim — write at least one ${CLAIM_SHAPE} line`,
-		});
-	}
-	faults.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
-	return { ...(opener === undefined ? {} : { opener }), claims, faults };
+	return slots;
 }
 
 /** The kind a body declares, and the pair it compares, or undefined for a plan that declares nothing. */

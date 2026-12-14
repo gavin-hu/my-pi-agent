@@ -163,6 +163,16 @@ describe("every line that is not the opener or a claim", () => {
 		expect(said.join(" ")).toContain("`## Steps`");
 	});
 
+	test("a wrapped nested item is one fault, at the line that owns it", () => {
+		// An item owns its continuation, so the second line is the same note rather than a second
+		// thing to write: one sentence, at the line a writer starts from.
+		const said = faults(
+			section(["— keeps: a → b", "- [ ] One — judged", "  - the detail", "    and the line it wraps to"]),
+		);
+		expect(said).toHaveLength(1);
+		expect(said.join(" ")).toContain("line 4: is a nested bullet");
+	});
+
 	test("a fence and a table are refused, and the fenced rows are not called a table", () => {
 		const said = faults(section(["— keeps: a → b", "```text", "| a | b |", "```", "- [ ] One — judged"]));
 		expect(said.join(" ")).toContain("starts a fenced block");
