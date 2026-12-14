@@ -10,8 +10,8 @@
 `my-pi-agent` 是一个 [Pi](https://pi.dev) 包，在你已经使用的智能体之上新增一组精选
 扩展、技能和主题 —— 安装整个包，关掉你不需要的部分，其余照常使用 Pi。
 
-本页是目录与安装说明。每个功能在 [`docs/extensions/`](./docs/extensions/) 下都有自己的页面，
-写清按键、命令以及应有的效果。
+本页是一张地图：每个扩展一行，并指向拥有它的那个页面。[`docs/extensions/`](./docs/extensions/) 下的每一页
+都写清它做什么、如何上手，以及它应答的每一个名字。
 
 ![一个运行 Pi TUI 的终端窗口，穿着 bytefly：头部标出 Pi v1.10.0 与 bytefly v0.35.0 的版本、三行按键提示、带名板的提问「who draws the transcript blocks — pi, or the pack?」及其一行式回答、包自己的 edit 块（src/greet.ts，调用旁标着 +1 −1，四行 diff 把改动的那行先划掉再加一遍）、两个后台任务已完成的通知、计一个工具的回合分隔线、目标与待办两栏、已输入半句的输入框，以及两行页脚（上行为席位名、工作目录、领先上游两次提交的分支，下行为会话模式、上下文指示、按价目计算的费用与模型名）](assets/screens/chrome.png)
 
@@ -34,7 +34,7 @@ Pi 提供一个精简而锐利的内核。这个包是在其之上的一层，�
 - **先规划，再执行。** 只读模式把一次任务变成一份可审阅的计划文件，智能体随后
   按步骤执行。
 - **委派与并行。** 专职子智能体运行在各自的 Pi 进程里，耗时构建交给后台任务，
-  同一仓库上的多个会话通过共享总线协作。
+  同一仓库上的多个会话通过「轮次」协作 —— 一块看板、会话之间的邮件，以及一个签字的席位。
 - **绝不搞乱检出区。** 隔离只需一条命令：任务切到自己分支的 `git worktree` 中，
   每次提示的首次改动都会生成快照，因此一次糟糕的回合只需一个 `/rewind` 就能回退。
 - **跨会话记忆。** 持久笔记以纯 Markdown 保存，可读、可改。
@@ -43,102 +43,96 @@ Pi 提供一个精简而锐利的内核。这个包是在其之上的一层，�
 
 ## 安装
 
-需要一个可用的 [Pi](https://pi.dev) 安装。
+需要一个可用的 [Pi](https://pi.dev) 安装。下面五个名称**任选其一**安装，不要全部装上；
+每行后面的那句话说明这个名称带来什么。只装某个部分时还需要基础包，因为会话的 `serve`
+在基础包里，[安装页](./docs/install.md) 写明了哪些需要它。
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent                        # 最新发布版
-pi install git:github.com/gavin-hu/my-pi-agent@v0.35.0      # 固定版本
+pi install npm:@gavin-hu/my-pi-agent         # 全量包：基础包与它的三个部分 —— 一次安装十九个扩展、六个技能与两个主题。
+pi install npm:@gavin-hu/pi-bytefly          # bytefly 的基础包：共享库、界面，以及其他每个包所依赖的扩展。
+pi install npm:@gavin-hu/pi-bytefly-code     # bytefly 的代码包：仓库即页面 —— 浏览、diff 与审阅，评论留在那一行上。
+pi install npm:@gavin-hu/pi-bytefly-team     # bytefly 的团队包：看板、轮次与邮件 —— 一次一张卡片，附带队者的签字。
+pi install npm:@gavin-hu/pi-bytefly-wechat   # bytefly 的微信包：Pi 与你自己的微信之间的桥，一个账号、一个所有者。
+
+# 或者固定某个发布版本，整包或基础包：
+pi install git:github.com/gavin-hu/my-pi-agent@v0.35.0
+pi install git:github.com/gavin-hu/pi-bytefly@v0.35.0
 ```
 
-`git` 需在 `PATH` 上，供 [`worktree`](./docs/extensions/git.md) 与
-[`rewind`](./docs/extensions/git.md) 使用；其余部分会优雅降级或禁用，
+五个名称共享同一个版本，并从同一个标签发布，因此一次安装不会混入两个版本。
+[`worktree`](./docs/extensions/git.md) 与 [`rewind`](./docs/extensions/git.md) 需要 `PATH`
+上有 `git`；其余部分会优雅降级或禁用。Windows、macOS 和 Linux 均可运行，完整检查套件
+在每个平台上都会执行。
 
-这是全量包，为已经在用它的会话继续发布。整包也按四个部分发布——
-[`pi-bytefly`](./docs/install.md#the-all-in-one-or-a-part-of-it)（库、五个技能、主题与十六个扩展）、
-`pi-bytefly-code`、`pi-bytefly-team` 与 `pi-bytefly-wechat`——
-因此一个会话可以只安装某一个方面，而不必装上全部。带页面的部分还需要基础包，
-因为会话的 `serve` 在基础包里；安装页写明了哪些需要。五个名称共享同一个版本，
-并从同一个标签发布。
-
-Windows、macOS 和 Linux 均可运行，完整检查套件在每个平台上都会执行。
-
-一切都是可选的，且可独立开关。没有任何东西被分叉，也没有写入任何已安装的 Pi 文件：
-Pi 通过该包自身的 `package.json` 里的 `pi` manifest 发现这些资源，因此
-该包能像其他包一样随 Pi 一起升级。
-
-然后在 Pi 中：
-
-- `/bytefly` 打开控制中心：一次会话会改动的十六项设置、每个已加载的扩展与技能及其
-  复选框和一个判定词。
-- `/plan <任务>` 以只读规划模式开始一个任务。
-- `/plans` 用 Unsigned、Approved、Closed、Unrecorded 四条泳道展示已保存的计划，并在打开的
-  界面中管理它们。
-- `/skill:init` 通过内置的简短访谈和先审阅的计划，创建或更新 Pi 实际读取的指令文件。
+没有任何东西被分叉，也没有写入任何已安装的 Pi 文件：Pi 通过该包自身的 `package.json`
+里的 `pi` manifest 发现这些资源，因此该包能像其他包一样随 Pi 一起升级。之后在 Pi 里，
+`/bytefly` 打开控制中心，[`docs/install.md`](./docs/install.md) 带你走完第一次会话。
 
 ## 包含内容
 
 19 个扩展、6 个随包技能，以及 2 个主题，按发布它们的包分组：基础包 `@gavin-hu/pi-bytefly`、
 各自只带一个界面的三个部分包，以及覆盖这四个包的全量包 `@gavin-hu/my-pi-agent`。
-[包一览](./docs/packages/README.md) 写明每个包带什么、需要什么、代价是什么。
-每个扩展在 `docs/extensions/` 下的页面提供完整的工具与命令说明，并以能力表开头。
+[包一览](./docs/packages/README.md) 写明每个包带什么、需要什么、代价是什么，
+[扩展索引](./docs/extensions/README.md) 则按名称列出本包注册的每一个名字。
 
 ### 基础包 —— 规划与委派
 
-| 扩展 | 工具与命令 | 说明 |
-|---|---|---|
-| [`plan`](./docs/extensions/plan.md) | `plan`, `/plan`, `/plans`, `--plan` | 只读规划：模型先调研，计划经你批准后才写入任何内容。 |
-| [`subagent`](./docs/extensions/subagent.md) | `subagent` | 把任务委派给运行在自己 Pi 进程中的专职智能体 —— 单个，或一张声明的步骤图。 |
-| [`todo`](./docs/extensions/todo.md) | `todo`, `/todos` | 持久任务列表，同一时刻一项进行中，以一行式 widget 显示。 |
-| [`goal`](./docs/extensions/goal.md) | `goal`, `/goal` | 持久会话目标，保存在 widget 中，并在每个回合前重述。 |
-| [`question`](./docs/extensions/question.md) | `question` | 向你提出带标签选项的结构化问题，并等待回答。 |
-| [`job`](./docs/extensions/job.md) | `job`, `/jobs`, `watch`, `/watchers` | 在后台运行长时 shell 命令，并跟踪文件或命令的输出、匹配其中的行；任务结果只送达启动它的会话。 |
-| [`pending`](./docs/extensions/pending.md) | — | 把作业、匹配、邮件与审阅意见合成一条通知：按来源计数，并给出展开它的命令。 |
-| [`capability`](./docs/extensions/capability.md) | `/capability` | 让模型先用手上的工具，用一句拒绝代替一段脚本。 |
-| [`serve`](./docs/extensions/serve.md) | — | 本会话唯一的 loopback 服务，`/board`、`/browse` 与 plan review 共用一个端口。 |
-| [`git`](./docs/extensions/git.md) | `git`, `worktree`, `/worktree` (screen), `/worktree enter\|exit\|prune`, `--worktree`, `/rewind`, `↺ N` 标记 | 仓库即一个界面：十六个动词、隔离的工作区，以及回退。 |
-| [`context`](./docs/extensions/context.md) | `/context` | 显示上下文窗口的去向，并从报告中触发压缩。 |
+| 扩展 | 说明 |
+|---|---|
+| [`plan`](./docs/extensions/plan.md) | 只读规划：先调研、保存计划，经批准后才写入任何内容。 |
+| [`subagent`](./docs/extensions/subagent.md) | 把任务委派给一个专职的 Pi 进程，单独运行或并行运行。 |
+| [`todo`](./docs/extensions/todo.md) | 带一行式 widget 的持久任务列表。 |
+| [`goal`](./docs/extensions/goal.md) | 保存在视野内、并在每个回合前重述的会话目标。 |
+| [`question`](./docs/extensions/question.md) | 带标签选项的结构化提问，得到回答后回合才继续。 |
+| [`job`](./docs/extensions/job.md) | 后台的长时 shell 命令，以及盯住它们输出的监视器。 |
+| [`pending`](./docs/extensions/pending.md) | 把会话欠模型的东西并成一条通知：按来源计数，并给出展开它的命令。 |
+| [`capability`](./docs/extensions/capability.md) | 每个回合摆在模型面前的工具清单、对 shell 程序的拒绝，以及用提问代替脚本。 |
+| [`serve`](./docs/extensions/serve.md) | 本会话唯一的 loopback 服务，所有浏览器界面共用。 |
+| [`git`](./docs/extensions/git.md) | 不用 shell 的 Git：十个读取与六个写入，按会话模式放行。 |
+| [`context`](./docs/extensions/context.md) | 看清上下文窗口的去向，并从报告中压缩。 |
 
 ### 基础包 —— 保护你的工作
 
-| 扩展 | 工具与命令 | 说明 |
-|---|---|---|
-| [`memory`](./docs/extensions/memory.md) | `memory`, `/memory` | 跨会话的持久笔记，以可读、可改的 Markdown 保存。 |
+| 扩展 | 说明 |
+|---|---|
+| [`memory`](./docs/extensions/memory.md) | 跨会话的持久笔记，以可读可改的 Markdown 保存。 |
 
 ### 基础包 —— 连通外部世界
 
-| 扩展 | 工具与命令 | 说明 |
-|---|---|---|
-| [`web-access`](./docs/extensions/web-access.md) | `web_search`, `web_fetch` | 搜索网络并把页面抓取为可读文本，支持分页、`find` 与 SSRF 检查。 |
-| [`file-read`](./docs/extensions/file-read.md) | `read_doc` | 在进程内从本地 PDF、DOCX、DOC、ODT、RTF 或 XLSX 提取文本，支持分页。 |
-| [`file-open`](./docs/extensions/file-open.md) | `/open`, `open_path` | 用操作系统原生应用打开或定位文件/目录。 |
+| 扩展 | 说明 |
+|---|---|
+| [`web-access`](./docs/extensions/web-access.md) | 搜索网络，并把页面抓取为可读文本。 |
+| [`file-read`](./docs/extensions/file-read.md) | 从本地 PDF、DOCX、DOC、ODT、RTF 或 XLSX 中提取文本。 |
+| [`file-open`](./docs/extensions/file-open.md) | 用操作系统原生应用打开或定位文件/目录。 |
 
 ### 基础包 —— 界面与维护
 
-| 扩展 | 工具与命令 | 说明 |
-|---|---|---|
-| [`bytefly`](./docs/extensions/bytefly.md) | `/bytefly`（`settings`、`skills`、`update`、`upgrade` 子命令） | 可见的那一层：头部、页脚、转录块、设置界面、通知 —— 以及每个扩展都会读取的配置 `bytefly.json`。 |
+| 扩展 | 说明 |
+|---|---|
+| [`bytefly`](./docs/extensions/bytefly.md) | 可见的那一层：头部、页脚、转录块，以及控制中心。 |
 
 ### 团队包 —— 轮次
 
-| 扩展 | 工具与命令 | 说明 |
-|---|---|---|
-| [`team`](./docs/extensions/team.md) | `team`、`card`、`/board`、`/lead`、`/team`、`/mails`（屏幕） | 轮次：谁在场、看板上有什么，以及它对同伴说了什么。 |
+| 扩展 | 说明 |
+|---|---|
+| [`team`](./docs/extensions/team.md) | 轮次：谁在场、看板上有什么，以及它对同伴说了什么。 |
 
 ### 代码包 —— 仓库即页面
 
-| 扩展 | 工具与命令 | 说明 |
-|---|---|---|
-| [`codebase`](./docs/extensions/codebase.md) | `/browse`, `code_review`, `/review` | 把工作目录变成页面：文件树，以及可以逐行留言的 diff。 |
+| 扩展 | 说明 |
+|---|---|
+| [`codebase`](./docs/extensions/codebase.md) | 把工作目录变成页面：`/browse` 的文件树、`/review` 的 diff，可逐行留言。 |
 
 ### 微信包 —— 桥
 
-| 扩展 | 工具与命令 | 说明 |
-|---|---|---|
-| [`wechat`](./docs/extensions/wechat.md) | `/wechat`, `send_wechat` | 把一段微信聊天桥接到实时会话：入站消息进入，回答流式返回。 |
+| 扩展 | 说明 |
+|---|---|
+| [`wechat`](./docs/extensions/wechat.md) | 把一段微信聊天桥接到实时会话。 |
 
 ### 技能
 
-按需加载的随包工作流：每个技能的名称和描述会提供给模型，只有任务匹配时才加载完整说明（`/skill:<name>` 可强制加载）。
+按需加载的随包工作流：每个技能的名称和描述会提供给模型，只有任务匹配时才加载完整说明
+（`/skill:<name>` 可强制加载）。其余说明在[技能索引](./docs/skills/README.md)。
 
 | 技能 | 说明 |
 |---|---|
@@ -146,8 +140,8 @@ Pi 通过该包自身的 `package.json` 里的 `pi` manifest 发现这些资源�
 | [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回你选定的那一个。 |
 | [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | 审计重复代码、过大模块、耦合与结构漂移，并把你选定的重构带到完成。 |
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
-| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级的波次计划，只读，不写任何东西。 |
-| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | 检查实时会话与本包中损坏或退化的部分，只报告，不写入任何东西。 |
+| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级的波次计划。 |
+| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | 检查实时会话与本包中损坏或退化的部分。 |
 
 ### 主题
 
@@ -174,14 +168,15 @@ notice 提示 `pi update --extensions`；Pi 自身的新版本则提示 `pi upda
 
 ## 配置
 
-大多数扩展无需配置。所有扩展设置都在一个共享文档 `bytefly.json` 中，从
-`<agent-dir>/bytefly.json` 读取，并与 `<cwd>/.pi/bytefly.json` 合并（项目优先），
-位于一个以扩展名命名的顶层 section 下。每个扩展在 `docs/extensions/` 下的页面说明其键位的行为，
-[`docs/configuration.md`](./docs/configuration.md) 则给出解析规则、设置界面操作方式，
-以及每个 section 的键、类型、默认值和取值范围。
+所有扩展设置都在一个文档 `bytefly.json` 中，从 `<agent-dir>/bytefly.json` 读取，并与检出区
+根目录的 `.pi/bytefly.json` 合并（项目优先），位于一个以扩展名命名的顶层 section 下。
+多数扩展完全无需配置，需要配置的那些正是 `/bytefly` 里一次会话会改动的十六项设置，
+每一项都是这里的一个键。
+[`docs/configuration.md`](./docs/configuration.md) 给出解析规则、设置界面操作方式，
+以及每个键的类型、默认值和取值范围。
 
 所有扩展默认都开启。若要在加载整包时排除一些扩展，在 `PI_DISABLED_EXTENSIONS`
-中列出它们的名字（即 [`packages/`](./packages/) 下的扩展目录名）：
+中按 [`packages/*/extensions/`](./packages/pi-bytefly/extensions/) 下的扩展目录名列出它们：
 
 ```bash
 PI_DISABLED_EXTENSIONS=todo,job pi -e .
@@ -193,18 +188,17 @@ PI_DISABLED_EXTENSIONS=todo,job pi -e .
 
 ## 文档
 
-| 指南 | 内容 |
+| 指南 | 它回答的问题 |
 |---|---|
-| [文档站点](https://gavin-hu.github.io/my-pi-agent/) | 浏览器版本：首页、安装与配置，以及覆盖每个扩展页面的侧边栏。 |
-| [安装](./docs/install.md) | 添加本包、固定版本、升级与移除。 |
-| [配置](./docs/configuration.md) | 解析规则、设置界面，以及每个键的默认值与取值范围。 |
-| [教程](./docs/tutorials/README.md) | 七篇演练：一个任务、一份计划、一块看板、一个 worktree、一次委派、一次浏览，以及微信。 |
-| [扩展文档](./docs/extensions/) | 每个扩展一页：它做什么、如何上手，以及参考部分；每个工作流各配一篇教程。 |
-| [工具与命令](./docs/extensions/README.md#tools-and-commands) | 本包注册的每个工具、斜杠命令与界面，按名称列出，并指向拥有它的页面。 |
-| [安全](./docs/security.md) | 回环与远程界面的信任边界。 |
-| [故障排查](./docs/troubleshooting.md) | 从终端打印的那句话开始：原因、修复方法，以及写着它的那个页面。 |
-| [设计系统](./packages/pi-bytefly/lib/surface/tui/README.md) | 屏幕上的颜色、字形与区块各表示什么，以及任何界面都要遵守的规则。 |
-| [参与贡献](./CONTRIBUTING.md) | 本地设置、分支流程、检查项与发布流程。 |
+| [文档站点](https://gavin-hu.github.io/my-pi-agent/) | 同样的页面放进浏览器，并用侧边栏串起全部。 |
+| [安装](./docs/install.md) | 怎么添加、固定版本、升级，或彻底移除？ |
+| [配置](./docs/configuration.md) | 设置放在哪里，这个键是做什么的？ |
+| [教程](./docs/tutorials/README.md) | 带我从第一句提示走到一个完成的任务。 |
+| [扩展文档](./docs/extensions/) | 这个扩展做什么，我能输入什么？ |
+| [安全](./docs/security.md) | 它在我机器上打开了什么，每个界面由什么把关？ |
+| [故障排查](./docs/troubleshooting.md) | 终端打印了一句话 —— 接下来怎么办？ |
+| [设计系统](./packages/pi-bytefly/lib/surface/tui/README.md) | 屏幕上的颜色、字形与区块各表示什么？ |
+| [参与贡献](./CONTRIBUTING.md) | 我要怎么改动这个包本身？ |
 
 ## 参与贡献
 
