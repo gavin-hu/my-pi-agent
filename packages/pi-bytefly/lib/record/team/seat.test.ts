@@ -86,6 +86,15 @@ describe("the record", () => {
 		expect(sameSeat(GAVIN, { ...GAVIN })).toBe(true);
 		expect(sameSeat(GAVIN, MIKE)).toBe(false);
 	});
+
+	test("a lapsed lease that still names the holder is that holder's own; a peer's is expired", () => {
+		const lapsed: SeatLease = { v: SEAT_VERSION, holder: GAVIN, acquiredAt: 0, renewedAt: 0, leaseUntil: NOW };
+		// Nobody took the office, so the term running out does not hand it to the crowd: the door that
+		// spends it keeps it, and the fourth verb agrees with hand, renew and drop (#1750).
+		expect(seatState(lapsed, GAVIN, NOW + 60_000)).toBe("mine");
+		// A term that ran out under somebody else is a free take, and the word is `/lead take`.
+		expect(seatState(lapsed, MIKE, NOW + 60_000)).toBe("expired");
+	});
 });
 
 describe("the holder a session mints", () => {
