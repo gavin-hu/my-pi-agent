@@ -13,7 +13,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
-import { buildPanel, enabledItem, TEAM_INSTALLED } from "../../../../../test/helpers/fixtures/panel.ts";
+import { buildPanel, TEAM_INSTALLED } from "../../../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot } from "../../../../../test/helpers/fixtures/settings.ts";
 import { settingViews } from "./settings.ts";
 import { SCOPE_ENTRY, settingEntries } from "./tui/entries.ts";
