@@ -182,6 +182,39 @@ describe("reasonFor", () => {
 		});
 	});
 
+	test("an executing card a spot-check opened says the landing is what is left", () => {
+		// The sign is a judgement about a run, and the landing is the push that records it — the one hand a
+		// holder never has (#1746, #1747). So a sign that names its commit, branch and subject, on a card
+		// nothing has landed, reads as the seat's move; the same card landed, or a sign with no run,
+		// keeps the plain sentence, because `landOwed` is what the door would refuse on.
+		const run = {
+			cmd: "true",
+			exit: 0,
+			at: NOW - 300_000,
+			root: "/tree",
+			branch: "worktree-one",
+			sha: "1".repeat(40),
+			subject: "merge(team): the row says what is left (#856)",
+		};
+		const signed = card({
+			lane: "execute",
+			owner,
+			planPath: "p.md",
+			contract: COMPLETE,
+			review: {
+				by: "gavin",
+				at: NOW - 300_000,
+				verified: run,
+				evidence: promiseEvidence({ contract: COMPLETE, planPath: "p.md" }),
+			},
+		});
+		expect(reasonFor(signed, ago)).toEqual({ kind: "review", text: "spot-checked by gavin — ready to land" });
+		expect(reasonFor({ ...signed, landed: { sha: "2".repeat(40), at: NOW } }, ago)).toEqual({
+			kind: "review",
+			text: "spot-checked by gavin",
+		});
+	});
+
 	test("an executing card says who waived its spot-check, and that it is not a spot-check", () => {
 		// A waiver is a close somebody decided rather than a look somebody took, so the line names the
 		// reason and wears the muted `waived` kind: nothing is waiting on the lead.

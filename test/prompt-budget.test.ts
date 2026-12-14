@@ -362,11 +362,10 @@ describe("the team tool surface", () => {
 
 describe("the round's lines", () => {
 	test("the seat's line stays inside its own ceiling, every turn", () => {
-		// Paid on every turn while the seat is held, so the ceiling is the price of the mode: the
-		// literals are here as well as in the constant, so lowering the constant cannot lower the
-		// budget the mode is held to. #1045 cut the line from six clauses to four — the standing, what
-		// is owed, what is parked, and the counts — and the ceiling fell with it: 620 → 521, the
-		// measured worst case of a board with forty cards in every group.
+		// Paid every turn while the seat is held, so the ceiling is the mode's price, and the literals are here
+		// as well as in the constant. #1045 cut the line from six clauses to four; 620 → 521 is the worst case
+		// measured, of forty cards in every group. Four lines exactly, as in the block's own suite — a looser
+		// count here is how a fifth line lands while that suite is green (#1749).
 		const many = Array.from({ length: 40 }, (_, index) => `#${100 + index}`);
 		const line = buildLeadContext({
 			authority: "lead",
@@ -374,6 +373,7 @@ describe("the round's lines", () => {
 			approve: many,
 			requested: many,
 			review: many,
+			land: many,
 			untold: many,
 			pool: many,
 			ready: many,
@@ -384,7 +384,7 @@ describe("the round's lines", () => {
 		expect(MAX_LEAD_CHARS).toBe(521);
 		expect(MAX_LEAD_LINES).toBe(4);
 		expect(line.length).toBeLessThanOrEqual(521);
-		expect(line.split("\n").length).toBeLessThanOrEqual(6);
+		expect(line.split("\n")).toHaveLength(4);
 		expect(line.startsWith(LEAD_CONTEXT_MARKER)).toBe(true);
 		expect(line).toContain("/lead");
 	});

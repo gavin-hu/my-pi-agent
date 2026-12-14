@@ -33,6 +33,7 @@ const FACTS: LeadFacts = {
 	standing: { kind: "absent" },
 	approve: [],
 	review: [],
+	land: [],
 	untold: [],
 	requested: [],
 	pool: [],

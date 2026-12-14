@@ -345,6 +345,30 @@ export function speaks(
 }
 
 /**
+ * Whether the card is signed and waits for a landing: the seat's own move, and one fact three surfaces read.
+ *
+ * The door that refuses a worker's `card land` is right and stays — four eyes is a sign nobody can
+ * publish — but the fact "this signed card waits for a push" used to reach nobody, so the person
+ * carried the message by hand (#1746, #1747). It is derived, never stored: a card in `execute` that
+ * nothing has landed, whose review still speaks, and whose run names the commit, the branch and the
+ * words a merge will carry — the three facts `landCardDoor` refuses a landing without. `tree` is not
+ * asked: a sign that recorded none binds nothing (#1320).
+ *
+ * One predicate, three readers — the seat's `OWED:` line, the card's reason line, and the refusal a
+ * holder gets — so a card cannot be landable on one surface and not another. That is why it lives
+ * here and travels with {@link SPEAKS_JS}: `reasonFor` asks it on the page, and `card.ts` already
+ * imports from this module, so no cycle is made.
+ */
+export function landOwed(
+	card: Pick<Card, "lane" | "landed" | "contract" | "planPath" | "planDigest" | "review">,
+): boolean {
+	if (card.lane !== "execute" || card.landed !== undefined) return false;
+	const run = speaks(card, "review")?.verified;
+	if (run === undefined) return false;
+	return run.sha !== undefined && run.branch !== undefined && run.subject !== undefined;
+}
+
+/**
  * The rule and the bodies it calls, as the browser receives them.
  *
  * `reasonFor` asks this rule on the page as well as in the transcript, and a page has no import
@@ -352,8 +376,11 @@ export function speaks(
  * first card face that draws a signed card throws where every static check is green. One block
  * because every caller that carries one carries all of them, and beside the rule so a helper added
  * to it is one line from the splice that would have to carry it.
+ *
+ * `landOwed` rides here for the same reason `speaks` does: the card's own reason line asks it, and a
+ * predicate left out of this block is a face that throws where `tsc` is green.
  */
-export const SPEAKS_JS = [evidenceLine, promiseDigest, promiseEvidence, speaks].map(pageSource).join("\n\n");
+export const SPEAKS_JS = [evidenceLine, promiseDigest, promiseEvidence, speaks, landOwed].map(pageSource).join("\n\n");
 
 /**
  * The sign a card holds for one gate: the approval, or the spot-check, while it still speaks.

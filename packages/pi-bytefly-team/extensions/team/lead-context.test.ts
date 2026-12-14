@@ -32,6 +32,7 @@ const EMPTY: LeadFacts = {
 	approve: [],
 	requested: [],
 	review: [],
+	land: [],
 	untold: [],
 	pool: [],
 	ready: [],
@@ -114,6 +115,7 @@ describe("buildLeadContext", () => {
 		approve: many,
 		requested: many,
 		review: many,
+		land: many,
 		untold: many,
 		pool: many,
 		ready: many,
@@ -174,6 +176,29 @@ describe("buildLeadContext", () => {
 		expect(buildLeadContext({ ...EMPTY, overdue: { count: 0, age: "8h", gone: 19 } })).toContain("OWED: 19 peer gone.");
 	});
 
+	test("names the one landing a seat owes by its id, and a queue as a count", () => {
+		// The clause whose shape follows its count (#1749): one signed card is a move the seat makes with
+		// a word, so the id is the point; three are a number, because the ids the seat needs most are the
+		// signatures beside them, and `team state` lists every landing whole.
+		const one = buildLeadContext({ ...EMPTY, land: ["#1747"] });
+		expect(one.split("\n")[1]).toBe("OWED: land #1747.");
+		const many = buildLeadContext({ ...EMPTY, land: ["#1747", "#1748", "#1749"] });
+		expect(many.split("\n")[1]).toBe("OWED: land 3.");
+		// After the spot-check that created it, before the notice a re-sign would send.
+		expect(buildLeadContext({ ...EMPTY, review: ["#9"], land: ["#7"], untold: ["#3"] }).split("\n")[1]).toBe(
+			"OWED: review #9 · land #7 · untold #3.",
+		);
+	});
+
+	test("keeps four lines when a stored reason carries a break", () => {
+		// A block's reason is a paragraph somebody typed, and `fitLine` cuts by length and space only: a
+		// newline in one would draw a fifth line where the block is a four-line contract, and tsc is green
+		// either way (#1749).
+		const text = buildLeadContext({ ...EMPTY, blocked: [{ ref: "#7", why: "gavin owes\na ruling" }] });
+		expect(text.split("\n")).toHaveLength(MAX_LEAD_LINES);
+		expect(text).toContain("gavin owes a ruling");
+	});
+
 	test("counts the approvals it could not name, on the line that carries the rest", () => {
 		const twelve = Array.from({ length: 12 }, (_, index) => `#${100 + index}`);
 		const text = buildLeadContext({ ...EMPTY, approve: twelve });
@@ -218,6 +243,10 @@ describe("buildLeadContext", () => {
 		for (const counted of ["approve +38", "review +38", "untold +38", "decide +38", "peers 40", "pool 40"]) {
 			expect(text).toContain(counted);
 		}
+		// A landing debt rides `OWED:` whatever its size — an id for one, a count for a queue — so
+		// nothing about it is left for the counts line to carry (#1749).
+		expect(text.split("\n")[1]).toContain("land 40");
+		expect(text).not.toContain("land +");
 		// The ready half rides inside the pool's count, which is what the ceiling was measured with.
 		expect(text).toContain("pool 40 (40 ready)");
 		const last = text.split("\n")[3] ?? "";
@@ -272,6 +301,27 @@ describe("leadFacts", () => {
 							planPath: "plan.md",
 							review: { by: "gavin", at: NOW, evidence: promiseEvidence({ planPath: "plan.md" }) },
 						}),
+						// And the same signature with the run a landing asks for: the seat's own move (#1749).
+						numberedCard("851", {
+							lane: "execute",
+							planPath: "plan.md",
+							review: {
+								by: "gavin",
+								at: NOW,
+								// Told, so this card is the landing debt alone and `untold` stays one card's.
+								told: { at: NOW },
+								verified: {
+									cmd: "true",
+									exit: 0,
+									at: NOW,
+									root: "/tree",
+									branch: "worktree-one",
+									sha: "1".repeat(40),
+									subject: "merge(team): the debt on the line (#851)",
+								},
+								evidence: promiseEvidence({ planPath: "plan.md" }),
+							},
+						}),
 					],
 					[
 						{ id: "s-seat", label: "gavin", mode: "tui", lastSeen: NOW, mail: 2 },
@@ -285,6 +335,8 @@ describe("leadFacts", () => {
 		// the seat whether the pen can lift the park at all.
 		expect(facts.blocked).toEqual([{ ref: "#853", why: `held by gavin (a session): ${block.why}` }]);
 		expect(facts.untold).toEqual(["#852"]);
+		// The landing debt the round groups, read off the same predicate the card's row asks.
+		expect(facts.land).toEqual(["#851"]);
 		expect(facts.mail).toBe(2);
 		// The seat's own row is not a peer: it is the seat.
 		expect(facts.peers).toEqual(["tom"]);

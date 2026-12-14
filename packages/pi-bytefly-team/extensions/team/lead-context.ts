@@ -32,6 +32,11 @@ import { fitLine } from "./board-context.ts";
  * and the ceiling is their sum — measured by `lead-context.test.ts`'s full-board case, so a clause
  * that grows either fits the budget it was given or moves this number in the same commit.
  *
+ * The ceiling is **measured, not added up**: {@link MAX_LEAD_CLAUSE_CHARS} is spent per group, so a
+ * line of four groups may spend four times it and the caps above sum to 603 rather than
+ * {@link MAX_LEAD_CHARS}. The full-board case is the arithmetic, and it is the number to read before
+ * budgeting a new clause against this one.
+ *
  * Four is the contract, not a count of what a turn happens to print: a fact the round grows next
  * joins a line or is counted on the fourth, and the shape is what makes an empty turn and a busy
  * one the same block to read.
@@ -98,6 +103,15 @@ export interface LeadFacts {
 	approve: readonly string[];
 	/** Executions waiting for the seat's spot-check. */
 	review: readonly string[];
+	/**
+	 * Signed executions nobody has landed: the seat's own move, and the one a worker cannot make.
+	 *
+	 * A spot-check says the work was read; the landing is the push that records it, and `card land`
+	 * refuses the session holding the card (#1746, #1747). So this is the one group on the line whose
+	 * remedy is the seat's rather than a signature's. It rides `OWED:` because the seat owes it, and
+	 * the part it cannot name rides `MORE:`.
+	 */
+	land: readonly string[];
 	/** Cards a session presented, which a person can sign now: the part of the two queues above. */
 	requested: readonly string[];
 	/**
@@ -187,6 +201,7 @@ export async function leadFacts(
 							},
 			approve: round.unapproved.map((card) => cardRef(card.id)),
 			review: round.unreviewed.map((card) => cardRef(card.id)),
+			land: round.landable.map((card) => cardRef(card.id)),
 			untold: round.untold.map((card) => cardRef(card.id)),
 			requested: round.requested.map((card) => cardRef(card.id)),
 			pool: [...round.ready, ...round.unassigned].map((card) => cardRef(card.id)),
@@ -288,6 +303,9 @@ export function leadState(facts: LeadFacts): string {
 	for (const [name, ids] of [
 		["approve", facts.approve],
 		["review", facts.review],
+		// The debt a signature creates: the seat signed the work, so the push is the seat's move — and
+		// the one a worker is refused at (#1746, #1747).
+		["land", facts.land],
 		["untold", facts.untold],
 	] as const) {
 		if (ids.length > 0) owed.push(`${name} ${ids.join(", ")}`);
@@ -312,9 +330,16 @@ export function leadState(facts: LeadFacts): string {
  * The second line: what only the seat can finish, cheapest to unblock first.
  *
  * A presented card is one keystroke, an approval is a contract to read, a spot-check is a command to
- * run, and an untold notice is a sign to take again — so that is the order. The mail count leads
- * because it is news, until there is a debt, which is the one thing here the seat can end. A group
- * past its cap counts the rest: `+2` is a reader's reason to run `team state`, and nothing is.
+ * run, a landing is the push a signature opened, and an untold notice is a sign to take again — so
+ * that is the order. The mail count leads because it is news, until there is a debt, which is the one
+ * thing here the seat can end. A group past its cap counts the rest: `+2` is a reader's reason to run
+ * `team state`, and nothing is.
+ *
+ * The shape on a crowded board is a decision rather than an accident: **counts first, ids where the
+ * seat acts now**. A signature group names the two nearest cards because the next move is one of them;
+ * a landing debt names its card only when there is one, because a queue of signed cards is a number
+ * the seat works through and its ids compete with the signatures that unblock it (#1749). Every id
+ * either group hides is in `team state`, the door the fourth line names.
  */
 function owedLine(facts: LeadFacts): string {
 	const owed: string[] = [];
@@ -328,15 +353,22 @@ function owedLine(facts: LeadFacts): string {
 		owed.push([owedMajor, gone].filter((clause) => clause !== "").join(", "));
 	} else if (facts.mail > 0) owed.push(`${facts.mail} unread`);
 	if (facts.requested.length > 0) owed.push(`${facts.requested.length} presented`);
+	/** One group's ids, fitted to the clause and counting what it could not name. */
+	const named = (ids: readonly string[]): string =>
+		countedList(ids, { most: MAX_OWED_IDS, room: MAX_LEAD_CLAUSE_CHARS, tail: (rest) => ` +${rest}` });
 	for (const [name, ids] of [
 		["approve", facts.approve],
 		["review", facts.review],
-		["untold", facts.untold],
 	] as const) {
 		if (ids.length === 0) continue;
-		const shown = countedList(ids, { most: MAX_OWED_IDS, room: MAX_LEAD_CLAUSE_CHARS, tail: (rest) => ` +${rest}` });
-		owed.push(`${name} ${shown}`);
+		owed.push(`${name} ${named(ids)}`);
 	}
+	// The debt a signature creates, and the one clause whose shape follows its count: a single card is a
+	// move the seat makes with one word, so the line names it — the id is what the seat types — while a
+	// queue of them is a number, because the ids the seat needs most are the signatures above.
+	if (facts.land.length === 1) owed.push(`land ${facts.land[0]}`);
+	else if (facts.land.length > 1) owed.push(`land ${facts.land.length}`);
+	if (facts.untold.length > 0) owed.push(`untold ${named(facts.untold)}`);
 	return `OWED: ${owed.length === 0 ? "nothing to sign" : owed.join(" · ")}.`;
 }
 
@@ -399,6 +431,8 @@ function moreLine(facts: LeadFacts): string {
 	if (oweApprove > 0) parts.push(`approve +${oweApprove}`);
 	const oweReview = hidden(facts.review.length, MAX_OWED_IDS);
 	if (oweReview > 0) parts.push(`review +${oweReview}`);
+	// No landing count: the `OWED:` clause already spends it, as the one id a seat lands or as the
+	// number of a queue, so nothing about a landing is hidden here (#1749).
 	const oweUntold = hidden(facts.untold.length, MAX_OWED_IDS);
 	if (oweUntold > 0) parts.push(`untold +${oweUntold}`);
 	const parked = hidden(facts.blocked.length, MAX_BLOCKED_SHOWN);

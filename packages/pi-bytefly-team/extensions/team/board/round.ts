@@ -26,7 +26,7 @@
 import { type Card, dependsOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { missingContractFields } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type BoardIndex, blockersOf, indexOf } from "./links.ts";
-import { isUntold, liveRequest, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { isUntold, landOwed, liveRequest, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 
 /** How long an `execute` card may go without a write before the rollup calls it `untouched`. */
@@ -164,6 +164,18 @@ export interface RoundSummary<T extends Card = Card> {
 	/** `blocked` cards, and the note that says why. */
 	blocked: T[];
 	/**
+	 * `execute` cards whose spot-check speaks and which nothing has landed: the seat's own move.
+	 *
+	 * The sign says the work was looked at; the landing is the push that records it, and the one hand
+	 * that can make it is the seat's or the keyboard's — never the session holding the card (#1746,
+	 * #1747). A card here is the fact that was carried by hand until this group existed. One predicate,
+	 * three readers ({@link landOwed}), so the seat's `OWED:` line, the card's row and the landing
+	 * door's refusal cannot disagree about which card waits for a push. `landed` is absent by the rule
+	 * itself, not by the lane: a card closed by instruction keeps a `done` lane with no landing, and
+	 * the lane check is what stops that card reading as owed.
+	 */
+	landable: T[];
+	/**
 	 * Cards whose current sign was recorded and never announced: the gate is signed and the owner
 	 * has not heard, so the only retry is the signer signing again.
 	 *
@@ -215,6 +227,7 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 	const unapproved: T[] = [];
 	const unreviewed: T[] = [];
 	const blocked: T[] = [];
+	const landable: T[] = [];
 	const untold: T[] = [];
 	const requested: T[] = [];
 	const untouched: T[] = [];
@@ -244,6 +257,9 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 		else if (gate === "approval") unapproved.push(card);
 		else if (gate === "review") unreviewed.push(card);
 		if (card.lane === "execute" && now - card.updatedAt >= UNTOUCHED_MS) untouched.push(card);
+		// The signed execution nobody has published: the seat's next move, read off the one predicate the
+		// reason line and the landing door ask too.
+		if (landOwed(card)) landable.push(card);
 		// Every owed notice is one predicate, so the row that prints `untold` and this group cannot
 		// disagree about a card: a handoff the bus never took, and the sign this lane is waiting on.
 		if (isUntold(card)) untold.push(card);
@@ -285,6 +301,7 @@ export function buildRound<T extends Card = Card>(cards: readonly T[], now: numb
 		unapproved,
 		unreviewed,
 		blocked,
+		landable,
 		untold,
 		requested,
 		untouched,
