@@ -15,6 +15,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { useEnv } from "./helpers/env.ts";
 import { PROFILE_PREFIX } from "../scripts/capture/profile.ts";
 import {
 	DEFAULT_BUDGET,
@@ -350,19 +351,18 @@ describe("the machine's directory", () => {
 	});
 
 	test("keeps the machine's root while a launch holds TMPDIR, where slotsRoot() follows it", () => {
-		// The defect #1626 is about, as one case: a boot runs while another file's launch has pointed
-		// `TMPDIR` at a slot, and a root derived then lands *inside* that slot. The kept answer cannot move,
-		// and the live one demonstrably does — which is the whole reason production asks the kept one.
+		// The defect #1626: a boot runs while another file's launch points `TMPDIR` at a slot, so a root
+		// derived then lands *inside* it. The kept answer cannot move; Windows ignores TMPDIR in os.tmpdir()
+		// (and Bun caches it), so only POSIX follows the moved root.
 		const kept = machineRoot();
-		const saved = process.env.TMPDIR;
 		const slot = join(kept, "slot-1");
+		const env = useEnv({ TMPDIR: slot });
 		try {
-			process.env.TMPDIR = slot;
 			expect(machineRoot()).toBe(kept);
-			expect(slotsRoot()).toBe(join(slot, kept.slice(kept.lastIndexOf(sep) + 1)));
+			const moved = join(slot, kept.slice(kept.lastIndexOf(sep) + 1));
+			expect(slotsRoot()).toBe(process.platform === "win32" ? kept : moved);
 		} finally {
-			if (saved === undefined) delete process.env.TMPDIR;
-			else process.env.TMPDIR = saved;
+			env.restore();
 		}
 	});
 
