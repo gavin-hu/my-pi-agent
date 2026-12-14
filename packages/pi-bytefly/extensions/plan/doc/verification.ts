@@ -72,7 +72,7 @@ export function readingsOf(value: string | undefined): ReadingsResult {
 }
 
 /** The opener a body writes, and the line it sits on. */
-export interface DoneOpener {
+export interface VerificationOpener {
 	/** The word the opener declares: `keeps` or `reproduces`. */
 	key: PlanKind;
 	/** The pair a reviewer compares. */
@@ -82,7 +82,7 @@ export interface DoneOpener {
 }
 
 /** One claim: the item its words belong to, and the proof it names. */
-export interface DoneClaim {
+export interface VerificationClaim {
 	/** The item, with its checkbox and continuation resolved. */
 	item: DocItem;
 	/** The claim's words, the proof suffix removed. */
@@ -101,7 +101,7 @@ export interface DoneClaim {
  * `line` is the body's 0-based source line; `reader` names the reader the fault belongs to, and an
  * absent reader means both — the two classes a plan written before this grammar could earn.
  */
-export interface DoneFault {
+export interface VerificationFault {
 	/** The body's 0-based source line, absent on a fault about the section rather than a line. */
 	line?: number;
 	/** The typed words, clipped, so the writer finds the line without counting. */
@@ -112,10 +112,10 @@ export interface DoneFault {
 }
 
 /** Everything one pass over `## Verification` yields. */
-export interface DoneScan {
-	opener?: DoneOpener;
-	claims: DoneClaim[];
-	faults: DoneFault[];
+export interface VerificationScan {
+	opener?: VerificationOpener;
+	claims: VerificationClaim[];
+	faults: VerificationFault[];
 }
 
 /** The claim a fault asks for, printed once so the faults that ask for it agree. */
@@ -125,7 +125,7 @@ const CLAIM_SHAPE = "`- [ ] <words> — run: `command`` or `— judged`";
 const OPENER_SHAPE = "`— keeps: <what it shows now> → <what it must show after>`, or `— reproduces:`";
 
 /** Where a body's `## Verification` sits, and how far each reader may look. */
-interface DoneRange {
+interface VerificationRange {
 	/** The heading's own line. */
 	start: number;
 	/** The first line past the claims: the next heading of any level ends the claim list. */
@@ -141,7 +141,7 @@ interface DoneRange {
  * is an explanation, not more claims), and the fault walk runs through it so the `###` itself is
  * named instead of swallowing the lines under it.
  */
-function doneRange(body: string): DoneRange | undefined {
+function verificationRange(body: string): VerificationRange | undefined {
 	for (const title of sectionHeadings("verification")) {
 		const stop = sectionRange(body, title);
 		if (stop === undefined) continue;
@@ -169,7 +169,7 @@ function kindRefusal(key: PlanKind, value: string | undefined, reason: ReadingFa
 }
 
 /** The claim a body's `## Verification` lists, in order, with the proof each names. */
-function claimsOf(items: readonly DocItem[]): DoneClaim[] {
+function claimsOf(items: readonly DocItem[]): VerificationClaim[] {
 	return topLevel(items).map((item, at) => {
 		const attribute = attributeOf(item.text);
 		const proof =
@@ -194,9 +194,13 @@ function hasCheckbox(item: DocItem): boolean {
  *
  * A `run` with no command is as unprovable as no suffix at all, so both earn the one sentence: the
  * close reads a command or a person, and an empty `— run:` is neither.
+ *
+ * A line the walk already named is skipped: one line earns one fault, and the claim faults a
+ * refused line also carries are the consequences of the fault the walk reported, not new ones.
  */
-function claimFaults(claim: DoneClaim): DoneFault[] {
-	const faults: DoneFault[] = [];
+function claimFaults(claim: VerificationClaim, faulted: ReadonlySet<number>): VerificationFault[] {
+	if (faulted.has(claim.item.line)) return [];
+	const faults: VerificationFault[] = [];
 	const text = clipText(claim.item.raw, 60);
 	if (!hasCheckbox(claim.item)) {
 		faults.push({
@@ -224,8 +228,8 @@ function claimFaults(claim: DoneClaim): DoneFault[] {
  * a reader silently keeps. The walk stops at the first `###`, because that heading already says the
  * section has no subsections and the lines under it belong to nobody.
  */
-export function scanDone(body: string): DoneScan {
-	const range = doneRange(body);
+export function scanVerification(body: string): VerificationScan {
+	const range = verificationRange(body);
 	if (range === undefined) return { claims: [], faults: [] };
 	const scan = scanDoc(body);
 	const lines = scan.lines;
@@ -240,13 +244,13 @@ export function scanDone(body: string): DoneScan {
 		scan.headings.filter((heading) => heading.line > range.start && heading.line < range.end).map((h) => h.line),
 	);
 
-	const faults: DoneFault[] = [];
-	const fault = (at: number, text: string, detail: string): DoneFault => ({
-		line: at,
-		text: clipText(text, 60),
-		reader: "write",
-		words: detail,
-	});
+	const faults: VerificationFault[] = [];
+	/** The lines the walk named, so `claimFaults` never names one a second time. */
+	const faulted = new Set<number>();
+	const fault = (at: number, text: string, detail: string): VerificationFault => {
+		faulted.add(at);
+		return { line: at, text: clipText(text, 60), reader: "write", words: detail };
+	};
 	/**
 	 * The kind a line declares, when the line is the opener's own shape.
 	 *
@@ -266,8 +270,23 @@ export function scanDone(body: string): DoneScan {
 			? { declared, kind: declared.key as PlanKind }
 			: undefined;
 	};
+	/**
+	 * The kind a plain bullet declares when the bullet marker was typed where the opener's dash belongs.
+	 *
+	 * `- ` is a list marker, so the walk cannot read the line as a declaration and the claim reader
+	 * counts it as a claim written without its box — one typo, and three sentences. Only an item whose
+	 * own text opens the key answers: a claim that merely mentions a kind line, and a checkbox that
+	 * opens one, stay claims.
+	 */
+	const kindBulletOf = (item: DocItem | undefined): PlanKind | undefined => {
+		if (item === undefined || hasCheckbox(item)) return undefined;
+		const opened = /^([a-z][a-z-]*)\s*:/i.exec(item.raw.trim());
+		if (opened === null) return undefined;
+		const key = opened[1].toLowerCase();
+		return (KIND_KEYS as readonly string[]).includes(key) ? (key as PlanKind) : undefined;
+	};
 
-	let opener: DoneOpener | undefined;
+	let opener: VerificationOpener | undefined;
 	let fenced = false;
 	let tableNamed = false;
 	let firstAt: number | undefined;
@@ -300,7 +319,9 @@ export function scanDone(body: string): DoneScan {
 					fault(
 						at,
 						trimmed,
-						`is not the opener: the section's first line is ${OPENER_SHAPE}, and a claim's box goes below it`,
+						kindBulletOf(owned.get(at)) === undefined
+							? `is not the opener: the section's first line is ${OPENER_SHAPE}, and a claim's box goes below it`
+							: `is a kind line with a list marker: the dash comes first — ${OPENER_SHAPE}`,
 					),
 				);
 				continue;
@@ -326,6 +347,10 @@ export function scanDone(body: string): DoneScan {
 		}
 		const item = owned.get(at);
 		if (item !== undefined) {
+			if (at === item.line && kindBulletOf(item) !== undefined) {
+				faults.push(fault(at, item.raw, `is a kind line with a list marker: the dash comes first — ${OPENER_SHAPE}`));
+				continue;
+			}
 			if (!claimLines.has(item.line)) {
 				faults.push(
 					fault(at, item.raw, "is a nested bullet: one claim per item, and the detail belongs in `## Steps`"),
@@ -359,7 +384,7 @@ export function scanDone(body: string): DoneScan {
 			words: `is empty: line 1 is ${OPENER_SHAPE}`,
 		});
 	}
-	for (const claim of claims) faults.push(...claimFaults(claim));
+	for (const claim of claims) faults.push(...claimFaults(claim, faulted));
 	if (claims.length === 0) {
 		faults.push({
 			text: "",
@@ -373,6 +398,6 @@ export function scanDone(body: string): DoneScan {
 
 /** The kind a body declares, and the pair it compares, or undefined for a plan that declares nothing. */
 export function kindOf(body: string): { key: PlanKind; readings: Readings } | undefined {
-	const opener = scanDone(body).opener;
+	const opener = scanVerification(body).opener;
 	return opener === undefined ? undefined : { key: opener.key, readings: opener.readings };
 }

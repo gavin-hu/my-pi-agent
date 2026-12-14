@@ -23,9 +23,9 @@ import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts"
 import { extractPlanSteps } from "./projections.ts";
 import { FENCE, itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
 import { type SectionId, sectionById, sectionTitle } from "./sections.ts";
-import { scanDone } from "./done.ts";
+import { scanVerification } from "./verification.ts";
 
-export { KIND_KEYS, type PlanKind, type Readings, readingsOf } from "./done.ts";
+export { KIND_KEYS, type PlanKind, type Readings, readingsOf } from "./verification.ts";
 
 /** Which reader asks the rows: `write`'s refusal, or the review's gap row above the document. */
 export type ShapeReader = "review" | "write";
@@ -141,7 +141,7 @@ export function coalesce(faults: readonly ShapeFault[]): ShapeFault[] {
 	return merged;
 }
 
-/** The keys a plan's opener may carry, the kind it declares, and the pair it compares. See `./done.ts`. */
+/** The keys a plan's opener may carry, the kind it declares, and the pair it compares. See `./verification.ts`. */
 
 /**
  * Whether a text holds something a reviewer can compare: a list, a fenced block, a capture, or the
@@ -232,14 +232,14 @@ function risksProblems(body: string): ShapeFault[] {
 }
 
 /**
- * `## Verification`: every line the one scanner accepts or refuses, from `./done.ts`.
+ * `## Verification`: every line the one scanner accepts or refuses, from `./verification.ts`.
  *
  * The section had two parsers and a count; the scanner answers all three questions in one pass — the
  * opener, the claims, and every other line with its number. The count stays the write path's: a
  * stored plan's claim list is not re-litigated by a review that cannot add to it.
  */
 function verificationProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	return scanDone(body)
+	return scanVerification(body)
 		.faults.filter((each) => each.reader === undefined || each.reader === reader)
 		.map((each) => fault("verification", each.words, each.line === undefined ? undefined : each.line + 1, each.text));
 }

@@ -478,7 +478,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 		"document-gaps",
 		"signature",
 		"doc/checks",
-		"doc/done",
+		"doc/verification",
 		"write-required",
 		"minimal-install",
 		"plans-store",
