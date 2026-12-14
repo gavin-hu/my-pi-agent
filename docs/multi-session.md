@@ -40,7 +40,7 @@ loaded rather than waiting.
    turn that mail cannot reach.
 7. **Land, then close.** The person's `/board sign 4` is the second signature, taken in the
    card's tree; the keyboard publishes it with `/board land 4` — the seat lands it too, `card land 4`,
-   and a hand merge `--no-ff` is the same act — and the holder closes it with `card advance 4`, which
+   and a hand merge `--no-ff` is the same act — and the holder closes it with `card close 4`, which
    records the merge.
 
 **Three gates, three jobs.** A claim is *visibility*: it puts a collision in front of a peer and

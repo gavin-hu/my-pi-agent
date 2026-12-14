@@ -4,7 +4,7 @@
 
 A card is one feature on the round: its lane, its owner, what it waits on, the contract it promises and the
 notes that explain it. `card` is both tools the work needs since #1607: `list`, `add` and `sweep` name no
-card, and the other sixteen take an `id` — a call with an id is a card's verb, one without is the collection's.
+card, and the other fifteen take an `id` — a call with an id is a card's verb, one without is the collection's.
 
 <img src="../../assets/screens/card.png" alt="Three of a card's verbs in one turn: `card list round` counting `6 cards · 1 awaiting approval · 1 blocked · gavin`, then `card take #5` with its rail reading `#5 plan · Invoice totals round the wrong way · gavin`, then `card present #6` reading `#6 plan · Round invoice totals at the boundary · gavin` — the id, the lane, the title and the owner on every call" width="1740" height="931">
 
@@ -24,15 +24,16 @@ card, and the other sixteen take an `id` — a call with an id is a card's verb,
 | Take a card | `card take 4` — into `plan`, owned by this session, if the lane has room |
 | Give it back | `card release 4` — to `backlog`; `from <owner>` takes back a stopped owner's |
 | Fix what it says | `card edit 4 title … paths … type … priority … dependsOn …`; `[]` clears a list |
-| Move it on | `card advance 4` — to `execute` once its contract is approved, or `done` once its work is spot-checked; the refusal names the one fact missing |
+| Move it on | `card resume 4` — opens the lane its facts allow: off a park, off the shelf, or from `plan` once its contract is approved; the refusal names the one fact missing |
+| Close it | `card close 4` — ends a card in `execute`, recording the merge the caller names; the refusal names the one fact missing |
 | Record what it promises | `card contract 4 path <plan file> goal … acceptance … scopeOut … verify …` |
 | Ask for the contract's signature | `card present 4` — the approval gate, then a person types `/board sign 4` |
 | Park a card | `card park 4 why "waiting on the API owner" [until "30d"]` — the reason is required |
-| Answer a park | `card advance 4 why "keep the old schema"` — the ruling lands as a note |
+| Answer a park | `card resume 4 why "keep the old schema"` — the ruling lands as a note |
 | Explain something | `card note 4 "why the retry is capped at three"` |
 | Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
 | Re-sign after the trunk moved | `card resign 4` — drops only the spot-check, keeping the contract and its approval |
-| Sign off finished work | `card present 4` runs the contract's command, a person signs, then `card advance 4` |
+| Sign off finished work | `card present 4` runs the contract's command, a person signs, then `card close 4` |
 | Put a finished card away | `card sweep 4` — one card, or every one `olderThan` clears; never one an open card still waits on, and nothing un-archives |
 | Delete one | `card drop 4` — a `backlog` or a `done` card, or one you hold |
 | Land a reviewed card | `/board land 4` at a keyboard, or `card land 4` from the seat |
@@ -57,11 +58,11 @@ rest: contract, approval, execute, review, done.
 
 ## Reference
 
-**Verbs.** Fourteen, and every one reads `id` and its own fields: `show` (read), `edit`, `take`, `release`, `advance`, `park`, `note`, `contract`, `present`, `sign`, `resign`, `hand`, `drop`, `land` — plus the collection's three, which name no card but `sweep`'s. A field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
+**Verbs.** Fifteen, and every one reads `id` and its own fields: `show` (read), `edit`, `take`, `release`, `resume`, `park`, `note`, `contract`, `present`, `sign`, `resign`, `close`, `hand`, `drop`, `land` — plus the collection's three, which name no card but `sweep`'s. A field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
 
-**Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person or a decision, and `done` is closed. A lane is computed from the card's facts, never stored: a merge closes it, a park on an owned card blocks it, an approval that still covers the wording and the plan's text opens `execute`, an owned card is being planned, and nobody's card is in the pool. So `advance` is needed only for the step the facts have not taken yet, and re-planning an executing card is `contract`, which keeps the approval as a record and stops it speaking — the digest decides. `execute` needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
+**Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person or a decision, and `done` is closed. A lane is computed from the card's facts, never stored: a merge closes it, a park on an owned card blocks it, an approval that still covers the wording and the plan's text opens `execute`, an owned card is being planned, and nobody's card is in the pool. So `resume` opens the lane the facts allow — off a park, off the shelf, or from `plan` — and `close` ends a card in `execute`, recording the merge; re-planning an executing card is `contract`, which keeps the approval as a record and stops it speaking — the digest decides. `card close` ends a card; `/board close` at the keyboard closes the page, and `land` merges and closes in one act. `execute` needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
 needs the spot-check, a landing and the same plan, and is refused while a dependency is open. `park` records one
-`why` — there is no kind — and `advance` clears it: the lane the card returns to is the one its facts derive, so a
+`why` — there is no kind — and `resume` clears it: the lane the card returns to is the one its facts derive, so a
 card parked out of `execute` returns there and one parked out of `plan` has to be planned again. `execute` and
 `done` re-read the plan where the write lands and refuse a card whose plan is gone. A card parked by somebody other
 than its holder is lifted only for that session or the person, and one a person held (`/board hold 4` at a keyboard)
@@ -90,13 +91,13 @@ what vouches for the tree.
 
 **The write boundary.** While this session holds a card in `execute`, the card's `paths` bound `write`, `edit`, and
 the shell, which is judged by lane rather than by path. A card in `plan`, `blocked`, or the pool refuses those
-writes, naming `card advance <id>`; a session holding no card writes as it always did. An `edit` that
+writes, naming `card resume <id>`; a session holding no card writes as it always did. An `edit` that
 changes the paths of a card in `execute` claims what it added and releases what it removed, claiming first so a
 conflict releases nothing. Past twelve hints the refusal asks for the directory they share, one prefix where five
 files would have been, because the paths are a boundary before they are a list.
 
 **Parking, archiving, dropping.** `park` keeps a card in the pool but takes it out of offers and the unassigned
-count until `until` (`30d`, `12h`, `90m`) or an `advance`; a claim puts it back too. On an owned card it moves the card
+count until `until` (`30d`, `12h`, `90m`) or a `resume`; a claim puts it back too. On an owned card it moves the card
 to `blocked`, and it leaves the spot-check alone: the run a moved trunk outgrew is superseded by `resign`, the one
 write that drops one. `sweep` is one finished card (`id`) or every one a bound clears, each refused while another open card still records it as a
 dependency. `drop` is the delete: a `backlog` or a `done` card, or one this session holds, refused while another

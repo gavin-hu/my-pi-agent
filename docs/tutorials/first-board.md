@@ -188,7 +188,7 @@ card({ action: "land", id: "1" })
 ```
 
 which merges the reviewed branch on `main` and closes the card in the same act.
-`card({ action: "advance", id: "1" })` is the close for a card whose merge the
+`card({ action: "close", id: "1" })` is the close for a card whose merge the
 branch already carries; it is refused for one that is not landed yet, and names
 the merge it wants.
 
@@ -217,7 +217,7 @@ says which.
 ## Where to go next
 
 - [`board`](../extensions/team.md) — the list's four verbs, the lanes, and the limits.
-- [`card`](../extensions/card.md) — one card's sixteen verbs, its contract, and its two gates.
+- [`card`](../extensions/card.md) — one card's fifteen verbs, its contract, and its two gates.
 - [`plan`](../extensions/plan.md) — the plan the contract points at.
 - [`worktree`](../extensions/git.md) — the checkout the work is done in, and the tree the spot-check names.
 - [`team`](../extensions/team.md) — the round every sign travels on.
