@@ -4,10 +4,7 @@
     "Packages",
     "Tutorials",
     "Skills",
-    "Base — plan and delegate",
-    "Base — keep your work safe",
-    "Base — reach the world",
-    "Base — chrome and upkeep",
+    "Base",
     "Team — the round",
     "Code — the repository page",
     "WeChat — the bridge"
@@ -178,97 +175,97 @@
     {
       "path": "extensions/plan.md",
       "title": "plan",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "Read-only planning: investigate, save a plan, approve it before anything is written."
     },
     {
       "path": "extensions/subagent.md",
       "title": "subagent",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "Delegate a task to a specialist Pi process, alone or in parallel."
     },
     {
       "path": "extensions/todo.md",
       "title": "todo",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "A persistent task list with a one-line widget."
     },
     {
       "path": "extensions/goal.md",
       "title": "goal",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "A session objective kept in view and restated before each turn."
     },
     {
       "path": "extensions/question.md",
       "title": "question",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "Structured questions with labelled options, answered before the turn continues."
     },
     {
       "path": "extensions/job.md",
       "title": "job",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "Long-lived shell commands in the background, and watchers over the lines they write."
     },
     {
       "path": "extensions/pending.md",
       "title": "pending",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "One notice for what the session owes the model: a count per source, and the command that expands it."
     },
     {
       "path": "extensions/capability.md",
       "title": "capability",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "The roster in front of the model each turn, a refusal for a shell program, and a question instead of a script."
     },
     {
       "path": "extensions/serve.md",
       "title": "serve",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "The session's one loopback server, shared by every browser surface."
     },
     {
       "path": "extensions/git.md",
       "title": "git",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "Git without a shell: ten readers and six writers, admitted by the session's mode."
     },
     {
       "path": "extensions/context.md",
       "title": "context",
-      "group": "Base — plan and delegate",
+      "group": "Base",
       "summary": "See where the context window goes, and compact from the report."
     },
     {
       "path": "extensions/memory.md",
       "title": "memory",
-      "group": "Base — keep your work safe",
+      "group": "Base",
       "summary": "Durable cross-session notes as human-editable markdown."
     },
     {
       "path": "extensions/web-access.md",
       "title": "web-access",
-      "group": "Base — reach the world",
+      "group": "Base",
       "summary": "Search the web and fetch a page as readable text."
     },
     {
       "path": "extensions/file-read.md",
       "title": "file-read",
-      "group": "Base — reach the world",
+      "group": "Base",
       "summary": "Extract text from a local PDF, DOCX, DOC, ODT, RTF, or XLSX."
     },
     {
       "path": "extensions/file-open.md",
       "title": "file-open",
-      "group": "Base — reach the world",
+      "group": "Base",
       "summary": "Open or reveal a file or directory in the OS-native app."
     },
     {
       "path": "extensions/bytefly.md",
       "title": "bytefly",
-      "group": "Base — chrome and upkeep",
+      "group": "Base",
       "summary": "The visible layer: header, footer, transcript blocks, and the control center."
     },
     {
