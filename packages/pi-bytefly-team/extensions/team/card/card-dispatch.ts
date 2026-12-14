@@ -2,11 +2,11 @@
  * What one `card` call does: the verb it names, resolved into the store's write, the notice it owes,
  * and the result the transcript prints.
  *
- * Fourteen verbs, and every one of them names one card: `show` reads it, `take` and `release` change
- * who holds it, `advance` opens the lane its facts do or lifts the park that closed the last one,
- * `contract` and `present` write the promises a gate reads,
- * `resign` drops a spot-check the trunk outgrew, `hand` gives it away, and `park`/`drop` take it out of
- * the round. The
+ * Fifteen verbs, and every one of them names one card: `show` reads it, `take` and `release` change
+ * who holds it, `resume` opens the lane its facts allow or lifts the park that closed the last one,
+ * `close` ends a card in `execute` recording the merge, `contract` and `present` write the promises a
+ * gate reads, `resign` drops a spot-check the trunk outgrew, `hand` gives it away, and `park`/`drop`
+ * take it out of the round. The
  * collection is `dispatch.ts`'s, and the preamble both share — the actor, the store, the writer, the
  * proofs — is `call.ts`'s, so this module is one switch and the bodies only a card verb has.
  *
@@ -129,8 +129,10 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				if (from === "") return await call.write({ kind: "release" }, { cross: call.cross });
 				return await releaseFrom(call, raw, from);
 			}
-			case "advance":
-				return await advanceCard(call, raw, args);
+			case "resume":
+				return await resumeCard(call, raw, args);
+			case "close":
+				return await closeCard(call, raw, args);
 			case "park":
 				return await park(call, raw, args);
 			case "note":
@@ -228,12 +230,10 @@ async function releaseFrom(call: CardCall, raw: string, from: string): Promise<C
 	});
 }
 
-/** `advance`: the lane the card's facts open next, with the plan proof and the landing a close names. */
-async function advanceCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
+/** `resume`: the lane the card's facts open — off a park, off the shelf, or from `plan` once approved. */
+async function resumeCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
 	const arg = cardArg(raw);
 	if ("error" in arg) return refusal(call.action, call.me, arg.error);
-	// The target is the facts', not the caller's: an approved contract opens `execute`, and a spot-check
-	// opens `done`. A card that has neither is told the one fact it is missing.
 	const card = await call.store.read(raw).catch(() => undefined);
 	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
 	// A park is not a lane move: the ruling is recorded and the lane is the one the card's facts allow.
@@ -249,35 +249,62 @@ async function advanceCard(call: CardCall, raw: string, args: CardArgs): Promise
 			card,
 		);
 	}
-	const lane: "execute" | "done" | undefined =
-		card.lane === "plan" ? "execute" : card.lane === "execute" ? "done" : undefined;
-	if (lane === undefined) {
-		const route = card.lane === "backlog" ? "`take` it first" : "it is finished";
+	if (card.lane !== "plan") {
+		const route =
+			card.lane === "execute" ? "`close` ends it" : card.lane === "backlog" ? "`take` it first" : "it is finished";
 		return refusal(call.action, call.me, `${raw} is in ${card.lane}; ${route}.`, card);
+	}
+	// Entering `execute` owes the plan proof every entry into that lane owes.
+	const { artifact: proved } = await call.proofOf(raw, "execute");
+	const op = {
+		kind: "move" as const,
+		lane: "execute" as const,
+		...(proved === undefined ? {} : { artifact: proved }),
+	};
+	return await call.write(op, { cross: call.cross });
+}
+
+/** `close`: end a card in `execute`, recording the merge the caller names. */
+async function closeCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
+	const arg = cardArg(raw);
+	if ("error" in arg) return refusal(call.action, call.me, arg.error);
+	const card = await call.store.read(raw).catch(() => undefined);
+	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (card.lane !== "execute") {
+		const route =
+			card.lane === "plan"
+				? "`resume` opens `execute` once its contract is approved"
+				: card.lane === "blocked"
+					? "`resume` lifts it first"
+					: card.lane === "backlog"
+						? "`take` it first"
+						: "it is finished";
+		const sentence = card.lane === "blocked" ? `${raw} is parked; ${route}.` : `${raw} is in ${card.lane}; ${route}.`;
+		return refusal(call.action, call.me, sentence, card);
 	}
 	// A landing the card names is validated before the chain is read: a bad argument costs no git call,
 	// and the check that needs the branch stays in the rule.
-	const declaration = args.landed === undefined ? undefined : await call.closingDeclaration(raw, args.landed, lane);
+	const declaration = args.landed === undefined ? undefined : await call.closingDeclaration(raw, args.landed, "done");
 	if (declaration !== undefined && "error" in declaration) return refusal(call.action, call.me, declaration.error);
 	const { artifact: proved, landed } = await call.proofOf(
 		raw,
-		lane,
+		"done",
 		declaration === undefined ? undefined : declaration.sha,
 	);
 	// Decided here, not in `applyOp`: the write must not import the landing module, so the instruction
 	// arrives as an answer beside the verdict it answers for.
 	const instruction =
-		args.instruction === undefined ? undefined : await call.closingInstruction(raw, args.instruction, lane, landed);
+		args.instruction === undefined ? undefined : await call.closingInstruction(raw, args.instruction, "done", landed);
 	const { holderFact } = await call.runtime.defer.writes.get();
 	const op = {
 		kind: "move" as const,
-		lane,
+		lane: "done" as const,
 		...(proved === undefined ? {} : { artifact: proved }),
 		...(landed === undefined ? {} : { landed }),
 		...(instruction === undefined ? {} : { instruction }),
 		// A close is where a signed card went, and the lead may make it for a holder the bus has lost: the
 		// one fact that door needs, read only for a `done`.
-		...(lane === "done" ? await holderFact(call.runtime, call.store, raw, call.ctx.cwd) : {}),
+		...(await holderFact(call.runtime, call.store, raw, call.ctx.cwd)),
 	};
 	return await call.write(op, { cross: call.cross });
 }
@@ -303,25 +330,14 @@ async function park(call: CardCall, raw: string, args: CardArgs): Promise<CallRe
 }
 
 /**
- * What `advance` does to a card in `blocked`: record the ruling and enter the lane it opens.
+ * What `resume` does to a card in `blocked`: record the ruling and enter the lane it opens.
  *
  * A park is the one state a caller cannot leave by naming a lane — the way back is the one the card's
- * own facts allow, which is why the proof is taken here as every entry into `execute` takes it. The
- * `resume` verb was this body with its own read; folding it in left the read to the caller, so `advance`
- * asks the card once and answers a lane, a shelf and a park with one word.
+ * own facts allow, which is why the proof is taken here as every entry into `execute` takes it.
  */
 async function lift(call: CardCall, raw: string, card: Card, args: CardArgs): Promise<CallResult> {
 	// A pool card is held by nobody, so its way back is the pool's own field rather than a lane.
 	if (card.owner === undefined) return await call.write({ kind: "unshelve" });
-	// A close is `execute`'s: a parked card has no landing to stand in for and no gate to excuse.
-	if (args.instruction !== undefined || args.landed !== undefined) {
-		return refusal(
-			call.action,
-			call.me,
-			`${raw} is parked; \`instruction\` and \`landed\` close a card in \`execute\`.`,
-			card,
-		);
-	}
 	// The ruling is read before the lock, in the step's own words: a sentence the card cannot hold
 	// should cost nothing, and the step asks the same function under the write.
 	if (args.why !== undefined) {
