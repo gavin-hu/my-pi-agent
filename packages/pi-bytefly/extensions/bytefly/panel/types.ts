@@ -31,7 +31,7 @@ export interface SkillInfo {
 export interface PanelGroup {
 	/** Group key from the picker's `buildEntries`. */
 	key: string;
-	/** Group label, e.g. `npm:pkg (user)`. */
+	/** Group label: a pack's word (`Code`), or `npm:pkg (user)` for a source that names no pack. */
 	label: string;
 	/** Number of rows under this group. */
 	count: number;

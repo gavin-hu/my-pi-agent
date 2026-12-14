@@ -15,7 +15,7 @@ import {
 	updateNotice,
 	updateOutcomeText,
 } from "./format.ts";
-import { PACKS, REPOSITORY } from "../release.ts";
+import { NAMES, REPOSITORY } from "../release.ts";
 import { packageRoots } from "../../../../../test/helpers/packages.ts";
 import { FACET, OTHER, OUR_REPOSITORY, OWN, RELEASE } from "../../../../../test/helpers/fixtures/update.ts";
 
@@ -80,7 +80,7 @@ describe("the release's identity", () => {
 			.map((manifest) => manifest.name)
 			.sort();
 
-		expect([...PACKS].sort()).toEqual(tree);
+		expect([...NAMES].sort()).toEqual(tree);
 	});
 
 	test("the repository is the manifest's URL as Pi's git row spells it", () => {
