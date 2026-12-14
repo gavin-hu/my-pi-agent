@@ -20,16 +20,20 @@ import type { Law } from "../law.ts";
 import { sourceRoots, type Tree, withFiles } from "../tree.ts";
 
 /**
- * The modules that owe a move today: none. A row is a debt, keyed by where the module belongs — an
- * extension name, `test` for the gates' own library, or `none` for a module nothing reaches — and
- * membership is exact and may only fall, so this table's job is to stay empty. A new row is a
- * deliberate decision to keep a private helper at a shared address for a while, and it fails the law
- * until someone writes it down.
+ * The modules that owe a move today: one, the shell rail's fold. A row is a debt, keyed by where
+ * the module belongs — an extension name, `test` for the gates' own library, or `none` for a
+ * module nothing reaches — and membership is exact and may only fall. A new row is a deliberate
+ * decision to keep a private helper at a shared address for a while, and it fails the law until
+ * someone writes it down.
  *
  * It was empty, then it carried the 22 rows this card's arm change named, and the 22 moves emptied it
- * again (#1696). That is the table working: a debt written down, then paid.
+ * again (#1696). That is the table working: a debt written down, then paid. `side.ts` is the deliberate
+ * exception #1755 wrote down: the fold belongs with the shell's document, and the codebase entry is the
+ * one that reaches it.
  */
-const OWED: Readonly<Record<string, readonly string[]>> = {};
+const OWED: Readonly<Record<string, readonly string[]>> = {
+	codebase: ["packages/pi-bytefly/lib/surface/page/side.ts"],
+};
 
 /** Where a module belongs, once its roots are known. */
 type Home = "shared" | "script" | "sole" | "gate" | "none";
