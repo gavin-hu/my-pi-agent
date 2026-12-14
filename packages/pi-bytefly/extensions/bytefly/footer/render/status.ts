@@ -1,21 +1,21 @@
 /**
- * The count badge's three shapes, for a footer chip.
+ * The badge's three shapes, for a footer chip.
  *
- * A count is one fact — a glyph and how many of it — and the bar draws it one way: `glyph`, one
- * space, the digits at rest (`✗ 1`), and the space gone the moment the line tightens (`✗1`). A chip
- * that carries a word as well (`≡ plan`) is not a count: it gives the word up before it gives the
- * count, and {@link compactStatus} is that step.
+ * A badge is one fact — a glyph and its state — and the bar draws it one way: `glyph`, one space, the
+ * state at rest (`✗ 1`, `≡ plan`), and no space the moment the line tightens (`✗1`). A count tightens
+ * by {@link tightenStatus}; a word keeps its label until {@link compactStatus} takes it.
  *
  * Statuses arrive as themed strings from `ctx.ui.setStatus`, so each shape parses the surrounding SGR
  * sequences instead of stripping them: a red `✗1` stays red exactly when the bar tightens. None of
  * them touches the terminal or the theme; the generic number and path formatters live in
  * `./format.ts`.
  *
- * Three shapes and no more, because an extension may publish either form: a chip written tight
- * (`⏳3`) is drawn spaced at rest, so the bar has one badge shape whatever hand wrote the chip.
+ * One shape and no more, whichever way a hand wrote the chip: a count written tight (`⏳3`) and a word
+ * written tight (`≡plan`) are both drawn spaced at rest.
  */
 
 import { stripTerminalSequences } from "@earendil-works/pi-tui";
+import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** A chip's text, split into the escapes around it and the words between them. */
 function partsOf(status: string): { prefix: string; text: string; suffix: string } {
@@ -26,34 +26,55 @@ function partsOf(status: string): { prefix: string; text: string; suffix: string
 }
 
 /**
- * The badge at rest: `↺ 8`, from a chip an extension wrote tight.
+ * The mark and the count a badge carries, read from either shape a hand wrote it.
  *
- * A count arrives in either shape and the bar draws the rest one. The test is exact rather than
- * generous: one token, at most two non-digit columns before an all-digit tail, so `✉2` and `✗12` are
- * badges while `↑42k` and `R96k` are measurements that bind tight for ever, `◉ 4780` already carries
- * its space, and a bare `2024` is a number with no glyph. Anything else is returned unchanged.
+ * A count is exact rather than generous: at most two non-digit columns before an all-digit tail, so
+ * `✉2` and `✗12` are badges while `↑42k` and `R96k` are measurements that bind tight for ever, and a
+ * bare `2024` is a number with no glyph. A spaced chip (`◉ 4780`) is the same badge already at rest.
+ * The one test, read by all three shapes, so a word (`≡ plan`) never passes it.
+ */
+function badgeOf(text: string): { icon: string; count: string } | undefined {
+	const tokens = text.split(/\s+/).filter(Boolean);
+	const [icon, count] = tokens;
+	if (tokens.length === 2 && icon !== undefined && count !== undefined && /^\d+$/u.test(count)) {
+		return { icon, count };
+	}
+	const tight = /^([^\d\s]{1,2})(\d+)$/u.exec(text);
+	return tight === null ? undefined : { icon: tight[1] ?? "", count: tight[2] ?? "" };
+}
+
+/**
+ * The badge at rest: `↺ 8` from a count, `≡ plan` from a word — whichever way a hand wrote it.
+ *
+ * A count arrives in either shape and the bar draws the rest one. A word gives its mark a space too,
+ * so the bar has one badge shape whatever an extension handed `setStatus`: `⑂smoke` is drawn
+ * `⑂ smoke`, and the label survives the reader that follows. The mark is `[^\p{L}\p{N}\s]`, so a
+ * chip that opens with a letter (`smoke`) is not split after its first column, and it is lazy, so
+ * `≡plan` splits as `≡` + `plan` rather than `≡p` + `lan`. A tail that opens with a digit is never a
+ * word: `R96k` and `◉ 4780` are untouched. Anything else is returned unchanged.
  */
 export function spacedStatus(status: string): string {
 	const { prefix, text, suffix } = partsOf(status);
-	const badge = /^([^\d\s]{1,2})(\d+)$/u.exec(text);
-	if (badge === null) return status;
-	return `${prefix}${badge[1]} ${badge[2]}${suffix}`;
+	const badge = badgeOf(text);
+	if (badge !== undefined) return `${prefix}${badge.icon} ${badge.count}${suffix}`;
+	const word = /^([^\p{L}\p{N}\s]{1,2}?)([^\d\s].*)$/u.exec(text);
+	if (word === null) return status;
+	return `${prefix}${word[1]} ${word[2]}${suffix}`;
 }
 
 /**
  * The badge tightened: `✗ 1` becomes `✗1`, and its colour comes with it.
  *
- * Exactly two tokens, the second all digits — the test {@link compactStatus} makes — so a word chip
- * passes through whole. This is the step a line takes when it tightens, and every badge on the row
- * takes it at one rung, together, so two shapes never meet on one line.
+ * A badge only — the test {@link badgeOf} makes — so a word chip passes through whole and keeps its
+ * space until {@link compactStatus} takes its word. This is the step a line takes when it tightens,
+ * and every badge on the row takes it at one rung, together: a mixed row draws `✗1 · ≡ plan`, the
+ * count tightened and the word still whole.
  */
 export function tightenStatus(status: string): string {
 	const { prefix, text, suffix } = partsOf(status);
-	const tokens = text.split(/\s+/).filter(Boolean);
-	const icon = tokens[0] ?? "";
-	const count = tokens[1] ?? "";
-	if (tokens.length !== 2 || !/^\d+$/u.test(count)) return status;
-	return `${prefix}${icon}${count}${suffix}`;
+	const badge = badgeOf(text);
+	if (badge === undefined) return status;
+	return `${prefix}${badge.icon}${badge.count}${suffix}`;
 }
 
 /**
@@ -63,14 +84,27 @@ export function tightenStatus(status: string): string {
  * count (`↺ 2`) is a badge: it keeps the count and drops the space (`↺2`),
  * because the number is the state. The leading open and trailing reset SGR
  * sequences are reattached around the compacted text, so a red `✗1` stays red
- * instead of losing its colour exactly when the bar tightens. Requiring exactly
- * two tokens (rather than "the last token is numeric") keeps a numeric label
- * like `≡ plan · 2024` from being mistaken for a count.
+ * instead of losing its colour exactly when the bar tightens. The same badge
+ * test keeps a numeric label like `≡ plan · 2024` from being mistaken for a
+ * count.
  */
 export function compactStatus(status: string): string {
 	const { prefix, text, suffix } = partsOf(status);
-	const tokens = text.split(/\s+/).filter(Boolean);
-	const icon = tokens[0] ?? "";
-	const compact = tokens.length === 2 && /^\d+$/.test(tokens[1]) ? `${icon}${tokens[1]}` : icon;
+	const badge = badgeOf(text);
+	const compact = badge === undefined ? (text.split(/\s+/).filter(Boolean)[0] ?? "") : `${badge.icon}${badge.count}`;
 	return `${prefix}${compact}${suffix}`;
+}
+
+/**
+ * The label part of a themed status chip: its text at rest, sanitized to one safe line, minus its mark.
+ *
+ * Respacing first is the order a caller used to own: `chipLabel` used to receive an already-spaced chip
+ * and strip the mark itself, which ate the whole word of a chip written tight (`⑂smoke`). Here the two
+ * steps are one function that cannot be called out of order.
+ */
+export function chipLabel(raw: string): string {
+	const { text } = partsOf(spacedStatus(raw));
+	return sanitizeLine(text)
+		.replace(/^\S+\s*/, "")
+		.trim();
 }
