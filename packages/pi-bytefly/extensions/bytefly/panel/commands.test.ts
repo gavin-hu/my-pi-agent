@@ -8,9 +8,9 @@ import { join } from "node:path";
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { withAgentDir } from "../../../../../test/helpers/env.ts";
 import { fakeTheme } from "../../../../../test/helpers/fakes.ts";
-import { bootPanel, pathRow, skillIndex, userRow } from "../../../../../test/helpers/fixtures/panel.ts";
+import { bootPanel, commandDiscovery, pathRow, skillIndex, userRow } from "../../../../../test/helpers/fixtures/panel.ts";
 import { fakeSettings } from "../../../../../test/helpers/fixtures/settings.ts";
-import { makeDiscovery, skillItem } from "../../../../../test/helpers/fixtures/picker.ts";
+import { makeDiscovery, packageExtension, skillItem } from "../../../../../test/helpers/fixtures/picker.ts";
 import { writeScope } from "./scope-memory.ts";
 import { SHIPPED_THEMES_DIR } from "./themes.ts";
 import { MAX_SETTING_ROWS } from "./settings.ts";
@@ -23,6 +23,21 @@ type ScreenFactory = (
 	keybindings: Record<string, never>,
 	done: (result?: void) => void,
 ) => { render: (width: number) => string[] };
+
+/** The frame `/bytefly settings` mounts, at 96 columns and 40 rows, so every heading is drawn. */
+async function settingsFrame(discover?: () => Promise<ReturnType<typeof commandDiscovery>>): Promise<string> {
+	const { commands } = bootPanel({ discover });
+	const { ctx } = fakeCtx({ mode: "tui", extra: { isProjectTrusted: () => true } });
+	let rendered = "";
+	ctx.ui.custom = async (factory: ScreenFactory) => {
+		const component = factory({ requestRender: () => {}, terminal: { rows: 40 } }, fakeTheme, {}, () => {});
+		rendered = component.render(96).join("\n");
+		return undefined;
+	};
+
+	await commands.get("bytefly").handler("settings", ctx);
+	return rendered;
+}
 
 describe("bytefly panel command", () => {
 	test("registers one /bytefly command", () => {
@@ -252,6 +267,24 @@ describe("bytefly panel modes", () => {
 
 		expect(rendered).toContain(`Settings ${MAX_SETTING_ROWS}`);
 		expect(rendered).toContain("Startup screen");
+	});
+
+	test("says a heading's extension is missing where it mounts the screen", async () => {
+		const frame = await settingsFrame();
+
+		expect(frame).toContain("Board (3) · not installed");
+		expect(frame).toContain("Team (3) · not installed");
+	});
+
+	test("reads both discovery views, so a facet configured in Project is installed here", async () => {
+		// The extension resolves in the session's view alone: a reading of the global view
+		// would call a loaded `team` extension missing on the machine that runs it.
+		const frame = await settingsFrame(async () =>
+			makeDiscovery({ extensions: [], effectiveExtensions: [packageExtension("team", true)] }).discovery,
+		);
+
+		expect(frame).toContain("Team (3)");
+		expect(frame).not.toContain("not installed");
 	});
 
 	test("mounts the dock screen on the Skills section in TUI mode", async () => {
