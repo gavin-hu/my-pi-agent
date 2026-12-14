@@ -38,7 +38,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, posix, relative } from "node:path";
+import { isAbsolute, join, posix, relative } from "node:path";
 import { $ } from "bun";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "../test/helpers/env.ts";
 import { createFakePi } from "../test/helpers/fakes.ts";
@@ -223,7 +223,10 @@ export function carriedLibraryProblems(name: string, paths: readonly string[], a
 
 /** What a bare `@gavin-hu/pi-bytefly/lib/…` landing outside the install means: the checkout answered instead. */
 export function resolutionProblems(name: string, resolved: string, install: string): string[] {
-	if (resolved.startsWith(`${install}/`)) return [];
+	// Relative rather than a prefix: Windows resolves `\` where the scratch tree was made with the same, and a
+	// separator is not a directory it left.
+	const inside = relative(install, resolved);
+	if (!inside.startsWith("..") && !isAbsolute(inside)) return [];
 	return [`${name}: @gavin-hu/pi-bytefly/lib/… resolves to ${resolved}, outside the install at ${install}`];
 }
 
