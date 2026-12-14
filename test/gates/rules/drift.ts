@@ -12,8 +12,15 @@ import { drifted, type Row, total } from "../../helpers/ratchet.ts";
 import type { Law } from "../law.ts";
 import { kindDirs, type Tree, withFiles } from "../tree.ts";
 
-/** The catalog's two ceilings, which may only fall. */
-const CATALOG_WORDS = 466;
+/**
+ * The catalog's two ceilings, which may only fall.
+ *
+ * The catalog ceiling pins the shape it measures: #1768 removed a column and took it 565 → 466, and
+ * #1770 re-pinned it 466 → 479 for the `Group` column — sixteen one-word cells against the nineteen
+ * words the four merged table headers gave back. Measured, not rounded up: the shelf is the count,
+ * so the next added word fails here rather than passing as headroom.
+ */
+const CATALOG_WORDS = 479;
 const ROW_WORDS = 35;
 
 /** The contributor guide's ceiling, which only a trim may lower. */
