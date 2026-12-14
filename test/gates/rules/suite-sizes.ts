@@ -13,9 +13,8 @@
  */
 
 import { drifted, type Row, total } from "../../helpers/ratchet.ts";
-import { declaredRootSuites, declaredSuiteFiles } from "../../suite-manifest.ts";
 import type { Law } from "../law.ts";
-import { type Tree, withFiles } from "../tree.ts";
+import { type Tree, suitePaths, withFiles } from "../tree.ts";
 
 /** The bar `test/README.md` states, in lines. */
 const SUITE_BAR = 400;
@@ -56,9 +55,9 @@ function readLedger(tree: Tree): { named: Record<string, NamedSuite>; problems: 
 	return { named, problems };
 }
 
-/** Every suite the bar measures, by the manifest, and the ones the tree actually holds. */
+/** Every suite the bar measures: the tree's own `*.test.ts` files, where the path is the declaration. */
 function suites(tree: Tree): string[] {
-	return [...declaredSuiteFiles(), ...declaredRootSuites()].filter((path) => tree.text(path) !== undefined);
+	return suitePaths(tree).filter((path) => tree.text(path) !== undefined);
 }
 
 /** A suite's height, counted the way a line count does. */

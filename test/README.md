@@ -325,7 +325,8 @@ gate is stated in the test.
    behaviour, not by module. A suite may cover several source modules, and a
    module may be covered by more than one suite. Exercise the public contract,
    use one setup per capability, and table-drive cases that share a shape. The
-   declared suite list is `test/suite-manifest.ts`.
+   path is the declaration: a `*.test.ts` under `extensions/`, `lib/`, `scripts/`, or
+   `test/` is a suite.
 2. **Library suites** (`lib/<area>.test.ts`, `lib/surface/tui/<area>.test.ts`) — the
    same grouping over a `lib/` subsystem, keeping pure-unit and platform-seam
    contracts.
@@ -339,9 +340,8 @@ gate is stated in the test.
    `treeOf({…})` or `withFiles(realTree(), {…})`.
 
    A contract that cannot be a law — it needs the runtime, git, the
-   TypeScript AST, a spawned browser or a process — stays declared in
-   `test/suite-manifest.ts` and is named in `test/gates/migration.ts`
-   with its reason. That list is the ceiling on what is not yet a law,
+   TypeScript AST, a spawned browser or a process — stays a `.test.ts` contract
+   under `test/` and is named in `test/gates/migration.ts` with its reason. That list is the ceiling on what is not yet a law,
    and it may only fall.
 Rule of thumb: if a test needs `mock.module`, a global stub, or a real timer,
 the code under test is missing a seam. Add the seam instead of the mock.
@@ -616,8 +616,8 @@ inside a function is the closure and stays.
 ## Layout
 
 Tests are grouped into capability suites beside the extension or `lib/`
-subsystem they cover. `test/` holds only shared infrastructure, the suite
-manifest, and package-level contracts.
+subsystem they cover. `test/` holds only shared infrastructure and package-level
+contracts.
 
 ```text
 BEFORE  (~300 files, one per module)        AFTER  (~100 declared suites)
@@ -638,7 +638,6 @@ lib/surface/tui/<area>.test.ts
 scripts/<area>.test.ts
 test/
   README.md
-  suite-manifest.ts        # the declared suite layout: extensions, lib, scripts, and the root contracts
   helpers/                 # ALL shared doubles and fixtures
     fakes.ts  context.ts  process.ts  env.ts  entries.ts  config.ts
     git.ts    platform.ts  preload.ts  clock.ts  files.ts  comments.ts
@@ -663,7 +662,7 @@ test/
                            #   its own broken one; tree.ts, graph.ts and markdown.ts are the seams
   kernel/                  # the session double, checked against Pi by acceptance/session
   property/                # generators.ts, and the two suites that hold lib/base to it
-                           # every contract ROOT_SUITES declares, by its repo-relative path:
+                           # every contract the tree holds under `test/`, by its repo-relative path:
   test/acceptance/session.test.ts      # the session double against Pi itself: one state, both folds
   test/board-gate-actions.test.ts      # the board's write gate against every tool it can see
   test/boundaries.test.ts              # what a module may depend on, and what `lib/` may hold
@@ -708,16 +707,15 @@ test/
 
 Rules:
 
-- Every directory under `extensions/` declares at least one capability suite.
-- Every `*.test.ts` file under `extensions/`, `lib/`, and `scripts/` is declared
-  in `test/suite-manifest.ts`; `test/gates/rules/layout.ts` fails an undeclared one
-  and a declared suite that does not exist.
+- Every directory under `extensions/` holds at least one capability suite.
+- A suite's path is its declaration: every `*.test.ts` file under `extensions/`,
+  `lib/`, `scripts/`, or `test/` is a suite, and `test/gates/rules/layout.ts` fails a
+  `.test.ts` anywhere else or an extension directory without one.
 - A suite groups a capability, not a module: it may cover several modules, and a
   large module may be covered by more than one suite. Keep a suite under roughly
   400 lines; split it by capability when it grows past that. `test/gates/rules/suite-sizes.ts`
-  holds the bar for the whole tree: a capability suite and a root contract under
-  `test/` are measured by one list (`declaredRootSuites()` joins it in
-  `test/suite-manifest.ts`), the suites already past it are named there at their
+  holds the bar for the whole tree: every `.test.ts` file the tree holds is measured
+  by one walk, the suites already past it are named in `test/ledger/` at their
   height, and a named height may only fall. Each row records the suite's **setups**
   too — its top-level `describe` blocks, one capability group and the world it
   builds — at a count that may only fall for the same reason: a second world in one
@@ -737,11 +735,11 @@ Rules:
   tells the next reader which bar the work was near — leaving it out costs the
   explanation, never the run.
 - Helper files live only under `test/helpers/`.
-- A contract under `test/` is declared in `ROOT_SUITES` in `test/suite-manifest.ts`, and that list is
-  the whole set: `test/gates/rules/layout.ts` compares the directory against it, so an undeclared root
-  file and a declared one that is gone are the same failure. A package-wide rule that needs only the
-  tree's text is a law under `test/gates/rules/` instead, and `test/gates/migration.ts` names each
-  contract still not one, with its reason — that list may only fall.
+- A contract under `test/` is a `.test.ts` file the tree holds there: `test/gates/rules/test-docs.ts`
+  requires `test/README.md` to list every one and no file the tree does not hold, so a root contract
+  and its inventory row go together. A package-wide rule that needs only the tree's text is a law
+  under `test/gates/rules/` instead, and `test/gates/migration.ts` names each contract still not one,
+  with its reason — that list may only fall.
 - A test that asserts platform behaviour pins it through the injectable seam
   (`isWindows: () => false`) rather than the ambient `process.platform`: the
   suite runs on all three OSes and the seam is how the other two are simulated.
