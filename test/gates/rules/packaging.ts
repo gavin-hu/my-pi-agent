@@ -25,7 +25,7 @@
  */
 
 import type { PackageManifest } from "../../helpers/packages.ts";
-import { packagesOf } from "../graph.ts";
+import { join, packagesOf } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -34,10 +34,13 @@ function surfaceOf(entry: string): string {
 	return entry.split("/").at(-2) ?? entry;
 }
 
-/** A declared path as the package root spells it: `./packages/pi-bytefly/skills` is `./skills`. */
-function atPackageRoot(path: string): string {
-	const inside = /^\.\/packages\/[^/]+\/(.+)$/u.exec(path);
-	return inside?.[1] === undefined ? path : `./${inside[1]}`;
+/**
+ * A declared path as the tree spells it: the root's `./packages/pi-bytefly/skills` and that pack's
+ * `./skills` name one directory, so a manifest is read against the tree it points into and not the shape
+ * its own root prefers.
+ */
+function asTreePath(pkg: PackageManifest, path: string): string {
+	return join(pkg.root, path);
 }
 
 /** The version a tree's names share, or the drift between them. */
@@ -198,9 +201,11 @@ function surfaceProblems(root: PackageManifest, pkgs: readonly PackageManifest[]
 /** The fields one package owns and the all-in-one restates: themes whole, skills merged. */
 const SHARED: readonly { field: string; of: (pkg: PackageManifest) => readonly string[]; merged: boolean }[] = [
 	// Skills are the one merged field: every pack's `skills/` lands in the all-in-one's one directory, so
-	// the all-in-one declares the pack's paths as a set and not the single owner themes have.
-	{ field: "pi.skills", of: (pkg) => pkg.skills.map(atPackageRoot), merged: true },
-	{ field: "pi.themes", of: (pkg) => pkg.themes.map(atPackageRoot), merged: false },
+	// the all-in-one declares a directory per pack and not the single owner themes have. Each path is read
+	// as the tree spells it, because both packs say `./skills` — a spelling they share however the root's
+	// list points, which is how a checkout came to load five of the six skills the packs ship.
+	{ field: "pi.skills", of: (pkg) => pkg.skills.map((path) => asTreePath(pkg, path)), merged: true },
+	{ field: "pi.themes", of: (pkg) => pkg.themes.map((path) => asTreePath(pkg, path)), merged: false },
 ];
 
 /** Two lists of paths as the one set they claim, so order and repetition are not the claim. */
@@ -228,7 +233,7 @@ function sharedProblems(root: PackageManifest, pkgs: readonly PackageManifest[],
 			const union = [...new Set(written.flat())];
 			if (!sameSet(mine, union)) {
 				problems.push(
-					`package.json: ${field} is ${mine.join(",") || "absent"}, and the packs carry ${union.join(", ")} — the all-in-one merges every pack's skills`,
+					`package.json: ${field} reaches ${mine.join(", ") || "nothing"}, and the packs fill ${union.join(", ")} — the all-in-one names each pack's directory, path for path`,
 				);
 			}
 			continue;
