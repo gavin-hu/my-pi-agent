@@ -1,5 +1,5 @@
 /**
- * What a shell command *is*, as five families of "the model wrote a program instead".
+ * What a shell command *is*, as six families of "the shell was asked for a job a tool owns".
  *
  * A model that cannot find a tool does not stop; it reaches for the one interpreter every session
  * already has and writes forty lines that answer a slightly different question. The cost is not the
@@ -8,9 +8,11 @@
  * families are read as *families* — one rule per construct, not a list of banned spellings — so moving
  * from `python -c` to `node -e` to `ruby -e` cannot walk around the gate.
  *
- * Nothing here decides whether a command is useful. A read is never a fragment, and every check below
- * is about the *form* of the call: code passed as an argument, a file edited in place, a program piped
- * in from the network, a package run without a version, or one of those hidden behind a wrapper.
+ * Nothing here decides whether a command is useful. Every check below is about the *form* of the call:
+ * code passed as an argument, a file edited in place, a program piped in from the network, a package
+ * run without a version, a recursive walker pointed at a whole disk, or one of those hidden behind a
+ * wrapper. The walk is the odd one — a read, refused for its root rather than for its kind, because no
+ * filter inside the command bounds how far it descends.
  *
  * Value-only and free of I/O: the one question that needs the disk — does the script this interpreter
  * names exist — is asked through `options.exists`, which the extension answers from the checkout and a
@@ -19,7 +21,13 @@
  */
 
 /** A family of program-shaped call. The name is the refusal's first line, so it reads as prose. */
-export type Family = "program" | "in-place edit" | "pipe to shell" | "unpinned runner" | "unwrapped";
+export type Family =
+	| "program"
+	| "in-place edit"
+	| "pipe to shell"
+	| "unpinned runner"
+	| "unwrapped"
+	| "whole-disk walk";
 
 /** One refused call: which family, the construct to quote, and the command a wrapper was hiding. */
 export interface Fragment {
@@ -103,6 +111,35 @@ const BUN_SUBCOMMANDS = new Set([
 	"x",
 ]);
 
+/**
+ * Recursive walkers, and the flags that bound where they descend.
+ *
+ * `find`'s two are a depth and a device; `du` takes the same two under every spelling it spells them.
+ * `-prune` and `-not -path` are absent on purpose: both filter what is printed while every branch is
+ * still entered.
+ */
+const WALKERS: Record<string, readonly string[]> = {
+	find: ["-maxdepth", "-xdev"],
+	du: ["-d", "--max-depth", "-x", "--one-file-system"],
+};
+
+/** Walkers that descend only when a flag says so — `ls -R`, `grep -r` — and the flag that says it. */
+const RECURSIVE: Record<string, RegExp> = {
+	ls: /^(?:-[a-zA-Z]*R[a-zA-Z]*|--recursive)$/,
+	grep: /^(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive|--dereference-recursive)$/,
+};
+
+/**
+ * The roots every volume starts at: `/` itself, the mount point, and a home named whole.
+ *
+ * A closed list, because the refusal is a promise about the disk: `/Users/<one>` is every file that
+ * session can read, while `/Users/<one>/repo` is a scope like any other.
+ */
+const WHOLE_DISK = new Set(["/", "/Volumes", "~", "~/", "$HOME", "$HOME/", "${HOME}", "${HOME}/"]);
+
+/** A home named by its one directory: `/Users/gavin`, `/home/u`, either with a trailing slash. */
+const HOME_ROOT = /^\/(?:Users|home)\/[^/]+\/?$/;
+
 /** Words that wrap a command without being it; the command starts after them. */
 const WRAPPERS = new Set(["env", "time", "sudo", "nice", "nohup", "command", "exec", "stdbuf", "caffeinate"]);
 
@@ -175,6 +212,7 @@ function firstFragment(command: string, options: ShapeOptions, depth: number): F
 		const head = words[0];
 		if (head === undefined) continue;
 		if (isEdit(head, words, segment.text)) return { family: "in-place edit", quote: quote(segment.text) };
+		if (isWalk(head, words)) return { family: "whole-disk walk", quote: quote(segment.text) };
 		if (isProgram(head, words, segment.text, pipedIn(segments, index), options))
 			return { family: "program", quote: quote(segment.text) };
 		if (isPiped(segments, index)) return { family: "pipe to shell", quote: quote(segment.text) };
@@ -195,6 +233,48 @@ function isEdit(head: string, words: readonly string[], text: string): boolean {
 	if (WRITERS.has(name)) return words.slice(1).some((word) => !word.startsWith("-") && !isDevice(word));
 	if (name === "dd" && words.some((word) => word.startsWith("of=") && !isDevice(word.slice(3)))) return true;
 	return redirectTargets(text).some((target) => !isDevice(target) && !target.startsWith("&"));
+}
+
+/**
+ * A recursive walker pointed at a whole disk: `find / -name x`, `du -sh /`, `ls -R /`, `grep -rn x /`.
+ *
+ * Three questions, in this order: is the command a walker at all; does the command already bound the
+ * walk; and is a bare root among its paths. The middle question is the whole design, because the bound
+ * has to be in the command — the walk starts before a single line of output could be read, which is why
+ * the nine-minute `find /` could not be stopped by the `| head` on the end of it.
+ */
+function isWalk(head: string, words: readonly string[]): boolean {
+	const name = bare(head);
+	const bounds = WALKERS[name];
+	const recursive = RECURSIVE[name];
+	if (bounds === undefined && recursive === undefined) return false;
+	const args = words.slice(1);
+	// `ls` and `grep` read one directory until a flag says otherwise, so without it there is no walk.
+	if (recursive !== undefined && !args.some((word) => recursive.test(word))) return false;
+	if (bounds !== undefined && args.some((word) => bounds.some((bound) => bounding(word, bound)))) return false;
+	return pathsOf(name, args).some((word) => WHOLE_DISK.has(word) || HOME_ROOT.test(word));
+}
+
+/**
+ * Whether a word bounds the walk: the flag itself, `--flag=value`, or a short flag inside a bundle.
+ *
+ * `du -sx` is `du -s -x`, and a bound that only reads `-x` on its own would refuse a bounded walk.
+ */
+function bounding(word: string, flag: string): boolean {
+	if (word === flag || word.startsWith(`${flag}=`)) return true;
+	return flag.length === 2 && /^-[a-zA-Z]+$/.test(word) && word.includes(flag.slice(1));
+}
+
+/**
+ * The words a root can be read from.
+ *
+ * `grep`'s pattern is the first word that is not a flag, and it is text rather than a path: a search
+ * for `/` is a search, so that word is dropped before the roots are read.
+ */
+function pathsOf(name: string, args: readonly string[]): readonly string[] {
+	if (name !== "grep") return args;
+	const at = args.findIndex((word) => !word.startsWith("-"));
+	return at < 0 ? args : [...args.slice(0, at), ...args.slice(at + 1)];
 }
 
 /** An interpreter given a program: inline code, stdin, a heredoc, or a script that is not on disk. */
