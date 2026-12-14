@@ -394,7 +394,7 @@ describe("the tool surface's schema", () => {
 		// The walk above can only be trusted if its two rules answer: a repair that made both vacuous
 		// would leave this suite green and the prompt free to lie again.
 		expect(claimedVerbs("`move` to `done`: the merge the chain cannot name.", LANES)).toEqual(["move"]);
-		expect(claimedVerbs("`advance` to `done`: the merge the chain cannot name.", LANES)).toEqual(["advance"]);
+		expect(claimedVerbs("`close` to `done`: the merge the chain cannot name.", LANES)).toEqual(["close"]);
 		expect(spans("`sign`, `present` and `hand`: a line")).toEqual(["sign", "present", "hand"]);
 	});
 });

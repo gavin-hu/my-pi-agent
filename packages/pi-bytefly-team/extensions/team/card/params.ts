@@ -81,7 +81,7 @@ export const CardParams = Type.Object({
 		Type.String({
 			maxLength: MAX_WAITING,
 			description:
-				"`park`, required: what it waits on, one line; `advance` on a blocked card: the ruling that lifts it.",
+				"`park`, required: what it waits on, one line; `resume` on a blocked card: the ruling that lifts it.",
 		}),
 	),
 	waive: Type.Optional(
@@ -93,13 +93,13 @@ export const CardParams = Type.Object({
 	instruction: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`advance` to `done`: why, for an unsigned merge on the chain.",
+			description: "`close` to `done`: why, for an unsigned merge on the chain.",
 		}),
 	),
 	landed: Type.Optional(
 		Type.String({
 			maxLength: 40,
-			description: "`advance` to `done`: a merge no chain names.",
+			description: "`close` to `done`: a merge no chain names.",
 		}),
 	),
 	note: Type.Optional(
