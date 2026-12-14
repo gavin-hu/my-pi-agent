@@ -224,6 +224,10 @@ describe("what an installed name loads", () => {
 			"team: @gavin-hu/pi-bytefly/lib/… resolves to /repo/packages/pi-bytefly/lib/host/env.ts, outside the install at /tmp/x/install",
 		]);
 		expect(resolutionProblems("team", inside, "/tmp/x/install")).toEqual([]);
+		// Each platform's own separator: the install is made with it, so the judgement is a relative path.
+		const scratch = join(tmpdir(), "pi-install-case");
+		expect(resolutionProblems("team", join(scratch, "node_modules", "a", "lib", "env.ts"), scratch)).toEqual([]);
+		expect(resolutionProblems("team", join(scratch, "..", "checkout", "lib", "env.ts"), scratch)).toHaveLength(1);
 	});
 
 	test("holds the installed entries to the ones its manifest declares, both ways", () => {
@@ -239,7 +243,7 @@ describe("what an installed name loads", () => {
 
 describe("what the scratch install asks for", () => {
 	test("names a registry range it has no override for", () => {
-		// A facet's staged manifest depends on the base at the released number, which `--offline` cannot answer.
+		// A facet's staged manifest depends on the base at the released number, which the tarballs cannot answer.
 		const facet: Manifest = { name: "code", dependencies: { "@gavin-hu/pi-bytefly": "0.35.0" } };
 		expect(overrideProblems(facet, {})).toEqual([
 			"code: depends on @gavin-hu/pi-bytefly at 0.35.0, and the install has no override for it — name @gavin-hu/pi-bytefly under overrides as its tarball",
@@ -347,7 +351,7 @@ describe("the five names this workspace publishes", () => {
 		"installs into a scratch tree, and loads exactly the entries it declares",
 		async () => {
 			// The half a tarball listing cannot answer (#1659): what an install puts on disk, and what loads
-			// from there — five real tarballs, one offline `bun install`, and every installed entry.
+			// from there — five real tarballs, one `bun install --prefer-offline`, and every installed entry.
 			expect(await installProblems()).toEqual([]);
 		},
 		INSTALL_BUDGET_MS,

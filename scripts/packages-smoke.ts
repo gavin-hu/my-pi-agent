@@ -13,11 +13,13 @@
  * tarball carries, every entry its installed manifest declares imported through the fake runtime, and the
  * library its entries name by a bare specifier resolving into the install rather than into this checkout.
  *
- * The install runs `bun install --offline` against those tarballs: the five arrive as `file:` ranges, the host
- * peers are symlinked in from this checkout (a consumer's Pi is what supplies them), and every third-party
- * name is pinned by `overrides` to the version this checkout installed — a fresh resolution asks the
- * registry for the newest of each range, and this machine's mirror does not carry several of them, while
- * the cache does hold every version the tree runs. A released version is judged the same way from the
+ * The install runs `bun install --prefer-offline` against those tarballs: the five arrive as `file:` ranges, the
+ * host peers are symlinked in from this checkout (a consumer's Pi is what supplies them), and every
+ * third-party name is pinned by `overrides` to the version this checkout installed — a fresh resolution asks
+ * the registry for the newest of each range, and this machine's mirror does not carry several of them, while
+ * the cache holds every version the tree runs. `--prefer-offline` rather than `--offline`: a fresh runner has
+ * the tarballs in its cache and none of the manifests a resolution reads, so a hard offline reds there naming
+ * packages the checkout itself installed. A released version is judged the same way from the
  * registry instead; the tarball comparison is the part that source skips, because there is no tarball here
  * to compare against. `pack` is the package manager's own, so a `files` pattern that npm honours differently
  * from bun is the one thing this cannot see.
@@ -36,7 +38,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, posix, relative } from "node:path";
+import { isAbsolute, join, posix, relative } from "node:path";
 import { $ } from "bun";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "../test/helpers/env.ts";
 import { createFakePi } from "../test/helpers/fakes.ts";
@@ -221,17 +223,20 @@ export function carriedLibraryProblems(name: string, paths: readonly string[], a
 
 /** What a bare `@gavin-hu/pi-bytefly/lib/…` landing outside the install means: the checkout answered instead. */
 export function resolutionProblems(name: string, resolved: string, install: string): string[] {
-	if (resolved.startsWith(`${install}/`)) return [];
+	// Relative rather than a prefix: Windows resolves `\` where the scratch tree was made with the same, and a
+	// separator is not a directory it left.
+	const inside = relative(install, resolved);
+	if (!inside.startsWith("..") && !isAbsolute(inside)) return [];
 	return [`${name}: @gavin-hu/pi-bytefly/lib/… resolves to ${resolved}, outside the install at ${install}`];
 }
 
 /**
  * What a staged manifest asks for that the scratch tree cannot answer.
  *
- * A facet's staged manifest depends on the base at the exact released version, which is a registry range:
- * `bun install --offline` refuses it, and the red reads as a packaging fault rather than a missing row. So
- * the same five names are named again under the install's `overrides`, and this is the judgement that says
- * which one is missing rather than letting the package manager say it.
+ * A facet's staged manifest depends on the base at the exact released version, which is a registry range the
+ * install cannot answer from the tarballs it was given, and the red reads as a packaging fault rather than a
+ * missing row. So the same five names are named again under the install's `overrides`, and this is the
+ * judgement that says which one is missing rather than letting the package manager say it.
  */
 export function overrideProblems(
 	manifest: Manifest,
@@ -400,8 +405,8 @@ function writeInstall(dir: string, dependencies: Record<string, string>, overrid
 }
 
 /**
- * What a failed install says: the dependencies the package manager could not resolve, and the `bun install`
- * that warms the cache. A cold cache reds naming a package, never a packaging fault.
+ * What a failed install says: the names the package manager could not resolve, and the one thing to check. A
+ * cold cache or a mirror that lags the ranges reds naming a package, never as a packaging fault.
  */
 function installFailure(dir: string, code: number, stderr: string): string {
 	const said = stderr
@@ -409,7 +414,7 @@ function installFailure(dir: string, code: number, stderr: string): string {
 		.filter((line) => line.startsWith("error:"))
 		.slice(0, 3)
 		.join(" ");
-	return `the install in ${dir} exited ${code}: ${said} — \`bun install\` in the checkout warms the cache this reads`;
+	return `the install in ${dir} exited ${code}: ${said} — the registry's answer for a name this checkout installs, not a packaging fault`;
 }
 
 /** Where the five come from: the staged tarballs, or the registry a publish wrote. */
@@ -457,7 +462,8 @@ export async function installProblems(options: InstallOptions = {}): Promise<str
 		// The five host peers are this checkout's copies, present before the install: a peer the tree already
 		// satisfies is not one bun fetches, and Pi's own packages are the consumer's to supply.
 		linkHostPeers(join(dir, "node_modules"));
-		const run = await (registry ? $`bun install` : $`bun install --offline --omit=peer`).cwd(dir).nothrow().quiet();
+		const install = registry ? $`bun install` : $`bun install --prefer-offline --omit=peer`;
+		const run = await install.cwd(dir).nothrow().quiet();
 		if (run.exitCode !== 0) return [...problems, installFailure(dir, run.exitCode, run.stderr.toString())];
 
 		for (const pkg of PUBLISHED) {
