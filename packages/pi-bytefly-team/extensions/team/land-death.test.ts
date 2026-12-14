@@ -103,7 +103,7 @@ function host(script: Record<string, Answer | Answer[]>) {
 /** Land card 1 through the door, with the seat faked and the store real. */
 async function land(store: BoardStore, script: Record<string, Answer | Answer[]>) {
 	const { pi, git } = host(script);
-	const seat = async (): Promise<LandSeat> => ({ read: LEASED, now: 0, namer });
+	const seat = async (): Promise<LandSeat> => ({ read: LEASED, now: 0, namer, renew: async () => undefined });
 	const answer = await landCardDoor({
 		pi,
 		runtime: { store: async () => store, cross: async () => undefined },

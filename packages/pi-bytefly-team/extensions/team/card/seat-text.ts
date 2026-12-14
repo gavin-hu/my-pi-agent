@@ -140,23 +140,37 @@ export async function seatTakeRefusal(input: { store: BoardStore; me: Actor }): 
 }
 
 /**
+ * Renew the lease of the session spending it, whatever the board's authority is.
+ *
+ * One body for the two doors that spend the office: the pen's heartbeat before a call, and the landing
+ * about to merge under the lease it holds (#1750). The test is the record naming this holder and the term
+ * being near its end — a lapsed term is past `RENEW_AFTER_MS`, so one threshold serves a nearly-spent and
+ * an already-lapsed lease alike — and a fresh term costs one read and no write. Every refusal is the
+ * store's answer and not this call's business: the door has already decided the call may be spent, and a
+ * heartbeat that could refuse it would be a second gate.
+ */
+export async function renewIfOurs(file: SeatFile & { holder: SeatHolder | undefined }): Promise<void> {
+	if (file.holder === undefined) return;
+	const read = await readSeat(file.dir).catch(() => undefined);
+	if (read?.kind !== "lease" || !sameSeat(read.lease.holder, file.holder)) return;
+	// The same threshold the turn's reconcile uses, so a call at the top of a term moves nothing.
+	if (read.lease.leaseUntil - file.now >= RENEW_AFTER_MS) return;
+	await renewSeat({ dir: file.dir, lockDir: file.lockDir, now: file.now, holder: file.holder }).catch(() => undefined);
+}
+
+/**
  * Renew an unattended board's office before a call spends its pen.
  *
  * A turn is one stretch of work and the term is ten minutes, so a session that signs and lands at the
  * end of a long turn would otherwise be spending a lease that lapsed while it worked — and a lapsed
  * lease is one another `/lead` may take (`takeRefusal` lets an expired record go). The renewal is the
  * pen's own heartbeat, and it is only the unattended board's: on a `person` board the lead does not
- * act, so there is nothing to keep alive. Costless when the term is fresh — a read and no write.
+ * act, so there is nothing to keep alive. The renewal itself is {@link renewIfOurs}; this is its
+ * authority gate and nothing more, so the threshold cannot be written a second time here.
  */
 export async function renewForPen(
 	file: SeatFile & { holder: SeatHolder | undefined; authority: BoardAuthority },
 ): Promise<void> {
-	if (file.authority !== "lead" || file.holder === undefined) return;
-	const read = await readSeat(file.dir).catch(() => undefined);
-	if (read?.kind !== "lease" || !sameSeat(read.lease.holder, file.holder)) return;
-	// The same threshold the turn's reconcile uses, so a call at the top of a term moves nothing.
-	if (read.lease.leaseUntil - file.now >= RENEW_AFTER_MS) return;
-	// A refusal is the store's answer and not this call's business: the gate has already decided
-	// whether the pen may be spent, and a heartbeat that could refuse the call would be a second gate.
-	await renewSeat({ dir: file.dir, lockDir: file.lockDir, now: file.now, holder: file.holder }).catch(() => undefined);
+	if (file.authority !== "lead") return;
+	await renewIfOurs(file);
 }

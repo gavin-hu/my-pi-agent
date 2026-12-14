@@ -24,7 +24,7 @@ import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { BoardSession } from "./session.ts";
 import type { CardOp } from "./answer.ts";
-import type { MutateResult } from "./door.ts";
+import type { BoardStore, MutateResult } from "./door.ts";
 import { LAND_BRANCH, LAND_REMOTE, type LandRow } from "./land.ts";
 import { loadLandingVerb } from "./verb.ts";
 import { deliverNotice } from "./notices.ts";
@@ -61,6 +61,14 @@ export interface LandSeat {
 	read: SeatRead;
 	now: number;
 	namer: SeatNamer;
+	/**
+	 * Keep the office this landing is about to spend, on any board's authority (#1750).
+	 *
+	 * A lease that lapsed while the review ran still names this holder, and the door that spends it is the
+	 * door that renews it — one write, best effort, before the verb. It is not the safety argument: the
+	 * fence re-reads the seat immediately before the push, and that is the guard against a peer's take.
+	 */
+	renew(holder: SeatHolder): Promise<void>;
 }
 
 /** What the door is handed: the tool's call, and the session making it. */
@@ -187,18 +195,31 @@ export function reloadLine(rows: readonly LandRow[]): string | undefined {
 /**
  * The seat a landing asks, assembled from the session that is asking.
  *
- * One body for the two doors that land — the tool's and `/board`'s — because the three facts are the
+ * One body for the two doors that land — the tool's and `/board`'s — because the four facts are the
  * session's own: the lease beside the board's directory, the roster the holder's word is resolved from,
- * and the clock the term is measured on. A door that assembled them itself would be the second copy of a
- * rule about where a lease lives, and it would be the copy to drift (#1736).
+ * the clock the term is measured on, and the renewal that keeps the office the landing is about to spend
+ * (#1750). A door that assembled them itself would be the second copy of a rule about where a lease
+ * lives, and it would be the copy to drift (#1736).
  */
-export async function landSeatFrom(session: BoardSession, dir: string, cwd: string): Promise<LandSeat> {
-	const { readSeat } = await session.defer.seatLease.get();
+export async function landSeatFrom(
+	session: BoardSession,
+	store: Pick<BoardStore, "dir" | "lockDir">,
+	cwd: string,
+): Promise<LandSeat> {
+	const { readSeat, renewIfOurs } = await session.defer.seatLease.get();
 	const { namedRows, wordFor } = await session.defer.teammate.get();
 	// A bus that cannot be read is not a refusal that cannot be worded: the namer falls back to the id's
 	// tail, which is what a reader of a one-session board needs anyway.
 	const rows = namedRows((await session.roster(cwd).catch(() => undefined)) ?? []);
-	return { read: await readSeat(dir), namer: (id: string) => wordFor(id, rows), now: session.now() };
+	return {
+		read: await readSeat(store.dir),
+		namer: (id: string) => wordFor(id, rows),
+		now: session.now(),
+		// The fourth fact, and the one this card adds: the office is kept by the door that spends it, through
+		// the same body the pen's heartbeat uses, off any board's authority.
+		renew: (holder: SeatHolder) =>
+			renewIfOurs({ dir: store.dir, lockDir: store.lockDir(), now: session.now(), holder }),
+	};
 }
 
 /**
@@ -322,6 +343,10 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		branch: evidence.branch,
 		...(evidence.tree === undefined ? {} : { tree: evidence.tree }),
 	};
+	// The office is spent by this call, so the call keeps it: after every refusal the door can answer and
+	// before the verb, one write renews a lease that lapsed while the review ran (#1750). A store that
+	// cannot write costs a fresh term, not the merge — the fence below is the guard against a peer's take.
+	await seated.renew(holder);
 	const answer = await loaded.verb.landCard({
 		card,
 		cwd: resolveEffectiveCwd(ctx.cwd),

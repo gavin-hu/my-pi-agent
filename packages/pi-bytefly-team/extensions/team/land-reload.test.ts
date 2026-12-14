@@ -119,7 +119,7 @@ async function land(script: Record<string, Answer | Answer[]>) {
 			return { stdout: result.stdout, stderr: result.stderr, code: result.code };
 		},
 	}).pi;
-	const seat = async (): Promise<LandSeat> => ({ read: LEASED, now: 0, namer });
+	const seat = async (): Promise<LandSeat> => ({ read: LEASED, now: 0, namer, renew: async () => undefined });
 	const answer = await landCardDoor({
 		pi,
 		runtime: board(EXECUTED),

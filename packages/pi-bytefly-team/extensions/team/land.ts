@@ -43,7 +43,7 @@ export async function landLine(door: Door, ctx: ExtensionCommandContext, parsed:
 			ctx,
 			me: personActor(),
 			card: id,
-			seat: () => landSeatFrom(door.session, store.dir, ctx.cwd),
+			seat: () => landSeatFrom(door.session, store, ctx.cwd),
 			...(door.notify === undefined ? {} : { notify: door.notify }),
 		});
 		return answer.kind === "landed"
