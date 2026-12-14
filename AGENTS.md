@@ -113,9 +113,8 @@ A landing is a merge, not a rebase and not a release.
   READMEs ([`CONTRIBUTING.md#adding-an-extension`](./CONTRIBUTING.md#adding-an-extension)).
 - A behaviour change updates its page. A branch never edits `[Unreleased]`; a release
   derives it with `bun run sync:changelog`.
-- A test file is declared in `test/suite-manifest.ts`: beside the extension or `lib/`
-  subsystem it covers, or a package-level contract under `test/`'s `ROOT_SUITES`
-  (`test/gates/rules/layout.ts`).
+- A test file is declared by its path: beside the extension or `lib/` subsystem it covers,
+  or as a package-level contract under `test/` (`test/gates/rules/layout.ts`).
 
 ## Release
 

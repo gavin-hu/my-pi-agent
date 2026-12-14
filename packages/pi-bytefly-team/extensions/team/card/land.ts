@@ -33,7 +33,6 @@ import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { askGit, gitTranscript } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { type Call, firstLine, type LandRow, parseNumstat } from "./git-call.ts";
 import { baseMovedPast } from "./landing.ts";
-import type { DeclaredSuite } from "./suite-declarations.ts";
 import type { LandingVerb } from "./verb.ts";
 
 /** The branch a landing publishes. Fixed: the record's landing is resolved against it too. */
@@ -41,9 +40,6 @@ export const LAND_BRANCH = "main";
 
 /** The remote a landing reads and publishes to. Fixed for the same reason the branch is. */
 export const LAND_REMOTE = "origin";
-
-/** The hotspot whose deletion a card may owe: the line a removed suite leaves behind. */
-export const SUITE_HOTSPOT = "test/suite-manifest.ts";
 
 /** How long one git command may take before the seam gives up on it. */
 export const LAND_TIMEOUT_MS = 120_000;
@@ -88,8 +84,8 @@ export interface LandOptions {
 	 */
 	resume?: () => Promise<{ merge: string; subject: string } | { error: string } | undefined>;
 	/**
-	 * The verb this landing runs: the subject, the scope check and the suite declarations, loaded
-	 * from disk at this call rather than held since the process imported them.
+	 * The verb this landing runs: the subject and the scope check, loaded from disk at this call
+	 * rather than held since the process imported them.
 	 *
 	 * Injected rather than imported because a cache-busted `import()` of this module cannot bust its
 	 * own static imports: the door loads them under the digest and hands them in here. The arena and
@@ -282,20 +278,6 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 			};
 		}
 		const rows = parseNumstat(numstat.out);
-		// The manifest's deletion is the one a suite's removal requires, so it is judged by the suite it
-		// names: gone from the merge is a removal, still there is a rewritten record.
-		if (rows.some((row) => row.deleted > 0 && row.path === SUITE_HOTSPOT)) {
-			const suites = await removedSuitesAbove(at, arena.base, merge, verb);
-			if (suites.kind === "failed") {
-				return { error: `${suites.message}: the merge was discarded; nothing shared changed.` };
-			}
-			if (suites.alive.length > 0) {
-				const named = suites.alive.map((suite) => `"${suite.stem}" (${suite.path})`).join(", ");
-				return {
-					error: `the landing removes the suite line ${named}, which the merge still carries — a suite's removal is the deletion the layout gate requires, while a line whose suite survives is a rewritten record: the merge was discarded; nothing shared changed.`,
-				};
-			}
-		}
 		// The last moment a steal can be stopped: after the proof, before the push. A changed seat is a
 		// landing that must not publish, and the arena below is removed either way.
 		const fenced = options.fence === undefined ? undefined : await options.fence();
@@ -528,60 +510,4 @@ async function dropBranch(options: { run: RunGit; cwd: string; branch: string })
 	const answer = await callAt(run, cwd, ["branch", "-d", branch]);
 	if (answer.ok) return `deleted the branch \`${branch}\` it landed`;
 	return `left \`${branch}\` alone (${firstLine(answer.out)})`;
-}
-
-/** The suite a removed declaration left behind: its stem, and the file the merge still has for it. */
-interface RemovedSuite {
-	stem: string;
-	path: string;
-}
-
-/** A declaration's identity: the group it sat in, and the stem it named. */
-function declarationKey(entry: DeclaredSuite): string {
-	const owner = entry.owner.kind === "extension" ? `extensions/${entry.owner.key}` : entry.owner.kind;
-	return `${owner}:${entry.stem}`;
-}
-
-/**
- * The declarations a landing stopped making while the merge still carries their file.
- *
- * A removal is legitimate when the suite left the tree; it is a rewrite when the merge still has it.
- * The unit is the declaration: several groups declare `runtime`, `tools`, `format` and `presence`,
- * so a stem's absence does not say which group lost it — only the file that group's shape spells may
- * refuse. A surviving file, or a manifest this cannot read, still refuses and names what it found.
- */
-async function removedSuitesAbove(
-	call: (args: string[]) => Promise<Call>,
-	base: string,
-	merge: string,
-	verb: Pick<LandingVerb, "declaredSuites" | "suiteFileOf">,
-): Promise<{ kind: "failed"; message: string } | { kind: "checked"; alive: RemovedSuite[] }> {
-	const before = await call(["show", `${base}:${SUITE_HOTSPOT}`]);
-	if (!before.ok) return { kind: "failed", message: `could not read the base manifest (${firstLine(before.out)})` };
-	const after = await call(["show", `${merge}:${SUITE_HOTSPOT}`]);
-	// A manifest absent from the merge tree is a manifest deletion, not an unreadable record: the
-	// merge stopped declaring every suite, so there is no alive-suite refusal to make.
-	if (!after.ok) return { kind: "checked", alive: [] };
-	const from = verb.declaredSuites(before.out);
-	const to = verb.declaredSuites(after.out);
-	if (from === undefined || to === undefined) {
-		return { kind: "failed", message: `could not read the groups ${SUITE_HOTSPOT} declares` };
-	}
-	const kept = new Set(to.map(declarationKey));
-	const removed = from.filter((entry) => !kept.has(declarationKey(entry)));
-	if (removed.length === 0) return { kind: "checked", alive: [] };
-	const tree = await call(["ls-tree", "-r", "--name-only", merge]);
-	if (!tree.ok) return { kind: "failed", message: `could not read the merge's files (${firstLine(tree.out)})` };
-	const files = new Set(
-		tree.out
-			.split("\n")
-			.map((line) => line.trim())
-			.filter((line) => line !== ""),
-	);
-	const alive: RemovedSuite[] = [];
-	for (const entry of removed) {
-		const path = verb.suiteFileOf(entry.owner, entry.stem);
-		if (files.has(path)) alive.push({ stem: entry.stem, path });
-	}
-	return { kind: "checked", alive };
 }

@@ -43,7 +43,7 @@ const MAX_DIR_MODULES = 25;
 
 /** Directories past the fan-out bar, each at its own count, which may only fall. */
 const FAN_OUT: Readonly<Record<string, number>> = {
-	"packages/pi-bytefly-team/extensions/team/card": 45,
+	"packages/pi-bytefly-team/extensions/team/card": 44,
 	// The merged entry's own level: the wiring beside `index.ts`, one module per seam a half owes the
 	// other (#1607). It fell to 22 when the merge landed and rose to 26 as the seams were named, and to
 	// 27 for `/board land` (#1736) — the fourth word body at this level, beside `sign`, `hold` and `next`.
