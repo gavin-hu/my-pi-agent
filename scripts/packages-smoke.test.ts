@@ -17,7 +17,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ALL_IN_ONE, BASE, PUBLISHED } from "./packages.ts";
 import { CASE_BUDGET_MS } from "../test/helpers/budget.ts";
-import { type Manifest, manifestProblems, pathsOf, smoke, smokeProblems } from "./packages-smoke.ts";
+import {
+	carriedLibraryProblems,
+	entryProblems,
+	installProblems,
+	installedProblems,
+	type Manifest,
+	manifestProblems,
+	overrideProblems,
+	pathsOf,
+	resolutionProblems,
+	smoke,
+	smokeProblems,
+} from "./packages-smoke.ts";
 import { stage } from "./stage.ts";
 
 /**
@@ -33,6 +45,17 @@ const PACK_ALONE_MS = 27_000;
  * to be contended and still report — the shape #1727 reded at exactly 60000 ms with nothing wrong.
  */
 const PACK_BUDGET_MS = 3 * PACK_ALONE_MS;
+
+/**
+ * The slowest the install has been measured at with nothing else on the box: 16 s — the five packs' eleven
+ * seconds of packing and five of install and load. It names the pack case's own 27 s because this case packs
+ * the same five tarballs and starves the same way; the install is not a reason to give it less room than the
+ * half it contains.
+ */
+const INSTALL_ALONE_MS = 27_000;
+
+/** What the install case declares: the same factor and the same shape as `PACK_BUDGET_MS`, and above 60 s. */
+const INSTALL_BUDGET_MS = 3 * INSTALL_ALONE_MS;
 
 const MANIFEST: Manifest = {
 	name: "@gavin-hu/pi-bytefly-code",
@@ -169,6 +192,62 @@ describe("what a staged manifest gets wrong", () => {
 	});
 });
 
+describe("what an install of one name gets wrong", () => {
+	test("refuses a name installed as a link into this checkout", () => {
+		expect(installedProblems("code", { linked: true, paths: [] }, [])).toEqual([
+			"code: installed as a link, so the tarball was never unpacked",
+		]);
+	});
+
+	test("holds a real directory to exactly the paths its tarball carries, both ways", () => {
+		const installed = { linked: false, paths: ["extensions/a/x.ts", "package.json"] };
+		expect(installedProblems("code", installed, ["lib/y.ts", "package.json"])).toEqual([
+			"code: the install holds extensions/a/x.ts, which its tarball does not carry",
+			"code: the install lost lib/y.ts, which its tarball carries",
+		]);
+		expect(installedProblems("code", installed, installed.paths)).toEqual([]);
+	});
+});
+
+describe("what an installed name loads", () => {
+	test("refuses an all-in-one carrying a copy of the library it depends on", () => {
+		// Every entry names the library by bare specifier, so a copy of it inside the tarball is weight nothing loads.
+		expect(carriedLibraryProblems("@gavin-hu/my-pi-agent", ["lib/base/path.ts", "package.json"], true)).toEqual([
+			"@gavin-hu/my-pi-agent: carries 1 of the base pack's lib paths, which it loads through its dependency",
+		]);
+		expect(carriedLibraryProblems("@gavin-hu/pi-bytefly", ["lib/base/path.ts"], false)).toEqual([]);
+	});
+
+	test("refuses a library that resolves back into the checkout", () => {
+		const inside = "/tmp/x/install/node_modules/@gavin-hu/pi-bytefly/lib/host/env.ts";
+		expect(resolutionProblems("team", "/repo/packages/pi-bytefly/lib/host/env.ts", "/tmp/x/install")).toEqual([
+			"team: @gavin-hu/pi-bytefly/lib/… resolves to /repo/packages/pi-bytefly/lib/host/env.ts, outside the install at /tmp/x/install",
+		]);
+		expect(resolutionProblems("team", inside, "/tmp/x/install")).toEqual([]);
+	});
+
+	test("holds the installed entries to the ones its manifest declares, both ways", () => {
+		const declared = ["./extensions/team/index.ts"];
+		expect(entryProblems("team", declared, ["./extensions/team/index.ts", "./extensions/stray/index.ts"])).toEqual([
+			"team: carries ./extensions/stray/index.ts, which its manifest does not declare",
+		]);
+		expect(entryProblems("team", declared, [])).toEqual([
+			"team: declares ./extensions/team/index.ts, which the install does not carry",
+		]);
+	});
+});
+
+describe("what the scratch install asks for", () => {
+	test("names a registry range it has no override for", () => {
+		// A facet's staged manifest depends on the base at the released number, which `--offline` cannot answer.
+		const facet: Manifest = { name: "code", dependencies: { "@gavin-hu/pi-bytefly": "0.35.0" } };
+		expect(overrideProblems(facet, {})).toEqual([
+			"code: depends on @gavin-hu/pi-bytefly at 0.35.0, and the install has no override for it — name @gavin-hu/pi-bytefly under overrides as its tarball",
+		]);
+		expect(overrideProblems(facet, { "@gavin-hu/pi-bytefly": "file:/tmp/base.tgz" })).toEqual([]);
+	});
+});
+
 describe("the five names this workspace publishes", () => {
 	test("is four packs and the all-in-one that carries them", () => {
 		expect(PUBLISHED.map((pkg) => pkg.name)).toEqual([
@@ -243,6 +322,16 @@ describe("the five names this workspace publishes", () => {
 		},
 		PACK_BUDGET_MS,
 	);
+
+	test(
+		"installs into a scratch tree, and loads exactly the entries it declares",
+		async () => {
+			// The half a tarball listing cannot answer (#1659): what an install puts on disk, and what loads
+			// from there — five real tarballs, one offline `bun install`, and every installed entry.
+			expect(await installProblems()).toEqual([]);
+		},
+		INSTALL_BUDGET_MS,
+	);
 });
 
 describe("the budget the pack case gets", () => {
@@ -251,5 +340,12 @@ describe("the budget the pack case gets", () => {
 		// than on a loaded box six months from now, where it reads as a packaging fault.
 		expect(PACK_BUDGET_MS).toBeGreaterThanOrEqual(3 * PACK_ALONE_MS);
 		expect(PACK_BUDGET_MS).toBeGreaterThan(CASE_BUDGET_MS);
+	});
+});
+
+describe("the budget the install case gets", () => {
+	test("is three times its slowest alone-time, and above the tree's one budget", () => {
+		expect(INSTALL_BUDGET_MS).toBeGreaterThanOrEqual(3 * INSTALL_ALONE_MS);
+		expect(INSTALL_BUDGET_MS).toBeGreaterThan(CASE_BUDGET_MS);
 	});
 });

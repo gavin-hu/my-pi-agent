@@ -6,6 +6,200 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-14
+
+### Added
+
+- `plan`: **the plan review page** — three columns, anchored comments, margin notes and published revisions, served from one round so the tab a reader has open is the surface a present reuses
+
+- `plan`: plan review: the body, the promise and the threads share one measure above a 1660px window, and the notes column follows the plan's scroll and its wheel
+
+- `plan`: plan review: the header chip names one condition, and a save confirms on the Save button
+
+- `plan`: plan review: the count keeps its two homes, and rev joins the plan's path in the footer
+
+- `plan`: a refinement parks the page so the live tab follows the revision, and a settlement is pending until the server answers
+
+- `plan`: a note is filed under a section, and the note list has one home in the ledger
+
+- `plan`: a tool policy of three tiers — allow, confirm, deny — and a read-only MCP reader is admitted when its schema names a project root
+
+- `plan`: `## Done` is one grammar — a required opener, checkbox claims and one scanner
+
+- `plan`: one round id, so a parked page always unparks
+
+- `plan`: an action module that will not load is a refusal, not a thrown error
+
+- `team`: the pack absorbs session-bus and the board into one extension, one entry and one page
+
+- `team`: the desk becomes Cards · Mails · Messages, filling the window
+
+- `mails`: two columns, one row a message, a list that never outgrows the reading pane
+
+- `team`: a card spins while the session holding it is inside a turn
+
+- `team`: a landing has a keyboard door, and land's refusal names it
+
+- `team`: the pool says its split, done says what may be swept, and a lane's foot says what is wrong with it
+
+- `team`: the window opens the tab its address names, and a needs-you row names its lane
+
+- `team`: one field table, finished clauses, and a join a person answers
+
+- `subagent`: a workflow runs — guards, field hand-off, fan-out and a budget — with `steps[]` subsuming chain and tasks
+
+- `codebase`: `/codebase` is the one address, with two 302 aliases, one stream, one lifetime and one guard
+
+- `codebase`: the whole file is a pane mode — one page, one selection, one mode — and the crossings carry the place
+
+- `codebase`: the rooms — one subject each, and the view table
+
+- `git`: worktree and rewind become one extension, one entry and one page, with six write verbs behind two admission modes
+
+- `packages`: the pack splits into four published packages from one workspace, and both npm names publish
+
+- `packages`: the five tarballs are installed into a scratch tree and their own entries loaded, so a publish is proved beyond what a tarball carries
+
+- `capability`: the model is kept on declared tools and commands, and a gap is answered with an install instead of a script written around it
+
+- `capability`: refuse a whole-disk walk (`find /`)
+
+- `board`: the page draws the ink a reader decides on — lane age, path holders and the sign queue
+
+- `board`: the tool list is static — every tool registered, the round rule in the prompt
+
+- `design`: apply page v4 — signature and sand, the raised plane, borderless insets — and a brand lockup settled from a preview
+
+- `screens`: capture the pack's capabilities rather than its components, and shoot the session frames in a 16:9 window so a post shows the whole window
+
+- `theme`: the palettes take the design page's spectrum and its shape, and bytefly-dark lifts the brightness ladder
+
+- `web`: the header's expand state is honest, a phone row holds the quick open, and a sheet opened from a row reports its own open state
+
+- `kit`: the tab switch decides the hairline between its items
+
+### Changed
+
+- `card`: `override` becomes `waive` and `instruction`, one word per grant
+
+- `card`: resume becomes advance, archive becomes sweep, and hand becomes `release --to`
+
+- `settings`: `board.authority`/`waiver`/`gate` become `pen.who`/`waiver`/`gate`
+
+- `team`: the land door gates the merge it makes, or refuses a behind branch
+
+- `team`: the desk keeps the reader's place, and the Cards column filters from the chrome's card filter
+
+- `team`: the page publishes a frame count, so a withheld frame reds in two seconds
+
+- `bytefly`: resolve the project document at the checkout root, and name the file that wins when a Project leaf shadows Global
+
+- `bytefly`: footer row 1 holds the cwd path, a mark-only teammate and a quiet palette, and the mode takes row 2
+
+- `bytefly`: one count-badge shape, so `✗ 1`, `↺ 8` and `✉1` cannot all be right on one line
+
+- `bytefly`: the footer paragraph prints `⋈ team <name>`, and a session on no team draws no teammate cell and no mail badge
+
+- `docs`: the pack is presented by package — a Packages section, package-prefixed shelves, one catalog
+
+- `docs`: the worktree page says the exit's cases are slow-gated, and names `PI_SLOW_TESTS=1` as their door
+
+- `docs`: CONTRIBUTING runs the gate once before trusting its number, at the `bun install` step
+
+- `docs`: the sample plan and the poster teach the contract that landed
+
+- `packages`: the project root is curated — scratch, audit, front door — and `package.json` names one order for scripts
+
+- `packages`: a landing reports itself: the answer prints, and the start notice names only the steps the door runs
+
+- `packages`: a signed card in execute is the seat's landing work, and a worker's refusal routes it there
+
+- `packages`: a lease lapse cannot lose a signature — the seat's own lapsed lease may land, and renews at the door
+
+- `packages`: the update check knows all four packs, so a facet install gets its arrow and marker
+
+- `packages`: a settings group whose pack is not installed says so in its heading
+
+- `packages`: the control center names the pack, not the registry spec: Code · Team · WeChat · Base
+
+- `packages`: keep the compat name, give each pack its own page, and move board-triage to team
+
+- `packages`: plan review and team: one turn mark in the kit, and the page's verbs return with the revision
+
+- `plan`: scanDone classifies a line once, so a slot is one fault and the claim list and the fault list cannot disagree
+
+- `plan`: one line earns one fault, and a `- keeps:` bullet is named as a kind line with a list marker
+
+- `plan`: the rail and the notes column share one axis, one head and one rhythm
+
+- `plan`: the counts say what they count, once, and the rail's head says its own number
+
+- `plan`: the review's chrome takes one pass, and the comment doors and the chrome reach touch size
+
+- `plan`: a spliced function's source cannot call a module-private helper
+
+- `plan`: teach `— keeps: now → after` where it is written
+
+- `codebase`: the kit's due — six re-implementations move into `lib/`
+
+- `git`: the three "did it work" shapes fold into one
+
+- `theme`: every committed dark picture follows the new palette, and the screens' capture set is re-shot after it
+
+- `scripts`: the browser sweep and the slot root reclaim Playwright's artifact directories, and the machine's slot root is kept rather than re-derived inside a launch
+
+- `test`: verify splits by capability, and a browser suite reaps its headless Chrome and profile dir when it aborts
+
+### Removed
+
+- `board`: `next` leaves the board, so four words remain
+
+- `capability`: the printed tool roster goes, and the refusal hints stay
+
+### Fixed
+
+- `bytefly`: draw a chip written tight as glyph, one space, label — and never eat its word
+
+- `codebase`: say a file's change kind to assistive tech (A/M/D is aria-hidden)
+
+- `codebase`: both views are mounted by whichever door opens the page, and the page's stream is judged per view, so a view switch no longer releases the mount
+
+- `team`: the mails caption says `threads`, and its served-page case still asserts `rows`
+
+- `team`: the desk's row hook is `data-thread`, and `named-owners` still waits on `data-mail`
+
+- `team`: a land that removes a lib module does not break the live sessions that report it
+
+- `team`: a claim from a worktree is refused for a path the write gate accepts
+
+- `team`: the done meter fills in the done lane's colour, not the page cyan
+
+- `plan`: the Proof fact reads the Verification rows, not the Steps' gates
+
+- `plan`: the notes column is measured after the view is applied, so a note card stays on its block
+
+- `plan`: the phone's band is 2px past its own docTop budget at 390
+
+- `plan`: a write refusal names the line it read, one fault per fix, and the plan named once
+
+- `board`: a present must refuse a run whose sha and tree disagree
+
+- `board`: a path hint says who holds it now, after the staleness question
+
+- `capability`: the refusal names the tools the live set holds, so `grep` is named, and the Windows spellings are judged without naming brew off macOS
+
+- `kit`: the icon button is a 44px target on a finger
+
+- `screens`: the third screenshot is the whole-file mode, not the retired file page
+
+- `docs`: the plan review picture fits the size a feed takes
+
+- `test`: the packages smoke case holds its own budget, so a loaded box is not a red
+
+- `test`: a localised suite run is bounded and visible, so it cannot wedge the box a gate needs
+
+- `test`: `waitFor`'s ceiling ignores the case's remaining budget, so two waits in one case could spend 110 s of a 60 s case
+
 ## [0.34.0] - 2026-12-08
 
 ### Added
@@ -9832,7 +10026,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.34.0...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.0...HEAD
+[0.35.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.33.0...v0.34.0
 [0.33.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.31.0...v0.32.0

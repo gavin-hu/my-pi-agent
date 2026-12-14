@@ -1,6 +1,6 @@
 {
   "name": "@gavin-hu/pi-bytefly-wechat",
-  "version": "0.34.0",
+  "version": "0.35.0",
   "description": "bytefly's wechat pack: the bridge between Pi and your own WeChat, one account, one owner.",
   "type": "module",
   "license": "MIT",
