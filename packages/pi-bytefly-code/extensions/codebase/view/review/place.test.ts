@@ -343,9 +343,13 @@ gated("the review page's place", () => {
 				async (page) => {
 					await page.setViewportSize({ width: 390, height: 844 });
 					// The page re-measures the heads on resize; wait for its own re-measure before the jump.
+					// At 390 the sidebar disclosure also folds asynchronously after the resize, so wait for
+					// the fold too: the jump must measure the folded layout, not the open one.
 					await page.waitForFunction(
 						() => {
 							const doc = (globalThis as unknown as ReviewDom).document;
+							const side = doc.querySelector("details.bf-app__sidebar");
+							if (side !== null && side.getAttribute("open") !== null) return false;
 							const section = doc.querySelector(".rv-file");
 							const head = section?.querySelector(".rv-file__head");
 							if (section === null || head === null || head === undefined) return false;
