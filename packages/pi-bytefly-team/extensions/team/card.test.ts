@@ -2,7 +2,7 @@
  * The `card` tool: one card, by the id every one of its verbs names.
  *
  * `show` reads it, `edit` and `note` change what it says, `take`/`release` change who holds it,
- * `advance` changes its lane, `drop` and `park` take it out of the round, and a refusal here hands
+ * `resume` and `close` change its lane, `drop` and `park` take it out of the round, and a refusal here hands
  * back the card it did not change. The gates a signature ends are `card-gates.test.ts`'s; the
  * collection is `board.test.ts`'s.
  */
@@ -47,7 +47,7 @@ describe("a listing narrowed to one card", () => {
 	});
 });
 
-describe("claim, release, and advance", () => {
+describe("claim, release, resume and close", () => {
 	test("claim takes the card for this session", async () => {
 		const { call, ctx, callCard } = harness();
 		await call({ action: "add", title: "One" });
@@ -80,18 +80,18 @@ describe("claim, release, and advance", () => {
 		expect(result.details.card?.owner).toBeUndefined();
 	});
 
-	test("park sets a card aside, and advance answers it", async () => {
+	test("park sets a card aside, and resume answers it", async () => {
 		const { call, callCard } = harness();
 		await call({ action: "add", title: "One" });
 		await callCard({ action: "take", id: "1" });
 		expect((await callCard({ action: "park", why: "parked", id: "1" })).details.card?.lane).toBe("blocked");
-		const resumed = await callCard({ action: "advance", id: "1" });
+		const resumed = await callCard({ action: "resume", id: "1" });
 		expect(resumed.details.card?.lane).toBe("plan");
 		expect(resumed.details.card?.waiting).toBeUndefined();
 		// A card that is not parked owes no answer.
-		// A card that is not parked owes no answer: `advance` is the lane's own move, and the contract gate
+		// A card that is not parked owes no answer: `resume` is the lane's own move, and the contract gate
 		// is what a second call meets.
-		expect(boardResultText(await callCard({ action: "advance", id: "1" }))).toContain("its contract needs");
+		expect(boardResultText(await callCard({ action: "resume", id: "1" }))).toContain("its contract needs");
 	});
 
 	test("`resign` is published, and reaches the rule rather than an unknown action", async () => {
@@ -137,7 +137,7 @@ describe("claim, release, and advance", () => {
 		// The schema requires `id` of every verb, so a call without one is the one shape a suite has to
 		// reach past the host for: the dispatch refuses it by name rather than answering for a card
 		// nobody named.
-		for (const action of ["show", "take", "release", "advance", "park", "note", "contract", "present", "drop"]) {
+		for (const action of ["show", "take", "release", "resume", "park", "note", "contract", "present", "drop"]) {
 			expect(boardResultText(await callCard({ action })), action).toContain("card needs an id");
 		}
 	});

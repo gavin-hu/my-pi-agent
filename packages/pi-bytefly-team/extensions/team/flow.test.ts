@@ -48,7 +48,7 @@ async function harness(cwd: string, agentDir: string, sessionId: string, seated 
 		};
 	return {
 		store: board,
-		/** `board`'s five verbs, and `card`'s fourteen. */
+		/** `board`'s five verbs, and `card`'s fifteen. */
 		call: caller(tool),
 		callCard: caller(cardTool),
 		sign: async (id: string, kind: "approve" | "review" = "approve") => {
@@ -80,7 +80,7 @@ describe("the whole flow, two sessions", () => {
 		expect(boardResultText(claimed)).toContain("next: design it in plan mode");
 
 		// No contract yet: `execute` names the contract, not the plan.
-		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain(
+		expect(boardResultText(await peer.callCard({ action: "resume", id: "1" }))).toContain(
 			"its contract needs goal, acceptance, scopeOut, and verify",
 		);
 
@@ -101,18 +101,52 @@ describe("the whole flow, two sessions", () => {
 		expect((await peer.callCard({ action: "present", id: "1" })).details.card?.contract?.request?.by).toBe(
 			shortId("s-peer"),
 		);
-		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
+		expect(boardResultText(await peer.callCard({ action: "resume", id: "1" }))).toContain("is not approved yet");
 		await peer.sign("1");
 		expect((await peer.callCard({ action: "show", id: "1" })).details.card?.contract?.approved?.by).toBe(SIGNED);
-		expect((await peer.callCard({ action: "advance", id: "1" })).details.card?.lane).toBe("execute");
+		expect((await peer.callCard({ action: "close", id: "1" })).details.card?.lane).toBe("execute");
 
 		// Finished work needs somebody else's look, and the plan must have survived.
-		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain(
+		expect(boardResultText(await peer.callCard({ action: "close", id: "1" }))).toContain(
 			"has no spot-check recorded",
 		);
 		expect((await board.callCard({ action: "present", id: "1" })).details.card?.review).toBeUndefined();
 		await peer.sign("1", "review");
-		const done = await peer.callCard({ action: "advance", id: "1" });
+		const done = await peer.callCard({ action: "close", id: "1" });
 		expect(done.details.card?.lane).toBe("done");
+	});
+
+	test("refuses `close` in `plan`, naming `resume`", async () => {
+		const cwd = temps.track(tempDir("pi-repo-"));
+		const agentDir = temps.track(tempDir("pi-agent-"));
+		const board = await harness(cwd, agentDir, "s-peer");
+		await board.call({ action: "add", title: "One" });
+		await board.callCard({ action: "take", id: "1" });
+		expect(boardResultText(await board.callCard({ action: "close", id: "1" }))).toContain(
+			"#1 is in plan; `resume` opens `execute` once its contract is approved.",
+		);
+	});
+
+	test("refuses `resume` in `execute`, naming `close`", async () => {
+		const cwd = temps.track(tempDir("pi-repo-"));
+		const agentDir = temps.track(tempDir("pi-agent-"));
+		const board = await harness(cwd, agentDir, "s-peer");
+		await board.call({ action: "add", title: "One" });
+		await board.callCard({ action: "take", id: "1" });
+		const plan = await board.plan("the-plan.md");
+		await board.callCard({
+			action: "contract",
+			id: "1",
+			path: plan,
+			goal: "An order is stored once",
+			acceptance: "A retry leaves one order",
+			scopeOut: "No refunds",
+			verify: "bun run check",
+		});
+		await board.callCard({ action: "present", id: "1" });
+		await board.sign("1");
+		expect(boardResultText(await board.callCard({ action: "resume", id: "1" }))).toContain(
+			"#1 is in execute; `close` ends it.",
+		);
 	});
 });

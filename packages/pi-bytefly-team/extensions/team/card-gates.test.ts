@@ -86,7 +86,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.callCard({ action: "contract", id: "1", path: await writePlan(peer), ...LINES });
 		// The holder may present, and the sign is the person's: the move waits for the pen.
 		expect((await peer.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
-		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
+		expect(boardResultText(await peer.callCard({ action: "resume", id: "1" }))).toContain("is not approved yet");
 		const approved = await peer.sign("1");
 		expect(approved.ok && approved.card.contract?.approved?.by).toBe("the person");
 		expect(approved.ok && approved.card.lane).toBe("execute");
@@ -132,7 +132,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1");
 		unlinkSync(plan);
-		const refused = await peer.callCard({ action: "advance", id: "1" });
+		const refused = await peer.callCard({ action: "resume", id: "1" });
 		expect(refused.isError).toBe(true);
 		expect(boardResultText(refused)).toContain("the plan recorded for #1 is gone");
 		expect(boardResultText(refused)).toContain("record it with `contract`");
@@ -144,7 +144,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		expect(recontracted.details.card?.contract?.request).toBeUndefined();
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1");
-		const moved = await peer.callCard({ action: "advance", id: "1" });
+		const moved = await peer.callCard({ action: "close", id: "1" });
 		expect(moved.details.card?.lane).toBe("execute");
 	});
 
@@ -161,11 +161,11 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.callCard({ action: "contract", id: "1", path: plan, ...LINES });
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1");
-		await peer.callCard({ action: "advance", id: "1" });
+		await peer.callCard({ action: "close", id: "1" });
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1", "review");
 		unlinkSync(plan);
-		const refused = await peer.callCard({ action: "advance", id: "1" });
+		const refused = await peer.callCard({ action: "resume", id: "1" });
 		expect(refused.isError).toBe(true);
 		expect(boardResultText(refused)).toContain("the plan recorded for #1 is gone");
 		expect(boardResultText(refused)).toContain("record it with `contract`");
@@ -188,7 +188,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		expect(recontracted.details.card?.planPath).toBe("second.md");
 		expect(recontracted.details.card?.contract?.approved).toBeDefined();
 		expect(recontracted.details.card?.contract?.request).toBeUndefined();
-		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
+		expect(boardResultText(await peer.callCard({ action: "resume", id: "1" }))).toContain("is not approved yet");
 	});
 
 	test("done is refused until the lead records a spot-check", async () => {
@@ -201,15 +201,15 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.callCard({ action: "contract", id: "1", path: await writePlan(peer), ...LINES });
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1");
-		await peer.callCard({ action: "advance", id: "1" });
+		await peer.callCard({ action: "close", id: "1" });
 		// The lead may present a run, and the close still waits for the pen: an ask is not a sign.
 		expect((await lead.callCard({ action: "present", id: "1" })).details.card?.review).toBeUndefined();
-		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain(
+		expect(boardResultText(await peer.callCard({ action: "close", id: "1" }))).toContain(
 			"has no spot-check recorded",
 		);
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1", "review");
-		expect((await peer.callCard({ action: "advance", id: "1" })).details.card?.lane).toBe("done");
+		expect((await peer.callCard({ action: "close", id: "1" })).details.card?.lane).toBe("done");
 	});
 });
 

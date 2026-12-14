@@ -169,7 +169,7 @@ describe("a spot-check whose contract names a command", () => {
 		const store = await who.peer.board.runtime.store(who.peer.board.ctx.cwd);
 		const me = actorOf(await who.peer.board.runtime.who(who.peer.board.ctx, who.peer.board.ctx.cwd));
 		expect((await store.mutate("1", { kind: "note", text: "Landed: merge 11e73df7" }, me, NOW + 1)).ok).toBe(true);
-		const closed = await who.peer.callCard({ action: "advance", id: "1" });
+		const closed = await who.peer.callCard({ action: "close", id: "1" });
 		expect(boardResultText(closed)).not.toContain("was written after its spot-check");
 	});
 
