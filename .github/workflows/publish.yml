@@ -131,11 +131,20 @@ jobs:
       - name: Stage the five publishable names
         run: bun run stage:packages --into "$RUNNER_TEMP/publish"
 
-      # One publish per staged directory, all under the same approval: the four packs first, then the
-      # all-in-one that depends on them. Every name needs its own trusted-publisher entry on npmjs —
-      # CONTRIBUTING.md#one-time-publish-setup names all five.
+      # One publish per staged directory, all under the same approval. Every name needs its own
+      # trusted-publisher entry on npmjs — CONTRIBUTING.md#one-time-publish-setup names all five.
+      # A name already on the registry at this version is skipped, not published again: npm refuses a
+      # version twice, so without the guard a run that a missing entry or a network fault stopped
+      # halfway could never finish the names it had not reached.
       - name: Publish with provenance
         run: |
           for staged in "$RUNNER_TEMP"/publish/*/; do
-            npm publish --provenance --registry https://registry.npmjs.org/ "${staged%/}"
+            dir="${staged%/}"
+            name=$(cd "$dir" && bun -p "require('./package.json').name")
+            version=$(cd "$dir" && bun -p "require('./package.json').version")
+            if npm view "${name}@${version}" version --registry https://registry.npmjs.org/ >/dev/null 2>&1; then
+              echo "${name}@${version} is already on the registry; skipping"
+              continue
+            fi
+            npm publish --provenance --registry https://registry.npmjs.org/ "${dir}"
           done
