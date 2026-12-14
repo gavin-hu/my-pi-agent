@@ -13,6 +13,7 @@ import {
 	duplicateFunctions,
 	unfilledPlaceholders,
 } from "../../../../../../test/helpers/bundle.ts";
+import { SIDE_FOLD_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/side.ts";
 import { REVIEW_CLIENT_JS } from "./client.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
@@ -108,6 +109,12 @@ describe("the review bundle", () => {
 	test("records the view it is on load, so a key switch is remembered like a click", () => {
 		// The landing re-opens the view a tab read last, and `b` is as much a switch as the click (#1640).
 		expect(REVIEW_CLIENT_JS).toContain('localStorage.setItem("codebase-view", "review")');
+	});
+
+	test("binds the shared rail fold and calls it with the page's own width", () => {
+		expect(REVIEW_CLIENT_JS).toContain(SIDE_FOLD_JS);
+		expect(REVIEW_CLIENT_JS).toContain('document.querySelector("details.bf-app__sidebar")');
+		expect(REVIEW_CLIENT_JS).toContain('window.matchMedia("(max-width: " + data.narrow + "px)")');
 	});
 
 	/**

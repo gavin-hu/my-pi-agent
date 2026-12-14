@@ -27,6 +27,7 @@ import { bundle, type Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bun
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
 import { CLIENT_BASE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
 import { dialogScript, keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/keys.ts";
+import { SIDE_FOLD_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/side.ts";
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
 import { VIEW_STORE_KEY } from "../../shell/views.ts";
@@ -61,6 +62,12 @@ export function reviewFragments(): Fragment[] {
 			source: CODE_WRAP_JS,
 			into: { host: "review", at: "__CODE_WRAP__" },
 		},
+		{
+			name: "syncSide",
+			provides: ["syncSide"],
+			source: SIDE_FOLD_JS,
+			into: { host: "review", at: "__SIDE_FOLD__" },
+		},
 		{ name: "plural", provides: ["plural"], source: PLURAL_JS, into: { host: "review", at: "__PLURAL__" } },
 		{ name: "pathRef", provides: ["pathRef"], source: PATH_REF_JS, into: { host: "review", at: "__PATH_REF__" } },
 		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "review", at: "__THEME_TOGGLE__" } },
@@ -79,7 +86,7 @@ export function reviewFragments(): Fragment[] {
 		{
 			name: "review",
 			provides: [],
-			needs: ["pageBase", "codeWrap", "plural", "pathRef", ...RUNTIME_PROVIDES],
+			needs: ["pageBase", "codeWrap", "plural", "pathRef", "syncSide", ...RUNTIME_PROVIDES],
 			source: reviewSource,
 		},
 	];
@@ -90,6 +97,7 @@ const reviewSource = String.raw`(function () {
 __CLIENT_BASE__
 __CLIENT_RUNTIME__
 __CODE_WRAP__
+__SIDE_FOLD__
 
   var base = pageBase();
   var root = document.getElementById("rv-data");

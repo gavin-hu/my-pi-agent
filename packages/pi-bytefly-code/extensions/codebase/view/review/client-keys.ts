@@ -9,7 +9,14 @@
  */
 import { keysClientJs } from "../../shell/keys.ts";
 import { BROWSE, switchHref } from "../../shell/views.ts";
-export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold whatever the button said, so the button speaks for the diff and
+export const REVIEW_KEYS_JS = String.raw`  // The rail folds below this page's own width, as the tree does, so the diff keeps the height the
+  // band would spend and the summary is where a reader opens it.
+  syncSide(
+    document.querySelector("details.bf-app__sidebar"),
+    window.matchMedia ? window.matchMedia("(max-width: " + data.narrow + "px)") : null
+  );
+
+  // The page wraps below the fold whatever the button said, so the button speaks for the diff and
   // not for itself (#814): it starts pressed there, and only the reader's own press crosses over.
   codeWrap({
     button: byId("rv-wrap"),

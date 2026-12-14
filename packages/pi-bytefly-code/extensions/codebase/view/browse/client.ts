@@ -16,6 +16,7 @@ import { bundle, type Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bun
 import { CLIENT_BASE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
 import { keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/keys.ts";
+import { SIDE_FOLD_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/side.ts";
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { PATH_REF_JS, PLURAL_JS } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { CODE_WRAP_JS } from "../wrap.ts";
@@ -47,6 +48,12 @@ export function browseFragments(): Fragment[] {
 			source: CODE_WRAP_JS,
 			into: { host: "browse", at: "__CODE_WRAP__" },
 		},
+		{
+			name: "syncSide",
+			provides: ["syncSide"],
+			source: SIDE_FOLD_JS,
+			into: { host: "browse", at: "__SIDE_FOLD__" },
+		},
 		{ name: "plural", provides: ["plural"], source: PLURAL_JS, into: { host: "browse", at: "__PLURAL__" } },
 		{ name: "pathRef", provides: ["pathRef"], source: PATH_REF_JS, into: { host: "browse", at: "__PATH_REF__" } },
 		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "browse", at: "__THEME_TOGGLE__" } },
@@ -59,7 +66,7 @@ export function browseFragments(): Fragment[] {
 		{
 			name: "browse",
 			provides: [],
-			needs: ["pageBase", "codeWrap", "pathRef", "plural", ...RUNTIME_PROVIDES],
+			needs: ["pageBase", "codeWrap", "pathRef", "plural", "syncSide", ...RUNTIME_PROVIDES],
 			source: browseSource,
 		},
 	];
@@ -73,6 +80,7 @@ __CLIENT_BASE__
 __CLIENT_RUNTIME__
 	/* The wrap control both drawings bind, and the two spellings lib already owns. */
 __CODE_WRAP__
+__SIDE_FOLD__
 __PATH_REF__
 __PLURAL__
 	var rows = Array.prototype.slice.call(document.querySelectorAll("table.bf-table tbody tr"));
