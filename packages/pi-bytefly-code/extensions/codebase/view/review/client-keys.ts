@@ -1,221 +1,452 @@
 /**
  * The review page's wiring: the controls, the two document handlers, and the keys.
  *
- * A fragment of the same IIFE `client.ts` ships — `REVIEW_KEYS_JS` is interpolated into
- * `REVIEW_CLIENT_JS` after the comments and the place, because a fragment's top-level
- * statements run in the order they are concatenated and the page's start block is last.
- * Nothing here owns state: every handler calls a function one of the two fragments above
- * declares, and the keys only decide which of them a key press means.
+ * The map comes from the codebase shell's one key vocabulary, the same rows its sheet prints;
+ * the handler only looks a key up and acts on it. Nothing here owns state: every mutable value
+ * is read and written through `KeysDeps`, and the other capabilities' rules arrive as callbacks
+ * built by the composition root, so the key and click rules are driven by a unit suite.
  */
-import { keysClientJs } from "../../shell/keys.ts";
+
+import { pageSource, pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { typing } from "@gavin-hu/pi-bytefly/lib/surface/page/client/keys.ts";
+import { keysFor } from "../../shell/keys.ts";
 import { BROWSE, switchHref } from "../../shell/views.ts";
-export const REVIEW_KEYS_JS = String.raw`  // The rail folds below this page's own width, as the tree does, so the diff keeps the height the
-  // band would spend and the summary is where a reader opens it.
-  syncSide(
-    document.querySelector("details.bf-app__sidebar"),
-    window.matchMedia ? window.matchMedia("(max-width: " + data.narrow + "px)") : null
-  );
+import { pressView } from "./client-filter.ts";
+import {
+	byId,
+	nodeList,
+	numberedRows,
+	reviewedSet,
+	sections,
+	type Cursor,
+	type RangeAnchor,
+	type ReviewData,
+	type ReviewDocument,
+	type ReviewEvent,
+	type ReviewNode,
+	type ReviewWindow,
+} from "./client-state.ts";
 
-  // The page wraps below the fold whatever the button said, so the button speaks for the diff and
-  // not for itself (#814): it starts pressed there, and only the reader's own press crosses over.
-  codeWrap({
-    button: byId("rv-wrap"),
-    panels: nodeList(".rv-diff"),
-    store: {
-      get: function (key) {
-        try { return window.localStorage.getItem(key); } catch (error) { return null; }
-      },
-      set: function (key, value) {
-        try { window.localStorage.setItem(key, value); } catch (error) { /* private mode */ }
-      }
-    },
-    key: "review-wrap",
-    narrow: window.matchMedia("(max-width: " + data.narrow + "px)"),
-  });
+export interface ReviewKeyRow {
+	key: string;
+	action: string;
+	modifier?: string;
+}
 
-  var reloadHint = byId("reload-hint");
-  if (reloadHint) reloadHint.addEventListener("click", function () { window.location.reload(); });
+/** The map, in the shape the page's handler looks up: one row per key the review answers. */
+export const REVIEW_KEY_ROWS: readonly ReviewKeyRow[] = keysFor("review").map(function (row) {
+	return {
+		key: row.key,
+		action: row.action,
+		...(row.modifier === undefined ? {} : { modifier: row.modifier }),
+	};
+});
 
-  byId("cb-filter").addEventListener("input", filtered);
-  byId("cb-filter").addEventListener("keydown", function (event) {
-    if (event.key !== "Escape") return;
-    // Inside the field, Escape is the field's: clear both halves and leave the field.
-    event.stopPropagation();
-    byId("cb-filter").value = "";
-    pressView(false);
-    filtered();
-    byId("cb-filter").blur();
-  });
-  // The rail's narrowing is one fact with two halves, so one press pair owns both segments. The
-  // strip is the shell's, and its items are named from the strip's id.
-  function pressView(only) {
-    byId("cb-filter-mode-all").setAttribute("aria-pressed", String(!only));
-    byId("cb-filter-mode-commented").setAttribute("aria-pressed", String(only));
-  }
-  byId("cb-filter-mode-all").addEventListener("click", function () { pressView(false); filtered(); });
-  byId("cb-filter-mode-commented").addEventListener("click", function () { pressView(true); filtered(); });
-  byId("rv-rail-clear").addEventListener("click", clearFilter);
-  byId("rv-filter-clear").addEventListener("click", clearFilter);
-  byId("rv-copy").addEventListener("click", function () {
-    // The one reference body the bar, a thread and the dialog print, so an old-side line and a span
-    // copy the anchor the page itself would name — never a hand-joined rel:line.
-    var text = (data.comments || [])
-      .map(function (comment) {
-        var ref = pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
-        return ref + "\n" + comment.body;
-      })
-      .join("\n\n");
-    var done = function () { toast(text ? "Copied every comment as Markdown" : "No comments yet"); };
-    try { navigator.clipboard.writeText(text || "no comments yet").then(done, done); } catch (error) { toast("The clipboard is blocked here"); }
-  });
-  byId("rv-send").addEventListener("click", openSend);
-  byId("rv-send-cancel").addEventListener("click", closeSend);
-  byId("rv-send-confirm").addEventListener("click", sendNow);
-  byId("rv-sel-clear").addEventListener("click", clearSelection);
-  byId("rv-sel-comment").addEventListener("click", commentOnSelection);
-  byId("rv-sel-copy").addEventListener("click", function () {
-    var ref = byId("rv-selbar-ref").getAttribute("data-ref");
-    var done = function () { toast("Copied " + ref); };
-    try { navigator.clipboard.writeText(ref).then(done, done); } catch (error) { toast(ref); }
-  });
+/** The address the view switch leads to: the same door the tree's own button prints. */
+export const BROWSE_HREF = switchHref(BROWSE);
 
-  document.addEventListener("click", function (event) {
-    var gutter = event.target.closest ? event.target.closest(".browse-diff-no") : null;
-    if (gutter) {
-      // A click on a gutter is a selection: the row it belongs to becomes the cursor.
-      var section = gutter.closest(".rv-file");
-      var path = section.getAttribute("data-path");
-      var row = gutter.closest(".bf-diff-line");
-      var index = numberedRows(section).indexOf(row);
-      if (index < 0) return;
-      if (event.shiftKey && cursor && cursor.path === path) {
-        anchor = anchor && anchor.path === path ? anchor : { path: path, row: cursor.row };
-        cursor = { path: path, row: index };
-        currentFile = path;
-        followCursor(path);
-      } else {
-        placeCursor(path, index, false);
-      }
-      return;
-    }
-    var reviewed = event.target.closest ? event.target.closest("[data-reviewed]") : null;
-    if (reviewed) {
-      markReviewed(reviewed.getAttribute("data-reviewed"), reviewed.checked);
-      return;
-    }
-    var rail = event.target.closest ? event.target.closest(".cb-rail-row") : null;
-    if (rail) {
-      // The rail navigates: it says which file the reader is in and drops the line cursor, so
-      // no bar opens and no line is invented. The anchor's own jump does the scrolling.
-      currentFile = rail.getAttribute("data-path");
-      cursor = null;
-      anchor = null;
-      paintSelection(false);
-      writePlace();
-    }
-  });
+export interface MediaQuery {
+	matches: boolean;
+	addEventListener?: (type: string, run: () => void) => void;
+	addListener?: (run: () => void) => void;
+}
 
-  /** Enter acts on the cursor only when the page or a diff row has focus, never on a control. */
-  function actsOnCursor(target) {
-    if (!target || target === document.body) return true;
-    if (target.id === "rv-main") return true;
-    return !!(target.classList && target.classList.contains("bf-diff-line"));
-  }
+export interface KeysDeps {
+	doc: ReviewDocument;
+	win: ReviewWindow;
+	data: ReviewData;
+	cursor: Cursor | null;
+	anchor: RangeAnchor | null;
+	currentFile: string | null;
+	keyRows: readonly ReviewKeyRow[];
+	browseHref: string;
+	syncSide(panel: ReviewNode | null, query: MediaQuery | null): void;
+	codeWrap(options: {
+		button: ReviewNode | null;
+		panels: ReviewNode[];
+		store: { get(key: string): string | null; set(key: string, value: string): void };
+		key: string;
+		narrow: MediaQuery | null;
+	}): void;
+	paintSelection(focus: boolean): void;
+	writePlace(): void;
+	followCursor(path: string, place?: boolean): void;
+	placeCursor(path: string, row: number, extend: boolean, place?: boolean): void;
+	moveCursor(step: number, extend: boolean): void;
+	moveHunk(step: number, inFile: boolean): void;
+	clearSelection(): void;
+	commentOnSelection(): void;
+	openSend(): void;
+	closeSend(): void;
+	sendNow(): void;
+	markReviewed(path: string, reviewed: boolean): void;
+	filtered(): void;
+	clearFilter(): void;
+	cancelComposer(wrap: ReviewNode): void;
+	toast(message: string): void;
+}
 
-  document.addEventListener("keydown", function (event) {
-    if (event.key === "Escape") {
-      // The kit's dialog script owns Escape while the send dialog is open: its capture listener
-      // closes, restores the opener and stops propagation, so this handler never sees that layer.
-      // The composer Escape closes is the one the focus is in: with one per line, closing them all
-      // would take text the reviewer was not done writing. The textarea itself stops the event, so
-      // this branch is the Save and Cancel buttons' own.
-      var inComposer = document.activeElement && document.activeElement.closest ? document.activeElement.closest(".rv-compose") : null;
-      if (inComposer) { cancelComposer(inComposer); return; }
-      var filter = byId("cb-filter");
-      if (document.activeElement === filter || filter.value !== "") {
-        filter.value = "";
-        pressView(false);
-        filtered();
-        filter.blur();
-        return;
-      }
-      clearSelection();
-      return;
-    }
-    if (typing(event.target) || event.metaKey || event.ctrlKey || event.altKey) return;
-    // A dialog owns the keyboard. The send dialog's own Escape and Tab are the kit's, and no
-    // content key acts behind its scrim — the sheet is the layer under it, so "?" is its toggle
-    // and every other key waits for it to close.
-    if (window.rvSend && window.rvSend.isOpen()) return;
-    if (event.key === "?") { event.preventDefault(); if (window.bfKeys) window.bfKeys.toggle(); return; }
-    if (window.bfKeys && window.bfKeys.isOpen()) return;
-    // The map, and where the switch leads: the one vocabulary this handler reads. A key that is
-    // not in the map is a key the page does not have.
-    var action = pageKeyAction(event);
-    if (action === "filter") { event.preventDefault(); byId("cb-filter").focus(); return; }
-    if (action === "wrap") {
-      // A whole file draws no wrap button — the panel is wrapped and there is no diff to speak for — so
-      // the key has nothing to press there rather than a null to throw through.
-      var wrapToggle = byId("rv-wrap");
-      if (wrapToggle) wrapToggle.click();
-      return;
-    }
-    // The arrows are the same moves as j and k, and the sheet prints the letters: an alias is the
-    // page's own, not a second row in the map.
-    if (action === "next-line" || event.key === "ArrowDown") { event.preventDefault(); moveCursor(1, event.shiftKey); return; }
-    if (action === "previous-line" || event.key === "ArrowUp") { event.preventDefault(); moveCursor(-1, event.shiftKey); return; }
-    if (action === "next-hunk") { moveHunk(1, false); return; }
-    if (action === "previous-hunk") { moveHunk(-1, false); return; }
-    if (action === "next-commented") { moveHunk(1, true); return; }
-    if (action === "previous-commented") { moveHunk(-1, true); return; }
-    if (action === "view-browse") { event.preventDefault(); window.location.assign(BROWSE_HREF); return; }
-    if (action === "reload") { event.preventDefault(); window.location.reload(); return; }
-    // Enter is the page's own: it acts on the cursor and is not a key the sheet prints.
-    if (event.key === "Enter" && cursor && actsOnCursor(event.target)) {
-      event.preventDefault();
-      commentOnSelection();
-      return;
-    }
-    if (action === "comment" && cursor) {
-      event.preventDefault();
-      commentOnSelection();
-      return;
-    }
-    if (action === "mark-reviewed") {
-      var marked = currentFile || (cursor && cursor.path);
-      if (marked) markReviewed(marked, !reviewedSet().has(marked));
-      return;
-    }
-    if (action === "whole-file") {
-      event.preventDefault();
-      followMode();
-      return;
-    }
-  });
+/** The one lookup: the event's key against the map, chords first, and an unmodified press never reaching a chord. */
+export function pageKeyAction(rows: readonly ReviewKeyRow[], event: ReviewEvent): string | null {
+	const chord = event.ctrlKey || event.metaKey;
+	const key = event.key ?? "";
+	for (let index = 0; index < rows.length; index += 1) {
+		const row = rows[index];
+		if (!row) continue;
+		if (row.modifier === "mod") {
+			if (chord && key.toLowerCase() === row.key.toLowerCase()) return row.action;
+		} else if (!chord && !event.altKey && key === row.key) {
+			return row.action;
+		}
+	}
+	return null;
+}
 
-  /**
-   * v, as the head's own link spells it: the mode, followed rather than rebuilt.
-   *
-   * The head draws the act — "whole file" while the pane draws a diff, "diff" while it draws the whole
-   * file — and syncViewFile keeps the first on the cursor's line. So the key follows that link: one
-   * builder of the address, and both doors land on the same place.
-   */
-  function followMode() {
-    var at = currentFile || (cursor && cursor.path);
-    var found = sections();
-    for (var i = 0; i < found.length; i += 1) {
-      if (at && found[i].getAttribute("data-path") !== at) continue;
-      var link = found[i].querySelector(".rv-file__acts a[data-mode]");
-      if (link) window.location.assign(link.getAttribute("href"));
-      return;
-    }
-  }
-`;
+/** Enter acts on the cursor only when the page or a diff row has focus, never on a control. */
+export function actsOnCursor(doc: ReviewDocument, target: ReviewNode | null | undefined): boolean {
+	if (!target || target === doc.body) return true;
+	if (target.id === "rv-main") return true;
+	return !!(target.classList && target.classList.contains("bf-diff-line"));
+}
 
-/** The map and the switch's address, spliced ahead of the handler that reads them. */
-const REVIEW_KEYS_PRELUDE = `${keysClientJs("review")}\n  var BROWSE_HREF = ${JSON.stringify(switchHref(BROWSE))};`;
+export function copyAll(deps: Pick<KeysDeps, "doc" | "win" | "data" | "toast">): void {
+	// The one reference body the bar, a thread and the dialog print, so an old-side line and a span
+	// copy the anchor the page itself would name — never a hand-joined rel:line.
+	const text = (deps.data.comments || [])
+		.map(function (comment) {
+			const ref = pathRefOf(comment);
+			return ref + "\n" + comment.body;
+		})
+		.join("\n\n");
+	const done = function () {
+		deps.toast(text ? "Copied every comment as Markdown" : "No comments yet");
+	};
+	try {
+		const clipboard = deps.win.navigator?.clipboard;
+		if (!clipboard) {
+			deps.toast("The clipboard is blocked here");
+			return;
+		}
+		clipboard.writeText(text || "no comments yet").then(done, done);
+	} catch (error) {
+		deps.toast("The clipboard is blocked here");
+	}
+}
 
-export const REVIEW_KEYS_CLIENT_JS = REVIEW_KEYS_JS.replace(
-	'  document.addEventListener("keydown", function (event) {',
-	`${REVIEW_KEYS_PRELUDE}\n  document.addEventListener("keydown", function (event) {`,
-);
+function pathRefOf(comment: { rel: string; line: number; endLine?: number; side: string }): string {
+	return pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined);
+}
+
+export function selectionCopy(deps: Pick<KeysDeps, "doc" | "win" | "toast">): void {
+	const refNode = byId(deps.doc, "rv-selbar-ref");
+	const ref = refNode ? (refNode.getAttribute("data-ref") ?? "") : "";
+	const done = function () {
+		deps.toast("Copied " + ref);
+	};
+	try {
+		const clipboard = deps.win.navigator?.clipboard;
+		if (!clipboard) {
+			deps.toast(ref);
+			return;
+		}
+		clipboard.writeText(ref).then(done, done);
+	} catch (error) {
+		deps.toast(ref);
+	}
+}
+
+export function gutterClick(deps: KeysDeps, event: ReviewEvent): void {
+	const gutter = event.target?.closest ? event.target.closest(".browse-diff-no") : null;
+	if (!gutter) return;
+	// A click on a gutter is a selection: the row it belongs to becomes the cursor.
+	const section = gutter.closest(".rv-file");
+	if (!section) return;
+	const path = section.getAttribute("data-path") ?? "";
+	const row = gutter.closest(".bf-diff-line");
+	const index = row ? numberedRows(section).indexOf(row) : -1;
+	if (index < 0) return;
+	if (event.shiftKey && deps.cursor && deps.cursor.path === path) {
+		deps.anchor = deps.anchor && deps.anchor.path === path ? deps.anchor : { path: path, row: deps.cursor.row };
+		deps.cursor = { path: path, row: index };
+		deps.currentFile = path;
+		deps.followCursor(path);
+	} else {
+		deps.placeCursor(path, index, false);
+	}
+}
+
+export function reviewedClick(deps: Pick<KeysDeps, "markReviewed">, reviewed: ReviewNode): void {
+	deps.markReviewed(reviewed.getAttribute("data-reviewed") ?? "", reviewed.checked);
+}
+
+export function railClick(deps: KeysDeps, rail: ReviewNode): void {
+	// The rail navigates: it says which file the reader is in and drops the line cursor, so
+	// no bar opens and no line is invented. The anchor's own jump does the scrolling.
+	deps.currentFile = rail.getAttribute("data-path");
+	deps.cursor = null;
+	deps.anchor = null;
+	deps.paintSelection(false);
+	deps.writePlace();
+}
+
+/**
+ * v, as the head's own link spells it: the mode, followed rather than rebuilt.
+ *
+ * The head draws the act — "whole file" while the pane draws a diff, "diff" while it draws the whole
+ * file — and syncViewFile keeps the first on the cursor's line. So the key follows that link: one
+ * builder of the address, and both doors land on the same place.
+ */
+export function followMode(deps: Pick<KeysDeps, "doc" | "win" | "cursor" | "currentFile">): void {
+	const at = deps.currentFile || (deps.cursor && deps.cursor.path);
+	const found = sections(deps.doc);
+	for (let i = 0; i < found.length; i += 1) {
+		const section = found[i];
+		if (!section) continue;
+		if (at && section.getAttribute("data-path") !== at) continue;
+		const link = section.querySelector(".rv-file__acts a[data-mode]");
+		if (link) deps.win.location.assign(link.getAttribute("href") ?? "");
+		return;
+	}
+}
+
+export function keydown(deps: KeysDeps, event: ReviewEvent): void {
+	if (event.key === "Escape") {
+		// The kit's dialog script owns Escape while the send dialog is open: its capture listener
+		// closes, restores the opener and stops propagation, so this handler never sees that layer.
+		// The composer Escape closes is the one the focus is in: with one per line, closing them all
+		// would take text the reviewer was not done writing. The textarea itself stops the event, so
+		// this branch is the Save and Cancel buttons' own.
+		const active = deps.doc.activeElement;
+		const inComposer = active && active.closest ? active.closest(".rv-compose") : null;
+		if (inComposer) {
+			deps.cancelComposer(inComposer);
+			return;
+		}
+		const filter = byId(deps.doc, "cb-filter");
+		if (filter && (active === filter || filter.value !== "")) {
+			filter.value = "";
+			pressView(deps.doc, false);
+			deps.filtered();
+			filter.blur();
+			return;
+		}
+		deps.clearSelection();
+		return;
+	}
+	if ((event.target && typing(event.target)) || event.metaKey || event.ctrlKey || event.altKey) return;
+	// A dialog owns the keyboard. The send dialog's own Escape and Tab are the kit's, and no
+	// content key acts behind its scrim — the sheet is the layer under it, so "?" is its toggle
+	// and every other key waits for it to close.
+	const rvSend = deps.win.rvSend;
+	if (rvSend && rvSend.isOpen()) return;
+	if (event.key === "?") {
+		event.preventDefault();
+		const bfKeys = deps.win.bfKeys;
+		if (bfKeys) bfKeys.toggle();
+		return;
+	}
+	const bfKeys = deps.win.bfKeys;
+	if (bfKeys && bfKeys.isOpen()) return;
+	// The map, and where the switch leads: the one vocabulary this handler reads. A key that is
+	// not in the map is a key the page does not have.
+	const action = pageKeyAction(deps.keyRows, event);
+	if (action === "filter") {
+		event.preventDefault();
+		const filter = byId(deps.doc, "cb-filter");
+		if (filter) filter.focus();
+		return;
+	}
+	if (action === "wrap") {
+		// A whole file draws no wrap button — the panel is wrapped and there is no diff to speak for — so
+		// the key has nothing to press there rather than a null to throw through.
+		const wrapToggle = byId(deps.doc, "rv-wrap");
+		if (wrapToggle) wrapToggle.click();
+		return;
+	}
+	// The arrows are the same moves as j and k, and the sheet prints the letters: an alias is the
+	// page's own, not a second row in the map.
+	if (action === "next-line" || event.key === "ArrowDown") {
+		event.preventDefault();
+		deps.moveCursor(1, event.shiftKey === true);
+		return;
+	}
+	if (action === "previous-line" || event.key === "ArrowUp") {
+		event.preventDefault();
+		deps.moveCursor(-1, event.shiftKey === true);
+		return;
+	}
+	if (action === "next-hunk") {
+		deps.moveHunk(1, false);
+		return;
+	}
+	if (action === "previous-hunk") {
+		deps.moveHunk(-1, false);
+		return;
+	}
+	if (action === "next-commented") {
+		deps.moveHunk(1, true);
+		return;
+	}
+	if (action === "previous-commented") {
+		deps.moveHunk(-1, true);
+		return;
+	}
+	if (action === "view-browse") {
+		event.preventDefault();
+		deps.win.location.assign(deps.browseHref);
+		return;
+	}
+	if (action === "reload") {
+		event.preventDefault();
+		deps.win.location.reload();
+		return;
+	}
+	// Enter is the page's own: it acts on the cursor and is not a key the sheet prints.
+	if (event.key === "Enter" && deps.cursor && actsOnCursor(deps.doc, event.target)) {
+		event.preventDefault();
+		deps.commentOnSelection();
+		return;
+	}
+	if (action === "comment" && deps.cursor) {
+		event.preventDefault();
+		deps.commentOnSelection();
+		return;
+	}
+	if (action === "mark-reviewed") {
+		const marked = deps.currentFile || (deps.cursor && deps.cursor.path);
+		if (marked) deps.markReviewed(marked, !reviewedSet(deps.data).has(marked));
+		return;
+	}
+	if (action === "whole-file") {
+		event.preventDefault();
+		followMode(deps);
+		return;
+	}
+}
+
+export function wireKeys(deps: KeysDeps): void {
+	const on = function (id: string, type: string, run: (event: ReviewEvent) => void): void {
+		const node = byId(deps.doc, id);
+		if (node) node.addEventListener(type, run);
+	};
+	// The rail folds below this page's own width, as the tree does, so the diff keeps the height the
+	// band would spend and the summary is where a reader opens it.
+	const narrow = deps.win.matchMedia ? deps.win.matchMedia("(max-width: " + deps.data.narrow + "px)") : null;
+	deps.syncSide(deps.doc.querySelector("details.bf-app__sidebar"), narrow);
+	// The page wraps below the fold whatever the button said, so the button speaks for the diff and
+	// not for itself (#814): it starts pressed there, and only the reader's own press crosses over.
+	deps.codeWrap({
+		button: byId(deps.doc, "rv-wrap"),
+		panels: nodeList(deps.doc, ".rv-diff"),
+		store: {
+			get: function (key) {
+				try {
+					return deps.win.localStorage.getItem(key);
+				} catch (error) {
+					return null;
+				}
+			},
+			set: function (key, value) {
+				try {
+					deps.win.localStorage.setItem(key, value);
+				} catch (error) {
+					// private mode
+				}
+			},
+		},
+		key: "review-wrap",
+		narrow: narrow,
+	});
+	const reloadHint = byId(deps.doc, "reload-hint");
+	if (reloadHint) {
+		reloadHint.addEventListener("click", function () {
+			deps.win.location.reload();
+		});
+	}
+	const filter = byId(deps.doc, "cb-filter");
+	if (filter) {
+		filter.addEventListener("input", function () {
+			deps.filtered();
+		});
+		filter.addEventListener("keydown", function (event) {
+			if (event.key !== "Escape") return;
+			// Inside the field, Escape is the field's: clear both halves and leave the field.
+			event.stopPropagation();
+			filter.value = "";
+			pressView(deps.doc, false);
+			deps.filtered();
+			filter.blur();
+		});
+	}
+	on("cb-filter-mode-all", "click", function () {
+		pressView(deps.doc, false);
+		deps.filtered();
+	});
+	on("cb-filter-mode-commented", "click", function () {
+		pressView(deps.doc, true);
+		deps.filtered();
+	});
+	on("rv-rail-clear", "click", function () {
+		deps.clearFilter();
+	});
+	on("rv-filter-clear", "click", function () {
+		deps.clearFilter();
+	});
+	on("rv-copy", "click", function () {
+		copyAll(deps);
+	});
+	on("rv-send", "click", function () {
+		deps.openSend();
+	});
+	on("rv-send-cancel", "click", function () {
+		deps.closeSend();
+	});
+	on("rv-send-confirm", "click", function () {
+		deps.sendNow();
+	});
+	on("rv-sel-clear", "click", function () {
+		deps.clearSelection();
+	});
+	on("rv-sel-comment", "click", function () {
+		deps.commentOnSelection();
+	});
+	on("rv-sel-copy", "click", function () {
+		selectionCopy(deps);
+	});
+	deps.doc.addEventListener("click", function (event) {
+		const target = event.target;
+		const gutter = target && target.closest ? target.closest(".browse-diff-no") : null;
+		if (gutter) {
+			gutterClick(deps, event);
+			return;
+		}
+		const reviewed = target && target.closest ? target.closest("[data-reviewed]") : null;
+		if (reviewed) {
+			reviewedClick(deps, reviewed);
+			return;
+		}
+		const rail = target && target.closest ? target.closest(".cb-rail-row") : null;
+		if (rail) railClick(deps, rail);
+	});
+	deps.doc.addEventListener("keydown", function (event) {
+		keydown(deps, event);
+	});
+}
+
+export const REVIEW_KEYS_JS = [
+	pageKeyAction,
+	actsOnCursor,
+	copyAll,
+	pathRefOf,
+	selectionCopy,
+	gutterClick,
+	reviewedClick,
+	railClick,
+	followMode,
+	keydown,
+	wireKeys,
+]
+	.map(pageSource)
+	.join("\n\n");
+
+export const REVIEW_KEYS_CLIENT_JS = REVIEW_KEYS_JS;

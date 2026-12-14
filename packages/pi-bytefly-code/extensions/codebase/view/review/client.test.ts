@@ -17,11 +17,14 @@ import { SIDE_FOLD_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/side.ts";
 import { REVIEW_CLIENT_JS } from "./client.ts";
 import { REVIEW_CSS } from "./styles.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
+import { REVIEW_COMPOSER_JS } from "./client-composer.ts";
 import { REVIEW_DRAFTS_JS } from "./client-drafts.ts";
+import { REVIEW_FILTER_JS } from "./client-filter.ts";
 import { REVIEW_KEYS_CLIENT_JS } from "./client-keys.ts";
 import { REVIEW_LIVE_JS } from "./client-live.ts";
 import { REVIEW_PLACE_JS } from "./client-place.ts";
 import { REVIEW_REVEAL_JS } from "./client-reveal.ts";
+import { REVIEW_STATE_JS } from "./client-state.ts";
 import { REVIEW_VIEWFILE_JS } from "./client-viewfile.ts";
 
 /** The URLs the bundle posts to, without the mount prefix. */
@@ -40,15 +43,15 @@ describe("the review bundle", () => {
 	});
 
 	test("every write carries the page's token and the snapshot it rendered", () => {
-		expect(REVIEW_CLIENT_JS).toContain("payload.token = token;");
-		expect(REVIEW_CLIENT_JS).toContain("payload.rev = rev;");
-		expect(REVIEW_CLIENT_JS).toContain("postJson(base + path, payload)");
+		expect(REVIEW_CLIENT_JS).toContain("payload.token = deps.token;");
+		expect(REVIEW_CLIENT_JS).toContain("payload.rev = deps.rev;");
+		expect(REVIEW_CLIENT_JS).toContain("deps.postJson(deps.base + path, payload)");
 	});
 
 	test("reads the revision it compares against through the kit's one GET", () => {
 		// The compose box's stale check is a read, and a read carries no body, so `postJson` is not
 		// it: the kit's `getJson` is, and a second hand-rolled chain here is what this pins against.
-		expect(REVIEW_CLIENT_JS).toContain('getJson(base + "/rev?token="');
+		expect(REVIEW_CLIENT_JS).toContain('deps.getJson(deps.base + "/rev?token="');
 	});
 
 	test("reads its mount prefix from the page, not from the origin's root", () => {
@@ -81,25 +84,25 @@ describe("the review bundle", () => {
 		// One record per draft, and the record's rev is provenance rather than the write's gate:
 		// the composer says where it came from, and every write still carries the page's rev. The id is
 		// what a save deletes, so the composer wears it and a relocated record moves with its anchor.
-		expect(REVIEW_CLIENT_JS).toContain("function newDraftId(all)");
+		expect(REVIEW_CLIENT_JS).toContain("function newDraftId(deps, all)");
 		expect(REVIEW_CLIENT_JS).toContain('wrap.setAttribute("data-draft-id"');
 		expect(REVIEW_CLIENT_JS).not.toContain("function draftKey(");
-		expect(REVIEW_CLIENT_JS).toContain("moved: kept.rev !== rev");
+		expect(REVIEW_CLIENT_JS).toContain("moved: kept.rev !== deps.rev");
 		expect(REVIEW_CLIENT_JS).toContain("typed on the earlier diff");
 	});
 
 	test("a stale write reveals the reload chip", () => {
 		expect(REVIEW_CLIENT_JS).toContain("answer.status === 409");
-		expect(REVIEW_CLIENT_JS).toContain("hint.hidden = false");
-		expect(REVIEW_CLIENT_JS).toContain("window.location.reload()");
+		expect(REVIEW_CLIENT_JS).toMatch(/hint\.hidden = (?:false|!1)/);
+		expect(REVIEW_CLIENT_JS).toContain("deps.win.location.reload()");
 	});
 
 	test("follows the page's stream, and reveals the same reload when a frame says the tree moved", () => {
 		expect(REVIEW_CLIENT_JS).toContain("liveStream({");
-		expect(REVIEW_CLIENT_JS).toContain('url: base + "/events"');
+		expect(REVIEW_CLIENT_JS).toContain('url: deps.base + "/events"');
 		// A moved tree arrives as a frame now, not only as a refusal in the tab that wrote.
 		expect(REVIEW_CLIENT_JS).toContain("if (frame.moved)");
-		expect(REVIEW_CLIENT_JS).toContain('var hint = byId("reload-hint");');
+		expect(REVIEW_CLIENT_JS).toContain('const hint = byId(deps.doc, "reload-hint");');
 	});
 
 	/**
@@ -112,14 +115,16 @@ describe("the review bundle", () => {
 	 * present is not a call drawing anything. `view/live.test.ts` is the half that reads the page.
 	 */
 	test("holds a frame an open composer would lose, and lands it when the box closes", () => {
-		expect(REVIEW_CLIENT_JS).toContain("if (liveTyping()) { livePending = frame.review; return; }");
-		expect(REVIEW_CLIENT_JS).toMatch(/function closeComposer\(wrap\) \{[\s\S]*liveFlush\(\);[\s\S]*\}/);
-		expect(REVIEW_CLIENT_JS).toContain("function liveFlush()");
+		expect(REVIEW_CLIENT_JS).toMatch(
+			/if \(liveTyping\(deps\)\) \{[\s\S]*deps\.livePending = frame\.review;[\s\S]*return;/,
+		);
+		expect(REVIEW_CLIENT_JS).toMatch(/function closeComposer\(deps, wrap\) \{[\s\S]*deps\.liveFlush\(\);[\s\S]*\}/);
+		expect(REVIEW_CLIENT_JS).toContain("function liveFlush(deps)");
 	});
 
 	test("turns the first write's id into the page's address", () => {
-		expect(REVIEW_CLIENT_JS).toContain("window.history.replaceState");
-		expect(REVIEW_CLIENT_JS).toContain('url.searchParams.set("token", token);');
+		expect(REVIEW_CLIENT_JS).toContain("deps.win.history.replaceState");
+		expect(REVIEW_CLIENT_JS).toContain('url.searchParams.set("token", deps.token);');
 	});
 
 	test("records the view it is on load, so a key switch is remembered like a click", () => {
@@ -129,21 +134,24 @@ describe("the review bundle", () => {
 
 	test("binds the shared rail fold and calls it with the page's own width", () => {
 		expect(REVIEW_CLIENT_JS).toContain(SIDE_FOLD_JS);
-		expect(REVIEW_CLIENT_JS).toContain('document.querySelector("details.bf-app__sidebar")');
-		expect(REVIEW_CLIENT_JS).toContain('window.matchMedia("(max-width: " + data.narrow + "px)")');
+		expect(REVIEW_CLIENT_JS).toContain('deps.doc.querySelector("details.bf-app__sidebar")');
+		expect(REVIEW_CLIENT_JS).toContain(`deps.win.matchMedia("(max-width: " + deps.data.narrow + "px)"`);
 	});
 
 	/**
-	 * The split's own hazard: seven fragments concatenated into one closure, which no compiler
+	 * The split's own hazard: fragments concatenated into one closure, which no compiler
 	 * reads. A fragment left out is a `ReferenceError` on the first paint, and two fragments
 	 * declaring one name is which body a caller reaches decided by concatenation order.
 	 */
-	test("assembles all seven fragments, each name once", () => {
+	test("assembles every fragment, each name once", () => {
+		expect(REVIEW_CLIENT_JS).toContain(REVIEW_STATE_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_DRAFTS_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_COMMENTS_JS);
+		expect(REVIEW_CLIENT_JS).toContain(REVIEW_COMPOSER_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_REVEAL_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_VIEWFILE_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_PLACE_JS);
+		expect(REVIEW_CLIENT_JS).toContain(REVIEW_FILTER_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_KEYS_CLIENT_JS);
 		expect(REVIEW_CLIENT_JS).toContain(REVIEW_LIVE_JS);
 		expect(duplicateFunctions(REVIEW_CLIENT_JS)).toEqual([]);
@@ -167,10 +175,10 @@ describe("the review bundle", () => {
 	});
 
 	test("lets a dialog own the keyboard, and opens the sheet from the key it documents", () => {
-		const handler = REVIEW_CLIENT_JS.slice(REVIEW_CLIENT_JS.indexOf('document.addEventListener("keydown"'));
-		const send = handler.indexOf("window.rvSend && window.rvSend.isOpen()");
+		const handler = REVIEW_CLIENT_JS.slice(REVIEW_CLIENT_JS.indexOf("function keydown("));
+		const send = handler.indexOf("deps.win.rvSend");
 		const sheetKey = handler.indexOf('event.key === "?"');
-		const sheet = handler.indexOf("window.bfKeys && window.bfKeys.isOpen()");
+		const sheet = handler.indexOf("deps.win.bfKeys");
 		// Each layer is present, and they are applied in that order: dialog, then `?`, then sheet.
 		expect(send).toBeGreaterThan(-1);
 		expect(sheetKey).toBeGreaterThan(-1);
@@ -178,6 +186,6 @@ describe("the review bundle", () => {
 		expect(send).toBeLessThan(sheetKey);
 		expect(sheetKey).toBeLessThan(sheet);
 		// The sheet's toggle is the kit's own dialog runtime, exposed by its script.
-		expect(handler).toContain("window.bfKeys.toggle()");
+		expect(handler).toContain("bfKeys.toggle()");
 	});
 });
