@@ -27,14 +27,11 @@ export interface WrapButtonOptions {
 	id: string;
 	/** The mode the page was rendered in, so the control and the lines cannot disagree. */
 	pressed: boolean;
-	/** The two words a pressed and an idle button wear; absent is one word for both. */
-	label?: { pressed: string; idle: string };
 }
 
 /** The wrap button, its pressed state saying whether this page's lines wrap. */
 export function wrapButton(options: WrapButtonOptions): string {
-	const label = options.label === undefined ? "wrap" : options.pressed ? options.label.pressed : options.label.idle;
-	return button({ label, id: options.id, pressed: options.pressed, title: "Toggle line wrapping" });
+	return button({ label: "wrap", id: options.id, pressed: options.pressed, title: "Toggle line wrapping" });
 }
 
 /** The bit of an element these lines touch; a page has a document, this module has no DOM lib. */
@@ -48,7 +45,6 @@ export interface WrapButtonElement {
 	getAttribute(name: string): string | null;
 	setAttribute(name: string, value: string): void;
 	addEventListener(type: string, run: () => void): void;
-	textContent: string | null;
 	classList: WrapClassList;
 }
 
@@ -75,8 +71,6 @@ export interface CodeWrapOptions {
 	key?: string;
 	/** The width below which the page wraps unasked; absent is a two-state control. */
 	narrow?: WrapQuery;
-	/** The two words a toggled button wears; absent leaves the drawn label alone. */
-	label?: { pressed: string; idle: string };
 }
 
 /**
@@ -90,7 +84,6 @@ export function codeWrap(options: CodeWrapOptions): void {
 	const toggle = options.button;
 	const panels = options.panels === undefined ? [] : Array.prototype.slice.call(options.panels);
 	if (toggle === null || panels.length === 0) return;
-	const labels = options.label;
 	const store = options.store;
 	const key = options.key;
 
@@ -100,7 +93,6 @@ export function codeWrap(options: CodeWrapOptions): void {
 			panels[index].classList.toggle("bf-code--nowrap", !on);
 		}
 		toggle.setAttribute("aria-pressed", String(on));
-		if (labels !== undefined) toggle.textContent = on ? labels.pressed : labels.idle;
 	};
 
 	const saved = store === undefined || key === undefined ? null : store.get(key);
