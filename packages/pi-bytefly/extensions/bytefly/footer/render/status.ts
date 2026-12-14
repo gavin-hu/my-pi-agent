@@ -65,9 +65,10 @@ export function spacedStatus(status: string): string {
 /**
  * The badge tightened: `✗ 1` becomes `✗1`, and its colour comes with it.
  *
- * A badge only — the test {@link badgeOf} makes — so a word chip passes through whole. This is the
- * step a line takes when it tightens, and every badge on the row takes it at one rung, together, so
- * two shapes never meet on one line.
+ * A badge only — the test {@link badgeOf} makes — so a word chip passes through whole and keeps its
+ * space until {@link compactStatus} takes its word. This is the step a line takes when it tightens,
+ * and every badge on the row takes it at one rung, together: a mixed row draws `✗1 · ≡ plan`, the
+ * count tightened and the word still whole.
  */
 export function tightenStatus(status: string): string {
 	const { prefix, text, suffix } = partsOf(status);
