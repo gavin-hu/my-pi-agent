@@ -34,6 +34,8 @@ export interface RailRow {
 	mark: string;
 	/** The mark cell as markup, when a shape draws it rather than typing it — the tree's sprite icon. */
 	markHtml?: Html;
+	/** The mark's meaning in words, so the row's own name says the kind and never only its letter. */
+	markLabel?: string;
 	/** The name a reader reads. */
 	name: string;
 	/** A word after the name — the diff's comment count; absent when there is nothing to say. */
@@ -56,6 +58,26 @@ export interface RailRow {
 	expanded?: boolean;
 	/** A folder's folded state, for its twisty. */
 	open?: boolean;
+}
+
+/** The words git's one letter stands for, as a reader hears them. */
+const MARK_WORDS: Readonly<Record<string, string>> = {
+	M: "modified",
+	A: "added",
+	D: "deleted",
+	R: "renamed",
+	C: "copied",
+	T: "type changed",
+	U: "unmerged",
+	"?": "untracked",
+};
+
+/**
+ * A change's mark in words: what the letter beside a row and a file's head means, said rather than
+ * drawn. An unknown letter says `changed`, because a kind it may not be is worse than a vague one.
+ */
+export function statusWord(status: string): string {
+	return MARK_WORDS[status] ?? "changed";
 }
 
 /**
@@ -83,6 +105,8 @@ export function railRow(row: RailRow): Html {
 				? ""
 				: `<span class="cb-rail-row__notes"${row.notes === "" ? " hidden" : ""}>${escapeHtml(row.notes)}</span>`;
 	const mark = row.markHtml === undefined ? escapeHtml(row.mark) : String(row.markHtml);
+	// The word follows the mark it explains, and the mark itself stays hidden: a letter is a drawing.
+	const label = row.markLabel === undefined ? "" : `<span class="sr-only">${escapeHtml(row.markLabel)}</span>`;
 	const meta =
 		row.meta === undefined
 			? ""
@@ -92,7 +116,7 @@ export function railRow(row: RailRow): Html {
 	// name is squeezed between a count and a pair of figures in a rail 260px wide (#1640).
 	const sub = dir === "" && meta === "" ? "" : `<span class="cb-rail-row__sub">${dir}${meta}</span>`;
 	return raw(
-		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${current}${expanded}${title}><span class="cb-rail-row__mark" aria-hidden="true">${mark}</span><span class="cb-rail-row__text"><span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${notes}</span>${sub}</a>`,
+		`<a class="cb-rail-row" href="${escapeHtml(row.href)}" data-path="${escapeHtml(row.path)}" data-kind="${row.kind}"${open}${state}${current}${expanded}${title}><span class="cb-rail-row__mark" aria-hidden="true">${mark}</span>${label}<span class="cb-rail-row__text"><span class="cb-rail-row__name">${escapeHtml(row.name)}</span>${notes}</span>${sub}</a>`,
 	);
 }
 
