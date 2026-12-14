@@ -264,7 +264,7 @@ describe("the review page", () => {
 			expect(html).toContain('id="rv-live"');
 		}
 		// One line of the rail's head, one fact each: shown/total, the progress, the totals.
-		expect(withWork).toContain('id="cb-count" aria-live="polite">2 of 2 files');
+		expect(withWork).toContain('id="cb-count">2 of 2 files');
 		expect(withWork).toContain('id="cb-progress" aria-live="polite">1 of 2 reviewed');
 		expect(withWork).toContain('id="rv-totals"');
 		// The footer keeps the comparison and nothing that belongs to a file.
@@ -279,16 +279,17 @@ describe("the review page", () => {
 	/**
 	 * The markup a reader relies on before any script runs, and which no filter case can see:
 	 * a row that names its path on the hover, a directory that keeps its leaf in view (an rtl
-	 * line box around a bdi path — the trap the card's risk section names), the count a screen
-	 * reader is told when it changes, and both empty-state hooks the client reveals.
+	 * line box around a bdi path — the trap the card's risk section names), the progress a screen
+	 * reader is told when it changes (never the count), and both empty-state hooks the client reveals.
 	 */
-	test("names each row's path and state, truncates its directory, and announces the count", () => {
+	test("names each row's path and state, truncates its directory, and announces the progress", () => {
 		const html = renderReviewPage(input());
 		// The title carries what the row's own line no longer spends a line on: the whole path, then
 		// the state. It is also the hover a reader gets for a name the rail had to shorten.
 		expect(html).toContain('title="lib/surface/http/mount.ts — no comment"');
 		expect(html).toContain('<span class="cb-rail-row__dir" dir="rtl"><bdi>lib/surface/http</bdi></span>');
-		expect(html).toContain('id="cb-count" aria-live="polite"');
+		expect(html).toContain('id="cb-count">');
+		expect(html).not.toContain('id="cb-count" aria-live');
 		expect(html).toContain('aria-label="Mark lib/surface/http/mount.ts reviewed"');
 		expect(html).toContain('id="rv-rail-empty" hidden');
 		expect(html).toContain('id="rv-filter-note" hidden');
