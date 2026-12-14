@@ -284,6 +284,6 @@ window first, because one with feature bullets is a mis-numbered minor.
 
 ### When a publish fails
 
-npm checks no setup when it is saved: a wrong repository, workflow or environment
-fails here as a credential error. [Troubleshooting](./docs/troubleshooting.md) has the
-causes.
+npm checks no setup when saved: a wrong entry is a credential error
+([Troubleshooting](./docs/troubleshooting.md)). Fix it and re-dispatch: names already at
+that version skip.
