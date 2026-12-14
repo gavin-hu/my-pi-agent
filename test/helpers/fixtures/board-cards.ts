@@ -123,6 +123,7 @@ export function resultRollup(groups: Partial<RoundSummary> = {}): RoundSummary {
 		untold: [],
 		requested: [],
 		blocked: [],
+		landable: [],
 		untouched: [],
 		done: [],
 		archivable: [],

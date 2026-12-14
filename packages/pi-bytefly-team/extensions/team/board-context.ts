@@ -21,7 +21,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { ROUND_CLOSED } from "./round/round.ts";
@@ -144,10 +144,16 @@ function releasedLine(notes: readonly string[]): string {
  * One line inside a bullet's ceiling: whole words where it can, an ellipsis where the tail was
  * cut. Not the terminal's `clip`, which is column arithmetic and re-emits the reset codes a
  * themed string carries — this line is read by the model, not drawn.
+ *
+ * The text is flattened to one line first: a stored block's reason is a paragraph somebody typed, so
+ * a break inside it would draw a fifth line where `MAX_LEAD_LINES` is a contract, and every static
+ * check is green either way (#1749). `sanitizeLine` is the boundary for the same reason it is
+ * everywhere else — the reason is model-authored, and an escape in it must not reach the transcript.
  */
 export function fitLine(text: string, max = MAX_BULLET_CHARS): string {
-	if (text.length <= max) return text;
-	const cut = text.slice(0, max - 1);
+	const flat = sanitizeLine(text);
+	if (flat.length <= max) return flat;
+	const cut = flat.slice(0, max - 1);
 	const at = cut.lastIndexOf(" ");
 	// A line with no space to break on — one long path, say — is cut at the ceiling instead.
 	return `${(at > max / 2 ? cut.slice(0, at) : cut).trimEnd()}…`;

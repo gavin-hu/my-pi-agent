@@ -14,11 +14,11 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef, holds, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { isPerson, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { isPerson, landOwed, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
@@ -213,8 +213,17 @@ export async function landSeatFrom(session: BoardSession, dir: string, cwd: stri
  * the seat may not work a card it approves — and a refusal that named only `/lead steal` sent it to a
  * door it is refused at too (#1734, #1736). The mode entry is not asked: membership is the tool set's
  * and says nothing about who is the lead (#1069).
+ *
+ * The card is read before this is asked, and it pays for itself in the one case the sentence could not
+ * previously name: a holder whose card is signed and waits for a push (#1746, #1747). That caller is
+ * handed to the seat **by name** — the refusal is the route out of the dead end rather than its
+ * description — because the session that holds a card in `execute` may never land it, and the fact
+ * used to reach nobody, so a person carried the message by hand. One predicate decides it
+ * ({@link landOwed}), the same one the seat's `OWED:` line and the card's row ask, so the three cannot
+ * disagree about which card waits for a push. A caller that holds nothing, or holds a card that is not
+ * landable, keeps the sentence above.
  */
-function landRefusal(seated: LandSeat, holder: SeatHolder, me: Actor): string | undefined {
+function landRefusal(seated: LandSeat, holder: SeatHolder, me: Actor, card: Card): string | undefined {
 	// The keyboard's hand, and the whole of it: publishing a judgement is not making one, so the person
 	// who signs is not asked for a second office to land what they signed.
 	if (isPerson(me)) return undefined;
@@ -224,6 +233,11 @@ function landRefusal(seated: LandSeat, holder: SeatHolder, me: Actor): string | 
 	if (read.kind === "lease") {
 		const state = seatState(read.lease, holder, now);
 		if (state === "mine") return undefined;
+		if (landOwed(card) && holds(card, me)) {
+			const ref = cardRef(card.id);
+			const word = namer(read.lease.holder.id);
+			return `${ref} is signed and in \`execute\`; ${word} holds the seat — ask ${word} to land it (\`/board land ${ref}\` at that keyboard, or \`card land ${ref}\` from that session). This session cannot land its own card.`;
+		}
 		const word = state === "live" ? "`/lead steal` takes it over" : "`/lead take` takes it";
 		return `${only}: ${holderText(read.lease, namer, now)} — ${keyboard} (this session is ${me.label}), or ${word}; a session holding a card in \`execute\` cannot take the seat.`;
 	}
@@ -236,19 +250,15 @@ function landRefusal(seated: LandSeat, holder: SeatHolder, me: Actor): string | 
 /**
  * Land the named card, or say why not.
  *
- * The seat check comes first because it is the leash this verb exists to work inside: a landing
- * from anywhere else is the hand-landing the card was written to replace, so the refusal names the
- * door that *is* open rather than the exit the seat's other refusals name.
+ * The card is read before the seat is asked, and the order is the handoff: the refusal a holder gets
+ * names the seat that must land that card, which it cannot do from a card it has not read (#1746,
+ * #1747). Reading first costs a stranger the sharper `#4 does not exist` where it used to get the seat
+ * sentence — a card id is no secret on a shared board, and the seat sentence is still what the caller
+ * that asked nothing useful meets once the id is real. What the read buys is the one fact the seat's
+ * `OWED:` line and the card's row already carry, in the place the worker actually stands.
  */
 export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAnswer> {
 	const { pi, runtime, ctx, me, card: raw } = options;
-	// The seat's holder is an id or nothing: a host that reports none leaves this session unable to
-	// hold the seat at all, which is one sentence rather than a lease nobody can be addressed at.
-	const holder = seatHolderOf(me);
-	if (holder === undefined) return { kind: "refused", error: `land needs a seat: ${NO_ID_REFUSAL}` };
-	const seated = await options.seat();
-	const refused = landRefusal(seated, holder, me);
-	if (refused !== undefined) return { kind: "refused", error: refused };
 	const id = normalizeCardId(raw ?? "");
 	if (id === undefined) {
 		return { kind: "refused", error: "land needs a card id — try `card land 4`." };
@@ -256,6 +266,13 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	const store = await runtime.store(ctx.cwd);
 	const card = await store.read(id);
 	if (card === undefined) return { kind: "refused", error: `${cardRef(id)} does not exist.` };
+	// The seat's holder is an id or nothing: a host that reports none leaves this session unable to
+	// hold the seat at all, which is one sentence rather than a lease nobody can be addressed at.
+	const holder = seatHolderOf(me);
+	if (holder === undefined) return { kind: "refused", error: `land needs a seat: ${NO_ID_REFUSAL}`, card };
+	const seated = await options.seat();
+	const refused = landRefusal(seated, holder, me, card);
+	if (refused !== undefined) return { kind: "refused", error: refused, card };
 	if (card.lane !== "execute") {
 		return {
 			kind: "refused",
@@ -327,7 +344,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		},
 		// The lease, asked again at the last moment before the push: a landing long enough for a person to
 		// steal the seat must not publish under the thief's name, and the arena is removed either way.
-		fence: async () => landRefusal(await options.seat(), holder, me),
+		fence: async () => landRefusal(await options.seat(), holder, me, card),
 		// A crash between the push and the close: the card recorded the reviewed tree, and the fetched
 		// trunk already carries a merge the chain declares. Closing that merge is the whole retry — no
 		// arena, no second merge, no second push. A chain read that failed refuses rather than guesses.

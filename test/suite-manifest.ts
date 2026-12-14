@@ -23,6 +23,7 @@ export const EXTENSION_SUITES: Record<string, readonly string[]> = {
 	team: [
 		"archive",
 		"board-context",
+		"board/landable",
 		"board/links",
 		"board/pool-ready",
 		"board/round",

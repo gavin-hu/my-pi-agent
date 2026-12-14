@@ -28,7 +28,7 @@ They were three extensions — `board`, `session-bus` and `team` — and are one
 | Start a fresh session | `/next` — replaces the session once nothing of yours is open; a card in `plan` or `execute` refuses and names the release, a parked one does not, and `/new` starts a session without the check |
 | Serve the round as a window | `/board open` serves one window at `/team`, on the session's own port; a second session attaches to the tab already open |
 | Take or hand the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` |
-| See what needs the pen | `team state` — the seat's four sections, unfitted: what needs a decision, what is owed a sign |
+| See what needs the pen | `team state` — the seat's four sections, unfitted: what needs a decision, what is owed a sign or a landing |
 | Send a peer a message | `team send to <name> text …` |
 | Read your mail | `team read`, or `/mails` for the terminal board |
 | Leave the team | `/team leave` — refused while a card or the seat is yours, naming the door that frees it |

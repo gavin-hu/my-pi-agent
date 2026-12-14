@@ -20,7 +20,7 @@
 import { ageWords, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { landOwed, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { heldSentence } from "../round/round-text.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */
@@ -153,7 +153,13 @@ export function reasonFor(card: ReasonCard, ago: (at: number) => string): Reason
 				if (current !== undefined) return { kind: "waived", text: "waived by " + current.by + " — " + why };
 				return { kind: "review", text: "waived by " + card.review.by + " — waive it again, or spot-check it" };
 			}
-			if (current !== undefined) return { kind: "review", text: "spot-checked by " + current.by };
+			if (current !== undefined) {
+				// A sign that still speaks and a landing that never happened: the review is done and the push is
+				// the seat's move, so the line names the debt rather than leaving the reader to notice the lane.
+				// One predicate for this row, the seat's `OWED:` line and the landing door (`landOwed`, spliced
+				// in beside this body).
+				return { kind: "review", text: "spot-checked by " + current.by + (landOwed(card) ? " — ready to land" : "") };
+			}
 			return { kind: "review", text: "spot-checked by " + card.review.by + " — review again" };
 		}
 		if (card.planPath === undefined) return { kind: "contract", text: "no plan recorded" };
