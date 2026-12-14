@@ -61,22 +61,19 @@ export interface Screen {
 export const SESSION_WINDOW = { width: 120, rows: 32 } as const;
 
 /**
- * The front door's window: the one frame that is not in `SESSION_WINDOW`.
+ * The front door's window: the set's width, and four rows taller.
  *
- * The hero proves four packs at once — the round's line, a card, a review page, the phone — and four
- * blocks over the rails and the composer do not fit in the set's 32 rows. It is the entry README's own
- * picture rather than a page's, so the comparison the set's one size exists for (two frames of one
- * product read as two terminals) does not apply to it: a reader meets it alone, at the top of the front
- * door, and every other frame stays the set's size.
+ * The hero proves four packs — the round's line, a card, a review page, the port and bridge chips,
+ * the two rails — and three blocks over a shareable answer need the rows. It keeps the set's 120
+ * columns so every picture in the docs is the same width on the page, and is the only frame at 36
+ * rows: it is met alone at the top of the entry README, so there is no second frame of its shape
+ * for a reader to compare it with.
  */
-export const HERO_WINDOW = { width: 160, rows: 46 } as const;
+export const HERO_WINDOW = { width: 120, rows: 36 } as const;
 
 /**
- * The one frame shot in `HERO_WINDOW`: the entry README's hero.
- *
- * Named here rather than in a suite, because three readers need the same answer — the picture's own
- * size rule, the spine's one-window rule, and the front door's alt text — and a magic string in each
- * of them is how a second hero arrives unnoticed.
+ * The one frame shot in `HERO_WINDOW`: the entry README's hero. Named here, because the picture's
+ * own size rule and the spine's one-window rule both ask which frame is the exception.
  */
 export const HERO = "pack";
 
@@ -92,7 +89,7 @@ function session(frame: SessionFrame): Screen {
 
 /** The frames, each named and titled for its window. */
 export const SCREENS: Record<string, Screen> = {
-	// The front door's hero: four packs in one session, at the one window wider than the set's.
+	// The front door's hero: four packs in one session, four rows taller than the set's window.
 	pack: {
 		...session(THE_WHOLE_PACK),
 		asset: "pack",

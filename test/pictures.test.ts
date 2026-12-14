@@ -72,26 +72,15 @@ describe("the recorded pictures", () => {
 	});
 
 	/**
-	 * One window, one picture: every session frame is shot in `SESSION_WINDOW`, so every session
-	 * picture is the same size.
-	 *
-	 * The renderer half of that rule is `scripts/screens/coverage.test.ts`; this is the picture half,
-	 * and it is the only one that can see a shot taken at another window — a `capture:screens <name>`
-	 * from an older checkout, say, which leaves one picture in the set a different shape while every
-	 * frame in the registry still agrees.
-	 */
-	/**
 	 * One window, one picture: every session frame shot in the same window is the same size.
 	 *
 	 * The renderer half of that rule is `scripts/screens/coverage.test.ts`; this is the picture half,
 	 * and it is the only one that can see a shot taken at another window — a `capture:screens <name>`
 	 * from an older checkout, say, which leaves one picture in the set a different shape while every
-	 * frame in the registry still agrees. Two windows exist: the set's, and the hero's (`HERO_WINDOW`),
-	 * which is the entry README's picture and met alone; frames at one window share one size.
+	 * frame in the registry still agrees. Two windows exist: the set's, and the hero's (`HERO_WINDOW`: the
+	 * same 120 columns, four rows taller), which is the entry README's picture and met alone.
 	 */
 	test("shoot every session frame at the size its own window gives", () => {
-		// One size per window, not one size for the set: the hero is the entry README's picture, met
-		// alone, so it is shot at `HERO_WINDOW`; every other frame shares the set's window.
 		const byWindow = new Map<string, Set<string>>();
 		const where = new Map<string, string[]>();
 		for (const [name, screen] of Object.entries(SCREENS)) {

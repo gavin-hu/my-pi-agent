@@ -64,8 +64,8 @@ describe("the spine", () => {
 		// A reader compares pictures, so two frames in two window sizes read as two terminals. One
 		// window serves the set; the tallest content — the context report — sets it, and every other
 		// frame fills the difference with spare rows where a live window leaves them. The hero is the
-		// set's one exception and its own size: it is the entry README's picture, met alone, and four
-		// packs' blocks do not fit the set's rows.
+		// set's one exception and its own height: it is the entry README's picture, met alone, and
+		// three blocks over the rails need the rows.
 		const sessions = shotsOf().filter((shot) => shot.kind === "session");
 		expect(sessions.length).toBeGreaterThan(0);
 		expect(sessions.filter((shot) => shot.name === HERO).length, `${HERO} is the hero and no story shoots it`).toBe(1);
