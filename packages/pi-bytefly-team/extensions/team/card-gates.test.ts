@@ -132,7 +132,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1");
 		unlinkSync(plan);
-		const refused = await peer.callCard({ action: "resume", id: "1" });
+		const refused = await peer.callCard({ action: "close", id: "1" });
 		expect(refused.isError).toBe(true);
 		expect(boardResultText(refused)).toContain("the plan recorded for #1 is gone");
 		expect(boardResultText(refused)).toContain("record it with `contract`");
@@ -165,7 +165,7 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1", "review");
 		unlinkSync(plan);
-		const refused = await peer.callCard({ action: "resume", id: "1" });
+		const refused = await peer.callCard({ action: "close", id: "1" });
 		expect(refused.isError).toBe(true);
 		expect(boardResultText(refused)).toContain("the plan recorded for #1 is gone");
 		expect(boardResultText(refused)).toContain("record it with `contract`");
@@ -203,10 +203,10 @@ describe("the flow: contract, approval, spot-check", () => {
 		await peer.sign("1");
 		await peer.callCard({ action: "close", id: "1" });
 		// The lead may present a run, and the close still waits for the pen: an ask is not a sign.
+		// The refusal names the spot-check the card still owes, not the run somebody presented.
+		// Only a signature on the run opens the close.
 		expect((await lead.callCard({ action: "present", id: "1" })).details.card?.review).toBeUndefined();
-		expect(boardResultText(await peer.callCard({ action: "close", id: "1" }))).toContain(
-			"has no spot-check recorded",
-		);
+		expect(boardResultText(await peer.callCard({ action: "close", id: "1" }))).toContain("has no spot-check recorded");
 		await peer.callCard({ action: "present", id: "1" });
 		await peer.sign("1", "review");
 		expect((await peer.callCard({ action: "close", id: "1" })).details.card?.lane).toBe("done");

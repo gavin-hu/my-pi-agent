@@ -222,9 +222,7 @@ export function reSign(card: Card, op: Extract<CardOp, { kind: "resign" }>, acto
 export function droppedLine(before: Card, after: Card): string | undefined {
 	const ref = cardRef(after.id);
 	const next =
-		after.lane === "blocked"
-			? `\`card resume ${ref}\` first, then \`card present ${ref}\``
-			: `\`card present ${ref}\``;
+		after.lane === "blocked" ? `\`card resume ${ref}\` first, then \`card present ${ref}\`` : `\`card present ${ref}\``;
 	if (before.review !== undefined && after.review === undefined) {
 		return `${ref}'s merge subject moved: the spot-check (and any presented ask) is gone — ${next} makes the new run.`;
 	}
