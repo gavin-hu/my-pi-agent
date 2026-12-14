@@ -15,7 +15,9 @@ import {
 	updateNotice,
 	updateOutcomeText,
 } from "./format.ts";
-import { OTHER, OWN, RELEASE } from "../../../../../test/helpers/fixtures/update.ts";
+import { PACKS, REPOSITORY } from "../release.ts";
+import { packageRoots } from "../../../../../test/helpers/packages.ts";
+import { FACET, OTHER, OUR_REPOSITORY, OWN, RELEASE } from "../../../../../test/helpers/fixtures/update.ts";
 
 describe("updateMarker, updateNotice, and releaseUrl", () => {
 	test("the marker is the shared up arrow and the version, with no gap", () => {
@@ -69,6 +71,52 @@ describe("updateMarker, updateNotice, and releaseUrl", () => {
 
 	test("releaseUrl points at the tag page for the version", () => {
 		expect(releaseUrl("0.14.0")).toBe(RELEASE);
+	});
+});
+
+describe("the release's identity", () => {
+	test("the five names are the tree's five manifests", () => {
+		const tree = packageRoots()
+			.map((manifest) => manifest.name)
+			.sort();
+
+		expect([...PACKS].sort()).toEqual(tree);
+	});
+
+	test("the repository is the manifest's URL as Pi's git row spells it", () => {
+		expect(REPOSITORY).toBe("github.com/gavin-hu/my-pi-agent");
+	});
+
+	test("a facet row carries the arrow, the release, and the marker", () => {
+		const notice = updateNotice([FACET], "0.12.0", "0.14.0");
+
+		expect(notice.details.items).toEqual([
+			{ label: "@gavin-hu/pi-bytefly-team", detail: "v0.12.0 → v0.14.0", severity: "info" },
+			{ label: "update", detail: "pi update --extensions" },
+			{ label: "release", detail: RELEASE },
+		]);
+		expect(notice.content).toContain("@gavin-hu/pi-bytefly-team v0.12.0 → v0.14.0");
+	});
+
+	test("this repository's git row carries the arrow, the release, and the marker", () => {
+		const notice = updateNotice([OUR_REPOSITORY], "0.12.0", "0.14.0");
+
+		expect(notice.details.items?.[0]).toEqual({
+			label: "github.com/gavin-hu/my-pi-agent",
+			detail: "v0.12.0 → v0.14.0",
+			severity: "info",
+		});
+		expect(notice.content).toContain(RELEASE);
+		expect(
+			updateOutcomeText({ kind: "available", updates: [OUR_REPOSITORY], ownLatest: "0.14.0" }, "0.12.0").text,
+		).toContain(RELEASE);
+	});
+
+	test("another package's row, npm or git, still paints nothing", () => {
+		const notice = updateNotice([OTHER], "0.12.0", "0.14.0");
+
+		expect(notice.details.items?.[0]).toEqual({ label: "example/tool", detail: "project", severity: "info" });
+		expect(notice.content).not.toContain("releases/tag");
 	});
 });
 
