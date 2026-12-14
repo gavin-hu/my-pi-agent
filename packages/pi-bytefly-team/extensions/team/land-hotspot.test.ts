@@ -33,13 +33,16 @@ import { BASE, cleanLanding, landingWith, MERGE, PUSH } from "../../../../test/h
  * Each read is keyed by its whole argument, because the proof reads the base's copy of the file and
  * then the merge's, and the two answers are different texts.
  */
-function manifestLanding(options: { before: string; after: string; files: readonly string[] }) {
+function manifestLanding(options: { before: string; after?: string; files: readonly string[] }) {
+	const gone = options.after === undefined;
 	return cleanLanding({
 		// One line changed in the manifest, and nothing else: the numstat is what sends the proof to
-		// the two reads below.
-		"diff --numstat": { stdout: "1\t1\ttest/suite-manifest.ts\n" },
+		// the two reads below. A deleted manifest shows its line as a pure deletion.
+		"diff --numstat": { stdout: `${gone ? "0\t1" : "1\t1"}\ttest/suite-manifest.ts\n` },
 		[`show ${BASE}:test/suite-manifest.ts`]: { stdout: options.before },
-		[`show ${MERGE}:test/suite-manifest.ts`]: { stdout: options.after },
+		[`show ${MERGE}:test/suite-manifest.ts`]: gone
+			? { code: 128, stderr: "fatal: path 'test/suite-manifest.ts' does not exist in 'HEAD'\n" }
+			: { stdout: options.after ?? "" },
 		"ls-tree -r": { stdout: `${options.files.join("\n")}\n` },
 	});
 }
@@ -129,6 +132,20 @@ describe("the landing proof's suite-manifest hotspot", () => {
 		expect(result.error).toContain('"presence" (extensions/session-bus/presence.test.ts)');
 		expect(git.argv("reset")).toEqual([]);
 		expect(git.argv("push")).toEqual([]);
+	});
+
+	test("lands a manifest deleted outright, which retains no declaration to judge", async () => {
+		// #1765's shape: the manifest leaves the tree whole. `show <merge>:test/suite-manifest.ts`
+		// fails because the file is gone, and that deletion is the record stopping, not a rewrite.
+		const { git, answer } = landingWith(
+			manifestLanding({
+				before: manifest(["footer/budget", "footer/footer"]),
+				files: ["extensions/bytefly/footer/footer.test.ts"],
+			}),
+		);
+		expect(await answer).toMatchObject({ merge: MERGE, published: "origin main" });
+		expect(git.argv("reset")).toEqual([]);
+		expect(git.argv("push")).toEqual([PUSH]);
 	});
 
 	test("reads a note inside the manifest as a note, not as a declaration", async () => {

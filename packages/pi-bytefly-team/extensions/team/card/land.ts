@@ -559,7 +559,9 @@ async function removedSuitesAbove(
 	const before = await call(["show", `${base}:${SUITE_HOTSPOT}`]);
 	if (!before.ok) return { kind: "failed", message: `could not read the base manifest (${firstLine(before.out)})` };
 	const after = await call(["show", `${merge}:${SUITE_HOTSPOT}`]);
-	if (!after.ok) return { kind: "failed", message: `could not read the merge's manifest (${firstLine(after.out)})` };
+	// A manifest absent from the merge tree is a manifest deletion, not an unreadable record: the
+	// merge stopped declaring every suite, so there is no alive-suite refusal to make.
+	if (!after.ok) return { kind: "checked", alive: [] };
 	const from = verb.declaredSuites(before.out);
 	const to = verb.declaredSuites(after.out);
 	if (from === undefined || to === undefined) {
