@@ -14,6 +14,15 @@ export const REVIEW_KEYS_JS = String.raw`  // The page wraps below the fold what
   codeWrap({
     button: byId("rv-wrap"),
     panels: nodeList(".rv-diff"),
+    store: {
+      get: function (key) {
+        try { return window.localStorage.getItem(key); } catch (error) { return null; }
+      },
+      set: function (key, value) {
+        try { window.localStorage.setItem(key, value); } catch (error) { /* private mode */ }
+      }
+    },
+    key: "review-wrap",
     narrow: window.matchMedia("(max-width: " + data.narrow + "px)"),
   });
 

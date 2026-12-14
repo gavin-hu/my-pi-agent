@@ -9,9 +9,10 @@
 import { describe, expect, test } from "bun:test";
 import { paintLive } from "@gavin-hu/pi-bytefly/lib/surface/page/client/status.ts";
 import { CODE_WRAP_MAX_PX } from "@gavin-hu/pi-bytefly/lib/surface/web/components/code.ts";
-import { CODE_WRAP_JS } from "../view/wrap.ts";
+import { CODE_WRAP_JS, wrapButton } from "../view/wrap.ts";
 import { kitNamesIn, rulesClass, sourcesUnder } from "../../../../../test/helpers/web-classes.ts";
 import { CLIENT_JS } from "../view/browse/client.ts";
+import { REVIEW_CLIENT_JS } from "../view/review/client.ts";
 import { changedFile, changeSummary, directoryPage } from "../../../../../test/helpers/file-browse-view.ts";
 import { LIVE_CLIENT_JS } from "../view/browse/live-client.ts";
 import { BROWSE_CSS } from "../view/browse/styles.ts";
@@ -74,6 +75,22 @@ describe("the wrap control", () => {
 		// query itself: the sheet wraps a phone, and no fragment asks how wide the window is.
 		expect(CLIENT_JS).not.toContain(`(max-width:${CODE_WRAP_MAX_PX}px)`);
 		expect(CLIENT_JS).not.toContain("narrowWindow");
+	});
+
+	test("keeps one accessible name on both drawings and a key per view", () => {
+		// A toggle whose accessible name changes is announced as "no wrap, pressed"; the state
+		// belongs in aria-pressed, so the face says "wrap" whether pressed or idle.
+		expect(wrapButton({ id: "wrap-toggle", pressed: true })).toContain('aria-pressed="true">wrap</button>');
+		expect(wrapButton({ id: "wrap-toggle", pressed: false })).toContain('aria-pressed="false">wrap</button>');
+		expect(CODE_WRAP_JS).not.toContain("textContent");
+		expect(CODE_WRAP_JS).not.toContain("label");
+		expect(CLIENT_JS).not.toContain('"no wrap"');
+		expect(REVIEW_CLIENT_JS).not.toContain('"no wrap"');
+		// Each view persists its own choice, so an unwrapped diff survives a reload too.
+		expect(CLIENT_JS).toContain('key: "browse-wrap"');
+		expect(REVIEW_CLIENT_JS).toContain('key: "review-wrap"');
+		expect(REVIEW_CLIENT_JS).toContain("window.localStorage.getItem(key)");
+		expect(REVIEW_CLIENT_JS).toContain("window.localStorage.setItem(key, value)");
 	});
 });
 
