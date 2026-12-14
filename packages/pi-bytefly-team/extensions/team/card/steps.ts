@@ -179,7 +179,7 @@ function landedSha(verdict: LandingVerdict | undefined): string | undefined {
 /**
  * Record the reviewed tree before the merge (#1161), or — naming `merge` — close the card the landing
  * made. The first shape is the crash guard, and a repeat writes nothing because a refused merge is
- * retried; the second records `landed` and moves the lane, so `advance` has nothing left to do.
+ * retried; the second records `landed` and moves the lane, so `close` has nothing left to do.
  */
 export function recordLanding(card: Card, op: Extract<CardOp, { kind: "landing" }>, now: number): Prepared {
 	if (card.lane !== "execute")
@@ -495,7 +495,7 @@ export function offer(
 	if (card.owner !== undefined) return { error: heldBy(card, ownerLabel) };
 	// An offer asks a peer to claim, and a parked card is one nobody should be asked to take.
 	if (card.waiting !== undefined) {
-		return { error: `${cardRef(card.id)} is parked (${card.waiting.why}); \`advance\` it first.` };
+		return { error: `${cardRef(card.id)} is parked (${card.waiting.why}); \`resume\` it first.` };
 	}
 	const waiting = waitingOn(card, board);
 	if (waiting !== undefined) return { error: waiting };
