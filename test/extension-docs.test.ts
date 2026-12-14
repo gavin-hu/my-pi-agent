@@ -11,7 +11,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { headingsOf, pageTextIn, sectionOf, tablesOf } from "./helpers/docs.ts";
-import { walkFiles } from "./helpers/files.ts";
+import { posixPath, walkFiles } from "./helpers/files.ts";
 import { extensionDirs } from "./helpers/scan.ts";
 import { registeredSurface } from "./helpers/surface.ts";
 
@@ -340,7 +340,10 @@ function modulesIn(directory: string): string[] {
 
 describe("the stores under the agent directory", () => {
 	test("declares every module that anchors on the agent directory", () => {
-		const anchored = [...extensionDirs.flatMap((dir) => modulesIn(relative(root, dir))), ...modulesIn(LIBRARY)]
+		const anchored = [
+			...extensionDirs.flatMap((dir) => modulesIn(posixPath(relative(root, dir)))),
+			...modulesIn(LIBRARY),
+		]
 			.filter((module) => /getAgentDir|CONFIG_DIR_NAME/.test(readFileSync(join(root, module), "utf-8")))
 			.sort();
 		// A scan that stopped matching would make the ratchet vacuous.
@@ -363,7 +366,7 @@ describe("the stores under the agent directory", () => {
 		const offenders = scanned
 			.filter((file) => file.endsWith(".md") || file.endsWith(".ts"))
 			.filter((file) => readFileSync(file, "utf-8").includes("<agentDir>"))
-			.map((file) => relative(root, file));
+			.map((file) => posixPath(relative(root, file)));
 		expect(offenders, "write `<agent-dir>` in a row or a comment, `~/.pi/agent` in a page").toEqual([]);
 	});
 

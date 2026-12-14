@@ -16,6 +16,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { posixPath } from "../../base/path.ts";
 
 /** The repository, from this suite's own foot in `lib/surface/page/`. */
 const REPO = join(import.meta.dir, "..", "..", "..", "..", "..");
@@ -30,7 +31,7 @@ function sources(dir: string): string[] {
 		for (const name of readdirSync(path).sort()) {
 			const child = join(path, name);
 			if (statSync(child).isDirectory()) walk(child);
-			else if (name.endsWith(".ts") && !name.endsWith(".test.ts")) found.push(relative(REPO, child));
+			else if (name.endsWith(".ts") && !name.endsWith(".test.ts")) found.push(posixPath(relative(REPO, child)));
 		}
 	};
 	walk(join(REPO, dir));

@@ -36,12 +36,19 @@ async function movedFrame(reader: ChunkReader | undefined): Promise<string> {
 	if (reader === undefined) throw new Error("the events stream had no body");
 	const decoder = new TextDecoder();
 	const seen: string[] = [];
+	let pending = "";
 	// A handful of chunks: an attach frame per page, a status tick, and the announcement.
 	for (let chunk = 0; chunk < 8; chunk++) {
 		const { value } = await reader.read();
-		const frame = decoder.decode(value);
-		seen.push(frame);
-		if (frame.includes("event: moved")) return frame;
+		pending += decoder.decode(value, { stream: true });
+		let end = pending.indexOf("\n\n");
+		while (end !== -1) {
+			const frame = pending.slice(0, end + 2);
+			pending = pending.slice(end + 2);
+			seen.push(frame);
+			if (frame.includes("event: moved")) return frame;
+			end = pending.indexOf("\n\n");
+		}
 	}
 	throw new Error(`the stream never announced the move; it sent ${JSON.stringify(seen)}`);
 }
@@ -71,7 +78,7 @@ describe("the served root moving", () => {
 		// tree's listing into the document it already drew. The bytes are the page's own
 		// contract, so they are spelled out rather than rebuilt from the expression that sends
 		// them.
-		const expected = `event: moved\ndata: {"root":"${join(fixture.root, "sub")}"}\n\n`;
+		const expected = `event: moved\ndata: ${JSON.stringify({ root: join(fixture.root, "sub") })}\n\n`;
 		for (const reader of readers) {
 			expect(await movedFrame(reader)).toContain(expected);
 		}

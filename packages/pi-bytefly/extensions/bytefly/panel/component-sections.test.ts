@@ -259,7 +259,7 @@ describe("PanelComponent sections", () => {
 		const text = component.render(80).join("\n");
 		expect(text).toContain("alpha only");
 		expect(selectedLine(component)).toContain("alpha");
-		expect(text).toContain(join("/agent", "settings.json"));
+		expect(text).toContain("/agent/settings.json");
 	});
 
 	test("flips the scope with s from Skills", () => {
