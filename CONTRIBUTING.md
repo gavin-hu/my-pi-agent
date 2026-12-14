@@ -96,10 +96,10 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
    write them (see [`test/README.md`](./test/README.md)).
 3. Write `docs/extensions/<name>.md` on the page template below, and list it in
    `docs/extensions/README.md`. Nothing is written beside the code.
-4. Add the extension to the catalog table in both entry READMEs — `README.zh-CN.md`
-   mirrors `README.md` row by row, and `docs-parity` compares them — then
-   update [`test/naming.test.ts`](./test/naming.test.ts) and the
-   [`pi-bytefly/lib/host/tool-names.ts`](./packages/pi-bytefly/lib/host/tool-names.ts) contract if it shares a tool name.
+4. Add the extension to the catalog in both entry READMEs — its row is the page's own
+   `docs/_data/docs.json` summary, mirrored in `README.zh-CN.md` — then update
+   [`docs/extensions/README.md`](./docs/extensions/README.md), and
+   [`pi-bytefly/lib/host/tool-names.ts`](./packages/pi-bytefly/lib/host/tool-names.ts) if it shares a tool name.
 
 ## Writing an extension page
 
@@ -214,10 +214,10 @@ is stored. Read [one-time setup](#one-time-publish-setup) first.
      every name carries it — and move the `Unreleased` entries
      in [`../CHANGELOG.md`](./CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, leave
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.
-   - Bump the `@vX.Y.Z` pin in both entry READMEs in the same commit — they are the only
+   - Bump every `@vX.Y.Z` pin in both entry READMEs in the same commit — they are the only
      docs that offer one, and `test/release.test.ts` fails a stale pin.
    - Recapture `assets/screens/` here, and never while a feature or fix is in flight:
-     `bun run capture:screens chrome` re-renders the hero from the new `package.json`,
+     `bun run capture:screens pack chrome` re-renders the front door's hero and the site's,
      which needs macOS and Terminal.app — see
      [`scripts/README.md`](./scripts/README.md#when-an-asset-is-recaptured). An
      `assets/cards/` poster follows its page instead.

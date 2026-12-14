@@ -46,8 +46,10 @@ Skills and Settings, `/` filters, and `Esc` closes.
 ### The all-in-one, or a part of it
 
 `@gavin-hu/my-pi-agent` is the all-in-one: nineteen extensions, six skills, two themes, one
-install, and it stays published for anyone already on it. The same work is split by job into
-four packs, and each of them publishes on its own when one surface is all a session needs —
+install, and it stays published for anyone already on it. It carries the packs' skills in one
+`skills/` directory, so the sixth — the team pack's `board-triage` — arrives with it too. The same
+work is split by job into four packs, and each of them publishes on its own when one surface is
+all a session needs —
 [Packages](./packages/README.md) is the page per package, with what each one ships, what it
 needs beside it, and what it costs. Two doors, then: the all-in-one when you want everything
 and would rather not think about it, and a pack when you want one job.

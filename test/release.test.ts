@@ -111,8 +111,8 @@ const newestTag = newest(tagVersions() ?? []);
 
 const trunkStatus = spawnSync("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], { cwd: repo }).status;
 
-/** A `git:github.com/gavin-hu/my-pi-agent@vX.Y.Z` install pin. */
-const PIN = /github\.com\/gavin-hu\/my-pi-agent@(v\d+\.\d+\.\d+)/g;
+/** A `git:github.com/gavin-hu/<name>@vX.Y.Z` install pin: the all-in-one's, or one of the four packs'. */
+const PIN = /github\.com\/gavin-hu\/(?:my-pi-agent|pi-bytefly(?:-[a-z]+)?)@(v\d+\.\d+\.\d+)/g;
 
 /**
  * The docs that offer a copy-paste pin: the two entry READMEs and every page

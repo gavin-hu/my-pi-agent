@@ -19,13 +19,16 @@ import { conventions } from "./rules/conventions.ts";
 import { deferrals } from "./rules/deferrals.ts";
 import { docCounts } from "./rules/doc-counts.ts";
 import { docLinks } from "./rules/doc-links.ts";
+import { docsRowText } from "./rules/docs-row-text.ts";
 import { docTables } from "./rules/doc-tables.ts";
 import { docsParity } from "./rules/docs-parity.ts";
 import { domReads } from "./rules/dom-reads.ts";
 import { drift } from "./rules/drift.ts";
 import { entryBudget } from "./rules/entry-budget.ts";
 import { fixtures } from "./rules/fixtures.ts";
+import { heroAlt } from "./rules/hero-alt.ts";
 import { importCycles } from "./rules/import-cycles.ts";
+import { installRowsLaw } from "./rules/install-rows.ts";
 import { layout } from "./rules/layout.ts";
 import { libIndex } from "./rules/lib-index.ts";
 import { moduleSizes } from "./rules/module-sizes.ts";
@@ -68,11 +71,14 @@ export const LAWS: readonly Law[] = [
 	docLinks,
 	docTables,
 	docsParity,
+	docsRowText,
 	domReads,
 	drift,
 	entryBudget,
 	fixtures,
+	heroAlt,
 	importCycles,
+	installRowsLaw,
 	layout,
 	libIndex,
 	moduleSizes,
