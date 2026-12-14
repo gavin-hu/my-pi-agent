@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
 import { emit, makeFakePi } from "../../../../../test/helpers/fakes.ts";
 import { WORKING_CONFIG } from "./config.ts";
-import { formatElapsed, workingCounter } from "./format.ts";
+import { formatElapsed, workingLine } from "./format.ts";
 import { registerWorkingTimer } from "./register.ts";
 
 /**
@@ -65,17 +65,12 @@ describe("formatElapsed", () => {
 	});
 });
 
-describe("workingCounter", () => {
-	test("keeps the plain count before the first tool starts", () => {
-		expect(workingCounter(4000)).toBe("working · 4s");
-		expect(workingCounter(4000, { tools: 0 })).toBe("working · 4s");
-	});
-
-	test("counts the run's top-level calls rather than naming the tool", () => {
-		// The word leads, so the line reads the same whichever tool is running: the
-		// transcript already draws each call as its own block.
-		expect(workingCounter(4000, { tools: 1 })).toBe("working · 1 tool · 4s");
-		expect(workingCounter(4000, { tools: 3 })).toBe("working · 3 tools · 4s");
+describe("workingLine", () => {
+	test("is one word and one clock, with no tool count", () => {
+		// The count the line used to carry is gone with its columns (#1769): a number a reader
+		// cannot act on, on the row a border status now shares.
+		expect(workingLine(4000)).toBe("working · 4s");
+		expect(workingLine(65_000)).toBe("working · 1m05s");
 	});
 });
 
@@ -100,44 +95,9 @@ describe("registerWorkingTimer", () => {
 		expect(h.messages.at(-1)).toBe("working · 5s");
 	});
 
-	test("counts a top-level tool immediately", async () => {
-		const h = workingHarness();
-		await emit(h.pi, "turn_start", {}, h.ctx);
-		await emit(h.pi, "tool_execution_start", { toolCallId: "1", toolName: "read" }, h.ctx);
-		expect(h.messages.at(-1)).toBe("working · 1 tool · 0s");
-
-		await emit(h.pi, "tool_execution_start", { toolCallId: "2", toolName: "edit" }, h.ctx);
-		await emit(h.pi, "tool_execution_start", { toolCallId: "3", toolName: "bash" }, h.ctx);
-		expect(h.messages.at(-1)).toBe("working · 3 tools · 0s");
-
-		h.advance(1000);
-		expect(h.messages.at(-1)).toBe("working · 3 tools · 1s");
-	});
-
-	test("ignores a nested tool, which is its parent's implementation detail", async () => {
-		const h = workingHarness();
-		await emit(h.pi, "turn_start", {}, h.ctx);
-		await emit(h.pi, "tool_execution_start", { toolCallId: "1", toolName: "read" }, h.ctx);
-		const before = h.messages.length;
-		await emit(h.pi, "tool_execution_start", { toolCallId: "2", toolName: "inner", parentToolCallId: "1" }, h.ctx);
-
-		expect(h.messages).toHaveLength(before);
-		expect(h.messages.at(-1)).toBe("working · 1 tool · 0s");
-	});
-
-	test("ignores a tool that starts outside a run", async () => {
-		const h = workingHarness();
-		await emit(h.pi, "tool_execution_start", { toolCallId: "1", toolName: "read" }, h.ctx);
-		expect(h.messages).toHaveLength(0);
-
-		await emit(h.pi, "turn_start", {}, h.ctx);
-		expect(h.messages.at(-1)).toBe("working · 0s");
-	});
-
 	test("starts a new run from zero after the previous one ends", async () => {
 		const h = workingHarness();
 		await emit(h.pi, "turn_start", {}, h.ctx);
-		await emit(h.pi, "tool_execution_start", { toolCallId: "1", toolName: "read" }, h.ctx);
 		h.advance(5000);
 		await emit(h.pi, "agent_end", {}, h.ctx);
 		await emit(h.pi, "turn_start", {}, h.ctx);
