@@ -12,8 +12,15 @@ import pkg from "../../../package.json";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { noticeMessage, type NoticeItem, type NoticeMessage } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { isOwnRelease } from "../release.ts";
 import type { UpdateOutcome } from "./state.ts";
 import type { PackageUpdate, PiRelease } from "./types.ts";
+
+/**
+ * Whether a row is this pack: one of its five npm names, or this repository by
+ * git. Re-exported so the update surface still asks one question of one door.
+ */
+export { isOwnRelease };
 
 /** The header marker: an up arrow and this package's newest version. */
 export function updateMarker(latest: string): string {
@@ -41,11 +48,6 @@ export function releaseUrl(version: string): string | undefined {
 	return `${base}/releases/tag/v${version}`;
 }
 
-/** Whether a row is this package, whose version the header and notice show. */
-export function isOwnPackage(update: PackageUpdate): boolean {
-	return update.type === "npm" && update.displayName === pkg.name;
-}
-
 /** The scope word Pi's package update carries. */
 function scopeLabel(update: PackageUpdate): string {
 	return update.scope === "project" ? "project" : "global";
@@ -61,7 +63,7 @@ function packageRow(
 	detail: string;
 	severity: "info";
 } {
-	const detail = isOwnPackage(update) && ownLatest ? `v${current} → v${ownLatest}` : scopeLabel(update);
+	const detail = isOwnRelease(update) && ownLatest ? `v${current} → v${ownLatest}` : scopeLabel(update);
 	return { label: update.displayName, detail, severity: "info" };
 }
 
@@ -135,10 +137,10 @@ export function piReleaseNotice(release: PiRelease, current: string): NoticeMess
 
 /** The single notice a session posts when Pi reports package updates. */
 export function updateNotice(updates: readonly PackageUpdate[], current: string, ownLatest?: string): NoticeMessage {
-	const own = updates.find(isOwnPackage);
+	const own = updates.find(isOwnRelease);
 	const release = own ? ownRelease(ownLatest) : undefined;
 	const parts = [namesLine(updates)];
-	if (own && ownLatest) parts.push(`${pkg.name} v${current} → v${ownLatest}.`);
+	if (own && ownLatest) parts.push(`${own.displayName} v${current} → v${ownLatest}.`);
 	parts.push(...actionParts(`Run \`${UPDATE_COMMAND}\` to update.`, release));
 	return noticeMessage({
 		content: parts.join(" "),
@@ -190,7 +192,7 @@ export function updateOutcomeText(
 						severity: "info",
 					};
 		case "available": {
-			const own = outcome.updates.some(isOwnPackage);
+			const own = outcome.updates.some(isOwnRelease);
 			const release = own ? ownRelease(outcome.ownLatest) : undefined;
 			const parts = [`bytefly: ${namesLine(outcome.updates)}`];
 			if (own && outcome.ownLatest) parts.push(`This package is v${current} → v${outcome.ownLatest}.`);
