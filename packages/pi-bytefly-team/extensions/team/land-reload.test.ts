@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import type { LandRow } from "./card/land.ts";
+import type { LandRow } from "./card/git-call.ts";
 import type { LandSeat, LandStore } from "./card/land-door.ts";
 import { landCardDoor, movedModules, reloadLine } from "./card/land-door.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./card/seat-text.ts";

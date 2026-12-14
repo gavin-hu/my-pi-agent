@@ -80,8 +80,10 @@ describe("bytefly interactive surfaces", () => {
 		await emit(pi, "turn_start", {}, ctx);
 		expect(workingMessages.at(-1)).toMatch(/^working · \d+s$/);
 
+		// One word and one clock: the tool count is gone, on the same shift that gave the
+		// border status its columns (#1769).
 		await emit(pi, "tool_execution_start", { toolCallId: "1", toolName: "read" }, ctx);
-		expect(workingMessages.at(-1)).toMatch(/^working · 1 tool · \d+s$/);
+		expect(workingMessages.at(-1)).toMatch(/^working · \d+s$/);
 
 		await emit(pi, "agent_end", {}, ctx);
 		expect(workingMessages.at(-1)).toBeUndefined();

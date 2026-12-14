@@ -100,6 +100,8 @@ is how a debt is settled without a store of its own.
 **The seat.** One session at a time holds the pen: `/lead take` takes or renews it, `drop` gives it back,
 `steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `pen.who: lead`
 board the seat also holds the pen for signs and decisions; a landing is the keyboard's too — `/board land <id>`.
+A landing takes minutes, so it states the phase it is in rather than steps it has not reached: the right end of the
+composer's top rule reads `▸ landing #1768 · merge 9s`, and a refused card paints nothing — one line, and the why.
 
 **Joining and leaving.** A join asks for `wake`, so a message, an ask or a sign starts an idle teammate's
 turn, and it is what opens `card`, `git` and `team` to this session — the tools are offered in every

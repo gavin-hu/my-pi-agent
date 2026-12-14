@@ -31,7 +31,7 @@ import { gitCommonDir } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { askGit, gitTranscript } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
-import { type Call, firstLine } from "./git-call.ts";
+import { type Call, firstLine, type LandRow, parseNumstat } from "./git-call.ts";
 import { baseMovedPast } from "./landing.ts";
 import type { DeclaredSuite } from "./suite-declarations.ts";
 import type { LandingVerb } from "./verb.ts";
@@ -47,6 +47,16 @@ export const SUITE_HOTSPOT = "test/suite-manifest.ts";
 
 /** How long one git command may take before the seam gives up on it. */
 export const LAND_TIMEOUT_MS = 120_000;
+
+/**
+ * The four moments a landing is in, named by the verb's own order.
+ *
+ * One word for one thing: `LandRow` already means a numstat row, so the phase a landing has reached
+ * is `phase` and nothing else. A phase is announced only where the verb has reached it, so a caller
+ * that draws them cannot show a step the landing has not run — the defect the old toast shipped, four
+ * nouns including a "proof" that ran at `present`.
+ */
+export type LandPhase = "fetch" | "arena" | "merge" | "push";
 
 /** What a landing needs: the card, the tree that locates the repository, and the git seam. */
 export interface LandOptions {
@@ -112,16 +122,14 @@ export interface LandOptions {
 	 * arena by forgetting the argument.
 	 */
 	token?: string;
-}
-
-/** One numstat row, as the proof reports it. */
-export interface LandRow {
-	/** The path git names, which a rename spells `old => new`. */
-	path: string;
-	/** Lines the merge added. */
-	added: number;
-	/** Lines it removed. */
-	deleted: number;
+	/**
+	 * Told the phase this landing has reached, as it reaches it.
+	 *
+	 * The verb stays UI-free: it states the phase and the caller draws it, the same split `fence` and
+	 * `record` already have. Optional, and fired only after every refusal the verb can answer before it,
+	 * so a landing that never starts says nothing here (#1769).
+	 */
+	phase?: (phase: LandPhase) => void;
 }
 
 /** What a landing produced, or the sentence stopping it. */
@@ -169,6 +177,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		(where: string) =>
 		(args: string[]): Promise<Call> =>
 			callAt(run, where, args);
+	options.phase?.("fetch");
 	const fetched = await call(cwd)(["fetch", remote]);
 	if (!fetched.ok) {
 		return { error: `could not fetch ${remote} (${firstLine(fetched.out)}) — \`/lead take\` and land by hand.` };
@@ -197,6 +206,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	});
 	if ("error" in opened) return { error: opened.error };
 	const arena = opened.arena;
+	options.phase?.("arena");
 	const at = call(arena.path);
 	try {
 		const branchTip = await at(["rev-parse", reviewed.branch]);
@@ -234,6 +244,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 			};
 		}
 		const subject = verb.landSubject(card);
+		options.phase?.("merge");
 		const merged = await at(["merge", "--no-ff", "-m", subject, reviewed.sha]);
 		if (!merged.ok) {
 			// A conflict leaves a half-merge behind: abort it, so the arena is the one it was. The arena is
@@ -294,6 +305,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		// the push is the only shared mutation, and it is the next command.
 		const recorded = options.record === undefined ? undefined : await options.record(subject);
 		if (recorded !== undefined) return { error: recorded };
+		options.phase?.("push");
 		const published = await publish({ arena, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
 		if ("error" in published) return { error: published.error };
 		// After the push, before the close: the branch has served its purpose, and a landing that dies
@@ -570,30 +582,4 @@ async function removedSuitesAbove(
 		if (files.has(path)) alive.push({ stem: entry.stem, path });
 	}
 	return { kind: "checked", alive };
-}
-
-/**
- * One numstat's rows, in git's order.
- *
- * A binary file reports `-` for both counts; it is read as zero rather than a number, because the
- * count is the thing a reader acts on and "-" is how git says it cannot give one. A rename's
- * `old => new` spelling is kept whole: the path is what a hotspot check needs, and no hotspot is
- * ever renamed by hand.
- */
-export function parseNumstat(text: string): LandRow[] {
-	const rows: LandRow[] = [];
-	for (const line of text.split("\n")) {
-		if (line.trim() === "") continue;
-		const [added = "", deleted = "", ...rest] = line.split("\t");
-		const path = rest.join("\t").trim();
-		if (path === "") continue;
-		rows.push({ path, added: numstatCount(added), deleted: numstatCount(deleted) });
-	}
-	return rows;
-}
-
-/** `-` is git saying it cannot count; anything else is a count. */
-function numstatCount(raw: string): number {
-	const value = Number.parseInt(raw, 10);
-	return Number.isFinite(value) ? value : 0;
 }
