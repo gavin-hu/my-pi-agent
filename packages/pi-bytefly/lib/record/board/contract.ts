@@ -337,7 +337,7 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 			`#${id} is in plan; its contract is not approved yet. \`card\` action \`present\` asks, and the pen signs it: \`/board sign ${id}\`, or \`card sign ${id}\` on a \`lead\` board.`,
 		signed: (card, by) =>
 			`Signature: #${card.id} "${card.title}" — its contract is approved by ${by}.\n` +
-			`Next: \`execute\` is open — \`card\` action \`advance\` while the lane has room. \`done\` still needs a spot-check.`,
+			`Next: \`execute\` is open — \`card\` action \`resume\` while the lane has room. \`done\` still needs a spot-check.`,
 	},
 	review: {
 		holder: "A card is spot-checked by somebody who does not hold it.",

@@ -172,11 +172,11 @@ export function releasedSigns(card: Card): Partial<Card> {
  */
 export function reSign(card: Card, op: Extract<CardOp, { kind: "resign" }>, actor: Actor, now: number): Prepared {
 	const ref = cardRef(card.id);
-	// The person's brake is not lifted here, and neither is a park: `advance` answers one, and this verb
+	// The person's brake is not lifted here, and neither is a park: `resume` answers one, and this verb
 	// owns a single fact. A parked card is told the door that answers it before it is told anything else.
 	if (card.lane === "blocked") {
 		return {
-			error: `${ref} is parked; \`advance\` it first — a park is answered there, and this call drops only a spot-check.`,
+			error: `${ref} is parked; \`resume\` it first — a park is answered there, and this call drops only a spot-check.`,
 		};
 	}
 	if (card.lane !== "execute") {
@@ -223,7 +223,7 @@ export function droppedLine(before: Card, after: Card): string | undefined {
 	const ref = cardRef(after.id);
 	const next =
 		after.lane === "blocked"
-			? `\`card advance ${ref}\` first, then \`card present ${ref}\``
+			? `\`card resume ${ref}\` first, then \`card present ${ref}\``
 			: `\`card present ${ref}\``;
 	if (before.review !== undefined && after.review === undefined) {
 		return `${ref}'s merge subject moved: the spot-check (and any presented ask) is gone — ${next} makes the new run.`;
