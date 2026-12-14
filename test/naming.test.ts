@@ -16,9 +16,11 @@
  * Built-in overrides (`read`/`write`/`edit`/`bash`/`grep`/`find`/`ls`) are
  * deliberately excluded: they reuse the built-in names.
  *
- * The entry READMEs advertise the tool surface as a table, so the second half of
- * this file holds both lists to the same set: a renamed tool must not linger in
- * either, and a shipped tool must not be missing from one.
+ * The extension index, `docs/extensions/README.md`, advertises the tool surface as
+ * a table, so the second half of this file holds that table to the registered set:
+ * a renamed tool must not linger in it, and a shipped tool must not be missing from
+ * it. The front door names no tool at all (`docs-row-text` holds its rows to each
+ * page's own summary), so the index is where the surface is stated once.
  */
 
 import { readFileSync } from "node:fs";
@@ -64,26 +66,24 @@ const nameSet = new Set(names);
 const TOOL_SHAPED = /^[a-z][a-z0-9_]*$/;
 
 /**
- * Words in the tool column that this package does not register as tools, with
- * the reason each is allowed. Reviewed vocabulary: a new entry is a decision
- * about what the front door may say there.
+ * The tool-shaped tokens in the first column of the `## Tools` table in `markdown`.
+ *
+ * The index holds two tables: the tools, whose first cell is the name, and the
+ * commands, whose first cell starts with `/` and so fails `TOOL_SHAPED`. The section
+ * slice keeps a third table, added later, from being read as tools by accident.
  */
-const NOT_TOOLS: ReadonlyMap<string, string> = new Map([
-	["settings", "the `/bytefly settings` subcommand, named in the `/bytefly` row"],
-	["skills", "the `/bytefly skills` subcommand, named in the `/bytefly` row"],
-	["update", "the `/bytefly update` subcommand, named in the `/bytefly` row"],
-	["upgrade", "the `/bytefly upgrade` subcommand, named in the `/bytefly` row"],
-]);
-
-/** The tool-shaped tokens in the second column of each markdown table in `markdown`. */
 export function toolColumn(markdown: string): string[] {
+	const lines = markdown.split("\n");
+	const start = lines.findIndex((line) => line.trim() === "## Tools");
+	if (start < 0) return [];
+	const end = lines.findIndex((line, index) => index > start && line.startsWith("## "));
 	const tokens: string[] = [];
-	for (const line of markdown.split("\n")) {
+	for (const line of lines.slice(start, end < 0 ? undefined : end)) {
 		const trimmed = line.trim();
 		if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) continue;
 		const cells = trimmed.split("|");
-		// cells[0] is the empty run before the leading pipe, so the tool column is 2.
-		const column = cells[2] ?? "";
+		// cells[0] is the empty run before the leading pipe, so the tool column is 1.
+		const column = cells[1] ?? "";
 		for (const span of column.matchAll(/`([^`\n]+)`/g)) {
 			if (TOOL_SHAPED.test(span[1])) tokens.push(span[1]);
 		}
@@ -91,8 +91,7 @@ export function toolColumn(markdown: string): string[] {
 	return tokens;
 }
 
-const englishTools = toolColumn(readFileSync(join(import.meta.dir, "..", "README.md"), "utf-8"));
-const chineseTools = toolColumn(readFileSync(join(import.meta.dir, "..", "README.zh-CN.md"), "utf-8"));
+const indexTools = toolColumn(readFileSync(join(import.meta.dir, "..", "docs", "extensions", "README.md"), "utf-8"));
 
 describe("extension tool naming", () => {
 	test("every name is lowercase snake_case", () => {
@@ -137,31 +136,20 @@ describe("extension tool naming", () => {
 	});
 });
 
-describe("entry README tool names", () => {
-	test("finds the tool column the README is expected to have", () => {
+describe("the extension index's tool table", () => {
+	test("finds the tool column the index is expected to have", () => {
 		// A parser that stopped matching would make the checks below vacuous.
-		expect(englishTools.length).toBeGreaterThan(0);
+		expect(indexTools.length).toBeGreaterThan(0);
 	});
 
-	test("names only registered tools in the front door", () => {
-		const unknown = [...new Set(englishTools)].filter((name) => !nameSet.has(name) && !NOT_TOOLS.has(name)).sort();
-		expect(unknown, "README.md names a tool this package does not register").toEqual([]);
+	test("names only registered tools in the index", () => {
+		const unknown = [...new Set(indexTools)].filter((name) => !nameSet.has(name)).sort();
+		expect(unknown, "docs/extensions/README.md names a tool this package does not register").toEqual([]);
 	});
 
-	test("advertises every registered tool in the front door", () => {
-		const advertised = new Set(englishTools);
+	test("advertises every registered tool in the index", () => {
+		const advertised = new Set(indexTools);
 		const missing = names.filter((name) => !advertised.has(name)).sort();
-		expect(missing, "README.md does not name a registered tool").toEqual([]);
-	});
-
-	test("names the same tools in both entry READMEs", () => {
-		// Tool names are not translated, so a difference is a row that drifted.
-		expect([...new Set(chineseTools)].sort()).toEqual([...new Set(englishTools)].sort());
-	});
-
-	test("keeps the non-tool allowlist to words the README really uses", () => {
-		const used = new Set(englishTools);
-		const stale = [...NOT_TOOLS.keys()].filter((name) => !used.has(name)).sort();
-		expect(stale).toEqual([]);
+		expect(missing, "docs/extensions/README.md does not name a registered tool").toEqual([]);
 	});
 });
