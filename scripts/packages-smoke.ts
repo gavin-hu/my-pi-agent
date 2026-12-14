@@ -88,6 +88,9 @@ export function smokeProblems(
 	for (const entry of manifest.pi?.extensions ?? []) {
 		if (!present(entry)) problems.push(`${manifest.name}: names ${entry}, which the tarball does not carry`);
 	}
+	if (!present("README.md")) {
+		problems.push(`${manifest.name}: carries no README.md, so its npm page renders no front door`);
+	}
 	for (const path of paths) {
 		if (!path.endsWith(".test.ts")) continue;
 		problems.push(`${manifest.name}: ships ${path}, a suite belongs to the workspace`);
