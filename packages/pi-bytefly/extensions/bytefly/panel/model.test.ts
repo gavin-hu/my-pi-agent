@@ -15,7 +15,7 @@ import {
 	userRow,
 } from "../../../../../test/helpers/fixtures/panel.ts";
 import { settingsSnapshot, settingView } from "../../../../../test/helpers/fixtures/settings.ts";
-import { makeItem, skillItem } from "../../../../../test/helpers/fixtures/picker.ts";
+import { makeItem, packageExtension, skillItem } from "../../../../../test/helpers/fixtures/picker.ts";
 import { resourceKey } from "../picker/resources.ts";
 import {
 	attentionSegments,
@@ -28,7 +28,7 @@ import {
 	SKILL_NOUN,
 	summarySegments,
 } from "./format.ts";
-import { buildPanelModel, buildSkillModel, extensionName, groupedEntryCount } from "./join.ts";
+import { buildPanelModel, buildSkillModel, extensionName, groupedEntryCount, installedExtensions } from "./join.ts";
 import { MAX_SETTING_ROWS, settingViews } from "./settings.ts";
 import { PANEL_TABS, tabLabel } from "./tabs.ts";
 
@@ -36,6 +36,18 @@ describe("panel model", () => {
 	test("takes the extension directory, not the display name", () => {
 		expect(extensionName("/pkg/extensions/web-access/index.ts")).toBe("web-access");
 		expect(extensionName("/agent/extensions/a.ts")).toBe("extensions");
+	});
+
+	test("reads the extensions a package install has, from either view", () => {
+		const installed = installedExtensions([
+			// An off extension is installed: presence is about the row, not the box.
+			[packageExtension("team", false)],
+			[packageExtension("job", true), userRow("sketch")],
+		]);
+
+		// The reader's own `~/.pi/extensions/sketch` is not the facet a heading is about.
+		expect(installed).toEqual(new Set(["team", "job"]));
+		expect(installedExtensions([[], []])).toEqual(new Set());
 	});
 
 	test("names a row for its extension only when one resource uses that directory", () => {

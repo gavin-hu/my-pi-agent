@@ -256,6 +256,7 @@ async function mountPanel(
 	const { ctx, section, name, agentDir, cwd, settingsRoot } = run;
 
 	const { PanelComponent } = await import("./tui.ts");
+	const { installedExtensions } = await loadPanelKit();
 	const { withRailsSuppressed } = await import("@gavin-hu/pi-bytefly/lib/host/rails.ts");
 	// The slot, resolved where the screen is mounted: the bar owns this entry's one loader.
 	const { dockSlot } = await loadDock();
@@ -269,6 +270,8 @@ async function mountPanel(
 			const component = new PanelComponent({
 				runtime,
 				settings,
+				// Both views, so a facet configured in Project is installed at Global too.
+				installed: installedExtensions([discovery.extensions.global, discovery.extensions.effective]),
 				filter: section === "extensions" ? name : undefined,
 				section,
 				theme,

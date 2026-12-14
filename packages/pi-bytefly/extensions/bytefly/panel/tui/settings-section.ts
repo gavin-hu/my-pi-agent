@@ -16,12 +16,14 @@ import { settingMatches, type PanelFilter } from "../filter.ts";
 import type { SettingsSurface } from "../settings-runtime.ts";
 import { SETTING_ROWS, type SettingView } from "../settings.ts";
 import { applyEditKey, type EditingState } from "./editing.ts";
-import { settingEntries, type PanelEntry } from "./entries.ts";
+import { NOT_INSTALLED, settingEntries, unserved, type PanelEntry } from "./entries.ts";
 
 /** What the Settings section needs from the component that hosts it. */
 export interface SettingsSectionDeps {
-	/** The rows, values, and writes the section reads and calls. */
+	/** The Settings section's rows, values, and writes. */
 	surface: SettingsSurface;
+	/** The extension directories the install resolved, which the headings are checked against. */
+	installed: ReadonlySet<string>;
 	/** The write scope the component owns. */
 	scope(): WriteScope;
 	/** The filter the component owns. */
@@ -60,12 +62,17 @@ export class SettingsSection {
 	/** The rows the active scope shows, after the filter. */
 	views(): SettingView[] {
 		const filter = this.deps.filter();
-		return this.deps.surface.views(this.deps.scope()).filter((view) => settingMatches(view, filter));
+		const { installed } = this.deps;
+		// The qualifier is the heading's own, read from the same set and word: the filter and
+		// the heading cannot disagree about whether a group is served.
+		return this.deps.surface
+			.views(this.deps.scope())
+			.filter((view) => settingMatches(view, filter, unserved(view.group, installed) ? NOT_INSTALLED : undefined));
 	}
 
 	/** Those rows as display entries, grouped under their headings. */
 	entries(): PanelEntry[] {
-		return settingEntries(this.views());
+		return settingEntries(this.views(), this.deps.installed);
 	}
 
 	/** Drop the editor when another section takes over. */

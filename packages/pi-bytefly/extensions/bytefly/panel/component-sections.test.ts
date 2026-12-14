@@ -13,6 +13,7 @@ import {
 	focusPanel,
 	selectedLine,
 	SKILLS_INDEX,
+	TEAM_INSTALLED,
 } from "../../../../../test/helpers/fixtures/panel.ts";
 import { skillItem } from "../../../../../test/helpers/fixtures/picker.ts";
 import { fakeSettingsSurface, settingsSnapshot } from "../../../../../test/helpers/fixtures/settings.ts";
@@ -321,7 +322,7 @@ describe("PanelComponent sections", () => {
 
 describe("the range row's group", () => {
 	test("names the heading above the first visible row", () => {
-		const entries = settingEntries(settingViews(settingsSnapshot(), "global"));
+		const entries = settingEntries(settingViews(settingsSnapshot(), "global"), TEAM_INSTALLED);
 		const groups = entries.filter((entry) => entry.kind === "group");
 		const second = groups[1];
 		if (second === undefined) throw new Error("expected the catalogue to have a second group");

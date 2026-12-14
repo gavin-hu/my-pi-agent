@@ -72,9 +72,9 @@ first press widens the list instead; `Tab` changes section, wrapping; `Space` ac
 toggles, a setting changes or opens its editor, the scope row flips; `s` flips the scope from any section, the same
 flip that row's `Space` makes; `u` resets — a setting to its default, a resource row's Project override away, and
 only where it can do something, which is why a list hints it in Project scope alone; `/` filters, matching a row's
-verdict word or a setting's origin as well as its text. Movement is the kit's rather than this screen's —
-`↑/↓ j/k`, PgUp/PgDn, Home/End, `g G` — so it moves this list the way it moves every list in the pack and the hint
-row spends no columns saying so.
+verdict word, a setting's origin, or a heading's `not installed` as well as its text. Movement is the kit's rather
+than this screen's — `↑/↓ j/k`, PgUp/PgDn, Home/End, `g G` — so it moves this list the way it moves every list in
+the pack and the hint row spends no columns saying so.
 
 **The surfaces.** The header replaces Pi's when `quietStartup` is on. The footer's upper line carries the place — `⚑
 gavin`, the directory the session is in (spelled `~` under home, `..` anywhere else, its leading segments spent before
@@ -114,16 +114,16 @@ repository's git checkout counts as the pack too. It caches the result in `~/.pi
 
 ## Settings
 
-The screen is the catalogue: the sixteen descriptors in screen order. Those are the preferences
-a session changes: sixteen preferences across five headings (Setup, Notifications, Session, Board,
-Team) plus the fourteen `bytefly.json` rows it writes, all listed in both scopes. A heading names a
-job, not a section, so the pen sits under **Team** beside the names it draws from — **Who signs**,
-**Spot-check waiver**, **Teammates** — and **Board** holds the three WIP limits. One row above the
-catalogue is the screen's own — **Where changes are written**, the scope every write uses, not a
-preference any file holds. It is capped at sixteen rows so the screen fits a 33-row terminal: nine
-rows of frame, the scope row, the settings, and the two rows the footer under it keeps. A shorter
-terminal scrolls the list, not the frame. The text listing keeps its own headline,
-`bytefly: Settings · Project · 16 settings`.
+The screen is the catalogue: the sixteen descriptors in screen order. Those are the preferences a session
+changes: sixteen preferences across five headings (Setup, Notifications, Session, Board, Team) plus the
+fourteen `bytefly.json` rows it writes, all listed in both scopes. A heading names a job, not a section, so the pen
+sits under **Team** beside the names it draws from — **Who signs**, **Spot-check waiver**, **Teammates** — and
+**Board** holds the three WIP limits. A heading whose extension this install does not have says so —
+`Board (3) · not installed` — while its rows stay listed and editable, and `/` plus `not installed` finds it. One
+row above the catalogue is the screen's own — **Where changes are written**, the scope every write uses, not a
+preference any file holds. It is capped at sixteen rows so the screen fits a 33-row terminal: nine rows of frame,
+the scope row, the settings, and the two rows the footer under it keeps. A shorter terminal scrolls the list, not
+the frame. The text listing keeps its own headline, `bytefly: Settings · Project · 16 settings`.
 
 To switch the extension off, toggle `bytefly` in `/bytefly`: Pi's own header,
 footer, and tool blocks take over, and every other extension keeps working.

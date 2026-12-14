@@ -75,6 +75,15 @@ describe("filtering settings rows", () => {
 		expect(settingMatches(theme, filter({ query: theme.origin }))).toBe(true);
 		expect(settingMatches(theme, filter({ query: "inherited" }))).toBe(theme.origin === "inherited");
 	});
+
+	test("reaches the heading's qualifier, which the row itself does not carry", () => {
+		const plan = settingView(snapshot, "global", "board.wip.plan");
+
+		// The word is the heading's: the rows come back looking found but unmarked, with the
+		// heading above them saying why, which is the trade for making the lens work at all.
+		expect(settingMatches(plan, filter({ query: "not installed" }), "not installed")).toBe(true);
+		expect(settingMatches(plan, filter({ query: "not installed" }))).toBe(false);
+	});
 });
 
 describe("saying that a filter is on", () => {
