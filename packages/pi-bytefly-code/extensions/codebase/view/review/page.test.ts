@@ -294,6 +294,12 @@ describe("the review page", () => {
 		expect(html).toContain('id="rv-filter-note" hidden');
 	});
 
+	test("words each mark's kind, on the row's own name and at the file's head", () => {
+		const html = renderReviewPage(input());
+		// One added file draws two marks — its head and its row — and each is followed by the same word.
+		expect([...html.matchAll(/<span class="sr-only">added<\/span>/g)]).toHaveLength(2);
+	});
+
 	test("keeps the state out of a row's own line, and in its title", () => {
 		const html = renderReviewPage(input({ review: review() }));
 		// The lines a row spends are the path's: name, then directory. The state word is what made

@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { railHead, railList, railRow } from "./rail.ts";
+import { railHead, railList, railRow, statusWord } from "./rail.ts";
 
 describe("the page's one rail row", () => {
 	test("draws the tree's shape: a glyph mark, a name, and one line a reader can read", () => {
@@ -74,6 +74,40 @@ describe("the page's one rail row", () => {
 		);
 		expect(html).toContain("a&quot;b&lt;c&gt;.ts");
 		expect(html).not.toContain('data-path="a"b');
+	});
+
+	test("says the mark's kind to a reader, and a row given no word is the row it already was", () => {
+		const plain = String(railRow({ path: "a.ts", kind: "change", mark: "M", name: "a.ts", href: "#rv-file-0" }));
+		// A row that passes no word spends no span on one, so every caller that predates the field is unmoved.
+		expect(plain).not.toContain("sr-only");
+		const said = String(
+			railRow({
+				path: "limits.ts",
+				kind: "change",
+				mark: "A",
+				markLabel: "added",
+				name: "limits.ts",
+				href: "#rv-file-0",
+			}),
+		);
+		// The word sits beside the hidden mark, so the link's own name opens with the kind: "added limits.ts".
+		expect(said).toContain(
+			'<span class="cb-rail-row__mark" aria-hidden="true">A</span><span class="sr-only">added</span>',
+		);
+	});
+
+	test("words every letter git can give, and never guesses at one it does not know", () => {
+		expect(["M", "A", "D", "R", "C", "T", "U", "?"].map(statusWord)).toEqual([
+			"modified",
+			"added",
+			"deleted",
+			"renamed",
+			"copied",
+			"type changed",
+			"unmerged",
+			"untracked",
+		]);
+		expect(statusWord("X")).toBe("changed");
 	});
 
 	test("lists the rows under one name, in the order the shape gave them", () => {
