@@ -167,7 +167,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				const { landCardDoor, landSeatFrom } = await import("./land-door.ts");
 				// The lease, the roster the word is resolved from and the clock: one body, because `/board land`
 				// asks the same three of the same session and a second copy would be the one to drift.
-				const seat = () => landSeatFrom(call.runtime, call.store.dir, call.ctx.cwd);
+				const seat = () => landSeatFrom(call.runtime, call.store, call.ctx.cwd);
 				const landed = await landCardDoor({
 					pi: call.pi,
 					runtime: call.runtime,

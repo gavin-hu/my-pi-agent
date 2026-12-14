@@ -51,9 +51,11 @@ const SIGNED: Card = boardCard("856", {
 } as Partial<Card>);
 
 /** The board a case reads: the card it answers with, and the writes it is asked to make. */
-function landingBoard(card: Card | undefined, dir: string): LandStore & { dir: string } {
+function landingBoard(card: Card | undefined, dir: string): LandStore & { dir: string; lockDir: () => string } {
 	return {
 		dir,
+		// The renewal asks the board for the lock directory the lease is written under (#1750).
+		lockDir: () => dir,
 		read: async () => card,
 		// The landing's two writes — the tree before the push, the close after it — answered the way the
 		// store answers them: the card this pass read, with the lane the close derives.
@@ -78,7 +80,7 @@ function host(script: Record<string, Answer | Answer[]> = cleanLanding()) {
 }
 
 /** The command's door: one session whose board is the fake above, and a page the word never touches. */
-function doorFor(board: LandStore & { dir: string }, seams: ReturnType<typeof host>): Door {
+function doorFor(board: LandStore & { dir: string; lockDir: () => string }, seams: ReturnType<typeof host>): Door {
 	// A `BoardSession` whose store is this case's: the landing reads and writes exactly these two methods,
 	// and every other member is the fixture's answer — no seat record, no roster, no crossing.
 	const session = { ...fakeBoardSession(), store: async () => board as unknown as BoardStore };
