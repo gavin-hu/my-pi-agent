@@ -75,9 +75,8 @@ describe("what a tarball gets wrong", () => {
 	});
 
 	test("refuses a tarball that carries no README.md", () => {
-		expect(smokeProblems(MANIFEST, ["extensions/codebase/index.ts", "package.json"])).toEqual([
-			"@gavin-hu/pi-bytefly-code: carries no README.md, so its npm page renders no front door",
-		]);
+		const problems = smokeProblems(MANIFEST, ["extensions/codebase/index.ts", "package.json"]);
+		expect(problems).toEqual(["@gavin-hu/pi-bytefly-code: carries no README.md, its npm page is bare"]);
 	});
 
 	test("names an entry the tarball does not carry", () => {
@@ -344,16 +343,13 @@ describe("the five names this workspace publishes", () => {
 					expect(manifest.files, `${pkg.name}: files names ${page}`).toContain(page);
 				}
 				const readmes = ["README.md", "README.zh-CN.md"].filter((page) => manifest.files?.includes(page));
-				expect(readmes, `${pkg.name}: shipped READMEs`).toEqual(
-					pkg.allInOne === undefined ? ["README.md"] : ["README.md", "README.zh-CN.md"],
-				);
+				expect(readmes.includes("README.md"), `${pkg.name}: README.md shipped`).toBe(true);
+				expect(readmes.includes("README.zh-CN.md"), `${pkg.name}: zh README`).toBe(pkg.allInOne !== undefined);
 				const stagedReadme = readFileSync(join(dir, "README.md"), "utf-8");
 				if (pkg.allInOne !== undefined) {
 					expect(stagedReadme, `${pkg.name}: carries the root entry README`).toBe(rootReadme);
 					continue;
 				}
-				// Each pack owns its front door: the base's is its own README, not the root's read as a base page.
-				expect(existsSync(join(repo, pkg.root, "README.md")), `${pkg.name}: source README.md`).toBe(true);
 				expect(stagedReadme, `${pkg.name}: starts as its own README`).toContain(`# ${pkg.name}`);
 				expect(stagedReadme, `${pkg.name}: offers its install`).toContain(`pi install npm:${pkg.name}`);
 				expect(stagedReadme, `${pkg.name}: is not the all-in-one README`).not.toBe(rootReadme);

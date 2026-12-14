@@ -153,11 +153,13 @@ function rerootedTarget(target: string, from: string): string {
 /** A page's text with relative links rerooted from its checkout directory to the package root. */
 function rerootedLinks(text: string, from: string): string {
 	return text
-		.replace(MARKDOWN_LINK, (_all, open: string, target: string, tail: string) =>
-			`${open}${rerootedTarget(target, from)}${tail}`,
+		.replace(
+			MARKDOWN_LINK,
+			(_all, open: string, target: string, tail: string) => `${open}${rerootedTarget(target, from)}${tail}`,
 		)
-		.replace(HTML_SOURCE, (_all, open: string, target: string, tail: string) =>
-			`${open}${rerootedTarget(target, from)}${tail}`,
+		.replace(
+			HTML_SOURCE,
+			(_all, open: string, target: string, tail: string) => `${open}${rerootedTarget(target, from)}${tail}`,
 		);
 }
 
@@ -335,7 +337,14 @@ function stageAllInOne(into: string): string {
 	const pictures = copyShipped(dir, pages);
 	writeFileSync(
 		join(dir, "package.json"),
-		`${JSON.stringify(allInOneManifest(pages.map((page) => page.to), pictures), null, 2)}\n`,
+		`${JSON.stringify(
+			allInOneManifest(
+				pages.map((page) => page.to),
+				pictures,
+			),
+			null,
+			2,
+		)}\n`,
 	);
 	return dir;
 }
