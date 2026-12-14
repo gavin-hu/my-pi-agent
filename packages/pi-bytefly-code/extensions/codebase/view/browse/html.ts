@@ -21,8 +21,6 @@ import { type DirEntry, type FileView, type Listing, type TreeNode } from "../..
 import { formatSize } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { lastSegment } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 
-/** The two words the browse page's own button wears, so its label and its script cannot drift. */
-const WRAP_LABEL = { pressed: "no wrap", idle: "wrap" };
 import type { GitStatus } from "../../diff/repo.ts";
 import type { ChangeIndex } from "../../transport/browse/live.ts";
 import { HIGHLIGHT_PLAIN_NOTE } from "@gavin-hu/pi-bytefly/lib/base/highlight-scan.ts";
@@ -378,7 +376,7 @@ function renderFileActions(page: FilePage, download: string, wrap: boolean): str
 			}),
 		);
 	}
-	if (numberedLines(page)) row.push(wrapButton({ id: "wrap-toggle", pressed: wrap, label: WRAP_LABEL }));
+	if (numberedLines(page)) row.push(wrapButton({ id: "wrap-toggle", pressed: wrap }));
 	if (page.file.kind === "text" || isMarkdown) {
 		items.push(
 			`<button type="button" class="bf-btn" data-copy="content" data-href="${escapeHtml(rawHref)}" title="Copy the file contents">copy contents</button>`,
