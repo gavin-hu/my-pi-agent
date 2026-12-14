@@ -19,6 +19,7 @@ import {
 	LEASE_MS,
 	readSeat,
 	renewForPen,
+	renewIfOurs,
 	refusalLine,
 	SEAT_VERSION,
 	type SeatFile,
@@ -76,6 +77,16 @@ describe("the pen's heartbeat", () => {
 		const late = NOW + 8 * 60_000;
 		await renewForPen({ ...file, holder: GAVIN, authority: "lead", now: late });
 		expect((onDisk(file) as { renewable?: unknown; renewedAt: number }).renewedAt).toBe(NOW);
+	});
+
+	test("renews for the session spending the lease, on a board whose authority is the person", async () => {
+		const file = board("renew-if-ours");
+		await takeSeat({ ...file, holder: GAVIN });
+		const late = NOW + 8 * 60_000;
+		// The land door spends the office whatever the board's authority, so it keeps it through the
+		// same body the pen's heartbeat uses — the authority gate is `renewForPen`'s alone (#1750).
+		await renewIfOurs({ ...file, holder: GAVIN, now: late });
+		expect((onDisk(file) as { renewedAt: number }).renewedAt).toBe(late);
 	});
 });
 
