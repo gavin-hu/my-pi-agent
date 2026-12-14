@@ -103,9 +103,16 @@ export interface LandDoorOptions {
 	notify?: Deliver;
 }
 
-/** The answer the tool wraps: the landing's line, or the sentence that stopped it. */
+/**
+ * The answer the tool wraps: the landing's line, or the sentence that stopped it.
+ *
+ * A landed answer carries the merge twice over, and each copy is for a different reader: `text` spells
+ * the record a transcript keeps, and `merge` is the sha itself, so a caller that only needs the glance
+ * does not parse a sentence whose spelling would then be load-bearing. `resumed` is the same fact the
+ * line's first word states — the close a crash left — read as a flag for the same reason.
+ */
 export type LandDoorAnswer =
-	| { kind: "landed"; text: string; card: Card }
+	| { kind: "landed"; text: string; card: Card; merge: string; resumed: boolean }
 	| { kind: "refused"; error: string; card?: Card };
 
 /** What one landing's proof reads like: `lead.ts 41/1 · lib/record/workflow/land.ts 30/9`. */
@@ -443,6 +450,8 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		kind: "landed",
 		text: `${lead}: merge ${answer.merge.slice(0, 8)} — ${answer.subject}${proof}${reload}\npublished: ${answer.published}\nbranch: ${answer.branch}${closeLine}${claimsLine}${told}`,
 		card: held,
+		merge: answer.merge,
+		resumed: answer.resumed === true,
 	};
 }
 
