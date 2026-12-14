@@ -87,7 +87,9 @@ built-in tools are not repeated here.
 Flags (`--plan`, `--worktree`), subcommands (`/board sign`, `/worktree enter`), and the
 keys each screen answers stay on the page that owns them, and a setting is in
 [Configuration](../configuration.md). A packaged skill is not a command with its own row:
-it runs as `/skill:<name>`, and the [skill index](../skills/README.md) lists them.
+it runs as `/skill:<name>`, and the [skill index](../skills/README.md) lists them. The front
+door's catalog repeats no name — a row there is its page's summary — so a new command is a
+row here and a section on its page, never a new cell on the entry README.
 
 ## Learn more
 
