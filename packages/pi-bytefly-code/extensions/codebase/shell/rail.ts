@@ -107,10 +107,16 @@ export function railRow(row: RailRow): Html {
 	const mark = row.markHtml === undefined ? escapeHtml(row.mark) : String(row.markHtml);
 	// The word follows the mark it explains, and the mark itself stays hidden: a letter is a drawing.
 	const label = row.markLabel === undefined ? "" : `<span class="sr-only">${escapeHtml(row.markLabel)}</span>`;
-	const meta =
-		row.meta === undefined
-			? ""
-			: `<span class="cb-rail-row__meta"><span class="cb-rail-row__add">+${row.meta.add}</span><span class="cb-rail-row__del">−${row.meta.del}</span></span>`;
+	// Only a non-zero side is printed — `+4` already says `−0` — while a mode-only change, with neither
+	// side to print, keeps the explicit both-zero pair rather than an empty cell (#1758).
+	let meta = "";
+	if (row.meta !== undefined) {
+		const { add, del } = row.meta;
+		const both = add === 0 && del === 0;
+		const addSide = both || add > 0 ? `<span class="cb-rail-row__add">+${add}</span>` : "";
+		const delSide = both || del > 0 ? `<span class="cb-rail-row__del">−${del}</span>` : "";
+		meta = `<span class="cb-rail-row__meta">${addSide}${delSide}</span>`;
+	}
 	const open = row.kind === "dir" ? ` data-open="${row.open === true ? "true" : "false"}"` : "";
 	// Two lines at most, and the name owns the first: the directory and the totals take the second, so no
 	// name is squeezed between a count and a pair of figures in a rail 260px wide (#1640).
@@ -199,6 +205,6 @@ export function railHead(options: RailHeadOptions): Html {
 			? ""
 			: `<span class="cb-rail-head__progress" id="cb-progress" aria-live="polite">${escapeHtml(options.progress)}</span>`;
 	return raw(
-		`<label class="bf-field bf-field--filter"><span class="bf-field__prompt" aria-hidden="true"></span><span class="sr-only">Filter</span><input class="bf-input" id="cb-filter" type="search" placeholder="filter" autocomplete="off"></label>${strip}${progress}<span class="cb-rail-head__count" id="cb-count" aria-live="polite">${escapeHtml(options.count)}</span>`,
+		`<label class="bf-field bf-field--filter"><span class="bf-field__prompt" aria-hidden="true"></span><span class="sr-only">Filter</span><input class="bf-input" id="cb-filter" type="search" placeholder="filter" autocomplete="off"></label>${strip}${progress}<span class="cb-rail-head__count" id="cb-count">${escapeHtml(options.count)}</span>`,
 	);
 }
