@@ -30,7 +30,7 @@ import { PLAN_MODE_MARKER, planModeContext } from "@gavin-hu/pi-bytefly/extensio
 import { WECHAT_CHANNEL_PROMPT } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/text/channel.ts";
 import { formatWorktreeSection } from "@gavin-hu/pi-bytefly/extensions/git/worktree/index.ts";
 import type { WorktreeState } from "@gavin-hu/pi-bytefly/extensions/git/worktree/state.ts";
-import { CARD_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { CARD_VERBS, RETIRED_CARD_ACTIONS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { JOIN_LABEL } from "../packages/pi-bytefly-team/extensions/team/round/round.ts";
 import { numberedCard } from "./helpers/fixtures/board-cards.ts";
 import { type RegisteredTool, registeredTools } from "./helpers/registered.ts";
@@ -176,7 +176,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// the pair's total fell: what is left is a verb paid for and no copy of it.
 	// The plan also gave `team` `seat` and `round` (#1133 and a copy of `card list round: true`), and
 	// the card's acceptance records both as refused, so this is the surface it costs.
-	// A new row, and the whole of what a card costs: nineteen verbs, a collection that names no id and a
+	// A new row, and the whole of what a card costs: eighteen verbs, a collection that names no id and a
 	// card that must, and the workflow order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
 	// field's own sentence about a stopped owner and the lead.
@@ -334,6 +334,21 @@ describe("the card tool surface", () => {
 		const order = (await toolNamed("card")).promptGuidelines.filter((guideline) => guideline.includes("`present`"));
 		expect(order).toHaveLength(1);
 		for (const verb of ["take", "contract", "execute", "done"]) expect(order[0]).toContain("`" + verb + "`");
+	});
+
+	test("names no retired verb in its surface", async () => {
+		const card = await toolNamed("card");
+		const action = card.parameters?.properties?.action;
+		const text = [
+			card.description,
+			...card.promptGuidelines,
+			...Object.values(card.parameters?.properties ?? {}).map((node) => node.description ?? ""),
+		].join("\n");
+		expect(RETIRED_CARD_ACTIONS.length).toBeGreaterThan(0);
+		for (const retired of RETIRED_CARD_ACTIONS) {
+			expect(action?.enum ?? []).not.toContain(retired);
+			expect(text).not.toContain(`\`${retired}\``);
+		}
 	});
 });
 
