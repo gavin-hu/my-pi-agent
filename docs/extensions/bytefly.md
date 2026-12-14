@@ -99,10 +99,10 @@ listing draws ten rows at rest and counts the rest; the expand key shows the who
 draws no row — `chrome.thinking` puts a label back, and `Ctrl+T` shows the content either way. The composer's rules
 carry one role — `warn` while planning, `accent` otherwise — and the working line rides the top rule in that ink.
 
-**Updates.** Once per session a check names the packages that are behind and marks the header with this
-package's marker and Pi's own, replacing Pi's startup update blocks with the one themed notice. It caches the
-result in `~/.pi/agent/bytefly/update.json`; `PI_OFFLINE` skips it, and nothing about the session is sent —
-[security](../security.md) says what leaves the machine.
+**Updates.** Once per session a check names the packages that are behind and marks the header with this pack's
+marker and Pi's own, replacing Pi's startup update blocks with the one themed notice — a single facet or this
+repository's git checkout counts as the pack too. It caches the result in `~/.pi/agent/bytefly/update.json`;
+`PI_OFFLINE` skips it, and nothing about the session is sent — [security](../security.md) says what leaves the machine.
 
 ## Limits
 
