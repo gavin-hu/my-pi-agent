@@ -245,19 +245,19 @@ is stored. Read [one-time setup](#one-time-publish-setup) first.
    `report:notes` exits non-zero when the version has no section, so a mistyped version fails
    before `gh` runs.
 
-6. Dispatch the publish, only after the user approves that specific run — a publish is
-   irreversible and public, and approval for an earlier release does not carry over. The
+6. Dispatch the publish, only after the user approves that run — a publish is
+   irreversible and public, and approval earlier does not carry over. The
    run then waits for the `npm` environment review:
 
    ```bash
-   gh workflow run publish.yml -f version=X.Y.Z -f confirm=X.Y.Z
+   gh workflow run publish.yml -f version=X.Y.Z -f confirm=X.Y.Z -f names=<npm-name>
    gh run watch "$(gh run list --workflow publish.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
    ```
 
    The run checks out `vX.Y.Z` and publishes with `--provenance`. There is no local publish
    path: `publishConfig.provenance` is `true` in every pack, so a developer-machine publish
    fails instead of shipping an unsigned tarball. `publishConfig.access` is `public`, and the
-   workflow names the registry explicitly.
+   workflow names the registry.
 
 After releasing an older version, run `gh release edit vX.Y.Z --latest` on the newest tag,
 which a draft does not change.
@@ -285,5 +285,5 @@ window first, because one with feature bullets is a mis-numbered minor.
 ### When a publish fails
 
 npm checks no setup when saved: a wrong entry is a credential error
-([Troubleshooting](./docs/troubleshooting.md)). Fix it and re-dispatch: names already at
-that version skip.
+([Troubleshooting](./docs/troubleshooting.md)). Fix it and re-dispatch: `names` selects
+packages; names already at that version skip.
