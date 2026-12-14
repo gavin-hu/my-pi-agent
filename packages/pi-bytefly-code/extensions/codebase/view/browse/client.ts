@@ -149,7 +149,6 @@ ${TREE_CLIENT_JS}
 		panels: document.querySelectorAll("pre.bf-code"),
 		store: store,
 		key: "browse-wrap",
-		label: { pressed: "no wrap", idle: "wrap" },
 	});
 
 	function copyText(value) {
