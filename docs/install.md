@@ -43,14 +43,17 @@ Start Pi and run `/bytefly`: the control center opens on its Extensions section,
 every loaded extension is a row with a checkbox, `Space` toggles one, `Tab` moves to
 Skills and Settings, `/` filters, and `Esc` closes.
 
-### One package or a part of it
+### The all-in-one, or a part of it
 
-`@gavin-hu/my-pi-agent` is the all-in-one: nineteen extensions, six skills, two themes,
-one install. It carries four packs, and each of them also publishes on its own when you
-want one part and nothing else — [Packages](./packages/README.md) is the page per package,
-with what each one ships, what it needs beside it, and what it costs.
+`@gavin-hu/my-pi-agent` is the all-in-one: nineteen extensions, six skills, two themes, one
+install, and it stays published for anyone already on it. The same work is split by job into
+four packs, and each of them publishes on its own when one surface is all a session needs —
+[Packages](./packages/README.md) is the page per package, with what each one ships, what it
+needs beside it, and what it costs. Two doors, then: the all-in-one when you want everything
+and would rather not think about it, and a pack when you want one job.
 
-A part depends on the base, so installing one installs the library it needs:
+A part depends on the base, so installing one installs the library it needs — and its own
+pages, so the pack's npm card reads:
 
 ```bash
 pi install npm:@gavin-hu/pi-bytefly-team

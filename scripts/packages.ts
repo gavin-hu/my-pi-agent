@@ -2,8 +2,8 @@
  * The names this workspace publishes, and what each one is built from.
  *
  * Five npm names over one source. `packages/pi-bytefly` owns what a reader would otherwise keep twice:
- * the version, the eight runtime dependencies, the five peer ranges, the skills, the themes and
- * sixteen of the all-in-one's nineteen entries. This table is the one place a *name* is spelled, so
+ * the version, the eight runtime dependencies, the five peer ranges, the themes, five of the six skills
+ * and sixteen of the all-in-one's nineteen entries. This table is the one place a *name* is spelled, so
  * `scripts/stage.ts` can assemble a publishable tree from it and `scripts/packages-smoke.ts` can judge
  * what npm would ship — neither of them re-reading a manifest to learn which names exist.
  *
