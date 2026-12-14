@@ -60,7 +60,12 @@ function leased(id: string, leaseUntil = NOW + LEASE_MS): SeatRead {
 }
 
 /** The two fakes the door is handed: the board it reads, and the lease as the store holds it. */
-function door(seat: LandSeat, card: Card | undefined = SIGNED) {
+function door(
+	seat: Omit<LandSeat, "renew">,
+	card: Card | undefined = SIGNED,
+	// The renewal the door makes when it lands — a no-op unless a case counts it (#1750).
+	renew: (holder: SeatHolder) => Promise<void> = async () => undefined,
+) {
 	// The record a landing writes is one mutate: this fake answers it with the card it read, which is
 	// the shape `land`'s door acts on and all a seat case needs to know about the write.
 	const runtime = {
@@ -74,7 +79,7 @@ function door(seat: LandSeat, card: Card | undefined = SIGNED) {
 					: { ok: true, card, changed: true, dropped: false, archived: false },
 		}),
 	};
-	return { runtime, seat: async () => seat };
+	return { runtime, seat: async () => ({ ...seat, renew }) };
 }
 
 /** The host the door runs against: the scripted landing, and a bus that always takes the notice. */
@@ -150,19 +155,39 @@ describe("the seat a landing asks for", () => {
 		expect(answer).toMatchObject({ kind: "refused", error: expect.stringContaining("there is no seat") });
 	});
 
-	test("refuses a lapsed lease and an empty record in the words of the door that writes one", async () => {
+	test("lands a lapsed lease that still names the caller, renewing the office as it spends it", async () => {
 		const { pi, notify } = host();
-		const lapsed = await landCardDoor({
+		const renewed: string[] = [];
+		const answer = await landCardDoor({
 			pi,
 			notify,
-			...door({ read: leased(HOLDER.id, NOW - 60_000), now: NOW, namer }),
+			...door({ read: leased(HOLDER.id, NOW - 60_000), now: NOW, namer }, SIGNED, async (holder) => {
+				renewed.push(holder.id);
+			}),
 			ctx: { cwd: "/checkout" },
 			me: { id: "s-tom", label: "tom" },
 			card: "856",
 		});
-		// The record is still somebody else's name, and the term says it is free: the sentence is the
-		// holder line, and the door it names is the word that takes a lapsed seat.
+		// Nobody took the office, so the term running out does not hand the signature to the crowd: the
+		// door that spends the lease keeps it, and the merge publishes the sign it was spent on.
+		expect(answer.kind, answer.kind === "refused" ? answer.error : "").toBe("landed");
+		expect(renewed).toEqual([HOLDER.id]);
+	});
+
+	test("refuses a lapsed peer's lease in the words of the door that takes it", async () => {
+		const { pi, notify } = host();
+		const lapsed = await landCardDoor({
+			pi,
+			notify,
+			...door({ read: leased("s-jack", NOW - 60_000), now: NOW, namer }),
+			ctx: { cwd: "/checkout" },
+			me: { id: "s-tom", label: "tom" },
+			card: "856",
+		});
+		// The record names somebody else and its term says it is free: the sentence is the holder line,
+		// and the door it names is the word that takes a lapsed seat.
 		const said = lapsed.kind === "refused" ? lapsed.error : "";
+		expect(said).toContain("jack");
 		expect(said).toContain("lapsed");
 		expect(said).toContain("`/lead take`");
 	});
@@ -241,7 +266,7 @@ describe("the seat a landing asks for", () => {
 			pi,
 			notify,
 			runtime: { cross: async () => undefined, store: async () => missing },
-			seat: async () => ({ read: leased("s-jack"), now: NOW, namer }),
+			seat: async () => ({ read: leased("s-jack"), now: NOW, namer, renew: async () => undefined }),
 			ctx: { cwd: "/checkout" },
 			me: { id: "s-tom", label: "tom" },
 			card: "999",

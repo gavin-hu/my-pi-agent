@@ -81,7 +81,12 @@ export interface SeatLease {
 /** What a read found: a lease, no record at all, or a file this build cannot use. */
 export type SeatRead = { kind: "none" } | { kind: "lease"; lease: SeatLease } | { kind: "unreadable"; why: string };
 
-/** The four answers a caller acts on: none, mine, somebody else's, or one that has run out. */
+/**
+ * The four answers a caller acts on: none, mine, somebody else's, or one that has run out under somebody else.
+ *
+ * `expired` is only ever a peer's lapsed record: a term that ran out while the record still named this
+ * holder is `mine`, because nobody took it and the next door this holder opens renews it (#1750).
+ */
 export type SeatState = "none" | "mine" | "live" | "expired";
 
 /**
@@ -205,15 +210,17 @@ export function seatPlaceOf(read: SeatRead, holder: SeatHolder | undefined, now:
 /**
  * What the record says about one holder at one moment.
  *
- * `expired` is nobody's, and that is the whole of the lapse rule: a run-out record is free to take,
- * and its former holder has to say so to anyone who asks by reading {@link holderText}.
+ * A lapsed record is still its holder's own: nobody took it, so a lapse does not *create* a claim, it
+ * preserves one, and the door that spends the office (the landing) renews it on the way through. That is
+ * the rule {@link seatStanding} and {@link holdRefusal} already answer, and this is the fourth verb that
+ * spends the office agreeing with them (#1750). `expired` is left for a record whose term ran out under
+ * somebody else — a free take, and the word the door names with `/lead take`.
  */
 export function seatState(lease: SeatLease | undefined, holder: SeatHolder, now: number): SeatState {
 	if (lease === undefined) return "none";
-	// The door's four words, read off the one expiry test: a lapse is `expired` whether or not this
-	// holder is its former one, because `/lead take` is the open word either way.
+	// The door's four words, read off the one expiry test: `mine-lapsed` is this holder's own record.
 	const place = seatPlaceOf({ kind: "lease", lease }, holder, now);
-	if (place === "mine") return "mine";
+	if (place === "mine" || place === "mine-lapsed") return "mine";
 	return place === "live" ? "live" : "expired";
 }
 
