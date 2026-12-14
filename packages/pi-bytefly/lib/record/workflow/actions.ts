@@ -41,13 +41,14 @@ export const CARD_ACTIONS = [
 	"edit",
 	"take",
 	"release",
-	"advance",
+	"resume",
 	"park",
 	"note",
 	"contract",
 	"present",
 	"sign",
 	"resign",
+	"close",
 	"hand",
 	"drop",
 	"land",
@@ -55,6 +56,9 @@ export const CARD_ACTIONS = [
 
 /** One `card` verb. */
 export type CardAction = (typeof CARD_ACTIONS)[number];
+
+/** The `card` verbs retired from the table, kept so a gate can prove the surface names none of them. */
+export const RETIRED_CARD_ACTIONS = ["advance"] as const;
 
 /**
  * The `team` tool's verbs: the round's people, its mail, and the seat.
@@ -152,7 +156,7 @@ export function verbHelp<Action extends string>(verbs: Verbs<Action>): string {
 	return `${verbs.actions.map((action) => `\`${action}\` ${verbs.docs[action]}`).join("; ")}.`;
 }
 
-/** The `card` tool: the collection's three verbs, then one card's fourteen.
+/** The `card` tool: the collection's three verbs, then one card's fifteen.
  *
  * `land` is work because a landing fetches, merges in a private arena and publishes — the one verb whose work is the trunk
  * itself — and `present` is `depends`, because only its review gate runs the contract's command.
@@ -169,13 +173,14 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		edit: "write",
 		take: "write",
 		release: "write",
-		advance: "write",
+		resume: "write",
 		park: "write",
 		note: "write",
 		contract: "write",
 		present: "write",
 		sign: "write",
 		resign: "write",
+		close: "write",
 		hand: "write",
 		drop: "write",
 		land: "write",
@@ -188,13 +193,14 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		edit: "state",
 		take: "state",
 		release: "state",
-		advance: "state",
+		resume: "state",
 		park: "state",
 		note: "state",
 		contract: "state",
 		present: "depends",
 		sign: "state",
 		resign: "state",
+		close: "state",
 		hand: "state",
 		drop: "state",
 		land: "work",
@@ -208,13 +214,14 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		edit: "fixes what the card says",
 		take: "pulls it into `plan`, if the lane has room",
 		release: "gives it back to `backlog`, leaving the holder's claims",
-		advance: "enters the lane its facts open — off a park or off the shelf — and names the one fact missing",
+		resume: "opens the lane its facts allow — off a park, off the shelf, or from `plan`",
 		park: "sets it aside, out of the lane and the pool count",
 		note: "appends to its history",
 		contract: "records the plan file and the card's four promises, and drops any approval",
 		present: "asks for the signature its lane owes — the contract in `plan`, the run past `execute`",
 		sign: "writes the signature its gate owes, as the hand the pen allows — `waive` excuses the check on a `lead` board",
 		resign: "drops the spot-check a moved trunk outgrew, keeping contract and approval",
+		close: "ends a card in `execute`, recording the merge the caller names",
 		hand: "offers it to a peer, who claims it; the card stays nobody's",
 		drop: "deletes a `backlog` or a `done` card, or one you hold",
 		land: "lands a reviewed card, from the seat or the keyboard",
@@ -227,13 +234,14 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		edit: ["id", "title", "paths", "type", "breaking", "priority", "dependsOn"],
 		take: ["id"],
 		release: ["id", "from"],
-		advance: ["id", "why", "instruction", "landed"],
+		resume: ["id", "why"],
 		park: ["id", "why", "until"],
 		note: ["id", "note"],
 		contract: ["id", "path", "goal", "acceptance", "scopeOut", "verify"],
 		present: ["id", "note", "root"],
 		sign: ["id", "waive", "note"],
 		resign: ["id"],
+		close: ["id", "instruction", "landed"],
 		hand: ["id", "to", "note"],
 		drop: ["id"],
 		land: ["id"],
