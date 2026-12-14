@@ -44,7 +44,7 @@ export interface NoticeContext {
 	note?: string;
 	/** The merge a landing made, for the `land` row's sentence. */
 	merged?: string;
-	/** Whether the landing also closed the card; a refused close leaves the holder's `advance`. */
+	/** Whether the landing also closed the card; a refused close leaves the holder to `close` it. */
 	closed?: boolean;
 }
 
@@ -160,7 +160,7 @@ export function signedText(card: Card, sign: SignKind, by: string): string {
  * What a landing sends the card's holder: the merge that carries it, and whether the card closed.
  *
  * The sha is named because `done` resolves the landing from the chain, so a close that was refused
- * still has a merge for the holder's `advance` to name. Without one — a caller that composed the
+ * still has a merge for the holder's `close` to name. Without one — a caller that composed the
  * row without it — the sentence still says the merge is on `main` rather than inventing a sha.
  */
 export function landedText(card: Card, merged: string | undefined, closed: boolean | undefined): string {
@@ -168,7 +168,7 @@ export function landedText(card: Card, merged: string | undefined, closed: boole
 	const next =
 		closed === true
 			? `Closed: the card is done; the landing recorded that merge.`
-			: `Next: close it — \`card\` action \`advance\`; it records that merge.`;
+			: `Next: close it — \`card\` action \`close\`; it records that merge.`;
 	return `Landed: ${cardRef(card.id)} "${card.title}" — ${merge} on main.\n${next}`;
 }
 

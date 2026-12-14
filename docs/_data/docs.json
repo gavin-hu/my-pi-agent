@@ -278,7 +278,7 @@
       "path": "extensions/card.md",
       "title": "card",
       "group": "Team — the round",
-      "summary": "One card by its id: take it, contract it, present it, move it, close it."
+      "summary": "One card by its id: take it, contract it, present it, resume it, close it."
     },
     {
       "path": "extensions/codebase.md",

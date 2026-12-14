@@ -2,7 +2,7 @@
  * The `card` tool's parameters.
  *
  * One action-shaped tool, so every field is optional except the action — and the id, which only the
- * verbs that name one require (the schema cannot say "required for sixteen of nineteen", so the call
+ * verbs that name one require (the schema cannot say "required for fifteen of eighteen", so the call
  * does, in one sentence). Each verb reads only its own fields, which is what `actions.ts`'s field table
  * states and `strayField` holds a caller to: a field published to a verb that never reads it is refused
  * rather than dropped in silence.
@@ -81,7 +81,7 @@ export const CardParams = Type.Object({
 		Type.String({
 			maxLength: MAX_WAITING,
 			description:
-				"`park`, required: what it waits on, one line; `advance` on a blocked card: the ruling that lifts it.",
+				"`park`, required: what it waits on, one line; `resume` on a blocked card: the ruling that lifts it.",
 		}),
 	),
 	waive: Type.Optional(
@@ -93,13 +93,13 @@ export const CardParams = Type.Object({
 	instruction: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`advance` to `done`: why, for an unsigned merge on the chain.",
+			description: "`close` to `done`: why, for an unsigned merge on the chain.",
 		}),
 	),
 	landed: Type.Optional(
 		Type.String({
 			maxLength: 40,
-			description: "`advance` to `done`: a merge no chain names.",
+			description: "`close` to `done`: a merge no chain names.",
 		}),
 	),
 	note: Type.Optional(

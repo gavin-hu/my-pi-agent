@@ -79,14 +79,14 @@ async function unspotted(subject: string, options: { past?: true } = {}): Promis
 	await claimedWithContract(board);
 	await board.peer.callCard({ action: "present", id: "1" });
 	await seal(board.peer);
-	await board.peer.callCard({ action: "advance", id: "1" });
+	await board.peer.callCard({ action: "close", id: "1" });
 	return { session: board.peer, merge };
 }
 
 describe("a card landed with no spot-check", () => {
 	test("is refused by a sentence naming the merge and the instruction door", async () => {
 		const { session } = await unspotted("merge(board): one lands by hand (#1)");
-		const refused = await session.callCard({ action: "advance", id: "1" });
+		const refused = await session.callCard({ action: "close", id: "1" });
 		expect(boardResultText(refused)).toContain("records no spot-check");
 		expect(boardResultText(refused)).toContain("declares its merge");
 		expect(boardResultText(refused)).toContain("`instruction`");
@@ -96,7 +96,7 @@ describe("a card landed with no spot-check", () => {
 
 	test("closes by instruction, recording the merge the chain declared", async () => {
 		const { session } = await unspotted("merge(board): one lands by hand (#1)");
-		const closed = await session.callCard({ action: "advance", id: "1", instruction: "merged by hand" });
+		const closed = await session.callCard({ action: "close", id: "1", instruction: "merged by hand" });
 		const card: Card | undefined = closed.details.card;
 		expect(card?.lane).toBe("done");
 		expect(card?.landed?.sha).toMatch(/^[0-9a-f]{40}$/);
@@ -105,7 +105,7 @@ describe("a card landed with no spot-check", () => {
 
 	test("keeps today's refusal when no commit on the branch declares the card", async () => {
 		const { session } = await unspotted("merge(board): another card's work (#2)");
-		const refused = await session.callCard({ action: "advance", id: "1", instruction: "merged by hand" });
+		const refused = await session.callCard({ action: "close", id: "1", instruction: "merged by hand" });
 		expect(boardResultText(refused)).toContain("no landing to stand in for");
 		expect(boardResultText(refused)).toContain("nothing on the chain declares it");
 		expect(refused.details.card?.lane).toBe("execute");
@@ -114,10 +114,10 @@ describe("a card landed with no spot-check", () => {
 	test("closes a merge older than the card's own execute by instruction (#1067's shape)", async () => {
 		const { session, merge } = await unspotted("merge(board): one landed by hand (#1)", { past: true });
 		// The window refuses it first, in words that name the order rather than an absence.
-		const refused = await session.callCard({ action: "advance", id: "1" });
+		const refused = await session.callCard({ action: "close", id: "1" });
 		expect(boardResultText(refused)).toContain("declares its merge");
 		const closed = await session.callCard({
-			action: "advance",
+			action: "close",
 			id: "1",
 			instruction: "merged by hand at once",
 		});
@@ -128,7 +128,7 @@ describe("a card landed with no spot-check", () => {
 	test("takes a merge the card names, when one commit on the chain carries it", async () => {
 		const { session, merge } = await unspotted("merge(board): one landed by hand (#1)", { past: true });
 		const closed = await session.callCard({
-			action: "advance",
+			action: "close",
 			id: "1",
 			landed: merge.slice(0, 7),
 			instruction: "merged by hand at once",
@@ -139,7 +139,7 @@ describe("a card landed with no spot-check", () => {
 	test("refuses a named sha the chain does not hold, in its own words", async () => {
 		const { session } = await unspotted("merge(board): one landed by hand (#1)", { past: true });
 		const refused = await session.callCard({
-			action: "advance",
+			action: "close",
 			id: "1",
 			landed: "00ff00ff",
 			instruction: "why not",

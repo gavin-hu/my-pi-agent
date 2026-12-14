@@ -4,7 +4,7 @@
  * `mergedContract` keeps an approval through a re-record on purpose (#1326), and the sign stops
  * speaking by arithmetic the moment a line it covered changes. So the record is history and the gate
  * owes the pen again — and a reader that printed the record instead of the rule told a session
- * `approved: <name>` over a card `advance` then refused. These are those readers, read off the text
+ * `approved: <name>` over a card `resume` then refused. These are those readers, read off the text
  * they print and the count they feed, against one card: signed, then re-worded from `execute`.
  *
  * A suite of its own because `card-gates.test.ts` is at its height in `test/ledger`, and because this
@@ -102,6 +102,6 @@ describe("the board around it", () => {
 		// The listing's gate word is `gateOf`'s, so the row a person scans and the count every rollup
 		// inherits agree with the block — and the refusal that follows is the sentence it now agrees with.
 		expect(boardResultText(await lead.call({ action: "list" }))).toContain("needs approval");
-		expect(boardResultText(await peer.callCard({ action: "advance", id: "1" }))).toContain("is not approved yet");
+		expect(boardResultText(await peer.callCard({ action: "resume", id: "1" }))).toContain("is not approved yet");
 	});
 });

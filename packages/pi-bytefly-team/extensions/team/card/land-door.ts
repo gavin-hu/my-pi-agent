@@ -407,7 +407,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	if ("error" in answer) return { kind: "refused", error: answer.error, card };
 	// The close: the landing is the close, so the same write that recorded the reviewed tree records the
 	// merge it became and stops the card being in flight. A refusal cannot undo the merge — it is on
-	// main — so it is a clause on the answer, and the holder's `advance` is the door it leaves open.
+	// main — so it is a clause on the answer, and the holder's `close` is the door it leaves open.
 	const closed = await store.mutate(
 		card.id,
 		{ kind: "landing", sha: reviewed.sha, branch: reviewed.branch, merge: answer.merge, subject: answer.subject },

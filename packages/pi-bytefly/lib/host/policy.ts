@@ -192,7 +192,7 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	},
 	[CARD_TOOL]: {
 		class: "board",
-		// A card is one tool over nineteen verbs: the collection's `list` and a card's `show` read.
+		// A card is one tool over eighteen verbs: the collection's `list` and a card's `show` read.
 		byAction: (raw) => (isReadAction(CARD_VERBS, raw) ? "none" : "board"),
 	},
 	[CODE_REVIEW_TOOL]: { class: "board" },

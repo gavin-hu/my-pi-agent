@@ -119,7 +119,7 @@ describe("the tree a landing was handed, recorded before the push", () => {
 	test("is on the card when the close never lands", async () => {
 		const { store } = await scriptedStore({});
 		// The process died between the push and the close: the record is what survives, and the answer
-		// says the close was refused so the holder knows the advance is still theirs.
+		// says the close was refused so the holder knows the close is still theirs.
 		const crashed: BoardStore = {
 			...store,
 			mutate: async (id, op, actor, now) =>
@@ -214,7 +214,7 @@ async function presented(): Promise<{ repo: string; session: Session; sha: strin
 	await claimedWithContract(board);
 	await board.peer.callCard({ action: "present", id: "1" });
 	await seal(board.peer);
-	await board.peer.callCard({ action: "advance", id: "1" });
+	await board.peer.callCard({ action: "close", id: "1" });
 	await board.peer.callCard({ action: "present", id: "1", root: tree });
 	await seal(board.peer, "1", "review");
 	return { repo, session: board.peer, sha: await gitOk(["rev-parse", "worktree-one"], repo) };
@@ -240,7 +240,7 @@ describe("a card whose landing died, and whose sign a release withdrew", () => {
 		await session.callCard({ action: "release", id: "1" });
 		expect((await store.read("1"))?.review).toBeUndefined();
 		await session.callCard({ action: "take", id: "1" });
-		const closed = await session.callCard({ action: "advance", id: "1" });
+		const closed = await session.callCard({ action: "close", id: "1" });
 		expect(closed.isError).toBeFalsy();
 		const card: Card | undefined = closed.details.card;
 		expect(card?.lane).toBe("done");
@@ -256,8 +256,8 @@ describe("a card whose landing died, and whose sign a release withdrew", () => {
 		await session.callCard({ action: "release", id: "1" });
 		expect((await store.read("1"))?.landing).toBeUndefined();
 		await session.callCard({ action: "take", id: "1" });
-		await session.callCard({ action: "advance", id: "1" });
-		const refused = await session.callCard({ action: "advance", id: "1" });
+		await session.callCard({ action: "close", id: "1" });
+		const refused = await session.callCard({ action: "close", id: "1" });
 		// Today's shape, kept as the negative: with no record and no sign there is nothing to resolve.
 		expect(boardResultText(refused)).toContain("records no spot-check");
 		expect(boardResultText(refused)).toContain("`instruction`");

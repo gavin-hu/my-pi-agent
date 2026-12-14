@@ -228,7 +228,7 @@ export function spotCheckRefusal(card: Card): string | undefined {
 	if (made === undefined) return missingSign(card, "review");
 	// A close by instruction is nobody's spot-check and carries no run, so the run rule below cannot
 	// speak for it: the merge proof is what vouches for a tree nobody looked at. One branch here, so
-	// `card advance` and `card land` — which asks `speaks` — cannot read one waiver two ways.
+	// `card close` and `card land` — which asks `speaks` — cannot read one waiver two ways.
 	if (made.byInstruction !== undefined) return speaks(card, "review") === undefined ? staleWaiver(card) : undefined;
 	// The contract's command is the only run worth evidence, so a card that names none is refused a
 	// sign rather than spot-checked by a sentence: only a card written before the line was required,
