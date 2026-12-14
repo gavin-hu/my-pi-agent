@@ -16,6 +16,7 @@ import type { ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { cardRef, normalizeCardId } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { isPlanExtensionLoaded } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
 import { type BorderStatus, setBorderStatus } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
 import { defaultInterval } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -56,11 +57,26 @@ export async function landLine(
 ): Promise<Line> {
 	const id = parsed.card === undefined ? undefined : normalizeCardId(parsed.card);
 	if (id === undefined) return { text: "board: land needs a card id — e.g. /board land 4", tone: "info" };
-	const status = landingBorder(door.pi, id, deps);
-	// A session with no composer to draw in has no border to publish to, so it says the one fact it has
-	// when it starts: the door's own steps are not a gate — the gate ran at `present`, on the tree the
-	// sign recorded, and a landing that moves the branch past it is refused rather than re-run.
-	if (ctx.mode !== "tui") ctx.ui.notify(`board: landing ${cardRef(id)} — fetch`, "info");
+	// A status needs somebody to draw it, and the drawer is the mode editor: `attachModeKey` installs it only
+	// when `plan` is loaded, so a TUI pane without plan has no border at all. That pane — and a print, JSON or
+	// RPC run — gets the one line that says the landing started, which is all a reader can be given with no row
+	// to paint. Keying on the bus instead would need a subscriber count the host does not offer.
+	const drawn = ctx.mode === "tui" && isPlanExtensionLoaded(door.pi);
+	const status = drawn ? landingBorder(door.pi, id, deps) : undefined;
+	// A pane with no border to draw on still owes the start one line, fired at the first phase rather than
+	// before the door: a refusal never reaches a phase, so its answer stays the one line it already is.
+	let told = false;
+	const announce = (phase: LandPhase): void => {
+		if (status !== undefined) {
+			status.show(phase);
+			return;
+		}
+		if (told) return;
+		told = true;
+		// The door's own steps are not a gate: the gate ran at `present`, on the tree the sign recorded, and a
+		// landing that moves the branch past it is refused rather than re-run.
+		ctx.ui.notify(`board: landing ${cardRef(id)} — ${phase}`, "info");
+	};
 	try {
 		// The store is opened twice on purpose: once here for the directory the lease lies beside, and once
 		// by the door's own seam, which is the same open on the session's memo — one call, one directory.
@@ -72,7 +88,7 @@ export async function landLine(
 			me: personActor(),
 			card: id,
 			seat: () => landSeatFrom(door.session, store, ctx.cwd),
-			phase: (phase) => status.show(phase),
+			phase: announce,
 			...(door.notify === undefined ? {} : { notify: door.notify }),
 		});
 		if (answer.kind === "refused") return { text: `board: ${answer.error}`, tone: "info" };
@@ -91,7 +107,7 @@ export async function landLine(
 	} finally {
 		// Every path: the launch is over whatever became of it, and a status left behind would outlive the
 		// verb that published it.
-		status.clear();
+		status?.clear();
 	}
 }
 

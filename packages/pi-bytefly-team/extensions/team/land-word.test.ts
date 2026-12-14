@@ -18,6 +18,7 @@ import { join } from "node:path";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { type BorderStatus, onBorderStatus } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
+import { PLAN_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { LandStore } from "./card/land-door.ts";
 import type { BoardStore } from "./card/door.ts";
 import type { Door, WordParse } from "./commands.ts";
@@ -69,10 +70,13 @@ function landingBoard(card: Card | undefined, dir: string): LandStore & { dir: s
 }
 
 /** A scripted landing, the bus that takes the holder's notice, and the host the door runs on. */
-function host(script: Record<string, Answer | Answer[]> = cleanLanding()) {
+function host(script: Record<string, Answer | Answer[]> = cleanLanding(), plan = true) {
 	const git = fakeGit(script);
 	const sent: Sent[] = [];
 	const fake = createFakePi({
+		// A TUI pane draws a border only when `plan` is loaded: `attachModeKey` installs the mode editor then,
+		// and that editor is the one subscriber to the status (#1769).
+		allTools: plan ? [{ name: PLAN_TOOL }] : [],
 		exec: async (_command: string, args: string[], options?: { cwd?: string }) => {
 			const result = await git.run(args, { cwd: options?.cwd ?? "/checkout" });
 			return { stdout: result.stdout, stderr: result.stderr, code: result.code };
@@ -142,6 +146,22 @@ describe("/board land — the keyboard's landing", () => {
 		const line = await landLine(doorFor(landingBoard(SIGNED, dir), seams), ctx, parsed());
 		expect(line.text).toBe("board: land needs a card id — e.g. /board land 4");
 		expect(seams.landed).toHaveLength(0);
+	});
+
+	test("says the landing started in a pane with no border, once", async () => {
+		// A TUI pane without `plan` has no mode editor, so nothing subscribes to the status: the fallback is
+		// the one line that says it began, fired at the first phase and never again (#1769).
+		const dir = mkdtempSync(join(tmpdir(), "land-word-"));
+		const seams = host(cleanLanding(), false);
+		const published: Array<BorderStatus | undefined> = [];
+		onBorderStatus(seams.pi, (status) => published.push(status));
+		const { ctx, notifications } = fakeCtx({ cwd: dir, sessionId: "s-command" });
+		const line = await landLine(doorFor(landingBoard(SIGNED, dir), seams), ctx, parsed("856"));
+
+		expect(line.text).toBe("board: #856 landed — merge 44444444");
+		expect(notifications).toEqual(["board: landing #856 — fetch"]);
+		// Nothing is published to a bus nobody reads: the phase fires, and the fallback answers it with a line.
+		expect(published).toEqual([]);
 	});
 
 	test("prints the door's refusal in the command's voice, and leaves the transcript alone", async () => {
