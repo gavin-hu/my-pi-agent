@@ -147,8 +147,12 @@ describe("the project document's root", () => {
 		// The worktree's copy is nobody's: writing it cannot move the stamp.
 		writeFileSync(join(worktree, ".pi", "bytefly.json"), JSON.stringify({ chrome: { rail: "~" } }));
 		expect(sameConfigStamp(before, configStamp(worktree, { agentDir }))).toBe(true);
-		// The checkout's document is the one the read parses, so the stamp follows it.
-		writeFileSync(join(checkout, ".pi", "bytefly.json"), JSON.stringify({ chrome: { rail: "+" } }));
+		// The checkout's document is the one the read parses, so the stamp follows it. State the write
+		// time: two writes can land in one filesystem tick, and the length is equal, so the mtime is
+		// the half a size cannot answer.
+		const checkoutPath = join(checkout, ".pi", "bytefly.json");
+		writeFileSync(checkoutPath, JSON.stringify({ chrome: { rail: "+" } }));
+		utimesSync(checkoutPath, 0, 0);
 		expect(sameConfigStamp(before, configStamp(worktree, { agentDir }))).toBe(false);
 	});
 
