@@ -314,8 +314,8 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		name: "board-gated",
 		tool: "card",
 		group: "package",
-		label: "an advance to execute refused until the contract is approved",
-		args: { action: "advance", id: "6" },
+		label: "a resume to execute refused until the contract is approved",
+		args: { action: "resume", id: "6" },
 		result: {
 			// The payload and the details carry the same sentence, as the tool's own refusal does:
 			// the model is told the route, and the block draws the half a person needs. It is the
@@ -323,7 +323,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 			// action and a `team-lead` role, and neither has existed for two folds.
 			content: [{ type: "text", text: `Error: ${missingSign(AWAITING, "approve")}` }],
 			details: {
-				action: "advance",
+				action: "resume",
 				me: ME,
 				card: AWAITING,
 				error: missingSign(AWAITING, "approve"),
