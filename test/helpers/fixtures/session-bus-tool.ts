@@ -91,10 +91,12 @@ export function busToolSession(
 ): BusToolSession {
 	// One bus is one pane, and membership is keyed on the process: two peers sharing one pane would be
 	// a single session wearing two ids, which is the confusion the bus no longer makes.
+	let at = 1_000;
 	const bus = createSessionBus({} as ExtensionAPI, {
 		dir,
 		repo: { root, key: "shared" },
-		now: () => 1_000,
+		// Advancing so a message id's numeric prefix orders sends even when a filesystem tick ties mtime.
+		now: () => (at += 1),
 		heartbeatMs: 0,
 		...fakePane(),
 	});
