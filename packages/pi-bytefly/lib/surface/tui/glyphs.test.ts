@@ -9,9 +9,10 @@
  * which is what fails on a hand-copied wide arrow rather than only on a missing constant.
  */
 
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { eastAsianWidthType } from "get-east-asian-width";
+import { clearChips } from "../../../../../test/helpers/chips.ts";
 import {
 	ARROW,
 	chipRows,
@@ -148,6 +149,8 @@ function recorder(): { target: { setStatus(key: string, text: string | undefined
 }
 
 describe("the chip surface", () => {
+	// The record is one per process, so a key another suite left up would keep this row priced after a clear.
+	beforeEach(() => clearChips());
 	test("a chip is up while its key holds text, and down when it is cleared", () => {
 		const { target, calls } = recorder();
 		try {

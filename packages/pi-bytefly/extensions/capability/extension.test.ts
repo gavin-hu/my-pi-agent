@@ -146,8 +146,10 @@ describe("the repair", () => {
 			| { content?: Array<{ text: string }>; structuredContent?: unknown }
 			| undefined;
 		const text = patch?.content?.[0]?.text ?? "";
+		const row = COMMANDS.find((command) => command.name === "ffmpeg");
 		expect(text.startsWith(before)).toBe(true);
-		expect(text).toContain("`brew install ffmpeg`");
+		// The line is the register's, read for the platform that ran the command: Homebrew on macOS, apt on Linux.
+		expect(text).toContain(`\`${row === undefined ? "" : installLine(row, process.platform)}\``);
 		expect(patch?.structuredContent).toEqual({ exit_code: 127 });
 	});
 
