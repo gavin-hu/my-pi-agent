@@ -13,7 +13,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { tempDir, withEnv } from "../../../../../test/helpers/env.ts";
@@ -76,9 +76,13 @@ describe("a setting written while the session runs", () => {
 	test("is seen even when the rewrite keeps the file's length", async () => {
 		// `person` and `lead` differ in length, so a size would pass the case above; `plan` 3 to 4
 		// does not, and the document is still a different one.
+		// The stamp is the write time beside the size, and the write time is the filesystem's to record:
+		// two writes microseconds apart are one tick there, so the case states the second document's
+		// time and keeps the length equal, which is the half a size cannot answer.
 		const { store, path } = await storeOver({ board: { wip: { plan: 3 } } });
 		expect(store.config().wip.plan).toBe(3);
 		writeFileSync(path, JSON.stringify({ board: { wip: { plan: 4 } } }));
+		utimesSync(path, 0, 0);
 		expect(store.config().wip.plan).toBe(4);
 	});
 });
