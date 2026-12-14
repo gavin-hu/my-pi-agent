@@ -31,7 +31,7 @@ import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule, sectionTitle
 import type { SectionRule } from "./sections.ts";
 import { faultText, shapeFaults, SHAPE_RULES, type ShapeFault, type ShapeReader } from "./shape.ts";
 
-export { kindOf } from "./done.ts";
+export { kindOf } from "./verification.ts";
 export type { MarkedFile } from "./files.ts";
 export { declaredFiles, filesDeviation, LANDING_FILES_ARGV } from "./files.ts";
 export {
