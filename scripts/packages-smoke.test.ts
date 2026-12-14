@@ -71,17 +71,27 @@ describe("a tarball's file list", () => {
 
 describe("what a tarball gets wrong", () => {
 	test("says nothing when the entry and the manifest agree", () => {
-		expect(smokeProblems(MANIFEST, ["extensions/codebase/index.ts", "package.json"])).toEqual([]);
+		expect(smokeProblems(MANIFEST, ["extensions/codebase/index.ts", "package.json", "README.md"])).toEqual([]);
+	});
+
+	test("refuses a tarball that carries no README.md", () => {
+		expect(smokeProblems(MANIFEST, ["extensions/codebase/index.ts", "package.json"])).toEqual([
+			"@gavin-hu/pi-bytefly-code: carries no README.md, so its npm page renders no front door",
+		]);
 	});
 
 	test("names an entry the tarball does not carry", () => {
-		expect(smokeProblems(MANIFEST, ["package.json"])).toEqual([
+		expect(smokeProblems(MANIFEST, ["package.json", "README.md"])).toEqual([
 			"@gavin-hu/pi-bytefly-code: names ./extensions/codebase/index.ts, which the tarball does not carry",
 		]);
 	});
 
 	test("refuses a suite shipped inside the package", () => {
-		const problems = smokeProblems(MANIFEST, ["extensions/codebase/index.ts", "extensions/codebase/tools.test.ts"]);
+		const problems = smokeProblems(MANIFEST, [
+			"extensions/codebase/index.ts",
+			"extensions/codebase/tools.test.ts",
+			"README.md",
+		]);
 		expect(problems).toEqual([
 			"@gavin-hu/pi-bytefly-code: ships extensions/codebase/tools.test.ts, a suite belongs to the workspace",
 		]);
@@ -94,7 +104,7 @@ describe("what a tarball gets wrong", () => {
 			files: ["extensions/**", "docs/extensions/**", "!**/*.test.ts"],
 			pi: { extensions: ["./extensions/team/index.ts"] },
 		};
-		expect(smokeProblems(manifest, ["extensions/team/index.ts", "package.json"])).toEqual([
+		expect(smokeProblems(manifest, ["extensions/team/index.ts", "package.json", "README.md"])).toEqual([
 			"@gavin-hu/pi-bytefly-team: files docs/extensions/** matches nothing in the tarball",
 		]);
 	});
@@ -109,7 +119,7 @@ describe("what a tarball gets wrong", () => {
 			},
 		};
 		const resolves = (path: string): boolean => path === "assets/screens/board.png";
-		expect(smokeProblems(manifest, ["extensions/team/index.ts"], resolves)).toEqual([
+		expect(smokeProblems(manifest, ["extensions/team/index.ts", "README.md"], resolves)).toEqual([
 			"@gavin-hu/pi-bytefly-team: names image https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/team-board.png, which is not in the repository",
 		]);
 	});
@@ -127,8 +137,8 @@ describe("what a tarball gets wrong", () => {
 			pi: { extensions: ["./extensions/team/index.ts"], image: "https://example.com/a.png" },
 		};
 		const resolves = (path: string): boolean => path === "assets/screens/board.png";
-		expect(smokeProblems(mine, ["extensions/team/index.ts"], resolves)).toEqual([]);
-		expect(smokeProblems(theirs, ["extensions/team/index.ts"], resolves)).toEqual([]);
+		expect(smokeProblems(mine, ["extensions/team/index.ts", "README.md"], resolves)).toEqual([]);
+		expect(smokeProblems(theirs, ["extensions/team/index.ts", "README.md"], resolves)).toEqual([]);
 	});
 
 	test("names a skills or themes path the tarball does not hold", () => {
@@ -137,7 +147,11 @@ describe("what a tarball gets wrong", () => {
 			name: "@gavin-hu/my-pi-agent",
 			pi: { extensions: ["./extensions/serve.ts"], skills: ["./skills"], themes: ["./themes/*.json"] },
 		};
-		const problems = smokeProblems(manifest, ["extensions/serve.ts", "packages/pi-bytefly/skills/doctor/SKILL.md"]);
+		const problems = smokeProblems(manifest, [
+			"extensions/serve.ts",
+			"packages/pi-bytefly/skills/doctor/SKILL.md",
+			"README.md",
+		]);
 		expect(problems).toEqual([
 			"@gavin-hu/my-pi-agent: declares skills ./skills, which the tarball does not carry",
 			"@gavin-hu/my-pi-agent: declares themes ./themes/*.json, which the tarball does not carry",
@@ -158,6 +172,7 @@ describe("what a tarball gets wrong", () => {
 				"extensions/serve.ts",
 				"packages/pi-bytefly/skills/doctor/SKILL.md",
 				"packages/pi-bytefly/themes/bytefly.json",
+				"README.md",
 			]),
 		).toEqual([]);
 	});
@@ -312,10 +327,12 @@ describe("the five names this workspace publishes", () => {
 		}
 	});
 
-	test("ships every name's own page, and the READMEs with the base alone", async () => {
+	test("ships every name's own page and README.md", async () => {
 		// A pack used to publish bare while the all-in-one published nineteen, and `files` and `pi` are two
 		// lists only a staged tree can settle: the page an extension's card needs is the page its pack stages.
 		const into = mkdtempSync(join(tmpdir(), "pi-stage-pages-"));
+		const repo = join(import.meta.dir, "..");
+		const rootReadme = readFileSync(join(repo, "README.md"), "utf-8");
 		try {
 			for (const pkg of PUBLISHED) {
 				const dir = stage(pkg, into);
@@ -326,9 +343,21 @@ describe("the five names this workspace publishes", () => {
 					expect(existsSync(join(dir, page)), `${pkg.name}: ${page} is staged`).toBe(true);
 					expect(manifest.files, `${pkg.name}: files names ${page}`).toContain(page);
 				}
-				// The base is the catalog's home, so the two entry READMEs travel with it and with nobody else.
 				const readmes = ["README.md", "README.zh-CN.md"].filter((page) => manifest.files?.includes(page));
-				expect(readmes.length, `${pkg.name}: entry READMEs`).toBe(pkg.root === BASE ? 2 : 0);
+				expect(readmes, `${pkg.name}: shipped READMEs`).toEqual(
+					pkg.allInOne === undefined ? ["README.md"] : ["README.md", "README.zh-CN.md"],
+				);
+				const stagedReadme = readFileSync(join(dir, "README.md"), "utf-8");
+				if (pkg.allInOne !== undefined) {
+					expect(stagedReadme, `${pkg.name}: carries the root entry README`).toBe(rootReadme);
+					continue;
+				}
+				// Each pack owns its front door: the base's is its own README, not the root's read as a base page.
+				expect(existsSync(join(repo, pkg.root, "README.md")), `${pkg.name}: source README.md`).toBe(true);
+				expect(stagedReadme, `${pkg.name}: starts as its own README`).toContain(`# ${pkg.name}`);
+				expect(stagedReadme, `${pkg.name}: offers its install`).toContain(`pi install npm:${pkg.name}`);
+				expect(stagedReadme, `${pkg.name}: is not the all-in-one README`).not.toBe(rootReadme);
+				expect(stagedReadme, `${pkg.name}: links rerooted to the package root`).not.toContain("](../../");
 			}
 		} finally {
 			rmSync(into, { recursive: true, force: true });
