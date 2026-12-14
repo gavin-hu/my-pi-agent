@@ -73,7 +73,7 @@ resolve, one over 200 characters, or no default branch is refused by name.
 
 **The review page.** One page per session, under `/code/review/`: its id is minted by the first write, so
 looking costs nothing, and the token rides the query. The files are the shell's sidebar — a search,
-**All** / **Commented**, one row each — beside the diff's column. A comment is a draft until **Send
+**All** / **Commented**, one row each — beside the diff's column, folding below 900px as the tree does. A comment is a draft until **Send
 feedback** sends it, which also writes the one you are typing; **reply** keeps a comment under its
 comment, one level deep. It follows its own stream, so a write in one tab repaints the others, and the
 last tab leaving ends it 1.5 s later so a reload fits.
