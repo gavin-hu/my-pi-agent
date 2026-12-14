@@ -119,8 +119,8 @@ changes: sixteen preferences across five headings (Setup, Notifications, Session
 fourteen `bytefly.json` rows it writes, all listed in both scopes. A heading names a job, not a section, so the pen
 sits under **Team** beside the names it draws from — **Who signs**, **Spot-check waiver**, **Teammates** — and
 **Board** holds the three WIP limits. A heading whose extension this install does not have says so —
-`Board (3) · not installed` — while its rows stay listed and editable, and `/not installed` finds it. One row
-above the catalogue is the screen's own — **Where changes are written**, the scope every write uses, not a
+`Board (3) · not installed` — while its rows stay listed and editable, and `/` plus `not installed` finds it. One
+row above the catalogue is the screen's own — **Where changes are written**, the scope every write uses, not a
 preference any file holds. It is capped at sixteen rows so the screen fits a 33-row terminal: nine rows of frame,
 the scope row, the settings, and the two rows the footer under it keeps. A shorter terminal scrolls the list, not
 the frame. The text listing keeps its own headline, `bytefly: Settings · Project · 16 settings`.

@@ -8,7 +8,13 @@ import { join } from "node:path";
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { withAgentDir } from "../../../../../test/helpers/env.ts";
 import { fakeTheme } from "../../../../../test/helpers/fakes.ts";
-import { bootPanel, commandDiscovery, pathRow, skillIndex, userRow } from "../../../../../test/helpers/fixtures/panel.ts";
+import {
+	bootPanel,
+	commandDiscovery,
+	pathRow,
+	skillIndex,
+	userRow,
+} from "../../../../../test/helpers/fixtures/panel.ts";
 import { fakeSettings } from "../../../../../test/helpers/fixtures/settings.ts";
 import { makeDiscovery, packageExtension, skillItem } from "../../../../../test/helpers/fixtures/picker.ts";
 import { writeScope } from "./scope-memory.ts";
@@ -279,8 +285,8 @@ describe("bytefly panel modes", () => {
 	test("reads both discovery views, so a facet configured in Project is installed here", async () => {
 		// The extension resolves in the session's view alone: a reading of the global view
 		// would call a loaded `team` extension missing on the machine that runs it.
-		const frame = await settingsFrame(async () =>
-			makeDiscovery({ extensions: [], effectiveExtensions: [packageExtension("team", true)] }).discovery,
+		const frame = await settingsFrame(
+			async () => makeDiscovery({ extensions: [], effectiveExtensions: [packageExtension("team", true)] }).discovery,
 		);
 
 		expect(frame).toContain("Team (3)");
