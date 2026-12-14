@@ -76,7 +76,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 							: { ok: true, card, changed: true, dropped: false, archived: false },
 				}),
 			},
-			seat: async () => ({ read, now: 0, namer }),
+			seat: async () => ({ read, now: 0, namer, renew: async () => undefined }),
 		};
 	}
 
@@ -255,7 +255,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			pi,
 			notify,
 			runtime: { store: async () => board, cross: async () => undefined },
-			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
+			seat: async () => ({ read: leased("gavin"), now: 0, namer, renew: async () => undefined }),
 			ctx: { cwd: "/checkout" },
 			me: { id: "gavin", label: "gavin" },
 			card: "856",
@@ -277,7 +277,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 			pi,
 			notify,
 			runtime: { store: async () => board, cross: async () => undefined },
-			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
+			seat: async () => ({ read: leased("gavin"), now: 0, namer, renew: async () => undefined }),
 			ctx: { cwd: "/checkout" },
 			me: { id: "gavin", label: "gavin" },
 			card: "856",
@@ -313,7 +313,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 					throw new Error("a refused close must not cross");
 				},
 			},
-			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
+			seat: async () => ({ read: leased("gavin"), now: 0, namer, renew: async () => undefined }),
 			ctx: { cwd: "/checkout" },
 			me: { id: "gavin", label: "gavin" },
 			card: "856",
@@ -339,7 +339,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 					return "released 1 path";
 				},
 			},
-			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
+			seat: async () => ({ read: leased("gavin"), now: 0, namer, renew: async () => undefined }),
 			ctx: { cwd: "/checkout" },
 			me: { id: "gavin", label: "gavin" },
 			card: "856",
@@ -373,7 +373,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 					return undefined;
 				},
 			},
-			seat: async () => ({ read: leased("gavin"), now: 0, namer }),
+			seat: async () => ({ read: leased("gavin"), now: 0, namer, renew: async () => undefined }),
 			ctx: { cwd: "/checkout" },
 			me: { id: "gavin", label: "gavin" },
 			card: "856",
