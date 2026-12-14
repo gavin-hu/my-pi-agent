@@ -14,7 +14,7 @@
 import type { LedgerError, PlanLedger, PlanNote } from "../ledger.ts";
 import { readPlanFile } from "../plan-file.ts";
 import { claimDigest } from "./sum.ts";
-import { kindOf, scanDone, type PlanKind, type Readings } from "./done.ts";
+import { kindOf, scanVerification, type PlanKind, type Readings } from "./verification.ts";
 import {
 	lineAttributeOf,
 	consideredOf,
@@ -172,7 +172,7 @@ function alternativeOf(line: string): PlanAlternative {
  * ledger's `unproven` names.
  */
 export function extractChecks(body: string): PlanCheck[] {
-	return scanDone(body).claims.map((claim) => ({
+	return scanVerification(body).claims.map((claim) => ({
 		claim: claim.claim,
 		...(claim.run === undefined ? {} : { run: claim.run }),
 		proven: claim.item.status === "completed",

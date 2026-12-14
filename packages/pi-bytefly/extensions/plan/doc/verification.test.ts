@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { kindOf, scanDone } from "./done.ts";
+import { kindOf, scanVerification } from "./verification.ts";
 
 /** A plan body holding only `## Verification`, so a fault's line number is the one a writer counts. */
 const section = (lines: readonly string[]): string => ["## Verification", ...lines].join("\n");
@@ -18,7 +18,7 @@ const section = (lines: readonly string[]): string => ["## Verification", ...lin
 import { faultText } from "./shape.ts";
 
 const faults = (markdown: string): string[] =>
-	scanDone(markdown).faults.map((fault) =>
+	scanVerification(markdown).faults.map((fault) =>
 		faultText({
 			section: "verification",
 			words: fault.words,
@@ -28,7 +28,7 @@ const faults = (markdown: string): string[] =>
 
 describe("what the section reads", () => {
 	test("the opener and its claims, each with its proof and its place", () => {
-		const scan = scanDone(
+		const scan = scanVerification(
 			section([
 				"— keeps: `bun test` green → still green",
 				"",
@@ -47,7 +47,7 @@ describe("what the section reads", () => {
 	});
 
 	test("a claim that wraps is one claim, not the prose it wrapped from", () => {
-		const scan = scanDone(
+		const scan = scanVerification(
 			section([
 				"— reproduces: it fails → it passes",
 				"",
@@ -65,12 +65,12 @@ describe("what the section reads", () => {
 		// `## Definition of Done` was this section's spelling two renames ago. The scanner reads the
 		// table's one heading, so a body that still says it holds no section here — the missing-section
 		// fault is where the rename is named, and this scanner is not a second place to say it.
-		const scan = scanDone(["## Definition of Done", "", "— keeps: a → a", "", "- [ ] One — judged"].join("\n"));
+		const scan = scanVerification(["## Definition of Done", "", "— keeps: a → a", "", "- [ ] One — judged"].join("\n"));
 		expect(scan).toEqual({ claims: [], faults: [] });
 	});
 
 	test("a body with no `## Verification` is a missing section, not a fault here", () => {
-		expect(scanDone("# Title\n\n## Context\n\nwhy\n")).toEqual({ claims: [], faults: [] });
+		expect(scanVerification("# Title\n\n## Context\n\nwhy\n")).toEqual({ claims: [], faults: [] });
 	});
 });
 
@@ -123,12 +123,33 @@ describe("every line that is not the opener or a claim", () => {
 		expect(said.join(" ")).not.toContain("names both readings");
 	});
 
-	test("a bullet that is not the opener is a claim's fault, not the opener's", () => {
+	test("a bullet that is not the opener answers once, not once per reader", () => {
 		// The same misreading from the other end: a `- ` line on the section's first line is a claim
-		// written without its box, and the sentence says so instead of reading its words as a kind.
+		// written without its box, so the walk and the claim reader both refused it. The walk's
+		// sentence is the fix — the claim faults are the consequences of that one typo (#1743).
 		const said = faults(section(["- the chip's words — keeps: live, working"]));
+		expect(said).toHaveLength(1);
 		expect(said.join(" ")).toContain("is not the opener");
 		expect(said.join(" ")).not.toContain("names both readings");
+	});
+
+	test("a kind line typed as a plain bullet is one fault, named as a list marker", () => {
+		const scan = scanVerification(section(["- keeps: a → b", "- [ ] One — judged"]));
+		expect(scan.faults).toHaveLength(1);
+		expect(scan.faults[0]?.words).toContain("is a kind line with a list marker");
+		expect(scan.faults[0]?.words).toContain("<what it shows now> → <what it must show after>");
+		expect(scan.faults[0]?.text).toBe("- keeps: a → b");
+	});
+
+	test("a plain bullet that opens a kind key names the list marker wherever it sits", () => {
+		const said = faults(section(["— keeps: a → b", "- [ ] One — judged", "- reproduces: it fails → it passes"]));
+		expect(said).toHaveLength(1);
+		expect(said.join(" ")).toContain("is a kind line with a list marker");
+	});
+
+	test("a checkbox that opens a kind key stays a claim, not a list-marker near miss", () => {
+		const said = faults(section(["— keeps: a → b", "- [ ] keeps: a → b — judged"]));
+		expect(said).toEqual([]);
 	});
 
 	test("a claim with no proof is told both spellings", () => {
@@ -179,7 +200,7 @@ describe("the two readers", () => {
 	test("the write path owns the grammar the review did not report before", () => {
 		// A signed plan is a document: the review reported the missing claim count and the table,
 		// and never re-litigated the line classes a later grammar added.
-		const scan = scanDone(STORED);
+		const scan = scanVerification(STORED);
 		expect(scan.faults.length).toBeGreaterThan(0);
 		for (const fault of scan.faults) expect(fault.reader).toBe("write");
 	});
@@ -187,18 +208,18 @@ describe("the two readers", () => {
 	test("a stored body mixing a checkbox and a plain bullet keeps every index", () => {
 		// The projection reads every top-level item, so the write gate's checkbox requirement cannot
 		// renumber a plan already on disk: a tick, the close and the outline all count this list.
-		const scan = scanDone(section(["- One — judged", "- [ ] Two — run: `bun test`", "- [x] Three — judged"]));
+		const scan = scanVerification(section(["- One — judged", "- [ ] Two — run: `bun test`", "- [x] Three — judged"]));
 		expect(scan.claims.map((claim) => claim.index)).toEqual([1, 2, 3]);
 		expect(scan.claims.map((claim) => claim.claim)).toEqual(["One", "Two", "Three"]);
 		expect(scan.claims.map((claim) => claim.item.status)).toEqual(["pending", "pending", "completed"]);
 	});
 
 	test("the two classes a plan written before the grammar could earn are shared", () => {
-		const table = scanDone(section(["— keeps: a → b", "| a | b |", "- [ ] One — judged"])).faults.find((fault) =>
-			fault.words.includes("holds a table"),
+		const table = scanVerification(section(["— keeps: a → b", "| a | b |", "- [ ] One — judged"])).faults.find(
+			(fault) => fault.words.includes("holds a table"),
 		);
 		expect(table?.reader).toBeUndefined();
-		const opener = scanDone(section(["— keeps: one reading", "- [ ] One — judged"])).faults.find((fault) =>
+		const opener = scanVerification(section(["— keeps: one reading", "- [ ] One — judged"])).faults.find((fault) =>
 			fault.words.includes("names both readings"),
 		);
 		expect(opener?.reader).toBeUndefined();
