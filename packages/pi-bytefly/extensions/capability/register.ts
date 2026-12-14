@@ -217,8 +217,9 @@ export function readTools(available: readonly string[]): readonly ReadTool[] {
 export const ESCAPE_LINE =
 	"escape   /capability snippets (allow a fragment this session) · /capability off (stop the gate)";
 
-/** The five refused families in their shortest form, in the order `shape.ts` names them. */
-export const REFUSED_LINE = "refused  a program in bash: -c · -e · heredoc · sed -i · curl|sh · npx without a version";
+/** The six refused families in their shortest form, in the order `shape.ts` names them. */
+export const REFUSED_LINE =
+	"refused  a program or a whole-disk walk in bash: -c · -e · heredoc · sed -i · curl|sh · npx without a version · find /";
 
 /**
  * The line that installs `command` on `platform`.

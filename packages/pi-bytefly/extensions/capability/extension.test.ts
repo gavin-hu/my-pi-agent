@@ -79,6 +79,16 @@ describe("the gate", () => {
 		expect(await gate(fake, ctx, "bash", { command: "bun run check" })).toBeUndefined();
 	});
 
+	test("refuses a walk over every volume, and passes one with a scope", async () => {
+		const { fake, ctx } = session();
+		const refused = await gate(fake, ctx, "bash", { command: "find / -name x" });
+		expect(refused?.block).toBe(true);
+		expect(refused?.reason).toContain("walks every volume.");
+		expect(refused?.reason).toContain("`-maxdepth`");
+		expect(await gate(fake, ctx, "bash", { command: "find src -name x" })).toBeUndefined();
+		expect(await gate(fake, ctx, "bash", { command: "find / -maxdepth 2 -name x" })).toBeUndefined();
+	});
+
 	test("passes a script the checkout holds, and refuses one it does not", async () => {
 		const { fake, ctx } = session();
 		expect(await gate(fake, ctx, "bash", { command: "node package.json" })).toBeUndefined();

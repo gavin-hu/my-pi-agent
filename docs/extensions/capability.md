@@ -37,15 +37,14 @@ The block every turn starts with:
 ```text
 Capabilities: use a tool before a shell command.
 
-refused  a program in bash: -c · -e · heredoc · sed -i · curl|sh · npx without a version
+refused  a program or a whole-disk walk in bash: -c · -e · heredoc · sed -i · curl|sh · npx without a version · find /
 missing  ask with `question`, naming the install: magick · ffmpeg · jq · pandoc · 7z · tesseract · rg · gh · sqlite3 · gs · shellcheck · dot
 escape   /capability snippets (allow a fragment this session) · /capability off (stop the gate)
 ```
 
 It names no tool, on purpose: the list of what a session can do is Pi's own tool
 block, and a copy kept here drifts. A *refusal* names tools because it asks first —
-`pi.getAllTools()` at the call — so the sentence offers only readers the session
-could have reached.
+`pi.getAllTools()` at the call — so the sentence offers only readers the session could have reached.
 
 What is refused, as families rather than spellings, so changing interpreter
 changes nothing:
@@ -57,17 +56,17 @@ changes nothing:
 | A program from the network | `curl … \| sh`, `wget … \| bash` | `web_fetch`, then `write` |
 | An unpinned package | `npx pkg`, `bunx pkg`, `pnpm dlx pkg` | `bun install pkg@version`, then run it |
 | A wrapped one | the four above behind `env`, `sudo`, `nice`, `time`, `command`, or `sh -c '<code>'` | the same command, written plainly |
+| A whole-disk walk | `find /`, `du -sh /`, `ls -R /`, `grep -rn x /` — a recursive walker pointed at a bare root, where `-prune` and `-not -path` filter the output without bounding the descent | name the directory that holds it: `-maxdepth` bounds by depth, `-xdev` by device (one filesystem, not small) |
 
 The rule is about the program, not its spelling: `python.exe -c …`,
 `C:\Python\python.exe -c …` and a quoted path with a space are the same refusal as
-`python3 -c …`, because Windows names the same program with a drive letter and a
-suffix, and the gate reads the name through both.
+`python3 -c …`, because Windows names the same program with a drive letter and a suffix, and the gate reads the name through both.
 
-A read is never refused: `rg`, `ls`, `git log`, `bun test`, `bun run check`,
-`pdftotext in.pdf -`, `pnpm exec tsc` all pass. A script in the checkout passes
-too — `python3 scripts/audit.py` — because a file you can review is a program; the
-same file in the temporary directory is the fragment with a detour, whatever its
-casing.
+A read is never refused for being a read: `rg`, `ls`, `git log`, `bun test`, `bun run check`,
+`pdftotext in.pdf -`, `pnpm exec tsc` all pass. A walk is refused for its root alone — `find /`,
+`du -sh /` — because no filter inside the command bounds how far it descends. A script in the
+checkout passes too — `python3 scripts/audit.py` — because a file you can review is a program;
+the same file in the temporary directory is that fragment with a detour, whatever its casing.
 
 Writing to a device is not writing to a file, in either shell's spelling:
 `echo hi > /dev/null` and `dir 2>nul` are both reads by this gate's reckoning.
