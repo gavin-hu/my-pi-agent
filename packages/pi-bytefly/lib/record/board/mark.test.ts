@@ -22,7 +22,9 @@ describe("normalizeType and the breaking marker", () => {
 		expect(normalizeType(" Bug ")).toEqual({ type: "bug" });
 	});
 
-	test("refuses anything else, naming the ones allowed", () => {
+	test("accepts blank as withdrawal and refuses anything else, naming the ones allowed", () => {
+		expect(normalizeType("")).toEqual({});
+		expect(normalizeType("   ")).toEqual({});
 		const error = { error: `type must be one of ${CARD_TYPES.join(", ")}.` };
 		expect(normalizeType("perf")).toEqual(error);
 		expect(normalizeType(1)).toEqual(error);
