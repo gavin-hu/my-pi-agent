@@ -269,7 +269,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		expect(git.argv("push")).toEqual([]);
 	});
 
-	test("closes the card it lands, so the holder's advance has nothing to do", async () => {
+	test("closes the card it lands, so the holder's close has nothing to do", async () => {
 		// The defect: the landing wrote the reviewed tree and left the lane in `execute`.
 		const { pi, notify } = host(cleanLanding());
 		const board = recording(EXECUTED);
@@ -293,7 +293,7 @@ describe("landCardDoor — the seat's questions, before any git", () => {
 		expect(again).toMatchObject({ kind: "refused", error: expect.stringContaining("is in done") });
 	});
 
-	test("a refused close leaves the published merge and says so, so the holder's advance is named", async () => {
+	test("a refused close leaves the published merge and says so, so the holder's close is named", async () => {
 		// The merge is on the remote but the board refused the close: a clause, not a lost landing.
 		const card = EXECUTED;
 		const { pi, notify } = host(cleanLanding());

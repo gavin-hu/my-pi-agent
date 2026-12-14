@@ -89,7 +89,7 @@ describe("the shelf in the round", () => {
 	test("unshelve puts it back, and a claim clears it too", async () => {
 		const { callCard, id } = await pooled();
 		await callCard({ action: "park", id, why: "not now" });
-		const back = await callCard({ action: "advance", id });
+		const back = await callCard({ action: "resume", id });
 		expect(back.details.card?.waiting).toBeUndefined();
 		expect(back.details.card?.lane).toBe("backlog");
 		// Taken is the same answer: a claimed card belongs to somebody, and the shelf said nobody's.
