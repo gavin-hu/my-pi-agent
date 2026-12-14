@@ -24,6 +24,26 @@ export function extensionName(path: string): string {
 }
 
 /**
+ * The extension directories this install resolved, read from every view it is shown from.
+ *
+ * A row's origin decides it: only a package row is an extension the install *has* — a
+ * `~/.pi/extensions/team/index.ts` is the reader's own file, not the facet a heading is
+ * about. Both views count for the reason `/bytefly <name>` reads both: a facet configured
+ * in Project is installed at Global too, and the directory is the one identity a facet row,
+ * an all-in-one row and a checkout's row share. An off extension is installed: presence is
+ * about the row existing, never about the enable box.
+ */
+export function installedExtensions(views: readonly (readonly ResourceItem[])[]): Set<string> {
+	const installed = new Set<string>();
+	for (const view of views) {
+		for (const item of view) {
+			if (item.metadata.origin === "package") installed.add(extensionName(item.path));
+		}
+	}
+	return installed;
+}
+
+/**
  * The name a resource is called by on screen: the directory for an entry file
  * (`…/worktree/index.ts`, `…/pdf/SKILL.md`), and the file's own stem otherwise, so
  * a flat `extensions/auto.ts` is `auto` rather than the directory every flat file

@@ -11,6 +11,6 @@
 /** The pending sentences the confirm and the refusal notice read, loaded with the kit. */
 export { applyPending } from "../picker/pending.ts";
 export { formatListing, formatSettingsListing, SKILL_NOUN } from "./format.ts";
-export { buildPanelModel, buildSkillModel, extensionName } from "./join.ts";
+export { buildPanelModel, buildSkillModel, extensionName, installedExtensions } from "./join.ts";
 export { pricesReport } from "./prices.ts";
 export { shippedThemeNames } from "./themes.ts";
