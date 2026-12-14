@@ -53,8 +53,8 @@ pi install git:github.com/gavin-hu/my-pi-agent@v0.34.0      # 固定版本
 `git` 需在 `PATH` 上，供 [`worktree`](./docs/extensions/git.md) 与
 [`rewind`](./docs/extensions/git.md) 使用；其余部分会优雅降级或禁用，
 
-这是全量包。整包也按四个部分发布——
-[`pi-bytefly`](./docs/install.md#one-package-or-a-part-of-it)（库、技能、主题与十六个扩展）、
+这是全量包，为已经在用它的会话继续发布。整包也按四个部分发布——
+[`pi-bytefly`](./docs/install.md#the-all-in-one-or-a-part-of-it)（库、五个技能、主题与十六个扩展）、
 `pi-bytefly-code`、`pi-bytefly-team` 与 `pi-bytefly-wechat`——
 因此一个会话可以只安装某一个方面，而不必装上全部。带页面的部分还需要基础包，
 因为会话的 `serve` 在基础包里；安装页写明了哪些需要。五个名称共享同一个版本，
@@ -77,8 +77,8 @@ Pi 通过该包自身的 `package.json` 里的 `pi` manifest 发现这些资源�
 
 ## 包含内容
 
-19 个扩展、6 个随包技能，以及 2 个主题，按发布它们的包分组：基础包 `@gavin-hu/pi-bytefly`
-—— 也以 `my-pi-agent` 发布 —— 以及各自只带一个界面的三个部分包。
+19 个扩展、6 个随包技能，以及 2 个主题，按发布它们的包分组：基础包 `@gavin-hu/pi-bytefly`、
+各自只带一个界面的三个部分包，以及覆盖这四个包的全量包 `@gavin-hu/my-pi-agent`。
 [包一览](./docs/packages/README.md) 写明每个包带什么、需要什么、代价是什么。
 每个扩展在 `docs/extensions/` 下的页面提供完整的工具与命令说明，并以能力表开头。
 

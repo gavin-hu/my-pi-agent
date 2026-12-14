@@ -26,14 +26,15 @@ The sixteen extensions, in the order the catalog reads them:
 - [`capability`](../extensions/capability.md) — the tools the session holds, and a question instead of a script.
 - [`bytefly`](../extensions/bytefly.md) — the header, the footer, the blocks, and the control center.
 
-Beside them: the `bytefly-dark` and `bytefly-light` themes, and six skills — `init`,
-`preview`, `refactor`, `next`, `board-triage` and `doctor` — which load on demand.
+Beside them: the `bytefly-dark` and `bytefly-light` themes, and five skills — `init`,
+`preview`, `refactor`, `next` and `doctor` — which load on demand. The sixth, `board-triage`,
+ships with [`pi-bytefly-team`](./pi-bytefly-team.md), because it drives that pack's verbs.
 
 ## Install
 
 ```bash
 pi install npm:@gavin-hu/pi-bytefly        # the base alone
-pi install npm:@gavin-hu/my-pi-agent       # the same package, with the three parts
+pi install npm:@gavin-hu/my-pi-agent       # all four packs, one install
 ```
 
 ## What it needs

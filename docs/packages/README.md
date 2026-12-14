@@ -1,18 +1,20 @@
 # Packages
 
-The pack publishes as four npm names. `@gavin-hu/my-pi-agent` is the all-in-one — the four
-packs, one install, nineteen extensions — and each part also publishes alone, so a session
-can carry one surface and nothing else.
+The pack publishes as four npm names, and an all-in-one that carries them.
+`@gavin-hu/my-pi-agent` is that all-in-one — the four packs, one install, nineteen extensions,
+kept for anyone already on it — and each part publishes alone too, so a session can carry one
+surface and nothing else.
 
 | Package | Ships | Its page |
 |---|---|---|
-| `@gavin-hu/pi-bytefly` | the base: the shared library, the six skills, the two themes, and sixteen extensions | [pi-bytefly](./pi-bytefly.md) |
+| `@gavin-hu/pi-bytefly` | the base: the shared library, five skills, the two themes, and sixteen extensions | [pi-bytefly](./pi-bytefly.md) |
 | `@gavin-hu/pi-bytefly-code` | `codebase`: the checkout as a page you browse, diff and comment on | [pi-bytefly-code](./pi-bytefly-code.md) |
-| `@gavin-hu/pi-bytefly-team` | `team`: the board, the round, and the mail across sessions | [pi-bytefly-team](./pi-bytefly-team.md) |
+| `@gavin-hu/pi-bytefly-team` | `team`: the board, the round, and the mail across sessions, and the `board-triage` skill | [pi-bytefly-team](./pi-bytefly-team.md) |
 | `@gavin-hu/pi-bytefly-wechat` | `wechat`: the bridge between a session and your own account | [pi-bytefly-wechat](./pi-bytefly-wechat.md) |
 
-`@gavin-hu/my-pi-agent` and `@gavin-hu/pi-bytefly` are two names over one package: the
-all-in-one is the base, and installing either gets the same sixteen extensions.
+`@gavin-hu/my-pi-agent` is not a second name for the base: it carries all four packs, so it
+installs nineteen extensions where the base installs sixteen. Pick it to keep what an earlier
+install already had; pick a pack when one surface is all a session needs.
 
 ## One version, one tag
 
