@@ -1,10 +1,12 @@
 /**
  * Pricing the dock's slot: the rows a docked screen may fill, after the pack's registered chrome and
- * the host's own footer. Every case that registers clears its entry again, so one suite cannot price
- * another suite's screen through the process registry.
+ * the host's own footer. Every case that registers clears its entry again, and the price is read from a
+ * cleared chip record: a writer that painted a chip and left it up would otherwise price this suite's
+ * terminal one row short, in whatever order the files ran.
  */
 
-import { describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { clearChips } from "../../../../../test/helpers/chips.ts";
 import { chromeBelow, dockSlot, registerChromeBelow } from "./dock.ts";
 import { chipRows, setChip, STATUS_KEYS } from "./glyphs.ts";
 
@@ -12,6 +14,7 @@ import { chipRows, setChip, STATUS_KEYS } from "./glyphs.ts";
 const QUIET = { setStatus: (): void => undefined };
 
 describe("dockSlot", () => {
+	beforeEach(() => clearChips());
 	test("keeps the host's two footer rows when nothing is registered", () => {
 		// The regression this suite exists for: an unregistered height is Pi's own footer, not nothing,
 		// so a 36-row terminal still spends the path row, the status row and the dock's edge.
