@@ -12,6 +12,7 @@ import { homedir } from "node:os";
 import { basename, dirname, join, posix, relative, resolve, sep } from "node:path";
 import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { CONFIG_DIR_NAME, type PathMetadata } from "@earendil-works/pi-coding-agent";
+import { PACKS, packOf } from "../release.ts";
 import type { Entry, ResourceItem, ResourceKind } from "./types.ts";
 
 /** Settings scope of a single resource, in the config selector's vocabulary. */
@@ -165,26 +166,36 @@ interface Group {
 	origin: PathMetadata["origin"];
 	scope: PathMetadata["scope"];
 	source: string;
+	/** The pack's position in `PACKS`; absent for a source that names no pack. */
+	rank?: number;
 	items: ResourceItem[];
 }
 
 /**
  * Flatten resources into group headers and item rows, sorted packages-first,
- * then user-before-project, then by source; items sort by display name.
+ * then user-before-project, then by pack (Code · Team · WeChat · Base) and by
+ * source; items sort by display name.
+ *
+ * A package's group is the pack it belongs to, so a facet install and the
+ * all-in-one read the same four headings. A source that names no pack keeps the
+ * header Pi's config selector draws, and ranks after every pack.
  */
 export function buildEntries(items: ResourceItem[], agentDir: string, kind: ResourceKind = "extensions"): Entry[] {
 	const groups = new Map<string, Group>();
 	for (const item of items) {
 		const { metadata } = item;
-		const key = `${metadata.origin}:${metadata.scope}:${metadata.source}:${metadata.baseDir ?? ""}`;
+		// Only a package belongs to a pack: a top-level directory is the session's own.
+		const pack = metadata.origin === "package" ? packOf(metadata.source, item.path) : undefined;
+		const key = `${metadata.origin}:${metadata.scope}:${metadata.source}:${pack?.name ?? metadata.baseDir ?? ""}`;
 		let group = groups.get(key);
 		if (!group) {
 			group = {
 				key,
-				label: getGroupLabel(metadata, agentDir),
+				label: pack?.word ?? getGroupLabel(metadata, agentDir),
 				origin: metadata.origin,
 				scope: metadata.scope,
 				source: metadata.source,
+				...(pack ? { rank: PACKS.indexOf(pack) } : {}),
 				items: [],
 			};
 			groups.set(key, group);
@@ -192,9 +203,12 @@ export function buildEntries(items: ResourceItem[], agentDir: string, kind: Reso
 		group.items.push(item);
 	}
 
+	/** A pack's place in the table; a source that names none ranks after every pack. */
+	const rank = (group: Group): number => group.rank ?? Number.POSITIVE_INFINITY;
 	const sorted = [...groups.values()].sort((a, b) => {
 		if (a.origin !== b.origin) return a.origin === "package" ? -1 : 1;
 		if (a.scope !== b.scope) return a.scope === "user" ? -1 : 1;
+		if (rank(a) !== rank(b)) return rank(a) < rank(b) ? -1 : 1;
 		return a.source.localeCompare(b.source);
 	});
 

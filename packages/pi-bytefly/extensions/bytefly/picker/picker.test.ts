@@ -20,7 +20,7 @@ import {
 	nextProjectTopLevelList,
 	nextTopLevelList,
 } from "./toggle.ts";
-import type { ResourceItem } from "./types.ts";
+import type { Entry, ResourceItem } from "./types.ts";
 import {
 	makeItem,
 	makeStore,
@@ -35,6 +35,15 @@ const packageItem = (path: string) =>
 		path,
 		metadata: { source: "npm:pkg", origin: "package", scope: "user", baseDir: "/pkg/extensions" },
 	});
+/** A package install's row: `source` is what was configured, `path` what it resolved to. */
+const packItem = (source: string, path: string) =>
+	makeItem({
+		path,
+		metadata: { source, origin: "package", scope: "user", baseDir: path.slice(0, path.lastIndexOf("/")) },
+	});
+/** The group headers of a flat list, in display order. */
+const groupsOf = (entries: Entry[]) =>
+	entries.filter((entry): entry is Extract<Entry, { kind: "group" }> => entry.kind === "group");
 /** One view's resolved resources, as the factory seam returns them. */
 const resolved = (extensions: ResourceItem[] = [], skills: ResourceItem[] = []) => ({ extensions, skills });
 
@@ -135,6 +144,78 @@ describe("buildEntries", () => {
 			"npm:pkg (user)",
 			getGroupLabel(makeItem().metadata, "/agent"),
 		]);
+	});
+
+	test("gives a facet's rows its own word", () => {
+		const entries = buildEntries(
+			[
+				packItem("npm:@gavin-hu/pi-bytefly-code", "/npm/@gavin-hu/pi-bytefly-code/extensions/codebase/index.ts"),
+				packItem("npm:@gavin-hu/pi-bytefly-code", "/npm/@gavin-hu/pi-bytefly-code/extensions/codebase/tools.ts"),
+			],
+			"/agent",
+		);
+
+		expect(groupsOf(entries).map((group) => [group.label, group.count])).toEqual([["Code", 2]]);
+	});
+
+	test("splits the all-in-one's rows into the four headings by path", () => {
+		const root = "/npm/@gavin-hu/my-pi-agent";
+		const source = "npm:@gavin-hu/my-pi-agent";
+		const entries = buildEntries(
+			[
+				packItem(source, `${root}/packages/pi-bytefly/extensions/todo/index.ts`),
+				packItem(source, `${root}/packages/pi-bytefly-wechat/extensions/wechat/index.ts`),
+				packItem(source, `${root}/packages/pi-bytefly/extensions/goal/index.ts`),
+				packItem(source, `${root}/packages/pi-bytefly-code/extensions/codebase/index.ts`),
+				packItem(source, `${root}/packages/pi-bytefly-team/extensions/team/index.ts`),
+			],
+			"/agent",
+		);
+		const groups = groupsOf(entries);
+
+		expect(groups.map((group) => group.label)).toEqual(["Code", "Team", "WeChat", "Base"]);
+		expect(groups.map((group) => group.count)).toEqual([1, 1, 1, 2]);
+		// One source, one scope: only the pack tells the four headings apart.
+		expect(new Set(groups.map((group) => group.key)).size).toBe(4);
+	});
+
+	test("reads the git checkout by the path each row sits under", () => {
+		const root = "/Users/dev/my-pi-agent";
+		const source = "git:github.com/gavin-hu/my-pi-agent@v0.34.0";
+		const entries = buildEntries(
+			[
+				packItem(source, `${root}/packages/pi-bytefly-team/extensions/team/index.ts`),
+				packItem(source, `${root}/packages/pi-bytefly/extensions/todo/index.ts`),
+			],
+			"/agent",
+		);
+
+		expect(groupsOf(entries).map((group) => group.label)).toEqual(["Team", "Base"]);
+	});
+
+	test("ranks the facets above the base whatever order the rows arrive in", () => {
+		const entries = buildEntries(
+			[
+				packItem("npm:@gavin-hu/pi-bytefly", "/npm/@gavin-hu/pi-bytefly/extensions/todo/index.ts"),
+				packItem("npm:@gavin-hu/pi-bytefly-wechat", "/npm/@gavin-hu/pi-bytefly-wechat/extensions/wechat/index.ts"),
+				packItem("npm:@gavin-hu/pi-bytefly-code", "/npm/@gavin-hu/pi-bytefly-code/extensions/codebase/index.ts"),
+			],
+			"/agent",
+		);
+
+		expect(groupsOf(entries).map((group) => group.label)).toEqual(["Code", "WeChat", "Base"]);
+	});
+
+	test("keeps the spec heading for a package outside the family, ranking it after every pack", () => {
+		const entries = buildEntries(
+			[
+				packageItem("/pkg/extensions/b.ts"),
+				packItem("npm:@gavin-hu/pi-bytefly-code", "/npm/@gavin-hu/pi-bytefly-code/extensions/codebase/index.ts"),
+			],
+			"/agent",
+		);
+
+		expect(groupsOf(entries).map((group) => group.label)).toEqual(["Code", "npm:pkg (user)"]);
 	});
 
 	test("renders an extension in a subfolder as folder/file.ts", () => {
