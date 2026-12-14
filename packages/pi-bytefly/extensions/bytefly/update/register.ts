@@ -27,7 +27,7 @@ import {
 	type UpdateCacheEntry,
 } from "./cache.ts";
 import { applyUpdates, fetchAvailableUpdates, fetchLatestVersion } from "./check.ts";
-import { isOwnPackage, updateNotice } from "./format.ts";
+import { isOwnRelease, updateNotice } from "./format.ts";
 import { paintLatest, type UpdateOutcome, type UpdateSource } from "./state.ts";
 import type { UpdateSuppression } from "./suppress.ts";
 import type { PackageUpdate, PackageUpdateCheck } from "./types.ts";
@@ -136,7 +136,7 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 	/** This package's new version in a snapshot, when it is actually newer. */
 	const ownLatestOf = (entry: UpdateCacheEntry): string | undefined => {
 		if (!entry.latest || !isNewerVersion(entry.latest, pkg.version)) return undefined;
-		return entry.updates.some(isOwnPackage) ? entry.latest : undefined;
+		return entry.updates.some(isOwnRelease) ? entry.latest : undefined;
 	};
 
 	/** The once-per-load transcript notice, posted only for a non-empty list. */
@@ -176,7 +176,7 @@ export function registerUpdate(pi: ExtensionAPI, updates: UpdateSource, deps: Up
 	 * copied wherever something new needs to record a reading.
 	 */
 	const buildSnapshot = async (ctx: ExtensionContext, list: PackageUpdate[]): Promise<UpdateCacheEntry> => {
-		const latest = await resolveOwnLatest(list.find(isOwnPackage));
+		const latest = await resolveOwnLatest(list.find(isOwnRelease));
 		return {
 			key: keyFor(ctx),
 			checkedAt: now(),

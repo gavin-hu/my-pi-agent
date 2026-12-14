@@ -19,7 +19,11 @@ import { type Tree, withFiles } from "../tree.ts";
 
 /** What each entry may statically evaluate, keyed by extension name. May only fall. */
 const ENTRY_BUDGET: readonly Row[] = [
-	{ key: "bytefly", height: 77, why: "#1388: `block/diff.ts` draws `edit`'s grid, and a tool renderer is synchronous" },
+	{
+		key: "bytefly",
+		height: 78,
+		why: "#1388: `block/diff.ts` draws `edit`'s grid, and a tool renderer is synchronous; #1745 raises 77 → 78 for `release.ts`, the pack's identity — the five npm names one tag publishes and this repository's git spelling, which `update/format.ts` reads at registration and the control center's headings read next, so the fact lives in one module the entry owns rather than in the notice's wording",
+	},
 	{
 		key: "team",
 		height: 145,

@@ -8,12 +8,14 @@ import pkg from "../../../package.json";
 import { NOTICE_TYPE } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import {
 	bootUpdate,
+	FACET,
 	keyFor,
 	memoryCache,
 	NEWER,
 	noticeOf,
 	NOW,
 	OTHER,
+	OUR_REPOSITORY,
 	OWN,
 } from "../../../../../test/helpers/fixtures/update.ts";
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
@@ -49,6 +51,26 @@ describe("update check", () => {
 		expect(booted.state.latest()).toBeUndefined();
 		expect(booted.latestReads).toEqual([]);
 		expect(noticeOf(booted.customMessages).details.title).toBe("1 package update available");
+	});
+
+	test("paints the header for a facet-only install", async () => {
+		const booted = bootUpdate({ updates: [FACET], latest: NEWER });
+		await booted.start();
+
+		expect(booted.state.latest()).toBe(NEWER);
+		expect(booted.latestReads).toHaveLength(1);
+		const message = noticeOf(booted.customMessages);
+		expect(message.content).toContain(`v${pkg.version} → v99.0.0`);
+		expect(message.content).toContain("releases/tag/v99.0.0");
+	});
+
+	test("paints the header for this repository installed by git", async () => {
+		const booted = bootUpdate({ updates: [OUR_REPOSITORY], latest: NEWER });
+		await booted.start();
+
+		expect(booted.state.latest()).toBe(NEWER);
+		expect(booted.latestReads).toHaveLength(1);
+		expect(noticeOf(booted.customMessages).content).toContain("releases/tag/v99.0.0");
 	});
 
 	test("stays quiet when Pi reports no updates", async () => {
