@@ -25,16 +25,7 @@
  * are the packs' union — the same rule its entries follow.
  */
 
-import {
-	cpSync,
-	existsSync,
-	mkdirSync,
-	mkdtempSync,
-	readFileSync,
-	rmSync,
-	statSync,
-	writeFileSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, posix } from "node:path";
 import { ALL_IN_ONE, BASE, PUBLISHED, type Publishable, stageDir } from "./packages.ts";
