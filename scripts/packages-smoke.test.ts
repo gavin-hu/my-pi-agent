@@ -15,7 +15,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ALL_IN_ONE, BASE, PUBLISHED } from "./packages.ts";
+import { ALL_IN_ONE, PUBLISHED } from "./packages.ts";
 import { CASE_BUDGET_MS } from "../test/helpers/budget.ts";
 import {
 	carriedLibraryProblems,
