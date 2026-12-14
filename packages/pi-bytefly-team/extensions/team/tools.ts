@@ -2,7 +2,7 @@
  * The round's two tools: one per noun.
  *
  * `card` is the board and one card by id — the collection's three verbs (`list`, `add`, `sweep`) and a
- * card's sixteen — and `team` is the round's people, its mail and the seat (`mail/tools.ts`). They were
+ * card's fifteen — and `team` is the round's people, its mail and the seat (`mail/tools.ts`). They were
  * three tools across three entries until #1607: a model picked by whether it had an id, which is
  * mechanical rather than a difference anyone has to learn, and the mail's `session` was a third name for
  * the same subject.
@@ -48,8 +48,8 @@ export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: the col
  * refusal is its own parameter's, and "in `execute` they are the write boundary" closes `paths`.
  */
 export const CARD_GUIDELINES = [
-	"`list` for the board, `add` for a new card; a card's own life starts at `take`.",
-	"`take`, design in plan mode, `contract`, `present`, `advance` to `execute`; `present` again before `done`.",
+	"A card's own life starts at `take`.",
+	"`take`, design in plan mode, `contract`, `present`, `resume` to `execute`; `present`, `close` to `done`.",
 	"Edit only what you hold, sign only another's: `hand` it on or `release` it.",
 	"An offer in your mail is nobody's: `take` it, then plan it.",
 ];

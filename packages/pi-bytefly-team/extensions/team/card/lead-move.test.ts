@@ -126,7 +126,7 @@ describe("the lead's move", () => {
 	test("refuses a card that is not parked, and a ruling nobody wrote", () => {
 		const card = executing();
 		expect(refusal(applyOp(card, { kind: "decide", lane: "plan", why: "x" }, LEAD, NOW, boardOf(card)))).toContain(
-			"`advance` answers a card parked in `blocked`",
+			"`resume` answers a card parked in `blocked`",
 		);
 		const parked = accepted(
 			applyOp(card, { kind: "move", lane: "blocked", why: "why?" }, LEAD, NOW, boardOf(card)),

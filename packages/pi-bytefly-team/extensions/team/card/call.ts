@@ -3,7 +3,7 @@
  * writes, the proofs a verb may need, and the single writer every card operation goes through.
  *
  * Two dispatches sit above this module — `dispatch.ts` for `board`'s five verbs and `card-dispatch.ts`
- * for the card's fourteen — and each owns the verbs of its own tool and nothing else. So the preamble
+ * for the card's fifteen — and each owns the verbs of its own tool and nothing else. So the preamble
  * no verb can skip is stated once here: an unknown verb, a field its verb never reads, a session the
  * board cannot name, and the store the write lands in are all answered before a switch is reached, and
  * a verb added to either table is born with them rather than having to remember them.

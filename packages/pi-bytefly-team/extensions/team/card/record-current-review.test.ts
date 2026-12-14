@@ -169,6 +169,6 @@ describe("the review sign under the same rule", () => {
 		const parked = stepOf(signed, { kind: "move", lane: "blocked", why: "waiting on the owner" }, CORE);
 		const parkedEdit = stepOf(parked, { kind: "edit", title: "a different outcome" }, CORE);
 		expect(speaks(parkedEdit, "review")).toBeUndefined();
-		expect(droppedLine(parked, parkedEdit)).toContain(`\`card advance #${parkedEdit.id}\` first, then \`card present`);
+		expect(droppedLine(parked, parkedEdit)).toContain(`\`card resume #${parkedEdit.id}\` first, then \`card present`);
 	});
 });

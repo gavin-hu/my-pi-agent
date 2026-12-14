@@ -358,12 +358,12 @@ interface Subject {
  */
 const NO_CARD: Subject = {
 	state: "no card of yours is open",
-	route: "`card take <id>` then `card advance <id>` opens the work.",
+	route: "`card take <id>` then `card resume <id>` opens the work.",
 	exit: "Or `/team leave` to work without the round.",
 };
 
 /** The door a batch names, since there is no single card to move. */
-const ADVANCE_ASKS = "Advance the one you are working with `card advance <id>`";
+const RESUME_ASKS = "Resume the one you are working with `card resume <id>`";
 
 /** The other half of that door: one whose contract nobody approved is not movable yet. */
 const NEEDS_CONTRACT = "a card nobody approved needs `contract` first";
@@ -383,7 +383,7 @@ function subjectOf(cards: readonly Card[]): Subject {
 	const approved = cards.every((card) => speaks(card, "approve") !== undefined);
 	return {
 		state: laneClause(cards),
-		route: approved ? `${ADVANCE_ASKS}.` : `${ADVANCE_ASKS}; ${NEEDS_CONTRACT}.`,
+		route: approved ? `${RESUME_ASKS}.` : `${RESUME_ASKS}; ${NEEDS_CONTRACT}.`,
 		exit: RELEASE_ASKS,
 	};
 }
@@ -406,10 +406,10 @@ function listed(parts: readonly string[]): string {
 /** What still stands between the card and execute, as the one clause that ends the refusal. */
 function routeSentence(card: Card): string {
 	// The sign that still speaks, not the record beside it: a re-planned contract keeps the approval
-	// and stops answering for it, and telling that session `card advance` clears it would print the
+	// and stops answering for it, and telling that session `card resume` clears it would print the
 	// contradiction the refusal exists to avoid (#1532).
 	if (speaks(card, "approve") === undefined) return `${capitalized(laneFacts(card.lane).route)} Approval clears it.`;
-	return `\`card advance ${card.id}\` clears it.`;
+	return `\`card resume ${card.id}\` clears it.`;
 }
 
 /** The escape hatch: a session that is not doing this card's work releases it and writes. */
