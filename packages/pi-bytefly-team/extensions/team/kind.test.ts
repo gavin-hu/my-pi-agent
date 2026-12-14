@@ -71,6 +71,16 @@ describe("the card's kind through the tool", () => {
 		expect(cleared.details.card?.type).toBe("bug");
 	});
 
+	test("edit withdraws a kind with an empty string and is a no-op without one", async () => {
+		const { call, callCard } = harness();
+		await call({ action: "add", title: "Billing webhook", type: "bug" });
+		const cleared = await callCard({ action: "edit", id: "1", type: "" });
+		expect(cleared.details.card).not.toHaveProperty("type");
+		expect(cleared.details.card?.type).toBeUndefined();
+		const again = await callCard({ action: "edit", id: "1", type: "" });
+		expect(again.details.card?.rev).toBe(cleared.details.card?.rev);
+	});
+
 	test("edit refuses a kind it does not know and keeps the card it did not change", async () => {
 		const { call, callCard } = harness();
 		await call({ action: "add", title: "Billing webhook", type: "bug" });

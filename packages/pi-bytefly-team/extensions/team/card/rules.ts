@@ -286,7 +286,7 @@ function write(card: Card, actor: Actor, now: number, fields: Partial<Card>): Ca
 	// `execute` is not reviewed, so a key holding undefined would be one more shape for a reader to
 	// know about. A cleared breaking marker is the same case: the record reads an absent key as not
 	// breaking.
-	for (const field of ["waiting", "offeredAt", "offeredTo", "review", "breaking"] as const) {
+	for (const field of ["waiting", "offeredAt", "offeredTo", "review", "breaking", "type"] as const) {
 		if (field in fields && fields[field] === undefined) delete next[field];
 	}
 	return next;

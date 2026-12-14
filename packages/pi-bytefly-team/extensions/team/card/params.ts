@@ -155,8 +155,8 @@ export const CardParams = Type.Object({
 		}),
 	),
 	type: Type.Optional(
-		StringEnum(CARD_TYPES, {
-			description: "`add`/`edit`: what the card changes about the package; absent draws nothing.",
+		StringEnum([...CARD_TYPES, ""], {
+			description: '`add`/`edit`: what the card changes about the package; `""` withdraws it.',
 		}),
 	),
 	breaking: Type.Optional(
