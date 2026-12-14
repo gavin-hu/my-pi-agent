@@ -12,7 +12,7 @@
  */
 
 import { drifted, type Row } from "../../helpers/ratchet.ts";
-import { skillsRoot } from "../graph.ts";
+import { skillDir } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -21,7 +21,7 @@ const NAME = "preview";
 
 /** The skill's own directory, in whichever package ships it. */
 function dirOf(tree: Tree): string {
-	return `${skillsRoot(tree)}/${NAME}`;
+	return skillDir(tree, NAME) ?? `skills/${NAME}`;
 }
 
 /** Measured ceilings, which may only fall. */
@@ -79,6 +79,7 @@ export const previewSkill: Law = {
 	id: "preview-skill",
 	why: "the `preview` skill stays inside its caps, runs its steps in order, promises a pick or a markup, and names nothing this repository alone has",
 	check(tree: Tree): string[] {
+		if (skillDir(tree, NAME) === undefined) return [`no ${NAME} skill in the tree; the law it guards is gone`];
 		const skill = tree.text(`${dirOf(tree)}/SKILL.md`) ?? "";
 		const capture = tree.text(`${dirOf(tree)}/references/capture.md`) ?? "";
 		const sheet = tree.text(`${dirOf(tree)}/references/sheet.md`) ?? "";

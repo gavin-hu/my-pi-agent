@@ -17,7 +17,7 @@
 
 import { descriptionOf, positions } from "../../helpers/skill.ts";
 import { drifted, type Row } from "../../helpers/ratchet.ts";
-import { skillsRoot } from "../graph.ts";
+import { skillDir } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
@@ -26,7 +26,7 @@ const NAME = "next";
 
 /** The skill's own directory, in whichever package ships it. */
 function dirOf(tree: Tree): string {
-	return `${skillsRoot(tree)}/${NAME}`;
+	return skillDir(tree, NAME) ?? `skills/${NAME}`;
 }
 
 /** A measured ceiling, which may only fall. */
@@ -69,6 +69,7 @@ export const nextSkill: Law = {
 	id: "next-skill",
 	why: "the `next` skill's pages stay under their caps, link every reference, and keep the order they are read in",
 	check(tree: Tree): string[] {
+		if (skillDir(tree, NAME) === undefined) return [`no ${NAME} skill in the tree; the law it guards is gone`];
 		const dir = dirOf(tree);
 		const page = (path: string): string => pageIn(dir, path);
 		const skill = tree.text(page("SKILL.md")) ?? "";
