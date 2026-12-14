@@ -58,7 +58,7 @@ export const CARD_ACTIONS = [
 export type CardAction = (typeof CARD_ACTIONS)[number];
 
 /** The `card` verbs retired from the table, kept so a gate can prove the surface names none of them. */
-export const RETIRED_CARD_ACTIONS = ["advance"] as const;
+export const RETIRED_CARD_ACTIONS = ["advance", "move", "decide", "shelve", "unshelve", "archive"] as const;
 
 /**
  * The `team` tool's verbs: the round's people, its mail, and the seat.
