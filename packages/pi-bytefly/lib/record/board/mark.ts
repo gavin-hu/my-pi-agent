@@ -40,6 +40,7 @@ export function normalizeType(raw: unknown): { type?: CardType } | FieldError {
 	const allowed = CARD_TYPES.join(", ");
 	if (typeof raw !== "string") return { error: `type must be one of ${allowed}.` };
 	const type = sanitizeLine(raw).trim().toLowerCase();
+	if (type === "") return {};
 	const known = CARD_TYPES.find((entry) => entry === type);
 	return known === undefined ? { error: `type must be one of ${allowed}.` } : { type: known };
 }
