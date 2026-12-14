@@ -64,6 +64,20 @@ describe("a program in a shell command", () => {
 		["node.exe -e '1'", "program"],
 		["sed.exe -i '' 's/a/b/' f.ts", "in-place edit"],
 		["C:\\tools\\npx.exe cowsay", "unpinned runner"],
+		// The walk's four walkers, one bare root each, and the two filters a command can carry without
+		// bounding anything: `-prune` and `-not -path` suppress output on a branch the walk still enters.
+		["find / -name x", "whole-disk walk"],
+		["find / -name node_modules -prune -o -name x -print", "whole-disk walk"],
+		["find / -not -path '*/node_modules/*' -name x", "whole-disk walk"],
+		["find ~ -name x", "whole-disk walk"],
+		["find $HOME -name x", "whole-disk walk"],
+		["find /Volumes -name x", "whole-disk walk"],
+		["du -sh /", "whole-disk walk"],
+		["du -sh /Users/u", "whole-disk walk"],
+		["ls -R /", "whole-disk walk"],
+		["ls -lR /", "whole-disk walk"],
+		["grep -rn x /", "whole-disk walk"],
+		["grep -r x ${HOME}", "whole-disk walk"],
 	];
 
 	for (const [command, family] of refused) {
@@ -81,6 +95,21 @@ describe("a command is not a program", () => {
 		"less package.json",
 		"ls -la extensions",
 		"find . -name '*.ts'",
+		// The walk's neighbours: a bound in the command, a subpath instead of the root itself, or a
+		// walker that stays in one directory until a flag says otherwise.
+		"find / -maxdepth 2 -name x",
+		"find / -xdev -name x",
+		"find ~ -maxdepth 6 -name x",
+		"find ~/.pi -name x",
+		"find src -name x",
+		"find /Users/u/repo -name x",
+		"du -sh .",
+		"du --one-file-system -sh /",
+		"du -sx /",
+		"ls -R src",
+		"ls /",
+		"grep -rn x src",
+		"grep -rn '/' src",
 		"git log -3",
 		"git diff --stat",
 		"git commit -m 'a > b'",

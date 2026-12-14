@@ -28,7 +28,14 @@ const refusedOn = (
 	available: readonly string[] = TOOLS,
 ) => refusal(fragment, hint, platform, available);
 
-const FAMILIES: readonly Family[] = ["program", "in-place edit", "pipe to shell", "unpinned runner", "unwrapped"];
+const FAMILIES: readonly Family[] = [
+	"program",
+	"in-place edit",
+	"pipe to shell",
+	"unpinned runner",
+	"unwrapped",
+	"whole-disk walk",
+];
 
 describe("every refusal", () => {
 	for (const family of FAMILIES) {
@@ -55,6 +62,7 @@ describe("every refusal", () => {
 		expect(refusedOn(fragment("pipe to shell")).split("\n")[0]).toContain("runs whatever the network sends.");
 		expect(refusedOn(fragment("unpinned runner")).split("\n")[0]).toContain("names no version.");
 		expect(refusedOn(fragment("unwrapped")).split("\n")[0]).toContain("hides a program");
+		expect(refusedOn(fragment("whole-disk walk", "find / -name x")).split("\n")[0]).toContain("walks every volume.");
 	});
 
 	test("stays short enough to read, on every family", () => {
@@ -108,6 +116,11 @@ describe("the replacement", () => {
 	test("ignores a hint for an edit, because the edit is the problem, not the subject", () => {
 		const text = refusedOn(fragment("in-place edit", "sed -i s/a/b/ a.png"), COMMANDS[0]);
 		expect(text.split("\n")[1]).toBe("use `edit`, or `write` for a new file.");
+	});
+
+	test("answers a walk with the directory that holds it, or a bound", () => {
+		const text = refusedOn(fragment("whole-disk walk", "find / -name x"));
+		expect(text.split("\n")[1]).toBe("name the directory that holds it, or bound the walk with `-maxdepth`/`-xdev`.");
 	});
 
 	test("answers a wrapper with the family of what it hid", () => {

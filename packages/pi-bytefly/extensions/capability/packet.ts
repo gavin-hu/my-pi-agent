@@ -26,6 +26,7 @@ const OPENING: Record<Family, string> = {
 	"pipe to shell": "runs whatever the network sends.",
 	"unpinned runner": "runs a package that names no version.",
 	unwrapped: "hides a program behind a wrapper.",
+	"whole-disk walk": "walks every volume.",
 };
 
 /** What to do instead, per family, when the register has no install line for the subject. */
@@ -37,6 +38,7 @@ const REPLACEMENT: Record<Family, string> = {
 	"pipe to shell": "use `web_fetch` to read the page, then `write` what you keep.",
 	"unpinned runner": "install the package first (`bun install <name>@<version>`), then run it.",
 	unwrapped: "run the command inside plainly, and it is judged the same.",
+	"whole-disk walk": "name the directory that holds it, or bound the walk with `-maxdepth`/`-xdev`.",
 };
 
 /** The last line: the door out, always the same two exits. */
