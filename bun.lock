@@ -18,6 +18,7 @@
         "@earendil-works/pi-tui": "^1.10.0",
         "@types/bun": "latest",
         "@types/qrcode": "^1.5.5",
+        "fflate": "^0.8.3",
         "get-east-asian-width": "^1.6.0",
         "playwright-core": "^1.64.1",
         "typebox": "^1.4.3",
@@ -33,7 +34,7 @@
     },
     "packages/pi-bytefly": {
       "name": "@gavin-hu/pi-bytefly",
-      "version": "0.34.0",
+      "version": "0.35.0",
       "dependencies": {
         "exceljs": "^4.4.0",
         "fast-xml-parser": "^5.11.2",
@@ -54,7 +55,7 @@
     },
     "packages/pi-bytefly-code": {
       "name": "@gavin-hu/pi-bytefly-code",
-      "version": "0.34.0",
+      "version": "0.35.0",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
       },
@@ -68,7 +69,7 @@
     },
     "packages/pi-bytefly-team": {
       "name": "@gavin-hu/pi-bytefly-team",
-      "version": "0.34.0",
+      "version": "0.35.0",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
       },
@@ -82,7 +83,7 @@
     },
     "packages/pi-bytefly-wechat": {
       "name": "@gavin-hu/pi-bytefly-wechat",
-      "version": "0.34.0",
+      "version": "0.35.0",
       "dependencies": {
         "@gavin-hu/pi-bytefly": "workspace:*",
         "qrcode": "^1.5.4",
