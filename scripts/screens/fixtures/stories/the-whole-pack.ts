@@ -5,8 +5,9 @@
  * and says nothing about the three packs beside it. This frame proves all four at once, and every
  * part of it is something the product prints: the round's line for the seat that read it, the card
  * that was taken, the review page `codebase` served at the port in the footer, the message that
- * left to the phone, and the goal and todo rails above the composer. Its window is the hero's own
- * (`HERO_WINDOW`), because four packs need more rows than one window's worth of spare.
+ * left to the phone, and the goal and todo rails above the composer. It is shot in `HERO_WINDOW` —
+ * the set's 120 columns, four rows taller — so it is the same width as every other picture on a page
+ * and the one frame that is not 32 rows.
  *
  * Nothing here is a version and nothing is a real checkout: the header prints the package's current
  * version on its own, and every path, name, and port is invented.
@@ -16,7 +17,6 @@ import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs
 import type { StatusSnapshot } from "@gavin-hu/pi-bytefly/extensions/bytefly/footer/types.ts";
 import type { Goal } from "@gavin-hu/pi-bytefly/extensions/goal/types.ts";
 import type { Todo } from "@gavin-hu/pi-bytefly/extensions/todo/types.ts";
-import { TRANSCRIPT_NOTICE } from "../../../transcript-fixture.ts";
 import { CHROME_SNAPSHOT } from "./open-the-session.ts";
 import type { SessionFrame } from "../../session.ts";
 
@@ -61,15 +61,12 @@ export const THE_WHOLE_PACK: SessionFrame = {
 	input: WHOLE_PACK_INPUT,
 	ask: "finish #5 — plan it, take it, then open the diff for me",
 	answer:
-		"The plan is approved and the card is mine, with its contract naming what it will not do and the " +
-		"check it owes. The diff is on the page at the port in the footer, so comment on a line and I read " +
-		"it; the reviewer already sent one back, and the last block is the message that left to your phone. " +
-		"The notice above them is the two checks that finished, one green and one not.",
-	// The round's line, the card taken, the page opened, and the message that reached the phone:
-	// four blocks, each drawn by the renderer that ships with it.
-	calls: ["session", "card-take", "code_review-open", "send_wechat"],
-	// The checks that ran before the turn drew its answer: the two runs the pack's own notice counts.
-	notice: TRANSCRIPT_NOTICE,
+		"The plan is approved and the card is mine. The diff is on the page the footer's port serves: " +
+		"comment on a line and I read it, and the bridge chip beside it is the phone this session answers.",
+	// The round's line, the card taken, and the page opened: three blocks, each drawn by the renderer
+	// that ships with it. The two chips the footer carries complete the picture — the port `serve`
+	// holds, and the `wechat` bridge.
+	calls: ["session", "card-take", "code_review-open"],
 	turn: { number: 4, durationMs: 96_000 },
 	goal: WHOLE_PACK_GOAL,
 	todos: WHOLE_PACK_TODOS,

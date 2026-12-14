@@ -63,7 +63,8 @@ export function installRows(markdown: string): Install {
 			const pinned = PINNED.exec(line)?.[1];
 			if (pinned !== undefined) install.pins.push(pinned);
 			continue;
-		}		install.unknown.push(line);
+		}
+		install.unknown.push(line);
 	}
 	return install;
 }
@@ -95,7 +96,8 @@ export const installRowsLaw: Law = {
 	check(tree: Tree): string[] {
 		const block = installRows(tree.text("README.md") ?? "");
 		const problems: string[] = [];
-		for (const line of block.unknown) problems.push(`README.md: "${line}" is neither a \`pi install\` line nor a comment`);
+		for (const line of block.unknown)
+			problems.push(`README.md: "${line}" is neither a \`pi install\` line nor a comment`);
 		const published = new Set(PUBLISHED.map((pkg) => pkg.name));
 		const seen = new Map<string, number>();
 		for (const row of block.npm) {
@@ -123,7 +125,8 @@ export const installRowsLaw: Law = {
 		if (!whole) problems.push(`README.md: no pinned release of ${ALL_IN_ONE.name}, the one the front door installs`);
 		if (!offersPart && part !== undefined) problems.push(`README.md: no pinned release of a part (${part})`);
 		for (const repo of block.pins) {
-			if (nameOfRepo(repo) === undefined) problems.push(`${repo}: the install block pins it, and no package publishes it`);
+			if (nameOfRepo(repo) === undefined)
+				problems.push(`${repo}: the install block pins it, and no package publishes it`);
 		}
 		return problems;
 	},
