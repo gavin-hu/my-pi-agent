@@ -179,6 +179,8 @@ describe("a step tick", () => {
 		"## Context",
 		"Steps are read from the todo list and nowhere else.",
 		"",
+		"— files: ~ `extensions/plan/plans.ts`",
+		"",
 		"## Contracts",
 		"",
 		"— none: no interface moves in this plan",

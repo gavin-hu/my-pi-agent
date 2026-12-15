@@ -83,6 +83,8 @@ function planBody(content: string): string {
 		"## Context",
 		"Why now.",
 		"",
+		"— files: ~ `extensions/plan/tools/present.ts`",
+		"",
 		"## Contracts",
 		"",
 		"— none: no interface moves in this plan",
@@ -113,7 +115,7 @@ function planBody(content: string): string {
 		"",
 		"## Files",
 		"",
-		"- ~ `extensions/plan/tools/present.ts` — the ask and the sign",
+		"- ~ `extensions/plan/tools/present.ts`",
 	].join("\n");
 	return `${body}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
 }
