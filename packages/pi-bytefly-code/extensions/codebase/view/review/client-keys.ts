@@ -357,12 +357,6 @@ export function wireKeys(deps: KeysDeps): void {
 		key: "review-wrap",
 		narrow: narrow,
 	});
-	const reloadHint = byId(deps.doc, "reload-hint");
-	if (reloadHint) {
-		reloadHint.addEventListener("click", function () {
-			deps.win.location.reload();
-		});
-	}
 	const filter = byId(deps.doc, "cb-filter");
 	if (filter) {
 		filter.addEventListener("input", function () {

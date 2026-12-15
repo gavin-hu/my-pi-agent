@@ -12,7 +12,7 @@ import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
 import { WEB_THEME_CSS } from "./tokens.ts";
-import { appHead, chip, keysButton, liveChip, pageFooter, reloadChip, themeToggle } from "../page/atoms.ts";
+import { appHead, chip, keysButton, liveBadge, pageFooter, themeToggle } from "../page/atoms.ts";
 import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
 import { paintLive } from "../page/client/status.ts";
 import { rule } from "../../../../../test/helpers/web-classes.ts";
@@ -62,10 +62,11 @@ describe("the chrome's atoms", () => {
 	});
 
 	test("renders the live line with its state word, glyph, hooks, and start state", () => {
-		const live = liveChip({
+		const live = liveBadge({
 			id: "live-state",
 			label: "connecting",
 			title: "Live status from the browse server",
+			reloadTitle: "Run /board again if this does not clear",
 			hidden: true,
 			attrs: { "data-interval": "3000", "data-rev": 'a"b' },
 		});
@@ -78,18 +79,15 @@ describe("the chrome's atoms", () => {
 		// Not a live region: the header is where a reader looks for the state, not a place to
 		// announce every repaint of it.
 		expect(live).not.toContain("aria-live");
-		expect(liveChip({ id: "x", label: "<b>" })).not.toContain(" hidden>");
-		expect(liveChip({ id: "x", label: "<b>" })).toContain("&lt;b&gt;");
-	});
-
-	test("renders the reload control hidden, borderless, in the warn tone", () => {
-		const reload = reloadChip({ title: "Run /board again if this does not clear" });
-		expect(reload).toContain('class="bf-reload bf-tone--warn"');
-		expect(reload).toContain('id="reload-hint"');
-		expect(reload).toContain('title="Run /board again if this does not clear"');
-		expect(reload).toContain(" hidden>");
+		const plain = String(liveBadge({ id: "x", label: "<b>", reloadTitle: "Reload" }));
+		expect(plain).not.toContain('id="x" hidden');
+		expect(plain).toContain("&lt;b&gt;");
+		// One atom emits the pair in order, and its action starts hidden, borderless, warn.
+		expect(live).toContain('class="bf-reload bf-tone--warn"');
+		expect(live).toContain('id="reload-hint"');
+		expect(live).toContain('title="Run /board again if this does not clear"');
 		// The glyph is decoration and the word is the label, so a screen reader says `reload`.
-		expect(reload).toContain('<span aria-hidden="true">⟳</span>reload');
+		expect(live).toContain('<span aria-hidden="true">⟳</span>reload');
 		// The live state and its one action are the same shape: the tone is the text's colour
 		// and neither draws a box, so a new state never costs a new rule.
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-live,.bf-reload{")).not.toContain("border:1px solid");

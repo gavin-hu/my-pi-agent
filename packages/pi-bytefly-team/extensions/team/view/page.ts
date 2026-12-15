@@ -17,9 +17,8 @@ import {
 	appHead,
 	baseAttribute,
 	docHead,
-	liveChip,
+	liveBadge,
 	pageFooter,
-	reloadChip,
 	tabTitle,
 	widthWarning,
 } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
@@ -92,8 +91,7 @@ ${appHead({
 	subject: { id: "board-repo", label: input.repo, title: input.root },
 	facts:
 		raw(`<button type="button" class="bf-btn ${N.presence}" id="board-presence" aria-haspopup="dialog" aria-expanded="false" title="Who is on this bus, what each holds, and the machines">here</button>
-    ${liveChip({ id: "board-status", label: "connecting…" })}
-    ${reloadChip({ title: "Run /board again if this does not clear" })}`),
+    ${liveBadge({ id: "board-status", label: "connecting…", reloadTitle: "Run /board again if this does not clear" })}`),
 	controlsClass: N.bar,
 	controls: raw(`<div class="bf-app__group">
     ${tabStrip({

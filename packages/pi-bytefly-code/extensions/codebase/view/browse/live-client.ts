@@ -28,8 +28,6 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 		var liveChanges = document.getElementById("browse-changes");
 		var liveInterval = Number(liveChip.getAttribute("data-interval")) || 5000;
 		var liveStale = 0;
-		/** The state the shared stream client reported, and the tone painted for it. */
-		var liveState = "connecting";
 		var liveRev = "";
 		/** The change set the last frame carried, so a row drawn after it can be painted from it. */
 		var liveMarkData = null;
@@ -42,6 +40,11 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 		var livePathRev = liveChip.getAttribute("data-rev");
 		var liveReload = document.getElementById("reload-hint");
 		var livePathTimer = 0;
+		var liveBadge = liveBind(document, {
+			chip: "live-state",
+			reload: "reload-hint",
+			title: function (state) { return liveTitle(state); }
+		});
 		/** The stream's own accounting of itself, which the chip's hover carries. */
 		var liveServer = "";
 
@@ -73,19 +76,21 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 		// The page's fifth word, which is no stream state: a live connection that has gone quiet.
 		var STALE_TITLE = "No frame in three intervals — this page may be stale";
 
-		// The four states the shared client reports, painted through the kit's one table. A stream
+		// The four states the shared client reports, painted through the kit's bound badge. A stream
 		// that dropped is a page that may be stale, not one that has stopped being true, so only the
 		// spent retries — dead — are where this page offers its one action.
 		function liveWords(state) {
-			liveState = state;
 			if (state === "live") {
-				paintLiveState(liveChip, state, "", liveTitle(state));
+				liveBadge.paint(state);
 				armLiveStale();
 				return;
 			}
 			window.clearTimeout(liveStale);
-			paintLiveState(liveChip, state, "", liveTitle(state));
-			if (state === "dead") showLiveReload();
+			liveBadge.paint(state);
+			if (state === "dead") {
+				window.clearInterval(livePathTimer);
+				livePathTimer = 0;
+			}
 		}
 
 		// The chip names its state and never counts: nothing is repainted between
@@ -95,7 +100,7 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 		function armLiveStale() {
 			window.clearTimeout(liveStale);
 			liveStale = window.setTimeout(function () {
-				if (liveState === "live") paintLive(liveChip, "warn", "stale", STALE_TITLE);
+				if (liveBadge.state() === "live") paintLive(liveChip, "warn", "stale", STALE_TITLE);
 			}, liveInterval * 3);
 		}
 
@@ -191,7 +196,7 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 				"up " + formatSpan(Number(snapshot.uptimeMs) || 0) + " \u00B7 " + plural(requests, "request");
 			// The chip is the kit's table and this page's hover: the snapshot just moved the
 			// server's accounting, so the word is repainted with the figure it now carries.
-			paintLiveState(liveChip, "live", "", liveTitle("live"));
+			liveBadge.paint("live");
 			armLiveStale();
 			paintLiveGit(snapshot.git);
 			paintLiveChanges(snapshot.changes);
@@ -201,19 +206,15 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 		// waits for the first frame, never runs in a hidden tab, and stops as soon as
 		// it has something to say: the control is the fix, and a reload ends the
 		// question.
-		function showLiveReload() {
-			window.clearInterval(livePathTimer);
-			livePathTimer = 0;
-			if (!liveReload || !liveReload.hidden) return;
-			liveReload.hidden = false;
-			liveReload.addEventListener("click", function () { window.location.reload(); });
-		}
-
 		function checkLivePath() {
-			if (document.hidden || liveState !== "live") return;
+			if (document.hidden || liveBadge.state() !== "live") return;
 			getJson(pageBase() + "/api/path-rev?path=" + encodeURIComponent(livePath)).then(function (answer) {
 				var rev = answer && answer.rev;
-				if (typeof rev === "string" && rev !== livePathRev) showLiveReload();
+				if (typeof rev === "string" && rev !== livePathRev) {
+					window.clearInterval(livePathTimer);
+					livePathTimer = 0;
+					liveBadge.stale();
+				}
 			});
 		}
 

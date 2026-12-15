@@ -24,29 +24,23 @@ const liveTemplate = String.raw`(function () {
    * came to appear 320px after the lanes had already started stacking under each other.
    */
   var PICKER_MQ = "(max-width: " + __PICKER_MQ__ + "px)";
-  /** The state the shared stream client last reported, which the age ticker repaints. */
-  var streamState = "connecting";
 
   /**
-   * The chip's word and its tone, in this page's four states.
+   * The bound live badge: the kit owns the table, the stale reveal and the reload click.
    *
-   * The states and their transitions are the shared client's, and the words and tones are the
-   * kit's — the board appends the frame's age and nothing else, so a quiet board can show that
-   * its frames are still arriving without owning a second table of what a state says.
+   * The board appends the frame's age and nothing else, so a quiet board can show that its
+   * frames are still arriving without owning a second table of what a state says.
    */
-  function badge(state, at) {
-    streamState = state;
-    var node = document.getElementById("board-status");
-    if (!node) return;
-    node.setAttribute("data-state", state);
-    // "now" would read as "live · now ago", so a fresh frame adds nothing to the word.
-    var age = state === "live" ? (at === undefined ? "now" : board.ago(at)) : "";
-    board.paintLiveState(node, state, age === "" || age === "now" ? "" : " · " + age);
-    // A stream that has not come back is where this page stops being true, and a reload is the
-    // one action a reader has. While the browser is still retrying, the chip says that instead.
-    var reload = document.getElementById("reload-hint");
-    if (reload) reload.hidden = state !== "dead";
-  }
+  var badgeView = board.liveBind(document, {
+    chip: "board-status",
+    reload: "reload-hint",
+    suffix: function (state) {
+      if (state !== "live") return "";
+      // "now" would read as "live · now ago", so a fresh frame adds nothing to the word.
+      var age = board.lastFrame === undefined ? "now" : board.ago(board.lastFrame);
+      return age === "" || age === "now" ? "" : " · " + age;
+    },
+  });
 
   /** Show one tab: this page's own two facts — the document's view and the address — then the kit's.
    *
@@ -290,7 +284,7 @@ const liveTemplate = String.raw`(function () {
       url: pageBase() + "/events",
       token: token,
       words: function (state) {
-        badge(state, board.lastFrame);
+        badgeView.paint(state);
       },
       frame: function (event) {
         var view;
@@ -306,12 +300,6 @@ const liveTemplate = String.raw`(function () {
 
   /** The filter and the two tab sets. */
   function wireChrome() {
-    var reload = document.getElementById("reload-hint");
-    if (reload) {
-      reload.addEventListener("click", function () {
-        window.location.reload();
-      });
-    }
     var filter = document.getElementById("board-filter");
     if (filter) {
       filter.addEventListener("input", function () {
@@ -373,7 +361,7 @@ const liveTemplate = String.raw`(function () {
     // board cannot show by changing; the ages are the other, so the same tick keeps
     // them honest without waiting for somebody to write.
     window.setInterval(function () {
-      if (board.lastFrame !== undefined) badge(streamState, board.lastFrame);
+      if (board.lastFrame !== undefined) badgeView.paint(badgeView.state());
       board.refreshAges();
       // A tick counter the suite reads, not product state: browser tests wait on it to know that time
       // passed, because the ages this tick redraws read the browser's clock against stamps carrying the
