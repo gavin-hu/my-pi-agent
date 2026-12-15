@@ -65,3 +65,88 @@ export function paintLiveState(node: ClientNode, state: LiveState, suffix?: stri
 	}
 	paintLive(node, "accent", "connecting…" + after, title);
 }
+
+/** One page's own word for a state, when the shared table is not what it says. */
+export interface LiveWord {
+	tone: string;
+	label: string;
+	title?: string;
+}
+
+/** The two ids a page's live badge lives under, and the page's own reading of the state. */
+export interface LiveBindOptions {
+	/** Element id of the state line. */
+	chip: string;
+	/** Element id of the reload control. */
+	reload: string;
+	/** A page's own word for a state, or null to keep the shared table's. */
+	words?: (state: LiveState) => LiveWord | null;
+	/** A page's trailing fact, appended to the shared word. */
+	suffix?: (state: LiveState) => string | undefined;
+	/** A page's hover for the state line. */
+	title?: (state: LiveState) => string | undefined;
+	/** Whether the page is settled, so a dead stream has nothing left to refresh. */
+	settled?: () => boolean;
+}
+
+/** The handle a page holds on its bound live badge. */
+export interface LiveBadge {
+	/** Paint a state through the page's words or the shared table, revealing on dead. */
+	paint(state: LiveState): void;
+	/** Reveal the reload control now, and keep it revealed. */
+	stale(): void;
+	/** The last state painted. */
+	state(): LiveState;
+	/** Whether the chip resolved in the document. */
+	present(): boolean;
+}
+
+/**
+ * Bind a page's live badge: painting, the one latched stale reveal, and the single reload click.
+ *
+ * The four served pages wrote the same three wires around their chips, and each revealed the
+ * reload its own way. This body owns all three; the page keeps only its meaning — a word, a
+ * suffix, a hover, or a settled flag — and its own triggers for `stale()`. A dead stream
+ * reveals the control unless the page says it is settled, and once revealed it stays revealed,
+ * because the page it drew does not become true again on its own.
+ */
+export function liveBind(doc: { getElementById(id: string): ClientNode | null }, options: LiveBindOptions): LiveBadge {
+	const chip = doc.getElementById(options.chip);
+	const reload = doc.getElementById(options.reload);
+	let current: LiveState = "connecting";
+	let revealed = false;
+	function revealBoundReload(): void {
+		if (revealed || !reload) return;
+		revealed = true;
+		reload.hidden = false;
+	}
+	if (reload) {
+		reload.addEventListener("click", function () {
+			(globalThis as unknown as { location: { reload(): void } }).location.reload();
+		});
+	}
+	return {
+		paint: function (state: LiveState) {
+			current = state;
+			const word = options.words ? options.words(state) : null;
+			if (word) {
+				if (chip) paintLive(chip, word.tone, word.label, word.title);
+			} else if (chip) {
+				paintLiveState(
+					chip,
+					state,
+					options.suffix ? options.suffix(state) : undefined,
+					options.title ? options.title(state) : undefined,
+				);
+			}
+			if (state === "dead" && !(options.settled && options.settled())) revealBoundReload();
+		},
+		stale: revealBoundReload,
+		state: function () {
+			return current;
+		},
+		present: function () {
+			return chip !== null;
+		},
+	};
+}

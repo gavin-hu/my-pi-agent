@@ -124,9 +124,17 @@ __SIDE_FOLD__
   var headObserver = null;
   var unplaceableComments = [];
   var unplaceableDrafts = [];
-  var liveChip = document.getElementById("rv-live");
   var livePending = null;
   var liveSettled = false;
+  var liveBadge = liveBind(document, {
+    chip: "rv-live",
+    reload: "reload-hint",
+    settled: function () { return liveSettled; },
+    words: function () {
+      if (!liveSettled) return null;
+      return { tone: "muted", label: "review closed", title: "This review ended — run /review to open another" };
+    },
+  });
   var PAGE_KEYS = ${JSON.stringify(REVIEW_KEY_ROWS)};
   var BROWSE_HREF = ${JSON.stringify(BROWSE_HREF)};
 
@@ -229,7 +237,7 @@ ${REVIEW_LIVE_JS}
       discardDraft: function (id) { discardDraft(draftsDeps(), id); },
       forgetDraft: function (id) { forgetDraft(draftsDeps(), id); },
       closeComposer: function (wrap) { closeComposer(draftsDeps(), wrap); },
-      revealReload: function () { revealReload(liveDeps()); },
+      revealReload: function () { liveBadge.stale(); },
       toast: function (message) { toast(toastDeps(), message); }
     };
   }
@@ -243,7 +251,7 @@ ${REVIEW_LIVE_JS}
       addComment: function (wrap, text) { addComment(commentsDeps(), wrap, text); },
       post: function (path, payload, done) { return post(commentsDeps(), path, payload, done); },
       staleCheck: function (done) { staleCheck(liveDeps(), done); },
-      revealReload: function () { revealReload(liveDeps()); },
+      revealReload: function () { liveBadge.stale(); },
       toast: function (message) { toast(toastDeps(), message); },
       focusCursor: function () { focusCursor(placeDeps()); },
       paintThreads: function () { paintThreads(commentsDeps()); },
@@ -308,7 +316,7 @@ ${REVIEW_LIVE_JS}
       base: base,
       token: token,
       rev: rev,
-      get liveChip() { return liveChip; },
+      live: liveBadge,
       get livePending() { return livePending; },
       set livePending(value) { livePending = value; },
       get liveSettled() { return liveSettled; },
@@ -319,9 +327,7 @@ ${REVIEW_LIVE_JS}
       paintSendList: function () { paintSendList(composerDeps()); },
       isSendOpen: function () { return !!(window.rvSend && window.rvSend.isOpen()); },
       getJson: getJson,
-      liveStream: liveStream,
-      paintLive: paintLive,
-      paintLiveState: paintLiveState
+      liveStream: liveStream
     };
   }
 

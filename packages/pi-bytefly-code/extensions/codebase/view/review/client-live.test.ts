@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import type { LiveBadge } from "@gavin-hu/pi-bytefly/lib/surface/page/client/status.ts";
+import type { LiveState } from "@gavin-hu/pi-bytefly/lib/surface/stream/client.ts";
 import { createReviewFake, fakeNode } from "../../../../../../test/helpers/fixtures/review-web.ts";
-import { liveApply, liveFlush, liveFrame, liveTyping, revealReload, staleCheck, startLive } from "./client-live.ts";
+import { liveApply, liveFlush, liveFrame, liveTyping, staleCheck, startLive } from "./client-live.ts";
 import type { LiveDeps, LiveStreamOptions } from "./client-live.ts";
 import type { ReviewComment, ReviewEvent } from "./client-state.ts";
 
@@ -14,16 +16,27 @@ function liveDeps(fake: ReturnType<typeof createReviewFake>, overrides: Partial<
 		jsonUrls: [] as string[],
 		jsonAnswer: { rev: "rev-2" } as unknown,
 		stream: null as LiveStreamOptions | null,
-		paintLive: [] as Array<{ tone: string; label: string; title?: string }>,
-		liveStates: [] as string[],
+		live: { paints: [] as string[], stales: 0, present: true },
 		sendOpen: false,
+	};
+	let current: LiveState = "connecting";
+	const badge: LiveBadge = {
+		paint: (liveState) => {
+			current = liveState;
+			state.live.paints.push(liveState);
+		},
+		stale: () => {
+			state.live.stales += 1;
+		},
+		state: () => current,
+		present: () => state.live.present,
 	};
 	const deps: LiveDeps = {
 		doc: fake.doc,
 		base: "/code/review/1",
 		token: "tok",
 		rev: "rev-1",
-		liveChip: null as LiveDeps["liveChip"],
+		live: badge,
 		livePending: null,
 		liveSettled: false,
 		adoptReview: () => {
@@ -46,26 +59,14 @@ function liveDeps(fake: ReturnType<typeof createReviewFake>, overrides: Partial<
 		liveStream: (options) => {
 			state.stream = options;
 		},
-		paintLive: (node, tone, label, title) => {
-			state.paintLive.push({ tone, label, title });
-			node.title = title ?? "";
-		},
-		paintLiveState: (_node, liveState) => {
-			state.liveStates.push(liveState);
-		},
 		...overrides,
 	};
 	return { deps, state };
 }
 
 describe("the review live frame", () => {
-	test("reveal the reload chip, and treat a moved revision on the press as stale", async () => {
+	test("treat a moved revision on the press as stale", async () => {
 		const fake = createReviewFake();
-		const hint = fakeNode(fake.doc, "button", { id: "reload-hint" });
-		hint.hidden = true;
-		fake.doc.body.appendChild(hint);
-		revealReload({ doc: fake.doc });
-		expect(hint.hidden).toBe(false);
 		const { deps, state } = liveDeps(fake);
 		const seen: boolean[] = [];
 		staleCheck(deps, (stale) => seen.push(stale));
@@ -112,16 +113,11 @@ describe("the review live frame", () => {
 		expect(state.calls).toHaveLength(3);
 	});
 
-	test("a moved frame reveals the chip, a closed frame keeps its word, and a broken frame is ignored", () => {
+	test("a moved frame marks the badge stale, a closed frame repaints through it, and a broken frame is ignored", () => {
 		const fake = createReviewFake();
-		const hint = fakeNode(fake.doc, "button", { id: "reload-hint" });
-		hint.hidden = true;
-		const chip = fakeNode(fake.doc, "span", { id: "rv-live" });
-		fake.doc.body.appendChild(hint);
-		fake.doc.body.appendChild(chip);
-		const { deps, state } = liveDeps(fake, { liveChip: chip });
+		const { deps, state } = liveDeps(fake);
 		liveFrame(deps, frameEvent(JSON.stringify({ moved: true })));
-		expect(hint.hidden).toBe(false);
+		expect(state.live.stales).toBe(1);
 		expect(state.calls).toEqual([]);
 		liveFrame(deps, frameEvent("not json"));
 		expect(state.calls).toEqual([]);
@@ -129,27 +125,25 @@ describe("the review live frame", () => {
 		expect(state.calls).toEqual(["adopt", "paintThreads", "paintChrome"]);
 		liveFrame(deps, frameEvent("closed"));
 		expect(deps.liveSettled).toBe(true);
-		expect(state.paintLive.at(-1)?.label).toBe("review closed");
-		expect(state.paintLive.at(-1)?.tone).toBe("muted");
+		expect(state.live.paints).toEqual(["connecting"]);
 	});
 
-	test("start the stream only with a chip, name both events, and let closed outrank stream words", () => {
+	test("start the stream only with a chip, name both events, and paint every stream word through the badge", () => {
 		const fake = createReviewFake();
 		const { deps, state } = liveDeps(fake);
+		state.live.present = false;
 		startLive(deps);
 		expect(state.stream).toBeNull();
-		const chip = fakeNode(fake.doc, "span", { id: "rv-live" });
-		fake.doc.body.appendChild(chip);
-		deps.liveChip = chip;
+		state.live.present = true;
 		startLive(deps);
 		expect(state.stream?.url).toBe("/code/review/1/events");
 		expect(state.stream?.token).toBe("tok");
 		expect(state.stream?.events).toEqual(["review", "moved"]);
 		state.stream?.words("live");
-		expect(state.liveStates).toEqual(["live"]);
+		expect(state.live.paints).toEqual(["live"]);
 		deps.liveSettled = true;
 		state.stream?.words("dead");
-		expect(state.liveStates).toEqual(["live"]);
+		expect(state.live.paints).toEqual(["live", "dead"]);
 		deps.liveSettled = false;
 		state.stream?.frame(frameEvent(JSON.stringify({ review: { comments: [], reviewed: [] } })));
 		expect(state.calls).toContain("adopt");

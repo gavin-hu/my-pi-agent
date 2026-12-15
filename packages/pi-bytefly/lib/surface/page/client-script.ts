@@ -11,7 +11,7 @@ import { moduleSource, pageSource } from "../../base/text.ts";
 import { liveStream, next } from "../stream/client.ts";
 import { chipNode, drawKeyed, el, tabItemNode } from "./client/dom.ts";
 import { typing } from "./client/keys.ts";
-import { paintLive, paintLiveState, paintStatus } from "./client/status.ts";
+import { liveBind, paintLive, paintLiveState, paintStatus } from "./client/status.ts";
 import { getJson, postJson } from "./client/http.ts";
 
 /**
@@ -30,6 +30,7 @@ const RUNTIME = [
 	paintStatus,
 	paintLive,
 	paintLiveState,
+	liveBind,
 	postJson,
 	getJson,
 	next,

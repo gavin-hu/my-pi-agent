@@ -10,7 +10,7 @@
 
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import { chip, liveChip, reloadChip } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { chip, liveBadge } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import type { GitStatus } from "../diff/repo.ts";
 import type { ChangeIndex } from "../transport/browse/live.ts";
 import { escaped } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
@@ -54,14 +54,15 @@ export function renderLiveChrome(live: LivePage | undefined): string {
 	if (!live) return "";
 	const identity: Record<string, string> =
 		live.rev === undefined ? {} : { "data-path": live.path ?? "", "data-rev": live.rev };
-	return (
-		liveChip({
+	return String(
+		liveBadge({
 			id: "live-state",
 			label: "connecting",
 			title: "Live status from the browse server",
+			reloadTitle: "This page changed on disk",
 			hidden: true,
 			attrs: { "data-interval": String(live.intervalMs), ...identity },
-		}) + reloadChip({ title: "This page changed on disk" })
+		}),
 	);
 }
 

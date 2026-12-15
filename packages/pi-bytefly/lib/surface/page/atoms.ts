@@ -216,18 +216,10 @@ function pageSubject(options: PageSubjectOptions): string {
 }
 
 /**
- * The live-state line: the state's colour, its glyph, and its word.
- *
- * The tone is a `bf-tone--*` modifier and the glyph is decoration, so a client repaints the
- * word and the class and never the shape ({@link paintLive} does exactly that). The line also
- * carries the kit's turn mark (`bf-spin`, drawn by `components/turn.ts`) in the slot the glyph
- * keeps, for a page whose state is a round in progress: it is absent until a page turns it on,
- * because at rest the line carries one mark and four served pages pay that width for it.
- * `attrs` carries a page's own hooks — the browse pages put their polling interval and the revision
- * of what they drew there. The line is not a live region: the header is where a reader looks
- * for the state, and a page that announced every repaint would talk over its own content.
+ * The live-state line: tone, glyph, word, the turn mark's slot, and a page's own attrs.
+ * `{@link paintLive}` repaints the word and class; the line is not a live region.
  */
-export function liveChip(options: {
+function liveChip(options: {
 	id: string;
 	label: string;
 	title?: string;
@@ -243,17 +235,25 @@ export function liveChip(options: {
 	);
 }
 
-/**
- * The live line's one action: reload the page.
- *
- * It starts hidden and a client reveals it when the page stops being true — the folder it
- * drew changed on disk, or the stream it reads has gone. Reloading is not a write: a page
- * that cannot change a card can still ask the server for the page again.
- */
-export function reloadChip(options: { title: string }): Html {
+/** The live line's one action, hidden until a client reveals it: reload the page. */
+function reloadChip(options: { title: string }): Html {
 	return raw(
 		`<button type="button" class="bf-reload bf-tone--warn" id="reload-hint" title="${escapeHtml(options.title)}" hidden><span aria-hidden="true">⟳</span>reload</button>`,
 	);
+}
+
+/** Options for {@link liveBadge}: the chip's start state and the reload control beside it. */
+export interface LiveBadgeOptions {
+	id: string;
+	label: string;
+	title?: string;
+	reloadTitle: string;
+	hidden?: boolean;
+	attrs?: Record<string, string>;
+}
+/** The live line and its one action as one atom, so no page emits the pair out of order. */
+export function liveBadge(options: LiveBadgeOptions): Html {
+	return raw(`${liveChip(options)}${reloadChip({ title: options.reloadTitle })}`);
 }
 
 /** The `?` button that opens {@link keysSheet}, which is the one trigger both pages use. */
