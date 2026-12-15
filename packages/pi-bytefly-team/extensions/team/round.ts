@@ -14,10 +14,8 @@
  * `/board` asks for it, and `session_shutdown` closes it — so a session that never touches the
  * board writes nothing and binds nothing.
  *
- * The tools are the build's, not a session's (#1621): `board` and `card` are registered active in
- * every session, and what closes the surface is the sentence `extensions/team/round/round.ts` holds — stated in
- * each description, drawn in the turn line, and answered at the call (`card/call.ts`). Nothing here
- * writes the model's tool list, so a reload, a resume and a crash cannot disagree about it.
+ * The tools are the build's, not a session's (#1621): what closes the surface is the sentence
+ * `extensions/team/round/round.ts` holds, and nothing here writes the model's tool list.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -52,13 +50,7 @@ export interface BoardDeps {
 	claims?: Claims;
 }
 
-/**
- * The calls that can move the set of cards this session holds: the board, an offer taken, a claim.
- *
- * Exported for one case: the gate skips the read for these names, which is sound only while the lane
- * table refuses none of them — a name that was both would be silently skipped rather than gated, so
- * `enter-gate.test.ts` pins the disjointness rather than leaving it to a comment.
- */
+/** The calls that can move the set of cards this session holds; `enter-gate.test.ts` pins their disjointness. */
 export const MOVING_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL];
 
 /**
@@ -104,23 +96,11 @@ export function createDeferred() {
 export type BoardDeferred = ReturnType<typeof createDeferred>;
 
 /**
- * What this half hands the entry's wiring: the reads only the cards can answer.
- *
- * `state` is the round's tool's verb and the cards' fact — the seat's four sections come from the store,
- * the roster and the lease — so the wiring passes it to the mail half rather than either area reaching
- * the other (`test/layering.test.ts`). A build with the cards switched off answers with a sentence:
- * the verb is published either way, and a reader typing it is owed the reason it cannot read.
- *
- * @returns the door, always: the gates decide what it can read, not whether the tool has it
+ * What this half hands the entry's wiring: the reads only the cards can answer, passed to the mail half
+ * rather than either area reaching the other (`test/layering.test.ts`); the door is always returned.
  */
 export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: TeamDoors } {
-	/**
-	 * The entry's one record of deferred modules, built before the round half because `board()` calls
-	 * `registerRound(pi)` first, before its own gate returns. `lazy` closures only, so a session with
-	 * the cards off pays nothing, and not at module scope: two factories in one process must not share
-	 * a loaded module, nor one failed call answer the other. No `catch` anywhere either: a failure is a
-	 * sentence or a silence as the loaded module decides, so a broken tree stays loud every turn.
-	 */
+	/** The entry's one deferred record: closures per factory, never module scope, no catches. */
 	const deferred = createDeferred();
 	// The cards are closed in this build and the round's tool is not: `state` still names its reason.
 	if (!isExtensionEnabled("board")) return { doors: closedDoors() };
@@ -216,6 +196,18 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// teamless door prints is worded from its cause (`runtime.ts`'s `noTeamRefusal`).
 		membership: async (ctx) => (await deferred.join.get()).membershipAt(session, ctx),
 		now: () => session.now(),
+	};
+	/** Run the standby election at a lifecycle check, and re-adopt the seat when this session wins it. */
+	const standbyCheck = lazy(() => import("./roster/standby.ts"));
+	const standby = async (ctx: ExtensionContext): Promise<void> => {
+		const { checkStandby } = await standbyCheck.get();
+		const adopted = await checkStandby({
+			session,
+			ctx,
+			membership: () => leadDeps.membership(ctx),
+			notify: (to, text) => leadDeps.notify(ctx, to, text),
+		});
+		if (adopted) await seatHeld(ctx);
 	};
 	/**
 	 * What a card this session works says about taking the seat.
@@ -456,6 +448,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set
 		// without waiting for a turn (#1133 — nothing on the branch can be a stale copy of this).
 		await seatHeld(ctx);
+		await standby(ctx);
 	});
 
 	// A tree jump rebuilds the history from the branch it landed on, so the line a jump went back
@@ -468,6 +461,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// The tree landed on another branch, which may or may not hold the seat: the same gate, so a jump
 		// onto a seat branch from a process that never seated still narrows and draws the chip.
 		await seatHeld(ctx);
+		await standby(ctx);
 	});
 
 	// A compaction replaces the history behind the line with a summary, so the line a branch carried
@@ -493,6 +487,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// Membership is every team session's, not the seat's (#1133, #1173): the reconcile runs every
 		// turn so the chip cannot outlive a lease, and a session off the team keeps its own tools — a
 		// board open beside somebody's own editing is no leash.
+		await standby(ctx);
 		const holding = await seatHeld(ctx);
 		// The store's one word about a seat this session does not hold: who has it, or why the record
 		// cannot be read. It rides the line the turn already pays, so a lapsed seat is a fact the next
@@ -562,6 +557,11 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// Only now: a turn that could not read the board has said nothing, and the next one still owes this.
 		if (stale !== undefined) staleTold = true;
 		return { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
+	});
+
+	// A settled turn is where an idle session may be elected standby for a vacant seat.
+	pi.on("agent_settled", async (_event, ctx) => {
+		await standby(ctx);
 	});
 
 	// The card's lane, and nothing else: admission is the only thing the board can refuse (#1173).

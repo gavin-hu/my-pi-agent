@@ -67,6 +67,7 @@ card is closed — never mid-card, where the plan and the diagnosis live only in
 | the two signatures | the person at the keyboard, never a session holding the card | written on the card |
 | a path claim | one session | released, or that session ends — and, for a claim from another machine, when that machine's heartbeat stops |
 | a label | one session — the standing it joined | its heartbeat stops and ten minutes pass, or the next join takes it with `--take` |
+| the seat | one session, as `<board>/seat.json`; `/new` keeps it through the pane row id | dropped, stolen, or lapsed after ten minutes — a vacant seat with board-wide debt elects one deterministic standby, audited in `seat.json` and notifying the elected and lapsed holders |
 | an inbox message | one recipient | read, or after 24 hours |
 | a human-queue message | the shared `human/` queue, visible to every pane | discarded, or after 24 hours |
 | an escalation | the round's `escalations/` ledger, one file per ask/park/decision | nothing prunes it |
