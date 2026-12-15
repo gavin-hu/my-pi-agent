@@ -16,14 +16,19 @@ describe("the skeleton", () => {
 		expect(SKELETON.startsWith(SKELETON_TITLE)).toBe(true);
 	});
 
-	test("states every title in the table's order, and each one's specimen", () => {
+	test("states every writable title in the table's order, and each one's specimen", () => {
+		const writable = SECTION_TABLE.filter((row) => row.composed !== true);
 		const headings = SKELETON.split("\n").filter((line) => line.startsWith("## "));
-		expect(headings).toEqual(SECTION_TABLE.map((row) => `## ${row.title}`));
-		for (const row of SECTION_TABLE) expect(SKELETON).toContain(row.specimen);
+		expect(headings).toEqual(writable.map((row) => `## ${row.title}`));
+		for (const row of writable) expect(SKELETON).toContain(row.specimen);
 	});
 
-	test("is a plan a writer may fill: every heading is one this build writes", () => {
-		for (const row of SECTION_TABLE) expect(SKELETON).toContain(`## ${row.title}`);
+	test("is a plan a writer may fill: every heading is one this build writes, and Files is not handed over", () => {
+		for (const row of SECTION_TABLE.filter((entry) => entry.composed !== true)) {
+			expect(SKELETON).toContain(`## ${row.title}`);
+		}
+		expect(SKELETON).not.toContain("## Files");
+		expect(SKELETON).toContain("— files: ~ \`<path>\` · + \`<path>\`");
 	});
 
 	test("is derived rather than stored: two calls answer the same document", () => {

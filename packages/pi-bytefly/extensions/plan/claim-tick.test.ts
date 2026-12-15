@@ -42,6 +42,8 @@ const BODY = [
 	"A claim's own command ticks it once it has run.",
 	"## Context",
 	"Nothing wrote that box before.",
+	"",
+	"— files: ~ `extensions/plan/index.ts`",
 	"## Contracts",
 	"",
 	"— none: no interface moves in this plan",

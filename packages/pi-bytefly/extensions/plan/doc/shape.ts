@@ -275,7 +275,9 @@ function contextProblems(body: string, reader: ShapeReader): ShapeFault[] {
 	return malformedFileMarks(context).map((mark) =>
 		fault(
 			"context",
-			"has a malformed file mark: each entry is `+`, `~` or `−`, then a bare or backticked path",
+			mark.second === true
+				? "has a second — files: line: one line only — join the entries with `·`"
+				: "has a malformed file mark: one — files: line per plan, entries joined by `·` — — files: ~ `<path>` · + `<path>` — each entry a +, ~ or − then a concrete file path (backticks when the path has a space)",
 			documentLineOf(body, "context", mark.line),
 			clipText(mark.text, 60),
 		),

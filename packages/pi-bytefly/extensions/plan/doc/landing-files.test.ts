@@ -131,19 +131,26 @@ describe("the plan's file marks", () => {
 		expect(sectionProblems(composed.body)).toEqual([]);
 	});
 
-	test("leave a written section alone when it agrees, and refuse a body where it disagrees", () => {
-		const agreeing = markedBody(marks("~ docs/x.md")) + "## Files\n\n- ~ `docs/x.md` — the page\n";
-		const kept = composeSchemaTwo({ content: agreeing });
+	test("replace a hand-written section with the composition from the marks", () => {
+		const written = markedBody(marks("~ docs/x.md")) + "## Files\n\n- ~ `src/other.ts`\n";
+		const kept = composeSchemaTwo({ content: written });
 		expect(kept.ok).toBe(true);
-		if (kept.ok) expect(sectionText(kept.body, "Files")).toContain("`docs/x.md` — the page");
+		if (!kept.ok) return;
+		expect(sectionText(kept.body, "Files")).toContain("`docs/x.md`");
+		expect(sectionText(kept.body, "Files")).not.toContain("src/other.ts");
 
-		// A file the marks name and the section does not is a row a reviewer can act on, not a
-		// preference: `write` refuses it, and a stored plan hand-edited so carries the same row.
-		const disagreeing = markedBody(marks("~ docs/x.md")) + "## Files\n\n- ~ `src/other.ts`\n";
-		const refused = composeSchemaTwo({ content: disagreeing });
+		// A stored plan hand-edited so still carries the disagreement row on the review side.
+		expect(sectionProblems(written).join("\n")).toContain("only the section: src/other.ts");
+	});
+
+	test("refuse a hand-written section with no marks, naming the Context line", () => {
+		const written = markedBody("Why it is needed.") + "## Files\n\n- ~ `docs/x.md`\n";
+		const refused = composeSchemaTwo({ content: written });
 		expect(refused.ok).toBe(false);
-		if (!refused.ok) expect(refused.message).toContain("only the marks: docs/x.md");
-		expect(sectionProblems(disagreeing).join("\n")).toContain("only the section: src/other.ts");
+		if (!refused.ok) {
+			expect(refused.message).toContain("`## Context`");
+			expect(refused.message).toContain("must not be hand-written");
+		}
 	});
 
 	test("name the surface a landing promised a file on, or say no surface claimed it", () => {
