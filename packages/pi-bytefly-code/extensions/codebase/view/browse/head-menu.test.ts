@@ -78,11 +78,11 @@ describe.skipIf(CHROME === undefined)("the card head's menu", () => {
 		if (base !== "") rmSync(base, { recursive: true, force: true });
 	}, CASE_MS);
 
-	test("opens from the keyboard, and lands the panel inside the card", async () => {
+	test("opens from the keyboard, and lands the panel inside the control row", async () => {
 		// The row promised at 390px is "whole controls, wrapped rather than scrolled": the head is
-		// two controls and a trigger, and no row of it is clipped. The panel then has to end on the
-		// card's right edge — it hangs off the head, not the trigger, so a row that wrapped cannot
-		// carry it off the window — and Escape has to give the trigger its focus back.
+		// a mode control and a trigger, and no row of it is clipped. The panel then has to end on the
+		// action group's right edge — it hangs off the actions, not the trigger, so a row that wrapped
+		// cannot carry it off the window — and Escape has to give the trigger its focus back.
 		if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
 		const page = await browser.newPage({ viewport: { width: PHONE, height: 800 }, deviceScaleFactor: 1 });
 		try {
@@ -97,11 +97,11 @@ describe.skipIf(CHROME === undefined)("the card head's menu", () => {
 			await page.waitForSelector(PANEL, { state: "visible" });
 
 			const panel = await rowBox(page, PANEL);
-			const card = await rowBox(page, ".bf-record");
+			const bar = await rowBox(page, ".bf-app__ctl");
 			expect(panel.width).toBeGreaterThan(0);
 			expect(panel.clipped).toBe(0);
-			expect(panel.left).toBeGreaterThanOrEqual(card.left);
-			expect(panel.right).toBeLessThanOrEqual(card.right + AT);
+			expect(panel.left).toBeGreaterThanOrEqual(bar.left - AT);
+			expect(panel.right).toBeLessThanOrEqual(bar.right + AT);
 			expect(panel.right).toBeLessThanOrEqual(PHONE);
 
 			await page.keyboard.press("Escape");
