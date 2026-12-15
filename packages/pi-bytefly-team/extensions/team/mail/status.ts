@@ -14,6 +14,13 @@
 
 import { owedAsks, readMailLedger, unaccountedOf, untoldIn } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { readHumanQueue } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
+import {
+	ROLE_WORDS,
+	resolveRoleAddress,
+	roleResolutionText,
+} from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
+import { readSeat } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord, SessionStatus } from "./types.ts";
@@ -107,9 +114,42 @@ export function createStatusReader(options: StatusReaderOptions): StatusReader {
 			// until its TTL. The pass above named them, so no second read is asked for.
 			const refused = liveOnly ? [] : (mail.inboxes.find((inbox) => inbox.id === me.id)?.unreadable ?? []);
 			const watch = watching();
+			const at = now();
+			const seatRead = await readSeat(bus.dir).catch(() => undefined);
+			const seat =
+				seatRead?.kind === "lease"
+					? { holder: seatRead.lease.holder.id, leaseUntil: seatRead.lease.leaseUntil }
+					: undefined;
+			const peers = records.map((session) => ({
+				id: session.id,
+				label: session.label,
+				state: stateOf(session, at),
+				startedAt: session.startedAt,
+				...(session.turnAt === undefined ? {} : { turnAt: session.turnAt }),
+			}));
+			const sender = mine?.id ?? me.id;
+			const roles = ROLE_WORDS.map((address) => {
+				const resolution = resolveRoleAddress({
+					address,
+					peers,
+					sender,
+					now: at,
+					...(seat === undefined ? {} : { seat }),
+				});
+				return {
+					address,
+					outcome: resolution.outcome,
+					recipients: resolution.recipients,
+					...(resolution.labels[0] === undefined ? {} : { label: resolution.labels[0] }),
+					text: roleResolutionText(resolution),
+				};
+			});
+			const human = await readHumanQueue(bus.dir);
 			return {
 				me: { id: me.id, label: me.label },
 				onBus: me.onBus,
+				roles,
+				...(human.length === 0 ? {} : { human }),
 				...(degraded?.().length ? { degraded: degraded() } : {}),
 				sessions: rowsOf(
 					sessions,

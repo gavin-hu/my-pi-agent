@@ -58,6 +58,8 @@ export interface BusMessage {
 	/** Recipient session id. */
 	to: string;
 	toLabel: string;
+	/** The role word this message was addressed by, when it was one. */
+	toRole?: string;
 	kind: MessageKind;
 	text: string;
 	/**
@@ -97,6 +99,7 @@ export function isBusMessage(value: unknown): value is BusMessage {
 		typeof entry.fromLabel === "string" &&
 		typeof entry.to === "string" &&
 		typeof entry.toLabel === "string" &&
+		(entry.toRole === undefined || typeof entry.toRole === "string") &&
 		typeof entry.kind === "string" &&
 		typeof entry.text === "string" &&
 		typeof entry.at === "number" &&
@@ -153,6 +156,7 @@ function sameSend(a: unknown, b: BusMessage): boolean {
 	return (
 		a.key === b.key &&
 		a.from === b.from &&
+		a.toRole === b.toRole &&
 		a.kind === b.kind &&
 		a.text === b.text &&
 		(a.paths ?? []).join("\u0000") === (b.paths ?? []).join("\u0000")

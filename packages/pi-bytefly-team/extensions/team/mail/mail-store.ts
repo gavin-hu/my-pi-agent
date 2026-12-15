@@ -21,6 +21,7 @@ import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { busPaths, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { type BusMessage, isBusMessage, listMessages } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { discardHuman, pruneHuman } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
 import type { BusStore } from "./store.ts";
 import type { CursorSource, Direction, DiscardResult, KeptMail, PeekOptions } from "./types.ts";
 
@@ -365,6 +366,10 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 				// An inbox a discard emptied is gone, rather than kept as one empty directory per dead id.
 				if (removed) await dropIfEmpty(directory);
 			}
+			// The shared human queue is nobody's inbox, so every person-addressed copy is the person's to end.
+			for (const id of await discardHuman(dir, [...wanted])) {
+				if (!discarded.includes(id)) discarded.push(id);
+			}
 			for (const id of wanted) {
 				if (!discarded.includes(id) && !kept.some((entry) => entry.id === id)) kept.push({ id, reason: "missing" });
 			}
@@ -457,6 +462,7 @@ export function createMailStore(dir: string, tempSweep: TempSweep): MailStore {
 					...(marker === undefined ? {} : { diedAt: marker.at }),
 				});
 			}
+			await pruneHuman(dir, at, ttl.messageTtlMs);
 		},
 	};
 }
