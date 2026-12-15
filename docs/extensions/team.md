@@ -29,7 +29,7 @@ They were three extensions — `board`, `session-bus` and `team` — and are one
 | Serve the round as a window | `/board open` serves one window at `/team`, on the session's own port; a second session attaches to the tab already open |
 | Take or hand the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` |
 | See what needs the pen | `team state` — the seat's four sections, unfitted: what needs a decision, what is owed a sign or a landing |
-| Send a peer a message | `team send to <name> text …` |
+| Send a peer or role a message | `team send to <name> text …` — also `lead`, `reviewer` or `person` |
 | Read your mail | `team read`, or `/mails` for the terminal board |
 | Leave the team | `/team leave` — refused while a card or the seat is yours, naming the door that frees it |
 
@@ -54,8 +54,10 @@ kate`). `/team <label>` answers for one member.
 
 **The window.** One window, two tabs, and the address names the one you are on. **Works** is the round:
 the band at the top, then the lanes and the card dialog. The band is what waits on this reader — the asks
-that reached this session's inbox and the cards a pen owes — and its head is the reader's: a session
-holding the seat reads **NEEDS YOU**, every other reads **WAITING**. A lane head counts its
+that reached this session's inbox, the cards a pen owes, and the shared human queue's `person`-addressed
+messages — and its head is the reader's: a session holding the seat reads **NEEDS YOU**, every other
+reads **WAITING**, and any pane with human-queue mail reads **NEEDS YOU** so a person-addressed row is
+visible even when the seat is vacant. A lane head counts its
 cards and states what the lane owes — `· 2 to sign` for the pens, the pool's own split `· 2 ready ·
 1 shelved`, `· 1 to sweep` on Done — and a lane holding claimed work ends with one line that judges it,
 `stranded 2 · oldest 26h`, absent on a lane with nothing wrong. A card whose holder is inside a turn wears
@@ -88,10 +90,20 @@ and the older `?view=cards`/`?view=roster` still open their lanes and the sheet,
 is not a 404. It is `/team` on the session's own port, a second session attaches to the tab already open, and
 `/board` is not an address.
 
-**The mail.** `team send` reaches one session by name, or `*` for every live one; `read` pages the inbox
-and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a message
-the caller holds. `team status` prints this session's standing — its name, its mail and its watch — and
-`join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs. `join` and `name` take a word
+**The mail.** `team send` reaches one session by id or name, or `*` for every live one. Three role words
+resolve at send time: `lead` is whoever holds a live seat (its holder's row must not be gone), `reviewer`
+is one deterministic eligible session other than the sender — idle first, then oldest start, then id — and
+`person` is the shared human queue. A session whose label is `lead`, `reviewer` or `person` is reached by
+its id, never by that label. A hit reports `lead → tom`; a vacant `lead` or `reviewer` parks in the
+reserved `role:<word>` inbox shown as Unheld/Unaccounted and reports `lead is vacant — parked in
+Unheld`; `person` writes the shared `human/` queue, reports `person → human queue (NEEDS YOU)`, and
+appears in the Works band's **NEEDS YOU** rows from any pane and in `team status` as `Needs you (N)`.
+`team read` prints the original role and the resolved recipient (`to lead → tom`), and `team status`
+also lists `Roles: lead → … · reviewer → … · person → human queue (NEEDS YOU)`. `discard` ends
+human-queue messages as well as unheld mail, and the mail TTL sweep prunes the queue too. `read` pages
+the inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends
+a message the caller holds. `team status` prints this session's standing — its name, its mail and its
+watch — and `join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs. `join` and `name` take a word
 `team.names` states and ask you to confirm it, so a model cannot rename a session on its own word;
 `/mails` is the terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for
 the acts. A message names the card it is about (`about #1607`) and the one it answers (`replyTo`), which
@@ -114,7 +126,7 @@ person's own word, so it neither asks nor is held to the list. A leave drops the
 claims, refusing while a card or the seat is yours.
 
 **One store.** The round keeps `~/.pi/agent/repos/<repo-id>/team/` — `cards/` and its two piles, the
-id counter, `seat.json`, `members/`, `mail/`, `claims/`, `hosts/` — with one write lock in
+id counter, `seat.json`, `members/`, `mail/`, `human/`, `claims/`, `hosts/` — with one write lock in
 `~/.pi/agent/presence/<repo-id>/`. A store an older release filed at `board/`, `session-bus/` or the flat spelling is carried in on the first read, without a manual step.
 
 ## Limits
