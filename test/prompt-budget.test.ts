@@ -163,19 +163,15 @@ const CEILINGS: readonly Ceiling[] = [
 	// enum, the caps moved from prose into the schema, `approve` and `review` merged into one `present`,
 	// and each verb gave up the sentences its own fields state. The history stays in git; what a reader
 	// needs here is the number and the fact that it may only fall.
-	// 3,136 → 2,588 for #1418: the `action` field stopped printing the verb list a second time — the
-	// description carries it, as `card`'s always has — and three field sentences gained the fact the
-	// boundary enforces, which cost less than the copy did. Guidelines 262 → 228, the longest 102 → 91.
-	// `board` and `session` became `card` and `team` (#1607), and the rows merge with them: the
-	// collection's three verbs and the fields they read are inside `card`'s surface now (4,508 + 2,529
-	// + 1,642 = 8,679 before, 5,895 + 2,689 = 8,584 after), and the round's membership verbs are
-	// inside `team`'s — one tool each, so one row each to hold. The 95 the pair gave back is three
-	// restatements the merge deleted: a second and third description intro, a second and third
-	// `action` doc, and the round's closed-round sentence printed twice instead of three times.
+	// 3,136 → 2,588 for #1418: `action` stopped printing the verb list twice, paid by three field
+	// sentences; guidelines 262 → 228, longest 102 → 91.
+	// `board` and `session` became `card` and `team` (#1607): the collection's verbs and fields sit in
+	// `card` (8,679 → 8,584) and the round's membership verbs in `team`; the 95 given back was three
+	// restatements the merge deleted — a second and third description intro, `action` doc, and the
+	// closed-round sentence printed twice.
 	// `team` then took `state` from `board`'s deleted row (+85), which is why its own row rose while
 	// the pair's total fell: what is left is a verb paid for and no copy of it.
-	// The plan also gave `team` `seat` and `round` (#1133 and a copy of `card list round: true`), and
-	// the card's acceptance records both as refused, so this is the surface it costs.
+	// The plan also gave `team` `seat` and `round` (#1133): the card's acceptance records both refused.
 	// A new row, and the whole of what a card costs: eighteen verbs, a collection that names no id and a
 	// card that must, and the workflow order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
@@ -189,12 +185,10 @@ const CEILINGS: readonly Ceiling[] = [
 	// 4,591 → 4,521 for #1411: the prompt named `move` three times and `shelve` twice, verbs no schema
 	// accepts, so the five strings are repaired — and `note` gave up the clause a verb that never read it
 	// owned, which paid for the rest. The guidelines fell with them: 316 → 297, the longest bullet 127 → 125.
-	// 4,521 → 4,510 for #1418: `paths` says it replaces the list, paid by `type` giving up "absent draws
-	// nothing" — `add`'s fact, and wrong on `edit`, where absent keeps the kind the card already has.
-	// 4,510 → 4,508 for #1426: the five fields a verb refuses when absent say so, paid by `action`'s third
-	// copy of the id rule and by `hand`'s duplicate of `to` — a marker costs less than a restatement.
+	// 4,521 → 4,510 for #1418; 4,510 → 4,508 for #1426: fields say when a verb refuses them.
 	// 5,945 for the `reason` field the park publishes: the escalation code vocabulary in the schema.
-	{ tool: "card", max: 5_945, guidelines: 322, longest: 106 },
+	// 5,945 → 5,928 for #1776: `paths` gains "`[]` clears`, paid by guideline 3's tail (322 → 246, 106 → 104).
+	{ tool: "card", max: 5_928, guidelines: 246, longest: 104 },
 	// 2,095 was the reader alone: ten verbs, one path field, and a description that listed them by hand.
 	// The write half measures 3,229, and the raise is what it buys: six verbs with the doc sentence each
 	// one publishes, four bounded fields, and a description generated from the table instead of written
@@ -328,6 +322,12 @@ describe("the card tool surface", () => {
 		const card = await toolNamed("card");
 		expect(card.parameters?.required).toEqual(["action"]);
 		expect(card.parameters?.properties?.id).toBeDefined();
+	});
+
+	test("says how both list fields are cleared", async () => {
+		const fields = (await toolNamed("card")).parameters?.properties;
+		expect(fields?.paths?.description).toContain("`[]` clears");
+		expect(fields?.dependsOn?.description).toContain("`[]` clears");
 	});
 
 	test("states the order once, in the tool a card is worked with", async () => {
