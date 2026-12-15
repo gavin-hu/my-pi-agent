@@ -596,5 +596,5 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	 * Built in `doors.ts` from the session and the record that are already here, and handed to the mail
 	 * half by the entry's wiring — so `team state` and the turn line it is owed by read one `leadFacts`.
 	 */
-	return { doors: roundDoors({ session, defer: deferred }) };
+	return { doors: roundDoors({ session, defer: deferred, pi }) };
 }

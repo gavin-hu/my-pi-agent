@@ -15,6 +15,7 @@ import type { Membership } from "@gavin-hu/pi-bytefly/lib/record/session/members
 import { rosterStateOf, type RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { readSeat, type SeatDebtKind, type SeatTakeover, takeSeat } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
 import { namedRows, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { byCodepoint } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
 import type { BoardSession } from "../card/session.ts";
 import { type LeadFacts, leadFacts } from "../lead-context.ts";
 
@@ -44,11 +45,6 @@ export function standbyDebtKinds(facts: LeadFacts): SeatDebtKind[] {
 /** When a candidate first registered: the tie-breaker before its id. */
 function startOf(row: RosterSession): number {
 	return row.startedAt ?? row.lastSeen;
-}
-
-/** Codepoint comparison, never the locale's. */
-function byCodepoint(a: string, b: string): number {
-	return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /**
