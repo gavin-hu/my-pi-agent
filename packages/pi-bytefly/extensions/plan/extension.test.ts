@@ -280,7 +280,6 @@ describe("the step tick follows the list", () => {
 		"",
 		"— none: no interface moves in this plan",
 		"",
-		"",
 		"- Not touching the claims",
 		"## Changes",
 		"### `plans.ts`",

@@ -143,6 +143,27 @@ describe("the plan's file marks", () => {
 		expect(sectionProblems(written).join("\n")).toContain("only the section: src/other.ts");
 	});
 
+	test("refuse malformed marks naming the canonical `·` production and the single-line rule", () => {
+		const malformed = ["— files: ~ a.ts, ~ b.ts", "— files:", "— files: ~ a.ts\n  - ~ b.ts", "— files: ~ src/"];
+		for (const mark of malformed) {
+			const refused = composeSchemaTwo({ content: markedBody(mark) });
+			expect(refused.ok, mark).toBe(false);
+			if (refused.ok) continue;
+			expect(refused.message, mark).toContain("malformed file mark");
+			expect(refused.message, mark).toContain("·");
+			expect(refused.message, mark).toContain("<path>");
+			expect(refused.message, mark).toContain("one — files: line");
+		}
+	});
+
+	test("refuse a second `— files:` line as one line only", () => {
+		const refused = composeSchemaTwo({ content: markedBody("— files: ~ a.ts\n— files: + b.ts") });
+		expect(refused.ok).toBe(false);
+		if (refused.ok) return;
+		expect(refused.message).toContain("has a second — files: line");
+		expect(refused.message).toContain("one line only");
+	});
+
 	test("refuse a hand-written section with no marks, naming the Context line", () => {
 		const written = markedBody("Why it is needed.") + "## Files\n\n- ~ `docs/x.md`\n";
 		const refused = composeSchemaTwo({ content: written });
