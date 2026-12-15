@@ -84,6 +84,24 @@ describe("the landing's order and its argv", () => {
 		expect(git.argv("push")).toEqual([PUSH]);
 	});
 
+	test("names the worktree cleanup when git refuses a checked-out branch", async () => {
+		// The landing stands; the branch a worktree still holds is left alone with the two words that
+		// free it, rather than git's raw refusal (#1805).
+		const { answer } = landingWith(
+			cleanLanding({
+				branch: {
+					code: 1,
+					stderr: "error: cannot delete branch 'worktree-one' checked out at '/repo/.pi/worktrees/one'",
+				},
+			}),
+		);
+		const result = await answer;
+		if ("error" in result) throw new Error(result.error);
+		expect(result.branch).toBe(
+			"left `worktree-one` alone — its worktree still holds it: `worktree enter /repo/.pi/worktrees/one`, then `worktree exit remove: true`",
+		);
+	});
+
 	test("a moved branch keeps its own refusal, and nothing is merged", async () => {
 		// The branch-tip refusal runs before the merge, so a holder hears what to act on rather than a
 		// sentence about the tree they cannot change.
