@@ -26,6 +26,7 @@ import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
 import { WEB_THEME_TOKENS } from "./tokens.ts";
+const OPTION_RULES = `.bf-option{display:flex;align-items:baseline;gap:var(--space-2);min-width:0;min-height:24px;padding:var(--space-2) var(--space-4);cursor:pointer;font:var(--fs-sm) var(--font-ui);color:var(--text)}\n.bf-option[aria-selected="true"]{background:var(--accent-soft);color:var(--text)}\n.bf-option__ref{flex:0 0 auto;margin:0;color:var(--muted);font-family:var(--font-mono)}\n.bf-option__lane{flex:0 0 auto;color:var(--lane-role,var(--muted))}\n.bf-option__text{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}\n.bf-option__meta{flex:0 0 auto;margin-left:auto;color:var(--muted)}\n.bf-option mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;text-underline-offset:2px}\n.bf-option--stack{flex-direction:column;align-items:stretch;gap:0}\n.bf-option--stack .bf-option__ref{margin:0 0 2px;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim)}\n.bf-option--stack .bf-option__text{white-space:pre-wrap;overflow-wrap:anywhere}\n@media (pointer:coarse){\n.bf-option{min-height:44px}\n}`;
 
 /** One component the sheet rules, and the word the vocabulary sentence names it by. */
 interface Term {
@@ -69,6 +70,7 @@ const TERMS: readonly Term[] = [
 	{ root: "bf-media", word: "media" },
 	{ root: "bf-menu", word: "menu" },
 	{ root: "bf-note", word: "note" },
+	{ root: "bf-option", word: "option" },
 	{ root: "bf-outline", word: "outline" },
 	{ root: "bf-panel", word: "panel" },
 	{ root: "bf-quote-chip", word: "quote chip" },
@@ -107,10 +109,8 @@ const OUT_OF_SCOPE: readonly { root: string; why: string }[] = [
 		why: "the shell's sidebar list — head, list and foot — named in the shell's own section beside `.bf-app`",
 	},
 ];
-
 /** A selector that is one root class and nothing else: no `__part`, no `--modifier`. */
 const ROOT = /^\.bf-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-
 /** The section the sentence lives in, from `README.md`. */
 const README = join(import.meta.dir, "README.md");
 
@@ -297,6 +297,8 @@ describe("the native dialog kit", () => {
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog{");
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog::backdrop{background:transparent}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-dialog__panel{");
+		// The option row's whole recipe, and its mark after the dialog's so the ink survives selection.
+		expect(WEB_COMPONENTS_CSS.slice(WEB_COMPONENTS_CSS.indexOf(".bf-dialog mark"))).toContain(OPTION_RULES);
 	});
 });
 
