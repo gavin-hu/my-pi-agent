@@ -78,7 +78,7 @@ export const REVIEW_MODULE_FILES: Readonly<Record<string, string>> = {
  */
 const KIT_IMPORTS = [
 	'import { pageBase } from "./kit/base.js";',
-	'import { el, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
+	'import { el, liveBind, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
 	'import { renderInline } from "./kit/inline.js";',
 	'import { shape } from "./kit/shape.js";',
 ].join("\n");

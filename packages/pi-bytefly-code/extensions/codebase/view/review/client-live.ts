@@ -18,14 +18,9 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import {
-	byId,
-	nodeList,
-	type ReviewComment,
-	type ReviewDocument,
-	type ReviewEvent,
-	type ReviewNode,
-} from "./client-state.ts";
+import type { LiveBadge } from "@gavin-hu/pi-bytefly/lib/surface/page/client/status.ts";
+import type { LiveState } from "@gavin-hu/pi-bytefly/lib/surface/stream/client.ts";
+import { nodeList, type ReviewComment, type ReviewDocument, type ReviewEvent } from "./client-state.ts";
 
 export interface ReviewFrame {
 	comments?: ReviewComment[];
@@ -36,7 +31,7 @@ export interface LiveStreamOptions {
 	url: string;
 	token: string;
 	events: string[];
-	words(state: string): void;
+	words(state: LiveState): void;
 	frame(event: ReviewEvent): void;
 }
 
@@ -45,7 +40,7 @@ export interface LiveDeps {
 	base: string;
 	token: string;
 	rev: string;
-	liveChip: ReviewNode | null;
+	live: LiveBadge;
 	livePending: ReviewFrame | null;
 	liveSettled: boolean;
 	adoptReview(review: ReviewFrame): void;
@@ -55,19 +50,6 @@ export interface LiveDeps {
 	isSendOpen(): boolean;
 	getJson(url: string): Promise<unknown>;
 	liveStream(options: LiveStreamOptions): void;
-	paintLive(node: ReviewNode, tone: string, label: string, title?: string): void;
-	paintLiveState(node: ReviewNode, state: string): void;
-}
-
-/**
- * The page's one stale mark: the header's reload chip, which keeps every draft.
- *
- * Three things learn the tree moved — a pushed frame, a refused write, and the press that asked
- * first — and all three come through here, so the page cannot grow a second way of saying it.
- */
-export function revealReload(deps: { doc: ReviewDocument }): void {
-	const hint = byId(deps.doc, "reload-hint");
-	if (hint) hint.hidden = false;
 }
 
 /**
@@ -126,9 +108,7 @@ export function liveFrame(deps: LiveDeps, event: ReviewEvent): void {
 		// it will come back. Nothing on the page is stale — it is the last state there was.
 		deps.liveSettled = true;
 		deps.livePending = null;
-		if (deps.liveChip) {
-			deps.paintLive(deps.liveChip, "muted", "review closed", "This review ended — run /review to open another");
-		}
+		deps.live.paint(deps.live.state());
 		return;
 	}
 	let frame: { moved?: boolean; review?: ReviewFrame } | null = null;
@@ -140,7 +120,7 @@ export function liveFrame(deps: LiveDeps, event: ReviewEvent): void {
 	if (!frame) return;
 	if (frame.moved) {
 		// The tree moved under every tab. The way out is the header's reload, which keeps drafts.
-		revealReload(deps);
+		deps.live.stale();
 		return;
 	}
 	if (frame.review) {
@@ -153,7 +133,7 @@ export function liveFrame(deps: LiveDeps, event: ReviewEvent): void {
 }
 
 export function startLive(deps: LiveDeps): void {
-	if (!deps.liveChip) return;
+	if (!deps.live.present()) return;
 	deps.liveStream({
 		url: deps.base + "/events",
 		token: deps.token,
@@ -162,10 +142,7 @@ export function startLive(deps: LiveDeps): void {
 		// The closing word stays unnamed, because it is the one frame that is nobody's view.
 		events: ["review", "moved"],
 		words: function (state) {
-			// A closed review's word is the page's, not a stream state's, so the kit's table does
-			// not get to overwrite it once the server has said the review is over.
-			if (deps.liveSettled) return;
-			if (deps.liveChip) deps.paintLiveState(deps.liveChip, state);
+			deps.live.paint(state);
 		},
 		frame: function (event) {
 			liveFrame(deps, event);
@@ -173,6 +150,6 @@ export function startLive(deps: LiveDeps): void {
 	});
 }
 
-export const REVIEW_LIVE_JS = [revealReload, staleCheck, liveApply, liveTyping, liveFlush, liveFrame, startLive]
+export const REVIEW_LIVE_JS = [staleCheck, liveApply, liveTyping, liveFlush, liveFrame, startLive]
 	.map(pageSource)
 	.join("\n\n");

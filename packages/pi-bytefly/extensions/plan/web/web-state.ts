@@ -63,6 +63,7 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
   var saved = false;
   var approved = false;
   var closed = false;
+  var parked = false;
   var dirty = false;
   /** Whether the single keys answer; the ? sheet's toggle sets it, and a reload reads it. */
   var shortcutsOn = true;
@@ -146,4 +147,15 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
     reason: document.getElementById("review-view-why"),
     group: document.getElementById("review-view"),
   };
-  var reloadEl = document.getElementById("reload-hint");`;
+  var liveBadge = liveBind(document, {
+    chip: "review-state",
+    reload: "reload-hint",
+    settled: function () { return approved || saved || closed; },
+    words: function (state) {
+      if (approved) return { tone: "success", label: "approved" };
+      if (saved) return { tone: "success", label: "saved" };
+      if (closed) return { tone: "", label: "closed" };
+      if (parked) return { tone: "accent", label: "working \u00b7 with Pi" };
+      return null;
+    },
+  });`;

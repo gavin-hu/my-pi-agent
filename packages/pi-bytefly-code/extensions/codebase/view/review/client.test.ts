@@ -101,10 +101,10 @@ describe("the review bundle", () => {
 		expect(REVIEW_CLIENT_JS).toContain("typed on the earlier diff");
 	});
 
-	test("a stale write reveals the reload chip", () => {
+	test("a stale write reveals the reload chip through the bound badge", () => {
 		expect(REVIEW_CLIENT_JS).toContain("answer.status === 409");
-		expect(REVIEW_CLIENT_JS).toMatch(/hint\.hidden = (?:false|!1)/);
-		expect(REVIEW_CLIENT_JS).toContain("deps.win.location.reload()");
+		expect(REVIEW_CLIENT_JS).toContain("liveBadge.stale()");
+		expect(REVIEW_CLIENT_JS).not.toContain('const hint = byId(deps.doc, "reload-hint");');
 	});
 
 	test("follows the page's stream, and reveals the same reload when a frame says the tree moved", () => {
@@ -112,7 +112,10 @@ describe("the review bundle", () => {
 		expect(REVIEW_CLIENT_JS).toContain('url: deps.base + "/events"');
 		// A moved tree arrives as a frame now, not only as a refusal in the tab that wrote.
 		expect(REVIEW_CLIENT_JS).toContain("if (frame.moved)");
-		expect(REVIEW_CLIENT_JS).toContain('const hint = byId(deps.doc, "reload-hint");');
+		expect(REVIEW_CLIENT_JS).toContain("deps.live.stale()");
+		// The badge is bound once with the review's own settled word.
+		expect(REVIEW_CLIENT_JS).toContain("liveBind(document, {");
+		expect(REVIEW_CLIENT_JS).toContain('tone: "muted", label: "review closed"');
 	});
 
 	/**

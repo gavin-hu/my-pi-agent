@@ -53,8 +53,8 @@ export const VOCABULARY_JS = String.raw`  "use strict";
 
 __RUNTIME__
 
-  /** The live chip's state table, for the stream's fragment: one body, written in the kit. */
-  board.paintLiveState = paintLiveState;
+  /** The bound live badge, owning paint, the stale reveal and the reload click for this page. */
+  board.liveBind = liveBind;
 
   /** The stream client, for the same fragment: one state machine, and this page's words. */
   board.liveStream = liveStream;

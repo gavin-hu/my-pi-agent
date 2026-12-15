@@ -228,17 +228,13 @@ ${WEB_CONFIRM_JS}
   // inside it. A beacon here would cancel the review on every reload, including
   // the reload a 409 offers.
 
-  // The one reload control both stale reasons offer (a conflict, or a stream that has gone)
-  // is the kit's chip, so the page wires it here rather than building a button of its own.
-  if (reloadEl) reloadEl.addEventListener("click", function () { window.location.reload(); });
-
   // The stream's job is noticing a closed tab and saying whether this page is still true; it
   // never writes. One state machine for every served page, and this page's words for it —
   // which is also why the kit closes it as the page leaves, and this page does not.
   stream = liveStream({
     url: pageBase() + "/events",
     token: token,
-    words: function (state) { liveState = state; updateState(); },
+    words: function (state) { liveBadge.paint(state); updateState(); },
     frame: refreshFromServer,
     // A drop is a hole in what this page was told: the frames sent while the tab slept, lost
     // its network, or sat in the background landed nowhere, so a stream that comes back asks
