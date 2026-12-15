@@ -20,6 +20,14 @@ export const WEB_ROW_JS = String.raw`  // A row the plan's shape rules already r
     var box = el("div", "bf-row");
     box.setAttribute("data-primitive", String(row.primitive || ""));
     if (row.primitive === "by-mark") box.setAttribute("data-mark", String(cells[0] || ""));
+    if (row.check === "unchecked" || row.check === "checked") {
+      box.setAttribute("data-check", row.check);
+      var check = el("input", "md-check");
+      check.type = "checkbox";
+      check.setAttribute("disabled", "");
+      if (row.check === "checked") check.setAttribute("checked", "");
+      box.appendChild(check);
+    }
     for (var index = 0; index < cells.length; index++) {
       var cell = el("span", index === 0 ? "bf-row__cell bf-row__cell--lead" : "bf-row__cell bf-row__cell--proof");
       renderInline(cell, String(cells[index] === undefined ? "" : cells[index]));
@@ -32,6 +40,6 @@ export const WEB_ROW_JS = String.raw`  // A row the plan's shape rules already r
   // row, and everything else is the document's.
   function drawRow(wrap, block) {
     if (!Array.isArray(block.rowCells) || block.rowCells.length !== 2) return false;
-    renderRow(wrap, { primitive: block.primitive, cells: block.rowCells });
+    renderRow(wrap, { primitive: block.primitive, cells: block.rowCells, check: block.check });
     return true;
   }`;
