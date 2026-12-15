@@ -8,7 +8,7 @@
  * the page-only `browse-*` rules from `styles.ts`.
  */
 
-import { type KeyHint, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { type KeyHint, type MenuItem, menu, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 import { BROWSE, REVIEW, diffHref, viewHref, type View } from "../../shell/views.ts";
 import { renderFileBody } from "../../page/file.ts";
@@ -348,8 +348,19 @@ function numberedLines(page: FilePage): boolean {
  * only teaches it to close. The items keep the ids and attributes the client binds to, so folding
  * the row into a menu is a change of position and of nothing else.
  */
-function moreActions(items: string[]): string {
-	return `<details class="browse-menu" id="file-menu"><summary class="bf-btn bf-btn--icon browse-menu__trigger" id="file-menu-trigger" title="More file actions" aria-label="More file actions">⋯</summary><div class="browse-menu__list">${items.join("")}</div></details>`;
+function moreActions(items: MenuItem[]): string {
+	return menu({
+		id: "file-menu",
+		className: "browse-menu bf-menu--right",
+		trigger: {
+			variant: "icon",
+			id: "file-menu-trigger",
+			text: "⋯",
+			title: "More file actions",
+			label: "More file actions",
+		},
+		items,
+	});
 }
 
 /**
@@ -357,12 +368,12 @@ function moreActions(items: string[]): string {
  * — the two copies, the reference, the download — sit in one menu, so the row stays the width of
  * a control or two beside the file's name.
  */
-function renderFileActions(page: FilePage, download: string, wrap: boolean): string {
+function renderFileActions(page: FilePage, wrap: boolean): string {
 	const isMarkdown = page.file.kind === "markdown";
 	const rawHref = `${page.base}/raw/${encodePath(page.rel)}`;
 	const viewHref = `${page.base}/view/${encodePath(page.rel)}`;
 	const row: string[] = [];
-	const items: string[] = [];
+	const items: MenuItem[] = [];
 	if (isMarkdown) {
 		// Two routes over one file: rendered and raw are addresses this page serves, so the strip is a
 		// group of links and the one being read says so through aria-current.
@@ -381,26 +392,36 @@ function renderFileActions(page: FilePage, download: string, wrap: boolean): str
 	}
 	if (numberedLines(page)) row.push(wrapButton({ id: "wrap-toggle", pressed: wrap }));
 	if (page.file.kind === "text" || isMarkdown) {
-		items.push(
-			`<button type="button" class="bf-btn" data-copy="content" data-href="${escapeHtml(rawHref)}" title="Copy the file contents">copy contents</button>`,
-		);
+		items.push({
+			label: "copy contents",
+			attrs: { "data-copy": "content", "data-href": rawHref },
+			title: "Copy the file contents",
+		});
 	}
-	items.push(
-		`<button type="button" class="bf-btn" data-copy="path" data-value="${escapeHtml(page.rel)}" title="Copy the root-relative path">copy path</button>`,
-	);
+	items.push({
+		label: "copy path",
+		attrs: { "data-copy": "path", "data-value": page.rel },
+		title: "Copy the root-relative path",
+	});
 	if (numberedLines(page)) {
-		items.push(
-			`<button type="button" class="bf-btn" id="copy-reference" disabled title="Select lines in the file first">copy reference</button>`,
-		);
+		items.push({
+			label: "copy reference",
+			id: "copy-reference",
+			disabled: true,
+			title: "Select lines in the file first",
+		});
 	}
-	items.push(download);
+	items.push({ label: "download", href: rawHref, download: true });
 	// The crossing to the diff, drawn only where the diff holds the file: the page carries the change
 	// index the tree is marked from, so a file it does not name has no diff to open. A link is never
 	// rendered without a target — the whole point of the index is that it knows.
 	if (isChanged(page.summary, page.rel, false)) {
-		items.push(
-			`<a class="bf-btn" id="view-diff" href="${escapeHtml(diffHref(page.rel))}" title="Open this file in the review">view diff</a>`,
-		);
+		items.push({
+			label: "view diff",
+			id: "view-diff",
+			href: diffHref(page.rel),
+			title: "Open this file in the review",
+		});
 	}
 	return `<span class="browse-head-actions">${row.join("")}${moreActions(items)}</span>`;
 }
@@ -443,12 +464,10 @@ export function renderFilePage(page: FilePage): string {
 		: `<p class="browse-content-head">${pathSpan}<span class="bf-record__meta">${escapeHtml(meta)}</span></p>`;
 	const head = isMarkdown
 		? ""
-		: `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1><span class="bf-spacer"></span>${renderFileActions(page, download, wrap)}</div>`;
+		: `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1><span class="bf-spacer"></span>${renderFileActions(page, wrap)}</div>`;
 	// Markdown's actions ride the control row's right end, the plan review's own arrangement; every
 	// other file keeps them in its card head.
-	const controlsRight = isMarkdown
-		? `<div class="bf-app__actions">${renderFileActions(page, download, wrap)}</div>`
-		: undefined;
+	const controlsRight = isMarkdown ? `<div class="bf-app__actions">${renderFileActions(page, wrap)}</div>` : undefined;
 	const numbered = numberedLines(page);
 	const keys = pageKeys(
 		...(isMarkdown ? [{ keys: "r", label: "Toggle rendered and raw" }] : []),
