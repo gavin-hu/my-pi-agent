@@ -286,15 +286,15 @@ describe("the step tick follows the list", () => {
 		"— list: one seam, and a third caller",
 		"- One body-write seam, a third caller",
 		"## Risks",
-		"- A tick could move a digest; it does not",
+		"- A tick could move a digest; it does not — guard: the approval digest stays identical",
 		"## Verification",
 		"— keeps: a tick leaves it identical → it still does",
 		"",
 		"- [ ] A tick leaves the approval byte-identical — run: `bun test extensions/plan/extension.test.ts`",
 		"## Steps",
 		"",
-		"- Fold the writers",
-		"- Land the tick",
+		"- Fold the writers — gate: judged",
+		"- Land the tick — gate: judged",
 		"## Files",
 		"- ~ `extensions/plan/plans.ts`",
 		"",
@@ -308,7 +308,15 @@ describe("the step tick follows the list", () => {
 				message: {
 					role: "toolResult",
 					toolName: TODO_TOOL,
-					details: { todos: [{ content: "Fold the writers", status: "completed", planStep: { path, step: 1 } }] },
+					details: {
+						todos: [
+							{
+								content: "Fold the writers — gate: judged",
+								status: "completed",
+								planStep: { path, step: 1 },
+							},
+						],
+					},
 				},
 			},
 		];

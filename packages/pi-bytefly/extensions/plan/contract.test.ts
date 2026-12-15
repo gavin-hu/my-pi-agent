@@ -36,13 +36,13 @@ import { DESCRIPTION, PlanParams } from "./tools.ts";
 const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Goal", "It still works."],
 	["Context", "Why it is needed."],
-	["Rules", "— invariant: a retry reuses the key it was given."],
+	["Rules", "- A retry reuses the key it was given."],
 	["Contracts", "— none: no interface moves."],
 	["Not doing", "- Nothing else."],
 	["Changes", "### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted"],
-	["Risks", "- A bucket per host could leak — the suite shows it"],
+	["Risks", "- A bucket per host could leak — guard: the suite shows it"],
 	["Verification", "— keeps: it shows → it still shows\n\n- [ ] It still shows — run: `bun test`."],
-	["Steps", "- One move."],
+	["Steps", "- One move — gate: judged."],
 	["Files", "- ~ `src/fetch.ts` — a bucket per host"],
 ];
 
@@ -248,11 +248,16 @@ describe("the rules a section's own shape earns", () => {
 
 	test("refuses a `## Risks` that states none, and takes the line that says so", () => {
 		expect(
-			refusal(bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "Nothing much.")),
+			refusal(
+				bodyWithout("none").replace("- A bucket per host could leak — guard: the suite shows it", "Nothing much."),
+			),
 		).toContain("`## Risks` states no risk");
 		expect(
 			refusal(
-				bodyWithout("none").replace("- A bucket per host could leak — the suite shows it", "— none: no gate can fail"),
+				bodyWithout("none").replace(
+					"- A bucket per host could leak — guard: the suite shows it",
+					"— none: no gate can fail",
+				),
 			),
 		).toBe("");
 	});

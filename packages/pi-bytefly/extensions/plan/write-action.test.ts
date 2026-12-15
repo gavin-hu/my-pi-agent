@@ -67,6 +67,9 @@ function harness() {
 
 /** A plan body holding every required section, with `steps` as the `## Steps` list. */
 function planBody(steps: string): string {
+	const gated = steps.replace(/^(\s*(?:[-*+]|\d+[.)])\s+.*)$/gm, (line) =>
+		line.includes("— gate:") ? line : `${line} — gate: judged`,
+	);
 	return [
 		"## Goal",
 		"A suite past the bar moves one capability into a file of its own.",
@@ -77,20 +80,18 @@ function planBody(steps: string): string {
 		"The write action's cases grew with the tool.",
 		"",
 		"## Contracts",
-		"",
 		"— none: no interface moves in this plan",
 		"",
 		"## Changes",
 		"",
 		"### Suite layout",
-		"",
 		"— list: two suites move and no helper changes",
 		"",
 		"- one suite per capability, and the helpers stay where they are",
 		"",
 		"## Risks",
 		"",
-		"- A split moves a helper twice — the import sweep shows it",
+		"- A split moves a helper twice — guard: the import sweep shows it",
 		"",
 		"## Verification",
 		"",
@@ -99,7 +100,7 @@ function planBody(steps: string): string {
 		"- [ ] The write suite passes — run: `bun test extensions/plan/write-action.test.ts`",
 		"",
 		"## Steps",
-		steps,
+		gated,
 		"",
 		"## Files",
 		"",
@@ -245,7 +246,7 @@ describe("plan write", () => {
 			{ claim: "The write suite passes", run: "bun test extensions/plan/write-action.test.ts" },
 		]);
 		expect(read.document.promise.not_doing).toEqual(["Not touching the exit cases"]);
-		expect(read.document.steps.map((step) => step.content)).toEqual(["one"]);
+		expect(read.document.steps.map((step) => step.content)).toEqual(["one — gate: judged"]);
 		expect(read.document.ledger?.revision).toBe(2);
 	});
 
