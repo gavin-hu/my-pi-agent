@@ -110,27 +110,40 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// because a page with no person mail pays nothing for the module.
 	const { readHumanQueue } = await import("@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts");
 	const { readEscalations } = await import("@gavin-hu/pi-bytefly/lib/record/board/escalation.ts");
-	const dispatch = dispatchFacts(Object.values((await readDispatchLedger(context.store.dir)).entries), (id) =>
-		wordFor(id, named ?? []),
+	const ledger = await readDispatchLedger(context.store.dir);
+	const dispatchEntries = Object.values(ledger.entries);
+	const dispatch = dispatchFacts(dispatchEntries, (id) => wordFor(id, named ?? []));
+	// The ledger is the only authority for a `dispatch:` message: its prefix is dispatch-owned, so a
+	// file whose debt has left the ledger — a failed discard, a crashed pass — is an orphan and stays
+	// out of the band until the sweep prunes it. Manual person mail carries no dispatch key and always
+	// shows, and a row the ledger still names by key or by humanId is that debt's live escalation.
+	const dispatchHumanIds = new Set(
+		dispatchEntries.map((entry) => entry.humanId).filter((id): id is string => id !== undefined),
 	);
 	const escalationReason = new Map(
 		(await readEscalations(context.store.dir)).map((record) => [record.id, record.reason] as const),
 	);
-	const human = (await readHumanQueue(context.store.dir)).map(({ message, at }) => {
-		const reason = escalationReason.get(message.id);
-		return {
-			id: message.id,
-			from: message.from,
-			fromLabel: message.fromLabel,
-			kind: message.kind,
-			text: message.text,
-			at,
-			toRole: message.toRole ?? "person",
-			...(reason === undefined ? {} : { reason }),
-			...(message.key === undefined ? {} : { key: message.key }),
-			...(message.about === undefined ? {} : { about: message.about }),
-		};
-	});
+	const human = (await readHumanQueue(context.store.dir))
+		.filter(({ message }) => {
+			if (message.key === undefined || !message.key.startsWith("dispatch:")) return true;
+			const debtKey = message.key.slice("dispatch:".length);
+			return ledger.entries[debtKey] !== undefined || dispatchHumanIds.has(message.id);
+		})
+		.map(({ message, at }) => {
+			const reason = escalationReason.get(message.id);
+			return {
+				id: message.id,
+				from: message.from,
+				fromLabel: message.fromLabel,
+				kind: message.kind,
+				text: message.text,
+				at,
+				toRole: message.toRole ?? "person",
+				...(reason === undefined ? {} : { reason }),
+				...(message.key === undefined ? {} : { key: message.key }),
+				...(message.about === undefined ? {} : { about: message.about }),
+			};
+		});
 	// The rollup names its cards instead of repeating them: the lanes inside the view are the
 	// one copy a frame carries, and the browser expands the names against them.
 	return boardWire(

@@ -1,9 +1,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { recordEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { writeHumanMessage } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
 import { busMessage } from "../../../../../test/helpers/bus.ts";
 import { boardHarness, stubDeferred } from "../../../../../test/helpers/board.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
+import { dispatchPathOf } from "../dispatch/dispatch.ts";
 import { createSnapshot } from "../snapshot.ts";
 import { seatPlaceOf } from "./seat-text.ts";
 import { BOARD_CLIENT_JS } from "../view/client.ts";
@@ -97,6 +99,63 @@ describe("the board's human queue", () => {
 		const two = await snapshot.view();
 		expect(two.human.map((entry) => entry.id)).toEqual(["100-a", "200-b"]);
 		expect(two.sig).not.toBe(one.sig);
+	});
+
+	test("hides a dispatch escalation whose debt left the ledger, and repaints when it is pruned", async () => {
+		const board = boardHarness({ now: NOW, track: temps.track });
+		const store = await board.runtime.store(board.cwd);
+		const snapshot = createSnapshot({
+			readSeat: async (dir) => (await stubDeferred().seatLease.get()).readSeat(dir),
+			seatPlaceOf: (read, holder, at) => seatPlaceOf(read, holder, at),
+			namedRows: async (rows) => (await stubDeferred().teammate.get()).namedRows(rows),
+			store,
+			now: () => NOW,
+			bus: async () => ({ roster: undefined, waiting: { messages: [], replies: new Set<string>() } }),
+			host: async () => undefined,
+			planDir: () => board.runtime.planDir(board.cwd),
+		});
+		const add = (id: string, at: number, fields: { text: string; key?: string }) =>
+			writeHumanMessage(store.dir, {
+				...busMessage(id, "person", at),
+				from: "s-tom",
+				fromLabel: "tom",
+				toLabel: "human queue",
+				toRole: "person",
+				kind: "event",
+				...fields,
+			});
+		await add("100-manual", 100, { text: "manual person mail" });
+		await add("200-active", 200, { text: "active debt", key: "dispatch:ready:12" });
+		await add("300-orphan", 300, { text: "orphaned debt", key: "dispatch:ask:m-4" });
+		await add("400-by-id", 400, { text: "ledger points at it", key: "dispatch:legacy:4" });
+		await writeJsonAtomic(dispatchPathOf(store.dir), {
+			v: 1,
+			entries: {
+				"ready:12": {
+					key: "ready:12",
+					kind: "ready",
+					ref: "#12",
+					at: 200,
+					channel: "person",
+					humanId: "200-active",
+				},
+				"ask:m-9": {
+					key: "ask:m-9",
+					kind: "ask",
+					ref: "m-9",
+					at: 400,
+					channel: "person",
+					humanId: "400-by-id",
+				},
+			},
+		});
+		const withDebts = await snapshot.view();
+		expect(withDebts.human.map((entry) => entry.id)).toEqual(["100-manual", "200-active", "400-by-id"]);
+
+		await writeJsonAtomic(dispatchPathOf(store.dir), { v: 1, entries: {} });
+		const pruned = await snapshot.view();
+		expect(pruned.human.map((entry) => entry.id)).toEqual(["100-manual"]);
+		expect(pruned.sig).not.toBe(withDebts.sig);
 	});
 
 	test("the client band draws human rows under the reader's caption from any pane", () => {
