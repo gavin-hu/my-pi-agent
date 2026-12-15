@@ -90,7 +90,7 @@ describe("/board sign", () => {
 		const store = board.store;
 		await store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
-		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by the person${NOT_TOLD}`);
+		expect(await board.say("sign 1")).toBe(`board: #1 "One" contract approved${NOT_TOLD}`);
 		// The line names the lead the record keeps, and the mark says the key wrote it: a session could
 		// not have, because the ask is the most it can do.
 		expect((await store.read(board.id))?.contract?.approved).toMatchObject({
@@ -109,7 +109,7 @@ describe("/board sign", () => {
 		reviewedInPlan(board);
 		// An approval has no instruction to record, so the clause is the review's alone: the line
 		// prints the sign the lead made and nothing about a gate it never used.
-		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by the person${NOT_TOLD}`);
+		expect(await board.say("sign 1")).toBe(`board: #1 "One" contract approved${NOT_TOLD}`);
 		board.temps.flush();
 	});
 
@@ -121,7 +121,7 @@ describe("/board sign", () => {
 		await present(board, board.id, runIn(root));
 		// The tree keeps no `test/`, so the gate is skipped and the line says so (#481).
 		expect(await board.say("sign 1")).toBe(
-			`board: #1 work signed by the person · ran \`${VERIFY}\` in ${root} (exit 0) · size gates: skipped (${NO_SIZE_GATES})${NOT_TOLD}`,
+			`board: #1 "One" spot-checked · \`${VERIFY}\` passed in ${root} · size gates: skipped (${NO_SIZE_GATES})${NOT_TOLD} · next: /board land 1`,
 		);
 		// The record is the run's — the one the session presented — and it names the tree and the skip.
 		expect((await board.store.read(board.id))?.review?.verified).toEqual(runIn(root));
@@ -164,7 +164,7 @@ describe("/board sign", () => {
 		const board = await signingBoard({ notify });
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
-		expect(await board.say("sign 1")).toBe("board: #1 contract signed by the person · told agent-slead");
+		expect(await board.say("sign 1")).toBe('board: #1 "One" contract approved · agent-slead was told');
 		// The owner is addressed by id, which survives a rename, and the message is the tool's.
 		expect(sent.map((input) => [input.kind, input.to])).toEqual([["event", "s-holder"]]);
 		expect(sent[0]?.text).toContain(`"One" — its contract is approved by the person`);
@@ -185,7 +185,7 @@ describe("/board sign", () => {
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
 		expect(await board.say("sign 1")).toBe(
-			"board: #1 contract signed by the person · told agent-slead (not listening: it reads this at its next turn)",
+			'board: #1 "One" contract approved · agent-slead was told (not listening: it reads this at its next turn)',
 		);
 		board.temps.flush();
 	});
@@ -195,7 +195,7 @@ describe("/board sign", () => {
 		await board.store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
 		expect(await board.say("sign 1")).toBe(
-			"board: #1 contract signed by the person · agent-slead was not told (the bus refused the write)",
+			'board: #1 "One" contract approved · agent-slead was not told (the bus refused the write)',
 		);
 		// The signature is on the card either way: a refusal here would report an unrecorded sign.
 		expect((await board.store.read(board.id))?.contract?.approved).toMatchObject({ by: PERSON_SIGN });
@@ -224,11 +224,11 @@ describe("/board sign", () => {
 		expect(await board.say("sign 1")).toContain("was not told");
 		expect((await board.store.read(board.id))?.contract?.approved?.told).toBeUndefined();
 
-		expect(await board.say("sign 1")).toBe("board: #1's contract is already signed by the person · told agent-slead");
+		expect(await board.say("sign 1")).toBe('board: #1 "One" contract is already approved · agent-slead was told');
 		expect(sent).toHaveLength(1);
 		expect((await board.store.read(board.id))?.contract?.approved?.told).toEqual({ at: 1_000 });
 		// Told once is told: the third word writes nothing and says nothing.
-		expect(await board.say("sign 1")).toBe("board: #1's contract is already signed by the person");
+		expect(await board.say("sign 1")).toBe('board: #1 "One" contract is already approved');
 		expect(sent).toHaveLength(1);
 		board.temps.flush();
 	});
@@ -240,7 +240,7 @@ describe("/board sign", () => {
 		await store.mutate(board.id, contractOp(board.plan), board.me, 1_000);
 		await present(board);
 		await board.say("sign 1");
-		expect(await board.say("sign 1")).toBe("board: #1's contract is already signed by the person");
+		expect(await board.say("sign 1")).toBe('board: #1 "One" contract is already approved');
 		// A repeated sign writes nothing, so it tells nobody — the rule the tool follows too.
 		expect(sent).toHaveLength(1);
 		board.temps.flush();
@@ -268,7 +268,7 @@ describe("/board sign", () => {
 		const command = fake.commands.get(BOARD_COMMAND);
 		if (!command) throw new Error("the board command was not registered");
 		await command.handler("sign 4", ctx);
-		expect(notices.at(-1)).toEqual({ message: "board: #4 contract signed by the person", kind: "info" });
+		expect(notices.at(-1)).toEqual({ message: 'board: #4 "One" contract approved', kind: "info" });
 	});
 
 	test("turns a store that throws into a line, in the error tone", async () => {
@@ -362,7 +362,7 @@ describe("/board sign --why", () => {
 		await closedByHand(board, board.me);
 		// The word is folded for the parser; the sentence after the flag is not.
 		expect(await board.say("SIGN 1 --why Closed On My Instruction")).toBe(
-			`board: #1 work signed by the person · closed by instruction${NOT_TOLD}`,
+			`board: #1 "One" spot-checked · closed by instruction${NOT_TOLD}`,
 		);
 		expect((await board.store.read(board.id))?.review).toMatchObject({
 			by: PERSON_SIGN,
