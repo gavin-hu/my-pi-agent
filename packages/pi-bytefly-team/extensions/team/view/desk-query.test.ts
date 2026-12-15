@@ -27,9 +27,11 @@ import { makeClock } from "../../../../../test/helpers/clock.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../../../../test/helpers/board-fixture.ts";
 import { filedBy, landMessage, writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import {
+	awaitFrame,
 	BOARD_CHROME as CHROME,
 	BOARD_PAINT_MS as PAINT_MS,
 	type BoardBrowser,
+	frames,
 	openBoardBrowser,
 } from "../../../../../test/helpers/board-browser.ts";
 import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
@@ -234,6 +236,73 @@ describe.skipIf(CHROME === undefined)("the desk's thread list, over a real bus",
 				undefined,
 				{ timeout: PAINT_MS },
 			);
+		},
+		CASE_MS,
+	);
+});
+
+describe.skipIf(CHROME === undefined)("the desk with only unheld mail", () => {
+	let onlyBoard: BoardBrowser;
+	let onlyBus = "";
+
+	beforeAll(async () => {
+		onlyBus = mkdtempSync(join(tmpdir(), "pi-board-desk-unheld-"));
+		const now = clock.now();
+		for (const session of [LEAD, CORE]) {
+			writeBusRecord(onlyBus, { id: idOf(session), label: session.label, lastSeen: now });
+		}
+		// An inbox whose record the bus pruned: nobody holds the file, so the list draws no row and the
+		// notice under it is the only thing the desk can say about the mail.
+		await landMessage(
+			onlyBus,
+			filed({ id: "m-unheld", to: "s-pruned", toLabel: "ops-pruned", kind: "ask", text: "anyone there?" }),
+			now - 10_000,
+		);
+		onlyBoard = await openBoardBrowser({ now: clock.now, seed: seedWorkingBoard, bus: onlyBus });
+	}, CASE_MS);
+
+	afterAll(async () => {
+		await onlyBoard?.close();
+		rmSync(onlyBus, { recursive: true, force: true });
+	}, CASE_MS);
+
+	test(
+		"names the unheld mail instead of calling the desk empty, and repaints when it changes",
+		async () => {
+			const page = await onlyBoard.reuse();
+			await page.click("#board-view-mails");
+			await page.waitForFunction(
+				() => {
+					const document = (globalThis as unknown as { document: { body: { textContent: string | null } | null } })
+						.document;
+					return (document.body?.textContent ?? "").includes("nobody holds");
+				},
+				undefined,
+				{ timeout: PAINT_MS },
+			);
+			const text = (await page.textContent("#board-desk-list")) ?? "";
+			expect(text).toContain("1 message in an inbox nobody holds \u2014 /mails \u00b7 Unheld ends it");
+			expect(text).not.toContain("no mail yet");
+			expect(await keys(page)).toEqual([]);
+			// A second unheld message and a card write that wakes a frame: the notice count alone moved,
+			// so the list repaints only if its signature carries the unheld number.
+			await landMessage(
+				onlyBus,
+				filed({ id: "m-unheld-2", to: "s-pruned", toLabel: "ops-pruned", kind: "ask", text: "still there?" }),
+				clock.now() - 5_000,
+			);
+			const beforeWrite = await frames(page);
+			const wrote = await onlyBoard.store.mutate(
+				"1",
+				{ kind: "note", text: "a card write wakes a frame" },
+				LEAD,
+				clock.now(),
+			);
+			expect(wrote).toMatchObject({ ok: true });
+			await awaitFrame(page, { after: beforeWrite, timeoutMs: PAINT_MS });
+			const repainted = (await page.textContent("#board-desk-list")) ?? "";
+			expect(repainted).toContain("2 messages in inboxes nobody holds \u2014 /mails \u00b7 Unheld ends them");
+			expect(repainted).not.toContain("no mail yet");
 		},
 		CASE_MS,
 	);
