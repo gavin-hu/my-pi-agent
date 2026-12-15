@@ -80,7 +80,6 @@ function planBody(steps: string): string {
 		"The write action's cases grew with the tool.",
 		"",
 		"— files: ~ `extensions/plan/write-action.test.ts`",
-		"",
 		"## Contracts",
 		"— none: no interface moves in this plan",
 		"",

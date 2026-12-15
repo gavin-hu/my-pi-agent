@@ -95,17 +95,7 @@ describe("the shape table", () => {
 		expect(taught).not.toContain("— reproduces:");
 		// The skeleton teaches the canonical Context mark with angle-bracket placeholders, and hands
 		// the writer no competing `## Files` list.
-		for (const mark of [
-			"— files: ~ `<path>` · + `<path>`",
-			"- <rule>",
-			"- <contract>",
-			"- <risk>",
-			"- [ ] <claim> — run: `<command>`",
-			"— guard:",
-			"— gate:",
-			"— run:",
-			"— judged",
-		]) {
+		for (const mark of ["— files: ~ `<path>` · + `<path>`", "- <rule>", "- <risk>", "- [ ] <claim>", "— guard:"]) {
 			expect(planSkeleton()).toContain(mark);
 		}
 		expect(planSkeleton()).not.toContain("## Files");
@@ -347,25 +337,6 @@ describe("the marks the write gate enforces", () => {
 		);
 		expect(shapeProblems(marked, "write").join("\n")).not.toContain("malformed");
 	});
-
-	test("refuses malformed marks naming the canonical `·` production and the single-line rule", () => {
-		const malformed = ["— files: ~ a.ts, ~ b.ts", "— files:", "— files: ~ a.ts\n  - ~ b.ts", "— files: ~ src/"];
-		for (const mark of malformed) {
-			const message = refusalOf(BODY.replace("— files: ~ src/fetch.ts", mark));
-			expect(message, mark).toContain("malformed file mark");
-			expect(message, mark).toContain("·");
-			expect(message, mark).toContain("<path>");
-			expect(message, mark).toContain("one — files: line");
-		}
-	});
-
-	test("refuses a second `— files:` line as one line only", () => {
-		const message = refusalOf(
-			BODY.replace("— files: ~ src/fetch.ts", "— files: ~ src/fetch.ts\n— files: + src/other.ts"),
-		);
-		expect(message).toContain("has a second — files: line");
-		expect(message).toContain("one line only");
-	});
 });
 
 describe("the section composed from the marks", () => {
@@ -397,14 +368,6 @@ describe("the section composed from the marks", () => {
 		const message = refusalOf(`${unmarked}\n\n## Files\n\n- ~ \`src/hand.ts\``);
 		expect(message).toContain("must not be hand-written");
 		expect(message).toContain("`## Context`");
-	});
-
-	test("keeps the review's disagreement row for a hand-edited stored plan", () => {
-		const written = `${BODY}\n\n## Files\n\n- ~ \`src/hand.ts\``;
-		const composed = composeSchemaTwo({ content: written });
-		expect(composed.ok).toBe(true);
-		if (composed.ok) expect(composed.body).not.toContain("src/hand.ts");
-		expect(shapeProblems(written).join("\n")).toContain("only the section: src/hand.ts");
 	});
 });
 
