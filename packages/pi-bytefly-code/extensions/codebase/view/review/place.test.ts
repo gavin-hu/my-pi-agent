@@ -307,7 +307,7 @@ gated("the review page's place", () => {
 				async (page, fixture) => {
 					await page.keyboard.press("j");
 					await page.keyboard.press("Enter");
-					await page.locator(".rv-compose__area").waitFor({ timeout: REVIEW_PAINT_MS });
+					await page.locator(".bf-textarea").waitFor({ timeout: REVIEW_PAINT_MS });
 					await page.keyboard.type("unsent note");
 					await page.addInitScript(() => {
 						const host = globalThis as unknown as AnchorDom;

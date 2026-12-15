@@ -113,7 +113,7 @@ export function keepDraft(
  * disagree about what the box names.
  */
 export function composerSpan(wrap: ReviewNode): ComposerSpan {
-	const areaNode = wrap.querySelector(".rv-compose__area");
+	const areaNode = wrap.querySelector(".bf-textarea");
 	const endLine = Number(wrap.getAttribute("data-end-line"));
 	return {
 		id: wrap.getAttribute("data-draft-id"),
