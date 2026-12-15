@@ -79,6 +79,7 @@ function planBody(steps: string): string {
 		"## Context",
 		"The write action's cases grew with the tool.",
 		"",
+		"— files: ~ `extensions/plan/write-action.test.ts`",
 		"## Contracts",
 		"— none: no interface moves in this plan",
 		"",
@@ -104,7 +105,7 @@ function planBody(steps: string): string {
 		"",
 		"## Files",
 		"",
-		"- ~ `extensions/plan/write-action.test.ts` — the cases that moved",
+		"- ~ `extensions/plan/write-action.test.ts`",
 	].join("\n");
 }
 

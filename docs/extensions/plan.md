@@ -51,16 +51,16 @@ renderer draws and no person edits. It holds the digest, the approval, the close
 ```text
 # <title>                        composed from the title you give `write`; the body never types it
 ## Goal              the claim; becomes the session goal — then `— not-doing:` a line each
-## Context  why now, what exists, what to mirror, and `— files: ~ a.ts · + b.ts`
+## Context  why now, what exists, what to mirror; one `— files: ~ \`<path>\` · + \`<path>\``
 ## Rules             optional section: a bullet each — invariant, `A -> B`, role, key — or `— none: why`
 ## Contracts           a bullet each: type, payload, event, schema — or `— none: why`
 ## Risks               a bullet each, ending `— guard: <what stops it>`, or `— none: why`
-## Verification      a `- [ ]` claim each, ending `— run: cmd` or `— judged`
-## Steps               one outcome per top-level item, each ending `— gate: cmd | judged`
-## Files               composed from the `— files:` marks: + added, ~ changed, − removed
+## Verification      a `- [ ]` claim each, ending `— run: <command>` or `— judged`
+## Steps               one outcome per top-level item, each ending `— gate: <command> | judged`
+## Files               composed by `withFileChanges` from the `## Context` marks: + added, ~ changed, − removed; never hand-written
 ```
 
-The claims on `## Verification` are checkboxes, and a plain bullet, prose or a fence is refused by line and words; an empty section is refused for holding no claim. A stored plan's `— keeps:` or `— reproduces:` opener on its first line still parses as `now → after` and draws its kind, but a new plan need not write one. Write refuses a risk with no `— guard:`, a step with no `— gate:` (`<command>` or `judged`), a `## Rules` section holding neither bullets nor `— none: why`, and a malformed `— files:` mark (each entry is `+`, `~` or `−`, then a bare or backticked path), naming the line and its words. `## Rules` is the one optional section and may be omitted; every other written section is required, and any other heading is yours. `## Verification` was `## Done`, and `## Definition of Done` before that: a stored file that still says either is refused by the heading it is missing, never read as the section.
+Every writer-supplied slot in this diagram and in `enter`'s skeleton is an angle-bracket placeholder — `<title>`, `<what lands>`, `<path>`, `<command>`, `<guard>`, `<rule>` — while the markup that carries grammar (`— files:`, `·`, backticks, `+`, `~`, `−`, `— guard:`, `— gate:`, `— run:`, `— judged`, checkboxes and list markers) is literal. A placeholder carries no markdown markup, so the skeleton itself passes the write gate. The claims on `## Verification` are checkboxes, and a plain bullet, prose or a fence is refused by line and words; an empty section is refused for holding no claim. A stored plan's `— keeps:` or `— reproduces:` opener on its first line still parses as `now → after` and draws its kind, but a new plan need not write one. Write refuses a risk with no `— guard:`, a step with no `— gate:` (`<command>` or `judged`), a `## Rules` section holding neither bullets nor `— none: why`, and a malformed `— files:` mark (one `— files:` line per plan under `## Context`, entries joined by `·` — `— files: ~ \`<path>\` · + \`<path>\`` — each entry a `+`, `~` or `−` then a concrete file path, backticked when the path has a space), naming the line and its words; a second `— files:` line is refused as one line only. `## Files` is composed by `withFileChanges` from the Context marks and must not be hand-written: a hand-written `## Files` alongside marks is replaced by the composition, and one with no marks is refused naming the Context line. `## Rules` is the one optional written section and may be omitted; `## Files` is composed, not optional; every other written section is required, and any other heading is yours. `## Verification` was `## Done`, and `## Definition of Done` before that: a stored file that still says either is refused by the heading it is missing, never read as the section.
 
 Approval signs every section: one digest each, from the parser's words. A tick or a re-wrap
 keeps the signature; one edited sentence names the section that moved. The ledger also records `closed`: the

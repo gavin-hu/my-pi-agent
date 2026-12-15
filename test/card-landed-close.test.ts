@@ -57,6 +57,8 @@ const PLAN = [
 	"## Context",
 	"A card's landing is the only close.",
 	"",
+	"— files: ~ `extensions/plan/index.ts`",
+	"",
 	"## Contracts",
 	"",
 	"— none: no interface moves in this plan",
@@ -89,7 +91,7 @@ const PLAN = [
 	"",
 	"## Files",
 	"",
-	"- ~ `extensions/plan/index.ts` — the close and its catch-up",
+	"- ~ `extensions/plan/index.ts`",
 ].join("\n");
 
 /** The merge the fake landing announces, and its moment. */

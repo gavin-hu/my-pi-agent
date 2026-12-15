@@ -32,6 +32,8 @@ const MINIMAL = [
 	"## Context",
 	"Why now.",
 	"",
+	"— files: ~ `extensions/plan/prune.ts`",
+	"",
 	"## Contracts",
 	"",
 	"— none: no interface moves in this plan",
@@ -65,7 +67,7 @@ const MINIMAL = [
 	"",
 	"## Files",
 	"",
-	"- ~ `extensions/plan/prune.ts` — one pass instead of a loop",
+	"- ~ `extensions/plan/prune.ts`",
 ].join("\n");
 
 /** One agent directory for this suite: a minimal install still keeps its plans somewhere. */

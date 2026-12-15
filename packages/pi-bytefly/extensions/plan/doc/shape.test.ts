@@ -86,18 +86,19 @@ describe("the shape table", () => {
 		// prompt's bullets print the rows, and the skeleton `enter` answers shows it under each heading.
 		// A description that named the marks too was the third copy #1641 removed.
 		const taught = SHAPE_RULES.map((rule) => rule.teaches).join("\n");
-		for (const mark of ["— files:", "- ~ path", "— guard:", "— gate:", "— run:", "— judged"]) {
+		for (const mark of ["— files: ~ `<path>` · + `<path>`", "— guard:", "— gate:", "— run:", "— judged"]) {
 			expect(taught).toContain(mark);
 			expect(contractBullets().join("\n")).toContain(mark);
 			expect(DESCRIPTION, "the description restates no grammar").not.toContain(mark);
 		}
 		expect(taught).not.toContain("— keeps:");
 		expect(taught).not.toContain("— reproduces:");
-		// A specimen is a line to copy, so its file line names a file: the mark's teaching spelling is
-		// `- ~ path`, and the skeleton's is the specimen's own `- ~ \`src/fetch.ts\``.
-		for (const mark of ["— files:", "- ~ `src/fetch.ts`", "— guard:", "— gate:", "— run:", "— judged"]) {
+		// The skeleton teaches the canonical Context mark with angle-bracket placeholders, and hands
+		// the writer no competing `## Files` list.
+		for (const mark of ["— files: ~ `<path>` · + `<path>`", "- <rule>", "- <risk>", "- [ ] <claim>", "— guard:"]) {
 			expect(planSkeleton()).toContain(mark);
 		}
+		expect(planSkeleton()).not.toContain("## Files");
 		expect(planSkeleton()).not.toContain("— keeps:");
 		expect(planSkeleton()).not.toContain("— reproduces:");
 		expect(planSkeleton()).not.toContain("→");
@@ -169,7 +170,7 @@ describe("one fault per fix", () => {
 		// The specimen is the row's, and a refusal that quotes it is a sentence a writer cannot act on:
 		// the `## Files` refusal printed `- ~ src/a.ts` ten times for ten lines it had read (#1743).
 		const bodies = [
-			withFiles(["- a.ts", "- server.ts"]),
+			BODY.replace("— files: ~ src/fetch.ts", "— files: junk"),
 			threeFaults(),
 			BODY.replace("— keeps: it shows → it still shows", "— keeps: it shows"),
 		];
@@ -353,21 +354,20 @@ describe("the section composed from the marks", () => {
 		expect(section.indexOf("src/bucket.ts")).toBeLessThan(section.indexOf("src/fetch.ts"));
 	});
 
-	test("keeps a hand-written section rather than replacing it", () => {
-		// The fallback, and the half that must not be lost: a hand edit or a refine keeps its own words,
-		// so the section is composed only when the body has none.
+	test("replaces a hand-written section with the marks' composition", () => {
 		const written = `${BODY}\n\n## Files\n\n- ~ \`src/fetch.ts\` — a bucket per host`;
 		const composed = composeSchemaTwo({ content: written });
 		expect(composed.ok).toBe(true);
 		if (!composed.ok) return;
 		expect(composed.body.split("## Files")).toHaveLength(2);
-		expect(composed.body).toContain("a bucket per host");
+		expect(composed.body).not.toContain("a bucket per host");
 	});
 
-	test("refuses two spellings that disagree, naming each side", () => {
-		// The review's row, not a silent correction: the only reader who can settle it is the writer.
-		const written = `${BODY}\n\n## Files\n\n- ~ \`src/hand.ts\``;
-		expect(refusalOf(written)).toContain("disagree");
+	test("refuses a hand-written section with no marks, naming the Context line", () => {
+		const unmarked = BODY.replace("— files: ~ src/fetch.ts", "The files are not marked.");
+		const message = refusalOf(`${unmarked}\n\n## Files\n\n- ~ \`src/hand.ts\``);
+		expect(message).toContain("must not be hand-written");
+		expect(message).toContain("`## Context`");
 	});
 });
 
