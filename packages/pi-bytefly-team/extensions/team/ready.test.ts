@@ -90,9 +90,9 @@ describe("a contract that became approvable", () => {
 		expect(sent[0]?.text).toContain('Contract ready: #1 "One"');
 		expect(sent[0]?.text).toContain("present it with `card` action `present`");
 		expect(sent[0]?.text).toContain("`/board sign 1`");
-		expect(boardResultText(done)).toContain(`told ${LEAD}`);
+		expect(boardResultText(done)).toContain(`${LEAD} was told`);
 		// The transcript block reads the same clause without the body's continuation indent.
-		expect(done.details.told).toBe(`told ${LEAD}`);
+		expect(done.details.told).toBe(`${LEAD} was told`);
 	});
 
 	test("says nothing for a write that changed nothing", async () => {
@@ -180,7 +180,7 @@ describe("a contract that became approvable", () => {
 
 		const done = await who.peer.callCard({ action: "contract", id: "1", path: plan, verify: VERIFY });
 		expect(sent[0]?.to).toBe(ADDRESS);
-		expect(boardResultText(done)).toContain(`told ${ADDRESS}`);
-		expect(done.details.told).toBe(`told ${ADDRESS}`);
+		expect(boardResultText(done)).toContain(`${ADDRESS} was told`);
+		expect(done.details.told).toBe(`${ADDRESS} was told`);
 	});
 });

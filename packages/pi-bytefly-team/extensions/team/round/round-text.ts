@@ -325,27 +325,33 @@ export function noRecordOf(owner: RosterLabel, roster: readonly RosterLabel[] | 
 	return roster !== undefined && recordOf(roster, owner) === undefined;
 }
 /**
- * What a sign's run was, as one clause: ``· ran `bun run check` in the checkout (exit 0, main @ 3ccd9cda)``.
+ * What a sign's run was, as one clause: ``· `bun run check` passed in the checkout (main @ 3ccd9cda)``.
  *
  * Three surfaces print it — the transcript's card, the person's `/board sign` line, and the page's
  * dialog — and all three read the one record, so the sentence is here rather than a third time
- * beside the third printer. `checkout` replaces the path it was derived from: the checkout is the
- * tree everybody knows, while a worktree keeps its path, because that is the tree a reviewer has to
- * enter to reproduce a red. A record written before the tree was named has neither, and reads
- * exactly as it did.
+ * beside the third printer. The verdict is a word (`passed`, or `failed (exit N)`) rather than an
+ * exit code, and the commit is its short form, as `landedClause` prints it. `checkout` replaces the
+ * path it was derived from: the checkout is the tree everybody knows, while a worktree shortens to
+ * its `.pi/worktrees/<name>` path — the name a reviewer types to enter it — and keeps the branch.
+ * A record written before the tree was named has neither, and prints its path and short commit.
  *
  * The repository's size gate rides at the end **only when it was skipped** (#481): a gate that did not
- * run is a fact the sign owes its reader, while `ran` is the answer in every repository that keeps the
- * gates — a constant segment trains a reader to skip the one that carries news.
+ * run is a fact the sign owes its reader, while `passed` is the answer in every repository that keeps
+ * the gates — a constant segment trains a reader to skip the one that carries news.
  *
  * Its source crosses as `RAN_CLAUSE_JS`, so a spliced body may spell none of `.replace`'s
  * replacement patterns.
  */
 export function ranClause(run: Verification | undefined): string {
 	if (run === undefined) return "";
-	const where = run.checkout === true ? " in the checkout" : run.root === undefined ? "" : " in " + run.root;
-	const tree = run.branch === undefined ? run.sha : run.branch + (run.sha === undefined ? "" : " @ " + run.sha);
-	const facts = "exit " + run.exit + (tree === undefined ? "" : ", " + tree);
+	const marker = "/.pi/worktrees/";
+	const cut = run.root === undefined ? -1 : run.root.indexOf(marker);
+	const place = run.root === undefined || cut < 0 ? run.root : ".pi/worktrees/" + run.root.slice(cut + marker.length);
+	const where = run.checkout === true ? " in the checkout" : place === undefined ? "" : " in " + place;
+	const sha = run.sha === undefined ? undefined : run.sha.slice(0, 7);
+	const tree = run.branch === undefined ? sha : run.branch + (sha === undefined ? "" : " @ " + sha);
+	const verdict = run.exit === 0 ? "passed" : "failed (exit " + run.exit + ")";
+	const atTree = tree === undefined ? "" : " (" + tree + ")";
 	const gates =
 		run.sizeGates === undefined || !("skipped" in run.sizeGates)
 			? ""
@@ -369,7 +375,7 @@ export function ranClause(run: Verification | undefined): string {
 					: run.clean === false
 						? ", and does not merge clean: sync before the sign, then present again"
 						: ": sync before the merge, or the sign names a tree the landing will not reproduce");
-	return " · ran `" + run.cmd + "`" + where + " (" + facts + ")" + gates + moved;
+	return " · `" + run.cmd + "` " + verdict + where + atTree + gates + moved;
 }
 
 /** The same body, as the browser receives it: one wording for what ran, on both surfaces. */
