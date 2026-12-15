@@ -100,21 +100,21 @@ export function renderOutline(
 	const current = list.querySelector("[aria-current]")?.getAttribute("data-id") ?? "";
 	list.replaceChildren();
 	for (const item of entries) {
-		const li = el("li", "lvl-" + item.level);
+		const li = el("li", "review-outline__item review-outline__item--" + item.level);
 		// Every row is one height (card 1631): the size is the number printed beside the name, not the
 		// row's height, so the li carries no size of its own.
-		const link = el("a");
+		const link = el("a", "bf-outline__link");
 		link.href = "#" + item.id;
 		link.setAttribute("data-id", item.id);
 		// The header's second row says this name while the reader is in the section; the rail is the
 		// only place it is spelled, so the echo reads the attribute rather than a second copy.
 		link.setAttribute("data-title", item.text);
 		if (item.id === current) link.setAttribute("aria-current", "true");
-		const label = el("span", "review-nav__link");
+		const label = el("span", "bf-outline__label");
 		label.textContent = item.text;
 		link.appendChild(label);
 		if (item.changed) {
-			const dot = el("span", "review-changed");
+			const dot = el("span", "review-outline__changed");
 			dot.setAttribute("role", "img");
 			dot.setAttribute("aria-label", "Changed since your last review");
 			dot.title = "Changed since your last review";
@@ -129,7 +129,7 @@ export function renderOutline(
 					? "1 block removed since your last review"
 					: item.removed + " blocks removed since your last review";
 			link.title = sentence;
-			const removed = el("span", "review-nav__removed");
+			const removed = el("span", "review-outline__removed");
 			removed.setAttribute("role", "img");
 			removed.setAttribute("aria-label", sentence);
 			removed.title = sentence;
@@ -139,7 +139,7 @@ export function renderOutline(
 		// The size, beside the name: the one fact about length now that every row shares a height. It says
 		// what it counts, because a rail reading "Context 7" names neither the section nor the number (#1723).
 		if (item.size !== undefined) {
-			const size = el("span", "review-nav__size");
+			const size = el("span", "review-outline__size");
 			size.textContent = String(item.size);
 			const saidSize = item.size === 1 ? "1 block" : item.size + " blocks";
 			size.setAttribute("role", "img");
@@ -147,7 +147,7 @@ export function renderOutline(
 			size.title = saidSize;
 			link.appendChild(size);
 		}
-		const count = el("span", "review-nav__count");
+		const count = el("span", "review-outline__count");
 		count.hidden = true;
 		// Drawn as empty and filled by the facts below, which are where its sentence is written: the
 		// number and what it counts are the same fact, so the two are painted together.

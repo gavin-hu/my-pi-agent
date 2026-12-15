@@ -215,9 +215,10 @@ gutter with no sign and one number, and it is gone.
 
 ## Markup atoms and escaping
 
-`docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`, `keysSheet`,
+`docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`, `outline`, `keysSheet`,
 `keysButton`, `liveChip`, `reloadChip`, and `pageFooter` return strings; `dialog` and `tabStrip`
-return `Html`. `tabStrip` (in `tabs.ts`) is the strip's one entry: its `mode` decides the roles
+return `Html`. `outline` writes the kit's `bf-outline` recipe around the list a page's client fills,
+so every section list starts as the same titled `nav` and keeps only its own link slots. `tabStrip` (in `tabs.ts`) is the strip's one entry: its `mode` decides the roles
 and the paint together, so a page
 names what its strip of places *means* — panels it swaps, a filter that narrows a pane, routes it
 links to — rather than which attributes to write. Its twin for a strip a frame fills is
