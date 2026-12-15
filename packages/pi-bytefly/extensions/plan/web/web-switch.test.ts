@@ -185,7 +185,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review's view switch", () => {
 				],
 			},
 			async (page) => {
-				const chip = await page.$eval("#outline-list li:nth-child(2) .review-nav__removed", (node) => ({
+				const chip = await page.$eval("#outline-list li:nth-child(2) .review-outline__removed", (node) => ({
 					text: node.textContent,
 					label: node.getAttribute("aria-label"),
 					hidden: (node as unknown as { hidden: boolean }).hidden,
