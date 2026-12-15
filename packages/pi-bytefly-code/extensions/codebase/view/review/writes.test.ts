@@ -57,11 +57,11 @@ gated("the review page's writes", () => {
 			await withPage(async (page, fixture) => {
 				await startComment(page, "stale note");
 				fixture.move();
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 
 				await page.waitForSelector("#reload-hint", { state: "visible", timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("#rv-toast").textContent()).toContain("reload");
-				expect(await page.locator(".rv-compose__area").inputValue()).toBe("stale note");
+				expect(await page.locator(".bf-textarea").inputValue()).toBe("stale note");
 			});
 		},
 		CASE_MS,
@@ -77,7 +77,7 @@ gated("the review page's writes", () => {
 		async () => {
 			await withPage(async (page) => {
 				await startComment(page, "saved one");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 
 				await page
@@ -88,7 +88,7 @@ gated("the review page's writes", () => {
 					.first()
 					.click();
 				await page.locator("#rv-sel-comment").click();
-				await page.locator(".rv-compose__area").fill("still typing this");
+				await page.locator(".bf-textarea").fill("still typing this");
 				expect(await page.locator("#rv-send").textContent()).toBe("Send feedback 2");
 
 				await page.locator("#rv-send").click();
@@ -146,13 +146,13 @@ gated("the review page's writes", () => {
 						.first()
 						.click();
 					await page.locator("#rv-sel-comment").click();
-					await page.locator(".rv-compose__area").fill("the two hundredth");
+					await page.locator(".bf-textarea").fill("the two hundredth");
 					// The flush saves in DOM order: the context composer is #200 and is accepted, the
 					// added-line one after it is refused by the cap, and that refused text is the one
 					// that has to stay where the reviewer left it.
 					await page.locator(".bf-diff-line--add .browse-diff-no").filter({ hasText: /^\d+$/ }).first().click();
 					await page.locator("#rv-sel-comment").click();
-					await page.locator(".rv-compose", { hasText: "a.ts:19" }).locator(".rv-compose__area").fill("over the cap");
+					await page.locator(".rv-compose", { hasText: "a.ts:19" }).locator(".bf-textarea").fill("over the cap");
 					expect(await page.locator("#rv-send").textContent()).toBe(`Send feedback ${MAX_COMMENTS + 1}`);
 
 					await page.locator("#rv-send").click();
@@ -166,7 +166,7 @@ gated("the review page's writes", () => {
 					);
 					expect(await page.locator("#rv-send-dialog").isVisible()).toBe(false);
 					expect(await page.locator(".rv-compose").count()).toBe(1);
-					expect(await page.locator(".rv-compose__area").inputValue()).toBe("over the cap");
+					expect(await page.locator(".bf-textarea").inputValue()).toBe("over the cap");
 					expect(await page.locator("#rv-send").textContent()).toBe(`Send feedback ${MAX_COMMENTS + 1}`);
 				},
 				{ start: 17 },
@@ -200,9 +200,9 @@ gated("the review page's writes", () => {
 					expect(await page.locator("#rv-selbar-ref").textContent()).toBe("a.ts:17-19");
 
 					await page.keyboard.press("c");
-					expect(await page.locator(".rv-compose__head").textContent()).toContain("comment on a.ts:17-19");
-					await page.locator(".rv-compose__area").fill("these three");
-					await page.locator(".rv-compose__acts .bf-btn--primary").click();
+					expect(await page.locator(".bf-composer__head").textContent()).toContain("comment on a.ts:17-19");
+					await page.locator(".bf-textarea").fill("these three");
+					await page.locator(".bf-composer__row .bf-btn--primary").click();
 					await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 
 					// The quote is the rows the reviewer highlighted, read from the page they saw.
@@ -316,7 +316,7 @@ gated("the review page's writes", () => {
 			await withPage(
 				async (page) => {
 					await startComment(page, "one");
-					await page.locator(".rv-compose__acts .bf-btn--primary").click();
+					await page.locator(".bf-composer__row .bf-btn--primary").click();
 					await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 					const facts = await page.locator("#cb-facts").textContent();
 					expect(facts).toContain("main...HEAD");
@@ -324,7 +324,7 @@ gated("the review page's writes", () => {
 					expect(await page.locator("#rv-send").textContent()).toBe("Send feedback 1");
 
 					await startComment(page, "two");
-					await page.locator(".rv-compose__acts .bf-btn--primary").click();
+					await page.locator(".bf-composer__row .bf-btn--primary").click();
 					// The second write's thread is the state the count below reads.
 					await page.waitForFunction(
 						() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 2,

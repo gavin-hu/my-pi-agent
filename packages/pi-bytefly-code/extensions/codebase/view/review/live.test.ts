@@ -87,7 +87,7 @@ gated("the review page's live frames", () => {
 				await page.waitForSelector('#rv-live[data-state], .bf-live:has-text("live")', { timeout: REVIEW_PAINT_MS });
 
 				await startComment(page, "hold this");
-				const area = page.locator(".rv-compose__area");
+				const area = page.locator(".bf-textarea");
 				expect(await area.inputValue()).toBe("hold this");
 				expect(await page.locator(".rv-thread").count()).toBe(0);
 
@@ -100,7 +100,7 @@ gated("the review page's live frames", () => {
 
 				// Closing the box is what applies it. The comment exists only in the frame, so a page
 				// that reloaded would have nothing to draw: seeing it is the flush, not a fresh load.
-				await page.locator(".rv-compose__acts .bf-btn--ghost").click();
+				await page.locator(".bf-composer__row .bf-btn--ghost").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				expect(await page.locator(".rv-thread .bf-comment__body").textContent()).toBe("from another tab");
 				// The other half of the same defect: the comment is drawn *and* the count agrees with it.
@@ -138,7 +138,7 @@ gated("the review page's live frames", () => {
 		async () => {
 			await withLivePage(async (page) => {
 				await pressComment(page);
-				await page.waitForSelector(".rv-compose__area", { timeout: REVIEW_PAINT_MS });
+				await page.waitForSelector(".bf-textarea", { timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("#reload-hint").isHidden()).toBe(true);
 			});
 		},
@@ -153,7 +153,7 @@ gated("the review page's live frames", () => {
 				// run must not be a gate, or a closed page would look like a moved tree and refuse typing.
 				fixture.closePage();
 				await pressComment(page);
-				await page.waitForSelector(".rv-compose__area", { timeout: REVIEW_PAINT_MS });
+				await page.waitForSelector(".bf-textarea", { timeout: REVIEW_PAINT_MS });
 			});
 		},
 		CASE_MS,
@@ -168,7 +168,7 @@ gated("the review page's live frames", () => {
 		async () => {
 			await withLivePage(async (page) => {
 				await startComment(page, "one note");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				await page.locator("#rv-send").click();
 				await page.waitForFunction(

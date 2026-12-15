@@ -207,7 +207,7 @@ describe("the review threads and writes", () => {
 			className: "rv-compose",
 			attrs: { "data-path": "a.ts", "data-line": "1", "data-side": "new" },
 		});
-		const area = fakeNode(fake.doc, "textarea", { className: "rv-compose__area" });
+		const area = fakeNode(fake.doc, "textarea", { className: "bf-textarea" });
 		area.value = "draft text";
 		wrap.appendChild(area);
 		fake.doc.body.appendChild(wrap);
@@ -273,7 +273,7 @@ describe("the review threads and writes", () => {
 			className: "rv-compose",
 			attrs: { "data-draft-id": "d1", "data-path": "a.ts", "data-line": "1", "data-side": "new" },
 		});
-		const area = fakeNode(fake.doc, "textarea", { className: "rv-compose__area" });
+		const area = fakeNode(fake.doc, "textarea", { className: "bf-textarea" });
 		area.value = "new note";
 		wrap.appendChild(area);
 		fake.doc.body.appendChild(wrap);
