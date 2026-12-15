@@ -38,22 +38,66 @@ export const LEGACY_FILES: ReadonlyArray<readonly [file: string, section: string
 /** A section that has since been renamed, as `[old, new]`. */
 export const LEGACY_SECTIONS: ReadonlyArray<readonly [from: string, to: string]> = [["document", "file-read"]];
 
+/** A path into the shared document: a section, then the keys below it. */
+type ConfigPath = readonly [section: string, ...keys: string[]];
+
 /**
- * A key that has moved to another section, as `[from, key, to, as?]`.
+ * A path that has moved, as `[from, to]`.
  *
- * The team became a project's own: its list left `board`, whose section is now only the two lane
- * limits. The path, though, is what a file states, so the move is this script's — an existing
- * `board.teammates` is read by nothing and would leave a project with no team at all.
- *
- * The pen became a section of its own, and its three rules left `board` with it. One is renamed on
- * the way — the file's `authority` is the pen's `who` — which is the fourth element: the key's name
- * at the target, when it is not the same word.
+ * The round's settings are one `team` section now: the lane limits and the names left `board`, the
+ * pen's rules left `board` and then `pen`, and mail retention left `session-bus`. A move is a whole
+ * path so a nested object (`board.wip`) and a renamed leaf (`session-bus.messageTtlMinutes`) are one
+ * shape; the target wins on conflict, and an emptied source container is removed.
  */
-export const LEGACY_KEYS: ReadonlyArray<readonly [from: string, key: string, to: string, as?: string]> = [
-	["board", "teammates", "team"],
-	["board", "authority", "pen", "who"],
-	["board", "waiver", "pen"],
-	["board", "gate", "pen"],
+export const LEGACY_PATHS: ReadonlyArray<readonly [from: ConfigPath, to: ConfigPath]> = [
+	[
+		["board", "wip"],
+		["team", "wip"],
+	],
+	[
+		["board", "teammates"],
+		["team", "names"],
+	],
+	[
+		["team", "teammates"],
+		["team", "names"],
+	],
+	[
+		["board", "authority"],
+		["team", "pen", "authority"],
+	],
+	[
+		["board", "waiver"],
+		["team", "pen", "waiver"],
+	],
+	[
+		["board", "gate"],
+		["team", "land", "gate"],
+	],
+	[
+		["pen", "who"],
+		["team", "pen", "authority"],
+	],
+	[
+		["pen", "waiver"],
+		["team", "pen", "waiver"],
+	],
+	[
+		["pen", "gate"],
+		["team", "land", "gate"],
+	],
+	[
+		["session-bus", "messageTtlMinutes"],
+		["team", "mail", "ttlMinutes"],
+	],
+	[
+		["session-bus", "unheldGraceMinutes"],
+		["team", "mail", "unheldGraceMinutes"],
+	],
+	[
+		["session-bus", "clearOnRead"],
+		["team", "mail", "clearOnRead"],
+	],
 ];
 
 /**
@@ -104,7 +148,7 @@ export function migrateDocument(document: Record<string, unknown>): {
 	/** The keys it retired because no loader reads them any more, as `#section.key`. */
 	retired: string[];
 } {
-	const next = { ...document };
+	const next = cloneRecord(document);
 	const moved: string[] = [];
 	const retired: string[] = [];
 	let changed = false;
@@ -121,29 +165,19 @@ export function migrateDocument(document: Record<string, unknown>): {
 	}
 	if (movedPrice) next.price = price;
 
-	for (const [from, key, to, as] of LEGACY_KEYS) {
-		if (!isRecord(next[from]) || !(key in next[from])) continue;
-		const source = { ...(next[from] as Record<string, unknown>) };
-		const target = isRecord(next[to]) ? { ...next[to] } : {};
-		const name = as ?? key;
-		// A section that already states the key keeps it: the loader reads that one, and the old key
-		// is dropped because nothing reads it any more.
-		if (!(name in target)) target[name] = source[key];
-		next[to] = target;
-		delete source[key];
-		if (Object.keys(source).length === 0) delete next[from];
-		else next[from] = source;
-		moved.push(`${from}.${key} -> #${to}.${name}`);
+	for (const [from, to] of LEGACY_PATHS) {
+		if (!hasPath(next, from)) continue;
+		const value = getPath(next, from);
+		const targetStated = hasPath(next, to);
+		deletePath(next, from);
+		if (!targetStated) writePath(next, to, value);
+		moved.push(`${from.join(".")} -> #${to.join(".")}`);
 		changed = true;
 	}
 
 	for (const [section, key] of RETIRED_KEYS) {
-		const source = next[section];
-		if (!isRecord(source) || !(key in source)) continue;
-		const kept = { ...source };
-		delete kept[key];
-		if (Object.keys(kept).length === 0) delete next[section];
-		else next[section] = kept;
+		if (!hasPath(next, [section, key])) continue;
+		deletePath(next, [section, key]);
 		retired.push(`#${section}.${key}`);
 		changed = true;
 	}
@@ -158,6 +192,69 @@ export function migrateDocument(document: Record<string, unknown>): {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return !!value && typeof value === "object" && !Array.isArray(value);
+}
+
+/** A copy deep enough that a path move cannot write through to the caller's document. */
+function cloneRecord(record: Record<string, unknown>): Record<string, unknown> {
+	const copy: Record<string, unknown> = {};
+	for (const [key, value] of Object.entries(record)) copy[key] = isRecord(value) ? cloneRecord(value) : value;
+	return copy;
+}
+
+/** Whether a document states the leaf at `path`, along object ancestors only. */
+function hasPath(document: Record<string, unknown>, path: ConfigPath): boolean {
+	let current: unknown = document;
+	for (const key of path) {
+		if (!isRecord(current) || !Object.hasOwn(current, key)) return false;
+		current = current[key];
+	}
+	return true;
+}
+
+/** The value at a path the document states. */
+function getPath(document: Record<string, unknown>, path: ConfigPath): unknown {
+	let current: unknown = document;
+	for (const key of path) current = (current as Record<string, unknown>)[key];
+	return current;
+}
+
+/** Set a leaf, creating or replacing intermediate objects as needed. */
+function writePath(document: Record<string, unknown>, path: ConfigPath, value: unknown): void {
+	const [section, ...keys] = path;
+	let current = isRecord(document[section]) ? (document[section] as Record<string, unknown>) : {};
+	document[section] = current;
+	for (let index = 0; index < keys.length - 1; index += 1) {
+		const key = keys[index] as string;
+		const child = isRecord(current[key]) ? (current[key] as Record<string, unknown>) : {};
+		current[key] = child;
+		current = child;
+	}
+	const leaf = keys.at(-1);
+	if (leaf !== undefined) current[leaf] = value;
+}
+
+/** Delete a leaf and every ancestor it leaves empty, up to the section. */
+function deletePath(document: Record<string, unknown>, path: ConfigPath): void {
+	const [section, ...keys] = path;
+	const prune = (node: Record<string, unknown>, index: number): boolean => {
+		const key = keys[index] as string;
+		if (index === keys.length - 1) {
+			delete node[key];
+		} else {
+			const child = node[key];
+			if (isRecord(child)) {
+				if (prune(child, index + 1)) delete node[key];
+				else node[key] = child;
+			} else {
+				return false;
+			}
+		}
+		return Object.keys(node).length === 0;
+	};
+	const sectionValue = document[section];
+	if (!isRecord(sectionValue)) return;
+	if (prune(sectionValue, 0)) delete document[section];
+	else document[section] = sectionValue;
 }
 
 /** Migrate one scope (its `bytefly.json` and the legacy files beside it). */

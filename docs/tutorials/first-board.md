@@ -20,7 +20,7 @@ its cards and takes one, and neither is a shell command.
 A card's owner is the name this session joined under, and with the session bus
 loaded — how the pack ships — the `board` and `card` tools are offered only to a
 session on the team. A bare `/team join` draws the first free name from
-`team.teammates`; the label is what a peer addresses and what a card prints as its
+`team.names`; the label is what a peer addresses and what a card prints as its
 owner. `/team leave` ends it.
 
 ## Open the board
@@ -174,7 +174,7 @@ board: #1 work signed by the person · ran `bun test test/webhook.test.ts && bun
 The line adds what ran, where, and its exit code, because that is the one fact a
 person at a keyboard cannot read off the card. A session signs with the `card` tool
 only a card it does not hold — it releases it first — and only where
-`pen.who` is `lead`; the slash command above needs neither, because it
+`team.pen.authority` is `lead`; the slash command above needs neither, because it
 writes the person's signature. Every sign tells the owner over the session bus, so
 the person waiting knows the lane opened.
 

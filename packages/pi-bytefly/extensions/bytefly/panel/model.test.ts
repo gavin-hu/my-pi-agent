@@ -291,7 +291,7 @@ describe("panel text projection", () => {
 			"Snapshot before a turn: On",
 			"Plan limit: 3",
 			"Execute limit: 5",
-			"Teammates: gavin, tom, jack, mike, sam",
+			"Names: gavin, tom, jack, mike, sam",
 		]) {
 			expect(lines.join("\n"), row).toContain(row);
 		}

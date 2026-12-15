@@ -85,7 +85,7 @@ describe("the read door with clearOnRead stated", () => {
 	/** A joined session on a bus whose project file turns clearing on. */
 	async function clearingSession(dir: string): Promise<Awaited<ReturnType<typeof createSessionBus>>> {
 		await mkdir(join(dir, ".pi"), { recursive: true });
-		await writeFile(join(dir, ".pi", "bytefly.json"), JSON.stringify({ "session-bus": { clearOnRead: true } }));
+		await writeFile(join(dir, ".pi", "bytefly.json"), JSON.stringify({ team: { mail: { clearOnRead: true } } }));
 		const session = createSessionBus({} as ExtensionAPI, {
 			dir,
 			repo: { root: dir, key: "shared" },

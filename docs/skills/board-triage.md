@@ -52,7 +52,7 @@ for a slot is never linked with `dependsOn`, which is between waves.
 then `card show` for the candidates that
 need paths, notes or dependencies, and a tree read where a duplicate's root cause or a stale
 card's fix has to be confirmed — bounded to the two cards and the one symbol, error string or
-test they name. The limits come from `board.wip` in `bytefly.json` (`plan`, `execute`,
+test they name. The limits come from `team.wip` in `bytefly.json` (`plan`, `execute`,
 `perOwner`, clamped 1..20, the project's file under `.pi/` over the global one); the defaults
 are plan 3, execute 5, one card per session. The triage never reads the card store directly
 and never runs the project's full check.

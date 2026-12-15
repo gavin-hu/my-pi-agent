@@ -1,14 +1,4 @@
-/**
- * What each operation does: the gates, the lane changes, and the sentence a refusal carries.
- *
- * Split from `rules.ts`, which owns the operation table, the dispatch, and the one write: this module
- * answers "may this happen, and what would it change" and never touches the store. `lead.ts` owns the one
- * operation beside it, because its gate reads a fact from outside the card.
- *
- * Three shapes of answer. `{ error }` is a refusal and leaves the card untouched. `{ changed: false }` is a
- * no-op whose preconditions already hold, so nothing is written and the revision does not move. `{ fields:
- * null, changed: true }` changes the board without the record — `archive`, and the store's write.
- */
+/** The gates, lane changes and refusal sentences, split from `rules.ts`. */
 
 import {
 	CLOSE_BY_INSTRUCTION,
@@ -25,7 +15,8 @@ import {
 import {
 	type Actor,
 	CONTRACT_LINES,
-	type ContractField,
+	type ContractWrite,
+	delegationFor,
 	mergedContract,
 	missingContractFields,
 	normalizeContractField,
@@ -38,7 +29,7 @@ import {
 	normalizeType,
 	priorityOf,
 } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
-import type { WipLimits } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { effectiveAuthority, type WipLimits } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { isPerson, penMark, promiseEvidence, signedAs, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { listOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ArtifactProof, CardOp, LandingVerdict, Prepared } from "./answer.ts";
@@ -51,12 +42,7 @@ import { type BoardIndex, dependedOn, lanesText } from "../board/links.ts";
 import { normalizeDepends, openDependentsOf, waitingOn } from "../board/links.ts";
 import { releasedSigns, withoutRequest, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
 
-/**
- * The pool facts an answer clears: an offer, the peer it named, and the shelf.
- *
- * One constant because they are one fact — the card was answered — so a claim, a release and a shelve
- * cannot clear two of the three and leave a card reading as offered months after somebody took it.
- */
+/** The pool facts an answer clears: an offer, the peer it named, and the shelf. */
 const ANSWERED = { offeredAt: undefined, offeredTo: undefined, waiting: undefined } as const;
 
 /** Pull a backlog card into `plan`: the one door into the work. */
@@ -96,7 +82,14 @@ export function move(
 	if (card.owner === undefined) {
 		return { error: `${cardRef(card.id)} is unclaimed; claim it before moving it to ${target}.` };
 	}
-	const denied = mayMove(card, actor, target, op.holder, op.ownerLabel, config.authority);
+	const denied = mayMove(
+		card,
+		actor,
+		target,
+		op.holder,
+		op.ownerLabel,
+		effectiveAuthority(config.authority, card.contract),
+	);
 	if (denied !== undefined) return { error: denied };
 	if (target === "backlog") {
 		return { error: `${cardRef(card.id)} cannot be moved to backlog; release it instead.` };
@@ -274,6 +267,7 @@ export function contractOp(
 	op: Extract<CardOp, { kind: "contract" }>,
 	actor: Actor,
 	board: BoardIndex,
+	config: BoardConfig,
 ): Prepared {
 	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; its plan cannot change.` };
 	// `execute` re-plans too: changing the promise is what drops the approval, and only this write
@@ -289,10 +283,8 @@ export function contractOp(
 		};
 	}
 	const fields: Partial<Card> = {};
-	const changed: Partial<Record<ContractField, string>> = {};
-	// The command is a contract line like the other three: a changed one drops the sign, because a
-	// spot-check that ran the old command is evidence for a promise the card no longer makes. The
-	// lines are asked before the plan is proved, so a field refusal costs no stat.
+	const changed: ContractWrite = {};
+	// The command is a contract line like the others: a changed one drops the sign.
 	for (const field of CONTRACT_LINES) {
 		const raw = op[field];
 		if (raw === undefined) continue;
@@ -300,6 +292,13 @@ export function contractOp(
 		if ("error" in parsed) return { error: parsed.error };
 		if (parsed.text !== card.contract?.[field]) changed[field] = parsed.text;
 	}
+	// Delegation is materialized on every contract write, under the board's ceiling and defaults.
+	const delegation = delegationFor(card.contract, config, op);
+	if (delegation.authority !== card.contract?.authority) changed.authority = delegation.authority;
+	if (delegation.waiver !== card.contract?.waiver) changed.waiver = delegation.waiver;
+	if (delegation.deps !== card.contract?.deps) changed.deps = delegation.deps;
+	if (delegation.tests !== card.contract?.tests) changed.tests = delegation.tests;
+	if (delegation.paths !== card.contract?.paths) changed.paths = delegation.paths;
 	// Taken where it is asked, as the gate does: a contract lands inside the locked pass.
 	const artifact = proved(op.artifact);
 	if ("error" in artifact) return { error: artifact.error };
@@ -349,7 +348,7 @@ export function approve(
 ): Prepared {
 	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; its contract is closed.` };
 	if (holds(card, actor)) return { error: `${heldBy(card, op.ownerLabel)} ${holderRefusal("approve")}` };
-	const wrongSigner = penRefusal(actor, config.authority);
+	const wrongSigner = penRefusal(actor, effectiveAuthority(config.authority, card.contract));
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The ask is owed while the gate is open. A sign that is already there is this signer's own, and a
 	// repeat of it is the retry its message needs rather than a second signature: refusing it would

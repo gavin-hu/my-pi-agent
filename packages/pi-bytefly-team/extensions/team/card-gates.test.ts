@@ -50,7 +50,7 @@ describe("the flow: contract, approval, spot-check", () => {
 			scopeOut: "No refunds",
 		});
 		expect(result.isError).toBeFalsy();
-		expect(result.details.card?.contract).toEqual({
+		expect(result.details.card?.contract).toMatchObject({
 			goal: "An order is stored once",
 			acceptance: "A retry leaves one order",
 			scopeOut: "No refunds",

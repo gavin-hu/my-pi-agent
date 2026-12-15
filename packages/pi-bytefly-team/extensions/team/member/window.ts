@@ -19,7 +19,6 @@ import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import type { TeamConfig } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
@@ -60,7 +59,7 @@ export interface TeamStore {
 	/** The lock's directory, outside the store a sync client may replicate. */
 	lockDir(): string;
 	/** The team's stated names, read at the call. */
-	config(): TeamConfig;
+	config(): { names: readonly string[] };
 	/** Every card this repository holds, in lane order. */
 	list(): Promise<Card[]>;
 }

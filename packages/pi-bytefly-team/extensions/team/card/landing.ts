@@ -13,7 +13,7 @@ import { type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts"
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Landing } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { normalizeInstruction, type Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { effectiveAuthority, type BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { penRefusal } from "./lead.ts";
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import type { LandingShape, LandingVerdict } from "./answer.ts";
@@ -411,7 +411,7 @@ export function declarationFor(options: {
 	}
 	// The pen, and the holder that need not spend one: a session that holds the card knows how it
 	// landed, and a close is not a signature where the holder is concerned.
-	const pen = penRefusal(actor, options.authority);
+	const pen = penRefusal(actor, effectiveAuthority(options.authority, card.contract));
 	if (!holds(card, actor) && pen !== undefined) {
 		return {
 			error: `${cardRef(card.id)} lands a card by its holder or the pen: ${pen}`,
@@ -447,7 +447,7 @@ export function instructionFor(options: {
 	if (options.raw === undefined) return undefined;
 	const asked = normalizeInstruction(options.raw);
 	if ("error" in asked) return { error: asked.error };
-	const pen = penRefusal(actor, options.authority);
+	const pen = penRefusal(actor, effectiveAuthority(options.authority, card.contract));
 	if (!holds(card, actor) && pen !== undefined) {
 		return { error: `${cardRef(card.id)} is closed by instruction by its holder or the pen: ${pen}` };
 	}

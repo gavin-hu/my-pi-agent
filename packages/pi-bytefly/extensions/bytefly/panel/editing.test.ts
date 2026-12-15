@@ -18,7 +18,7 @@ function clear(component: PanelComponent, times: number): void {
 }
 
 describe("panel text editing", () => {
-	const state = (buffer: string, caret = buffer.length): EditingState => ({ id: "team.teammates", buffer, caret });
+	const state = (buffer: string, caret = buffer.length): EditingState => ({ id: "team.names", buffer, caret });
 
 	test("Esc and Ctrl+C cancel and Enter commits", () => {
 		expect(applyEditKey("\u001b", state("Pi"), 40)).toEqual({ kind: "cancel" });
@@ -30,7 +30,7 @@ describe("panel text editing", () => {
 		const middle = state("Pilot", 2);
 		expect(applyEditKey("\u007f", middle, 40)).toEqual({
 			kind: "update",
-			state: { id: "team.teammates", buffer: "Plot", caret: 1 },
+			state: { id: "team.names", buffer: "Plot", caret: 1 },
 			changed: true,
 		});
 	});
@@ -71,7 +71,7 @@ describe("panel text editing", () => {
 	test("inserts a printable character at the caret", () => {
 		expect(applyEditKey("x", state("Pi", 1), 40)).toEqual({
 			kind: "update",
-			state: { id: "team.teammates", buffer: "Pxi", caret: 2 },
+			state: { id: "team.names", buffer: "Pxi", caret: 2 },
 			changed: true,
 		});
 	});
@@ -101,9 +101,9 @@ describe("panel text editing", () => {
 
 describe("PanelComponent text editing", () => {
 	test("opens the editor on a text row", () => {
-		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { teammates: ["sam"] } } });
+		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { names: ["sam"] } } });
 
-		focusPanel(component, "Teammates");
+		focusPanel(component, "Names");
 		component.handleInput(" ");
 
 		const text = component.render(80).join("\n");
@@ -112,9 +112,9 @@ describe("PanelComponent text editing", () => {
 	});
 
 	test("Space opens the editor on the stored value, with the caret at its end", () => {
-		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { teammates: ["sam"] } } });
+		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { names: ["sam"] } } });
 
-		focusPanel(component, "Teammates");
+		focusPanel(component, "Names");
 		component.handleInput(" ");
 
 		const text = component.render(80).join("\n");
@@ -124,17 +124,17 @@ describe("PanelComponent text editing", () => {
 	});
 
 	test("typing and Enter store the value", async () => {
-		const settings = fakeSettingsSurface({ global: { team: { teammates: ["gavin"] } } });
+		const settings = fakeSettingsSurface({ global: { team: { names: ["gavin"] } } });
 		const { component } = buildPanel({ items: [], section: "settings", settings: settings.surface });
 
-		focusPanel(component, "Teammates");
+		focusPanel(component, "Names");
 		component.handleInput(" ");
 		clear(component, "gavin".length);
 		component.handleInput("sam");
 		component.handleInput("\r");
-		await waitFor(() => settings.changes.includes("project:team.teammates=sam"));
+		await waitFor(() => settings.changes.includes("project:team.names=sam"));
 
-		expect(settings.changes).toContain("project:team.teammates=sam");
+		expect(settings.changes).toContain("project:team.names=sam");
 		expect(component.render(80).join("\n")).toContain(" pending");
 		expect(selectedLine(component)).toContain("sam");
 		// The block names the reload the change asks for once it has the height for it.
@@ -142,25 +142,25 @@ describe("PanelComponent text editing", () => {
 	});
 
 	test("Esc cancels without writing", async () => {
-		const settings = fakeSettingsSurface({ global: { team: { teammates: ["gavin"] } } });
+		const settings = fakeSettingsSurface({ global: { team: { names: ["gavin"] } } });
 		const { component } = buildPanel({ items: [], section: "settings", settings: settings.surface });
 
-		focusPanel(component, "Teammates");
+		focusPanel(component, "Names");
 		component.handleInput(" ");
 		component.handleInput("9");
 		component.handleInput("\u001b");
 		await settle();
 
-		expect(settings.changes.filter((change) => change.includes("team.teammates"))).toEqual([]);
+		expect(settings.changes.filter((change) => change.includes("team.names"))).toEqual([]);
 		expect(component.render(80).join("\n")).not.toContain("9▏");
 	});
 
 	test("keeps the editor open when the runtime refuses the value", async () => {
-		const base = fakeSettingsSurface({ global: { team: { teammates: ["gavin"] } } });
+		const base = fakeSettingsSurface({ global: { team: { names: ["gavin"] } } });
 		const refusing: SettingsSurface = { ...base.surface, setValue: async () => false };
 		const { component } = buildPanel({ items: [], section: "settings", settings: refusing });
 
-		focusPanel(component, "Teammates");
+		focusPanel(component, "Names");
 		component.handleInput(" ");
 		component.handleInput("9");
 		component.handleInput("\r");
@@ -171,7 +171,7 @@ describe("PanelComponent text editing", () => {
 	});
 
 	test("inserts at the caret and refuses characters past the limit", () => {
-		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { board: { wip: { plan: 1 } } } });
+		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { wip: { plan: 1 } } } });
 
 		focusPanel(component, "Plan limit");
 		component.handleInput(" ");
@@ -191,10 +191,10 @@ describe("PanelComponent text editing", () => {
 	});
 
 	test("strips bracketed-paste markers from a pasted value", async () => {
-		const settings = fakeSettingsSurface({ global: { team: { teammates: ["gavin"] } } });
+		const settings = fakeSettingsSurface({ global: { team: { names: ["gavin"] } } });
 		const { component } = buildPanel({ items: [], section: "settings", settings: settings.surface });
 
-		focusPanel(component, "Teammates");
+		focusPanel(component, "Names");
 		component.handleInput(" ");
 		clear(component, "gavin".length);
 		component.handleInput("\x1b[200~a.b\x1b[201~");
@@ -204,7 +204,7 @@ describe("PanelComponent text editing", () => {
 		expect(text).not.toContain("[200~");
 
 		component.handleInput("\r");
-		await waitFor(() => settings.changes.includes("project:team.teammates=a.b"));
-		expect(settings.changes).toContain("project:team.teammates=a.b");
+		await waitFor(() => settings.changes.includes("project:team.names=a.b"));
+		expect(settings.changes).toContain("project:team.names=a.b");
 	});
 });
