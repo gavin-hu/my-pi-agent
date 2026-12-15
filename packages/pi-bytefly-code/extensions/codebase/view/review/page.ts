@@ -30,6 +30,7 @@ import { MAX_COMMENT_LENGTH, MAX_COMMENTS, MAX_QUOTE_LENGTH } from "../../commen
 import { newHref, reviewHref, wholeHref } from "../../transport/review/links.ts";
 import type { DiffSide } from "../../diff/modes.ts";
 import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.ts";
+import { reviewCallouts } from "./callouts.ts";
 import { compareControl } from "./compare.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
 import { REVIEW } from "../../shell/views.ts";
@@ -433,13 +434,12 @@ export function renderReviewPage(input: ReviewPageInput): string {
 						}),
 					)
 					.join("\n");
-	const omitted =
-		snapshot.omitted > 0
-			? `<p class="rv-banner" role="status"><b>${snapshot.omitted} more file${snapshot.omitted === 1 ? "" : "s"}</b> changed in this scope — the page lists the first ${all.length}. Review the rest in a narrower scope.</p>`
-			: "";
-	const banner = stale
-		? `<p class="rv-banner" role="status"><b>The diff moved</b> since this review started — comments stay on the line they named.</p>`
-		: "";
+	const callouts = reviewCallouts({
+		notice: input.notice,
+		omitted: snapshot.omitted,
+		files: all.length,
+		stale,
+	});
 	// The rail's head is the shell's — one field, one strip, one count above the fold, on both
 	// drawings. The diff answers All and Commented: every file in it is changed, so a Changed segment
 	// would be a control that does nothing.
@@ -458,18 +458,11 @@ export function renderReviewPage(input: ReviewPageInput): string {
         <nav class="rv-files" id="rv-rail" aria-label="Changed files">${files.map((file, index) => railRow(file, index, comments, reviewed)).join("\n")}</nav>
         <p class="bf-note" id="rv-rail-empty" hidden><span id="rv-rail-empty-text"></span> <button type="button" class="bf-btn bf-btn--sm" id="rv-rail-clear">Clear filter</button></p>
       </div>`;
-	const refused =
-		input.notice === undefined
-			? ""
-			: `<p class="rv-banner rv-banner--refused" role="status"><b>${escapeHtml(input.notice.title)}</b> ${escapeHtml(input.notice.message)}${input.notice.asked === undefined ? "" : ` Asked for ${escapeHtml(input.notice.asked)}.`}</p>`;
-	const paneBody = `${refused}
-      <p class="rv-filter-note" id="rv-filter-note" hidden><span id="rv-filter-note-text"></span> <button type="button" class="bf-btn" id="rv-filter-clear">Clear</button></p>
-      ${banner}
-      <div class="rv-orphans" id="rv-orphans" hidden>
-        <p class="rv-orphans__head" id="rv-orphans-head" role="status"></p>
-        <div class="rv-orphans__list" id="rv-orphans-list"></div>
-      </div>
-      ${omitted}
+	const paneBody = `${callouts.refused}
+      ${callouts.filterNote}
+      ${callouts.banner}
+      ${callouts.orphans}
+      ${callouts.omitted}
       ${main}`;
 	// The page's tail: the floating bar, the toast, the dialog, the key sheet, the island, the client.
 	const after = `<div class="rv-selbar" id="rv-selbar" data-open="false" role="toolbar" aria-label="Selected lines">
