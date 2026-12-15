@@ -253,7 +253,7 @@ describe("the composer and send dialog", () => {
 		expect(paintSendList(deps)).toBe(1);
 		expect(title.textContent).toBe("Send 1 comment to the session");
 		expect(list.children).toHaveLength(1);
-		expect(list.querySelector(".rv-dialog-path")?.textContent).toBe("a.ts:2 (old)");
+		expect(list.querySelector(".bf-option__ref")?.textContent).toBe("a.ts:2 (old)");
 		expect(confirm.disabled).toBe(false);
 		await openSend(deps);
 		expect(opened).toBe(1);

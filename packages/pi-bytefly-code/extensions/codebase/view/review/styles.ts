@@ -114,11 +114,6 @@ export const REVIEW_CSS = `${RAIL_CSS}
 /* The rail's own empty state and the pane's filter line: both say what a narrowed view hides. */
 .rv-filter-note{margin:var(--space-3) var(--space-5) 0;padding:var(--space-2) var(--space-3);border-left:2px solid var(--accent);background:var(--accent-soft);border-radius:var(--radius-sm);color:var(--muted);font:var(--fs-sm)/1.5 var(--font-ui)}
 .rv-filter-note .bf-btn{margin-left:var(--space-2)}
-.rv-dialog-list{display:flex;flex-direction:column;gap:var(--space-2);max-height:52vh;overflow:auto}
-.rv-dialog-item{border-top:1px solid var(--border);padding-top:var(--space-2)}
-.rv-dialog-item:first-child{border-top:0;padding-top:0}
-.rv-dialog-path{margin:0 0 2px;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim)}
-.rv-dialog-line{margin:0;font-size:var(--fs-sm);white-space:pre-wrap;overflow-wrap:anywhere}
 /* The page rules the diff's line as one row, which is more specific than the kit's narrow
    wrap; below the fold a line wraps here too, because a path or a call is a fact the reader
    came for and an overlay scrollbar is no way to reach it. The attribute is the only owner of

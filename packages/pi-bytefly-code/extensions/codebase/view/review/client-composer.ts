@@ -277,15 +277,15 @@ export function paintSendList(deps: ComposerDeps): number {
 	if (list) {
 		list.replaceChildren();
 		pending.forEach(function (comment) {
-			const item = deps.el("div", "rv-dialog-item");
+			const item = deps.el("div", "bf-option bf-option--stack");
 			item.appendChild(
 				deps.el(
 					"p",
-					"rv-dialog-path",
+					"bf-option__ref",
 					pathRef(comment.rel, comment.line, comment.endLine, comment.side === "old" ? "old" : undefined),
 				),
 			);
-			item.appendChild(deps.el("p", "rv-dialog-line", comment.body));
+			item.appendChild(deps.el("p", "bf-option__text", comment.body));
 			list.appendChild(item);
 		});
 	}
