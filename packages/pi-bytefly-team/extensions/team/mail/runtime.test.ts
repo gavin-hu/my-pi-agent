@@ -572,7 +572,7 @@ describe("labels", () => {
 		lastSeen: -3_600_000,
 	});
 
-	test("a record the bus forgets holds no label, and a peer reaches the taker by name", async () => {
+	test("a record the bus forgets holds no label, and a peer reaches the taker by id", async () => {
 		const dir = scratchDir(temps, "pi-session-bus-");
 		const store = createBusStore({ dir });
 		await store.ensure();
@@ -583,7 +583,7 @@ describe("labels", () => {
 		expect((await lead.status()).me.label).toBe("lead");
 		const peer = runtime(dir, { repo: { root: "/repo", key: "shared" } });
 		await acting(peer, context("/repo", "s10", "peer"));
-		expect((await peer.send({ to: "lead", text: "hi" })).delivered).toEqual(["lead"]);
+		expect(await peer.send({ to: "s9", text: "hi" })).toMatchObject({ delivered: ["lead"] });
 		await lead.stop();
 		await peer.stop();
 	});

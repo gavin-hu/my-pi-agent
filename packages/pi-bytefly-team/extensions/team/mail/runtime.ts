@@ -57,13 +57,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	const pid = options.pid ?? process.pid;
 	const seams: RosterSeams = { alive: options.alive ?? isPidAlive, token: options.startTokenFn ?? startTokenOf };
 
-	/**
-	 * What one record says about its session.
-	 *
-	 * The rule is the roster's, not a copy: the bus writes these records and the page
-	 * reads them, and a second copy of the heartbeat rule is how a dead session keeps its
-	 * label and its claims while the screen already says it is gone.
-	 */
+	/** What one record says about its session, by the roster's own heartbeat rule. */
 	function stateOf(session: SessionRecord, at = now()): RosterState {
 		// Facts first: whether this machine may judge the pid is settled at the read.
 		return rosterStateOf(recordFacts(session, host), at, sessionTtlMs, seams);
@@ -74,29 +68,16 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 
 	let host: string | undefined;
 	let identity: HostIdentity | undefined;
-	/**
-	 * The steps this start skipped, in the words a footer draws — empty unless the identity or the start
-	 * token was not there to have. A reader's payload, and reset with the rest of the start.
-	 */
+	/** The steps this start skipped, in the words a footer draws; reset with the rest of the start. */
 	let degraded: readonly string[] = [];
 	let store: BusStore | undefined;
-	/**
-	 * The row this pane owns, or nothing while it is a reader — and this pointer is the membership: a
-	 * door refuses on `undefined`, and the only writers that maintain it are a join, a leave, and the
-	 * start that adopted it. No flag sits beside it, because two facts that can disagree were the bug.
-	 */
+	/** The row this pane owns, or nothing while it is a reader; this pointer is the membership. */
 	let record: SessionRecord | undefined;
 	/** Who this pane is: the owner a row is looked up by, and what a join mints one from. */
 	let self: PaneFacts | undefined;
 	let stopHeartbeat: (() => void) | undefined;
 	let starting: Promise<void> | undefined;
-	/**
-	 * The asks this session's own reads handed over, and the record id they were read as.
-	 *
-	 * `send` answers a reply from this when the inbox no longer holds the ask — a person's `x` or
-	 * the TTL — and the id is part of the record because a session that rejoined under another one
-	 * inherits nothing it did not read as itself.
-	 */
+	/** The asks this session's own reads handed over, and the record id they were read as. */
 	let shown: { id: string; asks: ShownAsk[] } = { id: "", asks: [] };
 
 	/** The asks this session may answer beyond its inbox, or none when the record names another. */
@@ -539,6 +520,22 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 				const mine = await store.peek(me.id, { limit: MAX_LIMIT });
 				const refused = unaskedReply(mine.mail, replyTo, shownFor(me.id));
 				if (refused !== undefined) throw new Error(refused);
+			}
+			// Role words resolve before name lookup, never falling back to a session with that label.
+			const { roleAddressOf } = await import("@gavin-hu/pi-bytefly/lib/record/team/role-address.ts");
+			const address = roleAddressOf(input.to);
+			if (address !== undefined) {
+				let paths: string[] | undefined;
+				if (input.paths !== undefined) paths = await storedPaths(me, input.paths);
+				return (await import("./roles-send.ts")).sendRole({
+					address,
+					store,
+					sender: { id: me.id, label: me.label },
+					fields: { kind, text, key, replyTo, about, ...(paths === undefined ? {} : { paths }) },
+					stateOf,
+					now,
+					...(input.exclude === undefined ? {} : { exclude: input.exclude }),
+				});
 			}
 			// Which records mail reaches is `resolveRecipients`'s rule, over rows carrying their own
 			// state: the gone exclusion and the sender's own record are read there, once, rather than

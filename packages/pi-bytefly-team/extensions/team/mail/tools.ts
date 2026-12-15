@@ -405,10 +405,16 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							const outcome = sendOutcome(result);
 							if (!outcome.ok) return errorResult(action, outcome.error);
 							const line = notDeliveredLine(result.failed);
-							return textResult([formatAsk(ask, result.delivered), line].filter(Boolean).join("\n"), {
+							const said =
+								result.resolved === undefined
+									? formatAsk(ask, result.delivered)
+									: formatSend(result.delivered, result.messageId, result.resolved);
+							return textResult([said, line].filter(Boolean).join("\n"), {
 								action,
 								askId: ask,
 								delivered: result.delivered,
+								messageId: result.messageId,
+								...(result.resolved === undefined ? {} : { resolved: result.resolved }),
 								...(result.failed.length === 0 ? {} : { failed: result.failed }),
 							});
 						}
@@ -426,12 +432,16 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 						const outcome = sendOutcome(result);
 						if (!outcome.ok) return errorResult(action, outcome.error);
 						const line = notDeliveredLine(result.failed);
-						return textResult([formatSend(result.delivered, result.messageId), line].filter(Boolean).join("\n"), {
-							action,
-							delivered: result.delivered,
-							...(result.failed.length === 0 ? {} : { failed: result.failed }),
-							messageId: result.messageId,
-						});
+						return textResult(
+							[formatSend(result.delivered, result.messageId, result.resolved), line].filter(Boolean).join("\n"),
+							{
+								action,
+								delivered: result.delivered,
+								...(result.resolved === undefined ? {} : { resolved: result.resolved }),
+								...(result.failed.length === 0 ? {} : { failed: result.failed }),
+								messageId: result.messageId,
+							},
+						);
 					}
 					case "withdraw": {
 						// The bus ends the ask and refuses one this session did not send: nothing is removed until

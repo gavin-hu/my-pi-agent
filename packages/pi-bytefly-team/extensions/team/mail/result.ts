@@ -45,6 +45,24 @@ export function resultSections(details: SessionDetails): TailResultInput<BusRow>
 					),
 				);
 			}
+			const human = details.status?.human ?? [];
+			if (human.length > 0) {
+				sections.push(
+					section(
+						human.map((entry) => ({ kind: "orphan" as const, mail: entry })),
+						`Needs you (${human.length})`,
+					),
+				);
+			}
+			const roles = details.status?.roles ?? [];
+			if (roles.length > 0) {
+				sections.push(
+					section(
+						roles.map((role) => ({ kind: "result" as const, label: role.text, tone: "ok" as const })),
+						"Roles",
+					),
+				);
+			}
 			if (claims.length > 0) {
 				sections.push(
 					section(
@@ -172,6 +190,17 @@ export function collapsedLine(theme: Theme, details: SessionDetails, width = Num
 		case "send": {
 			const delivered = details.delivered ?? [];
 			const failed = details.failed ?? [];
+			const resolved = details.resolved;
+			if (resolved !== undefined) {
+				const address = sanitizeLine(resolved.address);
+				if (resolved.outcome === "unheld") {
+					return line([paint(theme, "warn", `Parked in Unheld \u2014 ${address} is vacant`)]);
+				}
+				const who = sanitizeLine(delivered[0] ?? resolved.recipients[0] ?? resolved.address);
+				const destination =
+					resolved.outcome === "human" ? "human queue (NEEDS YOU)" : who === address ? "session" : who;
+				return line([paint(theme, "ok", `Delivered to ${who} \u2014 ${address} → ${destination}`)]);
+			}
 			if (delivered.length === 0) return line([paint(theme, "meta", "Delivered to nobody")]);
 			const deliveredLine = paint(
 				theme,

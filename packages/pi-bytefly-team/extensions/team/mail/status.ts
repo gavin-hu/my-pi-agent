@@ -107,9 +107,48 @@ export function createStatusReader(options: StatusReaderOptions): StatusReader {
 			// until its TTL. The pass above named them, so no second read is asked for.
 			const refused = liveOnly ? [] : (mail.inboxes.find((inbox) => inbox.id === me.id)?.unreadable ?? []);
 			const watch = watching();
+			const at = now();
+			const [{ ROLE_WORDS, resolveRoleAddress, roleResolutionText }, { readSeat }, { readHumanQueue }] =
+				await Promise.all([
+					import("@gavin-hu/pi-bytefly/lib/record/team/role-address.ts"),
+					import("@gavin-hu/pi-bytefly/lib/record/team/seat.ts"),
+					import("@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts"),
+				]);
+			const seatRead = await readSeat(bus.dir).catch(() => undefined);
+			const seat =
+				seatRead?.kind === "lease"
+					? { holder: seatRead.lease.holder.id, leaseUntil: seatRead.lease.leaseUntil }
+					: undefined;
+			const peers = records.map((session) => ({
+				id: session.id,
+				label: session.label,
+				state: stateOf(session, at),
+				startedAt: session.startedAt,
+				...(session.turnAt === undefined ? {} : { turnAt: session.turnAt }),
+			}));
+			const sender = mine?.id ?? me.id;
+			const roles = ROLE_WORDS.map((address) => {
+				const resolution = resolveRoleAddress({
+					address,
+					peers,
+					sender,
+					now: at,
+					...(seat === undefined ? {} : { seat }),
+				});
+				return {
+					address,
+					outcome: resolution.outcome,
+					recipients: resolution.recipients,
+					...(resolution.labels[0] === undefined ? {} : { label: resolution.labels[0] }),
+					text: roleResolutionText(resolution),
+				};
+			});
+			const human = await readHumanQueue(bus.dir);
 			return {
 				me: { id: me.id, label: me.label },
 				onBus: me.onBus,
+				roles,
+				...(human.length === 0 ? {} : { human }),
 				...(degraded?.().length ? { degraded: degraded() } : {}),
 				sessions: rowsOf(
 					sessions,
