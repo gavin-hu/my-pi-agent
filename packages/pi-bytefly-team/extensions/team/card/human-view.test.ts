@@ -1,0 +1,89 @@
+import { afterAll, describe, expect, test } from "bun:test";
+import { writeHumanMessage } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
+import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { boardHarness, stubDeferred } from "../../../../../test/helpers/board.ts";
+import { makeTempTracker } from "../../../../../test/helpers/git.ts";
+import { createSnapshot } from "../snapshot.ts";
+import { seatPlaceOf } from "./seat-text.ts";
+import { BOARD_CLIENT_JS } from "../view/client.ts";
+import { buildView, type ViewHumanDebt } from "./view.ts";
+
+const temps = makeTempTracker();
+afterAll(() => temps.flush());
+
+const NOW = 50_000;
+const BASE = { cards: [], now: NOW, bytes: 0, where: "~/.pi/agent/team/x", repo: "repo", root: "/repo" };
+
+function human(id: string, at: number, text = "approve #42?"): ViewHumanDebt {
+	return {
+		id,
+		from: "s-tom",
+		fromLabel: "tom",
+		kind: "ask",
+		text,
+		at,
+		toRole: "person",
+	};
+}
+
+function message(id: string, at: number, text = "approve #42?"): BusMessage {
+	return {
+		id,
+		from: "s-tom",
+		fromLabel: "tom",
+		to: "person",
+		toLabel: "human queue",
+		toRole: "person",
+		kind: "ask",
+		text,
+		at,
+	};
+}
+
+describe("the board's human queue", () => {
+	test("carries the queue and moves its signature when a message or its arrival changes", () => {
+		const empty = buildView(BASE);
+		expect(empty.human).toEqual([]);
+		const first = buildView({ ...BASE, human: [human("100-a", 100)] });
+		expect(first.human).toEqual([human("100-a", 100)]);
+		const differentId = buildView({ ...BASE, human: [human("200-b", 200)] });
+		expect(differentId.sig).not.toBe(first.sig);
+		const differentArrival = buildView({ ...BASE, human: [human("100-a", 200)] });
+		expect(differentArrival.sig).not.toBe(first.sig);
+	});
+
+	test("snapshot reads the human queue from the team store and repaints on a new message", async () => {
+		const board = boardHarness({ now: NOW, track: temps.track });
+		const store = await board.runtime.store(board.cwd);
+		const snapshot = createSnapshot({
+			readSeat: async (dir) => (await stubDeferred().seatLease.get()).readSeat(dir),
+			seatPlaceOf: (read, holder, at) => seatPlaceOf(read, holder, at),
+			namedRows: async (rows) => (await stubDeferred().teammate.get()).namedRows(rows),
+			store,
+			now: () => NOW,
+			bus: async () => ({ roster: undefined, waiting: { messages: [], replies: new Set<string>() } }),
+			host: async () => undefined,
+			planDir: () => board.runtime.planDir(board.cwd),
+		});
+		const before = await snapshot.view();
+		expect(before.human).toEqual([]);
+
+		await writeHumanMessage(store.dir, message("100-a", 100));
+		const one = await snapshot.view();
+		expect(one.human).toEqual([human("100-a", one.human[0]?.at ?? 0)]);
+		expect(one.human[0]?.toRole).toBe("person");
+		expect(one.sig).not.toBe(before.sig);
+
+		await writeHumanMessage(store.dir, message("200-b", 200, "approve #43?"));
+		const two = await snapshot.view();
+		expect(two.human.map((entry) => entry.id)).toEqual(["100-a", "200-b"]);
+		expect(two.sig).not.toBe(one.sig);
+	});
+
+	test("the client band draws human rows under the reader's caption from any pane", () => {
+		expect(BOARD_CLIENT_JS).toContain("var human = view.human || [];");
+		expect(BOARD_CLIENT_JS).toContain("function humanRow(mail)");
+		expect(BOARD_CLIENT_JS).toContain('head.appendChild(el("span", N.queueRef, "person"));');
+		expect(BOARD_CLIENT_JS).toContain("|| human.length > 0");
+	});
+});

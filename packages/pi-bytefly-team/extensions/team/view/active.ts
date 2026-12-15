@@ -344,24 +344,58 @@ __PEN_HAND__
   }
 
   /**
+   * One row from the shared human queue.
+   *
+   * No card is behind it, so it carries no card control: the id line says person, the title is the
+   * message, and the facts line names the kind, the sender and the age. It reuses the queue's own row
+   * classes and styles, so a human message reads beside a card ask rather than as a second list.
+   */
+  function humanRow(mail) {
+    var row = el("li", N.queueRow);
+    row.setAttribute("data-tone", "warn");
+    var head = el("div", N.queueHead);
+    head.appendChild(el("span", N.queueRef, "person"));
+    var title = el("span", "bf-row__title", mail.text);
+    title.title = mail.text;
+    head.appendChild(title);
+    row.appendChild(head);
+    var facts = el("div", N.queueFacts);
+    var labels = el("div", N.queueLabels);
+    labels.appendChild(el("span", "bf-row__kind", mail.kind));
+    facts.appendChild(labels);
+    facts.appendChild(el("span", N.owner, mail.fromLabel));
+    facts.appendChild(board.stamp(mail.at, undefined, true));
+    row.appendChild(facts);
+    return row;
+  }
+
+  /**
    * The asks: one list, under the column's one head.
    *
    * The list is homogeneous by construction — every row is a move the seat can finish — so it
    * needs no head of its own: the column's caption counts it, and the pill says which move. A list
    * past the limit folds and says how many are behind the control, and the fold is a fact the
    * frame prints: the signature is what says the pane must be rebuilt, and a fold it did not know
-   * about would open and close without a repaint.
+   * about would open and close without a repaint. Human-queue rows sit in the same list, under the
+   * same caption, because they are the one asking a person rather than a session.
    */
-  function askList(entries, folded, view) {
+  function askList(entries, human, folded, view) {
     var section = el("div", N.queue);
-    if (entries.length === 0) return section;
+    if (entries.length === 0 && human.length === 0) return section;
+    var total = entries.length + human.length;
     var shown = folded ? entries.slice(0, board.foldAt.queue) : entries;
+    var humanShown = folded ? human.slice(0, Math.max(0, board.foldAt.queue - shown.length)) : human;
     var list = el("ol", N.laneList);
     list.id = ASKS_ID;
     for (var i = 0; i < shown.length; i++) list.appendChild(decisionRow(shown[i], view));
+    for (var h = 0; h < humanShown.length; h++) list.appendChild(humanRow(humanShown[h]));
     section.appendChild(list);
-    if (entries.length > board.foldAt.queue) {
-      var more = el("button", N.fold, folded ? "Show " + (entries.length - shown.length) + " more" : "Show fewer");
+    if (total > board.foldAt.queue) {
+      var more = el(
+        "button",
+        N.fold,
+        folded ? "Show " + (total - shown.length - humanShown.length) + " more" : "Show fewer"
+      );
       more.type = "button";
       more.setAttribute("data-fold", ASKS);
       // The pair a disclosure owes: it says whether the rows are open, and which list it opens.
@@ -483,16 +517,17 @@ __PEN_HAND__
   board.activeColumn = function (view, decisions, query, filtering) {
     var keep = function (card) { return board.rank(card, query) !== undefined; };
     var shown = decisions.filter(function (entry) { return keep(entry.card); });
+    var human = view.human || [];
     // One list, so one fold: whether it is folded is a fact the frame prints, and a fold the
     // signature missed would open and close without a repaint.
-    var folded = foldedOf(shown.length);
+    var folded = foldedOf(shown.length + human.length);
     var lanes = [];
     for (var i = 0; i < LANES.length; i++) {
       var lane = board.laneOf(view, LANES[i]);
       if (lane === undefined) continue;
       lanes.push({ key: lane.key, label: lane.label, empty: lane.empty, cards: lane.cards.filter(keep), all: lane.cards.length });
     }
-    var sig = [query, String(shown.length), String(decisions.length), folded ? "folded" : "open"];
+    var sig = [query, String(shown.length), String(human.length), String(decisions.length), folded ? "folded" : "open"];
     // The seat, because two of these rows name it as the hand that answers them; and each owner's
     // state, because a dot the column draws and does not sign goes stale the moment a peer goes quiet.
     var seat = view.seat;
@@ -514,6 +549,9 @@ __PEN_HAND__
           ownerOf(view, shown[d].card)
       );
     }
+    for (var h = 0; h < human.length; h++) {
+      sig.push("human:" + human[h].id + "@" + human[h].at + ":" + human[h].kind);
+    }
     for (var l = 0; l < lanes.length; l++) {
       var ids = [lanes[l].key];
       for (var c = 0; c < lanes[l].cards.length; c++) ids.push(lanes[l].cards[c].id + ":" + lanes[l].cards[c].rev);
@@ -526,7 +564,7 @@ __PEN_HAND__
       sig: sig.join("|"),
       count: active,
       total: view.total,
-      decisions: shown.length,
+      decisions: shown.length + human.length,
       build: function (slot) {
         // One head for the column: it counts the asks, and carries the filtered total when a
         // filter narrows them. The tab strip above the page is the way to the whole board, and a
@@ -536,14 +574,16 @@ __PEN_HAND__
         // and the ones only the seat can sign say so on the row. So the seat's session reads "Needs
         // you", and every other session reads "Waiting", which is the truth of a band whose pen is
         // one reader's.
-        var mine = view.seat.self !== undefined && view.seat.self === view.seat.holder;
-        slot.appendChild(board.captionOf(mine ? "Needs you" : "Waiting", shown.length, "ask", decisions.length));
+        var mine =
+          (view.seat.self !== undefined && view.seat.self === view.seat.holder) || human.length > 0;
+        var total = shown.length + human.length;
+        slot.appendChild(board.captionOf(mine ? "Needs you" : "Waiting", total, "ask", decisions.length + human.length));
         var pane = el("section", "bf-section " + N.paneBody);
         pane.setAttribute("data-pane", "needs-you");
-        var queue = askList(shown, folded, view);
+        var queue = askList(shown, human, folded, view);
         // The list is homogeneous, so an empty one is a sentence rather than a stack of 0-count
         // heads: it says why, and a filter says what it hid.
-        if (shown.length === 0) {
+        if (total === 0) {
           queue.appendChild(el("p", N.teamEmpty, filtering ? "nothing matches \"" + query + "\"" : "nothing to sign"));
         }
         pane.appendChild(queue);
