@@ -13,15 +13,7 @@
  * coming back together, and one function writes all four of them.
  */
 
-export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it is stale — by a conflict, or by a stream that has
-  // gone — so a later frame cannot hide the one control that still helps.
-  var needsReload = false;
-
-  // Whether the page answered a save and is standing between rounds: the model has the comments and
-  // is writing the revision this tab will read. Not settled — the stream is still the point.
-  var parked = false;
-
-  // The round this page parked on, captured when the ask was answered rather than read back from the
+export const WEB_CHROME_JS = String.raw`  // The round this page parked on, captured when the ask was answered rather than read back from the
   // island: a refetch replaces data.round, and a page that compared a frame against the newer number
   // would call its own answer "nothing new" and stay parked for ever (#1738).
   var parkedRound = -1;
@@ -37,24 +29,12 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
   // disabled once the revision arrives — the latch #1738 found behind "Approve stopped working".
   var asking = false;
 
-  // The state the shared stream client last reported. The states themselves are its, so this
-  // page cannot disagree with the board about what a dropped stream is; the words are here.
-  var liveState = "connecting";
-
   function setStatus(text, kind) {
     if (statusEl) paintStatus(statusEl, text, kind);
     // The header is where a reader looks for the state, not a place to announce every repaint
     // (lib/surface/web/README.md): the sentence a screen reader hears is its own quiet node, so the line
     // can stay a line that changes colour without interrupting the reader on every frame.
     if (announceEl) announceEl.textContent = text;
-  }
-
-  // Reloading is the one action a stale page has: nothing here is unsaved, so it is a
-  // control rather than a confirm dialog, and it is the kit's chip rather than a button
-  // this page assembles at runtime.
-  function offerReload() {
-    needsReload = true;
-    if (reloadEl) reloadEl.hidden = false;
   }
 
   // The always-visible header chip: whose the turn is, and how many of the plan's notes are open.
@@ -76,23 +56,14 @@ export const WEB_CHROME_JS = String.raw`  // Set once the page has been told it 
     // revision. The word is "working" because that is what the reader is owed — the terminal has the
     // round, and this page is what follows it (891858).
     var parkedNow = parked && !settled;
-    if (approved) paintLive(stateEl, "success", "approved");
-    else if (saved) paintLive(stateEl, "success", "saved");
-    else if (closed) paintLive(stateEl, "", "closed");
-    else if (parkedNow) paintLive(stateEl, "accent", "working \u00b7 with Pi");
-    else paintLiveState(stateEl, liveState);
+    liveBadge.paint(liveBadge.state());
     // The round is Pi's and this page can still be told the revision: the kit's ring turns in the chip's
     // own mark slot, from the same boolean as the word. A stream that has gone keeps the word and loses
     // the motion, because a mark turning over a page that can no longer hear the answer is motion that
     // lies.
-    var working = parkedNow && liveState !== "dead";
+    var working = parkedNow && liveBadge.state() !== "dead";
     var spin = stateEl.querySelector ? stateEl.querySelector(".bf-spin") : null;
     if (spin && spin.classList) spin.classList.toggle("bf-spin--on", working);
-    // A stream that has gone is where this page stops being true, so it offers the reload
-    // beside the state that says so. A conflict, which said the same thing about the file,
-    // keeps offering it too.
-    if (!settled && liveState === "dead") offerReload();
-    else if (reloadEl && !needsReload) reloadEl.hidden = true;
   }
 
   /**
