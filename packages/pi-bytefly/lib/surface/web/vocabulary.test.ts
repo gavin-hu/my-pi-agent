@@ -20,8 +20,9 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { raw } from "../../base/html.ts";
 import { rulesClass } from "../../../../../test/helpers/web-classes.ts";
-import { menu, outline } from "../page/atoms.ts";
+import { menu, notice, outline } from "../page/atoms.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
@@ -70,6 +71,7 @@ const TERMS: readonly Term[] = [
 	{ root: "bf-media", word: "media" },
 	{ root: "bf-menu", word: "menu" },
 	{ root: "bf-note", word: "note" },
+	{ root: "bf-notice", word: "notice" },
 	{ root: "bf-option", word: "option" },
 	{ root: "bf-outline", word: "outline" },
 	{ root: "bf-panel", word: "panel" },
@@ -395,6 +397,53 @@ describe("the outline", () => {
 		);
 		expect(String(outline({ title: "Sections" }))).toBe(
 			'<nav class="bf-outline"><p class="bf-outline__title">Sections</p><ul class="bf-outline__list"></ul></nav>',
+		);
+	});
+});
+
+describe("the notice callout", () => {
+	test("rules one toned callout with a rule under its caption and no left or top edge", () => {
+		for (const rule of [
+			".bf-notice{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);background:var(--search-soft);color:var(--muted);font:var(--fs-sm)/1.5 var(--font-ui)}",
+			".bf-notice__row{display:flex;align-items:baseline;gap:var(--space-2);margin:0;min-width:0}",
+			".bf-notice__cap{padding-bottom:var(--space-1);border-bottom:2px solid var(--warn);color:var(--text);font-weight:var(--fw-semibold)}",
+			".bf-notice__text{min-width:0;overflow-wrap:anywhere}",
+			".bf-notice__action{margin-left:auto}",
+			".bf-notice--accent{background:var(--accent-soft)}",
+			".bf-notice--accent .bf-notice__cap{border-bottom-color:var(--accent)}",
+			".bf-notice--danger{background:var(--danger-soft)}",
+			".bf-notice--danger .bf-notice__cap{border-bottom-color:var(--danger)}",
+		])
+			expect(WEB_COMPONENTS_CSS).toContain(rule);
+		const noticeSheet = WEB_COMPONENTS_CSS.slice(
+			WEB_COMPONENTS_CSS.indexOf(".bf-notice{"),
+			WEB_COMPONENTS_CSS.indexOf(".bf-empty{"),
+		);
+		expect(noticeSheet).not.toContain("border-left");
+		expect(noticeSheet).not.toContain("border-top");
+	});
+
+	test("emits the kit's markup from the one atom, escaping words and trusting the body and action", () => {
+		const filled = notice({
+			tone: "danger",
+			id: "demo-notice",
+			className: "page-notice",
+			hidden: true,
+			caption: "Careful <now>",
+			sentence: "A thing & another",
+			action: raw('<button type="button" class="bf-btn">Retry</button>'),
+		});
+		expect(String(filled)).toBe(
+			'<div class="bf-notice bf-notice--danger page-notice" id="demo-notice" hidden role="status"><p class="bf-notice__row"><span class="bf-notice__cap">Careful &lt;now&gt;</span><span class="bf-notice__text">A thing &amp; another</span><span class="bf-notice__action"><button type="button" class="bf-btn">Retry</button></span></p></div>',
+		);
+		const clientFilled = notice({
+			id: "note",
+			captionId: "note-head",
+			sentenceId: "note-text",
+			body: raw('<div id="note-list"></div>'),
+		});
+		expect(String(clientFilled)).toBe(
+			'<div class="bf-notice" id="note" role="status"><p class="bf-notice__row"><span class="bf-notice__cap" id="note-head"></span><span class="bf-notice__text" id="note-text"></span></p><div id="note-list"></div></div>',
 		);
 	});
 });

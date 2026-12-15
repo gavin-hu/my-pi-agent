@@ -57,6 +57,19 @@ export const WEB_PANEL_CSS = `/* A quantity is literal: ten fixed cells, then th
    truncating — a footer is one sentence carrying two facts, and cutting it hides one of them. */
 .bf-footer__facts{display:block;min-width:0;overflow-wrap:anywhere}
 .bf-note{margin-top:var(--space-3);font-size:var(--fs-sm);color:var(--muted)}
+/* A callout: a paper wash, a bold caption closed by a 2px tone rule, a muted sentence and an
+   optional action at the row's end. No border-left and no border-top — the edge is the paper
+   tone and the rule under the caption, the house form the team page settled. */
+.bf-notice{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);background:var(--search-soft);color:var(--muted);font:var(--fs-sm)/1.5 var(--font-ui)}
+.bf-notice__row{display:flex;align-items:baseline;gap:var(--space-2);margin:0;min-width:0}
+.bf-notice__cap{padding-bottom:var(--space-1);border-bottom:2px solid var(--warn);color:var(--text);font-weight:var(--fw-semibold)}
+.bf-notice__cap:empty,.bf-notice__text:empty{display:none}
+.bf-notice__text{min-width:0;overflow-wrap:anywhere}
+.bf-notice__action{margin-left:auto}
+.bf-notice--accent{background:var(--accent-soft)}
+.bf-notice--accent .bf-notice__cap{border-bottom-color:var(--accent)}
+.bf-notice--danger{background:var(--danger-soft)}
+.bf-notice--danger .bf-notice__cap{border-bottom-color:var(--danger)}
 .bf-empty{padding:64px var(--space-6);text-align:center}
 .bf-empty__title{font-size:var(--fs-base);margin:0 0 6px}
 .bf-empty__sub{color:var(--muted);font-size:var(--fs-sm);margin:0 0 var(--space-4)}
