@@ -21,6 +21,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { rulesClass } from "../../../../../test/helpers/web-classes.ts";
+import { outline } from "../page/atoms.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
@@ -295,5 +296,41 @@ describe("the native dialog kit", () => {
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog{");
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog::backdrop{background:transparent}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-dialog__panel{");
+	});
+});
+
+describe("the outline", () => {
+	test("rules the shared recipe once, on the settled 32px row", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-outline{min-width:0}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-outline__title{display:flex;align-items:center;min-height:32px;margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-outline__list{list-style:none;margin:0;padding:0}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-outline__link{display:flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 8px;border-radius:var(--radius-sm);color:var(--muted);font:var(--fs-sm)/var(--lh-snug) var(--font-ui);text-decoration:none}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-outline__link:hover{background:var(--surface);color:var(--text)}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			'.bf-outline__link[aria-current="true"]{background:var(--accent-soft);color:var(--text);font-weight:var(--fw-semibold)}',
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-outline__label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+		);
+	});
+
+	test("emits the kit's markup from the one atom, and escapes what a page hands it", () => {
+		const html = outline({
+			title: "Sections <now>",
+			titleId: "outline-title",
+			listId: "outline-list",
+			className: "review-outline",
+		});
+		expect(html).toContain('<nav class="bf-outline review-outline" aria-labelledby="outline-title">');
+		expect(html).toContain(
+			'<p class="bf-outline__title" id="outline-title">Sections &lt;now&gt;</p><ul class="bf-outline__list" id="outline-list"></ul>',
+		);
+		expect(String(outline({ title: "Sections" }))).toBe(
+			'<nav class="bf-outline"><p class="bf-outline__title">Sections</p><ul class="bf-outline__list"></ul></nav>',
+		);
 	});
 });
