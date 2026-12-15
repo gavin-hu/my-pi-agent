@@ -28,7 +28,17 @@ import { linkSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, wri
 import { dirname, join } from "node:path";
 import { PROFILE_PREFIX } from "../../../scripts/capture/profile.ts";
 import { reapBrowsers } from "./browsers.ts";
-import { type Budget, DEFAULT_BUDGET, machineRoot, recordPath, readBudget, slotsRoot } from "./dir.ts";
+import {
+	type Budget,
+	DEFAULT_BUDGET,
+	machineRoot,
+	processAlive,
+	recordPath,
+	readBudget,
+	readJsonObject,
+	slotsRoot,
+} from "./dir.ts";
+export { processAlive };
 import { droppedLine, joinedLine, outsideLine, reclaimedLine, runLine, waitingLine } from "./lines.ts";
 
 /** What a lease is being taken for: a browser, or a file whose suite spawns children. */
@@ -82,7 +92,7 @@ export interface Seams {
 }
 
 /** Where a lease looks for its slots, and how many it may take. */
-export interface LeaseOptions extends Seams {
+interface LeaseOptions extends Seams {
 	root?: string;
 	budget?: Budget;
 }
@@ -97,24 +107,6 @@ function isTaken(error: unknown): boolean {
 	return error instanceof Error && (error as { code?: string }).code === "EEXIST";
 }
 
-/**
- * Whether a process still runs, which is the only liveness a lock can ask for.
- *
- * `EPERM` is the interesting answer: the OS refuses a signal to a process that exists but belongs to
- * another user, which is alive, where `ESRCH` is one that is gone. It lives here now that the lease is
- * the machine's only lock. A pid of zero is answered before it is asked, because `process.kill(0, 0)`
- * signals the caller's own group and answers happily — which would read as a live holder for ever.
- */
-export function processAlive(pid: number): boolean {
-	if (pid <= 0) return false;
-	try {
-		process.kill(pid, 0);
-		return true;
-	} catch (error) {
-		return error instanceof Error && (error as { code?: string }).code === "EPERM";
-	}
-}
-
 /** Whether an error is the OS saying the name is no longer there. */
 function isGone(error: unknown): boolean {
 	return error instanceof Error && (error as { code?: string }).code === "ENOENT";
@@ -122,20 +114,8 @@ function isGone(error: unknown): boolean {
 
 /** What a record says, or nothing when there is none or it is not readable as one. */
 export function readRecord(path: string): LeaseRecord | undefined {
-	let text: string;
-	try {
-		text = readFileSync(path, "utf-8");
-	} catch {
-		return undefined;
-	}
-	const value = ((): unknown => {
-		try {
-			return JSON.parse(text);
-		} catch {
-			return undefined;
-		}
-	})();
-	if (typeof value !== "object" || value === null) return undefined;
+	const value = readJsonObject(path);
+	if (value === undefined) return undefined;
 	const held = value as Partial<Record<keyof LeaseRecord, unknown>>;
 	if (typeof held.fence !== "string" || typeof held.pid !== "number" || typeof held.tookAt !== "number") {
 		return undefined;
@@ -212,7 +192,7 @@ function deathOf(record: LeaseRecord, now: number, budget: Budget, seams: Seams)
 }
 
 /** What a reader outside this file may ask of a record: its clock, its budget and its two seams. */
-export interface HeldOptions {
+interface HeldOptions {
 	now: number;
 	budget?: Budget;
 	/** Whether a pid is still running. `processAlive` by default. */
@@ -346,7 +326,7 @@ function attempt(root: string, index: number, mine: () => LeaseRecord, budget: B
 }
 
 /** One live run's record: the process that claimed it, the run it belongs to, and when it started. */
-export interface RunRecord {
+interface RunRecord {
 	/** The process that wrote the record — the first of this run to load the preload. */
 	pid: number;
 	/** The run's identity: the runner's pid under `--parallel`, or a serial run's own pid. */
@@ -373,7 +353,7 @@ export function runRecordPath(root: string, runId: number): string {
  * run shares and which outlives them all; a whole serial run answers its own pid, which no other run
  * shares.
  */
-export function runIdOf(
+function runIdOf(
 	env: Readonly<Record<string, string | undefined>> = process.env,
 	pid: number = process.pid,
 	ppid: number = process.ppid,
@@ -382,13 +362,13 @@ export function runIdOf(
 }
 
 /** What a run has to say: whether it announced another one. */
-export interface RunNotice {
+interface RunNotice {
 	/** The run this process announced, or `undefined` when it was alone or not the first to speak. */
 	announced: RunRecord | undefined;
 }
 
 /** The seams a run's announcement reads, so a case drives it without a machine. */
-export interface RunOptions {
+interface RunOptions {
 	root?: string;
 	now?: () => number;
 	/** Whether a pid is still running — asked of a run's `runId`, which outlives its workers. */

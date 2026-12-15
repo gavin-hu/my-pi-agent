@@ -240,7 +240,7 @@ interface RegisteredTool {
 }
 
 /** One call to either tool, read as the details a suite asserts on. */
-export type BoardCaller = (args: Record<string, unknown>) => Promise<BoardToolResult>;
+type BoardCaller = (args: Record<string, unknown>) => Promise<BoardToolResult>;
 
 /**
  * A run that passed, for the suites whose subject is a gate rather than the command behind it.

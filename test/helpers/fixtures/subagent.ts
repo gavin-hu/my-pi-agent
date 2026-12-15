@@ -11,7 +11,7 @@ import type {
 } from "@gavin-hu/pi-bytefly/extensions/subagent/types.ts";
 import { makeFakePi } from "../fakes.ts";
 
-export { makeSubagentSpawn as makeFakeSpawn, SubagentChild as FakeChild, waitFor } from "../process.ts";
+export { makeSubagentSpawn as makeFakeSpawn, waitFor } from "../process.ts";
 
 /**
  * The `subagent` tool as Pi registers it, with an injectable runner.

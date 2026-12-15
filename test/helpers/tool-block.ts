@@ -33,7 +33,7 @@ import { registerTools as registerWorktreeTools } from "@gavin-hu/pi-bytefly/ext
 import { createFakePi } from "./fakes.ts";
 
 /** Every extension that registers a tool with a renderer, as the gallery does. */
-export const EXTENSIONS: Array<(pi: any) => void> = [
+const EXTENSIONS: Array<(pi: any) => void> = [
 	bytefly,
 	fileRead,
 	fileOpen,
@@ -55,7 +55,7 @@ export const EXTENSIONS: Array<(pi: any) => void> = [
 ];
 
 /** The synthetic cwd every fixture is drawn at. */
-export const FIXTURE_CWD = "/home/u/repo/project";
+const FIXTURE_CWD = "/home/u/repo/project";
 
 /** The built-ins whose block this package draws, so the ledger measures them too. */
 export const OWNED_BUILTINS = new Set(["edit"]);

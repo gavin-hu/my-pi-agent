@@ -258,7 +258,7 @@ export function bareCtx(cwd: string): ExtensionContext {
  */
 export type MountedComponent = Component & { handleInput(data: string): void; dispose?(): void };
 
-export interface MountCustomOptions {
+interface MountCustomOptions {
 	/** Rows the mock terminal reports; defaults to 24. */
 	rows?: number;
 	/** Runs as the screen opens, before the factory builds the component. */
@@ -270,7 +270,7 @@ export interface MountCustomOptions {
 	mounted?: (component: MountedComponent) => void | Promise<void>;
 }
 
-export interface MountedCustom {
+interface MountedCustom {
 	/** The component the extension mounted; throws when it mounted none. */
 	component(): MountedComponent;
 }

@@ -35,7 +35,7 @@ export interface WaitTimeout {
 }
 
 /** One source location a stack frame names. */
-export interface Site {
+interface Site {
 	path: string;
 	line: number;
 	column: number;
@@ -64,7 +64,7 @@ function isOwn(path: string): boolean {
 }
 
 /** Every absolute frame that is not this helper's own, nearest first. */
-export function stackFrames(stack: string): Site[] {
+function stackFrames(stack: string): Site[] {
 	const sites: Site[] = [];
 	for (const text of stack.split("\n")) {
 		const match = FRAME.exec(text.trim());
@@ -78,13 +78,13 @@ export function stackFrames(stack: string): Site[] {
 }
 
 /** Where the report is built: the first test frame, or else the first caller outside this helper. */
-export function callSite(stack: string): Site | undefined {
+function callSite(stack: string): Site | undefined {
 	const frames = stackFrames(stack);
 	return frames.find((frame) => isTestFile(frame.path)) ?? frames[0];
 }
 
 /** The innermost `describe`/`test` titles whose span holds `line`, outermost first. */
-export async function titlesAt(text: string, line: number): Promise<string[]> {
+async function titlesAt(text: string, line: number): Promise<string[]> {
 	const ts = await import("typescript");
 	const file = ts.createSourceFile("wait-site.ts", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 	const offset = offsetOfLine(text, line);

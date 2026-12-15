@@ -16,7 +16,7 @@
  */
 
 /** One source the corpus renders through both hosts. */
-export interface CorpusSource {
+interface CorpusSource {
 	/** A short name, used as the case's label. */
 	name: string;
 	/** The document, as a plan or a README would write it. */
@@ -92,7 +92,7 @@ export const CORPUS: readonly CorpusSource[] = [
 ];
 
 /** A difference the two hosts are allowed to keep, and who owns closing it. */
-export interface ExpectedDiff {
+interface ExpectedDiff {
 	/** What differs, in one line. */
 	what: string;
 	/** Which host draws the other thing. */

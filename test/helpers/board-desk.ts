@@ -17,7 +17,7 @@ import { LEAD } from "./board-fixture.ts";
 import { filedBy } from "./bus.ts";
 
 /** The mails tab, with its first frame drawn: a thread row is what the column paints first. */
-export async function deskPage(page: Page): Promise<Page> {
+async function deskPage(page: Page): Promise<Page> {
 	await page.waitForSelector("#board-view-panel-mails:not([hidden]) #board-desk-list .board-desk__thread", {
 		timeout: BOARD_PAINT_MS,
 	});

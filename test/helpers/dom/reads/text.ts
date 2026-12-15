@@ -13,16 +13,3 @@ import type { Page } from "playwright-core";
 export async function textOf(page: Page, selector: string): Promise<string> {
 	return page.$eval(selector, (node) => (node.textContent ?? "").trim());
 }
-
-/** The element's `title`, which is what a clipped row keeps its whole text in. */
-export async function titleOf(page: Page, selector: string): Promise<string> {
-	return page.$eval(selector, (node) => node.getAttribute("title") ?? "");
-}
-
-/** The text of an element's first child, for a label wrapped in its own isolate. */
-export async function firstTextOf(page: Page, selector: string): Promise<string> {
-	return page.$eval(selector, (node) => {
-		const first = (node as unknown as { firstChild: { textContent: string | null } | null }).firstChild;
-		return first === null ? "" : (first.textContent ?? "");
-	});
-}

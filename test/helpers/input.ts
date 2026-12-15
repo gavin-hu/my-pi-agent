@@ -12,6 +12,7 @@
  */
 
 import type { TuiMouseEvent } from "@earendil-works/pi-tui";
+import { mouseEvent } from "./fakes.ts";
 
 export const KEY_UP = "\x1b[A";
 export const KEY_DOWN = "\x1b[B";
@@ -25,20 +26,7 @@ export const KEY_Q = "q";
 
 /** A complete wheel event, as the host delivers it. */
 export function wheelEvent(delta: number): TuiMouseEvent {
-	return {
-		type: "wheel",
-		button: "none",
-		x: 0,
-		y: 0,
-		screenX: 0,
-		screenY: 0,
-		width: 80,
-		height: 24,
-		shift: false,
-		alt: false,
-		ctrl: false,
-		wheelDelta: delta,
-	};
+	return mouseEvent({ type: "wheel", wheelDelta: delta });
 }
 
 /** A complete non-wheel event, to prove the wheel helpers ignore it. */
