@@ -8,7 +8,8 @@
  * the page-only `browse-*` rules from `styles.ts`.
  */
 
-import { type KeyHint, tabStrip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { type KeyHint, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 import { BROWSE, REVIEW, diffHref, viewHref, type View } from "../../shell/views.ts";
 import { renderFileBody } from "../../page/file.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";

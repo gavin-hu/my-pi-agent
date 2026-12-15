@@ -15,7 +15,7 @@
 import { bundle, type Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bundle.ts";
 import { CLIENT_BASE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
 import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
-import { keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/keys.ts";
+import { keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 import { SIDE_FOLD_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/side.ts";
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { PATH_REF_JS, PLURAL_JS } from "@gavin-hu/pi-bytefly/lib/base/text.ts";

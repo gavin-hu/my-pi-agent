@@ -17,7 +17,7 @@
 
 import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
-import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 
 /** What a row is about. */
 export type RailKind = "dir" | "file" | "change";

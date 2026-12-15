@@ -16,7 +16,8 @@
  */
 
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
-import { keysSheet, liveChip, reloadChip, tabStrip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { keysSheet, liveChip, reloadChip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 import { pageFrame } from "@gavin-hu/pi-bytefly/lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
 import { pageSheet } from "@gavin-hu/pi-bytefly/lib/surface/web/sheet.ts";

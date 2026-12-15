@@ -271,3 +271,12 @@ describe("the document's rules", () => {
 		);
 	});
 });
+
+describe("the native dialog kit", () => {
+	test("styles the native wrapper and backdrop beside the legacy .bf-dialog", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-dialog{position:fixed;inset:0");
+		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog{");
+		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog::backdrop{background:transparent}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-dialog__panel{");
+	});
+});
