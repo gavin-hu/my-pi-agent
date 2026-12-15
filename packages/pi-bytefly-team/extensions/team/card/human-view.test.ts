@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { writeHumanMessage } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
-import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { busMessage } from "../../../../../test/helpers/bus.ts";
 import { boardHarness, stubDeferred } from "../../../../../test/helpers/board.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { createSnapshot } from "../snapshot.ts";
@@ -23,20 +23,6 @@ function human(id: string, at: number, text = "approve #42?"): ViewHumanDebt {
 		text,
 		at,
 		toRole: "person",
-	};
-}
-
-function message(id: string, at: number, text = "approve #42?"): BusMessage {
-	return {
-		id,
-		from: "s-tom",
-		fromLabel: "tom",
-		to: "person",
-		toLabel: "human queue",
-		toRole: "person",
-		kind: "ask",
-		text,
-		at,
 	};
 }
 
@@ -68,13 +54,29 @@ describe("the board's human queue", () => {
 		const before = await snapshot.view();
 		expect(before.human).toEqual([]);
 
-		await writeHumanMessage(store.dir, message("100-a", 100));
+		await writeHumanMessage(store.dir, {
+			...busMessage("100-a", "person", 100),
+			from: "s-tom",
+			fromLabel: "tom",
+			toLabel: "human queue",
+			toRole: "person",
+			kind: "ask",
+			text: "approve #42?",
+		});
 		const one = await snapshot.view();
 		expect(one.human).toEqual([human("100-a", one.human[0]?.at ?? 0)]);
 		expect(one.human[0]?.toRole).toBe("person");
 		expect(one.sig).not.toBe(before.sig);
 
-		await writeHumanMessage(store.dir, message("200-b", 200, "approve #43?"));
+		await writeHumanMessage(store.dir, {
+			...busMessage("200-b", "person", 200),
+			from: "s-tom",
+			fromLabel: "tom",
+			toLabel: "human queue",
+			toRole: "person",
+			kind: "ask",
+			text: "approve #43?",
+		});
 		const two = await snapshot.view();
 		expect(two.human.map((entry) => entry.id)).toEqual(["100-a", "200-b"]);
 		expect(two.sig).not.toBe(one.sig);
