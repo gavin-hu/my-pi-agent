@@ -19,6 +19,7 @@ scripts (#1696). Their notes are kept below so the rule they state is not lost w
 | [`team-retired.ts`](./team-retired.ts) | The retirement a build before `retirement.ts` wrote, read so a name it barred stays barred. |
 | [`standings-legacy.ts`](./standings-legacy.ts) | The old store's `standings` upgrade, run by the one door that names a session. |
 | [`seat.ts`](./seat.ts) | The seat's lease: its record, its four verbs under the board's lock, and the refusals they answer with. |
+| [`root.ts`](./root.ts) | One root's layout, including the `escalations/` ledger directory composed from `board/escalation.ts`. |
 
 ### teammate.ts
 

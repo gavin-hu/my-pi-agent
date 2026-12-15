@@ -18,6 +18,7 @@
  */
 
 import { dirname, join } from "node:path";
+import { ESCALATION_DIR_NAME } from "../board/escalation.ts";
 import { NEXT_ID_FILE } from "../board/id.ts";
 import { type AdoptEntry } from "../store/adopt.ts";
 import {
@@ -57,6 +58,9 @@ export const HUMAN_DIR_NAME = "human";
  */
 export const PAGE_FILE = "page.json";
 
+/** The dispatch ledger: which session each active debt woke, or which human message carries it. */
+export const DISPATCH_FILE = "dispatch.json";
+
 /** One root, named once: every directory and loose file the round keeps. */
 export interface TeamPaths {
 	/** The root itself. */
@@ -73,6 +77,10 @@ export interface TeamPaths {
 	mail: string;
 	/** The shared human queue: messages addressed to `person`, not to a session. */
 	human: string;
+	/** The escalation ledger: what asked the person, with its reason code and line. */
+	escalations: string;
+	/** The debt dispatch ledger: what each active debt woke, or where it escalated. */
+	dispatch: string;
 	/** One file per claimed path. */
 	claims: string;
 	/** One file per machine that has written here, the heartbeat a foreign claim lapses on. */
@@ -110,6 +118,8 @@ export function teamPaths(dir: string): TeamPaths {
 		members: bus.members,
 		mail: bus.mail,
 		human: join(dir, HUMAN_DIR_NAME),
+		escalations: join(dir, ESCALATION_DIR_NAME),
+		dispatch: join(dir, DISPATCH_FILE),
 		claims: bus.claims,
 		hosts: bus.hosts,
 		nextId: join(dir, NEXT_ID_FILE),

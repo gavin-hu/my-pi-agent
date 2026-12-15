@@ -17,6 +17,7 @@ be a second answer.
 | [`contract.ts`](./contract.ts) | The four lines a card promises, the actor a write is made as, and the words a sign says. |
 | [`id.ts`](./id.ts) | The id allocator: the next number, and the counter two machines agree through. |
 | [`lane.ts`](./lane.ts) | The five lanes as data, and the block a card carries in `blocked`. |
+| [`escalation.ts`](./escalation.ts) | The escalation reason codes, their ledger I/O, and the interventions report. |
 | [`lock.ts`](./lock.ts) | One board's write lock: the exclusive create, the wait, and the takeover. |
 | [`mark.ts`](./mark.ts) | What kind of work a card is, how urgent it is, and whether it breaks an existing user. |
 | [`path.ts`](./path.ts) | Every file name in a board's directory, and the lock's own place outside it. |

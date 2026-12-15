@@ -67,12 +67,7 @@ export interface ViewMachine {
 	name: string;
 	/** When a session on it last beat, which is the only liveness another machine can offer. */
 	seen: number;
-	/**
-	 * `live` while that heartbeat is inside the bus's window, `quiet` once it has aged.
-	 *
-	 * There is no `gone`: this machine cannot see that one's processes, and "cannot tell" is not a
-	 * death — the same rule the roster applies to a foreign session's pid.
-	 */
+	/** `live` inside the bus's window, `quiet` after: no `gone`, since another machine's pids are unseen. */
 	state: "live" | "quiet";
 }
 
@@ -82,12 +77,7 @@ export interface ViewRecipient extends WaitingRecipient {
 	state?: SessionPresence;
 }
 
-/**
- * One message the desk draws: its sender resolved, every recipient's state, and what it still owes.
- *
- * The sender is a row of its own rather than a bare id: a desk answers "is the asker still here" before it
- * answers anything about the text, and the state is the only fact that says so.
- */
+/** One message the desk draws: its sender resolved, every recipient's state, and what it still owes. */
 export interface ViewMail extends Omit<WaitingPage["messages"][number], "from" | "fromLabel" | "to"> {
 	from: ViewRecipient;
 	to: ViewRecipient[];
@@ -111,6 +101,8 @@ export interface ViewHumanDebt {
 	at: number;
 	/** The role word it was addressed by: always `person` for this queue. */
 	toRole: string;
+	/** The escalation code the ledger recorded for this ask, when it carries one. */
+	reason?: import("@gavin-hu/pi-bytefly/lib/record/board/escalation.ts").EscalationReason;
 	key?: string;
 	about?: string;
 }
@@ -230,6 +222,7 @@ export interface BoardView {
 	mail: ViewMailPage;
 	/** Person-addressed messages in the shared human queue, oldest arrival first. */
 	human: ViewHumanDebt[];
+	dispatch?: { key: string; ref: string; kind: string; channel: string; at: number; target?: string }[];
 	/** What the board's cards have to say has happened lately, and how much is beyond the cap. */
 	activity: ActivityFeed;
 	/** Bytes the store occupies, so a board that is never pruned says so. */
@@ -340,6 +333,7 @@ export interface ViewInput {
 	queue?: WaitingPage;
 	/** The shared human queue, oldest arrival first, as the Works band's NEEDS YOU rows. */
 	human?: readonly ViewHumanDebt[];
+	dispatch?: readonly { key: string; ref: string; kind: string; channel: string; at: number; target?: string }[];
 	/** The lease's holder id, absent when nobody holds it: the Team tab pins that row and marks it `lead`. */
 	seat?: string;
 	/** The session this page is served by, from the page's own mount; absent reads the shared title. */
@@ -430,6 +424,8 @@ export function buildView(input: ViewInput): BoardView {
 	const remaining = items.length - drawn.length;
 	const refused = input.queue?.refused ?? [];
 	const human = [...(input.human ?? [])];
+	const dispatch = [...(input.dispatch ?? [])];
+	const dispatchSig = dispatch.map((e) => `${e.key}@${e.at}:${e.channel}:${e.target ?? ""}`).join(",");
 	// Before the signature, because one of its facts is the rollup's: `untouched` is the one
 	// membership the clock decides, and a frame that is never pushed leaves the queue short.
 	const built = buildRound(cards, input.now);
@@ -455,6 +451,7 @@ export function buildView(input: ViewInput): BoardView {
 			...(refused.length === 0 ? {} : { refused }),
 		},
 		human,
+		...(dispatch.length === 0 ? {} : { dispatch }),
 		activity: activityOf(cards),
 		bytes: input.bytes,
 		skipped: input.skipped ?? [],
@@ -472,7 +469,10 @@ export function buildView(input: ViewInput): BoardView {
 			`|mail:${drawn
 				.map((message) => `${message.id}/${message.owed}@${message.to.map((recipient) => recipient.id).join("+")}`)
 				.join(",")}/${String(remaining)}${refusedSuffix(refused)}${unheldSuffix(unheld)}` +
-			(human.length === 0 ? "" : `|human:${human.map((entry) => `${entry.id}@${entry.at}`).join(",")}`) +
+			(human.length === 0
+				? ""
+				: `|human:${human.map((entry) => `${entry.id}@${entry.at}${entry.reason === undefined ? "" : `:${entry.reason}`}`).join(",")}`) +
+			(dispatchSig === "" ? "" : `|dispatch:${dispatchSig}`) +
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
 			`|requested:${round.requested.map((card) => card.id).join(",")}` +

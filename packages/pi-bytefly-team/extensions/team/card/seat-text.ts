@@ -127,16 +127,15 @@ export async function tellDisplaced(
 /**
  * Why this session may not take the seat it means to, or `undefined` when it may.
  *
- * The seat narrows the tool set to coordination and refuses `edit`, and the stand-down that would
- * give the tools back is the leave a card in `execute` refuses — so a session working a card cannot
- * hold the office as well, and the card is what it gives back first (#1133: four eyes, and the seat
- * is one pair of them). One door asks — `/lead` — so the card read is handed in and the sentence
- * lives here once.
+ * The seat holds no card, in either direction: a session working any open card cannot hold the
+ * office as well, and the card is what it gives back first (#1133: four eyes, and the seat is one
+ * pair of them). One door asks — `/lead` — so the card read is handed in and the sentence lives
+ * here once.
  */
 export async function seatTakeRefusal(input: { store: BoardStore; me: Actor }): Promise<string | undefined> {
-	const working = (await input.store.list()).find((card) => card.lane === "execute" && holds(card, input.me));
+	const working = (await input.store.list()).find((card) => card.lane !== "done" && holds(card, input.me));
 	if (working === undefined) return undefined;
-	return `the seat cannot \`edit\`, and ${cardRef(working.id)} execute is yours — \`card release ${working.id}\` frees it before taking the seat.`;
+	return `the seat holds no card, and ${cardRef(working.id)} ${working.lane} is yours — \`card release ${working.id}\` frees it before taking the seat.`;
 }
 
 /**

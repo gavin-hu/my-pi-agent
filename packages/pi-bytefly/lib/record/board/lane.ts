@@ -19,6 +19,7 @@
  */
 
 import type { Card } from "./card.ts";
+import { isEscalationMark, type EscalationMark } from "./escalation.ts";
 import { speaks } from "./sign.ts";
 import { sanitizeLine } from "../../base/text.ts";
 import { overLimit } from "../../base/copy.ts";
@@ -70,6 +71,8 @@ export interface Waiting {
 	 * whole rule: the pen may lift a park it made or a session made, and never one a human did.
 	 */
 	person?: true;
+	/** The escalation this park recorded, when it asked the person rather than the lead. */
+	escalation?: EscalationMark;
 }
 
 /**
@@ -120,6 +123,7 @@ export function isWaiting(value: unknown): value is Waiting {
 	if (typeof waiting.at !== "number" || !Number.isInteger(waiting.at)) return false;
 	if (waiting.until !== undefined && !Number.isInteger(waiting.until)) return false;
 	if (waiting.person !== undefined && waiting.person !== true) return false;
+	if (waiting.escalation !== undefined && !isEscalationMark(waiting.escalation)) return false;
 	return true;
 }
 
@@ -138,6 +142,7 @@ export function normalizeWaiting(
 	byPerson: boolean,
 	at: number,
 	previous?: Waiting,
+	escalation?: EscalationMark,
 ): { waiting: Waiting } | { error: string } {
 	if (typeof rawWhy !== "string") return { error: "why is required: say what the card is parked on." };
 	const why = sanitizeLine(rawWhy).trim();
@@ -152,6 +157,7 @@ export function normalizeWaiting(
 		at: previous?.at ?? at,
 		...(rawUntil === undefined ? {} : { until: at + rawUntil }),
 		...(byPerson ? { person: true as const } : {}),
+		...(escalation === undefined ? {} : { escalation }),
 	};
 	return { waiting };
 }

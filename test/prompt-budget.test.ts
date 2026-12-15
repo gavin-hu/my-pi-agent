@@ -193,7 +193,8 @@ const CEILINGS: readonly Ceiling[] = [
 	// nothing" — `add`'s fact, and wrong on `edit`, where absent keeps the kind the card already has.
 	// 4,510 → 4,508 for #1426: the five fields a verb refuses when absent say so, paid by `action`'s third
 	// copy of the id rule and by `hand`'s duplicate of `to` — a marker costs less than a restatement.
-	{ tool: "card", max: 5_895, guidelines: 322, longest: 106 },
+	// 5,945 for the `reason` field the park publishes: the escalation code vocabulary in the schema.
+	{ tool: "card", max: 5_945, guidelines: 322, longest: 106 },
 	// 2,095 was the reader alone: ten verbs, one path field, and a description that listed them by hand.
 	// The write half measures 3,229, and the raise is what it buys: six verbs with the doc sentence each
 	// one publishes, four bounded fields, and a description generated from the table instead of written
@@ -219,7 +220,8 @@ const CEILINGS: readonly Ceiling[] = [
 	// 1,688 to 1,687 at the one-tool-per-noun landing: `inbox` left the verb list and the `ask` kind
 	// arrived, and the description, the `action` doc and the second bullet were rewritten to pay for
 	// the exchange, so the surface fell by a character rather than keeping the old number.
-	{ tool: "team", max: 2_689, guidelines: 202, longest: 65 },
+	// 2,811 for the `reason` field the person-addressed send publishes: its vocabulary and condition.
+	{ tool: "team", max: 2_811, guidelines: 202, longest: 65 },
 	// 5,575 -> 5,132 when the promise became four schema fields and the 39-line example left the
 	// description for the context injected while planning: the shape is read where it is written.
 	// 5,132 -> 3,576 at #1303: `exit` became the ask and the sign, so the paragraph describing its
@@ -395,6 +397,8 @@ describe("the round's lines", () => {
 			blocked: many.map((ref) => ({ ref, why: "x".repeat(200) })),
 			mail: 12,
 			peers: many,
+			gates: { plan: 0, review: 0, land: 0 },
+			escalations: [],
 		});
 		expect(MAX_LEAD_CHARS).toBe(521);
 		expect(MAX_LEAD_LINES).toBe(4);

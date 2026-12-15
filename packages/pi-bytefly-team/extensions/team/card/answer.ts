@@ -47,9 +47,10 @@ export type CardOp =
 	| ({
 			kind: "move";
 			lane: Lane;
-			/** What a park records: the one line saying why, and the bound the door resolved. */
+			/** What a park records: the one line saying why, the bound the door resolved, and its reason code. */
 			why?: unknown;
 			until?: unknown;
+			reason?: unknown;
 			artifact?: ArtifactProof;
 			/** What the door read about the branch a card landed on, for a move to `done`: the answer. */
 			landed?: LandingVerdict;
@@ -405,5 +406,5 @@ export { isUntold } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
  * door that gives it back.
  */
 export function seatCannot(action: string): string {
-	return `The seat is coordination: \`/lead drop\` gives it back before ${action}.`;
+	return `a seated session cannot take a card: the seat holds no card — \`/lead drop\` gives it back before ${action}.`;
 }

@@ -67,26 +67,39 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 	// An approval is the crossing into `execute`, so the bus claims the card's paths here, exactly as
 	// the tool's own write would: the sign is the lane change now.
 	if (sign === "approve" && result.changed) await door.session.cross(ctx, result).catch(() => undefined);
-	// The noun is the gate's, because the lane is what decided which signature the person just wrote.
-	const noun = sign === "approve" ? "contract" : "work";
+	// The gate's own word, because the lane is what decided which signature the person just wrote: the
+	// signer at the keyboard is always the person, so the line names the card and the gate and leaves
+	// `by the person` to the record.
+	const gate =
+		sign === "approve"
+			? result.changed
+				? "contract approved"
+				: "contract is already approved"
+			: result.changed
+				? "spot-checked"
+				: "is already spot-checked";
 	// The close is a review's fact and never an approval's, so the word decides whether the card is
 	// asked at all: a card in plan that carries a review — a hand-edited file, since no path writes
 	// one — must not put its reason on the line an approval prints.
-	const how = sign === "review" && result.card.review?.byInstruction !== undefined ? " · closed by instruction" : "";
+	const reason = sign === "review" ? result.card.review?.byInstruction : undefined;
+	const how = reason === undefined ? "" : " · closed by instruction";
 	// What ran is the one fact a person at a keyboard cannot see in the card: the sign's own words,
 	// in the one sentence the tool's card and the page's dialog print.
 	const evidence = ranClause(result.card.review?.verified) + landedClause(result.card.landed);
 	// The word the sign records: the person's own, because that is the one author a card file can name
 	// without a session.
 	const by = signMark(actor).by;
-	const text = result.changed
-		? `board: ${cardRef(id)} ${noun} signed by ${by}${how}${evidence}`
-		: `board: ${cardRef(id)}'s ${noun} is already signed by ${by}${how}${evidence}`;
+	const text = `board: ${cardRef(id)} "${result.card.title}" ${gate}${how}${evidence}`;
+	// A spot-check opens the landing, and the person at the keyboard is the hand that does it: the line
+	// ends with the one move left. A card closed by instruction is already done, and a landed card has
+	// made the move, so neither names one.
+	const next =
+		sign === "review" && reason === undefined && result.card.landed === undefined ? ` · next: /board land ${id}` : "";
 	// The message is the tool's rule as well as its transport — `announce` on the result is what a
 	// fresh stamp and an untold repeat both set, so this door re-sends a sign the owner never heard
 	// exactly as the tool does. The sign's own signer may record it, which is why the actor the line
 	// was written with is the one handed on: `announced` compares with `signedAs`.
-	if (result.notice !== sign) return { text, tone: "info" };
+	if (result.notice !== sign) return { text: text + next, tone: "info" };
 	const { settleNotice } = await door.defer.notices.get();
 	// The message and the record are one body, shared with the tool's door, settled on the store this
 	// line already opened: `announced` compares with the mark that sign carries.
@@ -102,7 +115,7 @@ export async function signLine(door: Door, ctx: ExtensionCommandContext, parsed:
 		audience: { roster: () => door.session.roster(ctx.cwd), now: () => door.session.now() },
 	});
 	const clause = settled.line?.trim();
-	return { text: clause === undefined ? text : `${text} · ${clause}`, tone: "info" };
+	return { text: (clause === undefined ? text : `${text} · ${clause}`) + next, tone: "info" };
 }
 
 /**

@@ -12,6 +12,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import { recordEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { boardHarness, stubDeferred } from "../../../../test/helpers/board.ts";
 import { busToolSession } from "../../../../test/helpers/fixtures/session-bus-tool.ts";
 import { scratchDir } from "../../../../test/helpers/env.ts";
@@ -41,6 +42,9 @@ const FACTS: LeadFacts = {
 	blocked: [],
 	mail: 0,
 	peers: [],
+	gates: { plan: 0, review: 0, land: 0 },
+	escalations: [],
+	dispatch: [],
 };
 
 /** A real board, the door the cards half builds over it, and the tool driven through that door. */
@@ -74,6 +78,21 @@ describe("the state a clipped line points at", () => {
 	test("names the holder when the record says another session has the seat", () => {
 		const state = leadState({ ...FACTS, standing: { kind: "held", holder: "tom", left: 14 * 60_000, mine: false } });
 		expect(state).toContain("tom holds it, 14m left");
+	});
+
+	test("reports structural gates separately from agent escalations by reason and card", () => {
+		const text = leadState({
+			...FACTS,
+			gates: { plan: 2, review: 1, land: 0 },
+			escalations: [
+				{ id: "10", trigger: "park", reason: "judgment", why: "a ruling", by: "core", at: 10, card: "4" },
+				{ id: "11", trigger: "ask", reason: "risk", why: "risky", by: "tom", at: 11 },
+			],
+		});
+		expect(text).toContain("structural gates: plan 2 · review 1 · land 0");
+		expect(text).toContain("agent escalations: 2");
+		expect(text).toContain("  judgment 1 — #4 1");
+		expect(text).toContain("  risk 1 — ask 1");
 	});
 });
 
@@ -125,6 +144,9 @@ describe("the shape the seat's read answers", () => {
 			{ facts: { ...FACTS, mail: undefined } },
 			{ facts: { ...FACTS, standing: undefined } },
 			{ facts: { ...FACTS, peers: undefined } },
+			{ facts: { ...FACTS, gates: undefined } },
+			{ facts: { ...FACTS, escalations: undefined } },
+			{ facts: { ...FACTS, dispatch: undefined } },
 			{ error: 7 },
 		];
 		for (const shape of shapes) expect(stateAnswer(shape)).toEqual({ stale: true });
@@ -142,6 +164,25 @@ describe("the shape the seat's read answers", () => {
 		expect(text).toContain("Restart the session");
 		// The read answered; nothing raised, so the other door's word would send a reader to the store.
 		expect(text).not.toContain("raised");
+	});
+
+	test("appends the ledger's escalations to the state door", async () => {
+		const { board, doors } = harness();
+		const store = await board.runtime.store(board.ctx.cwd);
+		await recordEscalation(store.dir, {
+			id: "33-test",
+			trigger: "decision",
+			reason: "authority",
+			why: "the lead refused",
+			by: LEAD,
+			at: NOW,
+			card: "9",
+		});
+		const result = (await doors.state(board.ctx)) as { content: Array<{ text: string }> };
+		const text = result.content[0]?.text ?? "";
+		expect(text).toContain("structural gates: plan 0 · review 0 · land 0");
+		expect(text).toContain("agent escalations: 1");
+		expect(text).toContain("  authority 1 — #9 1");
 	});
 
 	test("prints the four sections from an answer the seam hands it", async () => {
