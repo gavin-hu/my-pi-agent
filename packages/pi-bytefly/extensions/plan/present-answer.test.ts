@@ -70,6 +70,12 @@ function harness() {
  * step count a review draws comes from the schema's heading, and only the ledger says which.
  */
 function planBody(content: string): string {
+	const gated = content
+		.split("\n")
+		.map((line) =>
+			/^\s*(?:[-*+]|\d+[.)])\s+/.test(line) && !line.includes("— gate:") ? `${line} — gate: judged` : line,
+		)
+		.join("\n");
 	const body = [
 		"## Goal",
 		"The change lands.",
@@ -94,7 +100,7 @@ function planBody(content: string): string {
 		"",
 		"## Risks",
 		"",
-		"- Nothing moves that the suite does not read",
+		"- Nothing moves that the suite does not read — guard: the suite reads every moved line",
 		"",
 		"## Verification",
 		"",
@@ -103,7 +109,7 @@ function planBody(content: string): string {
 		"- [ ] The suites pass — run: `bun test`",
 		"",
 		"## Steps",
-		content,
+		gated,
 		"",
 		"## Files",
 		"",
@@ -202,8 +208,8 @@ describe("the facts present hands the screen", () => {
 			cwd: root,
 			branch: [
 				todoEntry([
-					{ content: "one", status: "pending" },
-					{ content: "two", status: "pending" },
+					{ content: "one — gate: judged", status: "pending" },
+					{ content: "two — gate: judged", status: "pending" },
 				]),
 			],
 		});
