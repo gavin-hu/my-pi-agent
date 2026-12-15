@@ -146,14 +146,12 @@ describe("penRefusal", () => {
 describe("the reviewer office", () => {
 	const RUN = { cmd: VERIFY, exit: 0, at: NOW };
 	const presented = () => presentedReview(executing(), RUN);
-
 	test("a non-holder session with an id signs a presented review, and the record says reviewer", () => {
 		const card = stepOf(presented(), { kind: "review" }, OTHER);
 		expect(card.review).toMatchObject({ by: OTHER.label, authority: "reviewer" });
 		expect(card.review?.person).toBeUndefined();
 		expect(card.contract?.request).toBeUndefined();
 	});
-
 	test("a repeat is a no-op, and another session after it has nothing presented", () => {
 		const signed = stepOf(presented(), { kind: "review" }, OTHER);
 		expect(accepted(applyOp(signed, { kind: "review" }, OTHER, NOW, boardOf(signed))).changed).toBe(false);
@@ -162,7 +160,6 @@ describe("the reviewer office", () => {
 			"has nothing presented",
 		);
 	});
-
 	test("stamps the office it was handed, and the default keeps the pen's word", () => {
 		expect(penMark(OTHER, "reviewer")).toEqual({ by: OTHER.label, authority: "reviewer" });
 		expect(penMark(OTHER)).toEqual({ by: OTHER.label, authority: "lead" });
