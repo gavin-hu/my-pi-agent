@@ -413,7 +413,12 @@ export function review(
 	const stamp =
 		instruction === undefined
 			? { ...penMark(actor, gate.authority), at: signedAt, evidence: promiseEvidence(card) }
-			: { ...penMark(actor, gate.authority), at: signedAt, byInstruction: instruction, evidence: promiseEvidence(card) };
+			: {
+					...penMark(actor, gate.authority),
+					at: signedAt,
+					byInstruction: instruction,
+					evidence: promiseEvidence(card),
+				};
 	// The run rides the stamp it is evidence for. A re-made sign takes this call's run, because the
 	// old one vouched for the card as it was before the write that made the stamp stale.
 	const stamped = evidence.verified === undefined ? stamp : { ...stamp, verified: evidence.verified };

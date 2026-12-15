@@ -73,7 +73,18 @@ describe("the reviewer office", () => {
 	test("refuses the holder, a label-only actor, and a reviewer's waiver attempt", () => {
 		expect(reviewGate(card, CORE)).toMatchObject({ error: expect.stringContaining("does not hold it") });
 		expect(reviewGate(card, { label: "no-id" })).toMatchObject({ error: expect.stringContaining("the pen is") });
-		const waived = reviewGate(card, OTHER, "the merge is the proof", undefined, undefined, "lead", "lead");
+		const waiving: typeof card = {
+			...card,
+			contract: {
+				goal: "g",
+				acceptance: "a",
+				scopeOut: "s",
+				verify: "bun run check",
+				waiver: "lead",
+				request: { by: CORE.label, at: NOW },
+			},
+		};
+		const waived = reviewGate(waiving, OTHER, "the merge is the proof", undefined, undefined, "lead", "lead");
 		expect(waived).toMatchObject({ error: expect.stringContaining("the pen is the seat's") });
 	});
 });
