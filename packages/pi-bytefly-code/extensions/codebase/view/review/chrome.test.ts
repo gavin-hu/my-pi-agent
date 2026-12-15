@@ -148,7 +148,7 @@ gated("the review page's chrome", () => {
 				expect(await page.locator("#cb-filter-mode-all").getAttribute("aria-pressed")).toBe("true");
 
 				await startComment(page, "one note");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 
 				await page.locator("#cb-filter-mode-commented").click();
@@ -260,7 +260,7 @@ gated("the review page's chrome", () => {
 		async () => {
 			await withPage(async (page) => {
 				await startComment(page, "one note");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				const boxes = await page.evaluate(() => {
 					const doc = (globalThis as unknown as ReviewDom).document;
@@ -294,7 +294,7 @@ gated("the review page's chrome", () => {
 		async () => {
 			await withPage(async (page) => {
 				await startComment(page, "one note");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 
 				const openDialog = async () => {
