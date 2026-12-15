@@ -126,13 +126,13 @@ describe("web components", () => {
 			".bf-md table{margin:0;border-collapse:collapse;table-layout:auto;width:100%;",
 		);
 		expect(WEB_COMPONENTS_CSS).toContain(".md-table-frame{position:relative");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-wrap{border:1px solid var(--border)");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-wrap{overflow-x:auto;margin:0 0 1em}");
 	});
 
 	test("draws the task checkbox so a done item can be green", () => {
 		// A disabled native checkbox is UA gray, so the box is drawn with appearance:none.
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-check{appearance:none;");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-check:checked{border-color:var(--success);");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-check:checked{box-shadow:inset 0 0 0 1px var(--success);");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-check:disabled{opacity:1}");
 	});
 
@@ -143,7 +143,7 @@ describe("web components", () => {
 		// when a word cannot fit, headers and code spans stay on one line, and a
 		// genuinely wide table overflows into the scrolling wrapper instead.
 		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md th,.bf-md td{border:0;border-bottom:1px solid var(--border);padding:5px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}",
+			".bf-md th,.bf-md td{border:0;box-shadow:inset 0 -1px 0 var(--border);padding:5px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}",
 		);
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md th{white-space:nowrap}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md th code,.bf-md td code{white-space:nowrap}");

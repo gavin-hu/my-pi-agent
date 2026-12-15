@@ -36,13 +36,10 @@ export const WEB_MEDIA_CSS = `/* A printed page is not a viewport: the shell un-
 @media (forced-colors:active){
 a{color:LinkText}
 :focus-visible{outline-color:CanvasText}
-.bf-md .md-check{border-color:CanvasText}
+.bf-md .md-check{border:1px solid CanvasText;box-shadow:none}
 .bf-md .md-check:checked{forced-color-adjust:none;background:Highlight;border-color:Highlight}
 /* The shorthand carries the image: the tick goes with the colour, because a token image cannot
    follow the system's pair, and the filled box is the state a High Contrast reader keeps. */
-/* The table's fade is a plane colour painted over the cells' edges: in High Contrast that is
-   Canvas over text, so the shadow layers go and the table keeps its own scroll. */
-.bf-md .md-table-wrap{background-image:none}
 .bf-tabs--fill .bf-tabs__item:where([aria-pressed="true"],[aria-selected="true"]){forced-color-adjust:none;background:Highlight;color:HighlightText}
 /* A gradient is a colour the system cannot restate, so the ornaments that wear one name the
    system's text colour instead and each is a line the reader can still see. Text is the system's

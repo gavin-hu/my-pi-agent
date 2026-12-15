@@ -49,10 +49,6 @@ body.palette-open{overflow:hidden}
 .browse-change{color:var(--warn);font-size:9px;line-height:1;flex:0 0 auto}
 .browse-diff-add{color:var(--success)}
 .browse-diff-del{color:var(--danger)}
-/* File pages: the card owns its plane and its padding. The reading measure, the wide column, the
-   table's cell floor and its edge fade are the kit's now — the review needed every one of them, and
-   a second copy is how two pages that render the same document stop matching. */
-.browse-measure .bf-md{--md-plane:var(--surface);padding-inline:var(--space-5);padding-block:var(--space-4) var(--space-6)}
 /* The page's own gutter on the pane. The pane zeroes its padding for the pages that bring a card and
    a listing brings none, so without this the title and the table sit flush on the rail's rule. Same
    gutter as the shell's rows, so a card and a table share one inset. There is no head row above the
@@ -73,6 +69,14 @@ body.palette-open{overflow:hidden}
    takes its own height and the card follows it closely instead of after a band and a gap. */
 .browse-file .bf-pane__head{min-height:0;padding:var(--space-3) 0 var(--space-2);border-bottom:0}
 .browse-file .bf-pane__content{padding-top:var(--space-3)}
+/* A Markdown page is flat: no card frame, no raised plane, no duplicate head row. Its content sits
+   straight on the canvas under the pane head's path row (the page's one h1), closed by a 2px rule,
+   and the document carries no inline padding of its own so its text aligns with the path above.
+   Non-Markdown file pages keep their card, its head row and its plane. */
+.browse-markdown .bf-pane__head{box-shadow:inset 0 -2px 0 var(--border)}
+.browse-markdown .bf-pane__content{padding-top:0}
+.browse-markdown .bf-md{padding-inline:0;padding-block:var(--space-4) var(--space-6)}
+.browse-content-head__title{margin:0;font:inherit}
 .browse-content-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-3);margin:0;min-width:0;font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted)}
 .browse-content-head__path{min-width:0;overflow-wrap:anywhere}
 /* Every folder in the path is a page, so every crumb is a link and wears the reset's link colour; the
@@ -90,6 +94,9 @@ body.palette-open{overflow:hidden}
    to it off the window's left edge. Below a bar it is six pixels of air, and it floats because it
    is drawn over a card that is still being read. */
 .browse-page .bf-record__head{position:relative}
+/* A Markdown page's actions ride the control row, so the menu's absolute panel hangs off the
+action group's own right edge rather than off the card that is no longer there. */
+.browse-bar .browse-head-actions{position:relative}
 .browse-menu{display:inline-flex}
 .browse-menu__trigger{list-style:none;font-size:var(--fs-md)}
 .browse-menu__trigger::-webkit-details-marker{display:none}

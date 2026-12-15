@@ -240,24 +240,23 @@ describe("the document's rules", () => {
 		expect(WEB_COMPONENTS_CSS).toContain("@container (width <= 600px){.bf-md td{min-width:14em}}");
 	});
 
-	test("hangs a bullet instead of indenting it, and starts a code span on the same edge", () => {
-		// A list item starts on the prose edge, so the bullet hangs; a paragraph opening on a code span
-		// starts there too, not 5px into it. Both are the edges a reader follows down the page.
+	test("indents a list without hanging a bullet, and leaves inline code unboxed", () => {
+		// A list item starts on the prose edge, so the bullet hangs; inline code is its ink alone,
+		// with no padding chip that a paragraph opening on one would have to cancel.
 		expect(WEB_COMPONENTS_CSS).toContain("margin-block:0 1em}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md ul,.bf-md ol{padding-left:1.4em}");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md p>code:first-child{padding-left:0}");
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md p>code:first-child{padding-left:0}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--md-code)}",
+		);
 	});
 
-	test("draws a fence's plane on the card's padding, with no gutter bleed", () => {
-		// Card 1511 retired the -18px hang: the frame sits inside the plane, the plane sits on the
-		// card's own padding like every other block, and nothing is pulled outside it. This branch
-		// replaces the one-sided rail with the design page's framed block, at the same edge and with
-		// the same fold — the shape moved, the geometry did not. The proof that the box lands there is
-		// measured on a served page (`extensions/codebase/view/browse/breakpoints.test.ts`), because a
-		// string cannot say where a box landed.
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container);border-radius:var(--radius-control)",
-		);
+	test("prints a fence on the canvas, with no frame or wash, and keeps its fold", () => {
+		// The flat option retires the framed plane: the fence is text on the canvas and the row still
+		// folds at its spaces. The proof that the box lands there is measured on a served page
+		// (`extensions/codebase/view/browse/breakpoints.test.ts`), because a string cannot say where.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{margin-block:0 1em;padding:var(--space-1) 0;");
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container)");
 		expect(WEB_COMPONENTS_CSS).not.toContain("margin-left:calc(-2px - var(--space-4))");
 		expect(WEB_COMPONENTS_CSS).toContain("white-space:pre-wrap");
 	});
