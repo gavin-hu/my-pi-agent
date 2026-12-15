@@ -51,16 +51,10 @@ export const REVIEW_CSS = `${RAIL_CSS}
    on a flex child is spent inside that height, so the box would give back nothing to scroll. On
    the content it is room the diff can move through, and its last row clears the bar (#930). */
 .rv-file:last-child{padding-bottom:var(--rv-bar-inset,0)}
-.rv-banner{display:flex;align-items:center;gap:var(--space-2);margin:var(--space-3) var(--space-5) 0;padding:var(--space-2) var(--space-3);border-left:2px solid var(--warn);background:var(--search-soft);border-radius:var(--radius-sm);color:var(--muted);font-size:var(--fs-sm)}
-.rv-banner b{color:var(--text)}
-/* A refused switch keeps the page it refused to leave: the band is the refusal's, not a warning's. */
-.rv-banner--refused{border-left-color:var(--danger)}
-/* A comment this render has no row for: the diff moved under the line it named, so its thread
-   cannot be drawn. The list is the only way to read it and the only way to delete it — and an
-   undeletable draft is what keeps the page from closing. */
-.rv-orphans{margin:var(--space-3) var(--space-5) 0;padding:var(--space-2) var(--space-3);border-left:2px solid var(--warn);background:var(--search-soft);border-radius:var(--radius-sm);font-size:var(--fs-sm)}
-.rv-orphans__head{margin:0;color:var(--muted)}
-.rv-orphans__list{display:flex;flex-direction:column;gap:var(--space-1);margin:var(--space-1) 0 0}
+/* The review's callouts place the kit's notice in the pane's gutter; the notice owns the shape.
+   A comment this render has no row for is one of them, and its list keeps only the rows inside. */
+.rv-banner,.rv-orphans,.rv-filter-note{margin:var(--space-3) var(--space-5) 0}
+.rv-orphans__list{display:flex;flex-direction:column;gap:var(--space-1)}
 .rv-orphans__item{display:flex;align-items:baseline;gap:var(--space-2)}
 .rv-orphans__ref{font-family:var(--font-mono);color:var(--muted)}
 .rv-orphans__body{min-width:0;overflow-wrap:anywhere;color:var(--text)}
@@ -101,9 +95,6 @@ export const REVIEW_CSS = `${RAIL_CSS}
 .rv-selbar__ref{font:var(--fs-sm)/1.5 var(--font-mono);color:var(--text);padding:0 var(--space-2);max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rv-toast{position:fixed;left:50%;bottom:64px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:var(--space-2) var(--space-4);background:var(--raised);border:1px solid var(--border-strong);border-left:2px solid var(--success);border-radius:var(--radius-md);box-shadow:var(--shadow-2);z-index:70;font-size:var(--fs-sm);opacity:0;pointer-events:none;transition:opacity var(--motion-base) var(--motion-ease)}
 .rv-toast[data-open="true"]{opacity:1}
-/* The rail's own empty state and the pane's filter line: both say what a narrowed view hides. */
-.rv-filter-note{margin:var(--space-3) var(--space-5) 0;padding:var(--space-2) var(--space-3);border-left:2px solid var(--accent);background:var(--accent-soft);border-radius:var(--radius-sm);color:var(--muted);font:var(--fs-sm)/1.5 var(--font-ui)}
-.rv-filter-note .bf-btn{margin-left:var(--space-2)}
 /* The page rules the diff's line as one row, which is more specific than the kit's narrow
    wrap; below the fold a line wraps here too, because a path or a call is a fact the reader
    came for and an overlay scrollbar is no way to reach it. The attribute is the only owner of
