@@ -43,7 +43,7 @@ const BODY = [
 	"- `fetch(url, { limit })` — one option, defaulted",
 	"",
 	"## Risks",
-	"- A bucket per host could leak — the suite shows it",
+	"- A bucket per host could leak — guard: the suite shows it",
 	"",
 	"## Verification",
 	"— keeps: it shows → it still shows",
@@ -51,7 +51,7 @@ const BODY = [
 	"- [ ] It still shows — run: `bun test`.",
 	"",
 	"## Steps",
-	"- One move.",
+	"- One move — gate: judged",
 ].join("\n");
 
 /** The refusal a compose earns, or a failure saying it composed cleanly. */
@@ -64,7 +64,7 @@ function refusalOf(content: string): string {
 /** A body with three faults at once: no claim, a risk that states none, and a list with no item. */
 function threeFaults(): string {
 	return BODY.replace("## Goal\nIt still works.\n\n— not-doing: Nothing else.", "## Goal")
-		.replace("- A bucket per host could leak — the suite shows it", "Nothing much.")
+		.replace("- A bucket per host could leak — guard: the suite shows it", "Nothing much.")
 		.replace("- [ ] It still shows — run: `bun test`.", "| a | b |");
 }
 
@@ -79,22 +79,28 @@ describe("the shape table", () => {
 	test("teaches every row something, and names the marks a body is built from", () => {
 		for (const rule of SHAPE_RULES) expect(rule.teaches.trim(), rule.id).not.toBe("");
 		// The falsifier #1466 was written against: a table that teaches titles and nothing a writer can
-		// type is a grammar reached only after the write. `— keeps:` and its `→` are #1584's row: the
-		// arrow is a required token of the value, and a table that printed the key alone sent every
-		// writer to the refusal to learn it.
+		// type is a grammar reached only after the write. The guard and gate marks are now enforced by
+		// the write gate, and the opener is no longer taught at all.
 		//
 		// Three surfaces carry a mark now, and the description is not one of them: the rows teach it, the
 		// prompt's bullets print the rows, and the skeleton `enter` answers shows it under each heading.
 		// A description that named the marks too was the third copy #1641 removed.
 		const taught = SHAPE_RULES.map((rule) => rule.teaches).join("\n");
-		for (const mark of ["— files:", "- ~ path", "— gate:", "— keeps:", "→"]) {
+		for (const mark of ["— files:", "- ~ path", "— guard:", "— gate:", "— run:", "— judged"]) {
 			expect(taught).toContain(mark);
 			expect(contractBullets().join("\n")).toContain(mark);
 			expect(DESCRIPTION, "the description restates no grammar").not.toContain(mark);
 		}
+		expect(taught).not.toContain("— keeps:");
+		expect(taught).not.toContain("— reproduces:");
 		// A specimen is a line to copy, so its file line names a file: the mark's teaching spelling is
-		// `- ~ path`, and the skeleton's is the specimen's own `- ~ \`a.ts\``.
-		for (const mark of ["— files:", "- ~ `a.ts`", "— gate:", "— keeps:", "→"]) expect(planSkeleton()).toContain(mark);
+		// `- ~ path`, and the skeleton's is the specimen's own `- ~ \`src/fetch.ts\``.
+		for (const mark of ["— files:", "- ~ `src/fetch.ts`", "— guard:", "— gate:", "— run:", "— judged"]) {
+			expect(planSkeleton()).toContain(mark);
+		}
+		expect(planSkeleton()).not.toContain("— keeps:");
+		expect(planSkeleton()).not.toContain("— reproduces:");
+		expect(planSkeleton()).not.toContain("→");
 	});
 });
 
@@ -115,7 +121,7 @@ describe("the specimens a teaching surface prints", () => {
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		expect(read.document.promise.checks.length).toBeGreaterThan(0);
-		expect(read.document.promise.kind?.key).toBe("keeps");
+		expect(read.document.promise.kind).toBeUndefined();
 	});
 
 	test("every row carries one", () => {
@@ -184,7 +190,9 @@ describe("every fault, not the first", () => {
 
 	test("still refuses one fault in the one sentence it always used", () => {
 		// A single-fault body is the ordinary retry, and its words are the writer's whole instruction.
-		const message = refusalOf(BODY.replace("- A bucket per host could leak — the suite shows it", "Nothing much."));
+		const message = refusalOf(
+			BODY.replace("- A bucket per host could leak — guard: the suite shows it", "Nothing much."),
+		);
 		expect(message.startsWith("`## Risks` states no risk")).toBe(true);
 		expect(message).not.toContain("shape faults");
 	});
@@ -249,6 +257,84 @@ describe("the two readers", () => {
 		const noClaim = BODY.replace("- [ ] It still shows — run: `bun test`.\n", "");
 		expect(shapeProblems(noClaim, "write").join("\n")).toContain("holds no claim");
 		expect(shapeProblems(noClaim).join("\n")).not.toContain("holds no claim");
+	});
+
+	test("keeps a stored plan's guardless risk, gateless step, loose rules and malformed mark clean on review", () => {
+		// The new checks gate on the write reader: a signed plan written before them is a document,
+		// and the review reports only the classes it reported before.
+		const stored = BODY.replace(
+			"- A bucket per host could leak — guard: the suite shows it",
+			"- A bucket per host could leak — the suite shows it",
+		)
+			.replace("- One move — gate: judged", "- One move.")
+			.replace("## Contracts", "## Rules\n\nAny prose here.\n\n## Contracts")
+			.replace("— files: ~ src/fetch.ts", "— files: junk");
+		const written = shapeProblems(stored, "write").join("\n");
+		expect(written).toContain("`## Risks` line");
+		expect(written).toContain("has no guard");
+		expect(written).toContain("`## Steps` line");
+		expect(written).toContain("has no gate");
+		expect(written).toContain("`## Rules` states no rule");
+		expect(written).toContain("`## Context` line");
+		expect(written).toContain("has a malformed file mark");
+		const reviewed = shapeProblems(stored).join("\n");
+		for (const fault of ["has no guard", "has no gate", "states no rule", "malformed file mark"]) {
+			expect(reviewed).not.toContain(fault);
+		}
+	});
+});
+
+describe("the marks the write gate enforces", () => {
+	test("names the line and words for a guardless risk, gateless step, loose Rules and malformed file mark", () => {
+		const body = BODY.replace(
+			"- A bucket per host could leak — guard: the suite shows it",
+			"- A bucket per host could leak — the suite shows it",
+		)
+			.replace("- One move — gate: judged", "- One move.")
+			.replace("## Contracts", "## Rules\n\nAny prose here.\n\n## Contracts")
+			.replace("— files: ~ src/fetch.ts", "— files: junk");
+		const faults = shapeFaults(body, "write");
+		const find = (word: string) => faults.find((fault) => fault.words.includes(word));
+		expect(find("has no guard")).toMatchObject({
+			section: "risks",
+			saw: "A bucket per host could leak — the suite shows it",
+		});
+		expect(find("has no gate")).toMatchObject({ section: "steps", saw: "One move." });
+		expect(find("states no rule")).toMatchObject({ section: "rules" });
+		expect(find("malformed file mark")).toMatchObject({ section: "context", saw: "— files: junk" });
+		for (const word of ["has no guard", "has no gate", "malformed file mark"]) {
+			expect(find(word)?.line, word).toBeGreaterThan(0);
+		}
+	});
+
+	test("accepts a declared absence under Risks and Rules, and keeps nested step bullets as notes", () => {
+		const body = BODY.replace(
+			"## Risks\n- A bucket per host could leak — guard: the suite shows it",
+			"## Risks\n— none: no gate can fail",
+		)
+			.replace("## Contracts", "## Rules\n\n— none: no rule moves\n\n## Contracts")
+			.replace("- One move — gate: judged", "- One move — gate: judged\n  - a note without a gate");
+		expect(shapeFaults(body, "write")).toEqual([]);
+	});
+
+	test("refuses a Rules table and a gate with no command or judged", () => {
+		const body = BODY.replace("## Contracts", "## Rules\n\n| key | value |\n| --- | --- |\n\n## Contracts").replace(
+			"- One move — gate: judged",
+			"- One move — gate:",
+		);
+		const words = shapeProblems(body, "write").join("\n");
+		expect(words).toContain("`## Rules` holds a table");
+		expect(words).toContain("has no gate");
+	});
+
+	test("leaves a Context with no marks untouched, and accepts bare and backticked paths", () => {
+		const none = shapeProblems(BODY.replace("\n— files: ~ src/fetch.ts", ""), "write").join("\n");
+		expect(none).not.toContain("malformed");
+		const marked = BODY.replace(
+			"\n— files: ~ src/fetch.ts",
+			"\n— files: + src/new.ts · ~ `docs/a page.md` · − src/old.ts",
+		);
+		expect(shapeProblems(marked, "write").join("\n")).not.toContain("malformed");
 	});
 });
 
