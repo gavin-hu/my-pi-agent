@@ -21,6 +21,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { rulesClass } from "../../../../../test/helpers/web-classes.ts";
+import { menu } from "../page/atoms.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
@@ -66,6 +67,7 @@ const TERMS: readonly Term[] = [
 	{ root: "bf-mark", word: "mark" },
 	{ root: "bf-md", word: "Markdown body" },
 	{ root: "bf-media", word: "media" },
+	{ root: "bf-menu", word: "menu" },
 	{ root: "bf-note", word: "note" },
 	{ root: "bf-outline", word: "outline" },
 	{ root: "bf-panel", word: "panel" },
@@ -278,5 +280,75 @@ describe("the native dialog kit", () => {
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog{");
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog::backdrop{background:transparent}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-dialog__panel{");
+	});
+});
+
+describe("the disclosure menu", () => {
+	test("rules the shared recipe once, for every menu in the kit", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu{position:relative;display:inline-flex}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-menu__trigger{list-style:none;cursor:pointer;display:inline-flex;align-items:baseline;gap:var(--space-2);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu__trigger::-webkit-details-marker{display:none}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-menu[open] .bf-menu__trigger{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-menu__list{position:absolute;top:100%;z-index:5;display:flex;flex-direction:column;gap:2px;max-width:calc(100vw - 2*var(--space-4));margin-top:6px;padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-2)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu:not([open]) .bf-menu__list{display:none}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-menu__item{display:flex;align-items:baseline;gap:var(--space-2);width:100%;text-align:left;justify-content:flex-start}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			'.bf-menu__item[aria-current="page"],.bf-menu__item[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}',
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-menu__meta{margin-left:auto;color:var(--dim);font-family:var(--font-mono);font-size:var(--fs-xs)}",
+		);
+	});
+
+	test("anchors the panel by modifier: left, right and up", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu--left .bf-menu__list{left:0}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu--right .bf-menu__list{right:0}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-menu--up .bf-menu__list{top:auto;bottom:calc(100% + 6px);margin-top:0;max-height:min(320px,40vh);overflow-y:auto}",
+		);
+	});
+
+	test("emits the kit's markup from the one atom, and escapes what a page hands it", () => {
+		const html = menu({
+			id: "demo-menu",
+			className: "demo-menu bf-menu--left bf-menu--up",
+			hidden: true,
+			trigger: { id: "demo-open", label: "Demo actions", text: "Act <now>" },
+			items: [
+				{ label: "Save & go", href: "/save?a=1", title: "Save <it>", meta: "cmd", current: "page" },
+				{ label: "Copy", id: "copy", disabled: true, attrs: { "data-copy": "path" } },
+			],
+		});
+		expect(html).toContain('<details class="bf-menu demo-menu bf-menu--left bf-menu--up" id="demo-menu" hidden>');
+		expect(html).toContain(
+			'<summary class="bf-btn bf-menu__trigger" id="demo-open" aria-label="Demo actions">Act &lt;now&gt;</summary>',
+		);
+		expect(html).toContain(
+			'<div class="bf-menu__list"><a class="bf-btn bf-menu__item" href="/save?a=1" title="Save &lt;it&gt;" aria-current="page">Save &amp; go<span class="bf-menu__meta">cmd</span></a>',
+		);
+		expect(html).toContain(
+			'<button type="button" class="bf-btn bf-menu__item" id="copy" disabled data-copy="path">Copy</button>',
+		);
+	});
+
+	test("lists a client-filled menu's rows and opens from a row above its fold", () => {
+		const html = menu({
+			id: "filled",
+			className: "bf-menu--right",
+			open: true,
+			trigger: { label: "More", text: "More" },
+			listId: "filled-list",
+			items: null,
+		});
+		expect(html).toContain('<details class="bf-menu bf-menu--right" id="filled" open>');
+		expect(html).toContain('<div class="bf-menu__list" id="filled-list"></div>');
 	});
 });

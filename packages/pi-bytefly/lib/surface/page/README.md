@@ -216,8 +216,10 @@ gutter with no sign and one number, and it is gone.
 ## Markup atoms and escaping
 
 `docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`, `keysSheet`,
-`keysButton`, `liveChip`, `reloadChip`, and `pageFooter` return strings; `dialog` and `tabStrip`
-return `Html`. `tabStrip` (in `tabs.ts`) is the strip's one entry: its `mode` decides the roles
+`keysButton`, `liveChip`, `reloadChip`, `menu`, and `pageFooter` return strings; `dialog` and `tabStrip`
+return `Html`. `menu` is the disclosure's one entry: it emits the kit's `bf-menu` `<details>` with a
+`bf-menu__trigger` summary, a `bf-menu__list` of `bf-menu__item` rows (or a `listId` a client fills),
+and an optional `bf-menu__meta` tail, so a page names only its anchor modifier and width. `tabStrip` (in `tabs.ts`) is the strip's one entry: its `mode` decides the roles
 and the paint together, so a page
 names what its strip of places *means* — panels it swaps, a filter that narrows a pane, routes it
 links to — rather than which attributes to write. Its twin for a strip a frame fills is

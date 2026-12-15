@@ -26,13 +26,11 @@ export const WEB_HISTORY_JS = String.raw`  // The chip, its list, and the review
 
   /** One row of the list: what a reader presses, and what it does. */
   function revRow(label, run, current) {
-    var item = el("li");
-    var button = el("button", "bf-btn" + (current ? " bf-btn--primary" : ""), label);
+    var button = el("button", "bf-btn bf-menu__item" + (current ? " bf-btn--primary" : ""), label);
     button.type = "button";
     if (current) button.setAttribute("aria-current", "true");
     button.addEventListener("click", run);
-    item.appendChild(button);
-    revList.appendChild(item);
+    revList.appendChild(button);
   }
 
   /** The list: this revision first, then each one the store kept, newest first. */
