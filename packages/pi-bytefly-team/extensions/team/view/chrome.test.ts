@@ -64,13 +64,13 @@ describe("the toolbar", () => {
 		// and so are the words and tones now: the board paints through the kit's one table and adds
 		// only the frame's age. A stream that dropped is not yet a page that is wrong, so the
 		// control waits for `dead`.
-		expect(BOARD_CLIENT_JS).toContain("board.paintLiveState(node, state");
+		expect(BOARD_CLIENT_JS).toContain("board.liveBind(document, {");
 		expect(BOARD_CLIENT_JS).toContain("board.lastFrame");
 		expect(BOARD_CLIENT_JS).not.toContain('text = "reconnecting');
-		expect(BOARD_CLIENT_JS).toContain('reload.hidden = state !== "dead"');
+		expect(BOARD_CLIENT_JS).toContain("badgeView.paint(state)");
 		// The age ticker repaints the state the stream is in: one that always said `live` flipped
 		// an error back to a live chip within the second.
-		expect(BOARD_CLIENT_JS).toContain("badge(streamState, board.lastFrame)");
+		expect(BOARD_CLIENT_JS).toContain("badgeView.paint(badgeView.state())");
 		// One stream, opened by the client the kit hands every served page — and the token that
 		// admits it handed over rather than spliced: a page that built its own query could drop
 		// the one credential its mount checks, on the stream as on every other route.
