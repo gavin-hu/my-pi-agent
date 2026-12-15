@@ -215,9 +215,7 @@ export function unaccountedLines(page: UnaccountedPage, now: number): string[] {
  */
 export function humanLines(entries: readonly { message: BusMessage; at: number }[], now: number): string[] {
 	if (entries.length === 0) return [];
-	const lines = [
-		`Needs you (${entries.length}): person-addressed mail \u2014 \`team discard <ids>\` or the board's band ends one`,
-	];
+	const lines = [`Needs you (${entries.length}): person-addressed mail \u2014 \`team discard <ids>\` ends one`];
 	const shown = entries.slice(0, UNACCOUNTED_LINES);
 	for (const { message, at } of shown) {
 		const preview = clipText(sanitizeLine(message.text), UNACCOUNTED_PREVIEW);
