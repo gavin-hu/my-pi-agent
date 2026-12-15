@@ -101,6 +101,8 @@ interface Layout {
 	footerNote: string;
 	/** Extra classes on `main`, for page-scoped rules. */
 	mainClass?: string;
+	/** Markup at the control row's right end, for a view whose actions ride the row rather than a card. */
+	controlsRight?: string;
 	/** Rows for the `?` keyboard sheet; omitted when the page has no shortcuts. */
 	keys?: KeyHint[];
 	git?: GitStatus;
@@ -130,10 +132,10 @@ const BROWSE_PAGE: PageView<Layout> = {
 		raw(`${renderGit(layout.git)}
     ${renderChanges(layout.summary, layout.live, viewHref(REVIEW))}
     ${renderLiveChrome(layout.live)}`),
-	controls: () =>
+	controls: (layout) =>
 		raw(`<div class="bf-app__group">
     <button type="button" class="bf-field bf-field--button" id="quick-open" aria-haspopup="dialog" aria-expanded="false"><span>quick open</span><kbd class="bf-kbd">/</kbd></button>
-  </div>`),
+  </div>${layout.controlsRight ?? ""}`),
 	// The icon sprite, the copy status and the no-script rules must precede the shell.
 	before: () =>
 		raw(`<p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
@@ -429,11 +431,23 @@ export function renderFilePage(page: FilePage): string {
 			return `<a href="${page.base}/browse/${encodePath(trail)}" title="${escapeHtml(`Browse ${trail}/`)}">${escapeHtml(part)}/</a>`;
 		})
 		.join("");
-	const contentHead = `<p class="browse-content-head"><span class="browse-content-head__path" title="${escapeHtml(page.rel)}"><span class="browse-content-head__dir">${crumbs}</span><span class="browse-content-head__name">${escapeHtml(name)}</span></span><span class="bf-record__meta">${escapeHtml(meta)}</span></p>`;
-	const head = `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1><span class="bf-spacer"></span>${renderFileActions(page, download, wrap)}</div>`;
-
 	const isMarkdown = page.file.kind === "markdown";
 	const rendered = isMarkdown && !page.markdownRaw;
+	const pathSpan = `<span class="browse-content-head__path" title="${escapeHtml(page.rel)}"><span class="browse-content-head__dir">${crumbs}</span><span class="browse-content-head__name">${escapeHtml(name)}</span></span>`;
+	// A Markdown page owns no card: its path row is the page's one h1 on the pane's head, and the
+	// pair of drawings read the same shape. Other files keep the content head as a plain row and the
+	// record card's own title as their heading.
+	const contentHead = isMarkdown
+		? `<div class="browse-content-head"><h1 class="browse-content-head__title">${pathSpan}</h1><span class="bf-record__meta">${escapeHtml(meta)}</span></div>`
+		: `<p class="browse-content-head">${pathSpan}<span class="bf-record__meta">${escapeHtml(meta)}</span></p>`;
+	const head = isMarkdown
+		? ""
+		: `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1><span class="bf-spacer"></span>${renderFileActions(page, download, wrap)}</div>`;
+	// Markdown's actions ride the control row's right end, the plan review's own arrangement; every
+	// other file keeps them in its card head.
+	const controlsRight = isMarkdown
+		? `<div class="bf-app__actions">${renderFileActions(page, download, wrap)}</div>`
+		: undefined;
 	const numbered = numberedLines(page);
 	const keys = pageKeys(
 		...(isMarkdown ? [{ keys: "r", label: "Toggle rendered and raw" }] : []),
@@ -465,6 +479,16 @@ export function renderFilePage(page: FilePage): string {
 		content = `<div class="bf-empty"><p class="bf-empty__title">Looks like a binary file.</p><p class="bf-empty__sub">${escapeHtml(formatSize(page.file.size))} · ${escapeHtml(page.file.mime)}</p>${download}</div>`;
 	}
 
+	const notesHtml = notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ");
+	// Markdown rests straight on the canvas: no record card, no head row. Other files keep the card.
+	const main = isMarkdown
+		? `${content}${notesHtml === "" ? "" : `\n    ${notesHtml}`}`
+		: `<div class="bf-record">${head}${content}</div>\n    ${notesHtml}`;
+	const mainClass = isMarkdown
+		? `browse-page ${rendered ? "browse-measure " : ""}browse-file browse-markdown`
+		: rendered
+			? "browse-page browse-measure browse-file"
+			: "browse-page browse-file";
 	// The facts the pane's row states, in the page's own words, and nothing twice.
 	return renderLayout({
 		base: page.base,
@@ -472,10 +496,11 @@ export function renderFilePage(page: FilePage): string {
 		rootLabel: page.rootLabel,
 		tree: page.tree,
 		currentRel: page.rel,
-		mainClass: rendered ? "browse-page browse-measure browse-file" : "browse-page browse-file",
+		mainClass,
+		...(controlsRight === undefined ? {} : { controlsRight }),
 		paneHead: contentHead,
 		keys,
-		main: `<div class="bf-record">${head}${content}</div>\n    ${notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ")}`,
+		main,
 		footerNote: page.rel,
 		git: page.git,
 		summary: page.summary,
