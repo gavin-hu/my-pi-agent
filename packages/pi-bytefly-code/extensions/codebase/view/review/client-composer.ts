@@ -114,15 +114,15 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 		// One composer per line, and the line is what owns its text: pressing reply on a line whose
 		// composer is already open answers with that text rather than starting a second — the text is
 		// still a draft, so adopting the parent asserts nothing and the press is not ignored.
-		const openArea = open.querySelector(".rv-compose__area");
+		const openArea = open.querySelector(".bf-textarea");
 		if (o.seed !== undefined && openArea) openArea.value = o.seed;
 		if (o.parent && open.getAttribute("data-parent") !== o.parent) {
 			open.setAttribute("data-parent", o.parent);
-			const openHead = open.querySelector(".rv-compose__head");
+			const openHead = open.querySelector(".bf-composer__head");
 			if (openHead) {
 				openHead.textContent = "reply on " + splitPath(path).name + ":" + line;
 				if (o.parentText) {
-					openHead.appendChild(deps.el("span", "rv-compose__note", "“" + excerpt(o.parentText) + "”"));
+					openHead.appendChild(deps.el("span", "bf-composer__note", "“" + excerpt(o.parentText) + "”"));
 				}
 			}
 			if (openArea) openArea.setAttribute("aria-label", "Reply on " + path + ":" + line);
@@ -132,7 +132,7 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 		if (o.endLine === undefined && open.getAttribute("data-end-line") !== null) {
 			open.removeAttribute("data-end-line");
 			open.removeAttribute("data-quote");
-			const openHead = open.querySelector(".rv-compose__head");
+			const openHead = open.querySelector(".bf-composer__head");
 			if (openHead) {
 				openHead.textContent =
 					(open.getAttribute("data-parent") ? "reply on " : "comment on ") + splitPath(path).name + ":" + line;
@@ -141,7 +141,7 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 		if (o.endLine !== undefined && open.getAttribute("data-end-line") !== String(o.endLine)) {
 			open.setAttribute("data-end-line", String(o.endLine));
 			if (o.quote !== undefined) open.setAttribute("data-quote", o.quote);
-			const openHead = open.querySelector(".rv-compose__head");
+			const openHead = open.querySelector(".bf-composer__head");
 			if (openHead) {
 				openHead.textContent =
 					(open.getAttribute("data-parent") ? "reply on " : "comment on ") +
@@ -156,7 +156,7 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 		if (openArea && o.focus !== false) openArea.focus();
 		return;
 	}
-	const wrap = deps.el("span", "rv-compose");
+	const wrap = deps.el("span", "rv-compose bf-composer");
 	wrap.setAttribute("data-draft-id", o.id === undefined ? deps.newDraftId(deps.storedDrafts()) : o.id);
 	wrap.setAttribute("data-path", path);
 	wrap.setAttribute("data-line", String(line));
@@ -167,25 +167,25 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 	const span = o.endLine === undefined ? String(line) : line + "-" + o.endLine;
 	const head = deps.el(
 		"span",
-		"rv-compose__head",
+		"bf-composer__head",
 		(o.parent ? "reply on " : "comment on ") + splitPath(path).name + ":" + span,
 	);
-	if (o.parentText) head.appendChild(deps.el("span", "rv-compose__note", "“" + excerpt(o.parentText) + "”"));
+	if (o.parentText) head.appendChild(deps.el("span", "bf-composer__note", "“" + excerpt(o.parentText) + "”"));
 	if (o.clipped) {
 		head.appendChild(
-			deps.el("span", "rv-compose__note", "the quote stops at " + deps.data.limits.quote + " characters"),
+			deps.el("span", "bf-composer__note", "the quote stops at " + deps.data.limits.quote + " characters"),
 		);
 	}
 	if (o.was) {
-		head.appendChild(deps.el("span", "rv-compose__note", "was " + o.was + " — the diff moved"));
+		head.appendChild(deps.el("span", "bf-composer__note", "was " + o.was + " — the diff moved"));
 	} else if (o.moved) {
-		head.appendChild(deps.el("span", "rv-compose__note", "typed on the earlier diff — check the line"));
+		head.appendChild(deps.el("span", "bf-composer__note", "typed on the earlier diff — check the line"));
 	}
-	const area = deps.el("textarea", "rv-compose__area");
+	const area = deps.el("textarea", "bf-textarea");
 	area.placeholder = "What is wrong, and what would you do instead?";
 	area.setAttribute("aria-label", (o.parent ? "Reply on " : "Comment on ") + path + ":" + line);
 	if (o.seed !== undefined) area.value = o.seed;
-	const acts = deps.el("span", "rv-compose__acts");
+	const acts = deps.el("span", "bf-composer__row");
 	const save = deps.el("button", "bf-btn bf-btn--primary", "Save comment");
 	save.type = "button";
 	const cancel = deps.el("button", "bf-btn bf-btn--ghost", "Cancel");

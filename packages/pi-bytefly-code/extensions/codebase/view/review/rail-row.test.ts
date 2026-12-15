@@ -120,7 +120,7 @@ gated("the rail's row", () => {
 			await withPage(
 				async (page) => {
 					await startComment(page, "one note");
-					await page.locator(".rv-compose__acts .bf-btn--primary").click();
+					await page.locator(".bf-composer__row .bf-btn--primary").click();
 					await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 					await page.setViewportSize({ width: 420, height: 844 });
 					const measured = await page.evaluate(() => {

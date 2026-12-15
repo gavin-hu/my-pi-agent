@@ -54,11 +54,11 @@ gated("the review page's drafts", () => {
 				fixture.move();
 				await reloadReview(page);
 
-				const area = page.locator(".rv-compose__area");
+				const area = page.locator(".bf-textarea");
 				expect(await area.inputValue()).toBe("keep this note");
-				expect(await page.locator(".rv-compose__note").textContent()).toContain("typed on the earlier diff");
+				expect(await page.locator(".bf-composer__note").textContent()).toContain("typed on the earlier diff");
 
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				expect(await page.locator(".rv-thread .bf-comment__body").textContent()).toBe("keep this note");
 			});
@@ -80,10 +80,10 @@ gated("the review page's drafts", () => {
 				// first drawn row — the relocation whose stale key resurrected it.
 				fixture.reshape({ start: 40 });
 				await reloadReview(page);
-				await page.waitForSelector(".rv-compose__area", { timeout: REVIEW_PAINT_MS });
-				expect(await page.locator(".rv-compose__area").inputValue()).toBe("keep this note");
+				await page.waitForSelector(".bf-textarea", { timeout: REVIEW_PAINT_MS });
+				expect(await page.locator(".bf-textarea").inputValue()).toBe("keep this note");
 
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				await reloadReview(page);
 
@@ -114,7 +114,7 @@ gated("the review page's drafts", () => {
 				await seedDrafts(page, { [anchor]: record, "not-a-record": "junk" });
 				await reloadReview(page);
 
-				expect(await page.locator(".rv-compose__area").inputValue()).toBe("kept from before");
+				expect(await page.locator(".bf-textarea").inputValue()).toBe("kept from before");
 				const kept = await storedDrafts(page);
 				const keys = Object.keys(kept);
 				expect(keys).toHaveLength(1);
@@ -178,7 +178,7 @@ gated("the review page's drafts", () => {
 				expect(await page.locator(".rv-compose").getAttribute("data-draft-id")).toBe(drawn.id);
 				expect(Object.keys(await storedDrafts(page))).toEqual([drawn.id]);
 
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				await reloadReview(page);
 
@@ -217,7 +217,7 @@ gated("the review page's drafts", () => {
 					expect(await page.locator(".rv-compose").count()).toBe(2);
 					await page
 						.locator(".rv-compose", { hasText: "a.ts:17" })
-						.locator(".rv-compose__area")
+						.locator(".bf-textarea")
 						.fill("note on the context line");
 
 					await reloadReview(page);
@@ -229,8 +229,8 @@ gated("the review page's drafts", () => {
 						},
 					);
 					const restored = [
-						await page.locator(".rv-compose__area").nth(0).inputValue(),
-						await page.locator(".rv-compose__area").nth(1).inputValue(),
+						await page.locator(".bf-textarea").nth(0).inputValue(),
+						await page.locator(".bf-textarea").nth(1).inputValue(),
 					];
 					expect(restored.sort()).toEqual(["note on the added line", "note on the context line"]);
 					// A count is a fact a reader cannot act on; the lines are the half that moves them.
@@ -246,7 +246,7 @@ gated("the review page's drafts", () => {
 						undefined,
 						{ timeout: REVIEW_PAINT_MS },
 					);
-					expect(await page.locator(".rv-compose__area").inputValue()).toBe("note on the context line");
+					expect(await page.locator(".bf-textarea").inputValue()).toBe("note on the context line");
 				},
 				{ start: 17 },
 			);
@@ -261,8 +261,8 @@ gated("the review page's drafts", () => {
 				async (page) => {
 					await page.keyboard.press("j");
 					await page.keyboard.press("Enter");
-					await page.locator(".rv-compose__area").fill("note at 17");
-					await page.locator(".rv-compose__acts .bf-btn--primary").click();
+					await page.locator(".bf-textarea").fill("note at 17");
+					await page.locator(".bf-composer__row .bf-btn--primary").click();
 					await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 					expect(await page.locator("#rv-selbar-ref").textContent()).toBe("a.ts:17");
 					expect((await page.evaluate("document.activeElement.className")) as string).toContain("bf-diff-line");
@@ -278,18 +278,18 @@ gated("the review page's drafts", () => {
 		async () => {
 			await withPage(async (page) => {
 				await startComment(page, "older");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				await page.locator(".rv-thread").first().locator("button", { hasText: "reply" }).click();
-				expect(await page.locator(".rv-compose__head").textContent()).toContain("reply on a.ts:3");
-				await page.locator(".rv-compose__area").fill("answering older");
+				expect(await page.locator(".bf-composer__head").textContent()).toContain("reply on a.ts:3");
+				await page.locator(".bf-textarea").fill("answering older");
 
 				await reloadReview(page);
 				await page.waitForSelector(".rv-compose", { timeout: REVIEW_PAINT_MS });
 				// The record carries the parent: a reload restores a reply as a reply rather than
 				// demoting it to a comment, which is the failure a reader would never notice.
-				expect(await page.locator(".rv-compose__head").textContent()).toContain("reply on a.ts:3");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				expect(await page.locator(".bf-composer__head").textContent()).toContain("reply on a.ts:3");
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForFunction(
 					() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread[data-parent]").length === 1,
 					undefined,
@@ -315,13 +315,13 @@ gated("the review page's drafts", () => {
 					await reloadReview(page);
 
 					await page.waitForSelector(".rv-compose", { timeout: REVIEW_PAINT_MS });
-					expect(await page.locator(".rv-compose__head").textContent()).toContain("a.ts:40");
-					expect(await page.locator(".rv-compose__note").textContent()).toContain("was a.ts:19 — the diff moved");
-					expect(await page.locator(".rv-compose__area").inputValue()).toBe("note typed on 19");
+					expect(await page.locator(".bf-composer__head").textContent()).toContain("a.ts:40");
+					expect(await page.locator(".bf-composer__note").textContent()).toContain("was a.ts:19 — the diff moved");
+					expect(await page.locator(".bf-textarea").inputValue()).toBe("note typed on 19");
 
 					// It saves without a reload: the write carries the page's rev, so the line it lands on is
 					// the one the page drew, not the one the record was typed on.
-					await page.locator(".rv-compose__acts .bf-btn--primary").click();
+					await page.locator(".bf-composer__row .bf-btn--primary").click();
 					await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 					expect(await page.locator(".rv-thread .bf-comment__body").textContent()).toBe("note typed on 19");
 					expect(await page.locator(".rv-compose").count()).toBe(0);
@@ -347,7 +347,7 @@ gated("the review page's drafts", () => {
 						.first()
 						.click();
 					await page.locator("#rv-sel-comment").click();
-					await page.locator(".rv-compose__area").fill("note typed on b.ts");
+					await page.locator(".bf-textarea").fill("note typed on b.ts");
 					fixture.reshape({ start: 40 });
 					await reloadReview(page);
 
