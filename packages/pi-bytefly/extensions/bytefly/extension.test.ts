@@ -9,6 +9,7 @@ import { createFakePi, emit, fakeTheme } from "../../../../test/helpers/fakes.ts
 import { bootBytefly, makeByteflyPi, OFFLINE_UPDATE } from "../../../../test/helpers/fixtures/boot.ts";
 import { fakeFooterCtx } from "../../../../test/helpers/fixtures/footer.ts";
 import { makeDiscovery, makeItem } from "../../../../test/helpers/fixtures/picker.ts";
+import * as editorModule from "./mode/editor.ts";
 
 describe("bytefly extension registration", () => {
 	test("registers nothing when disabled through PI_DISABLED_EXTENSIONS", async () => {
@@ -223,6 +224,92 @@ describe("bytefly interactive surfaces", () => {
 		expect(installs).toBe(1);
 		expect(current).toBeFunction();
 		await emit(pi, "session_shutdown", {}, ctx);
+	});
+
+	test("starts the mode editor load at extension load and shares it across starts", async () => {
+		// The module is kicked with the extension, before any session event, so the
+		// session handler's await is already settled when Pi paints the editor.
+		const { ctx } = fakeFooterCtx({ mode: "tui" });
+		let installs = 0;
+		let current: unknown;
+		ctx.ui.setEditorComponent = (factory?: unknown) => {
+			current = factory;
+			if (typeof factory === "function") installs += 1;
+		};
+		ctx.ui.getEditorComponent = () => current;
+
+		let loads = 0;
+		const { pi } = createFakePi({ allTools: [{ name: PLAN_TOOL }] });
+		bootBytefly(pi, {
+			mode: {
+				load: () => {
+					loads += 1;
+					return Promise.resolve(editorModule);
+				},
+			},
+		});
+		expect(loads).toBe(1);
+
+		await emit(pi, "session_start", { reason: "startup" }, ctx);
+		expect(installs).toBe(1);
+		expect(current).toBeFunction();
+		expect(loads).toBe(1);
+
+		await emit(pi, "session_tree", {}, ctx);
+		expect(installs).toBe(2);
+		expect(loads).toBe(1);
+
+		await emit(pi, "session_shutdown", {}, ctx);
+	});
+
+	test("drops the superseded start against an unsettled preload", async () => {
+		// The shared promise may still be pending when the session starts; the epoch
+		// guard must still leave one editor installed from the two racing handlers.
+		const { ctx } = fakeFooterCtx({ mode: "tui" });
+		let installs = 0;
+		let current: unknown;
+		ctx.ui.setEditorComponent = (factory?: unknown) => {
+			current = factory;
+			if (typeof factory === "function") installs += 1;
+		};
+		ctx.ui.getEditorComponent = () => current;
+
+		let release: ((module: typeof editorModule) => void) | undefined;
+		const loaded = new Promise<typeof editorModule>((resolve) => {
+			release = resolve;
+		});
+		const { pi } = createFakePi({ allTools: [{ name: PLAN_TOOL }] });
+		bootBytefly(pi, { mode: { load: () => loaded } });
+		const start = (pi.handlers.get("session_start") ?? []).at(-1);
+		const handler = start as unknown as (payload: unknown, context: unknown) => Promise<void>;
+
+		const racing = Promise.all([handler({}, ctx), handler({}, ctx)]);
+		release?.(editorModule);
+		await racing;
+
+		expect(installs).toBe(1);
+		expect(current).toBeFunction();
+		await emit(pi, "session_shutdown", {}, ctx);
+	});
+
+	test("handles a rejected preload and installs nothing on session start", async () => {
+		// A failed preload is handled once so it never surfaces unobserved, and each
+		// install still sees the rejection instead of attaching an editor.
+		const { ctx, footers } = fakeFooterCtx({ mode: "tui" });
+		let current: unknown;
+		ctx.ui.setEditorComponent = (factory?: unknown) => {
+			current = factory;
+		};
+		ctx.ui.getEditorComponent = () => current;
+
+		const { pi } = createFakePi({ allTools: [{ name: PLAN_TOOL }] });
+		bootBytefly(pi, { mode: { load: () => Promise.reject(new Error("editor load failed")) } });
+		// Let the turn settle: an unobserved rejection would fail the suite here.
+		await Promise.resolve();
+
+		await expect(emit(pi, "session_start", { reason: "startup" }, ctx)).rejects.toThrow("editor load failed");
+		expect(current).toBeUndefined();
+		expect(footers).toHaveLength(1);
 	});
 });
 
