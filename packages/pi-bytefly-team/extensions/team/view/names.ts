@@ -26,12 +26,6 @@ export const BOARD_CLASS = {
 	filterClear: "board-filter-clear",
 	// The palette's panel: a panel width of its own, so the list is a column of one-line rows.
 	filterPanel: "board-filter-dialog__panel",
-	// One ranked match: the number a transcript prints, the lane, what it says, and whose it is.
-	match: "board-match",
-	matchRef: "board-match__ref",
-	matchLane: "board-match__lane",
-	matchTitle: "board-match__title",
-	matchOwner: "board-match__owner",
 	noCards: "board-no-cards",
 	skeleton: "board-skeleton",
 	// The band above the lanes: the head the seat reads first, and the facts line under each row.

@@ -6,6 +6,8 @@
  * a page cannot fork the depth into a third. Everything else here is a hairline and a tint on the
  * page's own plane.
  */
+import { coarsePointer } from "../media.ts";
+
 export const WEB_PANEL_CSS = `/* A quantity is literal: ten fixed cells, then the count itself, so a reader reads without
    counting glyphs. The number lives in the text and the cells are decoration. The fill is the
    page's cyan and the unfilled cells are the track it runs in, which is how the design page draws
@@ -74,6 +76,21 @@ dialog.bf-dialog::backdrop{background:transparent}
 .bf-dialog__option{padding:var(--space-1) var(--space-4);font:var(--fs-sm) var(--font-mono);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bf-dialog__option[aria-selected="true"]{background:var(--accent-soft);color:var(--text)}
 .bf-dialog mark{background:transparent;color:var(--warn);font-weight:var(--fw-semibold)}
+/* A selectable option row: the dialog's multi-slot form. It is a compact baseline row — number,
+   lane, text, meta — with the selected wash and the matched letters inheriting the row's ink, so
+   the mark survives the selected band. The stacked variant is the review send list's path over
+   comment. No border-top: rows are separated by space, never an edge. */
+.bf-option{display:flex;align-items:baseline;gap:var(--space-2);min-width:0;min-height:24px;padding:var(--space-2) var(--space-4);cursor:pointer;font:var(--fs-sm) var(--font-ui);color:var(--text)}
+.bf-option[aria-selected="true"]{background:var(--accent-soft);color:var(--text)}
+.bf-option__ref{flex:0 0 auto;margin:0;color:var(--muted);font-family:var(--font-mono)}
+.bf-option__lane{flex:0 0 auto;color:var(--lane-role,var(--muted))}
+.bf-option__text{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.bf-option__meta{flex:0 0 auto;margin-left:auto;color:var(--muted)}
+.bf-option mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;text-underline-offset:2px}
+.bf-option--stack{flex-direction:column;align-items:stretch;gap:0}
+.bf-option--stack .bf-option__ref{margin:0 0 2px;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim)}
+.bf-option--stack .bf-option__text{white-space:pre-wrap;overflow-wrap:anywhere}
+${coarsePointer(".bf-option{min-height:44px}")}
 .bf-dialog__head{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-4);border-bottom:1px solid var(--border)}
 .bf-dialog__head h2{margin:0;font:var(--fw-semibold) var(--fs-md) var(--font-ui)}
 .bf-dialog__body{padding:var(--space-3) var(--space-4);font-size:var(--fs-sm);line-height:var(--lh-relaxed);overflow:auto;min-height:0}

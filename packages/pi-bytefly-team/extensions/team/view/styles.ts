@@ -49,7 +49,7 @@ export const LANE_PAPER: Record<LaneRole, string> = {
 const LANE_ROLE_CSS = LANES.map((lane) => {
 	const role = LANE_WORDS[lane].role;
 	return (
-		`.bf-lane[data-lane="${lane}"],.bf-row[data-lane="${lane}"],.board-dialog__state[data-lane="${lane}"],.board-dot[data-lane="${lane}"],.board-match[data-lane="${lane}"],.board-lane-word[data-lane="${lane}"]{--lane-role:var(--${role})}` +
+		`.bf-lane[data-lane="${lane}"],.bf-row[data-lane="${lane}"],.board-dialog__state[data-lane="${lane}"],.board-dot[data-lane="${lane}"],.bf-option[data-lane="${lane}"],.board-lane-word[data-lane="${lane}"]{--lane-role:var(--${role})}` +
 		`.bf-row[data-lane="${lane}"]{--note-paper:var(${LANE_PAPER[role]})}`
 	);
 }).join("\n");
@@ -94,18 +94,7 @@ export const BOARD_CSS = pageSheet(`
 /* The palette: a prompt line, the ranked list, and the line that counts it. A column narrow
    enough that the title, the lane and the owner stay one line each. */
 .board-filter-dialog__panel{width:min(560px,100%)}
-/* One match, on one line: the number a transcript prints, the lane in its own colour, what it
-   says, and whose it is at the far edge. The whole row is the control, so it keeps a 24px target. */
-.board-match{display:flex;align-items:baseline;gap:var(--space-2);min-width:0;min-height:24px;padding:var(--space-2) var(--space-4);cursor:pointer;font:var(--fs-sm) var(--font-ui)}
-.board-match[aria-selected="true"]{background:var(--accent-soft)}
-.board-match__ref{flex:0 0 auto;color:var(--muted);font-family:var(--font-mono)}
-.board-match__lane{flex:0 0 auto;color:var(--lane-role,var(--muted))}
-.board-match__title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
-/* The matched letters, not the whole title: the needle is why the row is here. Weight and an
-   underline rather than an accent of their own, so they read on the selected row's accent-soft
-   band as well as on the panel behind the others — the mark has to survive both. */
-.board-match__title mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;text-underline-offset:2px}
-.board-match__owner{flex:0 0 auto;margin-left:auto;color:var(--muted)}
+/* The quick-open row is the kit's option row; its lane role is mapped above. */
 /* The meter's two rules — its margin, and the lane's colour it fills in — are the chrome's own. */
 ${CHROME_CSS}
 .board-picker{display:none}

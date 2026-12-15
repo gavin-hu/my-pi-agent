@@ -149,9 +149,9 @@ gated("the review page's comment faces", () => {
 				// The send dialog's list: prose beside the path it names, which keeps the code face. Its
 				// rows are built when the dialog opens, so the wait is the dialog's own fill.
 				await page.locator("#rv-send").click();
-				await page.waitForSelector(".rv-dialog-line", { timeout: REVIEW_PAINT_MS });
-				expect(await faceOf(page, ".rv-dialog-line"), "the dialog's comment is prose").toBe(prose);
-				expect(await faceOf(page, ".rv-dialog-path"), "the path it names is code").toBe(code);
+				await page.waitForSelector(".bf-option__text", { timeout: REVIEW_PAINT_MS });
+				expect(await faceOf(page, ".bf-option__text"), "the dialog's comment is prose").toBe(prose);
+				expect(await faceOf(page, ".bf-option__ref"), "the path it names is code").toBe(code);
 				await page.locator("#rv-send-close").click();
 
 				// Prose wraps in the box it is given at both widths rather than scrolling sideways inside

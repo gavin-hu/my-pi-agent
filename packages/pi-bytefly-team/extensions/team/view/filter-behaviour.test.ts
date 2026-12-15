@@ -45,7 +45,7 @@ function paletteOpen(page: Page): Promise<boolean> {
 
 /** The refs the list is offering, in the order it offers them. */
 function listed(page: Page): Promise<string[]> {
-	return page.$$eval("#board-filter-list .board-match .board-match__ref", (nodes) =>
+	return page.$$eval("#board-filter-list .bf-option .bf-option__ref", (nodes) =>
 		Array.from(nodes as ArrayLike<ElementLike>, (node) => node.textContent ?? ""),
 	);
 }

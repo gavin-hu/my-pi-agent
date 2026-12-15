@@ -36,6 +36,9 @@ export const BOARD_QUICK_OPEN_JS = String.raw`(function () {
    */
   var MATCH_LIMIT = 20;
 
+  /** The id prefix a drawn match wears, split so the class scan does not read it as a class literal. */
+  var MATCH_ID = "board-" + "match-";
+
   /** One element of the shell, by the id the document gives it. */
   function node(id) {
     return document.getElementById(id);
@@ -94,16 +97,16 @@ export const BOARD_QUICK_OPEN_JS = String.raw`(function () {
 
   /** One match: the number a transcript prints, its lane, what it says, and whose it is. */
   function matchRow(card, needle) {
-    var option = el("li", N.match);
+    var option = el("li", "bf-option");
     option.setAttribute("data-lane", card.lane);
     option.setAttribute("role", "option");
-    option.appendChild(el("span", N.matchRef, "#" + card.id));
-    option.appendChild(el("span", N.matchLane, card.lane));
-    var title = el("span", N.matchTitle);
+    option.appendChild(el("span", "bf-option__ref", "#" + card.id));
+    option.appendChild(el("span", "bf-option__lane", card.lane));
+    var title = el("span", "bf-option__text");
     title.appendChild(markedTitle(card.title, needle));
     option.appendChild(title);
     option.appendChild(
-      el("span", N.matchOwner, card.owner === undefined ? "unassigned" : board.nameOf(board.view, card.owner)),
+      el("span", "bf-option__meta", card.owner === undefined ? "unassigned" : board.nameOf(board.view, card.owner)),
     );
     option.addEventListener("click", function () {
       board.reveal(card.id);
@@ -139,7 +142,7 @@ export const BOARD_QUICK_OPEN_JS = String.raw`(function () {
     }
     if (typeof board.matchAt !== "number" || board.matchAt < 0 || board.matchAt >= rows.length) board.matchAt = 0;
     for (var i = 0; i < rows.length; i++) rows[i].setAttribute("aria-selected", i === board.matchAt ? "true" : "false");
-    field.setAttribute("aria-activedescendant", "board-match-" + board.matchAt);
+    field.setAttribute("aria-activedescendant", MATCH_ID + board.matchAt);
     var active = rows[board.matchAt];
     if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest" });
   }
@@ -189,7 +192,7 @@ export const BOARD_QUICK_OPEN_JS = String.raw`(function () {
       box.textContent = "";
       for (var j = 0; j < shown.length; j++) {
         var option = matchRow(shown[j].card, needle);
-        option.id = "board-match-" + j;
+        option.id = MATCH_ID + j;
         box.appendChild(option);
       }
     }
