@@ -54,10 +54,9 @@ kate`). `/team <label>` answers for one member.
 
 **The window.** One window, two tabs, and the address names the one you are on. **Works** is the round:
 the band at the top, then the lanes and the card dialog. The band is what waits on this reader — the asks
-that reached this session's inbox, the cards a pen owes, and the shared human queue's `person`-addressed
-messages — and its head is the reader's: a session holding the seat reads **NEEDS YOU**, every other
-reads **WAITING**, and any pane with human-queue mail reads **NEEDS YOU** so a person-addressed row is
-visible even when the seat is vacant. A lane head counts its
+that reached this session's inbox, the cards a pen owes, and the shared human queue; the seat reads
+**NEEDS YOU**, every other **WAITING**, and any pane with `person` mail reads **NEEDS YOU** even when the
+seat is vacant. A lane head counts its
 cards and states what the lane owes — `· 2 to sign` for the pens, the pool's own split `· 2 ready ·
 1 shelved`, `· 1 to sweep` on Done — and a lane holding claimed work ends with one line that judges it,
 `stranded 2 · oldest 26h`, absent on a lane with nothing wrong. A card whose holder is inside a turn wears
@@ -90,24 +89,11 @@ and the older `?view=cards`/`?view=roster` still open their lanes and the sheet,
 is not a 404. It is `/team` on the session's own port, a second session attaches to the tab already open, and
 `/board` is not an address.
 
-**The mail.** `team send` reaches one session by id or name, or `*` for every live one. Three role words
-resolve at send time: `lead` is whoever holds a live seat (its holder's row must not be gone), `reviewer`
-is one deterministic eligible session other than the sender — idle first, then oldest start, then id — and
-`person` is the shared human queue. A session whose label is `lead`, `reviewer` or `person` is reached by
-its id, never by that label. A hit reports `lead → tom`; a vacant `lead` or `reviewer` parks in the
-reserved `role:<word>` inbox shown as Unheld/Unaccounted and reports `lead is vacant — parked in
-Unheld`; `person` writes the shared `human/` queue, reports `person → human queue (NEEDS YOU)`, and
-appears in the Works band's **NEEDS YOU** rows from any pane and in `team status` as `Needs you (N)`.
-`team read` prints the original role and the resolved recipient (`to lead → tom`), and `team status`
-also lists `Roles: lead → … · reviewer → … · person → human queue (NEEDS YOU)`. `discard` ends
-human-queue messages as well as unheld mail, and the mail TTL sweep prunes the queue too. `read` pages
-the inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends
-a message the caller holds. `team status` prints this session's standing — its name, its mail and its
-watch — and `join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs. `join` and `name` take a word
-`team.names` states and ask you to confirm it, so a model cannot rename a session on its own word;
-`/mails` is the terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for
-the acts. A message names the card it is about (`about #1607`) and the one it answers (`replyTo`), which
-is how a debt is settled without a store of its own.
+**The mail.** `team send` reaches one session by id or name, or `*` for every live one. Three role words resolve at send time: `lead` is the live seat holder, `reviewer` the eligible session other than the sender (idle first, oldest start, then id), and `person` the shared human queue; a label wearing a role word is reached by id, never by that label. A hit reports `lead → tom`; a vacant role parks in `role:<word>` (Unheld/Unaccounted) and reports `lead is vacant — parked in Unheld`; `person` writes the shared `human/` queue and reports `person → human queue (NEEDS YOU)`, shows under **NEEDS YOU** from any pane, and lists in `team status` (`Needs you (N)`, `Roles: lead → … · reviewer → … · person → human queue (NEEDS YOU)`).
+`team read` prints `to lead → tom`, and `discard` and the TTL sweep cover the queue. `read` pages the inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a message the caller holds.
+`team status` prints this session's standing — its name, its mail and its watch — and `join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs.
+`join` and `name` take a word `team.names` states and ask you to confirm it, so a model cannot rename a session on its own word; `/mails` is the terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for the acts.
+A message names the card it is about (`about #1607`) and the one it answers (`replyTo`), which is how a debt is settled without a store of its own.
 
 **The seat.** One session at a time holds the pen: `/lead take` takes or renews it, `drop` gives it back,
 `steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `team.pen.authority: lead`

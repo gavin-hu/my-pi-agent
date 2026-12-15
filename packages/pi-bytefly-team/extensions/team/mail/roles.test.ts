@@ -16,7 +16,7 @@ async function seatAt(dir: string, id: string): Promise<void> {
 	if (!taken.ok) throw new Error("the seat was not free");
 }
 
-function textOf(result: { content: Array<{ text?: string }> }): string {
+function shownText(result: { content: Array<{ text?: string }> }): string {
 	return result.content[0]?.text ?? "";
 }
 
@@ -37,8 +37,8 @@ describe("role-addressed sends", () => {
 			sender.ctx,
 		);
 		expect(sent.isError).toBeFalsy();
-		expect(textOf(sent)).toContain("Delivered to billing-lead — lead → billing-lead — message ");
-		expect(textOf(sent)).toContain("(not a read cursor).");
+		expect(shownText(sent)).toContain("Delivered to billing-lead — lead → billing-lead — message ");
+		expect(shownText(sent)).toContain("(not a read cursor).");
 		expect(sent.details.resolved).toEqual({
 			address: "lead",
 			outcome: "session",
@@ -46,7 +46,7 @@ describe("role-addressed sends", () => {
 		});
 
 		const read = await lead.tool.execute("call", { action: "read" }, undefined, undefined, lead.ctx);
-		expect(textOf(read)).toContain("to lead → billing-lead");
+		expect(shownText(read)).toContain("to lead → billing-lead");
 		expect(read.details.messages[0]).toMatchObject({ to: "s-lead", toLabel: "billing-lead", toRole: "lead" });
 		await lead.bus.stop();
 		await sender.bus.stop();
@@ -67,7 +67,7 @@ describe("role-addressed sends", () => {
 			sender.ctx,
 		);
 		expect(asRole.isError).toBeFalsy();
-		expect(textOf(asRole)).toContain("Parked in Unheld — lead is vacant — message ");
+		expect(shownText(asRole)).toContain("Parked in Unheld — lead is vacant — message ");
 		expect(asRole.details.resolved).toEqual({
 			address: "lead",
 			outcome: "unheld",
@@ -85,7 +85,7 @@ describe("role-addressed sends", () => {
 		expect(asId.isError).toBeFalsy();
 		expect(asId.details.resolved).toBeUndefined();
 		expect(asId.details.delivered).toEqual(["lead"]);
-		expect(textOf(asId)).toContain("Delivered to lead — message ");
+		expect(shownText(asId)).toContain("Delivered to lead — message ");
 		await namedLead.bus.stop();
 		await sender.bus.stop();
 	});
@@ -105,7 +105,7 @@ describe("role-addressed sends", () => {
 			sender.ctx,
 		);
 		expect(hit.isError).toBeFalsy();
-		expect(textOf(hit)).toContain("Delivered to sam — reviewer → sam — message ");
+		expect(shownText(hit)).toContain("Delivered to sam — reviewer → sam — message ");
 		expect(hit.details.resolved).toEqual({
 			address: "reviewer",
 			outcome: "session",
@@ -125,15 +125,15 @@ describe("role-addressed sends", () => {
 			lonely.ctx,
 		);
 		expect(vacant.isError).toBeFalsy();
-		expect(textOf(vacant)).toContain("Parked in Unheld — reviewer is vacant — message ");
+		expect(shownText(vacant)).toContain("Parked in Unheld — reviewer is vacant — message ");
 		expect(vacant.details.resolved).toEqual({
 			address: "reviewer",
 			outcome: "unheld",
 			recipients: ["role:reviewer"],
 		});
 		const status = await lonely.tool.execute("call", { action: "status" }, undefined, undefined, lonely.ctx);
-		expect(textOf(status)).toContain("Unaccounted (1)");
-		expect(textOf(status)).toContain(
+		expect(shownText(status)).toContain("Unaccounted (1)");
+		expect(shownText(status)).toContain(
 			"Roles: lead → vacant (Unheld) · reviewer → vacant (Unheld) · person → human queue (NEEDS YOU)",
 		);
 		await lonely.bus.stop();
@@ -153,7 +153,7 @@ describe("role-addressed sends", () => {
 			sender.ctx,
 		);
 		expect(sent.isError).toBeFalsy();
-		expect(textOf(sent)).toContain("Delivered to person — person → human queue (NEEDS YOU) — message ");
+		expect(shownText(sent)).toContain("Delivered to person — person → human queue (NEEDS YOU) — message ");
 		expect(sent.details.resolved).toEqual({
 			address: "person",
 			outcome: "human",
@@ -177,7 +177,7 @@ describe("role-addressed sends", () => {
 		expect(queued[0]?.message.text).toContain("approve #42?");
 
 		const status = await sender.tool.execute("call", { action: "status" }, undefined, undefined, sender.ctx);
-		const listing = textOf(status);
+		const listing = shownText(status);
 		expect(listing).toContain("Needs you (1):");
 		expect(listing).toContain("· tom · ask · ");
 		expect(listing).toContain("approve #42?");
@@ -195,7 +195,7 @@ describe("role-addressed sends", () => {
 		expect(discarded.details.discarded).toContain(id);
 		expect(existsSync(humanFileOf(dir, id))).toBe(false);
 		const after = await sender.tool.execute("call", { action: "status" }, undefined, undefined, sender.ctx);
-		expect(textOf(after)).not.toContain("Needs you (1)");
+		expect(shownText(after)).not.toContain("Needs you (1)");
 		await sender.bus.stop();
 	});
 
@@ -213,7 +213,7 @@ describe("role-addressed sends", () => {
 			sender.ctx,
 		);
 		expect(sent.isError).toBeFalsy();
-		expect(textOf(sent)).toContain("Delivered to billing-core — message ");
+		expect(shownText(sent)).toContain("Delivered to billing-core — message ");
 		expect(sent.details.resolved).toBeUndefined();
 		const unknown = await sender.tool.execute(
 			"call",
@@ -223,7 +223,7 @@ describe("role-addressed sends", () => {
 			sender.ctx,
 		);
 		expect(unknown.isError).toBe(true);
-		expect(textOf(unknown)).toContain('no active session "nobody"');
+		expect(shownText(unknown)).toContain('no active session "nobody"');
 		await sender.bus.stop();
 		await billing.bus.stop();
 	});
