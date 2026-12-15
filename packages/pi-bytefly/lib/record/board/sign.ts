@@ -78,12 +78,16 @@ export function signMark(actor: Actor): Pick<SignRecord, "by" | "person"> {
  * The mark a sign carries: the person's own, or the seat's, and always which office answered.
  *
  * `authority` is the word `pen.who` uses, so a setting, a round and an audit line cannot carry
- * three ideas: `person` for the keyboard, `lead` for the office #1133 requires. A seat's sign carries no
- * `person` mark — the model did not write it, and reading it back as the person's is the confusion the
- * mark exists to end.
+ * three ideas: `person` for the keyboard, `lead` for the office #1133 requires, and `reviewer` for an
+ * independent session answering a plain review. A seat's sign carries no `person` mark — the model did
+ * not write it, and reading it back as the person's is the confusion the mark exists to end. A given
+ * `authority` stamps the office the caller decided on; the default keeps the pen's two words.
  */
-export function penMark(actor: Actor): Pick<SignRecord, "by" | "person" | "authority"> {
-	return { ...signMark(actor), authority: isPerson(actor) ? "person" : "lead" };
+export function penMark(
+	actor: Actor,
+	authority?: SignRecord["authority"],
+): Pick<SignRecord, "by" | "person" | "authority"> {
+	return { ...signMark(actor), authority: authority ?? (isPerson(actor) ? "person" : "lead") };
 }
 
 /**
@@ -167,12 +171,13 @@ export interface SignRecord {
 	 */
 	person?: true;
 	/**
-	 * Which office answered: the person at a keyboard, or the lead the board's setting names.
+	 * Which office answered: the person at a keyboard, the lead the board's setting names, or an
+	 * independent reviewer answering a plain review.
 	 *
 	 * Absent on a record written before the office had a word — the `person` mark is the older way the
 	 * same question was answered, so a reader falls back to it rather than guessing.
 	 */
-	authority?: "person" | "lead";
+	authority?: "person" | "lead" | "reviewer";
 	/**
 	 * The one line saying why the gate was overridden, in the signer's words, and absent when it
 	 * was not: a sign that carries this is a close made by instruction, and a reader says so.
@@ -268,8 +273,14 @@ export function isSign(value: unknown): value is SignRecord {
 		return false;
 	}
 	if (sign.person !== undefined && sign.person !== true) return false;
-	// The office that answered, in the setting's own two words: anything else fails closed.
-	if (sign.authority !== undefined && sign.authority !== "person" && sign.authority !== "lead") return false;
+	// The office that answered: the pen's two words, or `reviewer` for a plain review; anything else fails closed.
+	if (
+		sign.authority !== undefined &&
+		sign.authority !== "person" &&
+		sign.authority !== "lead" &&
+		sign.authority !== "reviewer"
+	)
+		return false;
 
 	// A malformed announcement would read as "still owed" for the rest of the card's life, so it is
 	// refused with the rest of the record rather than tolerated.
