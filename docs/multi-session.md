@@ -41,7 +41,9 @@ loaded rather than waiting.
    holder, `reviewer` one eligible session, and `person` the shared human queue — a role word wins
    over a session label, which is still reachable by its id. A vacant `lead` or `reviewer` parks in
    Unheld/Unaccounted; `person` mail shows in the Works band's **NEEDS YOU** from any pane and in
-   `team status`.
+   `team status`. A send to `person` needs a reason code (`authority`, `judgment`, `context` or `risk`);
+   it is recorded in the round's `escalations/` ledger and `team state` reports those agent escalations
+   separately from the structural pen gates.
 7. **Land, then close.** The person's `/board sign 4` is the second signature, taken in the
    card's tree; the keyboard publishes it with `/board land 4` — the seat lands it too, `card land 4`,
    and a hand merge `--no-ff` is the same act — and the holder closes it with `card close 4`, which
@@ -68,6 +70,7 @@ card is closed — never mid-card, where the plan and the diagnosis live only in
 | the seat | one session, as `<board>/seat.json`; `/new` keeps it through the pane row id | dropped, stolen, or lapsed after ten minutes — a vacant seat with board-wide debt elects one deterministic standby, audited in `seat.json` and notifying the elected and lapsed holders |
 | an inbox message | one recipient | read, or after 24 hours |
 | a human-queue message | the shared `human/` queue, visible to every pane | discarded, or after 24 hours |
+| an escalation | the round's `escalations/` ledger, one file per ask/park/decision | nothing prunes it |
 
 ## A stopped owner
 

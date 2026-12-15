@@ -235,7 +235,7 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		take: ["id"],
 		release: ["id", "from"],
 		resume: ["id", "why"],
-		park: ["id", "why", "until"],
+		park: ["id", "why", "until", "reason"],
 		note: ["id", "note"],
 		contract: [
 			"id",
@@ -405,7 +405,7 @@ export const TEAM_VERBS: Verbs<TeamAction> = {
 		name: ["name"],
 		claim: ["paths"],
 		unclaim: ["paths"],
-		send: ["to", "text", "kind", "key", "replyTo", "about", "paths"],
+		send: ["to", "text", "kind", "key", "replyTo", "about", "reason", "paths"],
 		read: ["limit", "after", "before"],
 		discard: ["ids"],
 		withdraw: ["id"],

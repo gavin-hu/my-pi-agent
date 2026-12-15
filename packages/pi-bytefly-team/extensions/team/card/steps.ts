@@ -21,6 +21,7 @@ import {
 	missingContractFields,
 	normalizeContractField,
 } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { parkEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { type Lane, normalizeWaiting, terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import {
 	breakingOf,
@@ -95,7 +96,7 @@ export function move(
 		return { error: `${cardRef(card.id)} cannot be moved to backlog; release it instead.` };
 	}
 	// A park is the one move that records why: it is asked before the no-op, and fixed while parked.
-	if (target === "blocked") return park(card, op, actor, now);
+	if (target === "blocked") return park(card, op, actor, now, config);
 	if (op.why !== undefined || op.until !== undefined) {
 		return { error: `a park is recorded by a move to blocked, not to ${target}.` };
 	}
@@ -141,13 +142,18 @@ function needsOf(target: Lane): readonly Need[] {
 /** One requirement a check can read: the whole of what a forward move or a close asks. */
 type Need = "waiting" | "contract" | "artifact" | "approval" | "review" | "landing";
 
+type ParkOp = Extract<CardOp, { kind: "move" }>;
+
 /** Park an owned card: one sentence saying why, and nothing else — the run is not this verb's. */
-function park(card: Card, op: Extract<CardOp, { kind: "move" }>, actor: Actor, now: number): Prepared {
+function park(card: Card, op: ParkOp, actor: Actor, now: number, config: BoardConfig): Prepared {
 	if (card.lane === "blocked") {
 		return {
 			error: `${cardRef(card.id)} is parked; its reason is fixed while the card is parked — resume it, then park it again with the new sentence.`,
 		};
 	}
+	const authority = effectiveAuthority(config.authority, card.contract);
+	const escalated = parkEscalation({ authority, actor, rawReason: op.reason });
+	if ("error" in escalated) return { error: escalated.error };
 	const parsed = normalizeWaiting(
 		op.why,
 		op.until,
@@ -155,11 +161,11 @@ function park(card: Card, op: Extract<CardOp, { kind: "move" }>, actor: Actor, n
 		isPerson(actor),
 		now,
 		card.waiting,
+		escalated.escalation,
 	);
 	if ("error" in parsed) return { error: parsed.error };
-	// The spot-check stays. A park says what the card waits on and changes no agreement it signed: the
-	// write that makes room for a new run must not be the write that deletes the old one, so the run a
-	// moved trunk outgrew is superseded by `resign` and by nothing else (#1258).
+	// The spot-check stays. A park says what the card waits on and changes no agreement it signed;
+	// the run a moved trunk outgrew is superseded by `resign` and by nothing else (#1258).
 	return { changed: true, fields: { waiting: parsed.waiting } };
 }
 
@@ -169,11 +175,7 @@ function landedSha(verdict: LandingVerdict | undefined): string | undefined {
 	return "landing" in verdict ? verdict.landing.sha : verdict.landed?.sha;
 }
 
-/**
- * Record the reviewed tree before the merge (#1161), or — naming `merge` — close the card the landing
- * made. The first shape is the crash guard, and a repeat writes nothing because a refused merge is
- * retried; the second records `landed` and moves the lane, so `close` has nothing left to do.
- */
+/** Record the reviewed tree before the merge (#1161), or close the card the landing made. */
 export function recordLanding(card: Card, op: Extract<CardOp, { kind: "landing" }>, now: number): Prepared {
 	if (card.lane !== "execute")
 		return { error: `${cardRef(card.id)} is in ${card.lane}; a landing runs in \`execute\`.` };

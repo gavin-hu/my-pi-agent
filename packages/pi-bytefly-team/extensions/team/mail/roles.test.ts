@@ -147,7 +147,7 @@ describe("role-addressed sends", () => {
 
 		const sent = await sender.tool.execute(
 			"call",
-			{ action: "send", to: "person", text: "approve #42?", kind: "ask" },
+			{ action: "send", to: "person", text: "approve #42?", kind: "ask", reason: "judgment" },
 			undefined,
 			undefined,
 			sender.ctx,
