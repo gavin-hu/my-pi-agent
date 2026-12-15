@@ -258,7 +258,7 @@ describe("the page's chrome", () => {
 		// The outline collapses with the shell's rules at the review's width; its disclosure names it.
 		expect(REVIEW_CSS).toContain("@media (max-width:1180px){");
 		expect(REVIEW_CSS).not.toContain(".bf-app__sidebar{position:static");
-		expect(REVIEW_CSS).toContain(".review-nav__title{display:none}");
+		expect(REVIEW_CSS).toContain(".review-outline .bf-outline__title{display:none}");
 		// A title is read from its head, unlike the paths the kit cuts, and it is the page's name: the
 		// kit's path ink is 13px mono --dim, so the review restates the type here (#1676).
 		expect(REVIEW_CSS).toContain(".review-bar .bf-context--subject{direction:ltr;text-align:left;");
