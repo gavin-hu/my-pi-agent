@@ -35,7 +35,7 @@ import { DESCRIPTION, PlanParams } from "./tools.ts";
  */
 const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Goal", "It still works."],
-	["Context", "Why it is needed."],
+	["Context", "Why it is needed.\n\n— files: ~ `src/fetch.ts`"],
 	["Rules", "- A retry reuses the key it was given."],
 	["Contracts", "— none: no interface moves."],
 	["Not doing", "- Nothing else."],
@@ -43,7 +43,7 @@ const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Risks", "- A bucket per host could leak — guard: the suite shows it"],
 	["Verification", "— keeps: it shows → it still shows\n\n- [ ] It still shows — run: `bun test`."],
 	["Steps", "- One move — gate: judged."],
-	["Files", "- ~ `src/fetch.ts` — a bucket per host"],
+	["Files", "- ~ `src/fetch.ts`"],
 ];
 
 /** The required sections as a body a composer accepts, with one of them left out. */
@@ -142,8 +142,8 @@ describe("the planning prompt", () => {
 		// The command is the area's: #1424's claim 3 and #1434's claims 2 and 4 each named one test
 		// file after its case moved, and the tick matches the command's text, so no box could tick.
 		const teaches = SHAPE_RULES.find((rule) => rule.id === "verification")?.teaches ?? "";
-		expect(teaches).toContain("<the area's command>");
-		expect(prompt).toContain("<the area's command>");
+		expect(teaches).toContain("<command>");
+		expect(prompt).toContain("<command>");
 	});
 
 	test("teaches the heading this build writes, and no field it refuses", () => {
@@ -237,13 +237,11 @@ describe("the rules a section's own shape earns", () => {
 		return composed.ok ? "" : composed.message;
 	};
 
-	test("refuses a file line with no marker and path, and takes `— none:` as an answer", () => {
-		expect(refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "- src/fetch.ts"))).toContain(
-			"no marker and path",
-		);
-		expect(
-			refusal(bodyWithout("none").replace("- ~ `src/fetch.ts` — a bucket per host", "— none: nothing in the tree")),
-		).toBe("");
+	test("refuses a hand-written Files section with no Context marks, naming the Context line", () => {
+		const unmarked = bodyWithout("Files").replace("\n\n— files: ~ `src/fetch.ts`", "");
+		const refused = refusal(`${unmarked}\n\n## Files\n\n- ~ \`src/fetch.ts\`\n`);
+		expect(refused).toContain("`## Context`");
+		expect(refused).toContain("must not be hand-written");
 	});
 
 	test("refuses a `## Risks` that states none, and takes the line that says so", () => {
@@ -342,7 +340,7 @@ describe("three plans of three kinds", () => {
 describe("what the close compares", () => {
 	test("reads the paths a plan declared, in the order it wrote them", () => {
 		const body = bodyWithout("none").replace(
-			"- ~ `src/fetch.ts` — a bucket per host",
+			"- ~ `src/fetch.ts`",
 			[
 				"- ~ `src/fetch.ts` — a bucket per host",
 				"- + `src/bucket.ts` — the counter",

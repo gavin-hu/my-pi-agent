@@ -1,17 +1,17 @@
 /**
- * The path a `## Files` line names, in the two forms a writer types.
+ * The path a stored `## Files` line names, in the two forms a writer types.
  *
- * The reader used to require backticks while the refusal, the contract row and the page all said
- * "then the path" (#1434) — the wall the session census found. Both forms are read now, and these
- * cases are the wall's replacement: each one names a form and the answer `declaredFiles` gives it.
+ * A new plan's `## Files` section is composed from the `## Context` marks; this suite pins the
+ * fallback reader for a stored or hand-edited plan's written section (#1434 eliminated the wall
+ * that required backticks while the refusal said "then the path").
  */
 
 import { describe, expect, test } from "bun:test";
 import { declaredFiles } from "./doc/contract.ts";
-import { composeSchemaTwo } from "./plan-compose.ts";
+import { shapeProblems } from "./doc/shape.ts";
 import { signatureMap } from "./signature.ts";
 
-/** A body the composer accepts, whose `## Files` is one line. */
+/** A stored body whose `## Files` is one line. */
 const BODY = [
 	"# Read a path",
 	"## Goal",
@@ -46,15 +46,9 @@ const BODY = [
 /** The body with its one file line replaced, so the form is the only thing under test. */
 const withFile = (line: string): string => BODY.replace("- ~ `server.ts` — a bucket per client key", line);
 
-/** A composed plan for that form, or the refusal. */
-const composed = (line: string) => composeSchemaTwo({ content: withFile(line) });
-
 describe("the path a File changes line names", () => {
-	test("a bare path composes, and is read as the path the writer typed", () => {
-		const plan = composed("- ~ server.ts — a bucket per client key");
-		expect(plan.ok).toBe(true);
-		if (!plan.ok) return;
-		expect(declaredFiles(plan.body)).toEqual(["server.ts"]);
+	test("a bare path is read as the path the writer typed", () => {
+		expect(declaredFiles(withFile("- ~ server.ts — a bucket per client key"))).toEqual(["server.ts"]);
 	});
 
 	test("both forms name one path, though the backticks are words on a list line", () => {
@@ -62,38 +56,29 @@ describe("the path a File changes line names", () => {
 		// of prose, false of a list item: `planBlockWords` folds a list without `plainInline`, so the
 		// two forms are two texts. Nothing compares them — a plan is signed over its own words — but
 		// the inequality is pinned here rather than left as the design had it.
-		const bare = composed("- ~ server.ts");
-		const backticked = composed("- ~ `server.ts`");
-		expect(bare.ok && backticked.ok).toBe(true);
-		if (!bare.ok || !backticked.ok) return;
-		expect(declaredFiles(bare.body)).toEqual(declaredFiles(backticked.body));
-		expect(signatureMap(bare.body)).not.toEqual(signatureMap(backticked.body));
+		const bare = withFile("- ~ server.ts");
+		const backticked = withFile("- ~ `server.ts`");
+		expect(declaredFiles(bare)).toEqual(declaredFiles(backticked));
+		expect(signatureMap(bare)).not.toEqual(signatureMap(backticked));
 	});
 
 	test("a bare path stops at the first space, which is the caveat", () => {
-		const plan = composed("- ~ packages/a b.ts");
-		expect(plan.ok).toBe(true);
-		if (!plan.ok) return;
-		expect(declaredFiles(plan.body)).toEqual(["packages/a"]);
+		expect(declaredFiles(withFile("- ~ packages/a b.ts"))).toEqual(["packages/a"]);
 	});
 
 	test("a marker with no path is refused for the path, not for the marker", () => {
-		const refused = composed("- ~");
-		expect(refused.ok).toBe(false);
-		if (refused.ok) return;
-		expect(refused.message).toContain("names no file");
+		const message = shapeProblems(withFile("- ~")).join("\n");
+		expect(message).toContain("names no file");
 		// The legal form, not a specimen path: the line the writer has to type is the sentence's own.
-		expect(refused.message).toContain("`- ~ path`");
-		expect(refused.message).toContain("read `~`");
+		expect(message).toContain("`- ~ path`");
+		expect(message).toContain("read `~`");
 	});
 
 	test("a line with no marker is still refused, and its sentence shows a legal line", () => {
-		const refused = composed("- server.ts");
-		expect(refused.ok).toBe(false);
-		if (refused.ok) return;
-		expect(refused.message).toContain("no marker and path");
-		expect(refused.message).toContain("`- ~ path`");
+		const message = shapeProblems(withFile("- server.ts")).join("\n");
+		expect(message).toContain("no marker and path");
+		expect(message).toContain("`- ~ path`");
 		// The line it read is quoted, so a writer who wrote several of them finds this one.
-		expect(refused.message).toContain("read `server.ts`");
+		expect(message).toContain("read `server.ts`");
 	});
 });
