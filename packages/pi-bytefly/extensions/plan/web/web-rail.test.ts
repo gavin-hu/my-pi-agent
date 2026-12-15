@@ -65,7 +65,7 @@ describe("the rail's markup and rules", () => {
 		expect(count('class="bf-app__actions"')).toBe(1);
 		for (const id of ['id="approve"', 'id="refine"', 'id="save"']) expect(count(id), id).toBe(1);
 		// One rail, with one list of sections, beside one document: the page is one plan, read once.
-		expect(count('class="review-nav"')).toBe(1);
+		expect(count('class="bf-outline review-outline"')).toBe(1);
 		expect(count('id="outline-list"')).toBe(1);
 		expect(count('id="plan"')).toBe(1);
 		expect(count('class="bf-app__sidebar"')).toBe(1);
@@ -99,17 +99,17 @@ describe("the rail's markup and rules", () => {
 			'.bf-tabs--fill .bf-tabs__item:where([aria-pressed="true"],[aria-selected="true"]){--ink:var(--on-accent);background:var(--accent);color:var(--on-accent)}',
 		);
 		expect(REVIEW_CSS).not.toContain('.review-view .bf-tabs__item[aria-pressed="true"]');
-		expect(REVIEW_CSS).toContain(
-			".review-nav a:hover{background:var(--surface);color:var(--text);text-decoration:none}",
-		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-outline__link:hover{background:var(--surface);color:var(--text)}");
 		expect(REVIEW_CSS).toContain("background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px");
 	});
 
 	test("draws the removed mark in the row's ink, not on the accent wash", () => {
 		// --muted on the accent wash over the raised rail measured 4.20:1 dark; the mark is a quiet
 		// fact like the size number, so it takes that rule: no plane, --muted, --text when current.
-		expect(REVIEW_CSS).toContain(".review-nav__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);");
-		expect(REVIEW_CSS).toContain('.review-nav a[aria-current="true"] .review-nav__removed{color:var(--text)}');
+		expect(REVIEW_CSS).toContain(
+			".review-outline__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);",
+		);
+		expect(REVIEW_CSS).toContain('.bf-outline__link[aria-current="true"] .review-outline__removed{color:var(--text)}');
 	});
 
 	test("labels a block's comment badge in the text colour", () => {
@@ -127,10 +127,12 @@ describe("the rail's markup and rules", () => {
 		// beside its name. Every row keeps one rhythm, and the caption is the list's first row.
 		expect(REVIEW_CSS).not.toContain("--spine-floor");
 		expect(REVIEW_CSS).not.toContain("li[data-size]");
-		expect(REVIEW_CSS).toContain(
-			".review-nav a{display:flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 8px",
+		expect(REVIEW_CSS).not.toContain("review-nav");
+		expect(REVIEW_CSS).not.toContain("lvl-");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-outline__link{display:flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 8px",
 		);
-		expect(REVIEW_CSS).toContain(".review-nav__title{display:flex;align-items:center;min-height:32px;");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-outline__title{display:flex;align-items:center;min-height:32px;");
 	});
 
 	test("closes the head with air, not a rule under the finish block", () => {
@@ -201,7 +203,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the rail's geometry and colours", 
 					view: box("#review-view"),
 					finish: box(".review-finish"),
 					head: box(".review-panel--head"),
-					navTitle: box(".review-nav__title"),
+					navTitle: box(".bf-outline__title"),
 					sections: box("#review-sections"),
 					proof: row("#fact-proof"),
 					comment: row(".review-facts .review-fact:last-child"),
@@ -339,7 +341,7 @@ function spineRows(): Array<{ height: number; size: string; current: boolean }> 
 		out.push({
 			// The box, not a class: the height is whatever the sheet draws, read from the browser.
 			height: Math.round(node.getBoundingClientRect().height),
-			size: link?.querySelector(".review-nav__size")?.textContent ?? "",
+			size: link?.querySelector(".review-outline__size")?.textContent ?? "",
 			current: link?.getAttribute("aria-current") === "true",
 		});
 	}

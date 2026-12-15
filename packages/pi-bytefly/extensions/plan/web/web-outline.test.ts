@@ -166,9 +166,13 @@ describe("review outline", () => {
 		// The fake builder records what it was asked for, so the assertion is about the
 		// document this function describes rather than about the strings in it.
 		const { made, build, renderOutline } = shippedRenderOutline();
-		const counters = renderOutline(build("ul", "review-nav") as unknown as ClientNode, entries);
+		const counters = renderOutline(build("ul", "bf-outline__list") as unknown as ClientNode, entries);
 		expect(Object.keys(counters)).toEqual(["1", "8", "20"]);
-		expect(made.filter((item) => item.tag === "li").map((item) => item.className)).toEqual(["lvl-1", "lvl-2", "lvl-1"]);
+		expect(made.filter((item) => item.tag === "li").map((item) => item.className)).toEqual([
+			"review-outline__item review-outline__item--1",
+			"review-outline__item review-outline__item--2",
+			"review-outline__item review-outline__item--1",
+		]);
 		expect(counters[8]?.hidden).toBe(true);
 	});
 
@@ -177,7 +181,7 @@ describe("review outline", () => {
 		// would lose "you are here" on every live frame, view switch, and name change. A heading
 		// that moved has a new id, so the mark goes rather than landing on whatever is at its line.
 		const { build, markedId, renderOutline } = shippedRenderOutline();
-		const list = build("ul", "review-nav");
+		const list = build("ul", "bf-outline__list");
 		const client = list as unknown as ClientNode;
 		renderOutline(client, entries);
 		expect(markedId(list)).toBe("");

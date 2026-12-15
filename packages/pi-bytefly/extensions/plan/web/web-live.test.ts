@@ -104,7 +104,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 		const page = await openReview(browser, local.url);
 		try {
 			await awaitLive(page);
-			expect(await page.textContent('#outline-list a[href="#s-0"] .review-nav__link')).toBe("Add rate limiting");
+			expect(await page.textContent('#outline-list a[href="#s-0"] .bf-outline__label')).toBe("Add rate limiting");
 			// The model renamed the first heading and added a section a teammate commented in.
 			current.blocks = [
 				{ start: 0, end: 0, kind: "heading", lines: ["# Add rate limiting now"] },
@@ -125,11 +125,11 @@ describe.skipIf(REVIEW_CHROME === undefined)("the live review", () => {
 			local.push("plan");
 			await awaitStatus(page, "The plan changed on disk; showing the new version.");
 			expect(
-				await page.$$eval("#outline-list .review-nav__link", (nodes) => nodes.map((node) => node.textContent)),
+				await page.$$eval("#outline-list .bf-outline__label", (nodes) => nodes.map((node) => node.textContent)),
 			).toEqual(["Add rate limiting now", "Rollout", "Limits"]);
 			// The comment counts in the section the reader can see, not in a detached link.
-			expect(await page.textContent('#outline-list a[href="#s-5"] .review-nav__count')).toBe("1");
-			expect(await page.isVisible('#outline-list a[href="#s-5"] .review-nav__count')).toBe(true);
+			expect(await page.textContent('#outline-list a[href="#s-5"] .review-outline__count')).toBe("1");
+			expect(await page.isVisible('#outline-list a[href="#s-5"] .review-outline__count')).toBe(true);
 		} finally {
 			await local.close();
 		}

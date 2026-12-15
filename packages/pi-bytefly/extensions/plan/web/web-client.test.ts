@@ -339,7 +339,7 @@ describe("review client", () => {
 	});
 
 	test("marks a changed outline section with a labelled dot", () => {
-		expect(REVIEW_CLIENT_JS).toContain('"review-changed"');
+		expect(REVIEW_CLIENT_JS).toContain('"review-outline__changed"');
 		expect(REVIEW_CLIENT_JS).toContain("Changed since your last review");
 		expect(REVIEW_CLIENT_JS).toContain("item.changed");
 	});
