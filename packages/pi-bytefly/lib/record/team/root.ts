@@ -45,6 +45,9 @@ import { LEGACY_DIR, LEGACY_DONE_DIR } from "./standings-legacy.ts";
 /** The directory under `repos/<id>/` a repository's round is filed in. */
 export const TEAM_DIR_NAME = "team";
 
+/** The shared human queue: one file per person-addressed message. */
+export const HUMAN_DIR_NAME = "human";
+
 /**
  * The pointer this machine's page left in the store: which tab a session opened, and its token.
  *
@@ -68,6 +71,8 @@ export interface TeamPaths {
 	members: string;
 	/** One inbox directory per session. */
 	mail: string;
+	/** The shared human queue: messages addressed to `person`, not to a session. */
+	human: string;
 	/** One file per claimed path. */
 	claims: string;
 	/** One file per machine that has written here, the heartbeat a foreign claim lapses on. */
@@ -104,6 +109,7 @@ export function teamPaths(dir: string): TeamPaths {
 		archive: cards.archive,
 		members: bus.members,
 		mail: bus.mail,
+		human: join(dir, HUMAN_DIR_NAME),
 		claims: bus.claims,
 		hosts: bus.hosts,
 		nextId: join(dir, NEXT_ID_FILE),
