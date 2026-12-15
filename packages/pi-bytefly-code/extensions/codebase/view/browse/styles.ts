@@ -62,18 +62,16 @@ body.palette-open{overflow:hidden}
 /* A document fills the card the pane gives it, and a fence or a table fills the same line — the two
    widths this page used to declare (a reading measure and a wide one) are the kit's levers for a page
    that wants them, and this page asks for neither. */
-/* A file's header: where it is, then what it is, on the shell's row above the card. It spans the
-   content box's two edges because the card below does: the gutter is the main element's, so the row
-   states no inset of its own — and no hairline either, because the card below already draws the
-   frame's edge. The kit sizes this row as a chrome band; a file names itself in one line, so the row
-   takes its own height and the card follows it closely instead of after a band and a gap. */
+/* A file's header: where it is, then what it is, straight on the page — there is no card beneath it
+   to draw a frame's edge, so the row carries no hairline and no inset of its own. The kit sizes this
+   row as a chrome band; a file names itself in one line, so the row takes its own height and the
+   content follows it closely instead of after a band and a gap. */
 .browse-file .bf-pane__head{min-height:0;padding:var(--space-3) 0 var(--space-2);border-bottom:0}
-.browse-file .bf-pane__content{padding-top:var(--space-3)}
-/* A Markdown page is flat: no card frame, no raised plane, no duplicate head row. Its content sits
+.browse-file .bf-pane__content{padding-top:0}
+/* Every file view is flat: no card frame, no raised plane, no duplicate head row. Its content sits
    straight on the canvas under the pane head's path row (the page's one h1), separated by space
-   alone, and the document carries no inline padding of its own so its text aligns with the path
-   above. Non-Markdown file pages keep their card, its head row and its plane. */
-.browse-markdown .bf-pane__content{padding-top:0}
+   alone, and neither the document nor the code panel paints a plane of its own. */
+.browse-file .bf-code{background:none}
 .browse-markdown .bf-md{padding-inline:0;padding-block:var(--space-4) var(--space-6)}
 .browse-content-head__title{margin:0;font:inherit}
 .browse-content-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:var(--space-3);margin:0;min-width:0;font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--muted)}
@@ -88,14 +86,8 @@ body.palette-open{overflow:hidden}
    only the action group: a gap the kit cannot know, and the one line a phone keeps
    instead of a wrapped stack of buttons. */
 .browse-head-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-/* The head's one menu. The panel hangs off the head's right edge rather than off the trigger's:
-   the row wraps on a phone, so a trigger that lands at a line's left end would put a panel anchored
-   to it off the window's left edge. Below a bar it is six pixels of air, and it floats because it
-   is drawn over a card that is still being read; the kit owns the panel's recipe, so the page lets
-   the disclosure sit still and names its edge and width. */
-.browse-page .bf-record__head{position:relative}
-/* A Markdown page's actions ride the control row, so the menu's absolute panel hangs off the
-action group's own right edge rather than off the card that is no longer there. */
+/* The actions ride the control row, so the menu's absolute panel hangs off the action group's own
+   right edge rather than off a card that is not there. */
 .browse-bar .browse-head-actions{position:relative}
 .browse-menu{position:static}
 .browse-menu .bf-menu__list{min-width:11rem}
@@ -111,10 +103,9 @@ action group's own right edge rather than off the card that is no longer there. 
    listing gave the name 106px and every entry truncated. */
 .browse-listing .bf-table__when{display:none}
 }
-/* A printed page scrolls nothing: the card and its body open up, and the progress
+/* A printed page scrolls nothing: the body opens up, and the progress
    hairline belongs to the screen. */@media print{
-.bf-record{border:0}
-.bf-record,.bf-code,.bf-md,.browse-listing{height:auto!important;max-height:none!important;overflow:visible!important}
+.bf-code,.bf-md,.browse-listing{height:auto!important;max-height:none!important;overflow:visible!important}
 }
 /* The document's column, and the one edge its text starts on. Two widths, because a code review
    wants the code wide and a paragraph wants a line a reader can follow: the column is the page's to
