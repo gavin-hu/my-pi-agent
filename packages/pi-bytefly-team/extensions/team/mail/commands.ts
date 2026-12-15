@@ -54,7 +54,12 @@ function createBoardReader(bus: SessionChannel): (screen: SessionsScreen) => Pro
 type SessionsScreen = InstanceType<typeof import("./view/session-list.ts")["SessionListComponent"]>;
 
 /** Open the TUI board, and resolve when it closes. */
-async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext, bus: SessionChannel): Promise<void> {
+async function openSessionsScreen(
+	pi: ExtensionAPI,
+	ctx: ExtensionCommandContext,
+	bus: SessionChannel,
+	afterSend?: (ctx: ExtensionCommandContext) => Promise<void>,
+): Promise<void> {
 	// The board is the TUI's: the text paths below and registration load neither it
 	// nor the dock screen's poll loop.
 	const { withPolledScreen } = await import("@gavin-hu/pi-bytefly/lib/surface/tui/screen-session.ts");
@@ -102,6 +107,7 @@ async function openSessionsScreen(pi: ExtensionAPI, ctx: ExtensionCommandContext
 							replyTo: message.id,
 							...(message.about === undefined ? {} : { about: message.about }),
 						});
+						if (sent.delivered.length > 0) await afterSend?.(ctx).catch(() => undefined);
 						if (holder.screen) await reader(holder.screen);
 						// A failure is the sentence; a delivery is `formatSend`'s, so no surface words it twice.
 						return notDeliveredLine(sent.failed) ?? formatSend(sent.delivered, sent.messageId);
@@ -152,10 +158,15 @@ async function doorRun(
 }
 
 /** The board, and the listing a mode with no screen can have instead. */
-async function open(ctx: ExtensionCommandContext, pi: ExtensionAPI, bus: SessionChannel): Promise<void> {
+async function open(
+	ctx: ExtensionCommandContext,
+	pi: ExtensionAPI,
+	bus: SessionChannel,
+	afterSend?: (ctx: ExtensionCommandContext) => Promise<void>,
+): Promise<void> {
 	await doorRun(ctx, bus, async () => {
 		if (ctx.mode === "tui") {
-			await openSessionsScreen(pi, ctx, bus);
+			await openSessionsScreen(pi, ctx, bus, afterSend);
 			return;
 		}
 		// Reading is all a mode with no screen can do: every act is a key on a row, and there is
@@ -168,7 +179,11 @@ async function open(ctx: ExtensionCommandContext, pi: ExtensionAPI, bus: Session
 	});
 }
 
-export function registerCommands(pi: ExtensionAPI, bus: SessionChannel): void {
+export function registerCommands(
+	pi: ExtensionAPI,
+	bus: SessionChannel,
+	afterSend?: (ctx: ExtensionCommandContext) => Promise<void>,
+): void {
 	pi.registerCommand(COMMAND_NAME, {
 		description: "Open the bus board: sessions, unread mail, mail no record holds, and path claims",
 		handler: async (args, ctx) => {
@@ -181,7 +196,7 @@ export function registerCommands(pi: ExtensionAPI, bus: SessionChannel): void {
 					"warning",
 				);
 			}
-			await open(ctx, pi, bus);
+			await open(ctx, pi, bus, afterSend);
 		},
 	});
 }
