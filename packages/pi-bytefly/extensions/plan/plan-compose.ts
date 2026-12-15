@@ -143,7 +143,7 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
 function withFileChanges(body: string): { body: string } | { message: string } {
 	const marked = markedFiles(body);
 	const range = sectionRange(body, sectionTitle("files"));
-	const context = sectionBodyOf(body, "Context");
+	const context = sectionBodyOf(body, "context");
 	if (marked.length === 0) {
 		// A malformed `— files:` line is the shape gate's to name: returning the body lets it
 		// teach the canonical line instead of blaming a hand-written section the writer may
