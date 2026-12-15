@@ -287,6 +287,11 @@ describe("the page's chrome", () => {
 		expect(REVIEW_CSS, rule).not.toContain(rule);
 	});
 
+	test("leaves the composer's pin rule to the kit", () => {
+		expect(REVIEW_CSS.split(".bf-composer__pin{").length - 1).toBe(1);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-composer__pin{");
+	});
+
 	test("draws the view switch as the kit's tabs, with the current view marked", () => {
 		// The kit renamed the segmented control to tabs; a page that kept the old class drew three bare
 		// buttons with no current mark, which is a dead class and not a style choice.
