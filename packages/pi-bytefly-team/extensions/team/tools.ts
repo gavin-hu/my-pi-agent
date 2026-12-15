@@ -45,13 +45,14 @@ export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: the col
  * No verb doc can say the order, because each one owns a single verb — the gates are what a session gets
  * wrong on its own, and a checklist that stops at `execute` leaves the review to a paragraph a model
  * reads only when it reaches `done`. Everything else a bullet used to say is stated once by the field or
- * the verb it is about — a `blocked` card's resume is the `blocker` parameter's sentence, `dependsOn`'s
- * refusal is its own parameter's, and "in `execute` they are the write boundary" closes `paths`.
+ * the verb it is about — a `blocked` card's resume is the `blocker` parameter's sentence, both list fields
+ * (`paths`, `dependsOn`) state in their own sentence how to clear them, and "in `execute` they are the
+ * write boundary" closes `paths`.
  */
 export const CARD_GUIDELINES = [
 	"A card's own life starts at `take`.",
 	"`take`, design in plan mode, `contract`, `present`, `resume` to `execute`; `present`, `close` to `done`.",
-	"Edit only what you hold, sign only another's: `hand` it on or `release` it.",
+	"Edit only what you hold, sign only another's.",
 	"An offer in your mail is nobody's: `take` it, then plan it.",
 ];
 
