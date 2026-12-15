@@ -487,8 +487,8 @@ ${dialog({
 	body: raw(`<div class="bf-dialog__head"><h2 id="rv-send-title">Send comments to the session</h2><span class="bf-spacer"></span><button type="button" class="bf-btn" id="rv-send-close">Close</button></div>
     <div class="bf-dialog__body">
       <p class="bf-dialog__hint">They arrive as one message; the model reads them at its next turn. Nothing is written to your tree.</p>
-      <div class="rv-dialog-list" id="rv-send-list"></div>
     </div>
+    <div class="bf-dialog__list" id="rv-send-list"></div>
     <div class="bf-dialog__actions"><button type="button" class="bf-btn" id="rv-send-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="rv-send-confirm">Send to pi</button></div>`),
 })}
 

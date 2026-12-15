@@ -97,7 +97,7 @@ gated("the review page's writes", () => {
 					undefined,
 					{ timeout: REVIEW_PAINT_MS },
 				);
-				expect(await page.locator("#rv-send-list .rv-dialog-line").allTextContents()).toEqual([
+				expect(await page.locator("#rv-send-list .bf-option__text").allTextContents()).toEqual([
 					"saved one",
 					"still typing this",
 				]);
@@ -215,7 +215,7 @@ gated("the review page's writes", () => {
 						undefined,
 						{ timeout: REVIEW_PAINT_MS },
 					);
-					expect(await page.locator("#rv-send-list .rv-dialog-path").textContent()).toBe("a.ts:17-19");
+					expect(await page.locator("#rv-send-list .bf-option__ref").textContent()).toBe("a.ts:17-19");
 
 					await reloadReview(page);
 					expect(await page.locator(".rv-thread .bf-comment__quote").textContent()).toContain("const two = 2;");

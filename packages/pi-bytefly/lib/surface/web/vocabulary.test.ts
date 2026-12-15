@@ -68,6 +68,7 @@ const TERMS: readonly Term[] = [
 	{ root: "bf-md", word: "Markdown body" },
 	{ root: "bf-media", word: "media" },
 	{ root: "bf-note", word: "note" },
+	{ root: "bf-option", word: "option" },
 	{ root: "bf-outline", word: "outline" },
 	{ root: "bf-panel", word: "panel" },
 	{ root: "bf-quote-chip", word: "quote chip" },
@@ -296,6 +297,39 @@ describe("the native dialog kit", () => {
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog{");
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog::backdrop{background:transparent}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-dialog__panel{");
+	});
+});
+
+describe("the option row", () => {
+	test("rules the shared row, its slots, its selected wash and its target", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-option{display:flex;align-items:baseline;gap:var(--space-2);min-width:0;min-height:24px;padding:var(--space-2) var(--space-4);cursor:pointer;font:var(--fs-sm) var(--font-ui);color:var(--text)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			'.bf-option[aria-selected="true"]{background:var(--accent-soft);color:var(--text)}',
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-option__ref{flex:0 0 auto;margin:0;color:var(--muted);font-family:var(--font-mono)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-option__lane{flex:0 0 auto;color:var(--lane-role,var(--muted))}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-option__text{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-option__meta{flex:0 0 auto;margin-left:auto;color:var(--muted)}");
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-option mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;text-underline-offset:2px}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-option--stack .bf-option__ref{margin:0 0 2px;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-option--stack .bf-option__text{white-space:pre-wrap;overflow-wrap:anywhere}",
+		);
+		// The matched letters keep the row's ink, so this rule has to follow the dialog's own mark.
+		expect(WEB_COMPONENTS_CSS.indexOf(".bf-option mark")).toBeGreaterThan(
+			WEB_COMPONENTS_CSS.indexOf(".bf-dialog mark"),
+		);
+		expect(WEB_COMPONENTS_CSS).toContain("@media (pointer:coarse){\n.bf-option{min-height:44px}\n}");
 	});
 });
 
