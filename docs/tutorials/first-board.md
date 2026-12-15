@@ -130,7 +130,7 @@ that run. Then the person signs:
 ```
 
 ```text
-board: #1 contract signed by the person · told gavin
+board: #1 "Billing webhook accepts orders" contract approved · gavin was told
 ```
 
 The clause after the sign names the owner the bus reached — the label it joined
@@ -168,11 +168,12 @@ card({ action: "present", id: "1", root: "<the worktree>" })
 ```
 
 ```text
-board: #1 work signed by the person · ran `bun test test/webhook.test.ts && bun run check` in /Users/you/.pi/worktrees/webhook (exit 0, worktree-webhook @ 3ccd9cda)
+board: #1 "Billing webhook accepts orders" spot-checked · `bun test test/webhook.test.ts && bun run check` passed in .pi/worktrees/webhook (worktree-webhook @ 3ccd9cd) · gavin was told · next: /board land 1
 ```
 
-The line adds what ran, where, and its exit code, because that is the one fact a
-person at a keyboard cannot read off the card. A session signs with the `card` tool
+The line adds what ran, where, and that it passed, because that is the one fact a
+person at a keyboard cannot read off the card; a spot-check ends with the move it
+opened, `/board land 1`. A session signs with the `card` tool
 only a card it does not hold — it releases it first — and only where
 `team.pen.authority` is `lead`; the slash command above needs neither, because it
 writes the person's signature. Every sign tells the owner over the session bus, so
