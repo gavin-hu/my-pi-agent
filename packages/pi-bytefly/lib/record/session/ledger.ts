@@ -72,6 +72,8 @@ export interface WaitingMail {
 	id: string;
 	from: string;
 	fromLabel: string;
+	/** The role word this message was addressed by, when it was one. */
+	toRole?: string;
 	kind: MessageKind;
 	/** The key its sender minted, which a reply may name in place of this message's id. */
 	key?: string;
@@ -231,6 +233,7 @@ export async function readMailLedger(busDir: string, records: readonly MailRecor
 					from: message.from,
 					fromLabel: message.fromLabel,
 					kind: message.kind,
+					...(message.toRole === undefined ? {} : { toRole: message.toRole }),
 					...(message.key === undefined ? {} : { key: message.key }),
 					...(message.about === undefined ? {} : { about: message.about }),
 					...(message.replyTo === undefined ? {} : { replyTo: message.replyTo }),
