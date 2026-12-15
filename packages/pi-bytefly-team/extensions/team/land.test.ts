@@ -84,7 +84,7 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 			cleanLanding({
 				branch: {
 					code: 1,
-					stderr: 'error: cannot delete branch \'worktree-one\' checked out at "/repo/.pi/worktrees/one"',
+					stderr: "error: cannot delete branch 'worktree-one' checked out at \"/repo/.pi/worktrees/one\"",
 				},
 			}),
 		);

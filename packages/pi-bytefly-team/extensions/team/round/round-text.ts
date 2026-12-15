@@ -365,9 +365,9 @@ export function ranClause(run: Verification | undefined): string {
 				" moved to " +
 				run.behind.sha +
 				(run.clean === true
-					? ", and merges clean: merge " +
+					? ", and merges clean: merge `" +
 						run.behind.base +
-						" into the branch, run `" +
+						"` into the branch, run `" +
 						run.cmd +
 						"` on that merge, then `card resign` and `card present` to sign it"
 					: run.clean === false
