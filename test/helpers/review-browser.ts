@@ -25,7 +25,7 @@ import { heldReview, openPage } from "@gavin-hu/pi-bytefly-code/extensions/codeb
 import { DEFAULT_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/browse.ts";
 import { presetHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/links.ts";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import { suiteTab, type TestBrowser } from "./browser.ts";
+import { clearTabStore, suiteTab, type TestBrowser } from "./browser.ts";
 import { testMountSource } from "./serve.ts";
 
 /** The browser this machine has; absent means a browser suite is skipped, naming `PI_CHROME`. */
@@ -99,7 +99,7 @@ export interface SnapshotOptions {
 }
 
 /** One snapshot of `files` files, each with a hunk and its body. */
-export function reviewSnapshot(fingerprint: string, options: SnapshotOptions = {}): ReviewSnapshot {
+function reviewSnapshot(fingerprint: string, options: SnapshotOptions = {}): ReviewSnapshot {
 	const start = options.start ?? 1;
 	const count = options.files ?? (options.second ? 2 : 1);
 	const files: ReviewSnapshot["files"] = [];
@@ -189,7 +189,7 @@ export interface SeedComment {
  * `testMountSource()` is the server `serve` runs, so the prefix stripping, the body cap and
  * the close path are the real ones; only the diff is a fixture.
  */
-export async function mountReviewPage(
+async function mountReviewPage(
 	options: SnapshotOptions = {},
 	seed: readonly SeedComment[] = [],
 	/** The whole-file answer the file view reads; empty by default, as a review page never asks. */
@@ -316,7 +316,7 @@ async function drawn(page: Page): Promise<void> {
 }
 
 /** Open the fixture's page in the suite's tab, and wait for its rail to be drawn. */
-export async function openReviewPage(
+async function openReviewPage(
 	browser: TestBrowser,
 	fixture: ReviewPageFixture,
 	options: { stream?: boolean } = {},
@@ -324,16 +324,7 @@ export async function openReviewPage(
 	const page = await suiteTab(browser);
 	// The explicit half of the reset the new origin gives: a fixture that ever reused a port must
 	// not hand a draft to the next case, and a blocked store is not this case's failure.
-	await page
-		.evaluate(() => {
-			const view = globalThis as unknown as {
-				sessionStorage?: { clear(): void };
-				localStorage?: { clear(): void };
-			};
-			view.sessionStorage?.clear();
-			view.localStorage?.clear();
-		})
-		.catch(() => undefined);
+	await clearTabStore(page);
 	// Installed before the page's script runs, so the bundle that only a case opts into is the one
 	// it gets. Every other suite opens a page with no stream at all, exactly as before.
 	if (options.stream === true) await page.addInitScript(STREAM_STUB);
@@ -459,7 +450,7 @@ export async function withReviewPage(
  * A bag rather than a third positional, because two optional fields in a row is how a case passes
  * one where it meant the other.
  */
-export interface FileAddressOptions {
+interface FileAddressOptions {
 	/** The side to draw, when the case wants the other end of the comparison. */
 	side?: string;
 	/** The line the mode lands on. */
@@ -496,7 +487,7 @@ export async function islandToken(page: Page): Promise<string> {
 }
 
 /** What a whole-file case may say about the page it wants. */
-export interface FilePageOptions {
+interface FilePageOptions {
 	/** The whole-file answer the mode reads. */
 	fileText: DiffLine[];
 	/** The file the mode draws; `a.ts` by default. */
@@ -580,7 +571,7 @@ export interface ReviewDom {
 }
 
 /** A node's box: the four edges, and the two sizes a layout case measures. */
-export interface ReviewBox {
+interface ReviewBox {
 	top: number;
 	bottom: number;
 	left: number;
@@ -590,7 +581,7 @@ export interface ReviewBox {
 }
 
 /** One node as a predicate reads it: its box, the attributes the page marks it with, its style. */
-export interface ReviewNode {
+interface ReviewNode {
 	querySelector(selector: string): ReviewNode | null;
 	getAttribute(name: string): string | null;
 	getBoundingClientRect(): ReviewBox;

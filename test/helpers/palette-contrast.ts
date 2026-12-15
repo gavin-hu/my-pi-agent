@@ -30,7 +30,7 @@ export const STEP = 1.1;
 export const QUIET = 0.94;
 
 /** One pairing the kit paints: what is drawn, on what, and the ratio it owes. */
-export interface Pair {
+interface Pair {
 	/** How the pair reads in a refusal: `text on canvas`. */
 	on: string;
 	/** The token drawn — a colour, or a border, or a label on a fill. */

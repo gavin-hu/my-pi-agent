@@ -9,7 +9,7 @@
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 
 /** ISO timestamp for an epoch-ms value, without reading the wall clock. */
-export function isoTime(ms: number): string {
+function isoTime(ms: number): string {
 	return new Date(ms).toISOString();
 }
 
@@ -24,7 +24,7 @@ export function lastWidget(calls: Array<{ key: string; content: unknown }>): unk
 }
 
 /** An unrelated user message. */
-export function userMessage(text = "just a normal message"): unknown {
+function userMessage(text = "just a normal message"): unknown {
 	return { role: "user", content: text };
 }
 

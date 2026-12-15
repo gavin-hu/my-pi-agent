@@ -7,7 +7,7 @@
  */
 
 /** What every line starts with, so one of them is greppable in a long run's output. */
-export const SLOT_PREFIX = "slots:";
+const SLOT_PREFIX = "slots:";
 
 /** How long a lease has been held, in whole seconds. */
 function age(tookAt: number, now: number): string {

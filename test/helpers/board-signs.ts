@@ -64,7 +64,7 @@ export async function onBus(
 }
 
 /** What a bench may shape besides the tool's seams: the git answers of the directory it sits in. */
-export interface BenchOptions {
+interface BenchOptions {
 	/** The git answers, for a case whose directory stands for a checkout with a worktree. */
 	exec?: FakePiOptions["exec"];
 	/** The directory the two sessions' cwd names, when a case is about where the work is. */

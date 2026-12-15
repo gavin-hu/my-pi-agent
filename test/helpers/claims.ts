@@ -84,5 +84,3 @@ export function claimsWrite(before: Card, after: Card, extra: { dropped?: boolea
 		previous: before,
 	};
 }
-
-export const CTX = {} as never;

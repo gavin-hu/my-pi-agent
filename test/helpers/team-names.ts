@@ -24,11 +24,3 @@ export function namedFrom(ctx: { sessionManager: { getSessionName(): string | un
 export function namedRow(id: string, label: string, lastSeen: number, mail: number, mode = "tui"): RosterSession {
 	return { id, label, mode, lastSeen, mail, details: named(label) };
 }
-
-/** The name a details block carries, or nothing when it carries none this build can read. */
-export function nameIn(details: Record<string, unknown> | undefined): string | undefined {
-	const team = details?.team;
-	if (typeof team !== "object" || team === null) return undefined;
-	const name = (team as { name?: unknown }).name;
-	return typeof name === "string" && name !== "" ? name : undefined;
-}

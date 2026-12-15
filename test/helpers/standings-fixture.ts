@@ -5,20 +5,19 @@
  * it, and the shared-helper guard refuses a body two suites carry — so the fixture lives here.
  */
 
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { TeamFile } from "@gavin-hu/pi-bytefly/lib/record/team/team-retired.ts";
+import { tempDir } from "./env.ts";
 
 /** The suite's clock: one moment, so a record's `at` is a literal a case can print. */
 export const FIXTURE_NOW = 1_000_000;
 
 /** One directory per suite, removed when the process ends. */
-export function boardRoot(prefix: string): string {
-	return mkdtempSync(join(tmpdir(), prefix));
-}
+export { tempDir as boardRoot };
 
 /** One board directory of this case's own, with the lock beside it as the product files it. */
+
 export function boardDir(root: string, name: string): TeamFile {
 	const dir = join(root, name);
 	mkdirSync(dir, { recursive: true });

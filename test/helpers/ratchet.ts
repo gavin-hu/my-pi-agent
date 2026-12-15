@@ -23,7 +23,7 @@ export interface Row {
 }
 
 /** How a row's height is read: a named height in both directions, or a budget only a rise fails. */
-export type Mode = "exact" | "atMost";
+type Mode = "exact" | "atMost";
 
 /** What a scan found, by key. A key the tree no longer holds is absent, which makes its row stale. */
 export type Heights = ReadonlyMap<string, number>;

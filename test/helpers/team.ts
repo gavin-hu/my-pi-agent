@@ -40,7 +40,7 @@ export function stubWindow(session: BoardSession = stubSession()): TeamWindow {
 }
 
 /** What a suite may vary beyond the board: the two doors that leave this session's box. */
-export interface TeamCommandOptions extends BoardHarnessOptions {
+interface TeamCommandOptions extends BoardHarnessOptions {
 	team?: Register;
 	leave?: Unregister;
 	/** The bar's seam: a case records the membership a door announced, instead of the entry's own. */

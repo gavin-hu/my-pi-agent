@@ -152,7 +152,7 @@ export async function frames(page: Page): Promise<number> {
 const VIEWPORT = SUITE_VIEWPORT;
 
 /** What a suite tells the helper about its own board. */
-export interface BoardBrowserOptions {
+interface BoardBrowserOptions {
 	/** Register the cards the page draws: called once, over the store and the clock. */
 	seed: (store: BoardStore, now: number) => Promise<void>;
 	/**
