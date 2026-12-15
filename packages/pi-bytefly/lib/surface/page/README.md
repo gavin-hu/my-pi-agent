@@ -82,14 +82,21 @@ band has one job:
   what it holds. It wraps rather than truncating, and it states no fact the head owns: the
   live state is the head's, not a footer clause.
 
-The live state is `liveChip` plus `reloadChip`, and neither is a pill: a glyph and a word in
-the tone's own colour, and a rule is what a state earns only when it is a tag. The line is
-not a live region — the header is where a reader looks for the state, not a place to
-announce every repaint — and the reload is the one action a page whose stream has gone can
-offer. It is a control rather than a confirm dialog because nothing here has a consequence
-to confirm: nothing is unsaved, and a modal over a stale page covers what the reader can
-still use. Reloading is not a write, so the rule that a served page offers no write
-surface holds.
+The live state is `liveBadge`: one atom emits the state line and its reload control together,
+and neither is a pill — a glyph and a word in the tone's own colour, and a rule is what a
+state earns only when it is a tag. The line is not a live region — the header is where a
+reader looks for the state, not a place to announce every repaint — and the reload is the
+one action a page whose stream has gone can offer. It is a control rather than a confirm
+dialog because nothing here has a consequence to confirm: nothing is unsaved, and a modal
+over a stale page covers what the reader can still use. Reloading is not a write, so the
+rule that a served page offers no write surface holds.
+
+`liveBind` in `client/status.ts` is the pair's client half, one body all four served pages
+share: it paints through `paintLive`/`paintLiveState`, reveals the reload once and keeps it
+revealed, reveals on `dead` unless the page says it is settled, and binds the single reload
+click. A page keeps only its meaning — its `words` override, `suffix`, `title`, `settled` rule
+and its own triggers for `stale()` — and no page carries its own reload listener or reveal
+policy.
 
 ## A body crosses as page source
 
@@ -163,7 +170,7 @@ These names are one agreement between a page, its client, and tests:
 | `#keys-open` | `keysButton` (`atoms.ts`) |
 | `<dialog class="bf-dialog" hidden aria-labelledby>` wrapping `.bf-dialog__panel[tabindex="-1"]` | `dialog()` (`dialog.ts`) |
 | `html[data-modality]` — `keyboard` or `pointer` | `INPUT_MODALITY_JS` / `MODALITY_ATTR` (`modality.ts`) |
-| `.bf-live` with its `.bf-live__glyph`, `.bf-live__spin` and `.bf-live__text` parts, and `#reload-hint` | `liveChip` / `reloadChip`, painted by `paintLive` (`client/status.ts`) |
+| `.bf-live` with its `.bf-live__glyph`, `.bf-live__spin` and `.bf-live__text` parts, and `#reload-hint` | `liveBadge()` (`atoms.ts`), painted and bound by `liveBind` (`client/status.ts`) |
 | the page's own sheet trigger id | `keysDialogScript(triggerId)` |
 | `window.bfKeys` — `open` / `toggle` / `close` / `isOpen` | `dialogScript` |
 
@@ -216,7 +223,7 @@ gutter with no sign and one number, and it is gone.
 ## Markup atoms and escaping
 
 `docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`, `outline`, `keysSheet`,
-`keysButton`, `liveChip`, `reloadChip`, `menu`, `notice`, and `pageFooter` return strings; `dialog` and `tabStrip`
+`keysButton`, `liveBadge`, `menu`, `notice`, and `pageFooter` return strings; `dialog` and `tabStrip`
 return `Html`. `notice` writes the kit's `bf-notice` callout — tone, caption, sentence, optional
 action and trusted body — so a page names a callout's words rather than its box. `outline` writes the kit's `bf-outline` recipe around the list a page's client fills,
 so every section list starts as the same titled `nav` and keeps only its own link slots. `menu` is the
