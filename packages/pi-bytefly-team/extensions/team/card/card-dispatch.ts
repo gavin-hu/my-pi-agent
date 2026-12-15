@@ -399,8 +399,9 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
  *
  * One verb over the two gates, because the lane already knows which one is open and a caller that had to
  * name it could name the wrong one: a card in `plan` presents its contract and its plan, and a card past
- * `execute` presents the run it finished. A signature is a person's judgement, so this call presents what
- * it ran and writes the request; `/board sign` is the hand that answers it.
+ * `execute` presents the run it finished. A signature is somebody else's judgement, so this call presents
+ * what it ran and writes the request; `/board sign`, the seat on a `lead` board, or an independent
+ * reviewer for a plain review answers it.
  */
 async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
 	const card = await call.store.read(raw);
@@ -440,7 +441,7 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
 		// and which hand is the board's setting and this session's seat (`penHand`, `board/sign.ts`), never
 		// a sentence's guess — a `lead` board sent a session to a keyboard it did not need.
 		{
-			next: `presented${ran}${subject === undefined ? "" : `\nsubject: ${subject}`} · ${signNext(raw, penHand(call.me, effectiveAuthority(call.store.config().authority, card.contract)))}`,
+			next: `presented${ran}${subject === undefined ? "" : `\nsubject: ${subject}`} · ${signNext(raw, penHand(call.me, effectiveAuthority(call.store.config().authority, card.contract)), sign)}`,
 		},
 		at,
 	);
@@ -452,11 +453,12 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
 /**
  * `sign`: the session's word, where `/board sign` is the keyboard's.
  *
- * `signWord` picks the gate the same way the command does, and `penRefusal` (asked inside the write)
- * decides whether this session may spend the pen at all — so the two hands answer one rule, and a
- * refusal names the hand the board and the seat actually give. The run is the one a presentation
- * already recorded: this call starts no process, which is what keeps a spot-check evidence somebody
- * produced rather than a claim the signer invented, and what lets a seat sign work it did not run.
+ * `signWord` picks the gate the same way the command does, and the gate's own rule (asked inside the
+ * write) decides whether this session may spend the pen at all, or answer a plain review as an
+ * independent reviewer — so the hands answer one rule, and a refusal names the hand the board and the
+ * seat actually give. The run is the one a presentation already recorded: this call starts no process,
+ * which is what keeps a spot-check evidence somebody produced rather than a claim the signer invented,
+ * and what lets a seat sign work it did not run.
  *
  * `waive` is the spot-check's alone, as `--why` is at the keyboard: a contract is signed as read, so a
  * reason offered with an approval is refused rather than quietly dropped.
