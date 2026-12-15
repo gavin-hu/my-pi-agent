@@ -208,7 +208,7 @@ describe("a spot-check whose contract names a command", () => {
 		expect(reviewed.details.card?.contract?.request?.verified?.root).toBe(root);
 		// The bench has no git, so there is no commit: the tree is still the one it ran in.
 		expect(reviewed.details.card?.contract?.request?.verified?.sha).toBeUndefined();
-		expect(boardResultText(reviewed)).toContain(`ran \`${VERIFY}\` in ${root} (exit 0)`);
+		expect(boardResultText(reviewed)).toContain(`\`${VERIFY}\` passed in ${root}`);
 	});
 
 	test("inside a worktree, the run, the commit, and the record are the worktree's", async () => {
