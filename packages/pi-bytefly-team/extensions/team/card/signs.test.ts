@@ -262,11 +262,11 @@ describe("review", () => {
 		expect(accepted(applyOp(card, { kind: "review" }, PERSON, NOW, boardOf(card))).changed).toBe(false);
 	});
 
-	test("refuses the holder, a peer, and a lane other than execute", () => {
+	test("refuses the holder, a peer with nothing presented, and a lane other than execute", () => {
 		const card = executing();
 		const held = refusal(applyOp(card, { kind: "review" }, CORE, NOW, boardOf(card)));
 		expect(held).toContain("spot-checked by somebody who does not hold it");
-		expect(refusal(applyOp(card, { kind: "review" }, OTHER, NOW, boardOf(card)))).toContain("the pen is the seat's");
+		expect(refusal(applyOp(card, { kind: "review" }, OTHER, NOW, boardOf(card)))).toContain("has nothing presented");
 		const own = approved(DROPPED);
 		const running = stepOf(own, { kind: "move", lane: "execute", artifact: provedFor(own) }, DROPPED);
 		expect(refusal(applyOp(running, { kind: "review" }, DROPPED, NOW, boardOf(running)))).toBe(

@@ -20,8 +20,10 @@ import {
 	claimedWithContract,
 	flushFixture,
 	PEER,
+	seal,
 	type Sent,
 	signBus,
+	signSession,
 } from "../../../../test/helpers/board-signs.ts";
 import { signingBoard } from "../../../../test/helpers/board-command.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
@@ -124,6 +126,27 @@ describe("the tool's sign", () => {
 		expect(signed.details.card?.review?.verified?.cmd).toBe("bun run check");
 		// The sign answers the ask, so the request went with the pen.
 		expect(signed.details.card?.contract?.request).toBeUndefined();
+	});
+
+	test("an independent session signs a presented review as the reviewer office", async () => {
+		const who = bench({ notify: signBus({ sent: [] }) });
+		await claimedWithContract(who);
+		await who.peer.callCard({ action: "present", id: "1" });
+		await seal(who.peer, "1", "approve");
+		await who.peer.callCard({ action: "present", id: "1" });
+		const held = await who.peer.callCard({ action: "sign", id: "1" });
+		expect(held.isError).toBe(true);
+		expect(boardResultText(held)).toContain("spot-checked by somebody who does not hold it");
+		const reviewer = signSession({
+			cwd: who.peer.board.cwd,
+			agentDir: who.peer.board.agentDir,
+			sessionId: "s-reviewer",
+		});
+		const signed = await reviewer.callCard({ action: "sign", id: "1" });
+		expect(signed.isError).toBeFalsy();
+		expect(signed.details.card?.review).toMatchObject({ authority: "reviewer" });
+		expect(signed.details.card?.review?.person).toBeUndefined();
+		expect(signed.details.card?.review?.verified?.cmd).toBe("bun run check");
 	});
 
 	test("refuses a reason on an approval, because a contract is signed as read", async () => {

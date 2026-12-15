@@ -45,6 +45,7 @@ import {
 import {
 	isPerson,
 	penHand,
+	penMark,
 	PERSON_LABEL,
 	PERSON_SIGN,
 	personActor,
@@ -128,6 +129,9 @@ describe("penRefusal", () => {
 		expect(signNext("4", "seat")).toContain("the seat signs it: `card sign 4`");
 		expect(signNext("4", "unheld")).toContain("/lead take");
 		expect(signNext("4", "unheld")).not.toContain("`board` action");
+		expect(signNext("4", "person", "review")).toContain("or an independent session as reviewer: `card sign 4`");
+		expect(signNext("4", "seat", "review")).toContain("or an independent session as reviewer: `card sign 4`");
+		expect(signNext("4", "person", "approve")).not.toContain("reviewer");
 	});
 
 	test("the seat may on an unattended board, and is told the setting when it may not", () => {
@@ -136,6 +140,32 @@ describe("penRefusal", () => {
 		// The remedy is one of two things, and a session cannot type either: it names them both.
 		expect(penRefusal(seated, "person")).toContain("team.pen.authority");
 		expect(penRefusal(seated, "person")).toContain("/board sign <id>");
+	});
+});
+
+describe("the reviewer office", () => {
+	const RUN = { cmd: VERIFY, exit: 0, at: NOW };
+	const presented = () => presentedReview(executing(), RUN);
+
+	test("a non-holder session with an id signs a presented review, and the record says reviewer", () => {
+		const card = stepOf(presented(), { kind: "review" }, OTHER);
+		expect(card.review).toMatchObject({ by: OTHER.label, authority: "reviewer" });
+		expect(card.review?.person).toBeUndefined();
+		expect(card.contract?.request).toBeUndefined();
+	});
+
+	test("a repeat is a no-op, and another session after it has nothing presented", () => {
+		const signed = stepOf(presented(), { kind: "review" }, OTHER);
+		expect(accepted(applyOp(signed, { kind: "review" }, OTHER, NOW, boardOf(signed))).changed).toBe(false);
+		const later: Actor = { id: "s-later", label: "api-later" };
+		expect(refusal(applyOp(signed, { kind: "review" }, later, NOW, boardOf(signed)))).toContain(
+			"has nothing presented",
+		);
+	});
+
+	test("stamps the office it was handed, and the default keeps the pen's word", () => {
+		expect(penMark(OTHER, "reviewer")).toEqual({ by: OTHER.label, authority: "reviewer" });
+		expect(penMark(OTHER)).toEqual({ by: OTHER.label, authority: "lead" });
 	});
 });
 
@@ -359,5 +389,12 @@ describe("a waived spot-check", () => {
 		};
 		const answer = refusal(applyOp(waived, { kind: "review" }, PERSON, NOW, boardOf(waived)));
 		expect(answer).not.toContain("is done");
+	});
+
+	test("lets a reviewer answer a done card left with only a waiver, using the standing request", () => {
+		const waived = { ...waive(), lane: "done" as const };
+		const looked = stepOf(waived, { kind: "review" }, OTHER, WAIVING);
+		expect(looked.review).toMatchObject({ by: OTHER.label, authority: "reviewer" });
+		expect(looked.contract?.request).toBeUndefined();
 	});
 });
