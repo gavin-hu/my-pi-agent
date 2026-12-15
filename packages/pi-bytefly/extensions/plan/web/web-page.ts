@@ -18,10 +18,10 @@
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import {
 	keysSheet,
-	liveChip,
+	liveBadge,
 	menu,
 	outline,
-	reloadChip,
+
 	tabTitle,
 } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
@@ -543,8 +543,7 @@ ${data.canApprove ? approveDialog(data.approval, data.notes.filter((placed) => p
 			head: {
 				product: pageName,
 				subject: { id: "plan-title", label: data.title, title: data.path },
-				facts: raw(`${liveChip({ id: "review-state", label: "connecting\u2026" })}
-${reloadChip({ title: isViewer ? "Reload to read the plan again" : "Reload to review the plan again" })}
+				facts: raw(`${liveBadge({ id: "review-state", label: "connecting\u2026", reloadTitle: isViewer ? "Reload to read the plan again" : "Reload to review the plan again" })}
 <span class="bf-status" id="status"></span>
 <p class="sr-only" id="review-announce" role="status" aria-live="polite"></p>`),
 				controls: row === "" ? undefined : raw(row),
