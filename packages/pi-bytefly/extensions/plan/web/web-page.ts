@@ -16,7 +16,7 @@
  */
 
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
-import { keysSheet, liveChip, reloadChip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { keysSheet, liveChip, menu, reloadChip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 import { pageFrame } from "@gavin-hu/pi-bytefly/lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
@@ -166,13 +166,11 @@ ${WEB_LAYER_CSS}
 .review-nav .lvl-4 a,.review-nav .lvl-5 a,.review-nav .lvl-6 a{padding-left:42px}
 /* The revision chip and its list: one control beside the plan's path, a panel over the document, and
    nothing that moves the row it is in. Drawn hidden; the client shows it only when the plan keeps a
-   revision. The panel opens upward and to the right of the chip, because the chip sits at the
+   revision. The kit owns the disclosure, its upward anchor and its scroll cap; the page names the
+   list's width. The panel opens upward and to the right of the chip, because the chip sits at the
    footer's left end — a right-aligned panel would run off the window (#1740). */
-.review-rev{position:relative;flex:0 0 auto}
-.review-rev__open{cursor:pointer;list-style:none;white-space:nowrap}
-.review-rev__open::-webkit-details-marker{display:none}
-.review-rev__list{position:absolute;left:0;bottom:calc(100% + var(--space-2));z-index:20;min-width:180px;max-height:min(320px,40vh);overflow-y:auto;margin:0;padding:var(--space-2);list-style:none;display:flex;flex-direction:column;gap:var(--space-1);background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--shadow-2)}
-.review-rev__list .bf-btn{width:100%;justify-content:flex-start}
+.review-rev{flex:0 0 auto}
+.review-rev .bf-menu__list{min-width:180px}
 /* The notes column's head is a row, not a paragraph: the band's 44px, the cards' 12px edge, a label
    like the rail's caption, the live count in the accent badge, and the door at its end. The row is
    the page's own title: the shell's head has no padding, so this is the whole inset. */
@@ -197,16 +195,16 @@ ${WEB_LAYER_CSS}
    it is a group of its own, so it carries the row's gap: as one display:contents child of the flex
    row the two buttons were a single anonymous item, and the gap landed beside the pair rather than
    between them. */
+@media (min-width:${MORE_ACTIONS_MAX + 1}px){
 .review-more[open]{display:contents}
-.review-more__summary{display:none}
-.review-more__panel{display:flex;gap:var(--space-2)}
+.review-more .bf-menu__trigger{display:none}
+.review-more>.bf-menu__list{position:static;display:flex;flex-direction:row;gap:var(--space-2);max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.review-more>.bf-menu__list>.bf-menu__item{width:auto;justify-content:center}
+}
 @media (max-width:${MORE_ACTIONS_MAX}px){
-.review-more[open]{display:block;position:relative}
-.review-more__summary{display:inline-flex;align-items:center;gap:var(--space-2)}
-.review-more__summary::after{content:"\\25BE"}
-.review-more>.review-more__panel{display:none}
-.review-more[open]>.review-more__panel{display:flex;flex-direction:column;gap:var(--space-2);position:absolute;right:0;top:calc(100% + var(--space-2));z-index:2;min-width:190px;padding:var(--space-2);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-2)}
-.review-more[open]>.review-more__panel .bf-btn{justify-content:flex-start}
+.review-more .bf-menu__trigger{display:inline-flex;align-items:center;gap:var(--space-2)}
+.review-more .bf-menu__trigger::after{content:"\\25BE"}
+.review-more>.bf-menu__list{min-width:190px}
 }
 /* The reader's shortcut switch: the sheet documents the keys, so its off state is a row
    under them rather than a setting elsewhere. The list dims; the buttons still act. */
@@ -387,7 +385,7 @@ ${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;al
 ${coarsePointer(
 	`.bf-block__add{position:relative}
 .bf-block__add::after{content:"";position:absolute;inset:-10px}
-.bf-comment__actions .bf-btn,#note-add,.review-more__summary,.bf-tabs__item{min-height:44px}`,
+.bf-comment__actions .bf-btn,#note-add,.review-more .bf-menu__trigger,.bf-tabs__item{min-height:44px}`,
 )}
 @media (max-width:${SIDEBAR_COLLAPSE_MAX}px){
 .bf-review{padding:var(--space-4) 18px 80px}
@@ -473,7 +471,14 @@ ${tabStrip({
 	const band = `<span class="review-sections__name">Sections</span><span class="review-band"><span class="review-band__chip review-band__chip--view" id="band-view">All</span><span class="review-band__chip" id="band-steps"></span><span class="review-band__chip" id="band-comments">0</span></span>`;
 	// The plan's own history, beside the plan's own name: a revision is a property of the file, and the
 	// header carries the page's condition (#1740).
-	const revChip = `<details class="review-rev" id="rev-menu" hidden><summary class="bf-btn review-rev__open" id="rev-open" aria-label="Compare with an earlier revision">rev \u25be</summary><ul class="review-rev__list" id="rev-list"></ul></details>`;
+	const revChip = menu({
+		id: "rev-menu",
+		className: "review-rev bf-menu--left bf-menu--up",
+		hidden: true,
+		trigger: { id: "rev-open", label: "Compare with an earlier revision", text: "rev \u25be" },
+		listId: "rev-list",
+		items: null,
+	});
 	const isOwner = data.role === "owner";
 	const isViewer = data.role === "viewer";
 	const approveButton = data.canApprove
@@ -494,21 +499,18 @@ ${tabStrip({
 	const saveControl = isOwner
 		? `<button type="button" class="${data.canApprove ? "bf-btn" : "bf-btn bf-btn--primary"}" id="save" data-keyshortcut="s" aria-describedby="save-unsaved"><span class="review-save__dot" aria-hidden="true" hidden>\u25cf</span><span class="review-door__word">${words.save}</span></button><span class="sr-only" id="save-unsaved">${words.unsaved}</span>`
 		: "";
-	const closeControl = isOwner
-		? `<button type="button" class="bf-btn" id="cancel" data-keyshortcut="Escape">${words.back}</button>`
-		: "";
 	// Closing is the one action a phone puts behind a second control: the details is
 	// transparent above 640 (see REVIEW_CSS), so the wide row keeps the button, and below it
 	// the menu opens over the document instead of growing the header.
-	const aside = closeControl;
-	const moreControl =
-		aside === ""
-			? ""
-			: `
-<details class="review-more" id="review-more" open>
-<summary class="bf-btn review-more__summary" aria-label="${words.more}">${words.more}</summary>
-<div class="review-more__panel">${aside}</div>
-</details>`;
+	const moreControl = isOwner
+		? menu({
+				id: "review-more",
+				className: "review-more bf-menu--right",
+				open: true,
+				trigger: { label: words.more, text: words.more },
+				items: [{ label: words.back, id: "cancel", attrs: { "data-keyshortcut": "Escape" } }],
+			})
+		: "";
 	const controls = `${approveButton}${refineControl}${saveControl}${moreControl}`;
 	// The row's left half: the section the reader is in, and — on a page a shared link opened, where
 	// there are no verbs at all — whose it is. An owner above the first heading has nothing to say yet,

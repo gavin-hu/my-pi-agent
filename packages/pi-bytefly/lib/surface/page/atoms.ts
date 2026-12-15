@@ -412,6 +412,113 @@ export function button(options: ButtonOptions): Html {
 	return raw(`<button type="button" class="${classes}"${rendered}>${escapeHtml(options.label)}</button>`);
 }
 
+/** One row of a {@link menu}: a button, or a link when `href` names a route. */
+export interface MenuItem {
+	/** Visible label, escaped. */
+	label: string;
+	/** The route a link opens; absent renders a button. */
+	href?: string;
+	/** A trailing mono word the row carries (the review's preset name), escaped. */
+	meta?: string;
+	/** Marks the row as the one being shown: `page` for a route link, `true` for a button. */
+	current?: "page" | "true";
+	/** Tooltip text, escaped. */
+	title?: string;
+	/** Element id. */
+	id?: string;
+	/** Disables a button; a link has no disabled state. */
+	disabled?: boolean;
+	/** Adds the `download` hint to a link. */
+	download?: boolean;
+	/** A page's own class, code-authored, appended after the kit's. */
+	className?: string;
+	/** Extra code-authored attributes; keys and values are escaped. */
+	attrs?: Record<string, string>;
+}
+
+/** The trigger a {@link menu} opens with: its content and the button shape it wears. */
+export interface MenuTrigger {
+	/** Visible text, escaped; absent when `content` carries trusted markup. */
+	text?: string;
+	/** Trusted trigger markup, for a trigger with its own spans (the review's compare row). */
+	content?: Html;
+	/** Element id. */
+	id?: string;
+	/** Tooltip, escaped. */
+	title?: string;
+	/** Accessible name, escaped; the name a glyph-only trigger needs. */
+	label?: string;
+	/** The button variant it wears: `icon` for the head's glyph trigger, none for a plain one. */
+	variant?: ButtonVariant;
+	/** A page's own class, code-authored, appended after the kit's. */
+	className?: string;
+}
+
+/** Options for {@link menu}. */
+export interface MenuOptions {
+	/** The disclosure's id. */
+	id?: string;
+	/** Anchor modifiers (`bf-menu--left`, `--right`, `--up`) and a page's own class. */
+	className?: string;
+	/** What the disclosure's summary shows and the button it wears. */
+	trigger: MenuTrigger;
+	/** The rows, or `null` for a list a client fills through `listId`. */
+	items: readonly MenuItem[] | null;
+	/** Element id on the list, for the client that fills it. */
+	listId?: string;
+	/** Starts open, for a disclosure a page shows as a row above its fold. */
+	open?: boolean;
+	/** Starts hidden, for a control a client reveals once it has something to list. */
+	hidden?: boolean;
+}
+
+/** One menu row: a route link when `href` is set, else a button. */
+function menuItem(item: MenuItem): string {
+	const classes = item.className === undefined ? "bf-btn bf-menu__item" : `bf-btn bf-menu__item ${item.className}`;
+	const id = item.id === undefined ? "" : ` id="${escapeHtml(item.id)}"`;
+	const attrs: Array<[string, string]> = [];
+	if (item.title !== undefined) attrs.push(["title", item.title]);
+	if (item.current !== undefined) attrs.push(["aria-current", item.current]);
+	for (const [key, value] of Object.entries(item.attrs ?? {})) attrs.push([key, value]);
+	const rendered = attrs.map(([key, value]) => ` ${key}="${escapeHtml(value)}"`).join("");
+	const meta = item.meta === undefined ? "" : `<span class="bf-menu__meta">${escapeHtml(item.meta)}</span>`;
+	const body = `${escapeHtml(item.label)}${meta}`;
+	if (item.href !== undefined) {
+		const download = item.download ? " download" : "";
+		return `<a class="${classes}" href="${escapeHtml(item.href)}"${download}${id}${rendered}>${body}</a>`;
+	}
+	const disabled = item.disabled ? " disabled" : "";
+	return `<button type="button" class="${classes}"${id}${disabled}${rendered}>${body}</button>`;
+}
+
+/**
+ * A disclosure menu: the one door a page asks for a `<details>` list of actions.
+ *
+ * The markup is the kit's recipe — a `bf-menu` disclosure whose `bf-menu__trigger` summary hides its
+ * marker and whose `bf-menu__list` holds `bf-menu__item` rows — so a page names only its anchor
+ * modifier and its width. `items: null` is the list a client fills after its first frame (the plan's
+ * revision chip). The trigger's `content` is the one trusted slot; its `text` and every item field
+ * are escaped.
+ */
+export function menu(options: MenuOptions): Html {
+	const classes = options.className === undefined ? "bf-menu" : `bf-menu ${options.className}`;
+	const id = options.id === undefined ? "" : ` id="${escapeHtml(options.id)}"`;
+	const open = options.open ? " open" : "";
+	const hidden = options.hidden ? " hidden" : "";
+	const trigger = options.trigger;
+	const variant = trigger.variant === undefined ? "" : ` bf-btn--${trigger.variant}`;
+	const triggerClass = trigger.className === undefined ? "" : ` ${trigger.className}`;
+	const triggerId = trigger.id === undefined ? "" : ` id="${escapeHtml(trigger.id)}"`;
+	const title = trigger.title === undefined ? "" : ` title="${escapeHtml(trigger.title)}"`;
+	const label = trigger.label === undefined ? "" : ` aria-label="${escapeHtml(trigger.label)}"`;
+	const content = trigger.content ?? raw(escapeHtml(trigger.text ?? ""));
+	const listId = options.listId === undefined ? "" : ` id="${escapeHtml(options.listId)}"`;
+	const rows = (options.items ?? []).map(menuItem).join("");
+	return raw(
+		`<details class="${classes}"${id}${open}${hidden}><summary class="bf-btn${variant} bf-menu__trigger${triggerClass}"${triggerId}${title}${label}>${content}</summary><div class="bf-menu__list"${listId}>${rows}</div></details>`,
+	);
+}
+
 /** One row of the keyboard sheet: the key or chord, and what it does. */
 export interface KeyHint {
 	/** The key or chord, one `<kbd>` per entry; a single string is one key, chord, or alias run. */

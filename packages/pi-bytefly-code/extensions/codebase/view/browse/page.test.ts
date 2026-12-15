@@ -132,21 +132,21 @@ describe("page chrome", () => {
 		// actions are one disclosure now, so the row is a mode control and a trigger —
 		// and the panel still ends on the card's edge however the row wrapped.
 		const html = filePage("sub/b.md", markdownView(["# hi"]));
-		const menuAt = html.indexOf('<details class="browse-menu"');
+		const menuAt = html.indexOf('<details class="bf-menu');
 		const row = html.slice(html.indexOf('<span class="browse-head-actions">'), menuAt);
 		const menu = html.slice(menuAt, html.indexOf("</details>", menuAt));
 		expect(menu).toContain('aria-label="More file actions"');
+		expect(menu).toContain("bf-menu--right");
 		expect(row).not.toContain("data-copy=");
 		expect(row).not.toContain("download>");
-		expect(html).toMatch(/<a class="bf-btn" href="\/raw\/sub\/b\.md" download>download<\/a><\/div>/);
+		expect(html).toMatch(/<a class="bf-btn bf-menu__item" href="\/raw\/sub\/b\.md" download>download<\/a><\/div>/);
 		expect(BROWSE_CSS).toContain(".browse-head-actions{max-width:100%;flex-wrap:wrap;overflow-x:visible}");
 		expect(BROWSE_CSS).toContain(".browse-head-actions>*{flex:0 0 auto}");
 		// The panel hangs off the head's right edge, not the trigger's: a trigger that lands at
 		// the left end of a wrapped line would otherwise put the panel off the window's edge.
 		expect(BROWSE_CSS).toContain(".browse-page .bf-record__head{position:relative}");
-		expect(BROWSE_CSS).toContain(".browse-menu__list{position:absolute;top:100%;right:0;");
-		// A display on the panel would out-rank the UA's hiding of a closed disclosure's contents.
-		expect(BROWSE_CSS).toContain(".browse-menu:not([open]) .browse-menu__list{display:none}");
+		expect(BROWSE_CSS).toContain(".browse-menu{position:static}");
+		expect(BROWSE_CSS).toContain(".browse-menu .bf-menu__list{min-width:11rem}");
 	});
 
 	test("drops a phone's trailing table column so the name keeps the room", () => {

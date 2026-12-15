@@ -26,14 +26,14 @@ import {
  * the card, so the menu's close tag is the first one after its open tag.
  */
 function headParts(html: string): { row: string; menu: string; list: string } {
-	const start = html.indexOf('<details class="browse-menu"');
+	const start = html.indexOf('<details class="bf-menu');
 	expect(start).toBeGreaterThan(-1);
 	const end = html.indexOf("</details>", start);
 	expect(end).toBeGreaterThan(start);
 	return {
 		row: html.slice(html.indexOf('<span class="browse-head-actions">'), start),
 		menu: html.slice(start, end),
-		list: html.slice(html.indexOf('<div class="browse-menu__list">', start), end),
+		list: html.slice(html.indexOf('<div class="bf-menu__list">', start), end),
 	};
 }
 
@@ -48,7 +48,7 @@ describe("file page", () => {
 		expect(row).not.toContain("data-copy=");
 		expect(row).not.toContain("download");
 		expect(list).toMatch(
-			/data-copy="content"[^>]*>copy contents<\/button><button[^>]*data-copy="path"[^>]*>copy path<\/button><a class="bf-btn" href="\/raw\/sub\/b\.md" download>download<\/a><\/div>/,
+			/data-copy="content"[^>]*>copy contents<\/button><button[^>]*data-copy="path"[^>]*>copy path<\/button><a class="bf-btn bf-menu__item" href="\/raw\/sub\/b\.md" download>download<\/a><\/div>/,
 		);
 	});
 
