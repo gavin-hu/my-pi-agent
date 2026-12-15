@@ -95,12 +95,12 @@ is not a 404. It is `/team` on the session's own port, a second session attaches
 `join` and `name` take a word `team.names` states and ask you to confirm it, so a model cannot rename a session on its own word; `/mails` is the terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for the acts.
 A message names the card it is about (`about #1607`) and the one it answers (`replyTo`), which is how a debt is settled without a store of its own.
 
-**The seat.** One session at a time holds the pen: `/lead take` takes or renews it, `drop` gives it back,
-`steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `team.pen.authority: lead`
-board the seat also holds the pen for signs and decisions; a landing is the keyboard's too — `/board land <id>`. A card's contract may tighten its
-own authority or waiver under the board's ceiling. A plain review may also be answered by an independent live session other than the card's holder as `reviewer` (`card sign <id>`, recorded `authority: reviewer`), apart from the pen — `team.pen.authority` and contract `authority` govern the pen only, and approval, waiver and land stay the pen's.
-A landing takes minutes, so it states the phase it is in rather than steps it has not reached: the right end of the
-composer's top rule reads `▸ landing #1768 · merge 9s`, and a refused card paints nothing — one line, and the why.
+**The seat.** One session at a time holds the lease in `<board>/seat.json`; the seat holds no card in either direction — a session with any open card cannot `/lead take` (`card release <id>` frees it), and a seated session cannot claim or take a card (`/lead drop` gives the seat back). `/new` keeps the seat through the pane's stable row id, with no branch state.
+`/lead take` takes or renews it, `drop` gives it back, `steal` displaces a live holder who is told, and `hand <peer>` passes it on.
+When the seat is vacant or lapsed and `team state` owes board-wide debt (`requested`, `approve`, `review`, `land`, `untold`), one deterministic standby is elected: roster rows with an id that are not `gone` and hold no open card, ordered by `startedAt ?? lastSeen` then id; the takeover is audited in `seat.json` and the elected peer and lapsed old holder are notified, while explicit `/lead hand` or `/lead steal` still wins.
+On a `team.pen.authority: lead` board the seat also holds the pen for signs and decisions — the election grants no authority beyond that ceiling; a landing is the keyboard's too — `/board land <id>`. A card's contract may tighten its own authority or waiver under the board's ceiling.
+A plain review may also be answered by an independent live session other than the card's holder as `reviewer` (`card sign <id>`, recorded `authority: reviewer`), apart from the pen — `team.pen.authority` and contract `authority` govern the pen only, and approval, waiver and land stay the pen's.
+A landing takes minutes, so it states the phase it is in rather than steps it has not reached: the right end of the composer's top rule reads `▸ landing #1768 · merge 9s`, and a refused card paints nothing — one line, and the why.
 
 **Joining and leaving.** A join asks for `wake`, so a message, an ask or a sign starts an idle teammate's
 turn, and it is what opens `card`, `git` and `team` to this session — the tools are offered in every
