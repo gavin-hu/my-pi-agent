@@ -27,7 +27,7 @@ card, and the other fifteen take an `id` — a call with an id is a card's verb,
 | Move it on | `card resume 4` opens the lane its facts allow — off a park, off the shelf, or from `plan` once approved — and `card close 4` ends it in `execute`, recording the merge; the refusal names the one fact missing |
 | Record what it promises | `card contract 4 path <plan file> goal … acceptance … scopeOut … verify …` |
 | Ask for the contract's signature | `card present 4` — the approval gate, then the pen signs (`/board sign 4`, or `card sign 4` on a `lead` board) |
-| Park a card | `card park 4 why "waiting on the API owner" [until "30d"]` — the reason is required |
+| Park a card | `card park 4 why "waiting on the API owner" [reason judgment] [until "30d"]` — `why` is required, and `reason` is required when the park escalates to the person (`authority`, `judgment`, `context` or `risk`) |
 | Answer a park | `card resume 4 why "keep the old schema"` — the ruling lands as a note |
 | Explain something | `card note 4 "why the retry is capped at three"` |
 | Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
@@ -94,10 +94,10 @@ changes the paths of a card in `execute` claims what it added and releases what 
 conflict releases nothing. Past twelve hints the refusal asks for the directory they share, one prefix where five
 files would have been, because the paths are a boundary before they are a list.
 
-**Parking, archiving, dropping.** `park` keeps a card in the pool but takes it out of offers and the unassigned
-count until `until` (`30d`, `12h`, `90m`) or a `resume`; a claim puts it back too. On an owned card it moves the card
-to `blocked`, and it leaves the spot-check alone: the run a moved trunk outgrew is superseded by `resign`, the one
-write that drops one. `sweep` is one finished card (`id`) or every one a bound clears, each refused while another open card still records it as a
+**Parking, archiving, dropping.** `park` keeps a card in the pool but takes it out of offers and the unassigned count until `until` (`30d`, `12h`, `90m`) or a `resume`; a claim puts it back too, and a pool shelf takes no `reason`.
+On an owned card it moves the card to `blocked`, leaving the spot-check alone (`resign` drops it). A session's park on a card whose effective pen authority is `person` (or the seat's on a `lead` card, its refusal to decide) is an escalation: it needs `authority`, `judgment`, `context` or `risk`, marks the park and writes one `escalations/` ledger entry, refused without a code.
+A worker's park on a lead board waits for the lead and takes no code; a person's own park is the brake and refuses one.
+`sweep` is one finished card (`id`) or every one a bound clears, each refused while another open card still records it as a
 dependency. `drop` is the delete: a `backlog` or a `done` card, or one this session holds, refused while another
 card waits on it — and it is also the only way to remove an archived card, since nothing un-archives.
 

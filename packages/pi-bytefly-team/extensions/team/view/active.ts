@@ -362,6 +362,7 @@ __PEN_HAND__
     var facts = el("div", N.queueFacts);
     var labels = el("div", N.queueLabels);
     labels.appendChild(el("span", "bf-row__kind", mail.kind));
+    if (mail.reason) labels.appendChild(el("span", "bf-row__kind", mail.reason));
     facts.appendChild(labels);
     facts.appendChild(el("span", N.owner, mail.fromLabel));
     facts.appendChild(board.stamp(mail.at, undefined, true));

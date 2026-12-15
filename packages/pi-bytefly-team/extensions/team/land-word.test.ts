@@ -120,7 +120,7 @@ describe("/board land — the keyboard's landing", () => {
 		expect(message?.customType).toBe(LANDED_TYPE);
 		expect(message?.display).toBe(true);
 		expect(message?.content).toBe(
-			`board: Landed: merge 44444444 — ${SUBJECT}\nproof: extensions/team/lead-gate.test.ts 59/0\npublished: origin main\nbranch: deleted the branch \`worktree-one\` it landed\nclosed: #856 is done\n  told jack`,
+			`board: Landed: merge 44444444 — ${SUBJECT}\nproof: extensions/team/lead-gate.test.ts 59/0\npublished: origin main\nbranch: deleted the branch \`worktree-one\` it landed\nclosed: #856 is done\n  jack was told`,
 		);
 		// Each phase the verb reached, in its own order, and the final word: the chat line says what the
 		// landing is doing while it does it (#1805).

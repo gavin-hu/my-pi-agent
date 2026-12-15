@@ -253,7 +253,8 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 			// Parked on a decision, the line is the block's own sentence, in the refusal's tone: who holds
 			// it, whether a person's hand is the brake, and the reason the door recorded.
 			const held = `held by ${CORE.label} (a session): waiting on the gateway owner`;
-			await store.mutate("2", { kind: "move", lane: "blocked", why: "waiting on the gateway owner" }, CORE, now);
+			const park = { kind: "move", lane: "blocked", why: "waiting on the gateway owner", reason: "judgment" } as const;
+			await store.mutate("2", park, CORE, now);
 			await page.waitForFunction(
 				(want) => {
 					const line = (globalThis as unknown as { document: Doc }).document.getElementById("card-dialog-reason");

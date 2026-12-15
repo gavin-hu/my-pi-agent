@@ -19,10 +19,18 @@ import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { reasonFor } from "./card/reason.ts";
 import { buildRound } from "./board/round.ts";
 import { readSeat, termText } from "./card/seat-text.ts";
-import type { BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import {
+	type EscalationGates,
+	type EscalationRecord,
+	formatInterventions,
+	readEscalations,
+} from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { type BoardAuthority, effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import type { BoardSession } from "./card/session.ts";
 import { namedRows, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { fitLine } from "./board-context.ts";
+import { dispatchFacts, readDispatchLedger } from "./dispatch/dispatch.ts";
+import type { DispatchFact } from "./dispatch/dispatch-rules.ts";
 
 /**
  * The marker the seat's block opens with, and its own ceilings.
@@ -143,6 +151,12 @@ export interface LeadFacts {
 	overdue?: { count: number; age: string; gone?: number };
 	/** One line per live peer: its label, whether it is quiet, and its unread mail. */
 	peers: readonly string[];
+	/** Structural human gates, as counts only: the pen's own plan, review and land queues. */
+	gates: EscalationGates;
+	/** Agent escalations that asked the person, from the team ledger. */
+	escalations: readonly EscalationRecord[];
+	/** Where each active debt was dispatched, from the dispatch ledger. */
+	dispatch?: readonly DispatchFact[];
 }
 
 /**
@@ -176,13 +190,19 @@ export async function leadFacts(
 	const seatRead = await attempt(readSeat(store.dir));
 	if ("error" in seatRead) return { error: `reading the seat's lease in ${store.dir}: ${seatRead.error}` };
 	const { cards } = scanned.value;
+	const escalations = await readEscalations(store.dir);
+	const dispatchFile = await readDispatchLedger(store.dir);
 	const round = buildRound(cards, session.now());
 	const authority = store.config().authority;
+	const personGates = (group: readonly Card[]): number =>
+		group.filter((card) => effectiveAuthority(authority, card.contract) === "person").length;
 	const roster = rosterRead.value ?? [];
 	const now = session.now();
 	const self = ctx.sessionManager.getSessionId();
 	const seat = seatRead.value;
 	const seatRow = roster.find((peer) => peer.id === self);
+	const named = namedRows(roster);
+	const dispatch = dispatchFacts(Object.values(dispatchFile.entries), (id) => wordFor(id, named));
 	return {
 		facts: {
 			authority,
@@ -195,7 +215,7 @@ export async function leadFacts(
 								kind: "held",
 								// The lease records the id; the word is the name the same roster read carries for it, so a rename
 								// moves the standing with no write and a holder that stopped reads as its id's tail.
-								holder: wordFor(seat.lease.holder.id, namedRows(roster)),
+								holder: wordFor(seat.lease.holder.id, named),
 								left: seat.lease.leaseUntil - now,
 								...(self === undefined ? {} : { mine: seat.lease.holder.id === self }),
 							},
@@ -219,6 +239,13 @@ export async function leadFacts(
 					const mail = peer.mail > 0 ? ` ${peer.mail} unread` : "";
 					return `${peer.label}${quiet}${mail}`;
 				}),
+			gates: {
+				plan: personGates(round.unapproved),
+				review: personGates(round.unreviewed),
+				land: personGates(round.landable),
+			},
+			escalations,
+			dispatch,
 		},
 	};
 }
@@ -323,7 +350,20 @@ export function leadState(facts: LeadFacts): string {
 			"`/lead drop` gives it back.",
 		].join(" · "),
 	];
-	return sections.join("\n");
+	return [...sections, formatInterventions(facts.gates, facts.escalations), dispatchSection(facts.dispatch ?? [])].join(
+		"\n",
+	);
+}
+
+/** The dispatch ledger as the unfitted state prints it: one line per active debt. */
+function dispatchSection(facts: readonly DispatchFact[]): string {
+	if (facts.length === 0) return "DISPATCH: nothing waiting.";
+	const lines = facts.map((fact) => {
+		const where = fact.channel === "person" ? "person" : (fact.target ?? fact.channel);
+		const via = fact.channel === "person" || fact.channel === "wake" ? "" : ` (${fact.channel})`;
+		return `  ${fact.ref} ${fact.kind} \u2192 ${where}${via}`;
+	});
+	return ["DISPATCH:", ...lines].join("\n");
 }
 
 /**

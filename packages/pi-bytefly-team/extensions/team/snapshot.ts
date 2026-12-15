@@ -19,6 +19,8 @@ import { HUMAN_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import { type BoardStore, plansGone } from "./card/door.ts";
 import type { SeatHolder, SeatPlace, SeatRead } from "./card/seat-text.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "./card/view.ts";
+import { dispatchFacts, readDispatchLedger } from "./dispatch/dispatch.ts";
+import { wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {
@@ -107,17 +109,28 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// person-addressed message reaches the Works band from any session. Loaded by the call that needs it,
 	// because a page with no person mail pays nothing for the module.
 	const { readHumanQueue } = await import("@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts");
-	const human = (await readHumanQueue(context.store.dir)).map(({ message, at }) => ({
-		id: message.id,
-		from: message.from,
-		fromLabel: message.fromLabel,
-		kind: message.kind,
-		text: message.text,
-		at,
-		toRole: message.toRole ?? "person",
-		...(message.key === undefined ? {} : { key: message.key }),
-		...(message.about === undefined ? {} : { about: message.about }),
-	}));
+	const { readEscalations } = await import("@gavin-hu/pi-bytefly/lib/record/board/escalation.ts");
+	const dispatch = dispatchFacts(Object.values((await readDispatchLedger(context.store.dir)).entries), (id) =>
+		wordFor(id, named ?? []),
+	);
+	const escalationReason = new Map(
+		(await readEscalations(context.store.dir)).map((record) => [record.id, record.reason] as const),
+	);
+	const human = (await readHumanQueue(context.store.dir)).map(({ message, at }) => {
+		const reason = escalationReason.get(message.id);
+		return {
+			id: message.id,
+			from: message.from,
+			fromLabel: message.fromLabel,
+			kind: message.kind,
+			text: message.text,
+			at,
+			toRole: message.toRole ?? "person",
+			...(reason === undefined ? {} : { reason }),
+			...(message.key === undefined ? {} : { key: message.key }),
+			...(message.about === undefined ? {} : { about: message.about }),
+		};
+	});
 	// The rollup names its cards instead of repeating them: the lanes inside the view are the
 	// one copy a frame carries, and the browser expands the names against them.
 	return boardWire(
@@ -141,6 +154,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			authority: config.authority,
 			queue,
 			human,
+			dispatch,
 			...(named === undefined ? {} : { roster: named }),
 			...(hosts === undefined ? {} : { hosts }),
 			...(host === undefined ? {} : { host }),

@@ -57,6 +57,7 @@ import {
 	settleReadCursor,
 	TOOL_NAME,
 } from "./protocol.ts";
+import { ESCALATION_REASONS } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { collapsedLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
 import type { DiscardResult, SessionDetails } from "./types.ts";
@@ -86,6 +87,11 @@ export const TeamParams = Type.Object({
 	kind: Type.Optional(
 		StringEnum(MESSAGE_KINDS, {
 			description: "Default: message; `ask` needs a watch and is answered with `replyTo`.",
+		}),
+	),
+	reason: Type.Optional(
+		Type.String({
+			description: `\`send\`: escalation reason (${ESCALATION_REASONS.join("|")}) for a send to \`person\`.`,
 		}),
 	),
 	key: Type.Optional(Type.String({ description: "`send`: names the body; a resend folds in.", ...REFERENCE_SCHEMA })),
@@ -146,6 +152,8 @@ export interface TeamDoors {
 	 * model's door passes `stated`, which is the one difference between it and a person's.
 	 */
 	name(ctx: ExtensionContext, wanted?: string): Promise<NameAnswer>;
+	/** Runs after a successful send, so a debt dispatch pass can choose a target for a new ask. */
+	afterSend?(ctx: ExtensionContext): Promise<void>;
 }
 
 /** When, in what order, and what never to put on the wire. */ export const TEAM_GUIDELINES = [
@@ -400,10 +408,12 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 								kind: "ask",
 								key: ask,
 								about: args.about,
+								reason: args.reason,
 								paths: args.paths,
 							});
 							const outcome = sendOutcome(result);
 							if (!outcome.ok) return errorResult(action, outcome.error);
+							await doors?.afterSend?.(ctx).catch(() => undefined);
 							const line = notDeliveredLine(result.failed);
 							const said =
 								result.resolved === undefined
@@ -425,12 +435,14 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							key: args.key,
 							replyTo: args.replyTo,
 							about: args.about,
+							reason: args.reason,
 							paths: args.paths,
 						});
 						// What the send is worth is the protocol's answer, so a command's request reports it in
 						// the same words; the line either way is one helper's, so it cannot differ from `team`'s.
 						const outcome = sendOutcome(result);
 						if (!outcome.ok) return errorResult(action, outcome.error);
+						await doors?.afterSend?.(ctx).catch(() => undefined);
 						const line = notDeliveredLine(result.failed);
 						return textResult(
 							[formatSend(result.delivered, result.messageId, result.resolved), line].filter(Boolean).join("\n"),

@@ -55,7 +55,7 @@ describe.skipIf(CHROME === undefined)("the card dialog's reviewed row", () => {
 		// reader of this repository already knows — the word for where the work lands, which a path
 		// cannot say at a glance.
 		expect(await page.textContent("#card-dialog-reviewed")).toContain(
-			"ran `bun run check` in the checkout (exit 0, main @ 3ccd9cdb)",
+			"`bun run check` passed in the checkout (main @ 3ccd9cd)",
 		);
 	});
 
@@ -72,7 +72,7 @@ describe.skipIf(CHROME === undefined)("the card dialog's reviewed row", () => {
 		// would pass while hiding the very confusion this row exists to end — a finished card that
 		// could not say which commit it became. The word and the seven-character slice are the
 		// transcript's, so one fact has one spelling on both surfaces.
-		expect(await page.textContent("#card-dialog-reviewed")).toContain("main @ 3ccd9cdb");
+		expect(await page.textContent("#card-dialog-reviewed")).toContain("main @ 3ccd9cd");
 		expect(await page.textContent("#card-dialog-landed")).toBe("9a7d2e0");
 
 		// The defect this row replaces was never a missing string: the merge sat in the DOM the whole

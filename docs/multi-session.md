@@ -41,11 +41,23 @@ loaded rather than waiting.
    holder, `reviewer` one eligible session, and `person` the shared human queue — a role word wins
    over a session label, which is still reachable by its id. A vacant `lead` or `reviewer` parks in
    Unheld/Unaccounted; `person` mail shows in the Works band's **NEEDS YOU** from any pane and in
-   `team status`.
+   `team status`. A send to `person` needs a reason code (`authority`, `judgment`, `context` or `risk`);
+   it is recorded in the round's `escalations/` ledger and `team state` reports those agent escalations
+   separately from the structural pen gates.
 7. **Land, then close.** The person's `/board sign 4` is the second signature, taken in the
    card's tree; the keyboard publishes it with `/board land 4` — the seat lands it too, `card land 4`,
    and a hand merge `--no-ff` is the same act — and the holder closes it with `card close 4`, which
    records the merge.
+
+**Debt dispatch.** Three debts — an unowned ready card, an unanswered ask and an owed review — find
+one deterministic idle `wake`-armed session when they arise, or go to the person's **NEEDS YOU**
+human queue when no qualified session is idle. Dispatch is event-driven (a card write, a send, a
+session start or settle), never a broadcast to `*`, and keeps one wake per debt in
+`<team>/dispatch.json`; it adds no daemon, spawned process or timer polling. A ready card never wakes
+the live seat holder or a session holding an open card, a review never wakes the card's holder, a
+direct ask records its recipient's inbox path, and a parked role ask is re-filed to a chosen reviewer
+(or the live seat for `lead`). `team state` prints the active `DISPATCH:` entries the board view
+carries, and resolving a debt discards the person message dispatch wrote for it.
 
 **Three gates, three jobs.** A claim is *visibility*: it puts a collision in front of a peer and
 refuses nothing. A card's `paths` is *scope*: it bounds this card's own file tools and shell by
@@ -65,8 +77,11 @@ card is closed — never mid-card, where the plan and the diagnosis live only in
 | the two signatures | the person at the keyboard, never a session holding the card | written on the card |
 | a path claim | one session | released, or that session ends — and, for a claim from another machine, when that machine's heartbeat stops |
 | a label | one session — the standing it joined | its heartbeat stops and ten minutes pass, or the next join takes it with `--take` |
+| the seat | one session, as `<board>/seat.json`; `/new` keeps it through the pane row id | dropped, stolen, or lapsed after ten minutes — a vacant seat with board-wide debt elects one deterministic standby, audited in `seat.json` and notifying the elected and lapsed holders |
 | an inbox message | one recipient | read, or after 24 hours |
 | a human-queue message | the shared `human/` queue, visible to every pane | discarded, or after 24 hours |
+| an escalation | the round's `escalations/` ledger, one file per ask/park/decision | nothing prunes it |
+| a dispatch debt | one deterministically chosen idle session, or the human queue, recorded in `<team>/dispatch.json` | the card is taken/signed or the ask answered; the entry is pruned and its own human message discarded |
 
 ## A stopped owner
 
