@@ -81,7 +81,8 @@ describe("browser script", () => {
 		// nothing repaints it between frames. Staleness is one timeout armed per
 		// frame, and the fragment's one interval checks the identity of the path this
 		// page drew — it never paints the chip. The words themselves are the kit's one table.
-		expect(LIVE_CLIENT_JS).toContain("paintLiveState(liveChip, state");
+		expect(LIVE_CLIENT_JS).toContain("liveBind(document, {");
+		expect(LIVE_CLIENT_JS).toContain("liveBadge.paint(state)");
 		expect(LIVE_CLIENT_JS).toContain('paintLive(liveChip, "warn", "stale", STALE_TITLE)');
 		expect(LIVE_CLIENT_JS).not.toMatch(/setInterval\([^)]*paint/);
 	});
@@ -93,8 +94,8 @@ describe("browser script", () => {
 		expect(LIVE_CLIENT_JS).toContain('getAttribute("data-path")');
 		expect(LIVE_CLIENT_JS).toContain('getAttribute("data-rev")');
 		expect(LIVE_CLIENT_JS).toContain("/api/path-rev?path=");
-		expect(LIVE_CLIENT_JS).toContain('getElementById("reload-hint")');
-		expect(LIVE_CLIENT_JS).toContain("window.location.reload()");
+		expect(LIVE_CLIENT_JS).not.toContain('addEventListener("click"');
+		expect(LIVE_CLIENT_JS).toContain("liveBadge.stale()");
 	});
 
 	test("serves the client as a no-store script and the theme bootstrap before paint", async () => {
