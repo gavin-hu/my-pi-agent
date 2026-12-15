@@ -11,7 +11,7 @@ import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { headingsOf, pageTextIn, sectionOf, tablesOf } from "./helpers/docs.ts";
-import { walkFiles } from "./helpers/files.ts";
+import { posixPath, walkFiles } from "./helpers/files.ts";
 import { extensionDirs } from "./helpers/scan.ts";
 import { registeredSurface } from "./helpers/surface.ts";
 
@@ -331,7 +331,7 @@ const READS_AGENT_DIR = new Map<string, string>([
 /** Every non-test module under `directory`, relative to the repository root. */
 function modulesIn(directory: string): string[] {
 	return readdirSync(join(root, directory), { withFileTypes: true }).flatMap((entry) => {
-		const path = `${directory}/${entry.name}`;
+		const path = posixPath(`${directory}/${entry.name}`);
 		if (entry.isDirectory()) return modulesIn(path);
 		if (!entry.name.endsWith(".ts") || entry.name.endsWith(".test.ts")) return [];
 		return [path];
@@ -363,7 +363,7 @@ describe("the stores under the agent directory", () => {
 		const offenders = scanned
 			.filter((file) => file.endsWith(".md") || file.endsWith(".ts"))
 			.filter((file) => readFileSync(file, "utf-8").includes("<agentDir>"))
-			.map((file) => relative(root, file));
+			.map((file) => posixPath(relative(root, file)));
 		expect(offenders, "write `<agent-dir>` in a row or a comment, `~/.pi/agent` in a page").toEqual([]);
 	});
 

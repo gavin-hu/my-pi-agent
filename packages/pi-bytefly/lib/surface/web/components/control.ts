@@ -11,7 +11,7 @@ export const WEB_CONTROL_CSS = `/* A button is an action, and v4 gives it an ins
    interactive step of the ladder, so the shape reads as something a reader can press without a
    border box being drawn around a word. The face is the UI's, and the label is a word — not a
    terminal key. */
-.bf-btn{appearance:none;border:0;border-radius:var(--radius-control);background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--inset-interactive);font:var(--fw-medium) var(--fs-sm) var(--font-ui);padding:4px 10px;cursor:pointer;transition:transform var(--motion-fast) var(--motion-ease),background var(--motion-fast) var(--motion-ease)}
+.bf-btn{appearance:none;border:0;border-radius:var(--radius-control);background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--inset-interactive);font:var(--fw-medium) var(--fs-sm) var(--font-ui);line-height:16px;padding:4px 10px;cursor:pointer;transition:transform var(--motion-fast) var(--motion-ease),background var(--motion-fast) var(--motion-ease)}
 /* The wash is the accent at 6% (light) and 8% (dark), so a label on it is measured against the plane
    beneath: the accent itself read 4.77 on the canvas, 4.48 on a surface and 4.27 on a raised panel,
    and AA owes a 13px word 4.5 wherever it sits. The label is the text colour and the accent draws
@@ -49,7 +49,7 @@ ${coarsePointer(".bf-btn--icon{min-width:44px;min-height:44px}")}
 ${coarsePointer(".bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-field--button{min-height:44px}")}
 /* The inline action: a row's Copy, Resolve or Delete sits inside the row's own line height, so
    it is the button at the size of the text it acts on rather than the page's control size. */
-.bf-btn--sm{padding:1px 8px;font-size:var(--fs-xs)}
+.bf-btn--sm{padding:1px 8px;font-size:var(--fs-xs);line-height:normal}
 .bf-btn:disabled{opacity:.5;cursor:default}
 .theme-glyph{font-size:var(--fs-md)}
 /* A key is a bracket, not a key cap: [j] reads as one in mono and needs no drawn box. */
