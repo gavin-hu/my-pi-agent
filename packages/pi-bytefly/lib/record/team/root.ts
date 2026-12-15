@@ -18,6 +18,7 @@
  */
 
 import { dirname, join } from "node:path";
+import { ESCALATION_DIR_NAME } from "../board/escalation.ts";
 import { NEXT_ID_FILE } from "../board/id.ts";
 import { type AdoptEntry } from "../store/adopt.ts";
 import {
@@ -73,6 +74,8 @@ export interface TeamPaths {
 	mail: string;
 	/** The shared human queue: messages addressed to `person`, not to a session. */
 	human: string;
+	/** The escalation ledger: what asked the person, with its reason code and line. */
+	escalations: string;
 	/** One file per claimed path. */
 	claims: string;
 	/** One file per machine that has written here, the heartbeat a foreign claim lapses on. */
@@ -110,6 +113,7 @@ export function teamPaths(dir: string): TeamPaths {
 		members: bus.members,
 		mail: bus.mail,
 		human: join(dir, HUMAN_DIR_NAME),
+		escalations: join(dir, ESCALATION_DIR_NAME),
 		claims: bus.claims,
 		hosts: bus.hosts,
 		nextId: join(dir, NEXT_ID_FILE),

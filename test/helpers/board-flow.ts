@@ -12,13 +12,13 @@
  * tool re-checks that the file is there.
  */
 
-import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { isPerson, personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { type BoardStore, createStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { boardConfig } from "@gavin-hu/pi-bytefly-team/extensions/team/card/config.ts";
-import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { DEFAULT_WIP, effectiveAuthority, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 
 /**
  * A store whose per-session cap is out of the way.
@@ -85,7 +85,15 @@ export async function advance(store: BoardStore, id: string, lane: Lane, who: Se
 	if (lane === "backlog") return;
 	if (lane === "blocked") {
 		if ((await read()).lane === "backlog") await apply({ kind: "claim" });
-		await apply({ kind: "move", lane: "blocked", why: "a person has to decide" });
+		const card = await read();
+		const pen = effectiveAuthority(store.config().authority, card.contract);
+		const needsReason = !isPerson(who.owner) && (pen === "person" || (pen === "lead" && who.owner.seat !== undefined));
+		await apply({
+			kind: "move",
+			lane: "blocked",
+			why: "a person has to decide",
+			...(needsReason ? { reason: "judgment" } : {}),
+		});
 		return;
 	}
 	if ((await read()).lane === "backlog") await apply({ kind: "claim" });

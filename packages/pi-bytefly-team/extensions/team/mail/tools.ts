@@ -57,6 +57,7 @@ import {
 	settleReadCursor,
 	TOOL_NAME,
 } from "./protocol.ts";
+import { ESCALATION_REASONS } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { collapsedLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
 import type { DiscardResult, SessionDetails } from "./types.ts";
@@ -86,6 +87,11 @@ export const TeamParams = Type.Object({
 	kind: Type.Optional(
 		StringEnum(MESSAGE_KINDS, {
 			description: "Default: message; `ask` needs a watch and is answered with `replyTo`.",
+		}),
+	),
+	reason: Type.Optional(
+		Type.String({
+			description: `\`send\`: escalation reason (${ESCALATION_REASONS.join("|")}) for a send to \`person\`.`,
 		}),
 	),
 	key: Type.Optional(Type.String({ description: "`send`: names the body; a resend folds in.", ...REFERENCE_SCHEMA })),
@@ -400,6 +406,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 								kind: "ask",
 								key: ask,
 								about: args.about,
+								reason: args.reason,
 								paths: args.paths,
 							});
 							const outcome = sendOutcome(result);
@@ -425,6 +432,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							key: args.key,
 							replyTo: args.replyTo,
 							about: args.about,
+							reason: args.reason,
 							paths: args.paths,
 						});
 						// What the send is worth is the protocol's answer, so a command's request reports it in

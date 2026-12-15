@@ -219,6 +219,8 @@ export interface SessionChannel {
 		to: string;
 		text: string;
 		kind?: string;
+		/** The escalation reason code a send to `person` carries. */
+		reason?: unknown;
 		/** A name for this message: a resend of the same body folds into the copy still waiting. */
 		key?: unknown;
 		/** The message or ask this one answers, as one word. */

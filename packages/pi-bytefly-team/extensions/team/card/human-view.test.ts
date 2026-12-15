@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { recordEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { writeHumanMessage } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
 import { busMessage } from "../../../../../test/helpers/bus.ts";
 import { boardHarness, stubDeferred } from "../../../../../test/helpers/board.ts";
@@ -14,7 +15,7 @@ afterAll(() => temps.flush());
 const NOW = 50_000;
 const BASE = { cards: [], now: NOW, bytes: 0, where: "~/.pi/agent/team/x", repo: "repo", root: "/repo" };
 
-function human(id: string, at: number, text = "approve #42?"): ViewHumanDebt {
+function human(id: string, at: number, text = "approve #42?", reason?: ViewHumanDebt["reason"]): ViewHumanDebt {
 	return {
 		id,
 		from: "s-tom",
@@ -23,6 +24,7 @@ function human(id: string, at: number, text = "approve #42?"): ViewHumanDebt {
 		text,
 		at,
 		toRole: "person",
+		...(reason === undefined ? {} : { reason }),
 	};
 }
 
@@ -68,6 +70,21 @@ describe("the board's human queue", () => {
 		expect(one.human[0]?.toRole).toBe("person");
 		expect(one.sig).not.toBe(before.sig);
 
+		await recordEscalation(store.dir, {
+			id: "100-a",
+			trigger: "ask",
+			reason: "judgment",
+			why: "approve #42?",
+			by: "tom",
+			at: 100,
+		});
+		const withReason = await snapshot.view();
+		expect(withReason.human[0]?.reason).toBe("judgment");
+		expect(withReason.sig).not.toBe(one.sig);
+		expect(buildView({ ...BASE, human: [human("100-a", 100, "approve #42?", "judgment")] }).sig).not.toBe(
+			buildView({ ...BASE, human: [human("100-a", 100)] }).sig,
+		);
+
 		await writeHumanMessage(store.dir, {
 			...busMessage("200-b", "person", 200),
 			from: "s-tom",
@@ -86,6 +103,7 @@ describe("the board's human queue", () => {
 		expect(BOARD_CLIENT_JS).toContain("var human = view.human || [];");
 		expect(BOARD_CLIENT_JS).toContain("function humanRow(mail)");
 		expect(BOARD_CLIENT_JS).toContain('head.appendChild(el("span", N.queueRef, "person"));');
+		expect(BOARD_CLIENT_JS).toContain("if (mail.reason) labels.appendChild");
 		expect(BOARD_CLIENT_JS).toContain("|| human.length > 0");
 	});
 });

@@ -42,6 +42,7 @@ import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ensurePrivateDir } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { recordParkEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { type CardType, type Priority } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import { indexOf } from "../board/links.ts";
@@ -462,6 +463,9 @@ export function createStore(
 					changedUnderneath = true;
 					continue;
 				}
+				if (op.kind === "move" && op.lane === "blocked") {
+					await recordParkEscalation(dir, result.card, actor.label, now);
+				}
 				return { ...result, dropped: false, archived: false, previous: card };
 			} finally {
 				await lock.release();
@@ -517,13 +521,7 @@ export function staleRuleOn(seam?: () => string | undefined): Promise<string | u
 	return import("./stale-rule.ts").then((guard) => guard.staleRule(seam));
 }
 
-/**
- * Load the guard now, so the rules this process holds are the ones on disk at this moment.
- *
- * The baseline is taken as `stale-rule.ts` evaluates, so *when* it is first imported is the whole
- * fact: a session that starts by loading it holds the rule it started with, where one that waits for
- * its first write holds whatever the tree had become by then.
- */
+/** Load the guard now, so the rules this process holds are the ones on disk at this moment. */
 export function primeRuleGuard(): Promise<unknown> {
 	return import("./stale-rule.ts");
 }

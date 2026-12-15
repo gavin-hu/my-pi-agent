@@ -16,6 +16,7 @@
 
 import type { Static } from "typebox";
 import { Type } from "typebox";
+import { ESCALATION_REASONS } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { LANES, MAX_WAITING } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import {
 	MAX_DEPENDS,
@@ -80,6 +81,11 @@ export const CardParams = Type.Object({
 		Type.String({
 			maxLength: MAX_WAITING,
 			description: "`park`, required: what it waits on; `resume`: the ruling that lifts it.",
+		}),
+	),
+	reason: Type.Optional(
+		Type.String({
+			description: `\`park\`: escalation reason (${ESCALATION_REASONS.join("|")}) when the park asks the person.`,
 		}),
 	),
 	waive: Type.Optional(

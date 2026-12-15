@@ -258,11 +258,11 @@ describe("mutate", () => {
 		await first.ensure();
 		const card = await first.create({ title: "T", paths: [] }, LEAD, NOW);
 		await first.mutate(card.id, { kind: "claim" }, CORE, NOW);
-		const moved = await second.mutate(card.id, { kind: "move", lane: "blocked", why: "parked" }, CORE, NOW + 1);
+		const park = { kind: "move", lane: "blocked", why: "parked", reason: "judgment" } as const;
+		const moved = await second.mutate(card.id, park, CORE, NOW + 1);
 		if (!moved.ok) throw new Error(moved.error);
 		expect(moved.card).toMatchObject({ lane: "blocked", rev: 3 });
 	});
-
 	test("an operation on a dropped card reports it gone", async () => {
 		const { store } = scratchStore();
 		const card = await store.create({ title: "T", paths: [] }, LEAD, NOW);

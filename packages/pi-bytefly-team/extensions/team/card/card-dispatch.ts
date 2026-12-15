@@ -19,6 +19,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { cardArg, cardRef, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { signNext } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { penHand, signMark, signWord } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { parkEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { busLoaded, createDeliver } from "../session/client.ts";
@@ -321,8 +322,30 @@ async function park(call: CardCall, raw: string, args: CardArgs): Promise<CallRe
 	const until = width === undefined ? {} : { until: width.ms };
 	// A pool card is set aside where it is; an owned card is parked in `blocked`, which is the lane's own
 	// move and asks the brake's rules.
-	if (card.owner === undefined) return await call.write({ kind: "shelve", note: args.why, ...until });
-	return await call.write({ kind: "move", lane: "blocked", why: args.why, ...until }, { cross: call.cross });
+	if (card.owner === undefined) {
+		if (args.reason !== undefined) {
+			return refusal(
+				call.action,
+				call.me,
+				"a pool card is set aside and asks nobody: `park` takes no `reason` here.",
+				card,
+			);
+		}
+		return await call.write({ kind: "shelve", note: args.why, ...until });
+	}
+	const pen = effectiveAuthority(call.store.config().authority, card.contract);
+	const escalated = parkEscalation({ authority: pen, actor: call.me, rawReason: args.reason });
+	if ("error" in escalated) return refusal(call.action, call.me, escalated.error, card);
+	return await call.write(
+		{
+			kind: "move",
+			lane: "blocked",
+			why: args.why,
+			reason: args.reason,
+			...until,
+		},
+		{ cross: call.cross },
+	);
 }
 
 /**

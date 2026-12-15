@@ -19,7 +19,13 @@ import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { reasonFor } from "./card/reason.ts";
 import { buildRound } from "./board/round.ts";
 import { readSeat, termText } from "./card/seat-text.ts";
-import type { BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import {
+	type EscalationGates,
+	type EscalationRecord,
+	formatInterventions,
+	readEscalations,
+} from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { type BoardAuthority, effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import type { BoardSession } from "./card/session.ts";
 import { namedRows, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { fitLine } from "./board-context.ts";
@@ -143,6 +149,10 @@ export interface LeadFacts {
 	overdue?: { count: number; age: string; gone?: number };
 	/** One line per live peer: its label, whether it is quiet, and its unread mail. */
 	peers: readonly string[];
+	/** Structural human gates, as counts only: the pen's own plan, review and land queues. */
+	gates: EscalationGates;
+	/** Agent escalations that asked the person, from the team ledger. */
+	escalations: readonly EscalationRecord[];
 }
 
 /**
@@ -176,8 +186,11 @@ export async function leadFacts(
 	const seatRead = await attempt(readSeat(store.dir));
 	if ("error" in seatRead) return { error: `reading the seat's lease in ${store.dir}: ${seatRead.error}` };
 	const { cards } = scanned.value;
+	const escalations = await readEscalations(store.dir);
 	const round = buildRound(cards, session.now());
 	const authority = store.config().authority;
+	const personGates = (group: readonly Card[]): number =>
+		group.filter((card) => effectiveAuthority(authority, card.contract) === "person").length;
 	const roster = rosterRead.value ?? [];
 	const now = session.now();
 	const self = ctx.sessionManager.getSessionId();
@@ -219,6 +232,12 @@ export async function leadFacts(
 					const mail = peer.mail > 0 ? ` ${peer.mail} unread` : "";
 					return `${peer.label}${quiet}${mail}`;
 				}),
+			gates: {
+				plan: personGates(round.unapproved),
+				review: personGates(round.unreviewed),
+				land: personGates(round.landable),
+			},
+			escalations,
 		},
 	};
 }
@@ -323,7 +342,7 @@ export function leadState(facts: LeadFacts): string {
 			"`/lead drop` gives it back.",
 		].join(" · "),
 	];
-	return sections.join("\n");
+	return [...sections, formatInterventions(facts.gates, facts.escalations)].join("\n");
 }
 
 /**

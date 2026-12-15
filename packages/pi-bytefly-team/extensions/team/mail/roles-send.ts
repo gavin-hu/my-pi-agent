@@ -8,6 +8,11 @@
 
 import { messageId, type MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import {
+	askReason,
+	type EscalationReason,
+	recordEscalation,
+} from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { writeHumanMessage } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
 import { resolveRoleAddress, type RoleAddress } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
 import { readSeat } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
@@ -32,6 +37,7 @@ export interface RoleSendInput {
 	store: BusStore;
 	sender: { id: string; label: string };
 	fields: RoleSendFields;
+	reason?: EscalationReason;
 	stateOf(session: SessionRecord, at: number): RosterState;
 	now(): number;
 	exclude?: readonly string[];
@@ -47,7 +53,13 @@ export interface RoleSendResult {
 
 /** Send one message to a resolved role word. */
 export async function sendRole(input: RoleSendInput): Promise<RoleSendResult> {
-	const { address, store, sender, fields, stateOf, now } = input;
+	const { address, store, sender, fields, reason, stateOf, now } = input;
+	if (address === "person") {
+		const checked = askReason(reason);
+		if ("error" in checked) throw new Error(checked.error);
+	} else if (reason !== undefined) {
+		throw new Error("`reason` is only for a send addressed to `person`.");
+	}
 	const at = now();
 	const sessions = await store.sessions();
 	const peers = sessions.map((session) => ({
@@ -99,6 +111,16 @@ export async function sendRole(input: RoleSendInput): Promise<RoleSendResult> {
 				to: resolution.recipients[0] ?? "person",
 				toLabel: resolution.labels[0] ?? "human queue",
 			});
+			if (reason !== undefined) {
+				await recordEscalation(store.dir, {
+					id,
+					trigger: "ask",
+					reason,
+					why: fields.text,
+					by: sender.label,
+					at: body.at,
+				});
+			}
 			return { delivered: ["person"], failed: [], messageId: id, resolved };
 		} catch (error) {
 			return {
