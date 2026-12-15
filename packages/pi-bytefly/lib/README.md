@@ -113,11 +113,13 @@ name, so a module's import direction is its own location rather than a row in a 
 | [`record/board/path.ts`](./record/board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
 | [`record/board/lock.ts`](./record/board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`. |
 | [`record/board/write.ts`](./record/board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
-| [`record/team/root.ts`](./record/team/root.ts) | The round's one root: `TEAM_DIR_NAME`, `PAGE_FILE`, `TeamPaths`/`teamPaths`, `teamDirFor`, `roundDirBesidePlans`, `adoptionSources`, `BOARD_ADOPT_ENTRIES`/`BUS_ADOPT_ENTRIES`. |
+| [`record/team/root.ts`](./record/team/root.ts) | The round's one root: `TEAM_DIR_NAME`, `HUMAN_DIR_NAME`, `PAGE_FILE`, `TeamPaths`/`teamPaths`, `teamDirFor`, `roundDirBesidePlans`, `adoptionSources`, `BOARD_ADOPT_ENTRIES`/`BUS_ADOPT_ENTRIES`. |
 | [`record/team/open.ts`](./record/team/open.ts) | Opening it: `openTeamStore`, `TeamLocation`, `TeamRepo`, `OpenTeamOptions`. |
 | [`record/team/team-retired.ts`](./record/team/team-retired.ts) | The retirement an older release wrote: `readNames`, so a name it barred stays barred. |
 | [`record/team/standings-legacy.ts`](./record/team/standings-legacy.ts) | The old store's `standings` upgrade: `migrateStandings`, run by the one door that names a session. |
 | [`record/team/seat.ts`](./record/team/seat.ts) | The seat's record: `SEAT_FILE`/`SEAT_VERSION`, `LEASE_MS`/`RENEW_AFTER_MS`, `SeatLease`/`SeatHolder`/`SeatRead`/`SeatState`/`SeatPlace`/`SeatRefusal`/`SeatWrite`/`SeatFile`/`SeatNamer`, `asSeatLease`/`seatHolderOf`/`sameSeat`/`seatPlaceOf`/`seatState`, the four verbs `readSeat`/`takeSeat`/`renewSeat`/`handSeat`/`dropSeat` with their `takeRefusal`/`holdRefusal`, and `seatStanding`. |
+| [`record/team/human-queue.ts`](./record/team/human-queue.ts) | The shared human queue: `HumanEntry`, `humanDirOf`, `humanFileOf`, `writeHumanMessage`, `readHumanQueue`, `discardHuman`, `pruneHuman`. |
+| [`record/team/role-address.ts`](./record/team/role-address.ts) | Role addressing: `ROLE_WORDS`, `RoleAddress`, `roleAddressOf`, `ROLE_INBOX_PREFIX`, `roleInboxId`, `HUMAN_QUEUE_ID`, `HUMAN_QUEUE_LABEL`, `RolePeer`, `RoleSeat`, `RoleQuery`, `RoleOutcome`, `RoleResolution`, `resolveRoleAddress`, `roleResolutionText`. |
 | [`record/team/retirement.ts`](./record/team/retirement.ts) | The retirement document: `TEAM_FILE`, `TeamNames`, `Retirement`, `asTeamNames`, `teamFile`. |
 | [`record/session/layout.ts`](./record/session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
 | [`record/session/hosts.ts`](./record/session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |

@@ -93,9 +93,7 @@ describe("reviewer resolution", () => {
 			peer("s-idle-old-b", "older-b", { startedAt: 100 }),
 			peer("s-idle-old-a", "older-a", { startedAt: 100 }),
 		];
-		expect(
-			resolveRoleAddress({ address: "reviewer", peers, sender: "s-sender", now: NOW }),
-		).toMatchObject({
+		expect(resolveRoleAddress({ address: "reviewer", peers, sender: "s-sender", now: NOW })).toMatchObject({
 			outcome: "session",
 			recipients: ["s-idle-old-a"],
 			labels: ["older-a"],
@@ -113,11 +111,7 @@ describe("reviewer resolution", () => {
 	});
 
 	test("excludes the sender, gone rows, and caller-named ids; parks when the pool is empty", () => {
-		const peers = [
-			peer("s-sender", "me"),
-			peer("s-gone", "gone", { state: "gone" }),
-			peer("s-held", "holder"),
-		];
+		const peers = [peer("s-sender", "me"), peer("s-gone", "gone", { state: "gone" }), peer("s-held", "holder")];
 		expect(
 			resolveRoleAddress({
 				address: "reviewer",

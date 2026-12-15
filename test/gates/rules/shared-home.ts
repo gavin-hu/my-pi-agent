@@ -33,6 +33,7 @@ import { sourceRoots, type Tree, withFiles } from "../tree.ts";
  */
 const OWED: Readonly<Record<string, readonly string[]>> = {
 	codebase: ["packages/pi-bytefly/lib/surface/page/side.ts"],
+	team: ["packages/pi-bytefly/lib/record/team/human-queue.ts", "packages/pi-bytefly/lib/record/team/role-address.ts"],
 };
 
 /** Where a module belongs, once its roots are known. */
