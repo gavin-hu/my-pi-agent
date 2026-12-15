@@ -216,8 +216,9 @@ gutter with no sign and one number, and it is gone.
 ## Markup atoms and escaping
 
 `docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`, `outline`, `keysSheet`,
-`keysButton`, `liveChip`, `reloadChip`, `menu`, and `pageFooter` return strings; `dialog` and `tabStrip`
-return `Html`. `outline` writes the kit's `bf-outline` recipe around the list a page's client fills,
+`keysButton`, `liveChip`, `reloadChip`, `menu`, `notice`, and `pageFooter` return strings; `dialog` and `tabStrip`
+return `Html`. `notice` writes the kit's `bf-notice` callout — tone, caption, sentence, optional
+action and trusted body — so a page names a callout's words rather than its box. `outline` writes the kit's `bf-outline` recipe around the list a page's client fills,
 so every section list starts as the same titled `nav` and keeps only its own link slots. `menu` is the
 disclosure's one entry: it emits the kit's `bf-menu` `<details>` with a `bf-menu__trigger` summary, a
 `bf-menu__list` of `bf-menu__item` rows (or a `listId` a client fills), and an optional `bf-menu__meta`

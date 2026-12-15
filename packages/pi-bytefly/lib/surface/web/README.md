@@ -201,11 +201,16 @@ the control row.
 (`--primary`, `--ghost`, `--icon`, `--danger`, `--sm` for one inside a line of text) and the
 theme toggle, tags and their tones, tabs, field and input (`--button` is the prompt line a control
 wears when it opens one), textarea, panel, menu (its trigger, list, item and meta, anchored `--up`,
-`--left` or `--right`), gauge, status, note, badge and its four tones, thinking,
+`--left` or `--right`), gauge, status, note, notice, badge and its four tones, thinking,
 empty state, dialog (head, body, actions, status, input, list, option), shortcut sheet and `bf-kbd`,
 tree, crumbs, table and sort, record, row, lane, section, outline, live state and reload, the turn's
 spin, code, diff (its hunk head and changed line), media, Markdown body, comment, composer, and
 quote chip.
+
+A `bf-notice` callout is the one toned box: a paper wash in its tone (`warn`, `danger`, `accent`),
+a bold caption closed by a 2px tone rule, a muted sentence and an optional action at the row's
+end — no `border-left` and no `border-top`, because the edge is the paper tone and the rule under
+the caption. A page places it and adds only its own content.
 
 The kit is eleven families, one file each under [`components/`](./components/): identity (the lockup
 and its states), turn (the mark a round wears while it runs), control (what a reader acts with), panel

@@ -412,6 +412,24 @@ export function button(options: ButtonOptions): Html {
 	return raw(`<button type="button" class="${classes}"${rendered}>${escapeHtml(options.label)}</button>`);
 }
 
+export type NoticeTone = "warn" | "danger" | "accent";
+type NoticeText = { tone?: NoticeTone; caption?: string; captionId?: string; sentence?: string; sentenceId?: string };
+type NoticeShape = { action?: Html; body?: Html; id?: string; hidden?: boolean; className?: string };
+function noticeImpl(o: NoticeText & NoticeShape): Html {
+	const attr = (name: string, v?: string): string => (v === undefined ? "" : ` ${name}="${escapeHtml(v)}"`);
+	const tone = o.tone === undefined ? "" : ` bf-notice--${o.tone}`;
+	const cls = `bf-notice${tone}${o.className === undefined ? "" : ` ${o.className}`}`;
+	const part = (n: string, w?: string, i?: string): string =>
+		`<span class="bf-notice__${n}"${attr("id", i)}>${escapeHtml(w ?? "")}</span>`;
+	const cap = part("cap", o.caption, o.captionId);
+	const text = part("text", o.sentence, o.sentenceId);
+	const action = o.action === undefined ? "" : `<span class="bf-notice__action">${o.action}</span>`;
+	const row = cap + text + action === "" ? "" : `<p class="bf-notice__row">${cap}${text}${action}</p>`;
+	const hidden = o.hidden ? " hidden" : "";
+	return raw(`<div class="${cls}"${attr("id", o.id)}${hidden} role="status">${row}${o.body ?? ""}</div>`);
+}
+export { noticeImpl as notice };
+
 /** One row of a {@link menu}: a button, or a link when `href` names a route. */
 export interface MenuItem {
 	/** Visible label, escaped. */
