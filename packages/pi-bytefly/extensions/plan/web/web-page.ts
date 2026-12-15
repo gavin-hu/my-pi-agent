@@ -239,6 +239,12 @@ ${WEB_LAYER_CSS}
 .bf-row[data-mark="+"] .bf-row__cell--lead{color:var(--success)}
 .bf-row[data-mark="−"] .bf-row__cell--lead{color:var(--warn)}
 .bf-row[data-mark="~"] .bf-row__cell--lead{color:var(--accent)}
+/* A Verification row strips the kit card row's padding, hairline, radius and pointer; its task box
+   takes a 1.2em column and the proof reads muted so the claim owns the row. */
+.bf-row[data-primitive="claim-rows"]{padding:0;border-bottom:0;border-radius:0;cursor:default;background:none}
+.bf-row[data-primitive="claim-rows"][data-check]{grid-template-columns:1.2em minmax(0,1fr) fit-content(42%);column-gap:6px}
+.bf-row[data-primitive="claim-rows"] .md-check{margin:5px 0 0;vertical-align:middle}
+.bf-row[data-primitive="claim-rows"] .bf-row__cell--proof code{color:var(--muted)}
 /* A file group's head: the mark's word and how many rows it holds, above the first row of the group.
    It repeats the row's own colour so a reader scanning the list can tell the head from the paths under
    it, and it is drawn inside that first row, which is what makes a filtered view hide both together. */
@@ -251,6 +257,8 @@ ${WEB_LAYER_CSS}
 @media (max-width:${MORE_ACTIONS_MAX}px){
 .bf-row{grid-template-columns:minmax(0,1fr);row-gap:2px}
 .bf-row__cell--proof{padding-left:2ch}
+.bf-row[data-primitive="claim-rows"][data-check]{grid-template-columns:1.2em minmax(0,1fr)}
+.bf-row[data-primitive="claim-rows"][data-check] .bf-row__cell--proof{grid-column:2;padding-left:0}
 }
 .bf-block[id]{scroll-margin-top:88px}
 .bf-block__rail{position:absolute;left:0;top:6px;display:flex;flex-direction:column;align-items:center;gap:6px;width:var(--review-rail)}

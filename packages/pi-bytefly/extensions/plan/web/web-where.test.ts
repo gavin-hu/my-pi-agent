@@ -232,6 +232,91 @@ describe.skipIf(REVIEW_CHROME === undefined)("the document's rows", () => {
 		}
 	});
 
+	test("draws a Verification claim's task box and reads its proof muted", async () => {
+		// The box travels as a field; a claim row strips the kit card-row's leak, draws a 13px md-check
+		// first in a mark column, and its proof's code takes the muted ink.
+		const local = await mountReview({
+			...REVIEW_PAGE,
+			blocks: [
+				...REVIEW_PAGE.blocks,
+				{
+					start: 5,
+					end: 5,
+					kind: "paragraph",
+					lines: ["- [ ] It holds — run: `bun test`"],
+					section: "verification",
+					primitive: "claim-rows",
+					rowCells: ["It holds", "`bun test`"],
+					check: "unchecked",
+				},
+				{
+					start: 6,
+					end: 6,
+					kind: "paragraph",
+					lines: ["- [x] It ran — judged"],
+					section: "verification",
+					primitive: "claim-rows",
+					rowCells: ["It ran", "judged"],
+					check: "checked",
+				},
+			],
+		});
+		const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+		try {
+			await page.goto(local.url, { waitUntil: "load" });
+			await page.waitForSelector("#plan .bf-row .md-check", { timeout: REVIEW_PAINT_MS });
+			const drawn = (await page.evaluate(`(function () {
+				var rows = document.querySelectorAll("#plan .bf-row");
+				var open = rows[0];
+				var done = rows[1];
+				var box = open.querySelector(".md-check");
+				var proof = open.querySelector(".bf-row__cell--proof");
+				var style = getComputedStyle(open);
+				return {
+					checkFirst: open.firstElementChild === box,
+					type: box.type,
+					disabled: box.disabled,
+					checked: box.checked,
+					doneChecked: done.querySelector(".md-check").checked,
+					boxWidth: Math.round(box.getBoundingClientRect().width),
+					height: Math.round(open.getBoundingClientRect().height),
+					padding: style.paddingTop + " " + style.paddingBottom,
+					borderBottom: style.borderBottomWidth,
+					cursor: style.cursor,
+					proofColor: getComputedStyle(proof).color,
+					codeColor: getComputedStyle(proof.querySelector("code")).color
+				};
+			})()`)) as {
+				checkFirst: boolean;
+				type: string;
+				disabled: boolean;
+				checked: boolean;
+				doneChecked: boolean;
+				boxWidth: number;
+				height: number;
+				padding: string;
+				borderBottom: string;
+				cursor: string;
+				proofColor: string;
+				codeColor: string;
+			};
+			expect(drawn.checkFirst, "the box leads the row").toBe(true);
+			expect(drawn.type).toBe("checkbox");
+			expect(drawn.disabled).toBe(true);
+			expect(drawn.checked).toBe(false);
+			expect(drawn.doneChecked).toBe(true);
+			expect(drawn.boxWidth).toBe(13);
+			expect(drawn.height, "the row is flush, not 42px tall").toBeLessThan(36);
+			expect(drawn.padding).toBe("0px 0px");
+			expect(drawn.borderBottom).toBe("0px");
+			expect(drawn.cursor).toBe("default");
+			expect(drawn.codeColor, "proof code reads muted").toBe(drawn.proofColor);
+		} finally {
+			await page.close();
+			await local.close();
+		}
+	});
+
 	test("prints the band on the document's edge, where the body prints", async () => {
 		// On paper the blocks zero their gutter and the threads zero theirs; the band kept the screen's
 		// 34px rail, so a printed promise sat right of the body it belongs to. The same rule read through
