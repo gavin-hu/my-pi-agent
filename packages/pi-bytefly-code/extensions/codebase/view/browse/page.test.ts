@@ -142,9 +142,9 @@ describe("page chrome", () => {
 		expect(html).toMatch(/<a class="bf-btn bf-menu__item" href="\/raw\/sub\/b\.md" download>download<\/a><\/div>/);
 		expect(BROWSE_CSS).toContain(".browse-head-actions{max-width:100%;flex-wrap:wrap;overflow-x:visible}");
 		expect(BROWSE_CSS).toContain(".browse-head-actions>*{flex:0 0 auto}");
-		// The panel hangs off the head's right edge, not the trigger's: a trigger that lands at
+		// The panel hangs off the action group's right edge, not the trigger's: a trigger that lands at
 		// the left end of a wrapped line would otherwise put the panel off the window's edge.
-		expect(BROWSE_CSS).toContain(".browse-page .bf-record__head{position:relative}");
+		expect(BROWSE_CSS).toContain(".browse-bar .browse-head-actions{position:relative}");
 		expect(BROWSE_CSS).toContain(".browse-menu{position:static}");
 		expect(BROWSE_CSS).toContain(".browse-menu .bf-menu__list{min-width:11rem}");
 	});
