@@ -272,6 +272,23 @@ describe("the document's rules", () => {
 	});
 });
 
+describe("the comment and composer slots", () => {
+	test("blocks a comment's parts for a page that draws them as spans", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-comment,.bf-comment__label,.bf-comment__quote,.bf-comment__body{display:block}",
+		);
+	});
+
+	test("rules the composer's head, note and pin, and centres the row", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-composer__head{");
+		expect(WEB_COMPONENTS_CSS).toContain("margin:calc(var(--space-3)*-1) calc(var(--space-3)*-1) var(--space-2)");
+		expect(WEB_COMPONENTS_CSS).toContain("border-bottom:1px solid var(--border)");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-composer__note{margin-left:auto;color:var(--warn);");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-composer__pin{margin:6px 0 0;");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-composer__row{display:flex;align-items:center;");
+	});
+});
+
 describe("the native dialog kit", () => {
 	test("styles the native wrapper and backdrop beside the legacy .bf-dialog", () => {
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-dialog{position:fixed;inset:0");

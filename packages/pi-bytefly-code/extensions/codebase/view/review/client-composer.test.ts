@@ -147,8 +147,8 @@ describe("the composer and send dialog", () => {
 		expect(wrap?.getAttribute("data-end-line")).toBe("4");
 		expect(wrap?.getAttribute("data-quote")).toBe("quote");
 		expect(wrap?.getAttribute("data-parent")).toBe("c1");
-		expect(wrap?.querySelector(".rv-compose__head")?.textContent).toBe("reply on a.ts:2-4");
-		const notes = wrap?.querySelectorAll(".rv-compose__note") ?? [];
+		expect(wrap?.querySelector(".bf-composer__head")?.textContent).toBe("reply on a.ts:2-4");
+		const notes = wrap?.querySelectorAll(".bf-composer__note") ?? [];
 		expect(notes[0]?.textContent).toBe("“earlier”");
 		expect(notes[1]?.textContent).toBe("the quote stops at 10 characters");
 		expect(notes[2]?.textContent).toBe("typed on the earlier diff — check the line");

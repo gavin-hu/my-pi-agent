@@ -53,10 +53,10 @@ gated("the review page's threads", () => {
 		async () => {
 			await withPage(async (page) => {
 				await startComment(page, "older");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				await startComment(page, "newer");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForFunction(
 					() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 2,
 					undefined,
@@ -65,8 +65,8 @@ gated("the review page's threads", () => {
 				expect(await page.locator(".rv-thread .bf-comment__body").allTextContents()).toEqual(["older", "newer"]);
 
 				await page.locator(".rv-thread", { hasText: "older" }).locator("button", { hasText: "reply" }).click();
-				await page.locator(".rv-compose__area").fill("answering older");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-textarea").fill("answering older");
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForFunction(
 					() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 3,
 					undefined,
@@ -97,23 +97,23 @@ gated("the review page's threads", () => {
 		async () => {
 			await withPage(async (page) => {
 				await startComment(page, "older");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				await startComment(page, "typed as a comment");
-				expect(await page.locator(".rv-compose__head").textContent()).toContain("comment on a.ts:3");
+				expect(await page.locator(".bf-composer__head").textContent()).toContain("comment on a.ts:3");
 
 				await page.locator(".rv-thread").first().locator("button", { hasText: "reply" }).click();
 				// A press asks the session about the tree first (#877), so the head changes one round trip later.
 				await page.waitForFunction(
 					() =>
 						(globalThis as unknown as ReviewDom).document
-							.querySelector(".rv-compose__head")
+							.querySelector(".bf-composer__head")
 							?.textContent?.startsWith("reply on") === true,
 					undefined,
 					{ timeout: REVIEW_PAINT_MS },
 				);
-				expect(await page.locator(".rv-compose__head").textContent()).toContain("reply on a.ts:3");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				expect(await page.locator(".bf-composer__head").textContent()).toContain("reply on a.ts:3");
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForFunction(
 					() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread[data-parent]").length === 1,
 					undefined,
@@ -137,11 +137,11 @@ gated("the review page's threads", () => {
 		async () => {
 			await withPage(async (page) => {
 				await startComment(page, "older");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				await page.locator(".rv-thread").first().locator("button", { hasText: "reply" }).click();
-				await page.locator(".rv-compose__area").fill("answering older");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-textarea").fill("answering older");
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForFunction(
 					() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 2,
 					undefined,
@@ -171,10 +171,10 @@ gated("the review page's threads", () => {
 		async () => {
 			await withPage(async (page) => {
 				await startComment(page, "older");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
 				await startComment(page, "newer");
-				await page.locator(".rv-compose__acts .bf-btn--primary").click();
+				await page.locator(".bf-composer__row .bf-btn--primary").click();
 				await page.waitForFunction(
 					() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 2,
 					undefined,
@@ -229,7 +229,7 @@ gated("the review page's threads", () => {
 				await page.keyboard.press("Enter");
 				await page.locator(".rv-compose").waitFor({ timeout: REVIEW_PAINT_MS });
 				expect(await page.locator(".rv-compose").getAttribute("data-end-line")).toBe("2");
-				expect(await page.locator(".rv-compose__head").textContent()).toContain("a.ts:1-2");
+				expect(await page.locator(".bf-composer__head").textContent()).toContain("a.ts:1-2");
 				// A plain click on the first row clears the selection's anchor and stands the cursor there, so
 				// the next press names one line — and the box it finds is the one already open on it.
 				await rows.nth(0).locator(".browse-diff-no").nth(1).click();
@@ -247,8 +247,8 @@ gated("the review page's threads", () => {
 					{ timeout: REVIEW_PAINT_MS },
 				);
 				expect(await page.locator(".rv-compose").count()).toBe(1);
-				expect(await page.locator(".rv-compose__head").textContent()).toContain("a.ts:1");
-				expect(await page.locator(".rv-compose__head").textContent()).not.toContain("-2");
+				expect(await page.locator(".bf-composer__head").textContent()).toContain("a.ts:1");
+				expect(await page.locator(".bf-composer__head").textContent()).not.toContain("-2");
 				expect(await page.locator(".rv-compose").getAttribute("data-quote")).toBeNull();
 			});
 		},
