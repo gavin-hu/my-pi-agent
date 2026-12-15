@@ -57,9 +57,10 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		expect(git.argv("worktree")).toContainEqual(["worktree", "remove", "--force", ARENA]);
 	});
 
-	test("leaves a branch another checkout still holds, and says so in git's words", async () => {
+	test("leaves a branch another checkout still holds, and names the worktree repair", async () => {
 		// The ordinary answer when a card is landed from its own worktree: git refuses, the merge is
-		// already published, and the landing is a success with a sentence rather than a failure.
+		// already published, and the landing is a success with a sentence naming the two words that
+		// free the branch (#1805).
 		const { git, answer } = landingWith(
 			cleanLanding({
 				branch: {
@@ -71,11 +72,27 @@ describe("landCard — every refusal, and what it leaves behind", () => {
 		const landed = await answer;
 		if ("error" in landed) throw new Error(landed.error);
 		expect(landed.branch).toBe(
-			"left `worktree-one` alone (error: cannot delete branch 'worktree-one' checked out at '/repo/.pi/worktrees/one')",
+			"left `worktree-one` alone — its worktree still holds it: `worktree enter /repo/.pi/worktrees/one`, then `worktree exit remove: true`",
 		);
 		expect(git.argv("branch")).toEqual([["branch", "-d", "worktree-one"]]);
 		// `-d` and nothing else: no force reaches a branch ref, in this or any other command.
 		expect(git.argv("branch").some((args) => args.includes("-D") || args.includes("--force"))).toBe(false);
+	});
+
+	test("names the repair for a double-quoted worktree path too", async () => {
+		const { answer } = landingWith(
+			cleanLanding({
+				branch: {
+					code: 1,
+					stderr: "error: cannot delete branch 'worktree-one' checked out at \"/repo/.pi/worktrees/one\"",
+				},
+			}),
+		);
+		const landed = await answer;
+		if ("error" in landed) throw new Error(landed.error);
+		expect(landed.branch).toBe(
+			"left `worktree-one` alone — its worktree still holds it: `worktree enter /repo/.pi/worktrees/one`, then `worktree exit remove: true`",
+		);
 	});
 
 	test("leaves a branch git cannot see as merged, and still reports the landing", async () => {

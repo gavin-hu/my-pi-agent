@@ -56,7 +56,7 @@ describe("the person's sign", () => {
 			board.me,
 			1_000,
 		);
-		expect(await board.say("sign 1")).toBe(`board: #1 contract signed by ${PERSON_SIGN}${NOT_TOLD}`);
+		expect(await board.say("sign 1")).toBe(`board: #1 "One" contract approved${NOT_TOLD}`);
 		// The approval opens `execute` though no session is named: the person's sign is the gate.
 		expect(
 			(
@@ -76,7 +76,7 @@ describe("the person's sign", () => {
 			board.me,
 			1_000,
 		);
-		expect(await board.say("sign 1")).toContain(`board: #1 work signed by ${PERSON_SIGN}`);
+		expect(await board.say("sign 1")).toContain(`board: #1 "One" spot-checked`);
 		// Recorded under the person's own word, with the run the contract named as its evidence.
 		expect((await board.store.read(board.id))?.review).toMatchObject({
 			by: PERSON_SIGN,

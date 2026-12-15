@@ -212,32 +212,31 @@ describe("the run clause three surfaces print", () => {
 		// the half a commit cannot say: the same commit backs a branch and the checkout it was cut from.
 		expect(
 			ranClause({ cmd: VERIFY, exit: 0, at: NOW, root: "/repo", sha: "1d3a8ce3", branch: "main", checkout: true }),
-		).toBe(" · ran `bun run check` in the checkout (exit 0, main @ 1d3a8ce3)");
-		// A worktree keeps its path: it is the tree a reviewer has to enter to reproduce a red.
+		).toBe(" · `bun run check` passed in the checkout (main @ 1d3a8ce)");
+		// A worktree shortens to its `.pi/worktrees/<name>` path — the one a reviewer types to enter it —
+		// and keeps the branch beside it.
 		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW, root: "/repo/.pi/worktrees/x", branch: "worktree-x" })).toBe(
-			" · ran `bun run check` in /repo/.pi/worktrees/x (exit 0, worktree-x)",
+			" · `bun run check` passed in .pi/worktrees/x (worktree-x)",
 		);
 	});
 
 	test("reads a record written before the tree had a name exactly as it did", () => {
-		// The compatibility the field must not spend: an old sign prints its path and its commit, with no
-		// new word in it, and a record with nothing at all prints the command and the exit.
+		// The compatibility the field must not spend: an old sign prints its path and its short commit,
+		// with no tree word in it, and a record with nothing at all prints the command and its verdict.
 		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW, root: "/repo", sha: "1d3a8ce3" })).toBe(
-			" · ran `bun run check` in /repo (exit 0, 1d3a8ce3)",
+			" · `bun run check` passed in /repo (1d3a8ce)",
 		);
-		expect(ranClause({ cmd: VERIFY, exit: 1, at: NOW })).toBe(" · ran `bun run check` (exit 1)");
+		expect(ranClause({ cmd: VERIFY, exit: 1, at: NOW })).toBe(" · `bun run check` failed (exit 1)");
 		expect(ranClause(undefined)).toBe("");
 	});
 
 	test("names a size gate that did not run, and stays quiet about one that did", () => {
-		// Only the skip is news: a repository that keeps the gates answers `ran` on every sign, and a
+		// Only the skip is news: a repository that keeps the gates answers `passed` on every sign, and a
 		// constant segment would train the reader to skip the sentence that carries the difference (#481).
-		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW, sizeGates: { ran: true } })).toBe(
-			" · ran `bun run check` (exit 0)",
-		);
+		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW, sizeGates: { ran: true } })).toBe(" · `bun run check` passed");
 		expect(
 			ranClause({ cmd: VERIFY, exit: 0, at: NOW, sizeGates: { skipped: "no test/module-sizes.test.ts in this repo" } }),
-		).toBe(" · ran `bun run check` (exit 0) · size gates: skipped (no test/module-sizes.test.ts in this repo)");
+		).toBe(" · `bun run check` passed · size gates: skipped (no test/module-sizes.test.ts in this repo)");
 	});
 
 	test("is the same body the browser receives, safe to splice into a script", () => {
@@ -261,19 +260,19 @@ describe("the run clause three surfaces print", () => {
 		// is the trial merge's answer (card #1073): a clean one forbids the sync after the sign, and a
 		// conflict is the one sync worth taking first.
 		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW, behind: { base: "origin/main", sha: "20fdf9c7" } })).toBe(
-			" · ran `bun run check` (exit 0) · origin/main moved to 20fdf9c7: sync before the merge, or the sign names a tree the landing will not reproduce",
+			" · `bun run check` passed · origin/main moved to 20fdf9c7: sync before the merge, or the sign names a tree the landing will not reproduce",
 		);
 		expect(
 			ranClause({ cmd: VERIFY, exit: 0, at: NOW, behind: { base: "origin/main", sha: "20fdf9c7" }, clean: true }),
 		).toBe(
-			" · ran `bun run check` (exit 0) · origin/main moved to 20fdf9c7, and merges clean: land reconciles it, so do not sync after the sign",
+			" · `bun run check` passed · origin/main moved to 20fdf9c7, and merges clean: merge `origin/main` into the branch, run `bun run check` on that merge, then `card resign` and `card present` to sign it",
 		);
 		expect(
 			ranClause({ cmd: VERIFY, exit: 0, at: NOW, behind: { base: "origin/main", sha: "20fdf9c7" }, clean: false }),
 		).toBe(
-			" · ran `bun run check` (exit 0) · origin/main moved to 20fdf9c7, and does not merge clean: sync before the sign, then present again",
+			" · `bun run check` passed · origin/main moved to 20fdf9c7, and does not merge clean: sync before the sign, then present again",
 		);
-		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW })).toBe(" · ran `bun run check` (exit 0)");
+		expect(ranClause({ cmd: VERIFY, exit: 0, at: NOW })).toBe(" · `bun run check` passed");
 	});
 });
 

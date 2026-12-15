@@ -509,5 +509,26 @@ async function dropBranch(options: { run: RunGit; cwd: string; branch: string })
 	if (branch === LAND_BRANCH) return `left \`${LAND_BRANCH}\` alone: a landing publishes it`;
 	const answer = await callAt(run, cwd, ["branch", "-d", branch]);
 	if (answer.ok) return `deleted the branch \`${branch}\` it landed`;
-	return `left \`${branch}\` alone (${firstLine(answer.out)})`;
+	const said = firstLine(answer.out);
+	const held = worktreeHolding(said);
+	// The ordinary answer when a card is landed from its own worktree: git names the checkout that holds
+	// the branch, and the repair is two words, so the sentence names the exact commands rather than
+	// leaving the holder to parse git's path out of a refusal about a branch (#1805).
+	if (held !== undefined) {
+		return `left \`${branch}\` alone — its worktree still holds it: \`worktree enter ${held}\`, then \`worktree exit remove: true\``;
+	}
+	return `left \`${branch}\` alone (${said})`;
+}
+
+/**
+ * The worktree path git named when it refused to delete a checked-out branch, or nothing for any other
+ * refusal.
+ *
+ * Git's message is `cannot delete branch 'x' checked out at '/path'` (double quotes on some builds), and
+ * only that shape is a repair this module can name: a branch that is not fully merged keeps its existing
+ * sentence, because the fix there is not a cleanup command.
+ */
+function worktreeHolding(said: string): string | undefined {
+	const match = /checked out at ['"]([^'"]+)['"]/.exec(said);
+	return match?.[1];
 }

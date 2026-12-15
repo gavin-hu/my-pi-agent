@@ -167,20 +167,33 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				// The seat's one verb: its own module (the fixed argv and the undo are more than a dispatch
 				// carries), loaded so a session that never lands pays nothing.
 				const { landCardDoor, landSeatFrom } = await import("./land-door.ts");
+				const { landNotice } = await import("./land-notice.ts");
 				// The lease, the roster the word is resolved from and the clock: one body, because `/board land`
 				// asks the same three of the same session and a second copy would be the one to drift.
 				const seat = () => landSeatFrom(call.runtime, call.store, call.ctx.cwd);
-				const landed = await landCardDoor({
-					pi: call.pi,
-					runtime: call.runtime,
-					ctx: call.ctx,
-					me: call.me,
-					seat,
-					card: raw,
-				});
-				return landed.kind === "landed"
-					? textResult(landed.text, { action: call.action, me: call.me, card: landed.card })
-					: refusal(call.action, call.me, landed.error, landed.card);
+				// The same chat status line `/board land` draws: this door and that one share the phases, the
+				// clock and the final word, and differ only in the hand asking.
+				const notice = landNotice(call.ctx, raw);
+				try {
+					const landed = await landCardDoor({
+						pi: call.pi,
+						runtime: call.runtime,
+						ctx: call.ctx,
+						me: call.me,
+						seat,
+						card: raw,
+						phase: notice.show,
+					});
+					if (landed.kind === "landed") {
+						notice.finish("done");
+						return textResult(landed.text, { action: call.action, me: call.me, card: landed.card });
+					}
+					notice.finish("stopped");
+					return refusal(call.action, call.me, landed.error, landed.card);
+				} catch (error) {
+					notice.finish("stopped");
+					throw error;
+				}
 			}
 			default:
 				// The collection's three verbs are routed to their own dispatch above; anything else reaching
