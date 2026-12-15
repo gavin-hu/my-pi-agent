@@ -152,6 +152,8 @@ export interface TeamDoors {
 	 * model's door passes `stated`, which is the one difference between it and a person's.
 	 */
 	name(ctx: ExtensionContext, wanted?: string): Promise<NameAnswer>;
+	/** Runs after a successful send, so a debt dispatch pass can choose a target for a new ask. */
+	afterSend?(ctx: ExtensionContext): Promise<void>;
 }
 
 /** When, in what order, and what never to put on the wire. */ export const TEAM_GUIDELINES = [
@@ -411,6 +413,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							});
 							const outcome = sendOutcome(result);
 							if (!outcome.ok) return errorResult(action, outcome.error);
+							await doors?.afterSend?.(ctx).catch(() => undefined);
 							const line = notDeliveredLine(result.failed);
 							const said =
 								result.resolved === undefined
@@ -439,6 +442,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 						// the same words; the line either way is one helper's, so it cannot differ from `team`'s.
 						const outcome = sendOutcome(result);
 						if (!outcome.ok) return errorResult(action, outcome.error);
+						await doors?.afterSend?.(ctx).catch(() => undefined);
 						const line = notDeliveredLine(result.failed);
 						return textResult(
 							[formatSend(result.delivered, result.messageId, result.resolved), line].filter(Boolean).join("\n"),

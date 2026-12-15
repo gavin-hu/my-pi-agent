@@ -49,6 +49,16 @@ loaded rather than waiting.
    and a hand merge `--no-ff` is the same act — and the holder closes it with `card close 4`, which
    records the merge.
 
+**Debt dispatch.** Three debts — an unowned ready card, an unanswered ask and an owed review — find
+one deterministic idle `wake`-armed session when they arise, or go to the person's **NEEDS YOU**
+human queue when no qualified session is idle. Dispatch is event-driven (a card write, a send, a
+session start or settle), never a broadcast to `*`, and keeps one wake per debt in
+`<team>/dispatch.json`; it adds no daemon, spawned process or timer polling. A ready card never wakes
+the live seat holder or a session holding an open card, a review never wakes the card's holder, a
+direct ask records its recipient's inbox path, and a parked role ask is re-filed to a chosen reviewer
+(or the live seat for `lead`). `team state` prints the active `DISPATCH:` entries the board view
+carries, and resolving a debt discards the person message dispatch wrote for it.
+
 **Three gates, three jobs.** A claim is *visibility*: it puts a collision in front of a peer and
 refuses nothing. A card's `paths` is *scope*: it bounds this card's own file tools and shell by
 the lane, so a session stops at the edge it named — not a peer's. The merge is *enforcement*, and
@@ -71,6 +81,7 @@ card is closed — never mid-card, where the plan and the diagnosis live only in
 | an inbox message | one recipient | read, or after 24 hours |
 | a human-queue message | the shared `human/` queue, visible to every pane | discarded, or after 24 hours |
 | an escalation | the round's `escalations/` ledger, one file per ask/park/decision | nothing prunes it |
+| a dispatch debt | one deterministically chosen idle session, or the human queue, recorded in `<team>/dispatch.json` | the card is taken/signed or the ask answered; the entry is pruned and its own human message discarded |
 
 ## A stopped owner
 
