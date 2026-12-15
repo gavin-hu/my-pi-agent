@@ -102,6 +102,13 @@ describe("file page", () => {
 		expect(html).toContain('data-value="sub/b.md"');
 		expect(html).not.toContain('id="wrap-toggle"');
 		expect(html).toContain("Toggle rendered and raw");
+		// A Markdown page is flat: no card frame, no duplicate head row, its path row is the page's one
+		// h1 on the pane's head, and its actions ride the control row's right end.
+		expect(html).toContain('class="bf-app__main bf-pane browse-page browse-measure browse-file browse-markdown"');
+		expect(html).toContain('<div class="browse-content-head"><h1 class="browse-content-head__title">');
+		expect(html).toContain('<div class="bf-app__actions"><span class="browse-head-actions">');
+		expect(html).not.toContain('<div class="bf-record">');
+		expect(html).not.toContain('class="bf-record__head"');
 	});
 
 	test("renders raw Markdown with a wrap toggle and a rendered link", () => {
@@ -112,6 +119,10 @@ describe("file page", () => {
 		expect(html).toContain('id="wrap-toggle"');
 		expect(html).toContain('href="/view/sub/b.md"');
 		expect(html).not.toContain('class="bf-md"');
+		// Raw shares the flat cardless page: same pane head h1 and control-row actions, no record card.
+		expect(html).toContain('class="bf-app__main bf-pane browse-page browse-file browse-markdown"');
+		expect(html).toContain('<h1 class="browse-content-head__title">');
+		expect(html).not.toContain('<div class="bf-record">');
 	});
 
 	test("offers a code reference where lines are numbered", () => {

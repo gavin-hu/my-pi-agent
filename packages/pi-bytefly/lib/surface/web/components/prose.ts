@@ -31,6 +31,9 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md h1,.bf-md h2,.bf-md h3,.bf-md h4,.bf-md h5,.bf-md h6{margin-block:1.2em .5em;font-family:var(--font-ui);letter-spacing:-.01em;line-height:var(--lh-tight)}
 .bf-md h1{font-size:1.5em;font-weight:var(--fw-semibold)}
 .bf-md h2{font-size:1.25em;font-weight:var(--fw-semibold)}
+/* A section is closed by one rule under its caption: the brand gradient stays reserved for <hr>,
+   so the hierarchy is a 2px hairline of the document's own border ink. */
+.bf-md h1,.bf-md h2{padding-bottom:var(--space-1);box-shadow:inset 0 -2px 0 var(--border)}
 .bf-md h3{font-size:1.1em;font-weight:var(--fw-semibold)}
 .bf-md h4{font-size:1em;font-weight:var(--fw-semibold)}
 .bf-md h5{font-size:.95em;font-weight:var(--fw-semibold);color:var(--muted)}
@@ -40,58 +43,49 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
    under the paragraph that introduces it: the indent is the kit's own list step (1.4em), the one a
    nested item moves by, so a list in a document and a nested item in a step share one measure. */
 .bf-md ul,.bf-md ol{padding-left:1.4em}
-/* A paragraph that opens on a code span starts on the prose edge too, not 5px into it. */
-.bf-md p>code:first-child{padding-left:0}
 .bf-md li{margin:.25em 0}
 .bf-md li>ul,.bf-md li>ol{margin:.25em 0 0}
-.bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--md-code);background:var(--code-plane);box-shadow:inset 0 0 0 1px var(--inset-chip);border-radius:var(--radius-xs);padding:.1em .4em}
+/* Inline code is its ink and nothing else: no wash, no ring, no padding chip. */
+.bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--md-code)}
 /* A fence's row folds at its spaces: a long command, a path, or a table drawn in a fence reads to
    the card's edge and continues on the next line, where before it left the reader scrolling a box
    with no visible end. The overflow stays for the row that has no space in it at all — it has
    nowhere to fold, so it is scrolled rather than cut — and overflow-wrap:normal is what keeps that
    promise, because the document's own overflow-wrap:anywhere is inherited into the fence and would
    otherwise break a token mid-way. */
-/* The frame's plane stops where every other block stops — on the card's own padding — and its code
-   starts 2px of rule and 16px of padding inside that plane. Until card 1511 the plane hung into the
-   gutter instead, by exactly that inset, so the ink landed on the column's edge; that put the plane
-   18px outside the padding on the left and not on the right, and once card 1510 centred the prose the
-   edge the ink was aligning to had moved anyway. A printed fence is on the paper's edge for the
-   same reason every other block is: the padding it sits inside belongs to the page. */
-/* The design page's code block: a bordered plane at the ladder's first corner, rather than a bleed
-   with a rail. The rail said "this is code" on a page that had no frame around it; the frame says it
-   once, and the fence's own label sits inside that edge. The row still folds at its spaces (below),
-   which is behaviour and not shape. */
-.bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container);border-radius:var(--radius-control);padding:var(--space-3) var(--space-4);overflow:auto;overflow-wrap:normal;white-space:pre-wrap;background:var(--code-plane);font:var(--fs-code)/1.55 var(--font-mono);tab-size:4}
-.bf-md pre code{background:none;padding:0}
-/* A fence that declared a language says which one, above the box and on the box's own left edge:
-   the border plus the padding is where its ink starts, so the caption starts there too. A fence with
-   no language draws none — the label is the block's own fact, not this sheet's guess. */
-.bf-md .md-fence-label{margin:0;padding:0 0 0 calc(var(--space-4) + 1px);font:var(--fw-medium) var(--fs-xs)/1.7 var(--font-ui);color:var(--muted);letter-spacing:.02em}
-.bf-md blockquote{margin-left:0;padding-left:1em;border-left:2px solid var(--dim);color:var(--muted)}
+/* A fence is text on the canvas: no frame, no wash. Its row folds at its spaces, and the overflow
+   stays for the row that has no space in it at all — overflow-wrap:normal keeps the document's
+   inherited anywhere from breaking a token mid-way. */
+.bf-md pre{margin-block:0 1em;padding:var(--space-1) 0;overflow:auto;overflow-wrap:normal;white-space:pre-wrap;font:var(--fs-code)/1.55 var(--font-mono);tab-size:4;box-shadow:inset 0 -2px 0 var(--border)}
+.bf-md pre code{font-size:1em}
+/* A fence that declared a language says which one above it, as a quiet caption closed by the same
+   2px rule a section caption draws. The pre under a labelled caption drops its own closing rule so
+   the pair draws one line; an unlabelled fence keeps the pre's own rule to close it. */
+.bf-md .md-fence-label{margin:0;padding:0 0 var(--space-1);font:var(--fw-medium) var(--fs-xs)/1.7 var(--font-ui);color:var(--muted);letter-spacing:.02em;text-transform:uppercase;box-shadow:inset 0 -2px 0 var(--border)}
+.bf-md .md-fence-label+pre{box-shadow:none}
+.bf-md blockquote{margin-left:0;padding-left:0;color:var(--muted)}
 .bf-md a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px;text-decoration-color:var(--border-strong)}
 .bf-md a:hover{text-decoration-color:var(--accent)}
 .bf-md li.task{list-style:none;margin-left:-1.2em}
 /* The boxes are drawn rather than left native: a disabled native checkbox is UA
    gray in both themes, so the done state could not carry the success colour. */
-.bf-md .md-check{appearance:none;-webkit-appearance:none;width:13px;height:13px;margin:0 6px 0 0;border:1px solid var(--border-strong);border-radius:1px;background:var(--canvas);vertical-align:-2px}
-.bf-md .md-check:checked{border-color:var(--success);background:var(--success) var(--tick) center/11px 11px no-repeat}
+.bf-md .md-check{appearance:none;-webkit-appearance:none;width:13px;height:13px;margin:0 6px 0 0;border:0;box-shadow:inset 0 0 0 1px var(--border-strong);border-radius:1px;background:var(--canvas);vertical-align:-2px}
+.bf-md .md-check:checked{box-shadow:inset 0 0 0 1px var(--success);background:var(--success) var(--tick) center/11px 11px no-repeat}
 .bf-md .md-check:disabled{opacity:1}
 .bf-md table{margin:0;border-collapse:collapse;table-layout:auto;width:100%;font-size:var(--fs-sm)}
 .bf-md .md-table-frame{position:relative;container-type:inline-size}
-/* A table is the design page's own frame: one rounded plane around the whole grid, a head on the
-   document's code wash and a rule in the brand's accent under it, so the three facts a table has —
-   frame, head, rows — are drawn at three different weights rather than by one repeated hairline. */
-/* A table wider than the pane scrolls, and an overlay scrollbar is invisible until it moves: the
-   frame fades both edges from its own plane until the last column is reached. Local covers with
-   scroll-attached shadows is the whole mechanism — no client watches a scroll box, and --md-plane
-   is the property a page sets to say what its document sits on. */
-.bf-md .md-table-wrap{border:1px solid var(--border);border-radius:var(--radius-sm);overflow-x:auto;margin:0 0 1em;background-image:linear-gradient(to right,var(--md-plane) 40%,transparent),linear-gradient(to left,var(--md-plane) 40%,transparent),radial-gradient(farthest-side at 0 50%,var(--border),transparent),radial-gradient(farthest-side at 100% 50%,var(--border),transparent);background-position:0 0,100% 0,0 0,100% 0;background-repeat:no-repeat;background-size:28px 100%,28px 100%,14px 100%,14px 100%;background-attachment:local,local,scroll,scroll}
+/* A table is rows on the canvas: no outer frame, no head wash, no cell grid. A wide table scrolls
+   inside its wrapper without an edge fade — the fade painted a plane the table no longer sits on. */
+.bf-md .md-table-wrap{overflow-x:auto;margin:0 0 1em}
 /* Auto layout gives the prose cell whatever an unbreakable code span leaves, so in a narrow pane a
    ten-row table becomes a 2000px strip of one word per line. The floor makes the table wider than
    the pane instead, and the wrapper scrolls it; a table that still fits is left alone. */
 @container (width <= 600px){.bf-md td{min-width:14em}}
-.bf-md th,.bf-md td{border:0;border-bottom:1px solid var(--border);padding:5px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}
-.bf-md thead th{background:var(--code-plane);border-bottom:2px solid var(--accent);font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--text);letter-spacing:.02em;text-transform:uppercase}
+.bf-md th,.bf-md td{border:0;box-shadow:inset 0 -1px 0 var(--border);padding:5px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}
+/* The head is a caption closed by a 2px rule, and the last row ends the table without a trailing
+   hairline. Rules are drawn with inset shadows, never a border. */
+.bf-md thead th{box-shadow:inset 0 -2px 0 var(--border);font:var(--fw-semibold) var(--fs-xs) var(--font-ui);color:var(--muted);letter-spacing:.02em;text-transform:uppercase}
+.bf-md tbody tr:last-child td{box-shadow:none}
 .bf-md th{white-space:nowrap}
 .bf-md th code,.bf-md td code{white-space:nowrap}
 .bf-md .md-left{text-align:left}
@@ -105,7 +99,10 @@ export const WEB_PROSE_CSS = `/* The document is prose in the UI face: sans head
 .bf-md summary{cursor:pointer;font-weight:var(--fw-medium)}
 .bf-md figure{margin:0 0 1em}
 .bf-md figcaption{color:var(--muted);font-size:var(--fs-sm)}
-.bf-md kbd{display:inline-block;padding:0 5px;box-shadow:inset 0 0 0 1px var(--inset-chip);border-radius:var(--radius-xs);background:var(--code-plane);font:var(--fs-xs)/1.6 var(--font-mono);color:var(--text)}
+/* A key is bracketed mono, like the kit's own .bf-kbd: no key-cap wash or ring. */
+.bf-md kbd{display:inline;padding:0;background:none;box-shadow:none;font:var(--fs-xs)/1.6 var(--font-mono);color:var(--text)}
+.bf-md kbd::before{content:"[";color:var(--dim)}
+.bf-md kbd::after{content:"]";color:var(--dim)}
 /* A mark is the highlighter's paper, not the selection wash: --accent-soft already means "selected"
    on a nav row and on a card's face. */
 .bf-md mark{background:var(--search-soft);color:inherit;padding:0 .1em}

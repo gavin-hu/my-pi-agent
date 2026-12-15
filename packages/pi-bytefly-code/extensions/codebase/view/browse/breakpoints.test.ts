@@ -57,13 +57,6 @@ const PANE_START = 284;
 /** How far the pane's gutter sits inside the header's identity row, from 1440 up. */
 const GUTTER_APART = 8;
 
-/** A fence's 16px padding: v4 draws its frame as an inset hairline, so it takes no layout width and the
- * ink sits the padding alone inside its own plane. */
-const FENCE_OFFSET = 16;
-
-/** The record's hairline plus the document's padding: how far the plane starts inside the column. */
-const PLANE_INSET = 21;
-
 /** The tolerance for a subpixel: both boxes are read at `deviceScaleFactor: 1`. */
 const AT = 1;
 
@@ -353,10 +346,9 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 			expect(narrow.idGutter - narrow.paneGutter).toBe(0);
 		});
 
-		test("lets the prose fill the column and keeps the fence's plane on the card's padding", async () => {
-			// Card 1511's law, with the cap gone: the paragraph is as wide as the column less its two
-			// insets — nothing is centred, because nothing is narrower — the plane starts on the card's
-			// own padding like the table does, and the ink keeps the frame's 18px inside it.
+		test("lets the prose fill the column and rests the fence on the same edge", async () => {
+			// The flat page is cardless: the document carries no inline padding of its own, so the
+			// paragraph, the fence and its ink all start on the column's left edge and fill its width.
 			if (server === undefined || browser === undefined) throw new Error("the suite's page was not served");
 			const { columnLeft, columnWidth } = frameAt("file", WIDE);
 			const page = await browser.newPage({ viewport: { width: WIDE, height: 900 }, deviceScaleFactor: 1 });
@@ -367,10 +359,10 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 				const paragraph = await rowBox(page, ".bf-md > p");
 				const fence = await contentLeft(page, ".bf-md > pre code");
 				const plane = await boxLeft(page, ".bf-md > pre");
-				// One inset on both sides: the card's padding, which the prose now shares with the plane.
-				expect(Math.abs(paragraph.width - (columnWidth - 2 * (paragraph.left - columnLeft)))).toBeLessThanOrEqual(AT);
-				expect(Math.abs(plane - columnLeft - PLANE_INSET)).toBeLessThanOrEqual(AT);
-				expect(Math.abs(fence - plane - FENCE_OFFSET)).toBeLessThanOrEqual(AT);
+				expect(Math.abs(paragraph.left - columnLeft)).toBeLessThanOrEqual(AT);
+				expect(Math.abs(paragraph.width - columnWidth)).toBeLessThanOrEqual(AT);
+				expect(Math.abs(plane - columnLeft)).toBeLessThanOrEqual(AT);
+				expect(Math.abs(fence - plane)).toBeLessThanOrEqual(AT);
 			} finally {
 				await page.close();
 			}
