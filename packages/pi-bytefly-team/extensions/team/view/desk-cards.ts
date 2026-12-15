@@ -218,10 +218,21 @@ const cardsTemplate = String.raw`(function () {
    * The column's signature: the facts its rows print and nothing that moves on its own.
    *
    * A card's title and lane move when the card does; an age is drawn by the ticker and is not one. The
-   * query is in it because a query can empty the list, and two empty lists say different things.
+   * query is in it because a query can empty the list, and two empty lists say different things. The
+   * notices are in it too: the refused files, the cap and the mail nobody holds are drawn under the
+   * rows, so a frame where only one of those moved is still a frame.
    */
-  function signature(sections, query) {
+  function signature(sections, query, page) {
     var parts = ["threads:" + (query || "") + ":" + (board.deskThread || "")];
+    var refused = page.refused === undefined ? [] : page.refused;
+    parts.push(
+      "notices:" +
+        (page.remaining === undefined ? 0 : page.remaining) +
+        ":" +
+        (page.unheld === undefined ? 0 : page.unheld) +
+        ":" +
+        refused.join(","),
+    );
     for (var s = 0; s < sections.length; s++) {
       parts.push("s:" + sections[s].key + ":" + sections[s].threads.length);
       for (var t = 0; t < sections[s].threads.length; t++) {
@@ -249,50 +260,54 @@ const cardsTemplate = String.raw`(function () {
     if (root === null) return;
     var query = board.query === undefined ? "" : board.query;
     var sections = board.sectionsOf(view);
-    var sig = signature(sections, query);
+    var page = view.mail === undefined ? {} : view.mail;
+    var refused = page.refused === undefined ? [] : page.refused;
+    var remaining = page.remaining === undefined ? 0 : page.remaining;
+    var unheld = page.unheld === undefined ? 0 : page.unheld;
+    var sig = signature(sections, query, page);
     if (root.getAttribute("data-sig") === sig) return;
     root.setAttribute("data-sig", sig);
     root.textContent = "";
     // A file this build cannot parse is not a row and not a count: it is a note under the caption,
     // drawn first, so an inbox whose only file is that one does not read as a quiet desk.
-    var refused = view.mail === undefined || view.mail.refused === undefined ? [] : view.mail.refused;
     if (refused.length > 0) root.appendChild(el("p", N.teamEmpty, board.unreadableText(refused)));
     if (sections.length === 0) {
-      root.appendChild(
-        el(
-          "p",
-          N.teamEmpty,
-          board.itemsOf(view).length === 0 || query === ""
-            ? "no mail yet: nothing is waiting, and nothing has been said \u2014 a peer writes here with team send"
-            : "nothing matches \u201c" + query + "\u201d \u2014 the filter names a card by its title, a note, an owner, or #id",
-        ),
-      );
-      return;
-    }
-    var shown = board.deskThread;
-    for (var s = 0; s < sections.length; s++) {
-      var section = el("section", "bf-section");
-      if (sections[s].tone !== "") section.setAttribute("data-tone", sections[s].tone);
-      var count = plural(sections[s].threads.length, "thread");
-      var head = board.paneHead(sections[s].word, count);
-      // The count is a phrase in its own unit, so the caption's own name is said once, here.
-      head.setAttribute("aria-label", sections[s].word + ", " + count);
-      section.appendChild(head);
-      var list = el("ul", N.deskThreads);
-      list.setAttribute("role", "listbox");
-      list.setAttribute("aria-label", sections[s].word);
-      for (var t = 0; t < sections[s].threads.length; t++) {
-        var thread = sections[s].threads[t];
-        list.appendChild(threadRow(view, thread, shown === thread.key, shown === thread.key || (shown === undefined && s === 0 && t === 0)));
+      // Only unheld mail is not a quiet desk: the notice under the rows names it, and the empty
+      // sentence would contradict it. A filter that hid a held thread still names itself.
+      if (unheld === 0 || board.itemsOf(view).length > 0) {
+        root.appendChild(
+          el(
+            "p",
+            N.teamEmpty,
+            board.itemsOf(view).length === 0 || query === ""
+              ? "no mail yet: nothing is waiting, and nothing has been said \u2014 a peer writes here with team send"
+              : "nothing matches \u201c" + query + "\u201d \u2014 the filter names a card by its title, a note, an owner, or #id",
+          ),
+        );
       }
-      section.appendChild(list);
-      root.appendChild(section);
+    } else {
+      var shown = board.deskThread;
+      for (var s = 0; s < sections.length; s++) {
+        var section = el("section", "bf-section");
+        if (sections[s].tone !== "") section.setAttribute("data-tone", sections[s].tone);
+        var count = plural(sections[s].threads.length, "thread");
+        var head = board.paneHead(sections[s].word, count);
+        // The count is a phrase in its own unit, so the caption's own name is said once, here.
+        head.setAttribute("aria-label", sections[s].word + ", " + count);
+        section.appendChild(head);
+        var list = el("ul", N.deskThreads);
+        list.setAttribute("role", "listbox");
+        list.setAttribute("aria-label", sections[s].word);
+        for (var t = 0; t < sections[s].threads.length; t++) {
+          var thread = sections[s].threads[t];
+          list.appendChild(threadRow(view, thread, shown === thread.key, shown === thread.key || (shown === undefined && s === 0 && t === 0)));
+        }
+        section.appendChild(list);
+        root.appendChild(section);
+      }
     }
     // What the cap left out, and the mail nobody holds: the two numbers that keep a deep inbox and a
     // pruned one from reading as a quiet desk. Both count the whole bus, so under a filter they say so.
-    var page = view.mail === undefined ? {} : view.mail;
-    var remaining = page.remaining === undefined ? 0 : page.remaining;
-    var unheld = page.unheld === undefined ? 0 : page.unheld;
     if (remaining > 0) {
       root.appendChild(el("p", N.teamEmpty, plural(remaining, "older message") + (query === "" ? "" : " across the whole bus, whatever the filter")));
     }
