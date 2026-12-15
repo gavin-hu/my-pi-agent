@@ -20,6 +20,7 @@ describe("teamPaths", () => {
 		expect(paths.archive).toBe(join(dir, "archive"));
 		expect(paths.members).toBe(join(dir, "members"));
 		expect(paths.mail).toBe(join(dir, "mail"));
+		expect(paths.human).toBe(join(dir, "human"));
 		expect(paths.claims).toBe(join(dir, "claims"));
 		expect(paths.hosts).toBe(join(dir, "hosts"));
 		// The four files keep the names the two stores gave them: only the root moved.
