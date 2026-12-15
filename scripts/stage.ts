@@ -288,9 +288,13 @@ function skillOwners(): string[] {
 	return [BASE, ...view.carries];
 }
 
-/** The directory one pack declares for a `pi` field, as its own root spells it: `./skills` is `skills`. */
+/** The directory one pack declares for a `pi` field, as its own root spells it: `./themes/*.json` is `themes`. */
 function declaredDir(root: string, field: "skills" | "themes"): string[] {
-	return (manifestOf(root).pi?.[field] ?? []).map((path) => path.replace(/^\.\//, ""));
+	return (manifestOf(root).pi?.[field] ?? []).map((path) => {
+		const declared = path.replace(/^\.\//, "");
+		const dir = posix.dirname(declared);
+		return dir === "." ? declared : dir;
+	});
 }
 
 /**

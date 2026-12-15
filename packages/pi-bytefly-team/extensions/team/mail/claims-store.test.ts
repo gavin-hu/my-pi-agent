@@ -1,7 +1,9 @@
 import { afterAll, describe, expect, test } from "bun:test";
+import { utimesSync } from "node:fs";
 import { readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { busStoreFixture } from "../../../../../test/helpers/bus.ts";
+import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { type ClaimsStore, createClaimsStore } from "./claims-store.ts";
 import { recordTypes } from "./store.ts";
@@ -110,7 +112,7 @@ describe("claims", () => {
 	});
 
 	test("a settle loss gives back only what the batch created, not what the session already held", async () => {
-		const { store, rival } = claimsFixture();
+		const { dir, store, rival } = claimsFixture();
 		// A path this session already holds, before any race — `reclaimHeld` on a resume is the
 		// production call that looks like this.
 		expect((await store.claimAll(["src/a.ts"], "s1", "one", 100)).claimed).toEqual(["src/a.ts"]);
@@ -118,8 +120,11 @@ describe("claims", () => {
 			afterCheck: async () => {
 				// The rival publishes `lib` after this batch's pre-check and before its first create, so
 				// both pass: the settle decides that `lib/x` loses. `src/a.ts` was not this batch's, and a
-				// session that gave it back would have lost a claim it legitimately held.
+				// session that gave it back would have lost a claim it legitimately held. State the rival's
+				// write time: a filesystem tick coarser than the two writes would tie the mtimes and hand the
+				// race to the smaller owner instead.
 				await rival.claimAll(["lib"], "s2", "two", 101);
+				utimesSync(busPaths(dir).claimOf("lib"), 0, 0);
 			},
 		});
 		expect(lost.claimed).toEqual([]);

@@ -14,7 +14,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { ALL_IN_ONE, PUBLISHED } from "./packages.ts";
 import { CASE_BUDGET_MS } from "../test/helpers/budget.ts";
 import {
@@ -294,14 +294,14 @@ describe("the five names this workspace publishes", () => {
 		// directory: the all-in-one used to copy the base's `skills/` alone, so `board-triage` shipped
 		// in the team tarball and reachable from no other install. Both directions are the claim.
 		const owned = [...new Bun.Glob("packages/*/skills/*/SKILL.md").scanSync({ cwd: join(import.meta.dir, "..") })].map(
-			(file) => file.split("/").at(-2) ?? file,
+			(file) => basename(dirname(file)),
 		);
 		expect(owned.length, "the packs carry the skills this case compares").toBeGreaterThan(1);
 		const into = mkdtempSync(join(tmpdir(), "pi-stage-skills-"));
 		try {
 			const dir = stage(ALL_IN_ONE, into);
-			const staged = [...new Bun.Glob("skills/*/SKILL.md").scanSync({ cwd: dir })].map(
-				(file) => file.split("/").at(-2) ?? file,
+			const staged = [...new Bun.Glob("skills/*/SKILL.md").scanSync({ cwd: dir })].map((file) =>
+				basename(dirname(file)),
 			);
 			expect(staged.sort(), "the all-in-one's skills are every pack's skills").toEqual([...new Set(owned)].sort());
 		} finally {

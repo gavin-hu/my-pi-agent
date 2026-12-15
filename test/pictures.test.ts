@@ -19,6 +19,7 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
+import { posixPath } from "./helpers/files.ts";
 import { imageSize } from "./helpers/image.ts";
 import sizes from "./helpers/picture-sizes.json" with { type: "json" };
 import { repo } from "../scripts/theme.ts";
@@ -41,7 +42,7 @@ function picturesIn(dir: string): string[] {
 		for (const name of readdirSync(path).sort()) {
 			const child = join(path, name);
 			if (statSync(child).isDirectory()) walk(child);
-			else if (IMAGE.test(name)) found.push(relative(repo, child));
+			else if (IMAGE.test(name)) found.push(posixPath(relative(repo, child)));
 		}
 	};
 	walk(join(repo, dir));
@@ -116,7 +117,7 @@ describe("a page and the picture beside it", () => {
 					if (!name.startsWith("_") && name !== "assets") walk(path);
 					continue;
 				}
-				if (name.endsWith(".md")) found.push(relative(repo, path));
+				if (name.endsWith(".md")) found.push(posixPath(relative(repo, path)));
 			}
 		};
 		walk(join(repo, "docs"));

@@ -14,8 +14,9 @@
 
 import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix, win32 } from "node:path";
 import { describe, expect, test } from "bun:test";
+import { lastSegment, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { PROFILE_PREFIX } from "../scripts/capture/profile.ts";
 import { browserRecordPath, reapBrowsers, recordBrowser, type ReapSeams } from "./helpers/slots/browsers.ts";
 import { recordPath, slotDir, slotsRoot } from "./helpers/slots/dir.ts";
@@ -94,9 +95,41 @@ describe("the reap", () => {
 
 		expect(killed).toEqual([222]);
 		expect(reaped).toEqual([{ ownerPid: 111, browserPid: 222, dir }]);
-		expect(readdirSync(dir)).not.toContain(profile.split("/").at(-1) ?? "");
+		expect(readdirSync(dir)).not.toContain(lastSegment(profile));
 		expect(readdirSync(join(root, "browsers"))).toEqual([]);
 		expect(lines[0]).toContain("dropped browser pid 222 left by pid 111");
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("recognises a quoted argument, as a Windows command line spells it", () => {
+		const root = machine();
+		const dir = slotDir(root, 0);
+		mkdirSync(dir, { recursive: true });
+		profileAt(dir);
+		const { seams, killed, living, args } = world();
+		living.add(222);
+		args.set(222, `... --user-data-dir="${posixPath(dir)}" ...`);
+		recordBrowser(root, { ownerPid: 111, browserPid: 222, dir });
+
+		reapBrowsers(root, seams());
+
+		expect(killed).toEqual([222]);
+		rmSync(root, { recursive: true, force: true });
+	});
+
+	test("recognises a backslash-spelled argument, comparing both paths through posixPath", () => {
+		const root = machine();
+		const dir = slotDir(root, 0);
+		mkdirSync(dir, { recursive: true });
+		profileAt(dir);
+		const { seams, killed, living, args } = world();
+		living.add(222);
+		args.set(222, `... --user-data-dir=${posixPath(dir).split(posix.sep).join(win32.sep)} ...`);
+		recordBrowser(root, { ownerPid: 111, browserPid: 222, dir });
+
+		reapBrowsers(root, seams());
+
+		expect(killed).toEqual([222]);
 		rmSync(root, { recursive: true, force: true });
 	});
 

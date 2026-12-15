@@ -9,6 +9,7 @@
 import { describe, expect, test, afterAll } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { tempDir } from "../../../../../test/helpers/env.ts";
 import { makeStore } from "../../../../../test/helpers/fixtures/picker.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
@@ -18,7 +19,6 @@ import { UNTRUSTED_SETTINGS_NOTE } from "./settings.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
-
 interface RuntimeBootOptions {
 	app?: Settings;
 	globalDoc?: Record<string, unknown>;
@@ -348,7 +348,7 @@ describe("settings runtime", () => {
 		expect(await runtime.reset("project", "notify.enabled")).toBe(false);
 
 		expect(notices.at(-1)).toBe(
-			`Desktop notifications is set in Global (${globalPath}); press s to change or reset it there.`,
+			`Desktop notifications is set in Global (${posixPath(globalPath)}); press s to change or reset it there.`,
 		);
 		expect(JSON.parse(readText(globalPath))).toEqual({ notify: { enabled: true } });
 		expect(runtime.isDirty()).toBe(false);

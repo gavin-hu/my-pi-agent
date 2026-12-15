@@ -20,6 +20,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
+import { isInside, normalizeTarget, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { PROFILE_PREFIX } from "../../../scripts/capture/profile.ts";
 import { reapedLine } from "./lines.ts";
 
@@ -119,17 +120,65 @@ function processAlive(pid: number): boolean {
 /**
  * A process's own command line, which is how the second identity is read.
  *
- * `ps` is the one thing every platform this package supports has; a caller that cannot ask answers
- * `undefined`, and an identity nobody could read is never a reason to kill.
+ * `ps` answers on POSIX; Windows has no `ps`, so PowerShell's CIM reads the same field there. A caller
+ * that cannot ask answers `undefined`, and an identity nobody could read is never a reason to kill.
  */
 function commandLine(pid: number): string | undefined {
 	try {
-		const run = spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf-8" });
+		const run =
+			process.platform === "win32"
+				? spawnSync(
+						"powershell",
+						[
+							"-NoProfile",
+							"-NonInteractive",
+							"-Command",
+							`(Get-CimInstance Win32_Process -Filter "ProcessId = ${pid}").CommandLine`,
+						],
+						{ encoding: "utf-8", windowsHide: true },
+					)
+				: spawnSync("ps", ["-o", "args=", "-p", String(pid)], { encoding: "utf-8", windowsHide: true });
 		const text = run.stdout?.trim();
 		return text === undefined || text === "" ? undefined : text;
 	} catch {
 		return undefined;
 	}
+}
+
+/** One token of a command line, keeping its quotes so a path can carry a space. */
+function commandTokens(args: string): string[] {
+	const tokens: string[] = [];
+	let current = "";
+	let quote: string | undefined;
+	for (const char of args) {
+		if (quote !== undefined) {
+			if (char === quote) quote = undefined;
+			current += char;
+		} else if (char === '"' || char === "'") {
+			quote = char;
+			current += char;
+		} else if (/\s/.test(char)) {
+			if (current !== "") {
+				tokens.push(current);
+				current = "";
+			}
+		} else {
+			current += char;
+		}
+	}
+	if (current !== "") tokens.push(current);
+	return tokens;
+}
+
+/** The `--user-data-dir` value an argv carries, in the POSIX spelling this package compares in. */
+function userDataDir(args: string): string | undefined {
+	const marker = "--user-data-dir=";
+	for (const token of commandTokens(args)) {
+		const unwrapped = normalizeTarget(token);
+		if (!unwrapped.startsWith(marker)) continue;
+		return posixPath(normalizeTarget(unwrapped.slice(marker.length)));
+	}
+	return undefined;
 }
 
 /**
@@ -142,7 +191,8 @@ function commandLine(pid: number): string | undefined {
 function isOurs(pid: number, dir: string, argsOf: (pid: number) => string | undefined): boolean {
 	const args = argsOf(pid);
 	if (args === undefined) return false;
-	return args.includes(`--user-data-dir=${dir}`);
+	const found = userDataDir(args);
+	return found !== undefined && found === posixPath(normalizeTarget(dir));
 }
 
 /** The profile directories directly inside `dir`: the one file a boot leaves behind. */
@@ -154,11 +204,6 @@ function profilesIn(dir: string): string[] {
 		return [];
 	}
 	return names.filter((name) => name.startsWith(PROFILE_PREFIX)).map((name) => join(dir, name));
-}
-
-/** Whether `dir` is one this package made, so a record cannot be talked into removing somebody else's. */
-function inside(root: string, dir: string): boolean {
-	return dir === root || dir.startsWith(`${root}/`);
 }
 
 /** Where a reap reads its liveness, its identity, its kill and its report from. */
@@ -207,7 +252,7 @@ export function reapBrowsers(root: string, seams: ReapSeams = {}): Reaped[] {
 				// A browser that went between the read and the signal is the ordinary case.
 			}
 		}
-		if (inside(root, record.dir)) {
+		if (isInside(root, record.dir)) {
 			for (const profile of profilesIn(record.dir)) rmSync(profile, { recursive: true, force: true });
 		}
 		try {
