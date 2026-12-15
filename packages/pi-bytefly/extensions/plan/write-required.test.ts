@@ -40,7 +40,7 @@ const BODY = [
 	"",
 	"## Risks",
 	"",
-	"- A burst from one key is refused — the suite names the boundary",
+	"- A burst from one key is refused — guard: the suite names the boundary",
 	"",
 	"## Verification",
 	"",
@@ -50,8 +50,8 @@ const BODY = [
 	"",
 	"## Steps",
 	"",
-	"- [ ] Add the bucket",
-	"- [ ] Wire the middleware",
+	"- [ ] Add the bucket — gate: judged",
+	"- [ ] Wire the middleware — gate: judged",
 	"",
 	"## Files",
 	"",
@@ -108,7 +108,9 @@ describe("a plan a review cannot be held to", () => {
 	});
 
 	test("`## Steps` holding no step is refused for the list, not the heading", () => {
-		const message = refusalOf({ content: BODY.replace("- [ ] Add the bucket\n- [ ] Wire the middleware\n", "") });
+		const message = refusalOf({
+			content: BODY.replace("- [ ] Add the bucket — gate: judged\n- [ ] Wire the middleware — gate: judged\n", ""),
+		});
 		expect(message).toContain("`## Steps` holds no step");
 	});
 
@@ -154,7 +156,10 @@ describe("a plan a review cannot be held to", () => {
 		// The review reads every row of `sectionProblems`, so the rule is one row beside the rest and
 		// never a first refusal that hides them.
 		const problems = sectionProblems(
-			withoutOutcome().replace("- A burst from one key is refused — the suite names the boundary", "Nothing much."),
+			withoutOutcome().replace(
+				"- A burst from one key is refused — guard: the suite names the boundary",
+				"Nothing much.",
+			),
 		);
 		expect(problems.some((problem) => problem.includes("`## Goal` is empty"))).toBe(true);
 		expect(problems.some((problem) => problem.includes("`## Risks` states no risk"))).toBe(true);
@@ -324,7 +329,7 @@ describe("the heading a compose leaves", () => {
 
 	/** The body with a step list under a heading this build does not write. */
 	function misplaced(): string {
-		const list = "- [ ] Add the bucket\n- [ ] Wire the middleware";
+		const list = "- [ ] Add the bucket — gate: judged\n- [ ] Wire the middleware — gate: judged";
 		return BODY.replace(`## Steps\n\n${list}\n\n`, "").replace("## Context", `## Approach\n\n${list}\n\n## Context`);
 	}
 

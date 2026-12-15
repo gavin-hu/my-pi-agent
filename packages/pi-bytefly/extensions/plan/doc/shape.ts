@@ -19,9 +19,9 @@
  */
 
 import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
+import { isFileLine, isMarkerOnly, malformedFileMarks, markedFiles, writtenFiles } from "./files.ts";
 import { extractPlanSteps } from "./projections.ts";
-import { FENCE, itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
+import { attributeOf, FENCE, itemsOf, lineAttributeOf, sectionBodyOf, sectionRange } from "./scan.ts";
 import { type SectionId, sectionById, sectionTitle } from "./sections.ts";
 import { scanVerification } from "./verification.ts";
 
@@ -188,6 +188,20 @@ function firstLineOf(body: string, id: SectionId): string | undefined {
 		.find((line) => line !== "");
 }
 
+/** A section body's 0-based line as the 1-based document line a reviewer counts to. */
+function documentLineOf(body: string, id: SectionId, relative: number, throughDeeper = false): number {
+	const range = sectionRange(body, sectionTitle(id), throughDeeper ? { throughDeeper: true } : {});
+	return (range === undefined ? 0 : range.start + 2) + relative;
+}
+
+/** Whether a section carries the line that declares it has nothing to say. */
+function declaresNone(text: string): boolean {
+	return text.split("\n").some((line) => {
+		const attribute = lineAttributeOf(line);
+		return attribute?.key === "none" && attribute.text === "";
+	});
+}
+
 /**
  * The claim `## Outcome` owes, and the one section with no `— none` escape.
  *
@@ -224,11 +238,48 @@ function contractsProblems(body: string): ShapeFault[] {
 }
 
 /** `## Risks` is a risk or the line that says there is none, and never a paragraph saying nothing. */
-function risksProblems(body: string): ShapeFault[] {
+function risksProblems(body: string, reader: ShapeReader): ShapeFault[] {
 	const risks = sectionBodyOf(body, "risks");
-	return risks !== undefined && !holdsStructure(risks)
-		? [fault("risks", "states no risk: a bullet each, or `— none: why`")]
-		: [];
+	if (risks === undefined) return [];
+	if (!holdsStructure(risks)) return [fault("risks", "states no risk: a bullet each, or `— none: why`")];
+	if (reader !== "write") return [];
+	return itemsOf(risks)
+		.filter((item) => attributeOf(item.text)?.key !== "guard")
+		.map((item) =>
+			fault(
+				"risks",
+				"has no guard: end the risk with `— guard: <what stops it>`",
+				documentLineOf(body, "risks", item.line),
+				clipText(item.raw, 60),
+			),
+		);
+}
+
+/** `## Rules` is optional, and when written it owes bullets or a declared absence; a table reads as nothing. */
+function rulesProblems(body: string, reader: ShapeReader): ShapeFault[] {
+	if (reader !== "write") return [];
+	const rules = sectionBodyOf(body, "rules");
+	if (rules === undefined) return [];
+	const problems = tableProblem(body, "rules");
+	if (itemsOf(rules).length === 0 && !declaresNone(rules)) {
+		problems.push(fault("rules", "states no rule: a bullet each, or `— none: why` there are none"));
+	}
+	return problems;
+}
+
+/** `## Context`'s `— files:` marks, when each entry is a marker and a path. */
+function contextProblems(body: string, reader: ShapeReader): ShapeFault[] {
+	if (reader !== "write") return [];
+	const context = sectionBodyOf(body, "context");
+	if (context === undefined) return [];
+	return malformedFileMarks(context).map((mark) =>
+		fault(
+			"context",
+			"has a malformed file mark: each entry is `+`, `~` or `−`, then a bare or backticked path",
+			documentLineOf(body, "context", mark.line),
+			clipText(mark.text, 60),
+		),
+	);
 }
 
 /**
@@ -247,8 +298,23 @@ function verificationProblems(body: string, reader: ShapeReader): ShapeFault[] {
 /** `## Steps` owes a step on the write path, and no table on either: a stored plan's list is the writer's. */
 function stepsProblems(body: string, reader: ShapeReader): ShapeFault[] {
 	const problems = tableProblem(body, "steps");
-	if (reader === "write" && extractPlanSteps(body).length === 0) {
+	if (reader !== "write") return problems;
+	if (extractPlanSteps(body).length === 0) {
 		problems.push(fault("steps", "holds no step: one outcome per top-level item, nested bullets for detail"));
+	}
+	const steps = sectionBodyOf(body, "steps", { throughDeeper: true });
+	if (steps === undefined) return problems;
+	for (const item of itemsOf(steps)) {
+		const gate = attributeOf(item.text);
+		if (gate?.key === "gate" && gate.value !== undefined) continue;
+		problems.push(
+			fault(
+				"steps",
+				"has no gate: end the step with `— gate: <command>` or `— gate: judged`",
+				documentLineOf(body, "steps", item.line, true),
+				clipText(item.raw, 60),
+			),
+		);
 	}
 	return problems;
 }
@@ -339,11 +405,10 @@ function taught(id: SectionId): Pick<ShapeRule, "teaches" | "specimen"> {
 
 export const SHAPE_RULES: readonly ShapeRule[] = [
 	{ id: "outcome", ...taught("outcome"), check: (body) => outcomeProblems(body) },
-	{ id: "context", ...taught("context") },
-	{ id: "rules", ...taught("rules") },
+	{ id: "context", ...taught("context"), check: contextProblems },
+	{ id: "rules", ...taught("rules"), check: rulesProblems },
 	{ id: "contracts", ...taught("contracts"), check: (body) => contractsProblems(body) },
-	// The guard is taught now and refused with the rename that brings the section's own name.
-	{ id: "risks", ...taught("risks"), check: (body) => risksProblems(body) },
+	{ id: "risks", ...taught("risks"), check: risksProblems },
 	{ id: "verification", ...taught("verification"), check: verificationProblems },
 	{ id: "steps", ...taught("steps"), check: stepsProblems },
 	{ id: "files", ...taught("files"), check: (body) => fileChangesProblems(body) },

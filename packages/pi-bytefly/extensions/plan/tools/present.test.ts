@@ -59,7 +59,7 @@ describe("plan present", () => {
 			planPath,
 			planCtx({
 				select: "approve",
-				branch: planTodoBranch([{ content: "Wire the limiter", status: "pending" }]),
+				branch: planTodoBranch([{ content: "Wire the limiter — gate: judged", status: "pending" }]),
 				cwd: root,
 			}).ctx,
 		);

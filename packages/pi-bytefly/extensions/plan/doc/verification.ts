@@ -273,18 +273,14 @@ export function scanVerification(body: string): VerificationScan {
 		if (slot.item !== undefined) claims.push(claimOf(slot.item, claims.length + 1));
 	}
 	const faults = slots.flatMap((slot) => slot.faults);
-	if (slots.length === 0) {
-		faults.push({
-			text: "",
-			reader: "write",
-			words: `is empty: line 1 is ${OPENER_SHAPE}`,
-		});
-	}
 	if (claims.length === 0) {
 		faults.push({
 			text: "",
 			reader: "write",
-			words: `holds no claim: the opener is not a claim — write at least one ${CLAIM_SHAPE} line`,
+			words:
+				opener === undefined
+					? `holds no claim: write at least one ${CLAIM_SHAPE} line`
+					: `holds no claim: the opener is not a claim — write at least one ${CLAIM_SHAPE} line`,
 		});
 	}
 	faults.sort((a, b) => (a.line ?? 0) - (b.line ?? 0));
@@ -414,60 +410,41 @@ function classify(body: string): Slot[] | undefined {
 			break;
 		}
 		const item = itemAt.get(at);
-		if (first) {
-			const openerShape = kindOfLine(trimmed);
-			if (openerShape === undefined) {
-				const claim = claimIn(item);
+		const openerShape = kindOfLine(trimmed);
+		if (openerShape !== undefined) {
+			if (!first) {
 				slots.push({
 					kind: "near",
 					line: at,
-					...(claim === undefined ? {} : { item: claim }),
 					faults: [
-						fault(
-							at,
-							trimmed,
-							kindBulletOf(item) === undefined
-								? `is not the opener: the section's first line is ${OPENER_SHAPE}, and a claim's box goes below it`
-								: LIST_MARKER,
-						),
+						fault(at, trimmed, `is a second \`— ${openerShape.kind}:\`: the section has one opener, on its first line`),
 					],
 				});
-			} else {
-				const read = readingsOf(openerShape.declared.value);
-				slots.push(
-					read.ok
-						? {
-								kind: "opener",
-								line: at,
-								opener: { key: openerShape.kind, readings: read.readings, line: at },
-								faults: [],
-							}
-						: {
-								kind: "near",
-								line: at,
-								faults: [
-									{
-										line: at,
-										text: clipText(trimmed, 60),
-										words: kindRefusal(openerShape.kind, openerShape.declared.value, read.reason),
-									},
-								],
-							},
-				);
+				continue;
 			}
+			const read = readingsOf(openerShape.declared.value);
+			slots.push(
+				read.ok
+					? {
+							kind: "opener",
+							line: at,
+							opener: { key: openerShape.kind, readings: read.readings, line: at },
+							faults: [],
+						}
+					: {
+							kind: "near",
+							line: at,
+							faults: [
+								{
+									line: at,
+									text: clipText(trimmed, 60),
+									words: kindRefusal(openerShape.kind, openerShape.declared.value, read.reason),
+								},
+							],
+						},
+			);
 			// The section's first line owns its continuation too: a wrapped opener is one fact.
 			if (item !== undefined) at = item.end;
-			continue;
-		}
-		const openerShape = kindOfLine(trimmed);
-		if (openerShape !== undefined) {
-			slots.push({
-				kind: "near",
-				line: at,
-				faults: [
-					fault(at, trimmed, `is a second \`— ${openerShape.kind}:\`: the section has one opener, on its first line`),
-				],
-			});
 			continue;
 		}
 		if (item !== undefined) {
@@ -497,14 +474,14 @@ function classify(body: string): Slot[] | undefined {
 			slots.push({
 				kind: "near",
 				line: at,
-				faults: [fault(at, trimmed, `opens with a dash: a claim is ${CLAIM_SHAPE}, and the opener is line 1`)],
+				faults: [fault(at, trimmed, `opens with a dash: a claim is ${CLAIM_SHAPE}, and an opener belongs on line 1`)],
 			});
 			continue;
 		}
 		slots.push({
 			kind: "prose",
 			line: at,
-			faults: [fault(at, trimmed, "is prose: the section holds the opener and claims, nothing else")],
+			faults: [fault(at, trimmed, "is prose: the section holds claims and an optional opener, nothing else")],
 		});
 	}
 	return slots;
