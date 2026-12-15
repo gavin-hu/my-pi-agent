@@ -519,6 +519,35 @@ export function menu(options: MenuOptions): Html {
 	);
 }
 
+/** Options for {@link outline}: the list a page's sections are read from. */
+export interface OutlineOptions {
+	/** Visible title, escaped. */
+	title: string;
+	/** Element id on the title and the anchor `aria-labelledby` names; absent writes neither. */
+	titleId?: string;
+	/** Element id on the list, for the client that fills it. */
+	listId?: string;
+	/** A page's own class, code-authored, appended after the kit's. */
+	className?: string;
+}
+
+/**
+ * A document's section outline: the kit's `bf-outline` recipe around the list a page fills.
+ *
+ * The markup is one shape — a `nav` labelled by its title, the title over a `bf-outline__list` — so
+ * a page supplies the list's id and its own class and nothing else. The title is escaped, and the
+ * list starts empty: the page's client fills it through the list's id, as the plan review's does.
+ */
+export function outline(options: OutlineOptions): Html {
+	const classes = options.className === undefined ? "bf-outline" : `bf-outline ${options.className}`;
+	const titleId = options.titleId === undefined ? "" : ` id="${escapeHtml(options.titleId)}"`;
+	const labelled = options.titleId === undefined ? "" : ` aria-labelledby="${escapeHtml(options.titleId)}"`;
+	const listId = options.listId === undefined ? "" : ` id="${escapeHtml(options.listId)}"`;
+	return raw(
+		`<nav class="${classes}"${labelled}><p class="bf-outline__title"${titleId}>${escapeHtml(options.title)}</p><ul class="bf-outline__list"${listId}></ul></nav>`,
+	);
+}
+
 /** One row of the keyboard sheet: the key or chord, and what it does. */
 export interface KeyHint {
 	/** The key or chord, one `<kbd>` per entry; a single string is one key, chord, or alias run. */

@@ -264,8 +264,8 @@ describe("the rail's numbers", () => {
 		const counters = dom.renderOutline(list as unknown as ClientNode, entries);
 		const row = list.children[0]?.children[0];
 		const span = (className: string) => row?.children.find((child) => child.className === className);
-		expect(span("review-nav__size")?.getAttribute("role")).toBe("img");
-		expect(span("review-nav__size")?.getAttribute("aria-label")).toBe("4 blocks");
+		expect(span("review-outline__size")?.getAttribute("role")).toBe("img");
+		expect(span("review-outline__size")?.getAttribute("aria-label")).toBe("4 blocks");
 
 		// The count is drawn empty and named as the facts fill it, because the number and its subject
 		// are one fact: the rail cannot print one without the other.
@@ -275,8 +275,8 @@ describe("the rail's numbers", () => {
 		} finally {
 			restore();
 		}
-		expect(span("review-nav__count")?.textContent).toBe("1");
-		expect(span("review-nav__count")?.getAttribute("role")).toBe("img");
-		expect(span("review-nav__count")?.getAttribute("aria-label")).toBe("1 note");
+		expect(span("review-outline__count")?.textContent).toBe("1");
+		expect(span("review-outline__count")?.getAttribute("role")).toBe("img");
+		expect(span("review-outline__count")?.getAttribute("aria-label")).toBe("1 note");
 	});
 });

@@ -16,7 +16,14 @@
  */
 
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
-import { keysSheet, liveChip, menu, reloadChip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import {
+	keysSheet,
+	liveChip,
+	menu,
+	outline,
+	reloadChip,
+	tabTitle,
+} from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 import { pageFrame } from "@gavin-hu/pi-bytefly/lib/surface/page/frame.ts";
 import { coarsePointer, hoverless, motionAllowed } from "@gavin-hu/pi-bytefly/lib/surface/web/media.ts";
@@ -139,31 +146,23 @@ ${WEB_LAYER_CSS}
    second line for "Comments", at 8px a side. */
 #review-view{flex-wrap:nowrap}
 #review-view .bf-tabs__item{padding-left:8px;padding-right:8px}
-.review-nav{min-width:0}
-/* The caption is the list's first row: the same 32px rhythm, a token line height. */
-.review-nav__title{display:flex;align-items:center;min-height:32px;margin:0;font:var(--fw-semibold) var(--fs-sm)/var(--lh-snug) var(--font-ui);color:var(--muted)}
-.review-nav ul{list-style:none;margin:0;padding:0}
-.review-nav a{display:flex;align-items:center;gap:var(--space-2);min-height:32px;padding:0 8px;border-radius:var(--radius-sm);color:var(--muted);font-size:var(--fs-sm);line-height:var(--lh-snug)}
-/* A hover is a wash beside the current row, not the current row's own paper: the accent wash marks
-   what is selected, and the accent on it was the same 4.27:1 the pressed segment wore. */
-.review-nav a:hover{background:var(--surface);color:var(--text);text-decoration:none}
-.review-nav a[aria-current="true"]{background:var(--accent-soft);color:var(--text);font-weight:var(--fw-semibold)}
-.review-nav__link{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The kit's outline owns the row, the label and the current mark; the page keeps only the slots
+   its rail adds beside a link and its level indents. */
 /* One row height, not a spine (card 1631 reverses 1515): the outline is a list to navigate and the
    size is the number beside the name, so every row keeps one rhythm instead of drawing each
    section's length as its height. */
-.review-nav__size{flex:0 0 auto;margin-left:auto;font:var(--fs-xs) var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
-.review-nav a[aria-current="true"] .review-nav__size{color:var(--text)}
-.review-nav__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+.review-outline__size{flex:0 0 auto;margin-left:auto;font:var(--fs-xs) var(--font-ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.bf-outline__link[aria-current="true"] .review-outline__size{color:var(--text)}
+.review-outline__count{flex:0 0 auto;min-width:18px;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--text);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
 /* A section that shrank since the last review: how many blocks it no longer holds. A quiet fact
    like the size number — no plane of its own, --muted on the row and --text when the row is
    current — because "--muted on --accent-soft" measured 4.20:1 on the rail in dark. */
-.review-nav__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
-.review-nav a[aria-current="true"] .review-nav__removed{color:var(--text)}
-.review-changed{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--accent)}
-.review-nav .lvl-2 a{padding-left:18px}
-.review-nav .lvl-3 a{padding-left:30px}
-.review-nav .lvl-4 a,.review-nav .lvl-5 a,.review-nav .lvl-6 a{padding-left:42px}
+.review-outline__removed{flex:0 0 auto;min-width:18px;padding:0 5px;color:var(--muted);font:var(--fs-xs)/18px var(--font-ui);text-align:center}
+.bf-outline__link[aria-current="true"] .review-outline__removed{color:var(--text)}
+.review-outline__changed{flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.review-outline__item--2 .bf-outline__link{padding-left:18px}
+.review-outline__item--3 .bf-outline__link{padding-left:30px}
+.review-outline__item--4 .bf-outline__link,.review-outline__item--5 .bf-outline__link,.review-outline__item--6 .bf-outline__link{padding-left:42px}
 /* The revision chip and its list: one control beside the plan's path, a panel over the document, and
    nothing that moves the row it is in. Drawn hidden; the client shows it only when the plan keeps a
    revision. The kit owns the disclosure, its upward anchor and its scroll cap; the page names the
@@ -356,14 +355,14 @@ ${collapsedShell(
 .review-panel--head #review-view{max-width:26rem}
 .review-facts{flex-direction:row;flex-wrap:wrap;gap:var(--space-3) var(--space-5)}
 /* The disclosure names the outline, so the panel's own title would be the same word twice. */
-.review-nav__title{display:none}
+.review-outline .bf-outline__title{display:none}
 /* One section per row, indented by level: the flat wrap it replaces was a cloud of eight equal
    words with no hierarchy, and the desk's indents are the hierarchy the band was throwing away.
    The fold's own order is #731's — state, then the outline — under one sticky row, so opening it
    shows the state block and as much list as the capped band leaves, and scrolling the band moves
    the list up under the row that shuts it. */
-.review-nav ul{display:block;margin:0}
-.review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}`,
+.review-outline .bf-outline__list{display:block;margin:0}
+.review-outline .bf-outline__link{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}`,
 )}
 /* The notes' rows come after the collapse, which states two of them at its own width: a later word
    is what gives the pane its 45% and the notes their 55%. */
@@ -371,7 +370,7 @@ ${WEB_NOTES_ROWS_CSS}
 /* A tablet in landscape keeps the column at 1024 but not the mouse: the rows are the target a
    thumb needs whether the shell has collapsed or not. One rule, outside the desk's own rhythm —
    the base row is 32, so this only raises it to 44. */
-${coarsePointer(".review-nav a{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}")}
+${coarsePointer(".review-outline .bf-outline__link{min-height:44px;padding-top:0;padding-bottom:0;align-items:center}")}
 /* The rest of a finger's targets (#1678). The block's plus button keeps its 24px disc: it sits in a
    26px rail with a 34px gutter in front of the text, so a 44px disc would sit on the first 10px of
    the sentence it comments on. Its hit area grows instead — the ring reaches over the gutter, where
@@ -464,7 +463,12 @@ ${tabStrip({
 <p class="review-note" id="review-note"><span id="review-note-view" aria-live="polite"></span> <span id="review-view-why" hidden></span></p>
 </div>`
 		: undefined;
-	const railList = `<nav class="review-nav" aria-labelledby="outline-title"><p class="review-nav__title" id="outline-title">Sections</p><ul id="outline-list"></ul></nav>`;
+	const railList = outline({
+		title: "Sections",
+		titleId: "outline-title",
+		listId: "outline-list",
+		className: "review-outline",
+	});
 	const band = `<span class="review-sections__name">Sections</span><span class="review-band"><span class="review-band__chip review-band__chip--view" id="band-view">All</span><span class="review-band__chip" id="band-steps"></span><span class="review-band__chip" id="band-comments">0</span></span>`;
 	// The plan's own history, beside the plan's own name: a revision is a property of the file, and the
 	// header carries the page's condition (#1740).
