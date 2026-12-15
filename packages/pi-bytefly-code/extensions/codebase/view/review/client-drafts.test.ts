@@ -143,7 +143,7 @@ describe("the draft store", () => {
 				"data-parent": "c2",
 			},
 		});
-		const area = fakeNode(fake.doc, "textarea", { className: "rv-compose__area" });
+		const area = fakeNode(fake.doc, "textarea", { className: "bf-textarea" });
 		area.value = "half written";
 		wrap.appendChild(area);
 		fake.doc.body.appendChild(wrap);

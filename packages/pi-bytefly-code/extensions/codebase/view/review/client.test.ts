@@ -79,6 +79,16 @@ describe("the review bundle", () => {
 		expect(REVIEW_CSS, "no literal gutter arithmetic").not.toContain("132px");
 	});
 
+	test("draws its composer and thread with the kit's classes, with no local reset", () => {
+		expect(REVIEW_CSS).not.toContain(".rv-compose__");
+		expect(REVIEW_CSS).not.toContain(".rv-thread .bf-comment{");
+		expect(REVIEW_CLIENT_JS).toContain('"rv-compose bf-composer"');
+		expect(REVIEW_CLIENT_JS).toContain('"bf-composer__head"');
+		expect(REVIEW_CLIENT_JS).toContain('"bf-textarea"');
+		expect(REVIEW_CLIENT_JS).toContain('"bf-composer__row"');
+		expect(REVIEW_DRAFTS_JS).toContain('wrap.querySelector(".bf-textarea")');
+	});
+
 	test("keeps an unsent composer by the id it carries, across the snapshot it was typed on", () => {
 		expect(REVIEW_CLIENT_JS).toContain('var DRAFT_KEY = "rv-review-drafts";');
 		// One record per draft, and the record's rev is provenance rather than the write's gate:

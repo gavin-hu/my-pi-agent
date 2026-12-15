@@ -551,7 +551,7 @@ export async function withFilePage(
 export async function startComment(page: Page, text: string): Promise<void> {
 	await page.locator(".bf-diff-line--add .browse-diff-no").filter({ hasText: /^\d+$/ }).first().click();
 	await page.locator("#rv-sel-comment").click();
-	await page.locator(".rv-compose__area").fill(text);
+	await page.locator(".bf-textarea").fill(text);
 }
 
 /**
