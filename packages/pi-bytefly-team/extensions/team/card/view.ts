@@ -1,18 +1,4 @@
-/**
- * The snapshot: the one shape the page knows, built on the server.
- *
- * The browser is a dumb renderer over this record, so the lanes, the counts, the
- * rollup, and the store's size are decided in one place and a client cannot invent
- * a state the model surface would not report. `sig` is what makes a push cheap:
- * the page is re-sent only when a card's revision moved.
- *
- * `where` is the store's own path, shortened, so a reader can tell which directory
- * a shared board is filed under — and so nothing here needs a "remote" variant that
- * no backend produces. `repo` and `root` are the same board said aloud: the repository
- * root's own name, which a tab can carry, and its whole path for the hover title.
- *
- * Pure: the caller supplies the cards, the clock, and the sizes it read.
- */
+/** The snapshot: the one shape the page knows, built on the server from cards, seat and bus. */
 
 import { homedir } from "node:os";
 import type { HostRecord } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
@@ -49,14 +35,7 @@ import { refusedSuffix, rosterSignature, type TeammateRow, teammatesOf, type Vie
 
 export type { TeammateRow, ViewTeammate };
 
-/**
- * One lane as a surface reads it: where it sits, and the three facts a row and a refusal turn on.
- *
- * `terminal` and `ownerless` are what a row *looks like* — a finished card's face, and the pool that
- * belongs to nobody — while `pulled` is the lane a limit is asked from, and `route` is the sentence a
- * refusal prints back to it. One function because a surface holding only a lane has no snapshot to
- * read them off, and a surface that re-decided one would be a second lane table.
- */
+/** One lane as a surface reads it: where it sits, and the three facts a row and a refusal turn on. */
 export interface LaneFacts {
 	/** Where the lane sits in `LANES`: the order a listing, a tray and a rollup share. */
 	order: number;
@@ -120,6 +99,21 @@ export interface ViewMail extends Omit<WaitingPage["messages"][number], "from" |
  * rather than by ink. Past this the list states the count it left out.
  */
 export const MAIL_LIMIT = 40;
+
+/** One message waiting in the shared human queue, as the Works band draws it. */
+export interface ViewHumanDebt {
+	id: string;
+	from: string;
+	fromLabel: string;
+	kind: WaitingPage["messages"][number]["kind"];
+	text: string;
+	/** When the file landed, by mtime: the clock the band ages it by. */
+	at: number;
+	/** The role word it was addressed by: always `person` for this queue. */
+	toRole: string;
+	key?: string;
+	about?: string;
+}
 
 /** The messages the desk lists, newest first, what the cap left out, and the mail no inbox holds. */
 export interface ViewMailPage {
@@ -234,6 +228,8 @@ export interface BoardView {
 	 * cap left out. Never consumed: `session-bus` owns the inbox.
 	 */
 	mail: ViewMailPage;
+	/** Person-addressed messages in the shared human queue, oldest arrival first. */
+	human: ViewHumanDebt[];
 	/** What the board's cards have to say has happened lately, and how much is beyond the cap. */
 	activity: ActivityFeed;
 	/** Bytes the store occupies, so a board that is never pruned says so. */
@@ -342,6 +338,8 @@ export interface ViewInput {
 	 * owes what, which rows are nobody's, what the cap left out.
 	 */
 	queue?: WaitingPage;
+	/** The shared human queue, oldest arrival first, as the Works band's NEEDS YOU rows. */
+	human?: readonly ViewHumanDebt[];
 	/** The lease's holder id, absent when nobody holds it: the Team tab pins that row and marks it `lead`. */
 	seat?: string;
 	/** The session this page is served by, from the page's own mount; absent reads the shared title. */
@@ -431,6 +429,7 @@ export function buildView(input: ViewInput): BoardView {
 	const drawn = items.slice(0, MAIL_LIMIT);
 	const remaining = items.length - drawn.length;
 	const refused = input.queue?.refused ?? [];
+	const human = [...(input.human ?? [])];
 	// Before the signature, because one of its facts is the rollup's: `untouched` is the one
 	// membership the clock decides, and a frame that is never pushed leaves the queue short.
 	const built = buildRound(cards, input.now);
@@ -455,6 +454,7 @@ export function buildView(input: ViewInput): BoardView {
 			unheld,
 			...(refused.length === 0 ? {} : { refused }),
 		},
+		human,
 		activity: activityOf(cards),
 		bytes: input.bytes,
 		skipped: input.skipped ?? [],
@@ -472,6 +472,7 @@ export function buildView(input: ViewInput): BoardView {
 			`|mail:${drawn
 				.map((message) => `${message.id}/${message.owed}@${message.to.map((recipient) => recipient.id).join("+")}`)
 				.join(",")}/${String(remaining)}${refusedSuffix(refused)}${unheldSuffix(unheld)}` +
+			`|human:${human.map((entry) => `${entry.id}@${entry.at}`).join(",")}` +
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
 			`|requested:${round.requested.map((card) => card.id).join(",")}` +
