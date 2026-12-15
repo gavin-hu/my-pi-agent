@@ -107,11 +107,11 @@ gated("the review page's reading", () => {
 				async (page) => {
 					await page.keyboard.press("j");
 					await page.keyboard.press("Enter");
-					expect(await page.locator(".rv-compose__head").textContent()).toContain("a.ts:17");
+					expect(await page.locator(".bf-composer__head").textContent()).toContain("a.ts:17");
 					await page.keyboard.press("Escape");
-					expect(await page.locator(".rv-compose__area").count()).toBe(0);
+					expect(await page.locator(".bf-textarea").count()).toBe(0);
 					await page.keyboard.press("c");
-					expect(await page.locator(".rv-compose__head").textContent()).toContain("a.ts:17");
+					expect(await page.locator(".bf-composer__head").textContent()).toContain("a.ts:17");
 				},
 				{ start: 17 },
 			);

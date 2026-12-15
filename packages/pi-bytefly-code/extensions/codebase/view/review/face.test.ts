@@ -53,7 +53,7 @@ gated("the review page's comment faces", () => {
 		await page.locator("#rv-sel-comment").click();
 		// The press asks the session whether the tree moved before the box opens (#877), so the box is
 		// a round trip away rather than the same tick.
-		await page.waitForSelector(".rv-compose__area", { timeout: REVIEW_PAINT_MS });
+		await page.waitForSelector(".bf-textarea", { timeout: REVIEW_PAINT_MS });
 	}
 
 	/**
@@ -138,8 +138,8 @@ gated("the review page's comment faces", () => {
 
 				// The composer on the same line is the face a reader types into and compares the thread with.
 				await openComposer(page);
-				expect(await faceOf(page, ".rv-compose__area"), "the composer and the thread agree").toBe(thread);
-				await page.locator(".rv-compose__acts .bf-btn--ghost").click();
+				expect(await faceOf(page, ".bf-textarea"), "the composer and the thread agree").toBe(thread);
+				await page.locator(".bf-composer__row .bf-btn--ghost").click();
 
 				// The one thing in a thread that is code: the lines it quotes, in the diff's own face.
 				const code = await faceOf(page, "pre.rv-diff");
