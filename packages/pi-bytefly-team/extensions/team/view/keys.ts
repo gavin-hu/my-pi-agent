@@ -13,6 +13,7 @@
 import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
+import { dialog } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 
 /** One group of bindings: the surface its keys act on, the head it wears, and the rows under it. */
 export interface KeyGroup {
@@ -69,7 +70,7 @@ export const BOARD_KEYS: readonly KeyHint[] = BOARD_KEY_GROUPS.flatMap((group) =
  * The sheet `?` opens: the page's keys, grouped by the surface they act on.
  *
  * The kit's `keysSheet` draws one flat list, and this page's three scopes are the fact a reader scans
- * for first. The markup is the kit's own — `bf-dialog`, `bf-keys`, `bf-kbd`, the ids
+ * for first. The markup is the kit's own — `<dialog>`, `bf-keys`, `bf-kbd`, the ids
  * `keysDialogScript` looks for — with a page-owned group head above each `<dl>`, so the sheet still
  * opens and closes through the one dialog script and a page that does not group keeps the atom.
  */
@@ -87,13 +88,13 @@ export function boardKeysSheet(note: string): Html {
 			.join("\n");
 		return `<h3 class="board-keys__group">${escapeHtml(group.label)}</h3>\n<dl class="bf-keys">${rows}</dl>`;
 	}).join("\n");
-	return raw(`<div class="bf-dialog" id="keys-dialog" hidden>
-<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="keys-title">
-<div class="bf-dialog__head"><h2 id="keys-title">Keyboard shortcuts</h2><span class="bf-spacer"></span><button type="button" class="bf-btn" id="keys-close">Close</button></div>
+	return dialog({
+		id: "keys-dialog",
+		labelId: "keys-title",
+		body: raw(`<div class="bf-dialog__head"><h2 id="keys-title">Keyboard shortcuts</h2><span class="bf-spacer"></span><button type="button" class="bf-btn" id="keys-close" autofocus>Close</button></div>
 ${groups}
-<p class="bf-keys__note">${escapeHtml(note)}</p>
-</div>
-</div>`);
+<p class="bf-keys__note">${escapeHtml(note)}</p>`),
+	});
 }
 
 /**

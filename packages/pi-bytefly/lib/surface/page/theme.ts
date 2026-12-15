@@ -7,6 +7,8 @@
  * between the server-rendered pages and this script.
  */
 
+import { INPUT_MODALITY_JS } from "./modality.ts";
+
 /** localStorage key for the browser's explicit light/dark choice, shared by both surfaces. */
 export const WEB_THEME_STORAGE_KEY = "pi-web-theme";
 
@@ -38,7 +40,7 @@ const MARK_ICONS_JS =
  * choice is a different fact, so both directions are written — a page stored dark on a light system
  * would otherwise leave both icons applying and the last one winning.
  */
-export const THEME_JS = `(function(){${MARK_ICONS_JS}try{var t=localStorage.getItem("${WEB_THEME_STORAGE_KEY}");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);markIcons(t);}}catch(e){}})();`;
+export const THEME_JS = `(function(){${MARK_ICONS_JS}${INPUT_MODALITY_JS}try{var t=localStorage.getItem("${WEB_THEME_STORAGE_KEY}");if(t==="light"||t==="dark"){document.documentElement.setAttribute("data-theme",t);markIcons(t);}}catch(e){}})();`;
 
 /**
  * The toggle wiring both clients embed. It finds `#theme-toggle`, paints its

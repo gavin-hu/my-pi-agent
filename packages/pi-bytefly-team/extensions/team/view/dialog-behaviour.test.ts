@@ -77,23 +77,21 @@ describe.skipIf(CHROME === undefined)("the card dialog in a browser", () => {
 		expect(await hidden(page, "#board-card-dialog")).toBe(true);
 	});
 
-	test("keeps Tab and Shift+Tab inside the card dialog", async () => {
+	test("keeps Tab and Shift+Tab inside the card dialog, and returns focus on close", async () => {
 		const page = await openPage();
 		await page.click("#lane-execute .bf-row__title");
 		await page.waitForSelector("#board-card-dialog:not([hidden])", { timeout: PAINT_MS });
-
-		// The panel is the close button's container and the dialog's first focusable, so a
-		// browser's own backwards step from Close had no sibling to land on and walked out
-		// behind the scrim. The trap moves focus itself, in both directions.
-		await page.focus("#card-dialog-close");
-		await page.keyboard.press("Shift+Tab");
 		expect(await focusedClass(page)).toContain("board-dialog__panel");
-		expect(await hidden(page, "#board-card-dialog")).toBe(false);
-
+		await page.click("#card-dialog-title");
+		expect(await focusedClass(page)).toContain("board-dialog__panel");
 		await page.keyboard.press("Tab");
 		expect(await focusedId(page)).toBe("card-dialog-close");
-		await page.keyboard.press("Tab");
-		expect(await focusedClass(page)).toContain("board-dialog__panel");
+		await page.keyboard.press("Shift+Tab");
+		expect(await focusedId(page)).toBe("card-dialog-close");
+		expect(await hidden(page, "#board-card-dialog")).toBe(false);
+		await page.keyboard.press("Escape");
+		expect(await hidden(page, "#board-card-dialog")).toBe(true);
+		expect(await focusedId(page)).toBe("card-title-3");
 	});
 
 	test("keeps the board's own keys out of a dialog", async () => {

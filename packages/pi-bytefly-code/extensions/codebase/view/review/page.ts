@@ -19,6 +19,7 @@ import { detectLanguage } from "@gavin-hu/pi-bytefly/lib/base/highlight.ts";
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { button, liveChip, reloadChip, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import { dialog } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 import { renderPage, type PageView } from "../../shell/page.ts";
 import { sheetFor } from "../../shell/keys.ts";
 import { railHead, railRow as railRowOf, statusWord } from "../../shell/rail.ts";
@@ -480,19 +481,16 @@ export function renderReviewPage(input: ReviewPageInput): string {
 
 <div class="rv-toast" id="rv-toast" role="status"></div>
 
-<div class="bf-dialog" id="rv-send-dialog" hidden>
-  <div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="rv-send-title">
-    <div class="bf-dialog__head"><h2 id="rv-send-title">Send comments to the session</h2><span class="bf-spacer"></span><button type="button" class="bf-btn" id="rv-send-close">Close</button></div>
+${dialog({
+	id: "rv-send-dialog",
+	labelId: "rv-send-title",
+	body: raw(`<div class="bf-dialog__head"><h2 id="rv-send-title">Send comments to the session</h2><span class="bf-spacer"></span><button type="button" class="bf-btn" id="rv-send-close">Close</button></div>
     <div class="bf-dialog__body">
       <p class="bf-dialog__hint">They arrive as one message; the model reads them at its next turn. Nothing is written to your tree.</p>
       <div class="rv-dialog-list" id="rv-send-list"></div>
     </div>
-    <div class="bf-dialog__actions">
-      <button type="button" class="bf-btn" id="rv-send-cancel">Cancel</button>
-      <button type="button" class="bf-btn bf-btn--primary" id="rv-send-confirm">Send to pi</button>
-    </div>
-  </div>
-</div>
+    <div class="bf-dialog__actions"><button type="button" class="bf-btn" id="rv-send-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="rv-send-confirm">Send to pi</button></div>`),
+})}
 
 <script type="application/json" id="rv-data">${island}</script>
 <script src="${escapeHtml(base)}${REVIEW.client}" defer></script>`;

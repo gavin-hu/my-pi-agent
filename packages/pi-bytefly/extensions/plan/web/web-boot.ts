@@ -15,14 +15,14 @@
  * never closes one a reader opened.
  */
 
-import { dialogScript, keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/keys.ts";
+import { dialogScript, keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { WEB_CONFIRM_JS } from "./web-confirm.ts";
 import { MORE_ACTIONS_MAX, PLAN_COLLAPSE_MAX } from "./web-page.ts";
 
 export const WEB_BOOT_JS = String.raw`  // Approving runs the plan and cannot be undone from the page, so the header
   // button and the a key open the confirmation instead of posting. The dialog
-  // script is the same one the shortcut sheet uses: Tab trapped, Esc, focus back
+  // script is the same one the shortcut sheet uses: native modal, Esc, focus back
   // on whatever opened it.
   ${dialogScript({ dialogId: "approve-dialog", closeId: "approve-cancel", globalName: "bfApprove" })}
   var approveDialog = document.getElementById("approve-dialog");
@@ -43,7 +43,7 @@ export const WEB_BOOT_JS = String.raw`  // Approving runs the plan and cannot be
 
   // Save and Back to Pi share one confirmation: the review has comments the file does not
   // have, and the action they end would drop them. The words and the action behind the
-  // accept button change; the dialog runtime, the Tab trap and the Esc are the shared one.
+  // accept button change; the dialog runtime, its focus containment and the Esc are the shared one.
   ${dialogScript({ dialogId: "confirm-dialog", closeId: "confirm-cancel", globalName: "bfConfirm" })}
   var confirmDialog = document.getElementById("confirm-dialog");
   var confirmTitle = document.getElementById("confirm-title");
@@ -67,7 +67,7 @@ ${WEB_CONFIRM_JS}
     });
   });
 
-  // The sheet's own wiring — trigger, close button, backdrop, Tab trap, and Esc —
+  // The sheet's own wiring — trigger, close button, backdrop, initial focus, and Esc —
   // is shared with browse; the page keeps only its own keymap.
   ${keysDialogScript("keys-open")}
 
