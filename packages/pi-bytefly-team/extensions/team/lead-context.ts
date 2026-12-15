@@ -293,12 +293,16 @@ export function buildLeadContext(facts: LeadFacts): string {
  * rides here because it is stated nowhere else.
  */
 function standingLine(standing: LeadStanding, authority: BoardAuthority): string {
-	// No seat is the one standing a reader must act on: the pen spends nobody's judgement, so nothing
-	// can be signed, landed or stopped until somebody takes it (#1133). The line says that instead of
-	// reciting what a seat would grant, because a lead that is not there grants nothing.
+	// No seat is the one standing a reader must act on, and the pen's authority decides what the vacancy
+	// costs: on a person board the keyboard still signs and lands, while on a lead board a vacant seat
+	// stops sign, land and stop until somebody takes it (#1133).
 	if (standing.kind !== "held") {
 		const why = standing.kind === "absent" ? "nobody holds it" : "the record cannot be read, so nobody holds it";
-		return `${LEAD_CONTEXT_MARKER} lead: none — ${why}. Nobody can sign, land or stop; \`/lead take\` takes it.`;
+		const vacancy =
+			authority === "person"
+				? "pen: a person (`/board sign <id>`, `/board land <id>`); `/lead take` holds the seat."
+				: "pen: the seat's, vacant — nobody can sign, land or stop; `/lead take` takes it.";
+		return `${LEAD_CONTEXT_MARKER} lead: none — ${why}. ${vacancy}`;
 	}
 	const seat =
 		standing.mine === false

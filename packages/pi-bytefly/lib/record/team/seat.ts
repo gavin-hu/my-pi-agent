@@ -64,26 +64,6 @@ export interface SeatHolder {
  */
 export type SeatNamer = (id: string) => string;
 
-/** The board-wide `team state` debt kinds that can justify a standby election. */
-export const SEAT_DEBT_KINDS = ["requested", "approve", "review", "land", "untold"] as const;
-
-/** One kind of seat debt a standby election recorded. */
-export type SeatDebtKind = (typeof SEAT_DEBT_KINDS)[number];
-
-/** How a standby election came to hold the seat, written into the lease it took. */
-export interface SeatTakeover {
-	/** The automatic election, never a tool verb or a `/lead` word. */
-	by: "standby";
-	/** When the election took the seat. */
-	at: number;
-	/** The board-wide debt kinds that made the seat worth filling. */
-	debt: SeatDebtKind[];
-	/** Where the seat stood before the election. */
-	previous: { kind: "none" } | { kind: "lapsed"; holder: SeatHolder; leaseUntil: number };
-	/** The ordered eligible candidate ids the election chose from. */
-	candidates: string[];
-}
-
 /** The seat as the file carries it. */
 export interface SeatLease {
 	/** The record's shape, so a later build can refuse what it does not know. */
@@ -96,8 +76,6 @@ export interface SeatLease {
 	renewedAt: number;
 	/** When it falls free without a renewal. */
 	leaseUntil: number;
-	/** Present only when a standby election took the seat; ordinary takes and hands omit it. */
-	takeover?: SeatTakeover;
 }
 
 /** What a read found: a lease, no record at all, or a file this build cannot use. */
@@ -168,41 +146,6 @@ export interface SeatFile {
 	afterWrite?: (path: string) => Promise<void>;
 }
 
-/** One debt kind, narrowed from untrusted JSON. */
-function isDebtKind(value: unknown): value is SeatDebtKind {
-	return typeof value === "string" && (SEAT_DEBT_KINDS as readonly string[]).includes(value);
-}
-
-/** One optional takeover, narrowed from untrusted JSON, or nothing when it is malformed. */
-export function asSeatTakeover(value: unknown): SeatTakeover | undefined {
-	if (typeof value !== "object" || value === null) return undefined;
-	const record = value as Record<string, unknown>;
-	if (record.by !== "standby") return undefined;
-	if (typeof record.at !== "number" || !Number.isFinite(record.at)) return undefined;
-	if (!Array.isArray(record.debt) || !record.debt.every(isDebtKind)) return undefined;
-	if (!Array.isArray(record.candidates) || !record.candidates.every((id) => typeof id === "string")) return undefined;
-	const previous = record.previous;
-	if (typeof previous !== "object" || previous === null) return undefined;
-	const before = previous as Record<string, unknown>;
-	let previousSeat: SeatTakeover["previous"];
-	if (before.kind === "none") previousSeat = { kind: "none" };
-	else if (before.kind === "lapsed") {
-		const holder = before.holder;
-		if (typeof holder !== "object" || holder === null) return undefined;
-		const named = holder as Record<string, unknown>;
-		if (typeof named.id !== "string" || named.id === "") return undefined;
-		if (typeof before.leaseUntil !== "number" || !Number.isFinite(before.leaseUntil)) return undefined;
-		previousSeat = { kind: "lapsed", holder: { id: named.id }, leaseUntil: before.leaseUntil };
-	} else return undefined;
-	return {
-		by: "standby",
-		at: record.at,
-		debt: [...record.debt] as SeatDebtKind[],
-		previous: previousSeat,
-		candidates: [...record.candidates] as string[],
-	};
-}
-
 /**
  * One record narrowed from untrusted JSON, or nothing when it is not one this build understands.
  *
@@ -222,15 +165,13 @@ export function asSeatLease(value: unknown): SeatLease | undefined {
 	if (typeof named.id !== "string" || named.id === "") return undefined;
 	const numbers = [record.acquiredAt, record.renewedAt, record.leaseUntil];
 	if (!numbers.every((each) => typeof each === "number" && Number.isFinite(each))) return undefined;
-	// A malformed optional takeover is dropped rather than refusing the lease it rides on.
-	const takeover = asSeatTakeover(record.takeover);
+	// A legacy `takeover` field from the retired standby election is ignored, so the lease still reads.
 	return {
 		v: SEAT_VERSION,
 		holder: { id: named.id },
 		acquiredAt: record.acquiredAt as number,
 		renewedAt: record.renewedAt as number,
 		leaseUntil: record.leaseUntil as number,
-		...(takeover === undefined ? {} : { takeover }),
 	};
 }
 
@@ -304,12 +245,7 @@ export function holdRefusal(lease: SeatLease | undefined, holder: SeatHolder, no
 }
 
 /** The lease one holder takes at `now`, keeping what the holder it replaces had that is its own. */
-function nextLease(
-	holder: SeatHolder,
-	now: number,
-	previous: SeatLease | undefined,
-	takeover?: SeatTakeover,
-): SeatLease {
+function nextLease(holder: SeatHolder, now: number, previous: SeatLease | undefined): SeatLease {
 	// What a renewal keeps and a hand does not: the record this holder already had, and with it the
 	// acquisition time, which is this holder's rather than the seat's.
 	const kept = previous !== undefined && sameSeat(previous.holder, holder) ? previous : undefined;
@@ -319,7 +255,6 @@ function nextLease(
 		acquiredAt: kept === undefined ? now : kept.acquiredAt,
 		renewedAt: now,
 		leaseUntil: now + LEASE_MS,
-		...(takeover === undefined ? {} : { takeover }),
 	};
 }
 
@@ -345,9 +280,7 @@ export async function readSeat(dir: string): Promise<SeatRead> {
 }
 
 /** Take the seat for one holder, or say who holds it; `steal` displaces a live one. */
-export async function takeSeat(
-	file: SeatFile & { holder: SeatHolder; steal?: boolean; takeover?: SeatTakeover },
-): Promise<SeatWrite> {
+export async function takeSeat(file: SeatFile & { holder: SeatHolder; steal?: boolean }): Promise<SeatWrite> {
 	return underLock(file, async (current) => {
 		const refusal = takeRefusal(current.kind === "lease" ? current.lease : undefined, file.holder, file.now);
 		if (refusal !== undefined && file.steal !== true) return { ok: false, refusal };
@@ -355,7 +288,7 @@ export async function takeSeat(
 			return { ok: false, refusal: { kind: "unreadable", why: current.why } };
 		}
 		const previous = current.kind === "lease" ? current.lease : undefined;
-		const lease = nextLease(file.holder, file.now, previous, file.takeover);
+		const lease = nextLease(file.holder, file.now, previous);
 		const failed = await writeSeat(file, lease);
 		if (failed !== undefined) return { ok: false, refusal: failed };
 		const displaced = previous !== undefined && !sameSeat(previous.holder, file.holder) ? previous : undefined;
@@ -371,7 +304,7 @@ export async function renewSeat(file: SeatFile & { holder: SeatHolder }): Promis
 		const refusal = holdRefusal(lease, file.holder, file.now);
 		if (refusal !== undefined) return { ok: false, refusal };
 		// `holdRefusal` has answered for both the empty record and somebody else's, so this is the mine case.
-		const renewed = nextLease(file.holder, file.now, lease, lease?.takeover);
+		const renewed = nextLease(file.holder, file.now, lease);
 		const failed = await writeSeat(file, renewed);
 		return failed === undefined ? { ok: true, lease: renewed } : { ok: false, refusal: failed };
 	});

@@ -26,7 +26,6 @@ import {
 	type SeatFile,
 	type SeatHolder,
 	type SeatLease,
-	type SeatTakeover,
 	holdRefusal,
 	renewSeat,
 	sameSeat,
@@ -71,8 +70,8 @@ describe("the record", () => {
 		});
 	});
 
-	test("keeps a valid takeover record and drops a malformed one without refusing the lease", () => {
-		const takeover: SeatTakeover = {
+	test("ignores a legacy takeover field without refusing the lease, and clears it on the next write", async () => {
+		const takeover = {
 			by: "standby",
 			at: NOW,
 			debt: ["requested", "land"],
@@ -86,11 +85,14 @@ describe("the record", () => {
 			renewedAt: NOW,
 			leaseUntil: NOW + LEASE_MS,
 		};
-		expect(asSeatLease({ ...base, takeover })).toEqual({ ...base, takeover });
-		expect(asSeatLease({ ...base, takeover: { ...takeover, debt: ["mail"] } })).toEqual(base);
-		expect(asSeatLease({ ...base, takeover: { ...takeover, by: "take" } })).toEqual(base);
-		expect(asSeatLease({ ...base, takeover: { ...takeover, previous: { kind: "lapsed", holder: {} } } })).toEqual(base);
+		expect(asSeatLease({ ...base, takeover })).toEqual(base);
 		expect(asSeatLease({ ...base, takeover: "standby" })).toEqual(base);
+		const file = board("legacy-takeover");
+		mkdirSync(file.dir, { recursive: true });
+		writeFileSync(join(file.dir, SEAT_FILE), JSON.stringify({ ...base, takeover }, null, "\t"));
+		expect(await readSeat(file.dir)).toEqual({ kind: "lease", lease: base });
+		await renewSeat({ ...file, now: NOW + 1, holder: MIKE });
+		expect(Object.hasOwn(onDisk(file) as object, "takeover")).toBe(false);
 	});
 
 	test("reads a version-1 record as its id, and refuses one with no id to name", () => {
@@ -245,28 +247,6 @@ describe("renewing, handing and dropping", () => {
 		if (!renewed.ok) return;
 		expect(renewed.lease?.acquiredAt).toBe(NOW);
 		expect(renewed.lease?.leaseUntil).toBe(NOW + RENEW_AFTER_MS + 1 + LEASE_MS);
-	});
-
-	test("writes a takeover only on a standby take, preserves it through renewal, and clears it on hand or ordinary take", async () => {
-		const takeover: SeatTakeover = {
-			by: "standby",
-			at: NOW,
-			debt: ["approve"],
-			previous: { kind: "none" },
-			candidates: [GAVIN.id, MIKE.id],
-		};
-		const standby = board("standby-take");
-		const taken = await takeSeat({ ...standby, holder: GAVIN, takeover });
-		expect(taken.ok && taken.lease?.takeover).toEqual(takeover);
-		const renewed = await renewSeat({ ...standby, now: NOW + RENEW_AFTER_MS + 1, holder: GAVIN });
-		expect(renewed.ok && renewed.lease?.takeover).toEqual(takeover);
-		const handed = await handSeat({ ...standby, now: NOW + RENEW_AFTER_MS + 2, holder: GAVIN, to: MIKE });
-		expect(handed.ok && handed.lease?.takeover).toBeUndefined();
-
-		const ordinary = board("ordinary-take");
-		await takeSeat({ ...ordinary, holder: GAVIN, takeover });
-		const displaced = await takeSeat({ ...ordinary, now: NOW + 1, holder: MIKE, steal: true });
-		expect(displaced.ok && displaced.lease?.takeover).toBeUndefined();
 	});
 
 	test("refuses a renewal from a session that does not hold it", async () => {
