@@ -266,7 +266,7 @@ describe("the run clause three surfaces print", () => {
 		expect(
 			ranClause({ cmd: VERIFY, exit: 0, at: NOW, behind: { base: "origin/main", sha: "20fdf9c7" }, clean: true }),
 		).toBe(
-			" · ran `bun run check` (exit 0) · origin/main moved to 20fdf9c7, and merges clean: land reconciles it, so do not sync after the sign",
+			" · ran `bun run check` (exit 0) · origin/main moved to 20fdf9c7, and merges clean: merge `origin/main` into the branch, run `bun run check` on that merge, then `card resign` and `card present` to sign it",
 		);
 		expect(
 			ranClause({ cmd: VERIFY, exit: 0, at: NOW, behind: { base: "origin/main", sha: "20fdf9c7" }, clean: false }),
