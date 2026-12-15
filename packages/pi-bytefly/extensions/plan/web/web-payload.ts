@@ -17,7 +17,14 @@ import { codeBody, fenceInfo, planBlocks, type PlanBlock } from "../blocks.ts";
 import { beforeByBlock } from "../doc/diff.ts";
 import { type BandLine } from "../doc/contract.ts";
 import { sectionIdOf } from "../doc/sections.ts";
-import { blockChangeMarks, pageRevision, planBody, type SectionDigest, sanitizePlanText } from "../doc/digest.ts";
+import {
+	blockChangeMarks,
+	pageRevision,
+	planBody,
+	type SectionDigest,
+	sanitizePlanText,
+	taskMarker,
+} from "../doc/digest.ts";
 import type { PlacedNote } from "../doc/notes.ts";
 import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH } from "../ledger.ts";
 import type { ApprovalEffects } from "../types.ts";
@@ -64,6 +71,8 @@ export interface PageBlock extends PlanBlock {
 	primitive?: Primitive;
 	/** The cells a single-line block already spells — a claim and its proof, a mark and its path. */
 	rowCells?: readonly [string, string];
+	/** The plan's task box for a `## Verification` claim row: `unchecked` for `[ ]`, `checked` for `[x]`. */
+	check?: "unchecked" | "checked";
 	/**
 	 * The head this row opens, when it is the first of a `## File changes` group.
 	 *
@@ -277,12 +286,21 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		if (rule === undefined) return { ...block, ...replacedField, ...(section === undefined ? {} : { section }) };
 		const rows = rule.kind === "claim-rows" || rule.kind === "by-mark";
 		const row = rows && block.lines.length === 1 ? rowOf(block.lines[0] ?? "") : undefined;
+		// A Verification line is a task item: the box is not part of the claim text, so it leaves the
+		// first cell and the state travels beside the cells for the page to draw.
+		const task = rule.kind === "claim-rows" && block.lines.length === 1 ? taskMarker(block.lines[0] ?? "") : null;
+		const box = task === null || row === undefined ? null : /^\[[ xX]\]\s*/.exec(row.cells[0]);
+		const cells: readonly [string, string] | undefined =
+			row === undefined ? undefined : box === null ? row.cells : [row.cells[0].slice(box[0].length), row.cells[1]];
+		const check: PageBlock["check"] =
+			task === null || box === null ? undefined : task.checked ? "checked" : "unchecked";
 		return {
 			...block,
 			...replacedField,
 			...(section === undefined ? {} : { section }),
 			primitive: rule.kind,
-			...(row === undefined ? {} : { rowCells: row.cells }),
+			...(cells === undefined ? {} : { rowCells: cells }),
+			...(check === undefined ? {} : { check }),
 		};
 	});
 	// The file section as an index: its rows are a set, not a sequence, so they are ordered by the mark
