@@ -39,6 +39,7 @@ import { optionalText } from "./verification.ts";
 export type { SizeGatesOutcome, Verification } from "./verification.ts";
 export { isVerification } from "./verification.ts";
 import type { Card, FieldError, Landing } from "./card.ts";
+import type { BoardAuthority, BoardWaiver, TeamContractConfig } from "./settings.ts";
 
 // The ask and the grant are the card's records, so they are the floor's beside the sign they are about
 import {
@@ -99,6 +100,21 @@ const CONTRACT_FIELDS = ["goal", "acceptance", "scopeOut"] as const;
 /** Every line a complete contract states, in the order a refusal names them. */
 export const CONTRACT_LINES = [...CONTRACT_FIELDS, "verify"] as const;
 
+/** The rule a contract delegates a check under: open to anyone, the lead's, or closed. */
+export type ContractRule = "open" | "lead" | "closed";
+
+/** The five delegation fields a contract may record beside its promise. */
+export const DELEGATION_FIELDS = ["authority", "waiver", "deps", "tests", "paths"] as const;
+
+/** One delegation field. */
+export type ContractDelegationField = (typeof DELEGATION_FIELDS)[number];
+
+/** The delegation a contract may state, each optional for a contract stored before it existed. */
+export type ContractDelegation = Partial<Pick<Contract, ContractDelegationField>>;
+
+/** The fields one contract write may change: the four promise lines and the five delegation fields. */
+export type ContractWrite = Partial<Record<ContractField, string>> & ContractDelegation;
+
 /** One line of a contract. */
 export type ContractField = (typeof CONTRACT_LINES)[number];
 
@@ -137,6 +153,14 @@ export interface Contract {
 	 * drops the approval — and a spot-check's request is cleared by the sign that answers it.
 	 */
 	request?: SignRequest;
+	/** The highest authority a card's gates may spend, clamped under the board's own. */
+	authority?: BoardAuthority;
+	/** Whether a card's gates may waive a spot-check, clamped under the board's own. */
+	waiver?: BoardWaiver;
+	/** Which check the card delegates: deps, tests and paths are recorded and read, never executed. */
+	deps?: ContractRule;
+	tests?: ContractRule;
+	paths?: ContractRule;
 }
 
 /** One contract line as stored: one sanitized line, or the reason it cannot be one. */
@@ -178,11 +202,13 @@ export function contractApproved(contract: Contract | undefined): boolean {
  * the approval by construction charged a person a second `/board sign` for a question the record
  * could answer (#1326).
  */
-export function mergedContract(
-	contract: Contract | undefined,
-	changed: Partial<Record<ContractField, string>>,
-): Contract {
+export function mergedContract(contract: Contract | undefined, changed: ContractWrite): Contract {
 	const verify = changed.verify ?? contract?.verify;
+	const authority = changed.authority ?? contract?.authority;
+	const waiver = changed.waiver ?? contract?.waiver;
+	const deps = changed.deps ?? contract?.deps;
+	const tests = changed.tests ?? contract?.tests;
+	const paths = changed.paths ?? contract?.paths;
 	return {
 		goal: changed.goal ?? contract?.goal ?? "",
 		acceptance: changed.acceptance ?? contract?.acceptance ?? "",
@@ -190,7 +216,57 @@ export function mergedContract(
 		// A contract that never stated the fourth line keeps it absent rather than gaining an empty
 		// one: the two are one fact to the gate, and only one of them is what the file held.
 		...(verify === undefined || verify === "" ? {} : { verify }),
+		...(authority === undefined ? {} : { authority }),
+		...(waiver === undefined ? {} : { waiver }),
+		...(deps === undefined ? {} : { deps }),
+		...(tests === undefined ? {} : { tests }),
+		...(paths === undefined ? {} : { paths }),
 		...(contract?.approved === undefined ? {} : { approved: contract.approved }),
+	};
+}
+
+/** One contract's delegation word, normalized to the safe default when it is not a word this build knows. */
+export function normalizeContractAuthority(raw: unknown): BoardAuthority {
+	return raw === "lead" ? "lead" : "person";
+}
+
+/** One contract's waiver word, normalized to the safe default when it is not a word this build knows. */
+export function normalizeContractWaiver(raw: unknown): BoardWaiver {
+	return raw === "lead" ? "lead" : "off";
+}
+
+/** One contract rule word, normalized to closed when it is not a word this build knows. */
+export function normalizeContractRule(raw: unknown): ContractRule {
+	return raw === "open" || raw === "lead" || raw === "closed" ? raw : "closed";
+}
+
+/** The board's ceilings and defaults a contract write materializes delegation from. */
+export interface DelegationBoard {
+	authority: BoardAuthority;
+	waiver: BoardWaiver;
+	contract: TeamContractConfig;
+}
+
+/**
+ * The five delegation fields one contract write records: a stated word is normalized and clamped under
+ * the board's ceiling, an absent one keeps the card's value or takes the board's default.
+ */
+export function delegationFor(
+	contract: Contract | undefined,
+	board: DelegationBoard,
+	raw: Partial<Record<ContractDelegationField, unknown>>,
+): Required<ContractDelegation> {
+	const requestedAuthority =
+		raw.authority === undefined ? contract?.authority : normalizeContractAuthority(raw.authority);
+	const authority = board.authority === "person" || requestedAuthority === "person" ? "person" : board.authority;
+	const requestedWaiver = raw.waiver === undefined ? contract?.waiver : normalizeContractWaiver(raw.waiver);
+	const waiver = board.waiver === "off" || requestedWaiver === "off" ? "off" : board.waiver;
+	return {
+		authority,
+		waiver,
+		deps: raw.deps === undefined ? (contract?.deps ?? board.contract.deps) : normalizeContractRule(raw.deps),
+		tests: raw.tests === undefined ? (contract?.tests ?? board.contract.tests) : normalizeContractRule(raw.tests),
+		paths: raw.paths === undefined ? (contract?.paths ?? board.contract.paths) : normalizeContractRule(raw.paths),
 	};
 }
 
@@ -288,6 +364,13 @@ export function isContract(value: unknown): value is Contract {
 	if (contract.verify !== undefined) {
 		const line = contract.verify;
 		if (typeof line !== "string" || line.length > MAX_CONTRACT) return false;
+	}
+	if (contract.authority !== undefined && contract.authority !== "person" && contract.authority !== "lead")
+		return false;
+	if (contract.waiver !== undefined && contract.waiver !== "off" && contract.waiver !== "lead") return false;
+	for (const field of ["deps", "tests", "paths"] as const) {
+		const rule = contract[field];
+		if (rule !== undefined && rule !== "open" && rule !== "lead" && rule !== "closed") return false;
 	}
 	return (
 		(contract.approved === undefined || isSign(contract.approved)) &&

@@ -80,19 +80,19 @@ describe("footer roster reader", () => {
 			const cwd = scratchDir(temps, "footer-team-default-");
 			await plantRecord(cwd, agentDir, { id: "s-me", label: "gavin" });
 			expect(await (await rosterReader())(cwd)).toBe("gavin");
-			writeConfig(agentDir, "bytefly.json", { team: { teammates: [] } });
+			writeConfig(agentDir, "bytefly.json", { team: { names: [] } });
 			expect(await (await rosterReader())(cwd)).toBeNull();
 		});
 	});
 
-	test("reads configured team.teammates from bytefly.json on each check", async () => {
+	test("reads configured team.names from bytefly.json on each check", async () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = scratchDir(temps, "footer-team-config-");
-			writeConfig(agentDir, "bytefly.json", { team: { teammates: ["zeta", "omega"] } });
+			writeConfig(agentDir, "bytefly.json", { team: { names: ["zeta", "omega"] } });
 			await plantRecord(cwd, agentDir, { id: "s-me", label: "ZETA" });
 			const read = await rosterReader();
 			expect(await read(cwd)).toBe("zeta");
-			writeConfig(agentDir, "bytefly.json", { team: { teammates: ["other"] } });
+			writeConfig(agentDir, "bytefly.json", { team: { names: ["other"] } });
 			expect(await read(cwd)).toBeNull();
 		});
 	});

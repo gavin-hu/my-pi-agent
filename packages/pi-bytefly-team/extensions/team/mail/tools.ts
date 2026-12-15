@@ -140,7 +140,7 @@ export interface TeamDoors {
 	/**
 	 * `join`/`name`: which word this session is its to take, decided by the list the cards half holds.
 	 *
-	 * `team.teammates`, the names live records wear and the names a person retired are one store's
+	 * `team.names`, the names live records wear and the names a person retired are one store's
 	 * three sets, and the rule over them is `extensions/team/roster/name.ts`'s — the same take `/team join`
 	 * runs. The mail half cannot read the store, so the wiring hands this in (`doors.ts`) and the
 	 * model's door passes `stated`, which is the one difference between it and a person's.
@@ -248,14 +248,14 @@ const SIBLINGS = VERBS.filter((table) => table.tool !== TEAM_VERBS.tool).map((ta
 
 /** Why a name cannot be decided here: the list and the retirements are the cards half's records. */
 const NAMES_OFF =
-	"the cards are off in this build — a name comes from `team.teammates`, which they hold. Turn the `team` extension on in `/bytefly`.";
+	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on in `/bytefly`.";
 
 /** What a door with nobody to ask says: the join is a person's act, and the typed door is theirs. */
 const NEEDS_PERSON = (verb: string, wanted: string): string =>
 	`${verb} asks a person first, and none is here — \`/team join${wanted === "" ? " <label>" : ` ${wanted}`}\`, typed, is that door.`;
 
 /** When the list has no free name: the draw answers nothing rather than inventing a word. */
-const UNNAMED = "no name in `team.teammates` is free — `/team join <label>`, typed by a person, names one.";
+const UNNAMED = "no name in `team.names` is free — `/team join <label>`, typed by a person, names one.";
 
 export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoors): void {
 	pi.registerTool({
@@ -303,7 +303,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							...(picked === undefined ? {} : { details: teamPatch(picked) }),
 						});
 						const word = picked ?? record.label ?? record.id.slice(-6);
-						const why = picked === undefined ? `${SEPARATORS.item}no free name in \`team.teammates\`` : "";
+						const why = picked === undefined ? `${SEPARATORS.item}no free name in \`team.names\`` : "";
 						return textResult(`Joined as \`${word}\`${why}${SEPARATORS.item}mail wakes this session.`, {
 							action,
 							name: record.label,

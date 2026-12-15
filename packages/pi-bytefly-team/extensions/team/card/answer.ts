@@ -87,6 +87,11 @@ export type CardOp =
 			acceptance?: unknown;
 			scopeOut?: unknown;
 			verify?: unknown;
+			authority?: unknown;
+			waiver?: unknown;
+			deps?: unknown;
+			tests?: unknown;
+			paths?: unknown;
 	  } & HolderLabel)
 	/**
 	 * Read the contract *and* the plan it names, and approve them: the lead, and never the card's

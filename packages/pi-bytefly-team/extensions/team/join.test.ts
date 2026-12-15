@@ -30,9 +30,9 @@ function project(cwd: string, document: unknown): void {
 	writeFileSync(join(cwd, ".pi", "bytefly.json"), typeof document === "string" ? document : JSON.stringify(document));
 }
 
-/** A project whose team is `teammates`. */
-function teamProject(cwd: string, teammates: readonly string[]): void {
-	project(cwd, { team: { teammates } });
+/** A project whose team is `names`. */
+function teamProject(cwd: string, names: readonly string[]): void {
+	project(cwd, { team: { names } });
 }
 
 describe("/team join", () => {
@@ -76,9 +76,9 @@ describe("/team join", () => {
 			expect(notifications.at(-1)).toContain("team: on the team as bob, listening.");
 			expect(notices.at(-1)?.kind).toBe("info");
 			const document = JSON.parse(await Bun.file(join(board.cwd, ".pi", "bytefly.json")).text()) as {
-				team?: { teammates?: readonly string[] };
+				team?: { names?: readonly string[] };
 			};
-			expect(document.team?.teammates).toEqual(["gavin", "lily"]);
+			expect(document.team?.names).toEqual(["gavin", "lily"]);
 		});
 	});
 
@@ -106,7 +106,7 @@ describe("/team join", () => {
 			// The default list is a vocabulary and nothing is reserved now, so the first name it lists is the
 			// one drawn — and it goes on the record like any other.
 			expect(inputs).toEqual([{ wake: true, details: named("gavin") }]);
-			expect(notifications.at(-1)).toContain("Team name from `team.teammates` — /team join <label> picks another.");
+			expect(notifications.at(-1)).toContain("Team name from `team.names` — /team join <label> picks another.");
 			expect(existsSync(join(board.cwd, ".pi", "bytefly.json"))).toBe(false);
 		});
 	});
@@ -124,7 +124,7 @@ describe("/team join", () => {
 			expect(inputs).toEqual([{ wake: true }]);
 			expect((await board.runtime.who(ctx, board.cwd)).name).toBeUndefined();
 			expect(notifications.at(-1)).toBe(
-				"team: on the team as s-lead, listening. teammate · no free name · 0 unread · /team leave to leave. No free name in `team.teammates` — /team join <label> picks one, and the id's tail stops being its name.",
+				"team: on the team as s-lead, listening. teammate · no free name · 0 unread · /team leave to leave. No free name in `team.names` — /team join <label> picks one, and the id's tail stops being its name.",
 			);
 		});
 	});

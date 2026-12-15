@@ -87,7 +87,7 @@ Real work, ordered behind another wave.
 
 ## Wave arithmetic
 
-- Read the limits from `board.wip` in `bytefly.json` — `plan`, `execute`, `perOwner`, each
+- Read the limits from `team.wip` in `bytefly.json` — `plan`, `execute`, `perOwner`, each
   clamped 1..20 — and quote the numbers the report used; the defaults plan 3, execute 5, one
   card per session are what a file that states none leaves.
 - What the board enforces: the `plan` and `execute` caps refuse a claim or a move past them, and

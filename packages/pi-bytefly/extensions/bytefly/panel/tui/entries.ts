@@ -4,7 +4,7 @@
  *
  * Every section groups. A resource list groups by source — where an extension came
  * from is something its row cannot say — and Settings groups by what the
- * preference does, so sixteen rows read as five short lists instead of one long
+ * preference does, so sixteen rows read as four short lists instead of one long
  * one. Both are built from a model or a set of views, so the component only has to
  * keep one cursor per section.
  *
@@ -95,7 +95,6 @@ export const SETTING_SERVED_BY: Readonly<Record<SettingGroup, string | undefined
 	Setup: undefined,
 	Notifications: undefined,
 	Session: undefined,
-	Board: "team",
 	Team: "team",
 };
 

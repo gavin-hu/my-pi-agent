@@ -13,7 +13,7 @@ const ME = "01a22f1b-a2d2-76de-b517-4679275430dc";
 const OTHER = "01a22f00-1111-7222-8333-944455556666";
 
 function pool(overrides: Partial<NamePool> = {}): NamePool {
-	return { id: ME, worn: [], teammates: ["tom", "sam"], retired: new Map(), ...overrides };
+	return { id: ME, worn: [], names: ["tom", "sam"], retired: new Map(), ...overrides };
 }
 
 function wearer(id: string, name: string, startedAt: number): Wearer {
@@ -106,7 +106,7 @@ describe("a name the model's door may take", () => {
 	});
 
 	test("says the team states none when the list is empty, and names its door", () => {
-		expect(takeName(pool({ wanted: "ada", stated: true, teammates: [] }))).toEqual({
+		expect(takeName(pool({ wanted: "ada", stated: true, names: [] }))).toEqual({
 			kind: "refused",
 			error: "the team states no names — `/team join <label>`, typed by a person, is the door.",
 		});
@@ -120,17 +120,17 @@ describe("a bare join's draw", () => {
 
 	test("skips a name a person retired", () => {
 		const retired = new Map([["tom", { why: "barred", ask: "gavin", at: 1 }]]);
-		expect(freeNames(pool({ teammates: ["tom", "gavin", "sam"], retired }))).toEqual(["gavin", "sam"]);
+		expect(freeNames(pool({ names: ["tom", "gavin", "sam"], retired }))).toEqual(["gavin", "sam"]);
 	});
 
 	test("answers no name at all when the list is exhausted, rather than inventing one", () => {
-		expect(takeName(pool({ teammates: ["tom"], worn: [wearer(OTHER, "tom", 5)] }))).toEqual({ kind: "unnamed" });
+		expect(takeName(pool({ names: ["tom"], worn: [wearer(OTHER, "tom", 5)] }))).toEqual({ kind: "unnamed" });
 	});
 
 	test("prints the same pool the draw reads, so a line cannot offer a name a take refuses", () => {
 		const retired = new Map([["sam", { why: "barred", ask: "gavin", at: 1 }]]);
 		const worn = [wearer(OTHER, "tom", 5)];
-		expect(freeNames({ ...pool({ retired, worn }), teammates: ["tom", "sam", "ada"] })).toEqual(["ada"]);
+		expect(freeNames({ ...pool({ retired, worn }), names: ["tom", "sam", "ada"] })).toEqual(["ada"]);
 	});
 });
 

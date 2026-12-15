@@ -92,7 +92,7 @@ and the number at rest, the space gone together when the line tightens, an exten
 join settled for this session, read from its own record, so a `/new` or a `/reload` draws it again; Pi's own session name
 never stands in, and a record whose process ended stops naming a teammate within two seconds while one whose heartbeat
 merely aged does not, because a paused pane still runs. A project states its team in `bytefly.json`'s `team` section
-(the **Teammates** row); one that states none gets five names, and an empty list draws no cell. Each turn closes with
+(the **Names** row); one that states none gets five names, and an empty list draws no cell. Each turn closes with
 a rule naming its number, duration, tools, and outcome. Every tool block leads with its call line and hangs its result
 on the rail, and notices from any extension draw at the transcript margin with a severity rail. A search or a
 listing draws ten rows at rest and counts the rest; the expand key shows the whole body. A hidden thinking run
@@ -115,13 +115,13 @@ repository's git checkout counts as the pack too. It caches the result in `~/.pi
 ## Settings
 
 The screen is the catalogue: the sixteen descriptors in screen order. Those are the preferences a session
-changes: sixteen preferences across five headings (Setup, Notifications, Session, Board, Team) plus the
-fourteen `bytefly.json` rows it writes, all listed in both scopes. A heading names a job, not a section, so the pen
-sits under **Team** beside the names it draws from — **Who signs**, **Spot-check waiver**, **Teammates** — and
-**Board** holds the three WIP limits. A heading whose extension this install does not have says so —
-`Board (3) · not installed` — while its rows stay listed and editable, and `/` plus `not installed` finds it. One
+changes: sixteen preferences across four headings (Setup, Notifications, Session, Team) plus the
+fourteen `bytefly.json` rows it writes, all listed in both scopes. A heading names a job, not a section: **Team**
+holds the three WIP limits, the pen's two words and the names it draws from — **Plan limit**, **Execute limit**,
+**Cards per session**, **Who signs**, **Spot-check waiver**, **Names**. A heading whose extension this install does not have says so —
+`Team (6) · not installed` — while its rows stay listed and editable, and `/` plus `not installed` finds it. One
 row above the catalogue is the screen's own — **Where changes are written**, the scope every write uses, not a
-preference any file holds. It is capped at sixteen rows so the screen fits a 33-row terminal: nine rows of frame,
+preference any file holds. It is capped at sixteen rows so the screen fits a 32-row terminal: nine rows of frame,
 the scope row, the settings, and the two rows the footer under it keeps. A shorter terminal scrolls the list, not
 the frame. The text listing keeps its own headline, `bytefly: Settings · Project · 16 settings`.
 

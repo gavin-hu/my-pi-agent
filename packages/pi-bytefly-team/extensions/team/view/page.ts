@@ -162,6 +162,11 @@ ${dialog({
           <dt id="card-dialog-acceptance-label">acceptance</dt><dd id="card-dialog-acceptance" hidden></dd>
           <dt id="card-dialog-scope-out-label">scope out</dt><dd id="card-dialog-scope-out" hidden></dd>
           <dt id="card-dialog-verify-label" hidden>verify</dt><dd id="card-dialog-verify" hidden></dd>
+          <dt id="card-dialog-authority-label" hidden>authority</dt><dd id="card-dialog-authority" hidden></dd>
+          <dt id="card-dialog-waiver-label" hidden>waiver</dt><dd id="card-dialog-waiver" hidden></dd>
+          <dt id="card-dialog-deps-label" hidden>deps</dt><dd id="card-dialog-deps" hidden></dd>
+          <dt id="card-dialog-tests-label" hidden>tests</dt><dd id="card-dialog-tests" hidden></dd>
+          <dt id="card-dialog-contract-paths-label" hidden>paths</dt><dd id="card-dialog-contract-paths" hidden></dd>
         </dl>
         <p class="${N.dialogSign}" id="card-dialog-sign" hidden></p>
       </section>

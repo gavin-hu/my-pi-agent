@@ -81,7 +81,7 @@ describe("a spot-check of a card whose contract names a command", () => {
 		const card = verifying();
 		expect(
 			refusal(applyOp(card, { kind: "review", override: "closed on my instruction" }, PERSON, NOW, boardOf(card))),
-		).toContain("`pen.waiver`");
+		).toContain("`team.pen.waiver`");
 	});
 });
 
@@ -156,7 +156,9 @@ describe("approve", () => {
 		// The `pen.who` setting is the whole difference, and it is the same word the sign
 		// records: `lead` is the board that runs unattended, `person` the one that waits for a keyboard.
 		const card = written();
-		expect(refusal(applyOp(card, approveOf(card), LEAD, NOW, boardOf(card), PERSON_BOARD))).toContain("pen.who");
+		expect(refusal(applyOp(card, approveOf(card), LEAD, NOW, boardOf(card), PERSON_BOARD))).toContain(
+			"team.pen.authority",
+		);
 		const signed = stepOf(presentedApproval(card), approveOf(card), LEAD);
 		expect(signed.contract?.approved?.by).toBe(LEAD.label);
 	});

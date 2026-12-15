@@ -19,11 +19,13 @@ import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { CARD_LANDED_CHANNEL, type CardLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { isPerson, landOwed, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { type BoardAuthority, effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { createExecRunner } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { createDeliver, type Deliver } from "../session/client.ts";
 import type { BoardSession } from "./session.ts";
 import type { CardOp } from "./answer.ts";
+import type { BoardConfig } from "./config.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
 import { LAND_BRANCH, LAND_REMOTE, type LandPhase } from "./land.ts";
 import type { LandRow } from "./git-call.ts";
@@ -49,6 +51,8 @@ import {
 export interface LandStore {
 	read(id: string): Promise<Card | undefined>;
 	mutate(id: string, op: CardOp, actor: Actor, now: number): Promise<MutateResult>;
+	/** The board's settings, when the store can answer them: the card's authority ceiling clamps here too. */
+	config?(): BoardConfig;
 }
 
 /**
@@ -259,10 +263,19 @@ export async function landSeatFrom(
  * disagree about which card waits for a push. A caller that holds nothing, or holds a card that is not
  * landable, keeps the sentence above.
  */
-function landRefusal(seated: LandSeat, holder: SeatHolder, me: Actor, card: Card): string | undefined {
+function landRefusal(
+	seated: LandSeat,
+	holder: SeatHolder,
+	me: Actor,
+	card: Card,
+	authority?: BoardAuthority,
+): string | undefined {
 	// The keyboard's hand, and the whole of it: publishing a judgement is not making one, so the person
 	// who signs is not asked for a second office to land what they signed.
 	if (isPerson(me)) return undefined;
+	if (authority === "person") {
+		return `${cardRef(card.id)} lands under a person's pen: \`/board land ${card.id}\` at a keyboard, and this session is ${me.label}.`;
+	}
 	const { read, now, namer } = seated;
 	const only = "A card is landed by the seat or the keyboard";
 	const keyboard = "`/board land <id>` at a keyboard";
@@ -307,7 +320,9 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 	const holder = seatHolderOf(me);
 	if (holder === undefined) return { kind: "refused", error: `land needs a seat: ${NO_ID_REFUSAL}`, card };
 	const seated = await options.seat();
-	const refused = landRefusal(seated, holder, me, card);
+	const config = store.config?.();
+	const authority = config === undefined ? undefined : effectiveAuthority(config.authority, card.contract);
+	const refused = landRefusal(seated, holder, me, card, authority);
 	if (refused !== undefined) return { kind: "refused", error: refused, card };
 	if (card.lane !== "execute") {
 		return {
@@ -385,7 +400,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		},
 		// The lease, asked again at the last moment before the push: a landing long enough for a person to
 		// steal the seat must not publish under the thief's name, and the arena is removed either way.
-		fence: async () => landRefusal(await options.seat(), holder, me, card),
+		fence: async () => landRefusal(await options.seat(), holder, me, card, authority),
 		// A crash between the push and the close: the card recorded the reviewed tree, and the fetched
 		// trunk already carries a merge the chain declares. Closing that merge is the whole retry — no
 		// arena, no second merge, no second push. A chain read that failed refuses rather than guesses.

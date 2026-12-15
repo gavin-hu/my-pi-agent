@@ -152,7 +152,7 @@ describe("the tool's sign", () => {
 /**
  * The waiver, through the door that writes it: a card closed with no spot-check.
  *
- * `pen.waiver` is the person's grant and the card's record is the lead's decision, so a case needs
+ * `team.pen.waiver` is the person's grant and the card's record is the lead's decision, so a case needs
  * both: the file states the word, and a seated session spends it with a reason. The presented run is
  * what the waiver leaves standing, which is why the person can still look afterwards.
  */
@@ -161,15 +161,16 @@ describe("a card a board lets the pen waive", () => {
 	function grantWaiver(cwd: string): void {
 		const path = join(cwd, ".pi", "bytefly.json");
 		const stated = JSON.parse(readFileSync(path, "utf8").toString()) as Record<string, unknown>;
-		const pen = { ...((stated.pen as Record<string, unknown> | undefined) ?? {}), waiver: "lead" };
-		writeFileSync(path, JSON.stringify({ ...stated, pen }));
+		const team = (stated.team as Record<string, unknown> | undefined) ?? {};
+		const pen = { ...((team.pen as Record<string, unknown> | undefined) ?? {}), waiver: "lead" };
+		writeFileSync(path, JSON.stringify({ ...stated, team: { ...team, pen } }));
 	}
 
 	test("the seat closes a presented execution with a reason, and the ask is left standing", async () => {
 		const who = bench();
+		grantWaiver(who.lead.board.cwd);
 		await claimedWithContract(who);
 		await seatedHarness(who.lead.board);
-		grantWaiver(who.lead.board.cwd);
 		await who.peer.callCard({ action: "present", id: "1" });
 		await who.lead.callCard({ action: "sign", id: "1" });
 		expect((await who.peer.callCard({ action: "present", id: "1" })).isError).toBeFalsy();
@@ -193,6 +194,6 @@ describe("a card a board lets the pen waive", () => {
 		await who.peer.callCard({ action: "present", id: "1" });
 		const refused = await who.lead.callCard({ action: "sign", id: "1", waive: "the merge is the proof" });
 		expect(refused.isError).toBe(true);
-		expect(boardResultText(refused)).toContain("`pen.waiver`");
+		expect(boardResultText(refused)).toContain("`team.pen.waiver`");
 	});
 });

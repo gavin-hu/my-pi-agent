@@ -30,7 +30,7 @@ The tallies are the census: a card's class comes from the one it is counted in, 
 title, and [references/rules.md](./references/rules.md) says what each class costs to argue
 with. `state` answers the other half — which card waits on a person, and who owes it.
 
-Neither answers the limits. Those are `board.wip` in `bytefly.json`: `plan`, `execute` and
+Neither answers the limits. Those are `team.wip` in `bytefly.json`: `plan`, `execute` and
 `perOwner`, each clamped 1..20, the project's file under `.pi/` over the global one. Read them,
 quote the numbers the report used, and fall back on **plan 3, execute 5, one card per session**
 only where the file states none.
@@ -157,7 +157,7 @@ instead of folding it into this session's sequence.
 - Decision cards are named, with the reason they cannot be `blocked` while unowned.
 - Every `card` call proposed is a real verb, naming only the fields that verb reads.
 - No card was written, taken, resumed, closed, or dropped by the skill.
-- The report says which limits it read, `board.wip` by its numbers, and what it did not read.
+- The report says which limits it read, `team.wip` by its numbers, and what it did not read.
 
 ## Stop conditions
 

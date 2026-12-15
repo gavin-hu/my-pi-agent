@@ -28,7 +28,12 @@ import { terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { contractRoute } from "./artifact.ts";
 import { type Prepared, seatCannot } from "./answer.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { BoardAuthority, BoardWaiver } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import {
+	effectiveAuthority,
+	effectiveWaiver,
+	type BoardAuthority,
+	type BoardWaiver,
+} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import {
 	isPerson,
 	penHand,
@@ -59,11 +64,11 @@ export function penRefusal(actor: Actor, authority: BoardAuthority): string | un
 	const hand = penHand(actor, authority);
 	if (hand === "seat") return undefined;
 	if (hand === "unheld") {
-		return `the pen is the seat's on this board — \`pen.who\` is already \`lead\` — and this session holds none: take it with \`/lead take\` at a keyboard, or \`/board sign <id>\`.`;
+		return `the pen is the seat's on this board — \`team.pen.authority\` is already \`lead\` — and this session holds none: take it with \`/lead take\` at a keyboard, or \`/board sign <id>\`.`;
 	}
 	return leadAuthority(actor)
-		? `the pen is the person's: \`pen.who\` is \`person\`, so a lead may not sign, land, stop or decide for itself — that is \`/board sign <id>\` at the keyboard.`
-		: `the pen is the person's, or the lead's on a board whose \`pen.who\` is \`lead\`; this session is ${actor.label}.`;
+		? `the pen is the person's: \`team.pen.authority\` is \`person\`, so a lead may not sign, land, stop or decide for itself — that is \`/board sign <id>\` at the keyboard.`
+		: `the pen is the person's, or the lead's on a board whose \`team.pen.authority\` is \`lead\`; this session is ${actor.label}.`;
 }
 
 /**
@@ -128,7 +133,7 @@ export function mayMove(
 ): string | undefined {
 	// The brake's two halves, ahead of the holder's own claim on the card: a park recorded by somebody
 	// other than the holder is lifted by that somebody alone, and the pen may park what it does not hold.
-	const pen = penRefusal(actor, authority) === undefined;
+	const pen = penRefusal(actor, effectiveAuthority(authority, card.contract)) === undefined;
 	// A person's park first, because it is the one nobody but a person lifts: the sentence below is about
 	// a session's brake, and a human is not a session (#1133).
 	const parked = card.lane === "blocked" && target !== "blocked";
@@ -310,9 +315,12 @@ export function reviewGate(
 		}
 		// The grant is the file's and the decision is this call's: a board that has not said `lead` closes
 		// its executions with a spot-check, and the refusal names the word rather than the keyboard.
-		if (waiver !== "lead") {
+		const effective = effectiveWaiver(waiver, card.contract);
+		if (effective !== "lead") {
+			const cardOff =
+				card.contract?.waiver === "off" && waiver === "lead" ? " and this card's contract says `off`" : "";
 			return {
-				error: `${cardRef(card.id)} is executing; excusing its spot-check is \`pen.waiver\`'s \`lead\`, and this board says \`${waiver}\` — a spot-check is what closes it.`,
+				error: `${cardRef(card.id)} is executing; excusing its spot-check is \`team.pen.waiver\`'s \`lead\`, and this board says \`${waiver}\`${cardOff} — a spot-check is what closes it.`,
 			};
 		}
 		// A waiver excuses judgement, not evidence: an execution nobody presented has no run to waive, and
@@ -321,7 +329,7 @@ export function reviewGate(
 		if (unasked !== undefined) return { error: unasked };
 	}
 	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal("review")}` };
-	const wrongSigner = penRefusal(actor, authority);
+	const wrongSigner = penRefusal(actor, effectiveAuthority(authority, card.contract));
 	if (wrongSigner !== undefined) return { error: wrongSigner };
 	// The note rides the sign, and the card keeps it or refuses it without asking anything else — so
 	// it is asked here, last: after the refusals that mean the card cannot be signed at all, and

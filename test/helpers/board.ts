@@ -156,11 +156,13 @@ export function boardHarness(options: BoardHarnessOptions = {}) {
 		writeFileSync(
 			join(cwd, CONFIG_DIR_NAME, SHARED_CONFIG_FILE),
 			JSON.stringify({
-				team: { teammates: options.teammates ?? [mine] },
-				// An unattended board by default, because a fixture seats a session to make it *act*: the
-				// person's pen is the real default and a case about it says so (#1133).
-				board: { wip: { perOwner: MAX_WIP } },
-				pen: { who: options.authority ?? "lead" },
+				team: {
+					names: options.teammates ?? [mine],
+					// An unattended board by default, because a fixture seats a session to make it *act*: the
+					// person's pen is the real default and a case about it says so (#1133).
+					wip: { perOwner: MAX_WIP },
+					pen: { authority: options.authority ?? "lead" },
+				},
 				...(options.serve === undefined ? {} : { serve: options.serve }),
 			}),
 		);

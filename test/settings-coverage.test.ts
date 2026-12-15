@@ -8,14 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { configValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
-import {
-	DEFAULT_AUTHORITY,
-	DEFAULT_TEAM_CONFIG,
-	DEFAULT_WAIVER,
-	DEFAULT_WIP,
-	normalizeTeamConfig,
-	normalizeWipConfig,
-} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { DEFAULT_TEAM_CONFIG, normalizeTeamConfig } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { withLeaf } from "./helpers/config.ts";
 import { DEFAULT_CHROME_CONFIG, normalizeChromeConfig } from "@gavin-hu/pi-bytefly/extensions/bytefly/chrome.ts";
 import {
@@ -78,18 +71,19 @@ const WEB_ACCESS_DEFAULTS = { search: DEFAULT_SEARCH_CONFIG, fetch: DEFAULT_FETC
 /** Every section of the shared document, in the order the reference lists them. */
 const SECTIONS: readonly SectionCase[] = [
 	{
-		section: "board",
-		defaults: { wip: DEFAULT_WIP },
-		normalize: (raw) => ({ wip: normalizeWipConfig(raw, DEFAULT_WIP) }),
-	},
-	// The pen's own section: who answers its gates, and whether it may excuse a spot-check.
-	{ section: "pen", defaults: { who: DEFAULT_AUTHORITY, waiver: DEFAULT_WAIVER } },
-	{
-		// The team is its own section: the lead whose signature the gates take, and its names.
+		// The round's one section: names, lanes, pen, delegated checks, land and mail.
 		section: "team",
 		defaults: DEFAULT_TEAM_CONFIG,
 		normalize: (raw) => normalizeTeamConfig(raw, DEFAULT_TEAM_CONFIG),
-		jsonOnly: {},
+		jsonOnly: {
+			"contract.deps": "recorded delegation, not a preference",
+			"contract.tests": "recorded delegation, not a preference",
+			"contract.paths": "recorded delegation, not a preference",
+			"land.gate": "the repository's merge gate, set once",
+			"mail.ttlMinutes": "mail retention is a bytefly.json edit",
+			"mail.unheldGraceMinutes": "mail retention is a bytefly.json edit",
+			"mail.clearOnRead": "mail retention is a bytefly.json edit",
+		},
 	},
 	{
 		section: "price",
@@ -437,7 +431,7 @@ const STATED: readonly { file: string; phrase: string }[] = [
 	{ file: "docs/extensions/bytefly.md", phrase: `the ${count(PROJECT_ROW_COUNT)} \`bytefly.json\` rows` },
 	{ file: "docs/extensions/bytefly.md", phrase: `at ${count(ROW_COUNT)} rows so the screen fits` },
 	{ file: "docs/extensions/bytefly.md", phrase: `catalogue: the ${count(ROW_COUNT)} descriptors` },
-	{ file: "docs/configuration.md", phrase: `${count(ROW_COUNT)} rows across five headings` },
+	{ file: "docs/configuration.md", phrase: `${count(ROW_COUNT)} rows across four headings` },
 ];
 
 /** The spellings those sentences carried before the last row landed, or before a reword. */

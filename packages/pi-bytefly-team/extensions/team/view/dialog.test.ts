@@ -168,8 +168,10 @@ describe("the dialog's client", () => {
 		]);
 		// The contract is a block instead, so the ladder never writes its rows: three lines at
 		// body size, which a card without a contract leaves hidden, and the command above them.
-		expect(BOARD_CLIENT_JS).toContain('var CONTRACT_ROWS = ["goal", "acceptance", "scope-out", "verify"];');
-		expect(BOARD_CLIENT_JS).toContain('setRow(row, line !== "", line, line === "" ? undefined : line);');
+		expect(BOARD_CLIENT_JS).toContain(
+			'var CONTRACT_ROWS = ["goal", "acceptance", "scope-out", "verify", "authority", "waiver", "deps", "tests", "paths"];',
+		);
+		expect(BOARD_CLIENT_JS).toContain('setRow(rowId, line !== "", line, line === "" ? undefined : line);');
 		// The dialog opens with the card face's reason sentence, from the same body, and steps
 		// aside for the section that prints the same fact: a bare last note is the notes' first
 		// sentence, and a signed contract is the signature under it. The kinds with nothing

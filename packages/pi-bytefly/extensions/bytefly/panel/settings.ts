@@ -33,10 +33,7 @@ import {
 	DEFAULT_WAIVER,
 	DEFAULT_WIP,
 	MAX_WIP,
-	normalizeAuthority,
 	normalizeTeamConfig,
-	normalizeWaiver,
-	normalizeWipConfig,
 } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { countRule, splitList, teammatesRule, type TextRule } from "./settings-rules.ts";
 import {
@@ -61,10 +58,10 @@ type SettingOrigin = "default" | "global" | "project" | "inherited";
 
 /**
  * The heading a row sits under. The screen draws one heading per group, so the catalogue
- * reads as five short lists: what a session is set up with, what it tells you about, what
- * it keeps, what its board holds, and who answers its pen.
+ * reads as four short lists: what a session is set up with, what it tells you about, what
+ * it keeps, and what its round holds.
  */
-export type SettingGroup = "Setup" | "Notifications" | "Session" | "Board" | "Team";
+export type SettingGroup = "Setup" | "Notifications" | "Session" | "Team";
 
 /** One curated value a row can take. */
 interface SettingOption {
@@ -73,7 +70,7 @@ interface SettingOption {
 }
 
 /** The `bytefly.json` sections a row still reaches, in catalogue order. */
-export const CONFIG_SECTIONS = ["notify", "price", "rewind", "job", "board", "pen", "team"] as const;
+export const CONFIG_SECTIONS = ["notify", "price", "rewind", "job", "team"] as const;
 
 /** One of those sections. A closed set: a row folds in a section only if its name is here. */
 export type ConfigSectionName = (typeof CONFIG_SECTIONS)[number];
@@ -327,84 +324,82 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		config: { section: "rewind", path: ["autoSnapshots"] },
 	},
 	{
-		id: "board.wip.plan",
-		group: "Board",
+		id: "team.wip.plan",
+		group: "Team",
 		label: "Plan limit",
-		description: "How many cards the board lets a repository plan at once, 1 to 20; `bytefly.json` `board.wip.plan`.",
+		description: "How many cards the board lets a repository plan at once, 1 to 20; `bytefly.json` `team.wip.plan`.",
 		source: "bytefly",
 		kind: "text",
 		fallback: String(DEFAULT_WIP.plan),
 		json: "number",
 		options: [],
 		text: countRule(1, MAX_WIP),
-		config: { section: "board", path: ["wip", "plan"] },
+		config: { section: "team", path: ["wip", "plan"] },
 	},
 	{
-		id: "board.wip.execute",
-		group: "Board",
+		id: "team.wip.execute",
+		group: "Team",
 		label: "Execute limit",
 		description:
-			"How many cards the board lets a repository execute at once, 1 to 20; `bytefly.json` `board.wip.execute`.",
+			"How many cards the board lets a repository execute at once, 1 to 20; `bytefly.json` `team.wip.execute`.",
 		source: "bytefly",
 		kind: "text",
 		fallback: String(DEFAULT_WIP.execute),
 		json: "number",
 		options: [],
 		text: countRule(1, MAX_WIP),
-		config: { section: "board", path: ["wip", "execute"] },
+		config: { section: "team", path: ["wip", "execute"] },
 	},
 	{
-		id: "board.wip.perOwner",
-		group: "Board",
+		id: "team.wip.perOwner",
+		group: "Team",
 		label: "Cards per session",
-		description: "How many cards one session may hold in flight at once, 1 to 20; `bytefly.json` `board.wip.perOwner`.",
+		description: "How many cards one session may hold in flight at once, 1 to 20; `bytefly.json` `team.wip.perOwner`.",
 		source: "bytefly",
 		kind: "text",
 		fallback: String(DEFAULT_WIP.perOwner),
 		json: "number",
 		options: [],
 		text: countRule(1, MAX_WIP),
-		config: { section: "board", path: ["wip", "perOwner"] },
+		config: { section: "team", path: ["wip", "perOwner"] },
 	},
 	{
-		// The pen and the names are one subject, which is why both are under Team: a heading here
-		// names the job, not the `bytefly.json` section the value happens to live in.
-		id: "pen.who",
+		id: "team.pen.authority",
 		group: "Team",
 		label: "Who signs",
 		description:
-			"Whether a person answers the board's pen or the lead does: `person` (the default) needs a keyboard for every sign, land and decision, `lead` lets the lead run unattended. `bytefly.json` `pen.who`.",
+			"Whether a person answers the board's pen or the lead does: `person` (the default) needs a keyboard for every sign, land and decision, `lead` lets the lead run unattended. `bytefly.json` `team.pen.authority`.",
 		source: "bytefly",
 		kind: "enum",
 		fallback: DEFAULT_AUTHORITY,
 		options: AUTHORITY,
-		config: { section: "pen", path: ["who"] },
+		config: { section: "team", path: ["pen", "authority"] },
 	},
 	{
-		id: "pen.waiver",
+		id: "team.pen.waiver",
 		group: "Team",
 		label: "Spot-check waiver",
 		description:
-			"Whether the pen may close a card nobody looked at: `off` needs a spot-check for every card, and `lead` lets a lead that holds the seat waive it per card, naming a reason the card keeps. `bytefly.json` `pen.waiver`.",
+			"Whether the pen may close a card nobody looked at: `off` needs a spot-check for every card, and `lead` lets a lead that holds the seat waive it per card, naming a reason the card keeps. `bytefly.json` `team.pen.waiver`.",
 		source: "bytefly",
 		kind: "enum",
 		fallback: DEFAULT_WAIVER,
 		options: WAIVER,
-		config: { section: "pen", path: ["waiver"] },
+		config: { section: "team", path: ["pen", "waiver"] },
 	},
 	{
-		id: "team.teammates",
+		id: "team.names",
 		group: "Team",
-		label: "Teammates",
+		label: "Names",
 		description:
-			"Who is on the team, comma separated: the footer draws a session's name only when it is one of these, and a session with no name of its own draws the first free one; empty means no names at all. `bytefly.json` `team.teammates`.",
+			"Who is on the team, comma separated: the footer draws a session's name only when it is one of these, and a session with no name of its own draws the first free one; empty means no names at all. `bytefly.json` `team.names`.",
 		source: "bytefly",
 		kind: "text",
-		fallback: DEFAULT_TEAM_CONFIG.teammates.join(","),
+		fallback: DEFAULT_TEAM_CONFIG.names.join(","),
 		json: "list",
 		options: [],
 		text: teammatesRule(),
-		config: { section: "team", path: ["teammates"] },
+		config: { section: "team", path: ["names"] },
 	},
 ];
 
@@ -438,7 +433,7 @@ function themeOptions(themes: readonly string[]): readonly SettingOption[] {
 function labelFor(row: SettingDescriptor, raw: string): string {
 	// An empty team is a value rather than a blank row: the file states nobody, and the loader's
 	// default fills the row only while the file says nothing at all.
-	if (row.id === "team.teammates" && splitList(raw).length === 0) return "(no one)";
+	if (row.id === "team.names" && splitList(raw).length === 0) return "(no one)";
 	// A list reads as a list: the file joins it with a comma, a reader sees the names apart.
 	if (row.json === "list") return splitList(raw).join(", ");
 	const option = row.options.find((entry) => entry.value === raw);
@@ -492,24 +487,6 @@ const SECTION_READERS: Partial<Record<ConfigSectionName, SectionReader>> = {
 		configValueAt(normalizeNotifyConfig(projectRaw, normalizeNotifyConfig(globalRaw, DEFAULT_NOTIFY_CONFIG)), path),
 	price: (globalRaw, projectRaw, path) =>
 		configValueAt(normalizeByteflyConfig(projectRaw, normalizeByteflyConfig(globalRaw, DEFAULT_BYTEFLY_CONFIG)), path),
-	// `normalizeWipConfig` is the loader's own layering, and it answers the limits flat
-	// (`{perOwner, plan, execute}`) while a row's path is the document's spelling — `["wip",
-	// "plan"]`. Both halves of that difference were wrong once: the section was given to a
-	// document reader, and the answer was looked up under `wip`. So the reader rebuilds the
-	// document's own shape, and every row this section carries has to be named here, or it reads
-	// as its default while the file states otherwise.
-	board: (globalRaw, projectRaw, path) =>
-		configValueAt({ wip: normalizeWipConfig(projectRaw, normalizeWipConfig(globalRaw, DEFAULT_WIP)) }, path),
-	// The pen's two answers are the same rebuild, one section over: `who` and `waiver` are stated
-	// beside each other in the file and read through the loader's own clamps.
-	pen: (globalRaw, projectRaw, path) =>
-		configValueAt(
-			{
-				who: normalizeAuthority(projectRaw?.who, normalizeAuthority(globalRaw?.who, DEFAULT_AUTHORITY)),
-				waiver: normalizeWaiver(projectRaw?.waiver, normalizeWaiver(globalRaw?.waiver, DEFAULT_WAIVER)),
-			},
-			path,
-		),
 	team: (globalRaw, projectRaw, path) =>
 		configValueAt(normalizeTeamConfig(projectRaw, normalizeTeamConfig(globalRaw, DEFAULT_TEAM_CONFIG)), path),
 };

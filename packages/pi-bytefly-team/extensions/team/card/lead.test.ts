@@ -12,7 +12,9 @@ import {
 	accepted,
 	applyOp,
 	boardOf,
+	claimed,
 	CONFIG,
+	CONTRACT,
 	CORE,
 	doneOf,
 	executing,
@@ -22,10 +24,11 @@ import {
 	PERSON,
 	presentedApproval,
 	presentedReview,
+	proved,
+	provedFor,
 	refusal,
 	stepOf,
 	VERIFY,
-	verifying,
 	written,
 } from "../../../../../test/helpers/fixtures/board-rules.ts";
 import type { BoardConfig } from "./config.ts";
@@ -131,7 +134,7 @@ describe("penRefusal", () => {
 		const seated = { ...OTHER, seat: "held" as const };
 		expect(penRefusal(seated, "lead")).toBeUndefined();
 		// The remedy is one of two things, and a session cannot type either: it names them both.
-		expect(penRefusal(seated, "person")).toContain("pen.who");
+		expect(penRefusal(seated, "person")).toContain("team.pen.authority");
 		expect(penRefusal(seated, "person")).toContain("/board sign <id>");
 	});
 });
@@ -283,8 +286,20 @@ describe("a waived spot-check", () => {
 	/** A board whose file grants the pen the waiver; the fixtures' own board grants nothing. */
 	const WAIVING: BoardConfig = { ...CONFIG, waiver: "lead" };
 	const RUN = { cmd: VERIFY, exit: 0, at: NOW };
+	/** A card executing with its contract itself delegated under the board's grant. */
+	const allowing = () => {
+		const plan = stepOf(
+			claimed(CORE),
+			{ kind: "contract", artifact: proved("plans/webhook.md"), ...CONTRACT, verify: VERIFY, waiver: "lead" },
+			CORE,
+			WAIVING,
+		);
+		const askedFor = stepOf(plan, { kind: "present", sign: "approve", artifact: provedFor(plan) }, CORE, WAIVING);
+		const approvedCard = stepOf(askedFor, { kind: "approve", artifact: provedFor(plan) }, PERSON, WAIVING);
+		return executing(approvedCard);
+	};
 	/** A card executing with its run presented, which is what a waiver answers. */
-	const asked = () => presentedReview(verifying(), RUN);
+	const asked = () => presentedReview(allowing(), RUN);
 	const waive = (from = asked(), actor = LEAD, config: BoardConfig = WAIVING) =>
 		stepOf(from, { kind: "review", override: "the merge is the proof" }, actor, config);
 
@@ -310,7 +325,7 @@ describe("a waived spot-check", () => {
 	test("needs the grant, and needs an execution to close", () => {
 		expect(
 			refusal(applyOp(asked(), { kind: "review", override: "why" }, LEAD, NOW, boardOf(asked()), CONFIG)),
-		).toContain("`pen.waiver`");
+		).toContain("`team.pen.waiver`");
 		// A plan card has no execution, so there is nothing to excuse: the lane answers before the grant.
 		const planning = presentedApproval(written());
 		expect(refusal(applyOp(planning, { kind: "review", override: "why" }, LEAD, NOW, boardOf(planning), WAIVING))).toBe(
@@ -319,7 +334,7 @@ describe("a waived spot-check", () => {
 		// An execution nobody presented has no run to waive: the grant is not a licence to close work no
 		// command touched, which #1274 made visible as a state and this keeps as a refusal.
 		expect(
-			refusal(applyOp(verifying(), { kind: "review", override: "why" }, LEAD, NOW, boardOf(verifying()), WAIVING)),
+			refusal(applyOp(allowing(), { kind: "review", override: "why" }, LEAD, NOW, boardOf(allowing()), WAIVING)),
 		).toContain("has nothing presented");
 	});
 

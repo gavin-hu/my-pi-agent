@@ -191,13 +191,13 @@ describe("the focused row's facts", () => {
 
 describe("the settings row", () => {
 	const snapshot = settingsSnapshot({ app: { quietStartup: true, theme: "bytefly-dark" } });
-	const views = ["byteflyUi", "theme", "notify.enabled", "board.wip.plan"].map((id) =>
+	const views = ["byteflyUi", "theme", "notify.enabled", "team.wip.plan"].map((id) =>
 		settingView(snapshot, "global", id),
 	);
 
 	test("draws a checkbox for a boolean and no box for a text row", () => {
 		const boolean = settingRow(fakeTheme, 80, settingView(snapshot, "global", "byteflyUi"), false, undefined, 0);
-		const text = settingRow(fakeTheme, 80, settingView(snapshot, "global", "board.wip.plan"), false, undefined, 0);
+		const text = settingRow(fakeTheme, 80, settingView(snapshot, "global", "team.wip.plan"), false, undefined, 0);
 
 		expect(boolean).toContain("◼");
 		expect(boolean).toContain("Startup screen");
@@ -229,7 +229,7 @@ describe("the settings row", () => {
 		const line = settingRow(
 			fakeTheme,
 			40,
-			settingView(snapshot, "global", "board.wip.plan"),
+			settingView(snapshot, "global", "team.wip.plan"),
 			true,
 			{ buffer: "123456789012345", caret: 15 },
 			12,
@@ -249,7 +249,7 @@ describe("the settings facts", () => {
 	const snapshot = settingsSnapshot({
 		app: { theme: "bytefly-dark" },
 		global: { notify: { enabled: true } },
-		project: documentFor(settingDescriptor("board.wip.plan"), 4),
+		project: documentFor(settingDescriptor("team.wip.plan"), 4),
 	});
 
 	test("names the file and what the setting does", () => {

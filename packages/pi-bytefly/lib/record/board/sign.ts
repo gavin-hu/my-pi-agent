@@ -222,16 +222,21 @@ export interface SignRecord {
 export function promiseEvidence(record: { contract?: unknown; planPath?: unknown; planDigest?: unknown }): string {
 	const contract = typeof record.contract === "object" && record.contract !== null ? record.contract : {};
 	const lines = contract as Record<string, unknown>;
-	return promiseDigest(
-		[
-			evidenceLine(lines.goal),
-			evidenceLine(lines.acceptance),
-			evidenceLine(lines.scopeOut),
-			evidenceLine(lines.verify),
-			evidenceLine(record.planPath),
-			evidenceLine(record.planDigest),
-		].join("\u0000"),
-	);
+	const parts = [
+		evidenceLine(lines.goal),
+		evidenceLine(lines.acceptance),
+		evidenceLine(lines.scopeOut),
+		evidenceLine(lines.verify),
+		evidenceLine(record.planPath),
+		evidenceLine(record.planDigest),
+	];
+	// Delegation terms are appended only when a contract states them, so a legacy six-term digest
+	// keeps speaking while an edit to any delegation field moves the promise it covers.
+	for (const field of ["authority", "waiver", "deps", "tests", "paths"]) {
+		const value = lines[field];
+		if (typeof value === "string") parts.push(`${field}:${value}`);
+	}
+	return promiseDigest(parts.join("\u0000"));
 }
 
 /** One line of the evidence: the text a file states, or nothing when it states anything else. */
