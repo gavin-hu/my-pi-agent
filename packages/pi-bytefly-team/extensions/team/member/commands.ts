@@ -2,7 +2,7 @@
  * `/team` — the command: the round's words, and the two doors onto the team.
  *
  * Two jobs, and each is a word a person types. `join` and `exit` are the membership doors, which
- * write — a bus request, the project's `team.teammates`, and the bar's announcement, which the entry
+ * write — a bus request, the project's `team.names`, and the bar's announcement, which the entry
  * hands in because a command starts no turn — and the bare command and `who` print the round
  * `round.ts` renders, reading the cards and the bus's records and writing nothing.
  *
@@ -134,10 +134,10 @@ export function registerCommands(
 			const store = root === undefined ? undefined : await session.store(root).catch(() => undefined);
 			if (store === undefined) return null;
 			// The names a join draws from, and the same list a `/team <label>` question completes: a team's
-			// members are `team.teammates`. The label is the whole rest, because that is how the handler
+			// members are `team.names`. The label is the whole rest, because that is how the handler
 			// joins it — a name stated with a space in it completes rather than ending at its second word.
 			const typed = rest.length > 0 ? labelKey(rest.join(" ")) : word;
-			const names = store.config().teammates.filter((candidate) => labelKey(candidate).startsWith(typed));
+			const names = store.config().names.filter((candidate) => labelKey(candidate).startsWith(typed));
 			if (names.length === 0) return null;
 			// The value is the whole argument and not the name: pi-tui replaces the argument text with it,
 			// so a bare label would delete the word that asked for the list.

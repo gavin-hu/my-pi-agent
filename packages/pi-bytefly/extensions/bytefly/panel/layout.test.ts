@@ -34,19 +34,18 @@ describe("panel entries", () => {
 		expect(entries[3] && entryKey(entries[3])).toBe("auto:/agent/extensions/a.ts");
 	});
 
-	test("groups the Settings list under its five headings, in catalogue order", () => {
+	test("groups the Settings list under its four headings, in catalogue order", () => {
 		const entries = settingEntries(settingViews(settingsSnapshot(), "global"), TEAM_INSTALLED);
 
 		expect(entries.filter((entry) => entry.kind === "group").map((entry) => entry.label)).toEqual([
 			"Setup",
 			"Notifications",
 			"Session",
-			"Board",
 			"Team",
 		]);
 		expect(entries.filter((entry) => entry.kind === "setting")).toHaveLength(MAX_SETTING_ROWS);
 		expect(entryKey(entries[1])).toBe("byteflyUi");
-		expect(entryKey(entries.at(-1))).toBe("team.teammates");
+		expect(entryKey(entries.at(-1))).toBe("team.names");
 	});
 
 	test("marks the scope row as a selectable entry above the catalogue", () => {

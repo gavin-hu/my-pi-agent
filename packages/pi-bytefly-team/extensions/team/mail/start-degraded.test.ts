@@ -19,7 +19,8 @@ import { CONFIG_DIR_NAME, type ExtensionAPI, type ExtensionContext } from "@eare
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { scratchDir, tempDir, withAgentDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { DEFAULT_SESSION_BUS_CONFIG, loadSessionBusConfig, normalizeSessionBusConfig } from "./open.ts";
+import { DEFAULT_TEAM_CONFIG, normalizeTeamConfig } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { loadSessionBusConfig } from "./open.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";
 import { type BusStore, createBusStore } from "./store.ts";
 
@@ -151,44 +152,40 @@ describe("a start that cannot have its optional steps", () => {
  */
 describe("the section a start reads", () => {
 	test("states the protocol's constants as its defaults, in minutes", () => {
-		expect(DEFAULT_SESSION_BUS_CONFIG).toEqual({
-			messageTtlMinutes: 1_440,
+		expect(DEFAULT_TEAM_CONFIG.mail).toEqual({
+			ttlMinutes: 1_440,
 			unheldGraceMinutes: 60,
 			clearOnRead: false,
 		});
 	});
 
 	test("clamps a stated age, and keeps the default when the value is not a number", () => {
-		const base = DEFAULT_SESSION_BUS_CONFIG;
-		expect(normalizeSessionBusConfig({ messageTtlMinutes: 30, unheldGraceMinutes: 0 }, base)).toEqual({
-			messageTtlMinutes: 30,
+		const base = DEFAULT_TEAM_CONFIG.mail;
+		expect(normalizeTeamConfig({ mail: { ttlMinutes: 30, unheldGraceMinutes: 0 } }).mail).toEqual({
+			ttlMinutes: 30,
 			unheldGraceMinutes: 0,
 			clearOnRead: false,
 		});
 		// A message must live some time, a week is the most either age may be, and a grace of 0 is legal.
-		expect(normalizeSessionBusConfig({ messageTtlMinutes: 0, unheldGraceMinutes: 99_999 }, base)).toEqual({
-			messageTtlMinutes: 1,
+		expect(normalizeTeamConfig({ mail: { ttlMinutes: 0, unheldGraceMinutes: 99_999 } }).mail).toEqual({
+			ttlMinutes: 1,
 			unheldGraceMinutes: 10_080,
 			clearOnRead: false,
 		});
-		expect(normalizeSessionBusConfig({ messageTtlMinutes: "a day", unheldGraceMinutes: null }, base)).toEqual(base);
+		expect(normalizeTeamConfig({ mail: { ttlMinutes: "a day", unheldGraceMinutes: null } }).mail).toEqual(base);
 	});
 
 	test("turns clearing on for the literal true, and keeps the mail for anything else", () => {
-		const base = DEFAULT_SESSION_BUS_CONFIG;
-		expect(normalizeSessionBusConfig({ clearOnRead: true }, base).clearOnRead).toBe(true);
+		expect(normalizeTeamConfig({ mail: { clearOnRead: true } }).mail.clearOnRead).toBe(true);
 		// A switch whose typo keeps the mail: the safe end, and the one the page promises.
-		expect(normalizeSessionBusConfig({ clearOnRead: "yes" }, base).clearOnRead).toBe(false);
+		expect(normalizeTeamConfig({ mail: { clearOnRead: "yes" } }).mail.clearOnRead).toBe(false);
 	});
 
 	test("reads the project's document over the defaults and answers in milliseconds", async () => {
 		await withAgentDir(async (agentDir) => {
 			const cwd = tempDir("pi-session-bus-cwd-");
 			mkdirSync(join(cwd, CONFIG_DIR_NAME), { recursive: true });
-			writeFileSync(
-				join(cwd, CONFIG_DIR_NAME, "bytefly.json"),
-				JSON.stringify({ "session-bus": { messageTtlMinutes: 90 } }),
-			);
+			writeFileSync(join(cwd, CONFIG_DIR_NAME, "bytefly.json"), JSON.stringify({ team: { mail: { ttlMinutes: 90 } } }));
 			expect(loadSessionBusConfig(cwd)).toEqual({
 				messageTtlMs: 90 * 60_000,
 				unheldGraceMs: 60 * 60_000,

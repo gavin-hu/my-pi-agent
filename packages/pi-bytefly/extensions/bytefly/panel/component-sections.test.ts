@@ -195,11 +195,11 @@ describe("PanelComponent sections", () => {
 			items: [enabledItem("plan")],
 			section: "settings",
 			scope: "global",
-			globalDoc: { team: { lead: "gavin" } },
+			globalDoc: { team: { names: ["gavin"] } },
 			settings: settings.surface,
 		});
 
-		focusPanel(component, "Teammates");
+		focusPanel(component, "Names");
 		const idle = component.render(120).join("\n");
 		component.handleInput("\r");
 		await settle();
@@ -292,11 +292,11 @@ describe("PanelComponent sections", () => {
 		const { component, runtime } = buildPanel({
 			items: [enabledItem("plan")],
 			section: "settings",
-			globalDoc: { team: { lead: "gavin" } },
+			globalDoc: { team: { names: ["gavin"] } },
 			settings: settings.surface,
 		});
 
-		focusPanel(component, "Teammates");
+		focusPanel(component, "Names");
 		component.handleInput(" ");
 		component.handleInput("s");
 

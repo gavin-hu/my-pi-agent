@@ -52,23 +52,22 @@ export const CardParams = Type.Object({
 	mine: Type.Optional(Type.Boolean({ description: "`list`: only the cards this session holds." })),
 	query: Type.Optional(
 		Type.String({
-			description: "`list`: only the cards whose id, title, holder, or text matches this.",
+			description: "`list`: cards whose id, title, holder or text matches.",
 		}),
 	),
 	round: Type.Optional(
 		Type.Boolean({
-			description: "`list`: also print the lead's rollup over the whole board, after the listing.",
+			description: "`list`: print the lead's rollup over the whole board.",
 		}),
 	),
 	archived: Type.Optional(
 		Type.Boolean({
-			description:
-				"`list`: read the archive — the finished cards `sweep` set aside; `query` and `mine` narrow it, `lane` and `round` do not.",
+			description: "`list`: read the archive — finished cards `sweep` set aside.",
 		}),
 	),
 	olderThan: Type.Optional(
 		Type.String({
-			description: "`sweep`: only cards finished at least this long ago (`30d`, `12h`, `90m`); absent sweeps all.",
+			description: "`sweep`: only cards finished at least this long ago; absent sweeps all.",
 		}),
 	),
 	from: Type.Optional(
@@ -80,14 +79,13 @@ export const CardParams = Type.Object({
 	why: Type.Optional(
 		Type.String({
 			maxLength: MAX_WAITING,
-			description:
-				"`park`, required: what it waits on, one line; `resume` on a blocked card: the ruling that lifts it.",
+			description: "`park`, required: what it waits on; `resume`: the ruling that lifts it.",
 		}),
 	),
 	waive: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description: "`sign`: why the spot-check is excused — `pen.waiver` must say `lead`.",
+			description: "`sign`: why the spot-check is excused — `team.pen.waiver` must say `lead`.",
 		}),
 	),
 	instruction: Type.Optional(
@@ -105,13 +103,13 @@ export const CardParams = Type.Object({
 	note: Type.Optional(
 		Type.String({
 			maxLength: MAX_NOTE,
-			description: "`note`: the note to append; `add`: a first one; `sign`, `present` and `hand`: a line to include.",
+			description: "`note`: text to append; `add`: first note; `sign`/`present`/`hand`: include.",
 		}),
 	),
 	path: Type.Optional(
 		Type.String({
 			maxLength: MAX_PLAN,
-			description: "`contract`, required: the plan file this card is executed against, as `plan` returned it.",
+			description: "`contract`, required: the plan file, as `plan` returned it.",
 		}),
 	),
 	goal: Type.Optional(
@@ -126,8 +124,7 @@ export const CardParams = Type.Object({
 	verify: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
-			description:
-				"`contract`, required: the command the spot-check runs — the card's own check, not the landing gate.",
+			description: "`contract`, required: the command the spot-check runs.",
 		}),
 	),
 	scopeOut: Type.Optional(
@@ -136,6 +133,10 @@ export const CardParams = Type.Object({
 			description: "`contract`, required: what this deliberately does not do, one line.",
 		}),
 	),
+	authority: Type.Optional(Type.String({ description: "`contract`: `person`/`lead`, clamped under the board." })),
+	waiver: Type.Optional(Type.String({ description: "`contract`: `off`/`lead`, clamped under the board." })),
+	deps: Type.Optional(Type.String({ description: "`contract`: `open`/`lead`/`closed`, default `closed`." })),
+	tests: Type.Optional(Type.String({ description: "`contract`: `open`/`lead`/`closed`, default `closed`." })),
 	title: Type.Optional(
 		Type.String({
 			maxLength: MAX_TITLE,
@@ -143,10 +144,11 @@ export const CardParams = Type.Object({
 		}),
 	),
 	paths: Type.Optional(
-		Type.Array(Type.String({ maxLength: MAX_PATH }), {
+		Type.Unsafe<string[] | "open" | "lead" | "closed">({
+			type: ["array", "string"],
+			items: { type: "string", maxLength: MAX_PATH },
 			maxItems: MAX_PATHS,
-			description:
-				"`add`/`edit`: repository-relative hints (prefixes), replacing the list; in `execute` the write boundary.",
+			description: "`add`/`edit`: path hints (prefixes); `contract`: `open`/`lead`/`closed`.",
 		}),
 	),
 	priority: Type.Optional(
@@ -167,8 +169,7 @@ export const CardParams = Type.Object({
 	dependsOn: Type.Optional(
 		Type.Array(Type.String(), {
 			maxItems: MAX_DEPENDS,
-			description:
-				"`edit`: the cards this one waits for, as ids. An unfinished one refuses a take and a move to execute or done; `[]` removes every link.",
+			description: "`edit`: cards this one waits for; `[]` clears.",
 		}),
 	),
 	to: Type.Optional(

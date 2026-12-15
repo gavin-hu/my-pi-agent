@@ -36,7 +36,7 @@ function project(): { cwd: string; agentDir: string } {
 	const cwd = temps.track(tempDir("pi-repo-"));
 	const agentDir = temps.track(tempDir("pi-agent-"));
 	mkdirSync(join(cwd, ".pi"), { recursive: true });
-	writeFileSync(join(cwd, ".pi", "bytefly.json"), JSON.stringify({ team: { teammates: [ME] } }));
+	writeFileSync(join(cwd, ".pi", "bytefly.json"), JSON.stringify({ team: { names: [ME] } }));
 	return { cwd, agentDir };
 }
 

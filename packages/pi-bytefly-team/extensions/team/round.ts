@@ -303,7 +303,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	// registration graph keeps its room.
 	pi.registerCommand(LEAD_COMMAND, {
 		description:
-			"Report the board's seat, and move it: `/lead` says who holds it and for how long, `take` takes or renews it, `drop` gives it back, `steal` displaces a live holder who is told, and `hand <peer>` passes it on. The seat is a licence, not a filter — it removes no tool and refuses no call; on a `pen.who: lead` board it also holds the pen.",
+			"Report the board's seat, and move it: `/lead` says who holds it and for how long, `take` takes or renews it, `drop` gives it back, `steal` displaces a live holder who is told, and `hand <peer>` passes it on. The seat is a licence, not a filter — it removes no tool and refuses no call; on a `team.pen.authority: lead` board it also holds the pen.",
 		getArgumentCompletions: leadCompletions,
 		handler: async (args, ctx) => {
 			const { runLead } = await import("./lead-command.ts");

@@ -85,7 +85,7 @@ describe("PanelComponent settings actions", () => {
 		expect(selectedLine(component)).toContain("Where changes are written");
 
 		component.handleInput("G");
-		expect(selectedLine(component)).toContain("Teammates");
+		expect(selectedLine(component)).toContain("Names");
 
 		component.handleInput("g");
 		expect(selectedLine(component)).toContain("Where changes are written");
@@ -124,14 +124,14 @@ describe("PanelComponent settings actions", () => {
 	});
 
 	test("keeps the label and the caret while editing a long value on a narrow terminal", () => {
-		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { lead: "gavin" } } });
+		const { component } = buildPanel({ items: [], section: "settings", globalDoc: { team: { names: ["gavin"] } } });
 
-		focusPanel(component, "Teammates");
+		focusPanel(component, "Names");
 		component.handleInput(" ");
 		component.handleInput("1234567890");
 
 		const line = component.render(30).find((candidate) => candidate.startsWith("❯")) ?? "";
-		expect(line).toContain("Teammates");
+		expect(line).toContain("Names");
 		expect(line).toContain("▏");
 		expect(line).toContain("…");
 	});
@@ -173,11 +173,11 @@ describe("PanelComponent settings frame", () => {
 			expect(text, gone).not.toContain(gone);
 		}
 		expect(text).not.toContain(` of ${SELECTABLE}`);
-		expect(text).toContain("Teammates");
+		expect(text).toContain("Names");
 	});
 
 	test("scrolls the list on a 24-row terminal, saying how much it shows", () => {
-		// Seventeen selectable rows, five headings and the scope row are taller than a 24-row
+		// Seventeen selectable rows, four headings and the scope row are taller than a 24-row
 		// terminal, which is the trade the catalogue's cap states: the screen keeps its frame
 		// and scrolls the list.
 		const { component } = buildPanel({ items: [], section: "settings", rows: 24 });
@@ -192,7 +192,7 @@ describe("PanelComponent settings frame", () => {
 		const lines = component.render(96);
 
 		expect(lines.join("\n")).not.toContain(` of ${SELECTABLE}`);
-		expect(lines.join("\n")).toContain("Teammates");
+		expect(lines.join("\n")).toContain("Names");
 		expect(lines.length).toBeLessThanOrEqual(40);
 	});
 
@@ -225,14 +225,12 @@ describe("PanelComponent settings frame", () => {
 describe("the heading whose extension this install lacks", () => {
 	test("says which extension is missing, and says nothing when the install has it", () => {
 		const absent = buildPanel({ items: [], section: "settings", rows: 40 }).component.render(96).join("\n");
-		expect(absent).toContain("Board (3) · not installed");
-		expect(absent).toContain("Team (3) · not installed");
+		expect(absent).toContain("Team (6) · not installed");
 
 		const present = buildPanel({ items: [enabledItem("team")], section: "settings", rows: 40 })
 			.component.render(96)
 			.join("\n");
-		expect(present).toContain("Board (3)");
-		expect(present).toContain("Team (3)");
+		expect(present).toContain("Team (6)");
 		expect(present).not.toContain("not installed");
 	});
 
@@ -244,7 +242,7 @@ describe("the heading whose extension this install lacks", () => {
 		await waitFor(() => component.render(80).join("\n").includes("· pending"));
 
 		const text = component.render(80).join("\n");
-		expect(text).toContain("Team (3) · not installed");
+		expect(text).toContain("Team (6) · not installed");
 		// The row took the value: a row under a dead heading stays a row.
 		expect(text).toContain("The lead signs for itself");
 	});
@@ -257,14 +255,13 @@ describe("the heading whose extension this install lacks", () => {
 		component.handleInput("\r");
 
 		const text = component.render(96).join("\n");
-		const served = ["Plan limit", "Execute limit", "Cards per session", "Who signs", "Spot-check waiver", "Teammates"];
+		const served = ["Plan limit", "Execute limit", "Cards per session", "Who signs", "Spot-check waiver", "Names"];
 		for (const label of served) expect(text, label).toContain(label);
 		for (const gone of ["Setup", "Notifications", "Session", "Startup screen", "Currency", "Resume after a job"]) {
 			expect(text, gone).not.toContain(gone);
 		}
-		// The headings that survived say why, and count only what they show.
-		expect(text).toContain("Board (3) · not installed");
-		expect(text).toContain("Team (3) · not installed");
+		// The heading that survived says why, and counts only what it shows.
+		expect(text).toContain("Team (6) · not installed");
 	});
 });
 

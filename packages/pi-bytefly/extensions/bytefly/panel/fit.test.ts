@@ -59,9 +59,9 @@ describe("the terminal the settings page fits", () => {
 	});
 
 	test("stops scrolling at the height the page quotes", () => {
-		expect(entries()).toHaveLength(22);
+		expect(entries()).toHaveLength(21);
 		// The page quotes the terminal, not the frame: the frame's nine chrome rows, the list's
-		// twenty-two, and the two rows the footer under it keeps.
-		expect({ wide: fitHeight(120), column: fitHeight(80) }).toEqual({ wide: 33, column: 33 });
+		// twenty-one, and the two rows the footer under it keeps.
+		expect({ wide: fitHeight(120), column: fitHeight(80) }).toEqual({ wide: 32, column: 32 });
 	});
 });

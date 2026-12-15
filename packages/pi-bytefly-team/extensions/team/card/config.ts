@@ -1,18 +1,18 @@
 /**
- * The settings a board works by: the `team` and `board` sections of `bytefly.json`, composed into
- * the one record a store hands `applyOp`.
+ * The settings a board works by: the `team` section of `bytefly.json`, flattened into the one record
+ * a store hands `applyOp`.
  *
- * Each section's own reader is the floor's (`board/settings.ts`) — the shape, the default and the
- * clamp a value is read into — and this module is the composition. Both are read at the call that
- * needs them, through a reader that stamps the two documents and parses them only when one moved:
- * a setting written while a session runs is obeyed by its next call, and a board that asked the file
- * on every write would still spend a stat to answer a question nobody changed. The team has a default
- * rather than a vocabulary: five names, so a repository that states nothing has a name to draw, while
- * a file's own answer — `[]` included — replaces it whole. The arithmetic of a limit stays in
- * `limits.ts`, the seat rule in `lead.ts`, and the label rules in `session/who.ts`; this module is
- * the pair.
+ * The section's own reader is the floor's (`board/settings.ts`) — the shape, the default and the
+ * clamp a value is read into — and this module is the flat view its callers already use. It is read
+ * at the call that needs it, through a reader that stamps the two documents and parses them only
+ * when one moved: a setting written while a session runs is obeyed by its next call, and a board
+ * that asked the file on every write would still spend a stat to answer a question nobody changed.
+ * The team has a default rather than a vocabulary: five names, so a repository that states nothing
+ * has a name to draw, while a file's own answer — `[]` included — replaces it whole. The arithmetic
+ * of a limit stays in `limits.ts`, the seat rule in `lead.ts`, and the label rules in
+ * `session/who.ts`.
  *
- * `extensions/bytefly` reads the floor's two sections instead, so `/bytefly settings` shows what the
+ * `extensions/bytefly` reads the floor's section instead, so `/bytefly settings` shows what the
  * loader keeps rather than a declared copy of the default.
  */
 
@@ -21,21 +21,19 @@ import {
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WAIVER,
 	DEFAULT_WIP,
-	readAuthoritySetting,
-	readGateSetting,
 	readTeamConfig,
-	readWaiverSetting,
-	readWipSettings,
 	type BoardAuthority,
 	type BoardGate,
 	type BoardWaiver,
-	type TeamConfig,
+	type TeamContractConfig,
 	type WipLimits,
 } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { configStamp, sameConfigStamp, type ConfigStamp } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
 
-/** What one board's `board` and `team` sections say together. */
-export interface BoardConfig extends TeamConfig {
+/** What one board's `team` section says, flattened for the round's callers. */
+export interface BoardConfig {
+	/** The names a bare join draws from. */
+	names: readonly string[];
 	/** How many cards `plan` and `execute` may hold. */
 	wip: WipLimits;
 	/** Who answers the pen: the person at the keyboard, or the lead's own judgement. */
@@ -44,14 +42,17 @@ export interface BoardConfig extends TeamConfig {
 	waiver: BoardWaiver;
 	/** The command the repository's own gate runs, absent until a file states it: a red check's diagnosis. */
 	gate?: BoardGate;
+	/** The rule each delegated check applies when a card states none. */
+	contract: TeamContractConfig;
 }
 
 /** A board's settings when nobody said otherwise: the default team, the limits, and a person's pen. */
 export const DEFAULT_BOARD_CONFIG: BoardConfig = {
-	...DEFAULT_TEAM_CONFIG,
+	names: DEFAULT_TEAM_CONFIG.names,
 	wip: DEFAULT_WIP,
 	authority: DEFAULT_AUTHORITY,
 	waiver: DEFAULT_WAIVER,
+	contract: DEFAULT_TEAM_CONFIG.contract,
 };
 
 /**
@@ -64,14 +65,16 @@ export function boardConfig(overrides: Partial<BoardConfig> = {}): BoardConfig {
 	return { ...DEFAULT_BOARD_CONFIG, ...overrides };
 }
 
-/** One board's settings: the team it belongs to, and the limits its lanes are held to. */
+/** One board's settings: its team section, read once and flattened for the round. */
 export function boardConfigNow(cwd: string, options: { agentDir?: string } = {}): BoardConfig {
+	const team = readTeamConfig(cwd, options);
 	return {
-		...readTeamConfig(cwd, options),
-		wip: readWipSettings(cwd, options),
-		authority: readAuthoritySetting(cwd, options),
-		waiver: readWaiverSetting(cwd, options),
-		gate: readGateSetting(cwd, options),
+		names: team.names,
+		wip: team.wip,
+		authority: team.pen.authority,
+		waiver: team.pen.waiver,
+		gate: team.land.gate,
+		contract: team.contract,
 	};
 }
 

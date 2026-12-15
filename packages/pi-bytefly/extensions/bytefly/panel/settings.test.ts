@@ -33,12 +33,12 @@ describe("settings catalogue", () => {
 			"notify.matchFound",
 			"job.wakeOnFinish",
 			"rewind.autoSnapshots",
-			"board.wip.plan",
-			"board.wip.execute",
-			"board.wip.perOwner",
-			"pen.who",
-			"pen.waiver",
-			"team.teammates",
+			"team.wip.plan",
+			"team.wip.execute",
+			"team.wip.perOwner",
+			"team.pen.authority",
+			"team.pen.waiver",
+			"team.names",
 		]);
 		expect(SETTING_ROWS.length).toBe(MAX_SETTING_ROWS);
 		expect(new Set(SETTING_ROWS.map((entry) => entry.id)).size).toBe(SETTING_ROWS.length);
@@ -46,7 +46,7 @@ describe("settings catalogue", () => {
 
 	test("groups the rows as what a session is set up with, tells you, keeps, and holds for its team", () => {
 		expect(new Set(SETTING_ROWS.map((entry) => entry.group))).toEqual(
-			new Set(["Setup", "Notifications", "Session", "Board", "Team"]),
+			new Set(["Setup", "Notifications", "Session", "Team"]),
 		);
 		expect(SETTING_ROWS.map((entry) => entry.group)).toEqual([
 			"Setup",
@@ -59,9 +59,9 @@ describe("settings catalogue", () => {
 			"Notifications",
 			"Session",
 			"Session",
-			"Board",
-			"Board",
-			"Board",
+			"Team",
+			"Team",
+			"Team",
 			"Team",
 			"Team",
 			"Team",
@@ -102,12 +102,12 @@ describe("settings catalogue", () => {
 			["notify.matchFound", "true", "On", "default"],
 			["job.wakeOnFinish", "false", "Off", "default"],
 			["rewind.autoSnapshots", "true", "On", "default"],
-			["board.wip.plan", "3", "3", "default"],
-			["board.wip.execute", "5", "5", "default"],
-			["board.wip.perOwner", "1", "1", "default"],
-			["pen.who", "person", "A person signs", "default"],
-			["pen.waiver", "off", "A check is needed", "default"],
-			["team.teammates", "gavin,tom,jack,mike,sam", "gavin, tom, jack, mike, sam", "default"],
+			["team.wip.plan", "3", "3", "default"],
+			["team.wip.execute", "5", "5", "default"],
+			["team.wip.perOwner", "1", "1", "default"],
+			["team.pen.authority", "person", "A person signs", "default"],
+			["team.pen.waiver", "off", "A check is needed", "default"],
+			["team.names", "gavin,tom,jack,mike,sam", "gavin, tom, jack, mike, sam", "default"],
 		]);
 
 		expect(settingViews(settingsSnapshot(), "project").map((entry) => entry.origin)).toEqual(
@@ -202,11 +202,11 @@ describe("settings catalogue", () => {
 	});
 
 	test("keeps the current value when a text row is asked for its next one", () => {
-		expect(nextValue(settingDescriptor("board.wip.plan"), "Pinned").value).toBe("Pinned");
+		expect(nextValue(settingDescriptor("team.wip.plan"), "Pinned").value).toBe("Pinned");
 	});
 
 	test("states the WIP rule with the loader's own bounds", () => {
-		const plan = settingDescriptor("board.wip.plan");
+		const plan = settingDescriptor("team.wip.plan");
 		for (const good of ["1", "3", String(MAX_WIP)]) {
 			expect(textError(plan, good), good).toBeUndefined();
 		}
@@ -216,21 +216,21 @@ describe("settings catalogue", () => {
 	});
 
 	test("holds a team to what the loader keeps: a label each, no repeat, and no more than the cap", () => {
-		const teammates = settingDescriptor("team.teammates");
+		const names = settingDescriptor("team.names");
 		for (const good of ["", "gavin", "gavin,tom", "sam, billing-core, jack", "Gavin,Tom"]) {
-			expect(textError(teammates, good), good).toBeUndefined();
+			expect(textError(names, good), good).toBeUndefined();
 		}
 		for (const bad of [
 			"gavin,gavin",
 			"x".repeat(41),
 			Array.from({ length: 21 }, (_, index) => `m${index}`).join(","),
 		]) {
-			expect(textError(teammates, bad), bad).toBeDefined();
+			expect(textError(names, bad), bad).toBeDefined();
 		}
 	});
 
 	test("stores a team as the names it states, lower-cased and trimmed", () => {
-		expect(storedValue(settingDescriptor("team.teammates"), "gavin, Tom , jack")).toEqual(["gavin", "tom", "jack"]);
+		expect(storedValue(settingDescriptor("team.names"), "gavin, Tom , jack")).toEqual(["gavin", "tom", "jack"]);
 	});
 
 	test("every text row's fallback passes its own rule", () => {
@@ -248,7 +248,7 @@ describe("settings catalogue", () => {
 		expect(storedValue(settingDescriptor("byteflyUi"), "false")).toBe(false);
 		expect(storedValue(settingDescriptor("byteflyUi"), "true")).toBe(true);
 		expect(storedValue(settingDescriptor("notify.enabled"), "true")).toBe(true);
-		expect(storedValue(settingDescriptor("board.wip.plan"), "3")).toBe(3);
+		expect(storedValue(settingDescriptor("team.wip.plan"), "3")).toBe(3);
 	});
 
 	test("declares a JSON type for every boolean row", () => {

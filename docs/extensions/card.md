@@ -67,7 +67,7 @@ card parked out of `execute` returns there and one parked out of `plan` has to b
 than its holder is lifted only for that session or the person, and one a person held (`/board hold 4` at a keyboard)
 is lifted for a person alone — autonomy decides around a human decision, never through it.
 
-**Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`board.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `board.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take` and the move to `execute`; under an `execute` card the work runs, bounded by the paths it claimed. The tools themselves are the build's, so a session on no team holds `card` and is refused every verb of it, with the same sentence its description opens on. `release` gives it back to `backlog` and
+**Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`team.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `team.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take` and the move to `execute`; under an `execute` card the work runs, bounded by the paths it claimed. The tools themselves are the build's, so a session on no team holds `card` and is refused every verb of it, with the same sentence its description opens on. `release` gives it back to `backlog` and
 frees only the holder's own claims. A claim dies with the card that earned it: at each turn start a session
 releases every claim it holds that no card of its own still works in, so a card dropped, archived, handed,
 reclaimed or landed by another pane frees its paths then — not when the session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
@@ -76,13 +76,13 @@ from an owner whose record says quiet or gone, with the card's previous state de
 the message owed — running it again is the retry, and `offeredTo` names the peer it was addressed to. An offer is
 answered and never withdrawn: no verb takes one back, so it stays on the card (`offered: <age>, and nobody took it`) until a claim takes the card or a park or drop ends it; repeating `hand` refreshes it or names another peer. `hand` needs a team, since the message goes to a session name a peer resolves, and refuses `to` yourself (`take` is that act).
 
-**The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is the pen's, and every gate names the hand that answers it by one rule (`penHand`): `a person` signs at the keyboard (`/board sign <id>`), `the seat` signs as `card sign <id>` when `pen.who` is `lead` and this session holds the seat, and `no seat held` names `/lead take` at a keyboard or `/board sign <id>` — so a session-only repository stops in `plan` with the keyboard as the stated remedy rather than a dead end. One rule and its three hand words reach the refusal, the missing line, `present`'s next line, the sign notice and the page's rows (`HAND_WORDS`). The review gate runs the contract's `verify` command first, in the tree
+**The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is the pen's, and every gate names the hand that answers it by one rule (`penHand`): `a person` signs at the keyboard (`/board sign <id>`), `the seat` signs as `card sign <id>` when `team.pen.authority` is `lead` and this session holds the seat, and `no seat held` names `/lead take` at a keyboard or `/board sign <id>` — so a session-only repository stops in `plan` with the keyboard as the stated remedy rather than a dead end. One rule and its three hand words reach the refusal, the missing line, `present`'s next line, the sign notice and the page's rows (`HAND_WORDS`). The review gate runs the contract's `verify` command first, in the tree
 `root` names, and refuses the ask when the module or suite size gates are red, the command fails, or the tree holds
 uncommitted work, which it names by path: the gate you sign must be the tree that lands (#1320). `verify` is the card's own check, so it names the suites that card touches: the repository's merge gate — `bun run check` in this pack — belongs to `land`, which runs it on the merged tree, so a contract that repeats it pays that sweep twice per card. A `root` that
 names no directory — a branch name where the worktree's own does — is refused before anything starts, naming the path. A session may
 not sign a card it holds — it releases it first. `sign` runs nothing: the run it signs is the
 presentation's. A sign that the card has outgrown is re-made by presenting again; a sign a
-card no longer owes is refused rather than silently kept. Where `pen.waiver` is `lead`, `sign` with
+card no longer owes is refused rather than silently kept. Where `team.pen.waiver` is `lead`, `sign` with
 `waive` closes the card without a spot-check instead: the record says `byInstruction` and the reason,
 the presentation is left standing so the person's own look can still replace it, and the merge proof is
 what vouches for the tree.
@@ -126,8 +126,9 @@ every write, so it converges rather than serializing ([two machines, one store](
 
 ## Settings
 
-`board.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — lives under `board`, and the pen's `who`,
-`waiver` and `gate` under `pen`, the gate being the command a red check is diagnosed against ([configuration](../configuration.md#pen--the-boards-pen)).
+`team.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — lives under `team`, beside
+`team.pen.authority`, `team.pen.waiver` and `team.land.gate` ([configuration](../configuration.md#team--the-rounds-settings)).
+A contract may record five delegation fields — `authority`, `waiver`, `deps`, `tests` and `paths`: authority and waiver clamp under the board's ceiling, the three check rules are `open`, `lead` or `closed`, and all five show in `card show` and the card dialog.
 Toggle `team` in `/bytefly` to close the round — the cards, the mail and the page are one entry since #1607, so `board` and `session-bus` are one-release aliases that still close the half each one owned. With no bus loaded the cards are the solo work list they have always been; with the bus loaded and no team, every call is refused with the join door (`/team join <label>`).
 
 ## Learn more

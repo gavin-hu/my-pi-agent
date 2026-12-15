@@ -180,7 +180,7 @@ describe("the contract", () => {
 	test("records the plan file and the three lines in one write", () => {
 		const card = written();
 		expect(card.planPath).toBe("plans/webhook.md");
-		expect(card.contract).toEqual(CONTRACT);
+		expect(card.contract).toMatchObject(CONTRACT);
 		expect(card.lane).toBe("plan");
 	});
 

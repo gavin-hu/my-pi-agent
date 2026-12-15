@@ -20,9 +20,9 @@ import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 /** Why `state` cannot answer here: the cards are the half that is off, and `/bytefly` is where it is on. */
 const CARDS_OFF = "the cards are off in this build — `state` reads them. Turn the `team` extension on in `/bytefly`.";
 
-/** The same for a name: `team.teammates` and the retirements are the two records only the cards read. */
+/** The same for a name: `team.names` and the retirements are the two records only the cards read. */
 const NAMES_OFF =
-	"the cards are off in this build — a name comes from `team.teammates`, which they hold. Turn the `team` extension on in `/bytefly`.";
+	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on in `/bytefly`.";
 
 /**
  * The doors for a build with the cards half closed.

@@ -48,7 +48,7 @@ export function formatNotLeft(reason: string): string {
  */
 export function joinNote(picked: string | undefined): string | undefined {
 	if (picked === undefined) return undefined;
-	return "Team name from `team.teammates` — `/team join <label>` picks another.";
+	return "Team name from `team.names` — `/team join <label>` picks another.";
 }
 
 /**
@@ -58,5 +58,5 @@ export function joinNote(picked: string | undefined): string | undefined {
  * name: nothing was drawn, and a reader who expected a name is owed the reason rather than a silence.
  */
 export function unnamedNote(): string {
-	return "No free name in `team.teammates` — `/team join <label>` picks one, and the id's tail stops being its name.";
+	return "No free name in `team.names` — `/team join <label>` picks one, and the id's tail stops being its name.";
 }
