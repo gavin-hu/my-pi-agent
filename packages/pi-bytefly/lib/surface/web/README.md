@@ -200,7 +200,8 @@ the control row.
 `bf-` marks the kit: brand and mark, toolbar and `bf-spacer`, title, context, buttons
 (`--primary`, `--ghost`, `--icon`, `--danger`, `--sm` for one inside a line of text) and the
 theme toggle, tags and their tones, tabs, field and input (`--button` is the prompt line a control
-wears when it opens one), textarea, panel, gauge, status, note, badge and its four tones, thinking,
+wears when it opens one), textarea, panel, menu (its trigger, list, item and meta, anchored `--up`,
+`--left` or `--right`), gauge, status, note, badge and its four tones, thinking,
 empty state, dialog (head, body, actions, status, input, list, option), shortcut sheet and `bf-kbd`,
 tree, crumbs, table and sort, record, row, lane, section, outline, live state and reload, the turn's
 spin, code, diff (its hunk head and changed line), media, Markdown body, comment, composer, and
