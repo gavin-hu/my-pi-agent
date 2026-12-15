@@ -32,18 +32,18 @@ export const NOW = 100_000;
 
 /** The two sessions these suites work as, and the names their ids derive. */
 export const LEAD_ID = "s-lead";
-export const PEER_ID = "s-peer";
+const PEER_ID = "s-peer";
 export const LEAD = LEAD_ID.slice(0, 6);
 export const PEER = PEER_ID.slice(0, 6);
 
 /** The signer a seeded fixture uses, and the name every harness offers unless a case says so. */
-export const REVIEWER = { id: "s-reviewer", label: "reviewer" };
+const REVIEWER = { id: "s-reviewer", label: "reviewer" };
 
 /** The four lines a contract case writes, and no more: the card and the plan are what varies. */
 export const LINES = { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check" };
 
 /** What one call answered: the text a model reads, the details the renderer reads. */
-export interface CallResult {
+interface CallResult {
 	content: Array<{ text: string }>;
 	details: BoardDetails;
 	isError?: boolean;
@@ -55,13 +55,13 @@ interface ToolLike {
 }
 
 /** One call to either tool, and the shape its result is read in. */
-export type Caller = (args: Record<string, unknown>) => Promise<CallResult>;
+type Caller = (args: Record<string, unknown>) => Promise<CallResult>;
 
 /** The pen a case reaches without a keyboard: the store's answer, which a case reads as `ok`/`card`. */
-export type SignResult = (id: string, kind?: "approve" | "review", at?: number) => Promise<MutateResult>;
+type SignResult = (id: string, kind?: "approve" | "review", at?: number) => Promise<MutateResult>;
 
 /** One registered `board` harness, with a call for each tool's verbs. */
-export interface ToolsHarness {
+interface ToolsHarness {
 	runtime: ReturnType<typeof boardHarness>["runtime"];
 	ctx: ReturnType<typeof boardHarness>["ctx"];
 	/** The host, for a case about what a mode does to the tool set rather than to the board. */
@@ -78,7 +78,7 @@ export interface ToolsHarness {
 }
 
 /** A registered tool's published surface, as a registration case reads it. */
-export interface ToolSurface {
+interface ToolSurface {
 	name: string;
 	description: string;
 	promptSnippet: string;
@@ -94,7 +94,7 @@ export interface ToolSurface {
 }
 
 /** What a suite says about its own board: where it lives, who signs, and whether a bus is loaded. */
-export interface ToolsOptions extends FakeCtxOptions {
+interface ToolsOptions extends FakeCtxOptions {
 	agentDir?: string;
 	exec?: FakePiOptions["exec"];
 	/** The tools this session has active, for a case about the seat's narrowing. */
@@ -108,7 +108,7 @@ export interface ToolsOptions extends FakeCtxOptions {
 }
 
 /** Both tools over one board, registered once. */
-export function boardTools(options: ToolsOptions = {}): ToolsHarness {
+function boardTools(options: ToolsOptions = {}): ToolsHarness {
 	const { agentDir, exec, active, teammates = [REVIEWER.label], bus, track, ...ctxOptions } = options;
 	const board = boardHarness({ agentDir, exec, active, teammates, now: NOW, track, ...ctxOptions });
 	if (bus === true) board.fake.pi.allTools = [{ name: "team" }];
@@ -156,7 +156,7 @@ export function tempTracker(): ReturnType<typeof makeTempTracker> {
 }
 
 /** The pen a case reaches without a keyboard: `signAsPerson`, as the person. */
-export function signWith(runtime: ToolsHarness["runtime"], ctx: ToolsHarness["ctx"]): SignResult {
+function signWith(runtime: ToolsHarness["runtime"], ctx: ToolsHarness["ctx"]): SignResult {
 	return async (id, kind = "approve", at = NOW) => await signAsPerson(await runtime.store(ctx.cwd), id, kind, at);
 }
 

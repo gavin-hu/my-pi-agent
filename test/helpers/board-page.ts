@@ -83,7 +83,7 @@ export interface PageDisplay {
 }
 
 /** What a fixture page needs from its caller. */
-export interface ServedBoardPageOptions {
+interface ServedBoardPageOptions {
 	/** The store the page reads, seeded by the caller. */
 	store: BoardStore;
 	/**
@@ -162,7 +162,7 @@ export interface ServedBoardPageOptions {
 }
 
 /** One served page: the URL `/board` would open, the listener, and its close. */
-export interface ServedBoardPage {
+interface ServedBoardPage {
 	/** The loopback URL, its token already on it, exactly what `/board` opens. */
 	url: string;
 	/** The listener behind it, for a caller that wants the port or a second close. */

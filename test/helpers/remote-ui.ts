@@ -33,7 +33,7 @@ export function quietChannel(): InteractionChannel {
 	};
 }
 
-export interface RemoteCtxResult extends FakeCtxResult {
+interface RemoteCtxResult extends FakeCtxResult {
 	/** Text posted to the remote channel. */
 	posted: string[];
 	/** Files sent to the remote channel. */

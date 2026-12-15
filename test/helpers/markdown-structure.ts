@@ -26,7 +26,7 @@ export interface Structure {
 }
 
 /** One block of a document, in the terms the corpus compares: what it is, and what it says. */
-export interface Block {
+interface Block {
 	/**
 	 * The primitive a reader sees: `heading`, `paragraph`, `fence`, `table`, `list`, `quote`, `hr`,
 	 * or the raw tag for anything this vocabulary does not name.
@@ -105,15 +105,6 @@ export function blocks(root: Structure): Block[] {
 	return found;
 }
 
-/** Every node of a tree depth-first, as `parent > tag.class` paths, for a divergence report. */
-function paths(node: Structure, at = ""): { path: string; node: Structure }[] {
-	const here =
-		node.tag === "#text"
-			? at
-			: `${at}${at === "" ? "" : " > "}${node.tag}${node.class === "" ? "" : `.${node.class.split(" ")[0]}`}`;
-	return [{ path: here, node }, ...node.children.flatMap((child) => paths(child, here))];
-}
-
 /** The first place two documents' block lists disagree, or `""` when they say the same thing. */
 export function compareBlocks(want: readonly Block[], got: readonly Block[]): string {
 	const length = Math.max(want.length, got.length);
@@ -125,23 +116,6 @@ export function compareBlocks(want: readonly Block[], got: readonly Block[]): st
 		if (a.primitive !== b.primitive) return `block ${index}: primitive ${a.primitive} ≠ ${b.primitive}`;
 		if (a.text !== b.text)
 			return `block ${index} (${a.primitive}): text ${JSON.stringify(a.text)} ≠ ${JSON.stringify(b.text)}`;
-	}
-	return "";
-}
-
-/** The first place two rendered trees disagree, for a suite that wants the node and not the word. */
-export function divergence(want: Structure, got: Structure): string {
-	const a = paths(want);
-	const b = paths(got);
-	for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
-		const left = a[index];
-		const right = b[index];
-		if (left === undefined) return `${right?.path ?? ""}: unexpected`;
-		if (right === undefined) return `${left.path}: missing`;
-		if (left.node.tag !== right.node.tag) return `${left.path}: tag ${left.node.tag} ≠ ${right.node.tag}`;
-		if (left.node.tag === "#text" && collapsed(left.node.text) !== collapsed(right.node.text)) {
-			return `${left.path}: text ${JSON.stringify(collapsed(left.node.text))} ≠ ${JSON.stringify(collapsed(right.node.text))}`;
-		}
 	}
 	return "";
 }

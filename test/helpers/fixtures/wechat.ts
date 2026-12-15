@@ -31,6 +31,7 @@ import type {
 } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/types.ts";
 import type { CommandDeps, StartOutcome } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/commands/commands.ts";
 import { DEFAULT_CONFIG } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/config.ts";
+import { updates as bridgeUpdates } from "./wechat-bridge.ts";
 
 /** A stored account, as the login flow would have saved it. */
 export const ACCOUNT: BotCredentials = {
@@ -54,7 +55,7 @@ export function inboundText(text: string, from = ACCOUNT.ilinkUserId): WeixinMes
 
 /** One long-poll response carrying `msgs`. */
 export function updates(msgs: WeixinMessage[] = [], buf = "cursor-1"): UpdatesResponse {
-	return { ret: 0, msgs, buf };
+	return bridgeUpdates(msgs, buf);
 }
 
 /** What the bridge sends back, in order. */

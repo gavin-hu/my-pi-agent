@@ -43,7 +43,7 @@ export const LABEL = "billing-core";
  * process: a record seeded with another `host` is foreign, and the record a case leaves alone is
  * this machine's. A read that named no machine would mark every hosted record foreign instead.
  */
-export const HOST = "this-machine";
+const HOST = "this-machine";
 
 /**
  * This process's start token, as a case states it.
@@ -52,10 +52,10 @@ export const HOST = "this-machine";
  * leaves an aged row `quiet` rather than asking, so a case about the token has to say what it is.
  * This is the fixture's stand-in, and a case overrides it to say "another process".
  */
-export const START_TOKEN = "started-here";
+const START_TOKEN = "started-here";
 
 /** What a case may vary about the session its claim joins as. */
-export interface JoinHarnessOptions {
+interface JoinHarnessOptions {
 	/** The standing the session already carries, or none when it has not asked yet. */
 	record?: TeamState;
 	/** Make the join reject, so the swallow-and-record path is the one under test. */
@@ -72,7 +72,7 @@ export interface JoinHarnessOptions {
 }
 
 /** The session, the bus it asks, what it asked, and the record directory a case may seed. */
-export interface JoinHarness {
+interface JoinHarness {
 	session: JoinSession;
 	team: Register;
 	ctx: ReturnType<typeof fakeCtx>["ctx"];

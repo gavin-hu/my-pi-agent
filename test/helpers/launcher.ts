@@ -10,7 +10,7 @@
 import type { BrowserCommand, Launch, LauncherChild } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 
 /** A child that fires nothing until the case says so. */
-export class FakeChild implements LauncherChild {
+class FakeChild implements LauncherChild {
 	#error: ((error: Error) => void)[] = [];
 	#exit: ((code: number | null, signal: NodeJS.Signals | null) => void)[] = [];
 

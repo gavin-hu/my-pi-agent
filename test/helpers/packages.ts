@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { repo } from "./root.ts";
 
 /** The directory a focused pack sits in, beside the root package. */
-export const PACKAGES_DIR = "packages";
+const PACKAGES_DIR = "packages";
 
 /** One `package.json`, read as the questions a gate asks of it. */
 export interface PackageManifest {
@@ -149,7 +149,7 @@ function readMaybe(path: string): string | undefined {
 }
 
 /** Every directory directly under `packages/`, sorted; `[]` before the directory exists. */
-export function packageDirs(): string[] {
+function packageDirs(): string[] {
 	const at = join(repo, PACKAGES_DIR);
 	if (!existsSync(at) || !statSync(at).isDirectory()) return [];
 	return readdirSync(at)

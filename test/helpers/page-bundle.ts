@@ -15,7 +15,7 @@ import { describe, expect, test } from "bun:test";
 import { bundle, type Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bundle.ts";
 
 /** One page: the script it serves, its fragment list, and the body whose loss it must refuse. */
-export interface Page {
+interface Page {
 	name: string;
 	script: string;
 	fragments: Fragment[];

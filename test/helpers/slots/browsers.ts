@@ -17,15 +17,16 @@
  * we created rather than a process.
  */
 
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { isInside, normalizeTarget, posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import { PROFILE_PREFIX } from "../../../scripts/capture/profile.ts";
+import { processAlive, readJsonObject } from "./dir.ts";
 import { reapedLine } from "./lines.ts";
 
 /** Where a boot's record lives, beside the slots rather than inside one. */
-export const BROWSERS_DIR = "browsers";
+const BROWSERS_DIR = "browsers";
 
 /**
  * One boot: the run that made it, the process it made, and the directory both belong to.
@@ -33,7 +34,7 @@ export const BROWSERS_DIR = "browsers";
  * `dir` is the slot's own directory, or the out-of-lease directory a run that never got a seat
  * boots into — the one thing a reaper needs to find the profile after the process is gone.
  */
-export interface BrowserRecord {
+interface BrowserRecord {
 	/** The process that booted it — the test file. Its death is what makes the browser debris. */
 	ownerPid: number;
 	/** The Chrome itself, when the launch could name it. */
@@ -43,7 +44,7 @@ export interface BrowserRecord {
 }
 
 /** One browser the reaper ended, and the directory it swept with it. */
-export interface Reaped {
+interface Reaped {
 	ownerPid: number;
 	browserPid: number | undefined;
 	dir: string;
@@ -83,20 +84,8 @@ export function forgetBrowser(root: string, ownerPid: number): void {
 
 /** What a record says, or nothing when the file is not one. */
 function readBrowser(path: string): BrowserRecord | undefined {
-	let text: string;
-	try {
-		text = readFileSync(path, "utf-8");
-	} catch {
-		return undefined;
-	}
-	const value = ((): unknown => {
-		try {
-			return JSON.parse(text);
-		} catch {
-			return undefined;
-		}
-	})();
-	if (typeof value !== "object" || value === null) return undefined;
+	const value = readJsonObject(path);
+	if (value === undefined) return undefined;
 	const held = value as Partial<Record<keyof BrowserRecord, unknown>>;
 	if (typeof held.ownerPid !== "number" || typeof held.dir !== "string") return undefined;
 	return {
@@ -104,17 +93,6 @@ function readBrowser(path: string): BrowserRecord | undefined {
 		dir: held.dir,
 		...(typeof held.browserPid === "number" ? { browserPid: held.browserPid } : {}),
 	};
-}
-
-/** Whether a process still runs, answered by the OS rather than by a name. */
-function processAlive(pid: number): boolean {
-	if (pid <= 0) return false;
-	try {
-		process.kill(pid, 0);
-		return true;
-	} catch (error) {
-		return error instanceof Error && (error as { code?: string }).code === "EPERM";
-	}
 }
 
 /**

@@ -24,7 +24,7 @@ import type {
 import type { SpawnFn as SubagentSpawnFn } from "@gavin-hu/pi-bytefly/extensions/subagent/types.ts";
 
 /** A recording stand-in for a job's stdin pipe. */
-export class FakeStdin extends EventEmitter {
+class FakeStdin extends EventEmitter {
 	writes: string[] = [];
 	ended = false;
 	destroyed = false;
@@ -111,7 +111,7 @@ export class JobChild extends EventEmitter implements SpawnedProcess {
 	}
 }
 
-export interface FakeJobSpawn {
+interface FakeJobSpawn {
 	spawn: SpawnFn;
 	children: JobChild[];
 }
@@ -135,7 +135,7 @@ export function makeJobSpawn(script?: (child: JobChild) => void): FakeJobSpawn {
 export type { KillTreeFn, LivenessFn, SpawnFn, StartTokenFn };
 
 /** A scriptable stand-in for a spawned `pi` subagent process. */
-export class SubagentChild extends EventEmitter {
+class SubagentChild extends EventEmitter {
 	stdout = new EventEmitter();
 	stderr = new EventEmitter();
 	/** Set only by a case that drives the tree kill; with no pid the runner signals the child. */
@@ -177,7 +177,7 @@ export class SubagentChild extends EventEmitter {
 	}
 }
 
-export interface FakeSubagentSpawn {
+interface FakeSubagentSpawn {
 	spawn: SubagentSpawnFn;
 	children: SubagentChild[];
 }
@@ -215,7 +215,7 @@ export async function settle(ms = 0): Promise<void> {
 /**
  * How a caller states the wait it wants: the clock it is measured on, and the most it may spend.
  */
-export interface WaitOptions {
+interface WaitOptions {
 	/** The clock the deadline is measured on; `Date.now` unless a case drives one. */
 	clock?: () => number;
 	/**
@@ -305,10 +305,6 @@ function hostLoad(): { load1: number; cores: number } {
  */
 /** A review that must stay open: the case reads `pending` rather than a settle. */
 export const WINDOW_MS = 20;
-/** The same window where the review waits on a decision that is slower to arrive. */
-export const PENDING_MS = 50;
-/** A torn-down stream given time to finish closing before the case reads an absence. */
-export const TEARDOWN_MS = 50;
 /** A stream given time to stay silent: the absence a frame makes when nothing is posted. */
 export const SILENT_MS = 60;
 /** A driven tick's quiet: it settled nothing more, or added no second notice. */

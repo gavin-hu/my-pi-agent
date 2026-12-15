@@ -14,7 +14,7 @@
 
 import { type Page } from "playwright-core";
 import { findChrome } from "../../scripts/capture/chrome.ts";
-import { launchBrowser, suiteTab, type TestBrowser } from "./browser.ts";
+import { clearTabStore, launchBrowser, suiteTab, type TestBrowser } from "./browser.ts";
 import type { PlacedNote } from "@gavin-hu/pi-bytefly/extensions/plan/doc/notes.ts";
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import type { ReviewContext, SaveResult } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-router.ts";
@@ -39,10 +39,10 @@ export const REVIEW_MOUNT_BASE = "/plan/probe";
 export type { Doc } from "./dom.ts";
 
 /** A frame the page's stream sends: the kind is what the refetch reads. */
-export type ReviewFrame = "plan" | "comment";
+type ReviewFrame = "plan" | "comment";
 
 /** The note the fixture page carries: a rollback step the reader asked for, under the rollout heading. */
-export const REVIEW_NOTE: PlacedNote = reviewNote(3, "needs a rollback step");
+const REVIEW_NOTE: PlacedNote = reviewNote(3, "needs a rollback step");
 
 /** The page both suites serve: two sections, one stored comment, and a step list to count. */
 export const REVIEW_PAGE: ReviewPageData = {
@@ -176,16 +176,7 @@ export async function openPlanTab(
 	if (size !== undefined) await page.setViewportSize(size);
 	// A draft is this tab's, and a suite's fixtures share one origin: a case must open on an empty
 	// store, and a blocked one is not this case's failure.
-	await page
-		.evaluate(() => {
-			const view = globalThis as unknown as {
-				sessionStorage?: { clear(): void };
-				localStorage?: { clear(): void };
-			};
-			view.sessionStorage?.clear();
-			view.localStorage?.clear();
-		})
-		.catch(() => undefined);
+	await clearTabStore(page);
 	await page.goto(url, { waitUntil: "load" });
 	await drawnReview(page);
 	return page;
@@ -197,7 +188,7 @@ export async function openReview(browser: TestBrowser, url: string): Promise<Pag
 }
 
 /** What the page said when the gate gave up, named so a red does not have to be re-derived. */
-export interface DrawnState {
+interface DrawnState {
 	readyState: string;
 	blocks: number;
 	outline: boolean;
@@ -288,7 +279,7 @@ export async function drawnReview(page: Page, budgetMs: number = REVIEW_PAINT_MS
 }
 
 /** A phone page's three rows, and the two boxes a clipped column takes away first. */
-export interface ReviewRows {
+interface ReviewRows {
 	band: number;
 	aside: number;
 	list: number;

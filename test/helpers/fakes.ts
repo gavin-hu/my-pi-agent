@@ -233,7 +233,7 @@ export const distinctTitleTheme: any = {
 };
 
 /** A theme double that records every `fg(color, text)` call. */
-export interface RecordingTheme {
+interface RecordingTheme {
 	calls: Array<[string, string]>;
 	fg(color: string, text: string): string;
 	bold(text: string): string;
@@ -418,7 +418,7 @@ export const makeFakePi = createFakePi;
  * `options` is the host's optional set resolved to a value, because a case reads
  * `triggerTurn` off it: the message went out, so the call carried the options or nothing.
  */
-export interface SentMessage {
+interface SentMessage {
 	message: Parameters<ExtensionAPI["sendMessage"]>[0];
 	options: NonNullable<Parameters<ExtensionAPI["sendMessage"]>[1]>;
 }
