@@ -176,13 +176,11 @@ gated("the review page's live frames", () => {
 					undefined,
 					{ timeout: REVIEW_PAINT_MS },
 				);
-				expect(await page.locator("#rv-send-list .rv-dialog-item").count()).toBe(1);
+				expect(await page.locator("#rv-send-list .bf-option").count()).toBe(1);
 
 				await pushFrame(page, TWO_DRAFTS);
 				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document.querySelectorAll("#rv-send-list .rv-dialog-item").length ===
-						2,
+					() => (globalThis as unknown as ReviewDom).document.querySelectorAll("#rv-send-list .bf-option").length === 2,
 					undefined,
 					{ timeout: REVIEW_PAINT_MS },
 				);
