@@ -51,11 +51,17 @@ describe("the promise a built page carries", () => {
 		// from the section the block sits under. A claim is the one shape that proves both halves —
 		// its section's primitive and its own two cells.
 		const { data } = built(
-			"# Plan\n\n## Verification\n\n- the hatch names only cancel — run: `bun test policy.test.ts`\n",
+			"# Plan\n\n## Verification\n\n- the hatch names only cancel — run: `bun test policy.test.ts`\n\n- [ ] It holds — judged\n\n- [x] It ran — run: `bun test`\n",
 		);
 		const row = data.blocks.find((block) => block.lines.some((line) => line.includes("the hatch")));
 		expect(row?.primitive).toBe("claim-rows");
 		expect(row?.rowCells).toEqual(["the hatch names only cancel", "`bun test policy.test.ts`"]);
+		expect(row?.check).toBeUndefined();
+		const boxed = data.blocks.filter((block) => block.check !== undefined);
+		expect(boxed.map((block) => [block.rowCells, block.check])).toEqual([
+			[["It holds", "judged"], "unchecked"],
+			[["It ran", "`bun test`"], "checked"],
+		]);
 		// The page lays the cells out and parses nothing: the drawer reads the block it was handed, so a
 		// block of two lines can never arrive as a row and no comment anchor moves. The walk is the
 		// kit's now (`lib/surface/page/markdown-view.ts`), so the row it draws is the row its policy
