@@ -156,9 +156,9 @@ body's inline size is the viewport's on every page — the pane and the window a
 container query also styles a container's descendants and never the box it queries, so the body's
 own grid could not sit inside an `@container` keyed on the body; moving only the sidebar would
 leave the grid on a media query, two mechanisms for one behaviour. The frame is the shape that
-pays for itself: `.browse-measure .bf-md>.md-table-frame{container-type:inline-size}` with
-`@container (width <= 600px)` in
-[`packages/pi-bytefly-code/extensions/codebase/view/browse/styles.ts`](../../../../../packages/pi-bytefly-code/extensions/codebase/view/browse/styles.ts) — a
+pays for itself: `.bf-md .md-table-frame{container-type:inline-size}` in
+[`components/prose.ts`](./components/prose.ts) with `@container (width <= 600px)` in the same
+sheet — a
 box that really can be narrower than the window, because that page's sidebar takes the rest, with
 a browse case pinning both strings. Neither number is derived, and saying so beats arithmetic:
 `--measure-prose` is `36rem`, so 860 is a judgement written once in `SIDEBAR_COLLAPSE_MAX`, and
@@ -225,15 +225,29 @@ three hours earlier.
 Two things bound a document now, and neither is a width on a block. A fence's row folds at its
 spaces (`white-space:pre-wrap` with `overflow-wrap:normal`) and scrolls only the row that has no
 break opportunity in it; and the table's frame is a `container-type:inline-size`, so a box under
-600px floors every cell at 14em and the wrapper scrolls instead of stacking one word per line. The
-wrapper fades both edges from `--md-plane` (a page sets it when its document sits on something other
-than the canvas) using local covers over scroll-attached shadows, so no client watches a scroll box.
+600px floors every cell at 14em and the wrapper scrolls horizontally instead of stacking one word
+per line.
 
 `--measure-prose` and `--measure-wide` stay in [`tokens.ts`](./tokens.ts) as a **page's** levers:
 `codebase`'s column is 1012px because its page says so, and a page that wants its own column to
 read at a measure takes the 36rem number instead of hard-coding one. A document obeys neither, which
 is why the two rules that used to read them are gone rather than adjusted. Print still un-constrains
 the document, and #1511's gutter rules were retired with the centring they belonged to.
+
+### The document is flat
+
+The shared `.bf-md` prose is flat (card #1786): no border or background on a block — inline code,
+fences, tables, blockquotes and `kbd` carry ink alone — and the hierarchy comes from ink, weight,
+space and rules under captions and items. A section heading, a fence caption, a table head and an
+unlabelled fence close with an inset 2px rule in `--border`; table rows close with a 1px hairline
+and no trailing rule; the task checkbox is a control and keeps a visible outline, `<mark>` keeps
+its semantic highlight and `<hr>` its brand rule. The shared sheet means the plan review inherits
+the typography change; page-specific box and padding stay in each page.
+
+On the browse file page a Markdown view — rendered and raw alike — is cardless: no `.bf-record`
+frame, no raised plane and no duplicate head row. Its path row is the page's one `h1` on the pane
+head, closed by a 2px rule, and its actions (`#browse-view`, `#wrap-toggle`, `.browse-head-actions`,
+`#file-menu`) ride the control row's right end. Every other file view keeps its card.
 
 ### One table of names, two hosts
 
