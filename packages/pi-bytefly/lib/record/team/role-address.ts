@@ -18,6 +18,11 @@ export const ROLE_WORDS = ["lead", "reviewer", "person"] as const;
 /** One role address word. */
 export type RoleAddress = (typeof ROLE_WORDS)[number];
 
+/** Codepoint comparison, never the locale's: the one order standby and dispatch share. */
+export function byCodepoint(a: string, b: string): number {
+	return a < b ? -1 : a > b ? 1 : 0;
+}
+
 /** The reserved prefix of a vacant role's synthetic inbox. */
 export const ROLE_INBOX_PREFIX = "role:";
 

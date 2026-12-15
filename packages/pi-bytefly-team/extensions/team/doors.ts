@@ -11,7 +11,9 @@
  * of failing as if the tool were broken.
  */
 
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { BoardSession } from "./card/session.ts";
+import { createDeliver } from "./session/client.ts";
 import { actorOf } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import type { TeamDoors } from "./mail/tools.ts";
@@ -38,14 +40,68 @@ export function closedDoors(): TeamDoors {
 }
 
 /**
+ * One swallowed dispatch trigger for the hooks the round and mail wires call: a pass never costs a
+ * write, a send or a turn, and only a team member on a loaded bus dispatches.
+ */
+export function createDispatchTrigger(
+	pi: ExtensionAPI,
+	session: BoardSession,
+	defer: BoardDeferred,
+): (ctx: ExtensionContext, actingBusy: boolean) => Promise<void> {
+	const deliver = createDeliver(pi);
+	return async (ctx, actingBusy) => {
+		if (!pi.getAllTools().some((tool) => tool.name === TEAM_TOOL)) return;
+		try {
+			const [{ membershipAt }, { runDispatch }, { refileParkedAsk }, { buildRound }, actor] = await Promise.all([
+				defer.join.get(),
+				import("./dispatch/dispatch.ts"),
+				import("./dispatch/role-ask.ts"),
+				import("./board/round.ts"),
+				session.who(ctx, ctx.cwd).then(actorOf),
+			]);
+			const membership = await membershipAt(session, ctx).catch(() => undefined);
+			if (membership?.kind !== "member") return;
+			await runDispatch({
+				store: async () => {
+					const store = await session.store(ctx.cwd);
+					return { dir: store.dir, lockDir: () => store.lockDir() };
+				},
+				cards: async () => (await (await session.store(ctx.cwd)).scan()).cards,
+				roster: () => session.ownRoster(ctx.cwd),
+				who: async () => ({
+					...(actor.id === undefined ? {} : { id: actor.id }),
+					label: actor.label,
+				}),
+				now: () => session.now(),
+				roundOf: (cards, now) => {
+					const round = buildRound(cards, now);
+					return { ready: round.ready, unreviewed: round.unreviewed };
+				},
+				send: async (notice) => {
+					const sent = await deliver.send(ctx, { kind: "event", ...notice });
+					return sent.ok && sent.delivered.length > 0;
+				},
+				refileAsk: refileParkedAsk,
+				actingBusy,
+				...(actor.id === undefined ? {} : { actingId: actor.id }),
+			});
+		} catch {
+			// A pass that cannot read or write the ledger leaves the next event to try again.
+		}
+	};
+}
+
+/**
  * The doors over a live cards half: `state` reads the seat the turn line is drawn from.
  *
  * One `readState`, so the line a seated session reads every turn and the door it can ask cannot
  * describe one round two ways — and the module is deferred, because a session that never asks pays
  * nothing for it.
  */
-export function roundDoors(input: { session: BoardSession; defer: BoardDeferred }): TeamDoors {
+export function roundDoors(input: { session: BoardSession; defer: BoardDeferred; pi: ExtensionAPI }): TeamDoors {
+	const trigger = createDispatchTrigger(input.pi, input.session, input.defer);
 	return {
+		afterSend: (ctx) => trigger(ctx, true),
 		state: async (ctx) => {
 			const { readState } = await input.defer.stateRead.get();
 			return readState(

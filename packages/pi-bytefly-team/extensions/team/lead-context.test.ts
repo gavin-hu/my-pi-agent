@@ -41,6 +41,7 @@ const EMPTY: LeadFacts = {
 	peers: [],
 	gates: { plan: 0, review: 0, land: 0 },
 	escalations: [],
+	dispatch: [],
 };
 
 describe("countedList", () => {
@@ -126,6 +127,7 @@ describe("buildLeadContext", () => {
 		peers: many.map((_, index) => `peer-${index}${index % 2 === 0 ? " (quiet) 3 unread" : ""}`),
 		gates: { plan: 2, review: 1, land: 0 },
 		escalations: [],
+		dispatch: [],
 	};
 
 	test("is four lines in one order, empty or full", () => {

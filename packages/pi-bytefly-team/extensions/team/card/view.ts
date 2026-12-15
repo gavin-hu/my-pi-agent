@@ -222,6 +222,7 @@ export interface BoardView {
 	mail: ViewMailPage;
 	/** Person-addressed messages in the shared human queue, oldest arrival first. */
 	human: ViewHumanDebt[];
+	dispatch?: { key: string; ref: string; kind: string; channel: string; at: number; target?: string }[];
 	/** What the board's cards have to say has happened lately, and how much is beyond the cap. */
 	activity: ActivityFeed;
 	/** Bytes the store occupies, so a board that is never pruned says so. */
@@ -332,6 +333,7 @@ export interface ViewInput {
 	queue?: WaitingPage;
 	/** The shared human queue, oldest arrival first, as the Works band's NEEDS YOU rows. */
 	human?: readonly ViewHumanDebt[];
+	dispatch?: readonly { key: string; ref: string; kind: string; channel: string; at: number; target?: string }[];
 	/** The lease's holder id, absent when nobody holds it: the Team tab pins that row and marks it `lead`. */
 	seat?: string;
 	/** The session this page is served by, from the page's own mount; absent reads the shared title. */
@@ -422,6 +424,8 @@ export function buildView(input: ViewInput): BoardView {
 	const remaining = items.length - drawn.length;
 	const refused = input.queue?.refused ?? [];
 	const human = [...(input.human ?? [])];
+	const dispatch = [...(input.dispatch ?? [])];
+	const dispatchSig = dispatch.map((e) => `${e.key}@${e.at}:${e.channel}:${e.target ?? ""}`).join(",");
 	// Before the signature, because one of its facts is the rollup's: `untouched` is the one
 	// membership the clock decides, and a frame that is never pushed leaves the queue short.
 	const built = buildRound(cards, input.now);
@@ -447,6 +451,7 @@ export function buildView(input: ViewInput): BoardView {
 			...(refused.length === 0 ? {} : { refused }),
 		},
 		human,
+		...(dispatch.length === 0 ? {} : { dispatch }),
 		activity: activityOf(cards),
 		bytes: input.bytes,
 		skipped: input.skipped ?? [],
@@ -467,6 +472,7 @@ export function buildView(input: ViewInput): BoardView {
 			(human.length === 0
 				? ""
 				: `|human:${human.map((entry) => `${entry.id}@${entry.at}${entry.reason === undefined ? "" : `:${entry.reason}`}`).join(",")}`) +
+			(dispatchSig === "" ? "" : `|dispatch:${dispatchSig}`) +
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
 			`|requested:${round.requested.map((card) => card.id).join(",")}` +
