@@ -356,7 +356,7 @@ export const SIGN_WORDS: Record<SignKind, SignWords> = {
 			}
 			return (
 				`Signature: #${card.id} "${card.title}" — spot-checked by ${by}.\n` +
-				`Next: the pen lands it — \`/board land ${card.id}\` at a keyboard, or \`card\` action \`land\` from the seat, which merges the reviewed branch, publishes it, and closes the card.`
+				`Next: the pen lands it, and its holder does not — do not call \`card\` action \`land\`; \`/board land ${card.id}\` at a keyboard, or \`card\` action \`land\` from the seat when a seat holds the board, merges the reviewed branch, publishes it, and closes the card.`
 			);
 		},
 	},
