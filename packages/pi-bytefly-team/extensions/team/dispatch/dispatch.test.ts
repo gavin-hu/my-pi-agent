@@ -90,7 +90,7 @@ function askMessage(id: string, to: string, toLabel: string, overrides: Record<s
 	};
 }
 
-function fakeDeliver(): { send: (input: DispatchSend) => Promise<boolean>; sends: DispatchSend[] } {
+function senderFixture(): { send: (input: DispatchSend) => Promise<boolean>; sends: DispatchSend[] } {
 	const sends: DispatchSend[] = [];
 	return {
 		sends,
@@ -131,7 +131,7 @@ async function putAsk(dir: string, message: ReturnType<typeof askMessage>): Prom
 describe("one locked pass", () => {
 	test("does nothing when there is no debt", async () => {
 		const dir = dirOf();
-		const { send, sends } = fakeDeliver();
+		const { send, sends } = senderFixture();
 		const outcome = await runDispatch(inputOf(dir, [], [row("s-one", "one")], send));
 		expect(outcome).toEqual({ woken: [], escalated: [], pruned: [], changed: false });
 		expect(sends).toEqual([]);
@@ -141,7 +141,7 @@ describe("one locked pass", () => {
 
 	test("wakes one deterministic idle session per ready card, then never again for the same debt", async () => {
 		const dir = dirOf();
-		const { send, sends } = fakeDeliver();
+		const { send, sends } = senderFixture();
 		const rows = [
 			row("s-two", "two", { startedAt: 2 }),
 			row("s-one", "one", { startedAt: 1 }),
@@ -166,7 +166,7 @@ describe("one locked pass", () => {
 
 	test("escalates to the person queue when no session can take the debt, and keeps one row", async () => {
 		const dir = dirOf();
-		const { send, sends } = fakeDeliver();
+		const { send, sends } = senderFixture();
 		const busy = [row("s-busy", "busy", { turnAt: NOW - 1 })];
 		const first = await runDispatch(inputOf(dir, [reviewCard("13")], busy, send));
 		expect(first?.escalated).toEqual(["review:13:" + (NOW - 5)]);
@@ -183,7 +183,7 @@ describe("one locked pass", () => {
 
 	test("discards its own human message when the debt resolves", async () => {
 		const dir = dirOf();
-		const { send } = fakeDeliver();
+		const { send } = senderFixture();
 		await runDispatch(inputOf(dir, [readyCard("12")], [], send));
 		expect(await readHumanQueue(dir)).toHaveLength(1);
 		const second = await runDispatch(inputOf(dir, [], [], send));
@@ -194,7 +194,7 @@ describe("one locked pass", () => {
 
 	test("records a direct ask's recipient as its inbox path without sending a second notice", async () => {
 		const dir = dirOf();
-		const { send, sends } = fakeDeliver();
+		const { send, sends } = senderFixture();
 		const rows = [row("s-one", "one", { turnAt: NOW - 1 }), row("s-asker", "asker")];
 		await putAsk(dir, askMessage("m-direct", "s-one", "one"));
 		const first = await runDispatch(inputOf(dir, [], rows, send));
@@ -214,7 +214,7 @@ describe("one locked pass", () => {
 
 	test("re-files a parked role ask into the chosen idle session inbox under its original identity", async () => {
 		const dir = dirOf();
-		const { send, sends } = fakeDeliver();
+		const { send, sends } = senderFixture();
 		const rows = [row("s-asker", "asker", { startedAt: 0 }), row("s-reviewer", "reviewer", { startedAt: 2 })];
 		await putAsk(dir, askMessage("m-role", "role:reviewer", "vacant (Unheld)", { toRole: "reviewer" }));
 		const outcome = await runDispatch(inputOf(dir, [], rows, send));
@@ -231,7 +231,7 @@ describe("one locked pass", () => {
 
 	test("routes a parked lead ask to the live seat, or escalates when the seat is vacant", async () => {
 		const dir = dirOf();
-		const { send, sends } = fakeDeliver();
+		const { send, sends } = senderFixture();
 		const rows = [row("s-seat", "seat")];
 		await putAsk(dir, askMessage("m-lead", "role:lead", "vacant (Unheld)", { toRole: "lead" }));
 		const vacant = await runDispatch(inputOf(dir, [], rows, send));
@@ -242,7 +242,7 @@ describe("one locked pass", () => {
 
 	test("state and the board view print the same dispatch entries", async () => {
 		const dir = dirOf();
-		const { send } = fakeDeliver();
+		const { send } = senderFixture();
 		await runDispatch(inputOf(dir, [readyCard("12")], [row("s-one", "one")], send));
 		const facts = dispatchFacts(Object.values((await readDispatchLedger(dir)).entries), () => "one");
 		const state: LeadFacts = {
@@ -278,7 +278,7 @@ describe("one locked pass", () => {
 
 	test("skips a pass when the wiring's gate says this session cannot dispatch", async () => {
 		const dir = dirOf();
-		const { send, sends } = fakeDeliver();
+		const { send, sends } = senderFixture();
 		const outcome = await runDispatch(
 			inputOf(dir, [readyCard("12")], [row("s-one", "one")], send, {
 				enabled: async () => false,
