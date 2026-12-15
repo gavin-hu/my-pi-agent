@@ -286,10 +286,10 @@ export function notToldLine(owner: string, reason: string): string {
 
 /**
  * The refusals a spot-check answers before it is asked for evidence — the word, the lane, the holder,
- * the signer and the note the sign would carry, all decided without the run. Its own function because
- * two callers ask at different moments: a door asks before it starts the command a contract names,
- * {@link review} again under the write's lock, and one owner is what keeps the cheap answer from
- * drifting from the decision.
+ * the signer and the note the sign would carry, all decided without the run — and the office that may
+ * answer it. Its own function because two callers ask at different moments: a door asks before it starts
+ * the command a contract names, {@link review} again under the write's lock, and one owner is what
+ * keeps the cheap answer from drifting from the decision.
  */
 export function reviewGate(
 	card: Card,
@@ -299,7 +299,7 @@ export function reviewGate(
 	ownerLabel?: string,
 	authority: BoardAuthority = "person",
 	waiver: BoardWaiver = "off",
-): { instruction?: string } | { error: string } {
+): { instruction?: string; authority: "person" | "lead" | "reviewer" } | { error: string } {
 	const instruction = override === undefined ? undefined : normalizeInstruction(override);
 	if (instruction !== undefined && "error" in instruction) return { error: instruction.error };
 	if (instruction === undefined) {
@@ -330,7 +330,14 @@ export function reviewGate(
 	}
 	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal("review")}` };
 	const wrongSigner = penRefusal(actor, effectiveAuthority(authority, card.contract));
-	if (wrongSigner !== undefined) return { error: wrongSigner };
+	// The office that answers: the keyboard, the seat spending a lead board's pen, or an independent
+	// session with an id answering a plain review. A waiver stays the pen's alone, so an override never
+	// reaches the reviewer office; an actor with only a label cannot claim it.
+	let office: "person" | "lead" | "reviewer";
+	if (isPerson(actor)) office = "person";
+	else if (wrongSigner === undefined) office = "lead";
+	else if (instruction === undefined && actor.id !== undefined && !holds(card, actor)) office = "reviewer";
+	else return { error: wrongSigner ?? `the pen is the person's; this session is ${actor.label}.` };
 	// The note rides the sign, and the card keeps it or refuses it without asking anything else — so
 	// it is asked here, last: after the refusals that mean the card cannot be signed at all, and
 	// before the command a review runs, which a note the card cannot hold would only waste.
@@ -338,11 +345,11 @@ export function reviewGate(
 		const parsed = normalizeNote(note);
 		if ("error" in parsed) return { error: parsed.error };
 	}
-	return instruction === undefined ? {} : { instruction: instruction.text };
+	return instruction === undefined ? { authority: office } : { instruction: instruction.text, authority: office };
 }
 
 /**
- * Record the spot-check of finished work: the lead's, and never the holder's.
+ * Record the spot-check of finished work: the pen's or an independent reviewer's, and never the holder's.
  *
  * `waive` is the other way a finished card gets a sign — somebody saying the gate was jumped: the reason
  * is required, the card already `done`, and no review on it, because the one rule it relaxes is the lane and
@@ -405,8 +412,13 @@ export function review(
 	const signedAt = Math.max(now, card.updatedAt);
 	const stamp =
 		instruction === undefined
-			? { ...penMark(actor), at: signedAt, evidence: promiseEvidence(card) }
-			: { ...penMark(actor), at: signedAt, byInstruction: instruction, evidence: promiseEvidence(card) };
+			? { ...penMark(actor, gate.authority), at: signedAt, evidence: promiseEvidence(card) }
+			: {
+					...penMark(actor, gate.authority),
+					at: signedAt,
+					byInstruction: instruction,
+					evidence: promiseEvidence(card),
+				};
 	// The run rides the stamp it is evidence for. A re-made sign takes this call's run, because the
 	// old one vouched for the card as it was before the write that made the stamp stale.
 	const stamped = evidence.verified === undefined ? stamp : { ...stamp, verified: evidence.verified };

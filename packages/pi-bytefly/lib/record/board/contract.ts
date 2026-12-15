@@ -468,12 +468,15 @@ export const HAND_WORDS_JS = JSON.stringify(HAND_WORDS);
  * `penHand`'s three answers, because a presentation is asked on every board and the answer is not
  * the same sentence on two of them: a `person` board sends the reader to a keyboard, a `lead` board
  * to this session's own verb, and a `lead` board whose seat nobody holds to the seat first — naming
- * `pen.who` there would send a session to a setting that already says `lead`.
+ * `pen.who` there would send a session to a setting that already says `lead`. A review also names the
+ * independent reviewer hand, which `sign` distinguishes from an approval's pen-only gate.
  */
-export function signNext(id: string, hand: PenHand): string {
-	if (hand === "seat") return `the seat signs it: \`card sign ${id}\``;
-	if (hand === "unheld") {
-		return `the seat signs it, and this session holds none: \`/lead take\` at a keyboard, or \`/board sign ${id}\``;
-	}
-	return `a person signs it: \`/board sign ${id}\``;
+export function signNext(id: string, hand: PenHand, sign?: SignKind): string {
+	const pen =
+		hand === "seat"
+			? `the seat signs it: \`card sign ${id}\``
+			: hand === "unheld"
+				? `the seat signs it, and this session holds none: \`/lead take\` at a keyboard, or \`/board sign ${id}\``
+				: `a person signs it: \`/board sign ${id}\``;
+	return sign === "review" ? `${pen} · or an independent session as reviewer: \`card sign ${id}\`` : pen;
 }

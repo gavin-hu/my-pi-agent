@@ -10,8 +10,8 @@ card, and the other fifteen take an `id` — a call with an id is a card's verb,
 
 - **One card, one file**, and one lane at a time — `backlog`, `plan`, `execute`, `blocked`, `done` — with one
   transition between any two that are adjacent.
-- **Two signatures**, never a session's own: `present` asks for the one the lane owes, and a person types
-  `/board sign <id>`. Nothing else in this tool signs.
+- **Two signatures**, never a session's own: `present` asks for the one the lane owes, and the pen —
+  the person at the keyboard or the seat on a `lead` board — answers it; a plain review also admits an independent session as `reviewer`.
 - **`paths` are the write boundary** in `execute`, and the bus claims them for the session holding it; a card
   naming none is refused every write — a sibling's boundary is no licence — until `card edit` names them.
 - **A refused call writes nothing** and returns the card as it was, with the next step named.
@@ -26,13 +26,13 @@ card, and the other fifteen take an `id` — a call with an id is a card's verb,
 | Fix what it says | `card edit 4 title … paths … type … priority … dependsOn …`; `[]` clears a list and `type ""` clears the kind |
 | Move it on | `card resume 4` opens the lane its facts allow — off a park, off the shelf, or from `plan` once approved — and `card close 4` ends it in `execute`, recording the merge; the refusal names the one fact missing |
 | Record what it promises | `card contract 4 path <plan file> goal … acceptance … scopeOut … verify …` |
-| Ask for the contract's signature | `card present 4` — the approval gate, then a person types `/board sign 4` |
+| Ask for the contract's signature | `card present 4` — the approval gate, then the pen signs (`/board sign 4`, or `card sign 4` on a `lead` board) |
 | Park a card | `card park 4 why "waiting on the API owner" [until "30d"]` — the reason is required |
 | Answer a park | `card resume 4 why "keep the old schema"` — the ruling lands as a note |
 | Explain something | `card note 4 "why the retry is capped at three"` |
 | Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
 | Re-sign after the trunk moved | `card resign 4` — drops only the spot-check, keeping the contract and its approval |
-| Sign off finished work | `card present 4` runs the contract's command, a person signs, then `card close 4` |
+| Sign off finished work | `card present 4` runs the contract's command, the pen or an independent reviewer signs (`card sign 4`, recorded `authority: reviewer`), then `card close 4` |
 | Put a finished card away | `card sweep 4` — one card, or every one `olderThan` clears; never one an open card still waits on, and nothing un-archives |
 | Delete one | `card drop 4` — a `backlog` or a `done` card, or one you hold |
 | Land a reviewed card | `/board land 4` at a keyboard, or `card land 4` from the seat |
@@ -76,14 +76,14 @@ from an owner whose record says quiet or gone, with the card's previous state de
 the message owed — running it again is the retry, and `offeredTo` names the peer it was addressed to. An offer is
 answered and never withdrawn: no verb takes one back, so it stays on the card (`offered: <age>, and nobody took it`) until a claim takes the card or a park or drop ends it; repeating `hand` refreshes it or names another peer. `hand` needs a team, since the message goes to a session name a peer resolves, and refuses `to` yourself (`take` is that act).
 
-**The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is the pen's, and every gate names the hand that answers it by one rule (`penHand`): `a person` signs at the keyboard (`/board sign <id>`), `the seat` signs as `card sign <id>` when `team.pen.authority` is `lead` and this session holds the seat, and `no seat held` names `/lead take` at a keyboard or `/board sign <id>` — so a session-only repository stops in `plan` with the keyboard as the stated remedy rather than a dead end. One rule and its three hand words reach the refusal, the missing line, `present`'s next line, the sign notice and the page's rows (`HAND_WORDS`). The review gate runs the contract's `verify` command first, in the tree
+**The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is the pen's, and every gate names the hand that answers it by one rule (`penHand`): `a person` signs at the keyboard (`/board sign <id>`), `the seat` signs as `card sign <id>` when `team.pen.authority` is `lead` and this session holds the seat, and `no seat held` names `/lead take` at a keyboard or `/board sign <id>` — so a session-only repository stops in `plan` with the keyboard as the stated remedy rather than a dead end. One rule and its three hand words reach the refusal, the missing line, `present`'s next line, the sign notice and the page's rows (`HAND_WORDS`). A plain review is also open to an independent live session other than the holder, with an id: it signs `card sign <id>` and the record says `authority: reviewer`, apart from the pen — a board's `team.pen.authority` and a contract's `authority` govern the pen only. The review gate runs the contract's `verify` command first, in the tree
 `root` names, and refuses the ask when the module or suite size gates are red, the command fails, or the tree holds
 uncommitted work, which it names by path: the gate you sign must be the tree that lands (#1320). `verify` is the card's own check, so it names the suites that card touches: the repository's merge gate — `bun run check` in this pack — belongs to `land`, which runs it on the merged tree, so a contract that repeats it pays that sweep twice per card. A `root` that
 names no directory — a branch name where the worktree's own does — is refused before anything starts, naming the path. A session may
 not sign a card it holds — it releases it first. `sign` runs nothing: the run it signs is the
 presentation's. A sign that the card has outgrown is re-made by presenting again; a sign a
-card no longer owes is refused rather than silently kept. Where `team.pen.waiver` is `lead`, `sign` with
-`waive` closes the card without a spot-check instead: the record says `byInstruction` and the reason,
+card no longer owes is refused rather than silently kept. Where `team.pen.waiver` is `lead`, the pen's `sign` with
+`waive` closes the card without a spot-check instead — a reviewer's `waive` is refused: the record says `byInstruction` and the reason,
 the presentation is left standing so the person's own look can still replace it, and the merge proof is
 what vouches for the tree.
 
