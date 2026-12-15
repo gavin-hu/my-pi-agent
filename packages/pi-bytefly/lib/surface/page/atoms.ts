@@ -227,7 +227,7 @@ function pageSubject(options: PageSubjectOptions): string {
  * of what they drew there. The line is not a live region: the header is where a reader looks
  * for the state, and a page that announced every repaint would talk over its own content.
  */
-export function liveChip(options: {
+function liveChip(options: {
 	id: string;
 	label: string;
 	title?: string;
@@ -250,10 +250,37 @@ export function liveChip(options: {
  * drew changed on disk, or the stream it reads has gone. Reloading is not a write: a page
  * that cannot change a card can still ask the server for the page again.
  */
-export function reloadChip(options: { title: string }): Html {
+function reloadChip(options: { title: string }): Html {
 	return raw(
 		`<button type="button" class="bf-reload bf-tone--warn" id="reload-hint" title="${escapeHtml(options.title)}" hidden><span aria-hidden="true">⟳</span>reload</button>`,
 	);
+}
+
+/** Options for {@link liveBadge}: the chip's start state and the reload control beside it. */
+export interface LiveBadgeOptions {
+	/** Element id of the state line. */
+	id: string;
+	/** Visible start word, escaped. */
+	label: string;
+	/** Hover for the state line, escaped. */
+	title?: string;
+	/** Hover for the reload control, escaped. */
+	reloadTitle: string;
+	/** Starts hidden, for a page that fills the state from its own script. */
+	hidden?: boolean;
+	/** Extra code-authored attributes on the state line; keys and values escaped. */
+	attrs?: Record<string, string>;
+}
+
+/**
+ * The live line and its one action as one atom: the state, and the reload control beside it.
+ *
+ * A page that drew the pair itself could put the reload on the other side of the chrome, or
+ * give it a different id from the one `liveBind` writes to. One helper emits both, in the
+ * order a reader sees them, and the pair's client half reaches them through those ids.
+ */
+export function liveBadge(options: LiveBadgeOptions): Html {
+	return raw(`${liveChip(options)}${reloadChip({ title: options.reloadTitle })}`);
 }
 
 /** The `?` button that opens {@link keysSheet}, which is the one trigger both pages use. */
