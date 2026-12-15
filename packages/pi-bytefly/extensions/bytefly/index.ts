@@ -49,6 +49,8 @@ export interface ByteflyDeps {
 	update?: UpdateDeps;
 	/** Seams for Pi's own release notice. */
 	release?: ReleaseDeps;
+	/** Seam for the mode editor's load, so a test can hold or fail it. */
+	mode?: { load?: () => Promise<typeof import("./mode/editor.ts")> };
 }
 
 /**
@@ -95,9 +97,16 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	registerPiRelease(pi, piUpdates, { ...deps.release, onUpdate: () => header.refresh() });
 	registerPanel(pi, { update, discover: deps.extensions?.discover });
 	// Shift+Tab is a chord Pi reserves for the thinking cycle, so the mode key is
-	// an editor rather than a shortcut. It loads on the first TUI session and only
-	// when `plan` is loaded, so a session without it keeps Pi's key and pays for
-	// nothing; the mode module owns that availability check.
+	// an editor rather than a shortcut. The module starts loading with the extension,
+	// before Pi paints the frame it installs into: a cold import awaited in the
+	// session handler puts the editor a frame behind the footer. Every install awaits
+	// this one promise, and `attachModeKey` still installs nothing unless `plan` is
+	// loaded, so a session without it keeps Pi's key.
+	const loadModeEditor = deps.mode?.load ?? (() => import("./mode/editor.ts"));
+	const modeEditor = loadModeEditor();
+	// A load that rejects before any session awaits it must not surface as an
+	// unhandled rejection; each install still awaits the same settled rejection.
+	modeEditor.catch(() => undefined);
 	let detachModeKey: (() => void) | undefined;
 	let modeEpoch = 0;
 	const installModeKey = async (ctx: ExtensionContext): Promise<void> => {
@@ -105,7 +114,7 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 		detachModeKey?.();
 		detachModeKey = undefined;
 		if (ctx.mode !== "tui") return;
-		const { attachModeKey } = await import("./mode/editor.ts");
+		const { attachModeKey } = await modeEditor;
 		// A shutdown or a newer session may land while the module loads; the stale
 		// reply must not install an editor nothing will release.
 		if (epoch !== modeEpoch) return;
