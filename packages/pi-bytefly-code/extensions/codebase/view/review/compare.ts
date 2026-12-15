@@ -16,6 +16,7 @@
 
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
+import { type MenuItem, menu } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { presetTitle, REVIEW_PRESETS, scopeLabel, type ReviewPreset, type ReviewScope } from "../../diff/scope.ts";
 import { presetHref } from "../../transport/review/links.ts";
 
@@ -47,14 +48,26 @@ export interface CompareControl {
 
 /** The row's one control: the comparison now, and a list of the comparisons this page serves. */
 export function compareControl(current: CompareControl): Html {
-	const items = REVIEW_PRESETS.map((preset) => {
+	const items: MenuItem[] = REVIEW_PRESETS.map((preset) => {
 		const on = preset === current.preset;
-		return `<a class="bf-btn rv-compare__item" href="${escapeHtml(presetHref(preset))}" title="${escapeHtml(presetTitle(preset))}"${
-			on ? ' aria-current="page"' : ""
-		}>${escapeHtml(NAMES[preset])}<span class="rv-compare__word">${escapeHtml(preset)}</span></a>`;
-	}).join("\n");
-	return raw(`<details class="rv-compare" id="rv-compare">
-<summary class="bf-btn rv-compare__trigger" id="rv-compare-trigger" title="What the diff compares"><span class="rv-compare__label">compare</span> <span class="rv-compare__name">${escapeHtml(compareName(current.scope, current.preset))}</span> <span class="rv-compare__caret" aria-hidden="true">▾</span></summary>
-<div class="rv-compare__list">${items}</div>
-</details>`);
+		return {
+			label: NAMES[preset],
+			href: presetHref(preset),
+			title: presetTitle(preset),
+			meta: preset,
+			...(on ? { current: "page" as const } : {}),
+		};
+	});
+	return menu({
+		id: "rv-compare",
+		className: "rv-compare bf-menu--left",
+		trigger: {
+			id: "rv-compare-trigger",
+			title: "What the diff compares",
+			content: raw(
+				`<span class="rv-compare__label">compare</span> <span class="rv-compare__name">${escapeHtml(compareName(current.scope, current.preset))}</span> <span class="rv-compare__caret" aria-hidden="true">▾</span>`,
+			),
+		},
+		items,
+	});
 }

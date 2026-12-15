@@ -21,11 +21,12 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { rulesClass } from "../../../../../test/helpers/web-classes.ts";
-import { outline } from "../page/atoms.ts";
+import { menu, outline } from "../page/atoms.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { WEB_PROSE_CSS } from "./components/prose.ts";
 import { WEB_SHELL_CSS } from "./shell.ts";
 import { WEB_THEME_TOKENS } from "./tokens.ts";
+const OPTION_RULES = `.bf-option{display:flex;align-items:baseline;gap:var(--space-2);min-width:0;min-height:24px;padding:var(--space-2) var(--space-4);cursor:pointer;font:var(--fs-sm) var(--font-ui);color:var(--text)}\n.bf-option[aria-selected="true"]{background:var(--accent-soft);color:var(--text)}\n.bf-option__ref{flex:0 0 auto;margin:0;color:var(--muted);font-family:var(--font-mono)}\n.bf-option__lane{flex:0 0 auto;color:var(--lane-role,var(--muted))}\n.bf-option__text{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}\n.bf-option__meta{flex:0 0 auto;margin-left:auto;color:var(--muted)}\n.bf-option mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;text-underline-offset:2px}\n.bf-option--stack{flex-direction:column;align-items:stretch;gap:0}\n.bf-option--stack .bf-option__ref{margin:0 0 2px;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim)}\n.bf-option--stack .bf-option__text{white-space:pre-wrap;overflow-wrap:anywhere}\n@media (pointer:coarse){\n.bf-option{min-height:44px}\n}`;
 
 /** One component the sheet rules, and the word the vocabulary sentence names it by. */
 interface Term {
@@ -67,6 +68,7 @@ const TERMS: readonly Term[] = [
 	{ root: "bf-mark", word: "mark" },
 	{ root: "bf-md", word: "Markdown body" },
 	{ root: "bf-media", word: "media" },
+	{ root: "bf-menu", word: "menu" },
 	{ root: "bf-note", word: "note" },
 	{ root: "bf-option", word: "option" },
 	{ root: "bf-outline", word: "outline" },
@@ -107,10 +109,8 @@ const OUT_OF_SCOPE: readonly { root: string; why: string }[] = [
 		why: "the shell's sidebar list — head, list and foot — named in the shell's own section beside `.bf-app`",
 	},
 ];
-
 /** A selector that is one root class and nothing else: no `__part`, no `--modifier`. */
 const ROOT = /^\.bf-[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-
 /** The section the sentence lives in, from `README.md`. */
 const README = join(import.meta.dir, "README.md");
 
@@ -297,39 +297,69 @@ describe("the native dialog kit", () => {
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog{");
 		expect(WEB_COMPONENTS_CSS).toContain("dialog.bf-dialog::backdrop{background:transparent}");
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-dialog__panel{");
+		// The option row's whole recipe, and its mark after the dialog's so the ink survives selection.
+		expect(WEB_COMPONENTS_CSS.slice(WEB_COMPONENTS_CSS.indexOf(".bf-dialog mark"))).toContain(OPTION_RULES);
 	});
 });
 
-describe("the option row", () => {
-	test("rules the shared row, its slots, its selected wash and its target", () => {
+describe("the disclosure menu", () => {
+	test("rules the shared recipe once, for every menu in the kit", () => {
+		for (const rule of [
+			".bf-menu{position:relative;display:inline-flex}",
+			".bf-menu__trigger{list-style:none;cursor:pointer;display:inline-flex;align-items:baseline;gap:var(--space-2);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}",
+			".bf-menu__trigger::-webkit-details-marker{display:none}",
+			".bf-menu[open] .bf-menu__trigger{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}",
+			".bf-menu__list{position:absolute;top:100%;z-index:5;display:flex;flex-direction:column;gap:2px;max-width:calc(100vw - 2*var(--space-4));margin-top:6px;padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-2)}",
+			".bf-menu:not([open]) .bf-menu__list{display:none}",
+			".bf-menu__item{display:flex;align-items:baseline;gap:var(--space-2);width:100%;text-align:left;justify-content:flex-start}",
+			'.bf-menu__item[aria-current="page"],.bf-menu__item[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}',
+			".bf-menu__meta{margin-left:auto;color:var(--dim);font-family:var(--font-mono);font-size:var(--fs-xs)}",
+		])
+			expect(WEB_COMPONENTS_CSS).toContain(rule);
+	});
+
+	test("anchors the panel by modifier: left, right and up", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu--left .bf-menu__list{left:0}");
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu--right .bf-menu__list{right:0}");
 		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-option{display:flex;align-items:baseline;gap:var(--space-2);min-width:0;min-height:24px;padding:var(--space-2) var(--space-4);cursor:pointer;font:var(--fs-sm) var(--font-ui);color:var(--text)}",
+			".bf-menu--up .bf-menu__list{top:auto;bottom:calc(100% + 6px);margin-top:0;max-height:min(320px,40vh);overflow-y:auto}",
 		);
-		expect(WEB_COMPONENTS_CSS).toContain(
-			'.bf-option[aria-selected="true"]{background:var(--accent-soft);color:var(--text)}',
+	});
+
+	test("emits the kit's markup from the one atom, and escapes what a page hands it", () => {
+		const html = menu({
+			id: "demo-menu",
+			className: "demo-menu bf-menu--left bf-menu--up",
+			hidden: true,
+			trigger: { id: "demo-open", label: "Demo actions", text: "Act <now>" },
+			items: [
+				{ label: "Save & go", href: "/save?a=1", title: "Save <it>", meta: "cmd", current: "page" },
+				{ label: "Copy", id: "copy", disabled: true, attrs: { "data-copy": "path" } },
+			],
+		});
+		expect(html).toContain('<details class="bf-menu demo-menu bf-menu--left bf-menu--up" id="demo-menu" hidden>');
+		expect(html).toContain(
+			'<summary class="bf-btn bf-menu__trigger" id="demo-open" aria-label="Demo actions">Act &lt;now&gt;</summary>',
 		);
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-option__ref{flex:0 0 auto;margin:0;color:var(--muted);font-family:var(--font-mono)}",
+		expect(html).toContain(
+			'<div class="bf-menu__list"><a class="bf-btn bf-menu__item" href="/save?a=1" title="Save &lt;it&gt;" aria-current="page">Save &amp; go<span class="bf-menu__meta">cmd</span></a>',
 		);
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-option__lane{flex:0 0 auto;color:var(--lane-role,var(--muted))}");
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-option__text{flex:1 1 auto;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}",
+		expect(html).toContain(
+			'<button type="button" class="bf-btn bf-menu__item" id="copy" disabled data-copy="path">Copy</button>',
 		);
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-option__meta{flex:0 0 auto;margin-left:auto;color:var(--muted)}");
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-option mark{background:none;color:inherit;font-weight:var(--fw-semibold);text-decoration:underline;text-underline-offset:2px}",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-option--stack .bf-option__ref{margin:0 0 2px;font:var(--fs-xs)/1.5 var(--font-mono);color:var(--dim)}",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-option--stack .bf-option__text{white-space:pre-wrap;overflow-wrap:anywhere}",
-		);
-		// The matched letters keep the row's ink, so this rule has to follow the dialog's own mark.
-		expect(WEB_COMPONENTS_CSS.indexOf(".bf-option mark")).toBeGreaterThan(
-			WEB_COMPONENTS_CSS.indexOf(".bf-dialog mark"),
-		);
-		expect(WEB_COMPONENTS_CSS).toContain("@media (pointer:coarse){\n.bf-option{min-height:44px}\n}");
+	});
+
+	test("lists a client-filled menu's rows and opens from a row above its fold", () => {
+		const html = menu({
+			id: "filled",
+			className: "bf-menu--right",
+			open: true,
+			trigger: { label: "More", text: "More" },
+			listId: "filled-list",
+			items: null,
+		});
+		expect(html).toContain('<details class="bf-menu bf-menu--right" id="filled" open>');
+		expect(html).toContain('<div class="bf-menu__list" id="filled-list"></div>');
 	});
 });
 

@@ -217,7 +217,7 @@ ${TREE_CLIENT_JS}
 			var target = event.target;
 			if (!target || !target.closest) return;
 			if (target.closest("summary")) return;
-			if (target.closest(".browse-menu__list")) closeMenu(true);
+			if (target.closest(".bf-menu__list")) closeMenu(true);
 		});
 		document.addEventListener("click", function (event) {
 			if (menu.open && !menu.contains(event.target)) closeMenu(false);
