@@ -15,6 +15,7 @@ import type { TeamRead } from "@gavin-hu/pi-bytefly/lib/record/session/roster-re
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
+import { HUMAN_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import { type BoardStore, plansGone } from "./card/door.ts";
 import type { SeatHolder, SeatPlace, SeatRead } from "./card/seat-text.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "./card/view.ts";
@@ -102,6 +103,21 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	const seat = place === "live" ? lease?.holder.id : undefined;
 	const seatLapsedAt = place === "lapsed" ? lease?.leaseUntil : undefined;
 	const config = context.store.config();
+	// The shared human queue is its own directory, not a session inbox: every pane reads it here so a
+	// person-addressed message reaches the Works band from any session. Loaded by the call that needs it,
+	// because a page with no person mail pays nothing for the module.
+	const { readHumanQueue } = await import("@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts");
+	const human = (await readHumanQueue(context.store.dir)).map(({ message, at }) => ({
+		id: message.id,
+		from: message.from,
+		fromLabel: message.fromLabel,
+		kind: message.kind,
+		text: message.text,
+		at,
+		toRole: message.toRole ?? "person",
+		...(message.key === undefined ? {} : { key: message.key }),
+		...(message.about === undefined ? {} : { about: message.about }),
+	}));
 	// The rollup names its cards instead of repeating them: the lanes inside the view are the
 	// one copy a frame carries, and the browser expands the names against them.
 	return boardWire(
@@ -124,6 +140,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			...(seatLapsedAt === undefined ? {} : { seatLapsedAt }),
 			authority: config.authority,
 			queue,
+			human,
 			...(named === undefined ? {} : { roster: named }),
 			...(hosts === undefined ? {} : { hosts }),
 			...(host === undefined ? {} : { host }),
@@ -222,6 +239,7 @@ export async function stampBus(dir: string): Promise<string> {
 		await stampOfDir(paths.dir),
 		await stampOfDir(paths.members),
 		await stampOfDir(paths.mail),
+		await stampOfDir(join(paths.dir, HUMAN_DIR_NAME)),
 		await stampOfDir(paths.hosts),
 	];
 	// Each inbox is its own directory, and its names are the messages a row counts.

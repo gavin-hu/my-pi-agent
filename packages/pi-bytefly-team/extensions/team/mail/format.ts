@@ -16,7 +16,15 @@ import { type PeerMark, peerMark, type RosterState } from "@gavin-hu/pi-bytefly/
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
 import type { ReadCursor } from "./protocol.ts";
-import type { BusMessage, ClaimRecord, CursorSource, Direction, SessionStatus, UnaccountedPage } from "./types.ts";
+import type {
+	BusMessage,
+	ClaimRecord,
+	CursorSource,
+	Direction,
+	RoleSendResolution,
+	SessionStatus,
+	UnaccountedPage,
+} from "./types.ts";
 
 /** The separator as a glyph, for the scan that neutralizes it inside a value. */
 const SEPARATOR_GLYPH = SEPARATORS.item.trim();
@@ -36,9 +44,13 @@ export function metaField(value: string): string {
 
 /** The sender and the kind, and the references the message carries: `api-core · handoff`. */
 export function messageMeta(message: BusMessage): string {
+	const role =
+		message.toRole === undefined
+			? ""
+			: `${SEPARATORS.item}to ${metaField(message.toRole)} → ${metaField(message.toLabel)}`;
 	const answered = message.replyTo === undefined ? "" : `${SEPARATORS.item}re: ${metaField(message.replyTo)}`;
 	const about = message.about === undefined ? "" : `${SEPARATORS.item}about: ${metaField(message.about)}`;
-	return `${metaField(message.fromLabel)}${SEPARATORS.item}${sanitizeLine(message.kind)}${answered}${about}`;
+	return `${metaField(message.fromLabel)}${SEPARATORS.item}${sanitizeLine(message.kind)}${role}${answered}${about}`;
 }
 
 /** The paths a message carries, sanitized and joined, or an empty string when it names none. */
@@ -124,6 +136,9 @@ export function formatStatus(status: SessionStatus, now: number): string {
 	// Mail no record accounts for has no session row to sit under, so it is named once, under the
 	// sessions it is missing from. A bus where every message has a record draws nothing here.
 	const unaccounted = status.unaccounted ? unaccountedLines(status.unaccounted, now) : [];
+	const human = humanLines(status.human ?? [], now);
+	const roles =
+		status.roles === undefined ? [] : [`Roles: ${status.roles.map((role) => role.text).join(SEPARATORS.item)}`];
 	// A file this build cannot read is inside the count above and can never leave it except by its
 	// TTL, so the read that parsed it names it: a number nobody can act on is worse than a name.
 	const refused = unreadableText(status.unreadable ?? []);
@@ -138,6 +153,8 @@ export function formatStatus(status: SessionStatus, now: number): string {
 		...(sessions.length > 0 ? sessions : ["- none"]),
 		...(refused === "" ? [] : ["", refused]),
 		...(unaccounted.length > 0 ? ["", ...unaccounted] : []),
+		...(human.length > 0 ? ["", ...human] : []),
+		...(roles.length > 0 ? ["", ...roles] : []),
 		...(degraded.length > 0 ? ["", ...degraded] : []),
 		"",
 		`Claims (${status.claims.length})`,
@@ -192,6 +209,27 @@ export function unaccountedLines(page: UnaccountedPage, now: number): string[] {
  * Not a join's line: the page changes how mail reaches a session that is already on the bus, and
  * a sentence borrowed from `join` would tell the reader it had just put itself there.
  */
+/**
+ * The shared human queue, as the status listing prints it: a headline naming the count, then one
+ * line per message — `- <id> · <sender> · <kind> · <age> · <first line>`.
+ */
+export function humanLines(entries: readonly { message: BusMessage; at: number }[], now: number): string[] {
+	if (entries.length === 0) return [];
+	const lines = [
+		`Needs you (${entries.length}): person-addressed mail \u2014 \`team discard <ids>\` or the board's band ends one`,
+	];
+	const shown = entries.slice(0, UNACCOUNTED_LINES);
+	for (const { message, at } of shown) {
+		const preview = clipText(sanitizeLine(message.text), UNACCOUNTED_PREVIEW);
+		lines.push(
+			`- ${sanitizeLine(message.id)}${SEPARATORS.item}${sanitizeLine(message.fromLabel)}${SEPARATORS.item}${sanitizeLine(message.kind)}${SEPARATORS.item}${ageText(now, at)}${SEPARATORS.item}${preview}`,
+		);
+	}
+	const rest = entries.length - shown.length;
+	if (rest > 0) lines.push(`- and ${rest} more`);
+	return lines;
+}
+
 export function formatWatch(watching: { armed: boolean; wake: boolean }): string {
 	if (!watching.armed) return "Not listening: mail waits in the inbox.";
 	return watching.wake
@@ -393,8 +431,18 @@ export function formatAsk(ask: string, delivered: readonly string[]): string {
  * mistake was first made — the model read `Delivered to jack (1796…)` and passed `1796…` back as
  * `after`. The read's own tail names its cursor as `after: "…"`, so the two ids no longer read alike.
  */
-export function formatSend(delivered: readonly string[], messageId: string): string {
+export function formatSend(delivered: readonly string[], messageId: string, resolved?: RoleSendResolution): string {
+	const id = sanitizeLine(messageId);
+	if (resolved !== undefined) {
+		const address = sanitizeLine(resolved.address);
+		if (resolved.outcome === "unheld") return `Parked in Unheld \u2014 ${address} is vacant \u2014 message ${id}.`;
+		const who = sanitizeLine(delivered[0] ?? resolved.recipients[0] ?? resolved.address);
+		if (resolved.outcome === "human") {
+			return `Delivered to ${who} \u2014 ${address} → human queue (NEEDS YOU) \u2014 message ${id}.`;
+		}
+		return `Delivered to ${who} \u2014 ${address} → ${who} \u2014 message ${id} (not a read cursor).`;
+	}
 	if (delivered.length === 0) return "Delivered to 0 sessions.";
 	const names = delivered.map((label) => sanitizeLine(label)).join(", ");
-	return `Delivered to ${names} \u2014 message ${sanitizeLine(messageId)} (not a read cursor).`;
+	return `Delivered to ${names} \u2014 message ${id} (not a read cursor).`;
 }
