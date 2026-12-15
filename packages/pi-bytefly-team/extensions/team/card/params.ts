@@ -154,7 +154,7 @@ export const CardParams = Type.Object({
 			type: ["array", "string"],
 			items: { type: "string", maxLength: MAX_PATH },
 			maxItems: MAX_PATHS,
-			description: "`add`/`edit`: path hints (prefixes); `contract`: `open`/`lead`/`closed`.",
+			description: "`add`/`edit`: path hints (prefixes); `[]` clears; `contract`: `open`/`lead`/`closed`.",
 		}),
 	),
 	priority: Type.Optional(
