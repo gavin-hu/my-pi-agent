@@ -10,7 +10,7 @@ import { cardRef, type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board
 import { liveRequest } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { type WaitingMail, answered } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { ROLE_INBOX_PREFIX } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
+import { byCodepoint, ROLE_INBOX_PREFIX } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
 
 /** The three debts dispatch serves. */
 export type DebtKind = "ready" | "review" | "ask";
@@ -98,7 +98,7 @@ export function emptyDispatch(): DispatchFile {
 }
 
 /** Whether a value is one debt kind this build reads. */
-function isDebtKind(value: unknown): value is DebtKind {
+function isDispatchDebtKind(value: unknown): value is DebtKind {
 	return typeof value === "string" && KIND_SET.has(value);
 }
 
@@ -111,7 +111,7 @@ function isDispatchChannel(value: unknown): value is DispatchChannel {
 function asEntry(value: unknown, key: string): DispatchEntry | undefined {
 	if (typeof value !== "object" || value === null) return undefined;
 	const record = value as Record<string, unknown>;
-	if (!isDebtKind(record.kind) || !isDispatchChannel(record.channel)) return undefined;
+	if (!isDispatchDebtKind(record.kind) || !isDispatchChannel(record.channel)) return undefined;
 	if (typeof record.ref !== "string" || record.ref === "") return undefined;
 	if (typeof record.at !== "number" || !Number.isFinite(record.at)) return undefined;
 	if (record.key !== undefined && record.key !== key) return undefined;
@@ -237,11 +237,6 @@ export interface CandidateFacts {
 export interface TargetChoice {
 	id: string;
 	channel: DispatchChannel;
-}
-
-/** Codepoint comparison, never the locale's. */
-function byCodepoint(a: string, b: string): number {
-	return a < b ? -1 : a > b ? 1 : 0;
 }
 
 /** The wait a session is in: live, idle, and armed to wake. */
