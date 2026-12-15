@@ -99,8 +99,7 @@ A message names the card it is about (`about #1607`) and the one it answers (`re
 `steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `team.pen.authority: lead`
 board the seat also holds the pen for signs and decisions; a landing is the keyboard's too — `/board land <id>`. A card's contract may tighten its
 own authority or waiver under the board's ceiling. A plain review may also be answered by an independent live session other than the card's holder as `reviewer` (`card sign <id>`, recorded `authority: reviewer`), apart from the pen — `team.pen.authority` and contract `authority` govern the pen only, and approval, waiver and land stay the pen's.
-A landing takes minutes, so it states the phase it is in rather than steps it has not reached: the right end of the
-composer's top rule reads `▸ landing #1768 · merge 9s`, and a refused card paints nothing — one line, and the why.
+A landing takes minutes, so both land doors — `/board land <id>` and `card land <id>` — state the phase they are in rather than steps they have not reached, on one chat status line updated in place: `board: landing #1768 — merge 9s`, then `done` or `stopped`. A refused card paints nothing — one line, and the why. A branch its worktree still holds is left alone with the repair named: `worktree enter <path>`, then `worktree exit remove: true`.
 
 **Joining and leaving.** A join asks for `wake`, so a message, an ask or a sign starts an idle teammate's
 turn, and it is what opens `card`, `git` and `team` to this session — the tools are offered in every
