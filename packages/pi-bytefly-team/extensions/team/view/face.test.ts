@@ -226,7 +226,7 @@ describe.skipIf(CHROME === undefined)("the card face", () => {
 			const held = await board.store.create({ title: "Held on a schema", paths: [] }, LEAD, clock.now());
 			// A pool card is nobody's, and only an owned card parks: claim it, then set it aside.
 			await board.store.mutate(held.id, { kind: "claim" }, LEAD, clock.now());
-			await board.store.mutate(held.id, { kind: "move", lane: "blocked", why }, LEAD, clock.now());
+			await board.store.mutate(held.id, { kind: "move", lane: "blocked", why, reason: "judgment" }, LEAD, clock.now());
 			await page.reload({ waitUntil: "load" });
 			await page.waitForSelector(".board-row", { timeout: PAINT_MS });
 			const row = await page.$eval(`.board-row[data-card="${held.id}"] .bf-row__reason`, (node) => {

@@ -524,6 +524,9 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 			// Role words resolve before name lookup, never falling back to a session with that label.
 			const { roleAddressOf } = await import("@gavin-hu/pi-bytefly/lib/record/team/role-address.ts");
 			const address = roleAddressOf(input.to);
+			if (address === undefined && settled.fields.reason !== undefined) {
+				throw new Error("`reason` is only for a send addressed to `person`.");
+			}
 			if (address !== undefined) {
 				let paths: string[] | undefined;
 				if (input.paths !== undefined) paths = await storedPaths(me, input.paths);
@@ -532,6 +535,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 					store,
 					sender: { id: me.id, label: me.label },
 					fields: { kind, text, key, replyTo, about, ...(paths === undefined ? {} : { paths }) },
+					...(settled.fields.reason === undefined ? {} : { reason: settled.fields.reason }),
 					stateOf,
 					now,
 					...(input.exclude === undefined ? {} : { exclude: input.exclude }),
