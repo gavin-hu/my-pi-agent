@@ -75,37 +75,37 @@ describe("the standing line", () => {
 	/** One line of the seat's block, from the facts the turn read. */
 	const first = (standing: LeadFacts["standing"], authority: "person" | "lead" = "lead"): string =>
 		buildLeadContext({ ...EMPTY, authority, standing }).split("\n")[0] ?? "";
+	const held = { kind: "held", holder: "gavin", left: 14 * 60_000, mine: true } as const;
 
-	test("names the holder, the term left, and the hand the pen is in", () => {
-		// The authority is the setting's word, and it is what a reader acts on: what the seat may *call* is
-		// the policy's and a refusal's, so it no longer rides this line (#1133).
-		const line = first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true }, "lead");
-		expect(line).toStartWith(LEAD_CONTEXT_MARKER);
-		expect(line).toContain("lead: gavin · 14m left");
-		expect(line).toContain("pen: the lead");
-		// The charter is stated nowhere else, and a seat that reads only ids still has to know it.
-		expect(line).toContain("code is a card");
-		// The same line on a board whose setting is the person's: the hand is the one that differs.
-		expect(first({ kind: "held", holder: "gavin", left: 14 * 60_000, mine: true }, "person")).toContain(
-			"pen: a person",
-		);
+	test("held seat: names the holder, term, pen hand and charter for both authorities", () => {
+		const lead = first(held, "lead");
+		expect(lead).toStartWith(LEAD_CONTEXT_MARKER);
+		expect(lead).toContain("lead: gavin · 14m left");
+		expect(lead).toContain("pen: the lead");
+		expect(lead).toContain("code is a card");
+		expect(first(held, "person")).toContain("pen: a person");
+		expect(first({ ...held, holder: "tom", mine: false })).toContain("lead: tom holds it, 14m left");
+		expect(first({ ...held, left: -2 * 60_000 })).toContain("lapsed 2m ago");
 	});
 
-	test("says who holds it when the record is not this session's", () => {
-		expect(first({ kind: "held", holder: "tom", left: 14 * 60_000, mine: false })).toContain(
-			"lead: tom holds it, 14m left",
-		);
+	test("absent seat: the person board keeps the pen; the lead board names the vacant seat's", () => {
+		const person = first({ kind: "absent" }, "person");
+		expect(person).toContain("lead: none — nobody holds it");
+		expect(person).toContain("pen: a person (`/board sign <id>`, `/board land <id>`)");
+		expect(person).toContain("`/lead take` holds the seat");
+		expect(person).not.toContain("Nobody can sign");
+		const lead = first({ kind: "absent" }, "lead");
+		expect(lead).toContain("lead: none — nobody holds it");
+		expect(lead).toContain("pen: the seat's, vacant — nobody can sign, land or stop; `/lead take` takes it");
 	});
 
-	test("says a lapsed lease as a lapse, not as a term", () => {
-		// The term is the fact a reader decides on: four minutes left is a renewal, and a lapse is a take.
-		expect(first({ kind: "held", holder: "gavin", left: -2 * 60_000, mine: true })).toContain("lapsed 2m ago");
-	});
-
-	test("tells nobody-holds-it from a record that cannot be read", () => {
-		// One is an invitation to take the seat; the other is a thing to report rather than fill.
-		expect(first({ kind: "absent" })).toContain("lead: none — nobody holds it");
-		expect(first({ kind: "unreadable" })).toContain("lead: none — the record cannot be read");
+	test("unreadable record: reports the read and branches the same pen words", () => {
+		const person = first({ kind: "unreadable" }, "person");
+		expect(person).toContain("lead: none — the record cannot be read, so nobody holds it");
+		expect(person).toContain("pen: a person");
+		const lead = first({ kind: "unreadable" }, "lead");
+		expect(lead).toContain("lead: none — the record cannot be read, so nobody holds it");
+		expect(lead).toContain("pen: the seat's, vacant");
 	});
 });
 

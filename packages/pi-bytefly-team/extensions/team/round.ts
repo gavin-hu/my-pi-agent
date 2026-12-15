@@ -197,18 +197,6 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		membership: async (ctx) => (await deferred.join.get()).membershipAt(session, ctx),
 		now: () => session.now(),
 	};
-	/** Run the standby election at a lifecycle check, and re-adopt the seat when this session wins it. */
-	const standbyCheck = lazy(() => import("./roster/standby.ts"));
-	const standby = async (ctx: ExtensionContext): Promise<void> => {
-		const { checkStandby } = await standbyCheck.get();
-		const adopted = await checkStandby({
-			session,
-			ctx,
-			membership: () => leadDeps.membership(ctx),
-			notify: (to, text) => leadDeps.notify(ctx, to, text),
-		});
-		if (adopted) await seatHeld(ctx);
-	};
 	/**
 	 * What a card this session works says about taking the seat.
 	 *
@@ -448,7 +436,6 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// runtime reads it and stands down, and a session that does hold one gets its chip and tool set
 		// without waiting for a turn (#1133 — nothing on the branch can be a stale copy of this).
 		await seatHeld(ctx);
-		await standby(ctx);
 	});
 
 	// A tree jump rebuilds the history from the branch it landed on, so the line a jump went back
@@ -461,7 +448,6 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// The tree landed on another branch, which may or may not hold the seat: the same gate, so a jump
 		// onto a seat branch from a process that never seated still narrows and draws the chip.
 		await seatHeld(ctx);
-		await standby(ctx);
 	});
 
 	// A compaction replaces the history behind the line with a summary, so the line a branch carried
@@ -487,7 +473,6 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// Membership is every team session's, not the seat's (#1133, #1173): the reconcile runs every
 		// turn so the chip cannot outlive a lease, and a session off the team keeps its own tools — a
 		// board open beside somebody's own editing is no leash.
-		await standby(ctx);
 		const holding = await seatHeld(ctx);
 		// The store's one word about a seat this session does not hold: who has it, or why the record
 		// cannot be read. It rides the line the turn already pays, so a lapsed seat is a fact the next
@@ -557,11 +542,6 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// Only now: a turn that could not read the board has said nothing, and the next one still owes this.
 		if (stale !== undefined) staleTold = true;
 		return { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
-	});
-
-	// A settled turn is where an idle session may be elected standby for a vacant seat.
-	pi.on("agent_settled", async (_event, ctx) => {
-		await standby(ctx);
 	});
 
 	// The card's lane, and nothing else: admission is the only thing the board can refuse (#1173).
