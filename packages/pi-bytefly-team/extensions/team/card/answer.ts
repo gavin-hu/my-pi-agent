@@ -405,5 +405,5 @@ export { isUntold } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
  * door that gives it back.
  */
 export function seatCannot(action: string): string {
-	return `The seat is coordination: \`/lead drop\` gives it back before ${action}.`;
+	return `a seated session cannot take a card: the seat holds no card — \`/lead drop\` gives it back before ${action}.`;
 }
