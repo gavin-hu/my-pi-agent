@@ -83,6 +83,7 @@ export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
 	"extensions/plan/web/web-behaviour.test.ts": 6.5,
 	"extensions/plan/web/web-blocks.test.ts": 1.7,
 	"extensions/plan/web/web-controls.test.ts": 2.4,
+	"extensions/plan/web/web-focus.test.ts": 3.5,
 	"extensions/plan/web/web-drafts.test.ts": 3.3,
 	"extensions/plan/web/web-field-note.test.ts": 1.6,
 	"extensions/plan/web/web-jump.test.ts": 2.0,

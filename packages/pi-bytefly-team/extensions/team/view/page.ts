@@ -20,11 +20,12 @@ import {
 	liveChip,
 	pageFooter,
 	reloadChip,
-	tabStrip,
 	tabTitle,
 	widthWarning,
 } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
+import { dialog } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
+import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
 import { boardKeysSheet } from "./keys.ts";
 import { BOARD_CLASS as N } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";
@@ -138,9 +139,11 @@ ${appHead({
 </main>
 ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
 
-<div class="bf-dialog" id="board-card-dialog" hidden>
-  <div class="bf-dialog__panel ${N.dialogPanel}" role="dialog" aria-modal="true" aria-labelledby="card-dialog-title" tabindex="-1">
-    <div class="bf-dialog__head ${N.dialogHead}">
+${dialog({
+	id: "board-card-dialog",
+	labelId: "card-dialog-title",
+	panelClass: N.dialogPanel,
+	body: raw(`<div class="bf-dialog__head ${N.dialogHead}">
       <span class="${N.dialogId}" id="card-dialog-id"></span>
       <h2 id="card-dialog-title"></h2>
       <span id="card-dialog-kind" hidden></span>
@@ -190,29 +193,30 @@ ${pageFooter({ factsId: "board-where", facts: `store ${input.where}` })}
         <p class="bf-dialog__hint" id="card-dialog-no-notes" hidden>no notes yet</p>
         <p class="bf-dialog__hint" id="card-dialog-earlier" hidden></p>
       </section>
-    </div>
-  </div>
-</div>
+    </div>`),
+})}
 
-<div class="bf-dialog" id="board-filter-dialog" hidden>
-  <div class="bf-dialog__panel ${N.filterPanel}" role="dialog" aria-modal="true" aria-labelledby="board-filter-title" tabindex="-1">
-    <h2 class="sr-only" id="board-filter-title">Filter the cards, or jump to one</h2>
-    <input class="bf-input bf-dialog__input" id="board-filter" type="search" role="combobox" aria-expanded="true" aria-controls="board-filter-list" aria-autocomplete="list" aria-describedby="board-filter-status" placeholder="a title, a note, an owner, or #12" autocomplete="off" spellcheck="false">
+${dialog({
+	id: "board-filter-dialog",
+	labelId: "board-filter-title",
+	panelClass: N.filterPanel,
+	body: raw(`<h2 class="sr-only" id="board-filter-title">Filter the cards, or jump to one</h2>
+    <input class="bf-input bf-dialog__input" id="board-filter" type="search" role="combobox" aria-expanded="true" aria-controls="board-filter-list" aria-autocomplete="list" aria-describedby="board-filter-status" placeholder="a title, a note, an owner, or #12" autocomplete="off" spellcheck="false" autofocus>
     <ul class="bf-dialog__list" id="board-filter-list" role="listbox" aria-label="Matching cards"></ul>
-    <p class="bf-dialog__status" id="board-filter-status" role="status"></p>
-  </div>
-</div>
+    <p class="bf-dialog__status" id="board-filter-status" role="status"></p>`),
+})}
 
-<div class="bf-dialog" id="board-roster-sheet" hidden>
-  <div class="bf-dialog__panel ${N.dialogPanel}" role="dialog" aria-modal="true" aria-labelledby="board-roster-title" tabindex="-1">
-    <div class="bf-dialog__head ${N.dialogHead}">
+${dialog({
+	id: "board-roster-sheet",
+	labelId: "board-roster-title",
+	panelClass: N.dialogPanel,
+	body: raw(`<div class="bf-dialog__head ${N.dialogHead}">
       <h2 id="board-roster-title">here</h2>
       <span class="${N.dialogState}" id="board-roster-count"></span>
       <button type="button" class="bf-btn bf-btn--icon" id="board-roster-close" aria-label="Close">×</button>
     </div>
-    <div class="bf-dialog__body ${N.dialogBody} ${N.team}" id="board-fleet"></div>
-  </div>
-</div>
+    <div class="bf-dialog__body ${N.dialogBody} ${N.team}" id="board-fleet"></div>`),
+})}
 
 ${boardKeysSheet("In a dialog, /, t and ? wait; Esc closes it, and j and k still walk the cards inside it.")}
 <script src="${base}/app.js" defer></script>
