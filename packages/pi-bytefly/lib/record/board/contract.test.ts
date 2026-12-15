@@ -211,9 +211,11 @@ describe("isContract and isSign", () => {
 		expect(isContract({ ...COMPLETE, approved: { by: "billing-lead", at: 1, person: true } })).toBe(true);
 	});
 
-	test("a sign says which office answered, in the setting's own two words", () => {
+	test("a sign says which office answered: the pen's two words, or an independent reviewer", () => {
 		// The seat signs only on an unattended board (#1133), so the record has to say which office wrote
-		// it: `person` is the keyboard, `lead` the office a `pen.who: lead` board runs on.
+		// it: `person` is the keyboard, `lead` the office a `pen.who: lead` board runs on, `reviewer` a
+		// non-holder session answering a plain review.
+		expect(isSign({ by: "lily", at: 0, authority: "reviewer" })).toBe(true);
 		expect(isSign({ by: "lily", at: 0, authority: "lead" })).toBe(true);
 		expect(isSign({ by: "the person", at: 0, person: true, authority: "person" })).toBe(true);
 		// A word the setting does not know is not an authority: the record fails closed.
@@ -228,6 +230,7 @@ describe("isContract and isSign", () => {
 		expect(isSignRequest({ by: "tom", at: 0, verified: { cmd: "bun run check", exit: 0, at: 1 } })).toBe(true);
 		expect(isSignRequest({ by: "tom", at: 0, person: true })).toBe(false);
 		expect(isSignRequest({ by: "tom", at: 0, authority: "lead" })).toBe(false);
+		expect(isSignRequest({ by: "tom", at: 0, authority: "reviewer" })).toBe(false);
 		expect(isSignRequest({ by: "tom", at: 0, told: { at: 1 } })).toBe(false);
 		expect(isSignRequest({ by: "tom", at: 0, byInstruction: "closed on my instruction" })).toBe(false);
 		expect(isSignRequest({ by: "tom" })).toBe(false);

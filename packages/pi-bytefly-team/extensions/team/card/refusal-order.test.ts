@@ -20,6 +20,7 @@ import {
 	CORE,
 	created,
 	executing,
+	LEAD,
 	PERSON,
 	NOW,
 	OTHER,
@@ -48,9 +49,43 @@ describe("a review's note", () => {
 		});
 	});
 
-	test("leaves a sign the card can take alone, as an absent one does", () => {
-		expect(reviewGate(card, PERSON, undefined, "the check is green")).toEqual({});
-		expect(reviewGate(card, PERSON)).toEqual({});
+	test("leaves a sign the card can take alone, and answers which office may make it", () => {
+		expect(reviewGate(card, PERSON, undefined, "the check is green")).toEqual({ authority: "person" });
+		expect(reviewGate(card, PERSON)).toEqual({ authority: "person" });
+	});
+});
+
+describe("the reviewer office", () => {
+	const card = executing();
+
+	test("answers for a non-holder session with an id, apart from the seat or the keyboard", () => {
+		expect(reviewGate(card, OTHER)).toEqual({ authority: "reviewer" });
+		// The seat still spends the pen's own office on a lead board, and the keyboard stays the person's.
+		expect(reviewGate(card, LEAD, undefined, undefined, undefined, "lead")).toEqual({ authority: "lead" });
+		// A contract's authority governs the pen, never vetoing the independent reviewer office.
+		const personal: typeof card = {
+			...card,
+			contract: { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check", authority: "person" },
+		};
+		expect(reviewGate(personal, OTHER, undefined, undefined, undefined, "lead")).toEqual({ authority: "reviewer" });
+	});
+
+	test("refuses the holder, a label-only actor, and a reviewer's waiver attempt", () => {
+		expect(reviewGate(card, CORE)).toMatchObject({ error: expect.stringContaining("does not hold it") });
+		expect(reviewGate(card, { label: "no-id" })).toMatchObject({ error: expect.stringContaining("the pen is") });
+		const waiving: typeof card = {
+			...card,
+			contract: {
+				goal: "g",
+				acceptance: "a",
+				scopeOut: "s",
+				verify: "bun run check",
+				waiver: "lead",
+				request: { by: CORE.label, at: NOW },
+			},
+		};
+		const waived = reviewGate(waiving, OTHER, "the merge is the proof", undefined, undefined, "lead", "lead");
+		expect(waived).toMatchObject({ error: expect.stringContaining("the pen is the seat's") });
 	});
 });
 
