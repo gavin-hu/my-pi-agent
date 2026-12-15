@@ -246,8 +246,9 @@ the typography change; page-specific box and padding stay in each page.
 
 On the browse file page a Markdown view — rendered and raw alike — is cardless: no `.bf-record`
 frame, no raised plane and no duplicate head row. Its path row is the page's one `h1` on the pane
-head, closed by a 2px rule, and its actions (`#browse-view`, `#wrap-toggle`, `.browse-head-actions`,
-`#file-menu`) ride the control row's right end. Every other file view keeps its card.
+head, separated from the document by space alone, and its actions (`#browse-view`, `#wrap-toggle`,
+`.browse-head-actions`, `#file-menu`) ride the control row's right end. Every other file view keeps
+its card.
 
 ### One table of names, two hosts
 
