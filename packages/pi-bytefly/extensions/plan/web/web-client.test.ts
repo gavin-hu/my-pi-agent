@@ -21,7 +21,7 @@ describe("review client", () => {
 		const [imports, body] = splitModule(REVIEW_CLIENT_JS);
 		expect(imports).toEqual([
 			'import { pageBase } from "./kit/base.js";',
-			'import { el, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
+			'import { el, liveBind, paintLive, paintLiveState, paintStatus, postJson, liveStream, typing } from "./kit/runtime.js";',
 			'import { renderInline } from "./kit/inline.js";',
 			'import { shape } from "./kit/shape.js";',
 		]);
@@ -307,7 +307,9 @@ describe("review client", () => {
 
 	test("offers a reload when the plan changed on disk", () => {
 		expect(REVIEW_CLIENT_JS).toContain("result.status === 409");
-		expect(REVIEW_CLIENT_JS).toContain("window.location.reload()");
+		// The reload control is the kit's bound pair: the page hands liveBind its ids and keeps no listener.
+		expect(REVIEW_CLIENT_JS).toContain("liveBind(document, {");
+		expect(REVIEW_CLIENT_JS).toContain('reload: "reload-hint"');
 	});
 
 	test("takes its caps from the island instead of retyping them", () => {
@@ -321,16 +323,15 @@ describe("review client", () => {
 	test("settles on a terminal state on the kit's pill, and offers its one reload control", () => {
 		// The kit's pill carries the page's own words, and a settled word is the whole label: a count
 		// behind it was the third copy of one figure (#1740).
-		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "success", "approved")');
-		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "success", "saved")');
-		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "", "closed")');
+		expect(REVIEW_CLIENT_JS).toContain('if (approved) return { tone: "success", label: "approved" }');
+		expect(REVIEW_CLIENT_JS).toContain('if (saved) return { tone: "success", label: "saved" }');
+		expect(REVIEW_CLIENT_JS).toContain('if (closed) return { tone: "", label: "closed" }');
 		// The parked word is the page's too, and the four connection states are the shared client's.
-		expect(REVIEW_CLIENT_JS).toContain('paintLive(stateEl, "accent", "working \\u00b7 with Pi")');
-		expect(REVIEW_CLIENT_JS).toContain("paintLiveState(stateEl, liveState)");
-		// The shape is shared, and a stale page reveals the chip rather than building a button.
-		expect(REVIEW_CLIENT_JS).toContain('if (!settled && liveState === "dead") offerReload()');
-		expect(REVIEW_CLIENT_JS).toContain('getElementById("reload-hint")');
-		expect(REVIEW_CLIENT_JS).toContain("function offerReload()");
+		expect(REVIEW_CLIENT_JS).toContain('if (parked) return { tone: "accent", label: "working \\u00b7 with Pi" }');
+		expect(REVIEW_CLIENT_JS).toContain("liveBadge.paint(liveBadge.state());");
+		// The shape is shared: liveBind owns the dead reveal, the settled latch and the reload click.
+		expect(REVIEW_CLIENT_JS).toContain("settled: function () { return approved || saved || closed; }");
+		expect(REVIEW_CLIENT_JS).not.toContain("function offerReload()");
 		expect(REVIEW_CLIENT_JS).not.toContain(".review-controls");
 	});
 
