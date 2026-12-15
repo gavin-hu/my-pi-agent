@@ -52,15 +52,15 @@ renderer draws and no person edits. It holds the digest, the approval, the close
 # <title>                        composed from the title you give `write`; the body never types it
 ## Goal              the claim; becomes the session goal — then `— not-doing:` a line each
 ## Context  why now, what exists, what to mirror, and `— files: ~ a.ts · + b.ts`
-## Rules             optional: invariant, `A -> B`, role, idempotency key
-## Contracts           type, payload, event, schema — or `— none: why`
+## Rules             optional section: a bullet each — invariant, `A -> B`, role, key — or `— none: why`
+## Contracts           a bullet each: type, payload, event, schema — or `— none: why`
 ## Risks               a bullet each, ending `— guard: <what stops it>`, or `— none: why`
-## Verification      `— keeps:`/`— reproduces:` as `now → after`, then a `- [ ]` claim each
+## Verification      a `- [ ]` claim each, ending `— run: cmd` or `— judged`
 ## Steps               one outcome per top-level item, each ending `— gate: cmd | judged`
 ## Files               composed from the `— files:` marks: + added, ~ changed, − removed
 ```
 
-The two readings on `## Verification` are the before-and-after a reviewer compares, signed with their section; the claims are checkboxes, and a plain bullet, prose or a fence is refused by line and words. `## Rules` is optional; any other heading is yours. `## Verification` was `## Done`, and `## Definition of Done` before that: a stored file that still says either is refused by the heading it is missing, never read as the section.
+The claims on `## Verification` are checkboxes, and a plain bullet, prose or a fence is refused by line and words; an empty section is refused for holding no claim. A stored plan's `— keeps:` or `— reproduces:` opener on its first line still parses as `now → after` and draws its kind, but a new plan need not write one. Write refuses a risk with no `— guard:`, a step with no `— gate:` (`<command>` or `judged`), a `## Rules` section holding neither bullets nor `— none: why`, and a malformed `— files:` mark (each entry is `+`, `~` or `−`, then a bare or backticked path), naming the line and its words. `## Rules` is the one optional section and may be omitted; every other written section is required, and any other heading is yours. `## Verification` was `## Done`, and `## Definition of Done` before that: a stored file that still says either is refused by the heading it is missing, never read as the section.
 
 Approval signs every section: one digest each, from the parser's words. A tick or a re-wrap
 keeps the signature; one edited sentence names the section that moved. The ledger also records `closed`: the

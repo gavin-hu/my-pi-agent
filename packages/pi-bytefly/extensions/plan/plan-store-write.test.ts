@@ -196,7 +196,7 @@ describe("a step tick", () => {
 		"",
 		"## Risks",
 		"",
-		"- A tick could move a digest; it does not",
+		"- A tick could move a digest; it does not — guard: the suite shows the digest holds",
 		"",
 		"## Verification",
 		"",
@@ -206,8 +206,8 @@ describe("a step tick", () => {
 		"",
 		"## Steps",
 		"",
-		"- Fold the writers",
-		"- Land the tick",
+		"- Fold the writers — gate: judged",
+		"- Land the tick — gate: judged",
 		"",
 		"## Files",
 		"",
@@ -239,7 +239,7 @@ describe("a step tick", () => {
 		const { store, file } = await signed(root);
 		const before = ledgerOf(file.path);
 
-		const ticked = await store.markSteps(root, file.path, [{ step: 1, expected: "Fold the writers" }]);
+		const ticked = await store.markSteps(root, file.path, [{ step: 1, expected: "Fold the writers — gate: judged" }]);
 
 		expect(ticked.content).toContain("- [x] Fold the writers");
 		expect(ticked.content).toContain("- Land the tick");
@@ -275,7 +275,7 @@ describe("a step tick", () => {
 		const { store, file } = await signed(root);
 
 		await Promise.all([
-			store.markSteps(root, file.path, [{ step: 2, expected: "Land the tick" }]),
+			store.markSteps(root, file.path, [{ step: 2, expected: "Land the tick — gate: judged" }]),
 			store.saveFeedback(root, file.path, [note("a note")]),
 		]);
 

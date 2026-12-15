@@ -10,7 +10,7 @@
  *
  * What each row carries is deliberately small: who it is (`id`), how it reads (`title`), what its body
  * owes (`rule`, with the `specimen` a writer copies), what a plan that omits it is told (`refusal`),
- * and whether it may honestly answer with a declared absence (`optional`). One heading per section:
+ * and whether it may be omitted from the body entirely (`optional`). One heading per section:
  * a spelling this build does not write is not a second row, it is a plan the refusal names. What the
  * *body* owes is still checked by `./shape.ts`, which needs the parser — this table stays readable by
  * the prompt and the refusal, so a section added here is a section the skeleton teaches.
@@ -26,7 +26,7 @@ export type SectionId = "outcome" | "context" | "rules" | "contracts" | "risks" 
  *
  * Everything a section is, in one row — identity, heading, the sentence a body owes (with a specimen a
  * writer can copy rather than reconstruct), the words a plan that omits it is refused with, and the two
- * facts a reader needs to compose or draw one: whether it may answer with a declared absence, and
+ * facts a reader needs to compose or draw one: whether it may be omitted from the body entirely, and
  * whether it is derived from the surfaces' marks rather than written by hand.
  */
 export interface SectionRule {
@@ -34,7 +34,7 @@ export interface SectionRule {
 	id: SectionId;
 	/** The heading a plan writes, without its hashes: `## Goal`. */
 	title: string;
-	/** Whether a plan may answer this section with a declared absence, `— none: why`. */
+	/** Whether a plan may omit this section from the body entirely. */
 	optional?: true;
 	/** Whether the section is derived from the surfaces' marks rather than written by the writer. */
 	composed?: true;
@@ -68,21 +68,22 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		id: "outcome",
 		title: "Goal",
 		rule: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
-		specimen: "It lands, and it says what it leaves out.\n\n— not-doing: nothing else moves",
+		specimen:
+			"The fetch call reads one JSON body and caps retries at three.\n\n— not-doing: no cache, and no change to the timeout",
 		refusal: "one paragraph: what lands, and what this deliberately does not",
 	},
 	{
 		id: "context",
 		title: "Context",
 		rule: "why now, what exists, what to mirror; files as `— files: ~ a.ts`",
-		specimen: "Why now, what exists, and what to mirror.\n\n— files: ~ `a.ts`",
+		specimen: "The API now serves JSON, and two callers still parse XML.\n\n— files: ~ `src/fetch.ts`",
 		refusal: "why now, what exists, and what else was on the table",
 	},
 	{
 		id: "rules",
 		title: "Rules",
 		rule: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
-		specimen: "— none: no rule moves",
+		specimen: "- A retry reuses the request key, so the server sees one attempt",
 		optional: true,
 		refusal:
 			"the rules this change must not break: an invariant, a transition `A -> B`, a role, an idempotency key — or `— none: why` there are none",
@@ -91,7 +92,7 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		id: "contracts",
 		title: "Contracts",
 		rule: "a bullet each: type, payload, event or schema; or `— none: why`",
-		specimen: "— none: no interface moves",
+		specimen: "- `fetch(url, { retries })` gains an optional `retries` option",
 		refusal:
 			"the types, payloads, events or schema this change settles, one bullet each — or `— none: why` nothing at the boundary moves",
 	},
@@ -99,31 +100,30 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		id: "risks",
 		title: "Risks",
 		rule: "each with `— guard:`, or `— none: why`",
-		specimen: "— none: nothing to break",
+		specimen: "- A burst from one key could exhaust the pool — guard: the burst test stops at the cap",
 		refusal: "how it could go wrong and what would show it, or `— none: why`",
 	},
 	{
 		id: "verification",
 		title: "Verification",
-		rule: "one opener first, `— keeps:`/`— reproduces:` as `now → after`; then a `- [ ]` claim each, `— run: <the area's command>` or `— judged`",
-		specimen:
-			"— keeps: the line it read is the specimen → the line it read is the line\n\n- [ ] It shows — run: `bun test`\n- [ ] The page reads — judged",
+		rule: "a `- [ ]` claim each, ending `— run: <the area's command>` or `— judged`",
+		specimen: "- [ ] The plan suite is green — run: `bun test extensions/plan/`\n- [ ] The page reads cleanly — judged",
 		refusal:
 			"the claims that show it is done, each `— run: `command`` or `— judged` — this section was `## Done` and `## Definition of Done` before that: write `## Verification`",
 	},
 	{
 		id: "steps",
 		title: "Steps",
-		rule: "one outcome each, `— gate:` each",
-		specimen: "- One move — gate: judged",
-		refusal: "the steps, one outcome per top-level item",
+		rule: "one outcome each, ending `— gate: <command>` or `— gate: judged`",
+		specimen: "1. Cap the bucket at ten — gate: `bun test test/limit.test.ts`\n2. Wire the middleware — gate: judged",
+		refusal: "the steps, one outcome per top-level item, each ending `— gate:`",
 	},
 	{
 		id: "files",
 		title: "Files",
 		composed: true,
 		rule: "the marks' union; or `- ~ path`",
-		specimen: "- ~ `a.ts`",
+		specimen: "- ~ `src/fetch.ts`",
 		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
 	},
 ];

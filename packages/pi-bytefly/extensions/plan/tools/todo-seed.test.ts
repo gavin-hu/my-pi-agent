@@ -75,9 +75,9 @@ describe("what an approval leaves behind", () => {
 		expect(toolCalls.map((entry) => entry.name)).toEqual([TODO_TOOL, GOAL_TOOL]);
 		expect(toolCalls[0].args).toMatchObject({
 			todos: [
-				{ content: "Read the parser", status: "pending" },
-				{ content: "Add a tokenizer", status: "pending" },
-				{ content: "Update tests", status: "pending" },
+				{ content: "Read the parser — gate: judged", status: "pending" },
+				{ content: "Add a tokenizer — gate: judged", status: "pending" },
+				{ content: "Update tests — gate: judged", status: "pending" },
 			],
 		});
 		expect(resultText(result)).toContain("test-plan.md");
@@ -102,8 +102,8 @@ describe("what an approval leaves behind", () => {
 
 		expect(toolCalls[0].args).toMatchObject({
 			todos: [
-				{ content: "Add the cache", status: "pending" },
-				{ content: "Wire it", status: "pending" },
+				{ content: "Add the cache — gate: judged", status: "pending" },
+				{ content: "Wire it — gate: judged", status: "pending" },
 			],
 		});
 		expect(resultText(result)).not.toContain("the repo is large");
@@ -127,8 +127,8 @@ describe("what an approval leaves behind", () => {
 		expect(toolCalls[0].args).toMatchObject({
 			todos: [
 				{ content: "Fix the flaky test", status: "pending" },
-				{ content: "Read the parser", status: "pending" },
-				{ content: "Add a tokenizer", status: "pending" },
+				{ content: "Read the parser — gate: judged", status: "pending" },
+				{ content: "Add a tokenizer — gate: judged", status: "pending" },
 			],
 		});
 		expect(resultText(result)).toContain("Merged 2 of 2 plan steps into the todo list (1 existing kept)");
@@ -144,14 +144,14 @@ describe("what an approval leaves behind", () => {
 		const { ctx, toolCalls } = planCtx({
 			select: "approve",
 			cwd: root,
-			branch: planTodoBranch([{ content: "  fix   the FLAKY test ", status: "completed" }]),
+			branch: planTodoBranch([{ content: "  fix   the FLAKY test   — gate: judged ", status: "completed" }]),
 		});
 		const result = await signPlan(world, planPath, ctx);
 
 		expect(toolCalls[0].args).toMatchObject({
 			todos: [
-				{ content: "fix the FLAKY test", status: "completed" },
-				{ content: "Add a token bucket", status: "pending" },
+				{ content: "fix the FLAKY test — gate: judged", status: "completed" },
+				{ content: "Add a token bucket — gate: judged", status: "pending" },
 			],
 		});
 		expect(resultText(result)).toContain("1 already present");
@@ -166,7 +166,7 @@ describe("what an approval leaves behind", () => {
 		const { ctx, toolCalls } = planCtx({
 			select: "approve",
 			cwd: root,
-			branch: planTodoBranch([{ content: "Only step", status: "completed" }]),
+			branch: planTodoBranch([{ content: "Only step — gate: judged", status: "completed" }]),
 		});
 		const result = await signPlan(world, planPath, ctx);
 
@@ -194,7 +194,7 @@ describe("what an approval leaves behind", () => {
 		expect(toolCalls[0].args).toMatchObject({
 			todos: [
 				{ content: "Existing", status: "pending" },
-				{ content: "step 0", status: "pending" },
+				{ content: "step 0 — gate: judged", status: "pending" },
 			],
 		});
 		expect(resultText(result)).toContain("2 deferred, list full");

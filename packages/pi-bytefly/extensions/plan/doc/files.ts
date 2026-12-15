@@ -29,6 +29,14 @@ const MARKER_ONLY = /^[-*+]\s+`?([+~−-])`?\s*$/;
 /** One entry of a `— files:` value: a marker, then a bare or backticked path. */
 const FILE_MARK_ITEM = /^([+~−-])\s+(?:`([^`]+)`|(\S+))$/;
 
+/** One malformed `— files:` line: where it sits and the words it carried. */
+export interface MalformedFileMark {
+	/** 0-based source line within the text read. */
+	line: number;
+	/** The line's trimmed words, as written. */
+	text: string;
+}
+
 /** One file a plan named, and the section that named it. */
 export interface MarkedFile {
 	/** `~` changed, `+` added, `−` removed: the markers `## File changes` takes too. */
@@ -70,6 +78,25 @@ export function filesMarkOf(text: string): Array<{ mark: string; path: string }>
 		}
 	}
 	return files;
+}
+
+/**
+ * The `— files:` lines a writer got wrong: a mark with no valid entry list.
+ *
+ * The parser above skips what it cannot read, because a lookup has no answer for a broken line;
+ * this reader keeps those lines so the write gate can name them with their number and words.
+ */
+export function malformedFileMarks(text: string): MalformedFileMark[] {
+	const malformed: MalformedFileMark[] = [];
+	text.split("\n").forEach((line, index) => {
+		const trimmed = line.trim();
+		const attribute = lineAttributeOf(trimmed);
+		if (attribute?.key !== "files") return;
+		const parts = attribute.value?.split("·");
+		if (parts !== undefined && parts.length > 0 && parts.every((part) => FILE_MARK_ITEM.test(part.trim()))) return;
+		malformed.push({ line: index, text: trimmed });
+	});
+	return malformed;
 }
 
 /**

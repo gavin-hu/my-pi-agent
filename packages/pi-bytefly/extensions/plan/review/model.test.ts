@@ -39,7 +39,7 @@ const BODY = [
 	"",
 	"## Risks",
 	"",
-	"- A reader that keeps its own copy drifts — this suite is the check",
+	"- A reader that keeps its own copy drifts — guard: this suite is the check",
 	"",
 	"## Verification",
 	"— keeps: the gate passes → still passes",
@@ -47,8 +47,8 @@ const BODY = [
 	"- [ ] The gate passes — run: `bun test extensions/plan/`",
 	"",
 	"## Steps",
-	"1. Read the file",
-	"2. Draw the model",
+	"1. Read the file — gate: judged",
+	"2. Draw the model — gate: judged",
 	"",
 	"## Files",
 	"",
@@ -79,7 +79,10 @@ describe("reviewModel", () => {
 			"Files",
 		]);
 		expect(model.counts).toEqual({ steps: 2, done: 0, notes: 0 });
-		expect(model.steps.map((step) => step.content)).toEqual(["Read the file", "Draw the model"]);
+		expect(model.steps.map((step) => step.content)).toEqual([
+			"Read the file — gate: judged",
+			"Draw the model — gate: judged",
+		]);
 		expect(model.empty).toBe(false);
 	});
 
@@ -136,7 +139,10 @@ describe("reviewModel", () => {
 	test("states how many blocks a section shrank by, and nothing when it grew or held", () => {
 		const content = plan(BODY);
 		const shorter = plan(
-			BODY.replace("\n## Steps\n1. Read the file\n2. Draw the model", "\n## Steps\n1. Read the file"),
+			BODY.replace(
+				"\n## Steps\n1. Read the file — gate: judged\n2. Draw the model — gate: judged",
+				"\n## Steps\n1. Read the file — gate: judged",
+			),
 		);
 		const model = reviewModel({ content: shorter, baseline: sectionDigests(content) });
 		expect(model.sections.find((section) => section.title === "Steps")?.removed).toBe(1);

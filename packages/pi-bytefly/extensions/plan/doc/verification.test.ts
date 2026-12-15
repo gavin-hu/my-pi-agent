@@ -75,16 +75,26 @@ describe("what the section reads", () => {
 });
 
 describe("every line that is not the opener or a claim", () => {
-	test("a plan with no opener is told where line 1 is", () => {
-		faults(section(["- [ ] One — judged"])).forEach((said) => {
-			expect(said).toContain("line 2: is not the opener");
-			expect(said).toContain("<what it shows now> → <what it must show after>");
+	test("a claim may be the section's first line, with no opener", () => {
+		const scan = scanVerification(section(["- [ ] One — judged"]));
+		expect(scan.faults).toEqual([]);
+		expect(scan.opener).toBeUndefined();
+		expect(scan.claims.map((claim) => claim.claim)).toEqual(["One"]);
+	});
+
+	test("a stored opener still parses and renders its kind", () => {
+		const scan = scanVerification(section(["— keeps: it shows → it still shows", "- [ ] One — judged"]));
+		expect(scan.faults).toEqual([]);
+		expect(scan.opener?.key).toBe("keeps");
+		expect(kindOf(section(["— reproduces: it fails → it passes", "- [ ] One — judged"]))).toEqual({
+			key: "reproduces",
+			readings: { before: "it fails", after: "it passes" },
 		});
 	});
 
 	test("an opener below prose is named twice, once per line", () => {
 		const said = faults(section(["The wait stops double-waiting.", "— keeps: a → b", "- [ ] One — judged"]));
-		expect(said.join(" ")).toContain("`## Verification` line 2: is not the opener");
+		expect(said.join(" ")).toContain("`## Verification` line 2: is prose");
 		expect(said.join(" ")).toContain("`## Verification` line 3: is a second `— keeps:`");
 	});
 
@@ -123,13 +133,14 @@ describe("every line that is not the opener or a claim", () => {
 		expect(said.join(" ")).not.toContain("names both readings");
 	});
 
-	test("a bullet that is not the opener answers once, not once per reader", () => {
-		// The same misreading from the other end: a `- ` line on the section's first line is a claim
-		// written without its box, so the walk and the claim reader both refused it. The walk's
-		// sentence is the fix — the claim faults are the consequences of that one typo (#1743).
+	test("a plain bullet on the first line is a claim, not an opener", () => {
+		// With the opener optional, a non-opener line is read by its own class: a bullet is a claim
+		// owing a box and a proof, never a near-opener fault.
 		const said = faults(section(["- the chip's words — keeps: live, working"]));
-		expect(said).toHaveLength(1);
-		expect(said.join(" ")).toContain("is not the opener");
+		expect(said).toHaveLength(2);
+		expect(said.join(" ")).toContain("a claim is a checkbox");
+		expect(said.join(" ")).toContain("a claim names its proof");
+		expect(said.join(" ")).not.toContain("is a second");
 		expect(said.join(" ")).not.toContain("names both readings");
 	});
 
@@ -138,7 +149,7 @@ describe("every line that is not the opener or a claim", () => {
 		expect(scan.faults).toHaveLength(1);
 		expect(scan.faults[0]?.words).toContain("is a kind line with a list marker");
 		expect(scan.faults[0]?.words).toContain("<what it shows now> → <what it must show after>");
-		expect(scan.faults[0]?.text).toBe("- keeps: a → b");
+		expect(scan.faults[0]?.text).toBe("keeps: a → b");
 	});
 
 	test("a plain bullet that opens a kind key names the list marker wherever it sits", () => {
@@ -197,9 +208,10 @@ describe("every line that is not the opener or a claim", () => {
 		expect(said.join(" ")).toContain("holds no claim: the opener is not a claim");
 	});
 
-	test("an empty section says so, and then says what line 1 owes", () => {
+	test("an empty section refuses for holding no claim", () => {
 		const said = faults(section([]));
-		expect(said.join(" ")).toContain("is empty");
+		expect(said.join(" ")).toContain("holds no claim");
+		expect(said.join(" ")).not.toContain("line 1 is");
 	});
 });
 

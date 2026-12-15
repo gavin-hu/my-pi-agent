@@ -207,6 +207,12 @@ export function planStepList(path: string): string {
 
 /** A plan whose steps are the list under its `Approach` heading — the only list approval reads. */
 export function planStepsFixture(content: string): string {
+	const gated = content
+		.split("\n")
+		.map((line) =>
+			/^\s*(?:[-*+]|\d+[.)])\s+/.test(line) && !line.includes("— gate:") ? `${line} — gate: judged` : line,
+		)
+		.join("\n");
 	return [
 		"# Test plan",
 		"",
@@ -233,7 +239,7 @@ export function planStepsFixture(content: string): string {
 		"",
 		"## Risks",
 		"",
-		"- A plan written before this frame is refused — the suite reads one",
+		"- A plan written before this frame is refused — guard: the suite reads one",
 		"",
 		"## Verification",
 		"",
@@ -242,7 +248,7 @@ export function planStepsFixture(content: string): string {
 		"- [ ] The suites pass — run: `bun test`",
 		"",
 		"## Steps",
-		content,
+		gated,
 		"",
 		"## Files",
 		"",
