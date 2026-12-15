@@ -9,23 +9,27 @@
  */
 
 import type { ApprovalEffects } from "../types.ts";
+import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
+import { dialog } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
 import { approvalFacts } from "../review/approval.ts";
 
 /**
  * The approval confirmation. Approving leaves plan mode and runs the plan, which cannot be undone from
  * the page, so it is one deliberate dialog rather than the header button's single click. The shared
- * `bf-dialog` styles and runtime supply the backdrop, the Tab trap, and `Esc`.
+ * native modal kit supplies the top layer, the explicit initial focus, and `Esc`.
  */
 export function approveDialog(approval: ApprovalEffects, notes: number): string {
 	// The consequences are the screen's sentence, from the screen's function (`approvalFacts`): the page
 	// frames it as a dialog and the footer as an inline question, and a reader is quoted one price.
-	return `<div class="bf-dialog" id="approve-dialog" hidden>
-<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="approve-title">
-<div class="bf-dialog__head"><h2 id="approve-title">Approve and run the plan?</h2></div>
+	return String(
+		dialog({
+			id: "approve-dialog",
+			labelId: "approve-title",
+			body: raw(`<div class="bf-dialog__head"><h2 id="approve-title">Approve and run the plan?</h2></div>
 <div class="bf-dialog__body"><p>${approvalFacts(approval, notes)}</p><p>Pi leaves plan mode and starts the work. The comments you added are saved with the plan.</p><p class="bf-dialog__hint">Choose <strong>Approve &amp; run</strong> to go ahead, or <strong>Cancel</strong> to keep reviewing.</p></div>
-<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="approve-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="approve-confirm">Approve &amp; run</button></div>
-</div>
-</div>`;
+<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="approve-cancel" autofocus>Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="approve-confirm">Approve &amp; run</button></div>`),
+		}),
+	);
 }
 
 /**
@@ -34,13 +38,15 @@ export function approveDialog(approval: ApprovalEffects, notes: number): string 
  * cancel button is also the dialog's close, so Keep reviewing is the safe default the runtime focuses.
  */
 export function confirmDialog(): string {
-	return `<div class="bf-dialog" id="confirm-dialog" hidden>
-<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
-<div class="bf-dialog__head"><h2 id="confirm-title">Save and send?</h2></div>
+	return String(
+		dialog({
+			id: "confirm-dialog",
+			labelId: "confirm-title",
+			body: raw(`<div class="bf-dialog__head"><h2 id="confirm-title">Save and send?</h2></div>
 <div class="bf-dialog__body"><p id="confirm-body"></p></div>
-<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="confirm-cancel">Keep reviewing</button><button type="button" class="bf-btn bf-btn--primary" id="confirm-accept">Save and send</button></div>
-</div>
-</div>`;
+<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="confirm-cancel" autofocus>Keep reviewing</button><button type="button" class="bf-btn bf-btn--primary" id="confirm-accept">Save and send</button></div>`),
+		}),
+	);
 }
 
 /**
@@ -50,13 +56,15 @@ export function confirmDialog(): string {
  * nothing kept between openings. The button is the submit because Enter in a text field is a newline.
  */
 export function refineDialog(): string {
-	return `<div class="bf-dialog" id="refine-dialog" hidden>
-<div class="bf-dialog__panel" role="dialog" aria-modal="true" aria-labelledby="refine-title">
-<div class="bf-dialog__head"><h2 id="refine-title">Refine the plan?</h2></div>
-<div class="bf-dialog__body"><p>Pi rewrites the plan from what you write here. The comments you added are saved with it.</p><label class="bf-dialog__label" for="refine-text">What should change?</label><textarea class="bf-textarea bf-dialog__text" id="refine-text" rows="4" maxlength="2000"></textarea></div>
-<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="refine-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="refine-send">Refine</button></div>
-</div>
-</div>`;
+	return String(
+		dialog({
+			id: "refine-dialog",
+			labelId: "refine-title",
+			body: raw(`<div class="bf-dialog__head"><h2 id="refine-title">Refine the plan?</h2></div>
+<div class="bf-dialog__body"><p>Pi rewrites the plan from what you write here. The comments you added are saved with it.</p><label class="bf-dialog__label" for="refine-text">What should change?</label><textarea class="bf-textarea bf-dialog__text" id="refine-text" rows="4" maxlength="2000" autofocus></textarea></div>
+<div class="bf-dialog__actions"><button type="button" class="bf-btn" id="refine-cancel">Cancel</button><button type="button" class="bf-btn bf-btn--primary" id="refine-send">Refine</button></div>`),
+		}),
+	);
 }
 
 export const WEB_CONFIRM_JS = String.raw`  var pendingConfirm = null;

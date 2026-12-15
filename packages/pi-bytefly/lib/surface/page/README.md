@@ -159,20 +159,28 @@ These names are one agreement between a page, its client, and tests:
 | `#theme-toggle` with a `.theme-glyph` | `themeToggle()` (`atoms.ts`) |
 | `THEME_JS_PATH` served by both routers | `theme.ts` |
 | `pi-web-theme` in `localStorage` | `WEB_THEME_STORAGE_KEY` |
-| `#keys-dialog` (hidden, `aria-modal`) and `#keys-close` | `keysSheet` (`atoms.ts`) |
+| `#keys-dialog` (native `<dialog>`, hidden) and `#keys-close` | `keysSheet` (`atoms.ts`) / `dialog()` (`dialog.ts`) |
 | `#keys-open` | `keysButton` (`atoms.ts`) |
+| `<dialog class="bf-dialog" hidden aria-labelledby>` wrapping `.bf-dialog__panel[tabindex="-1"]` | `dialog()` (`dialog.ts`) |
+| `html[data-modality]` — `keyboard` or `pointer` | `INPUT_MODALITY_JS` / `MODALITY_ATTR` (`modality.ts`) |
 | `.bf-live` with its `.bf-live__glyph`, `.bf-live__spin` and `.bf-live__text` parts, and `#reload-hint` | `liveChip` / `reloadChip`, painted by `paintLive` (`client/status.ts`) |
 | the page's own sheet trigger id | `keysDialogScript(triggerId)` |
 | `window.bfKeys` — `open` / `toggle` / `close` / `isOpen` | `dialogScript` |
 
-`dialogScript(options)` is the one modal implementation: it opens and closes,
-closes on a backdrop click, traps `Tab` inside the panel, closes on `Esc` in the
-capture phase (so a page's keymap cannot peel a different layer first), restores
-focus to whatever opened it, and exposes `window[globalName]`. It renders nothing
-when the element is absent, so a page can embed it unconditionally. A page adds
-only its own confirm button's listener.
+`dialog({ id, labelId, panelClass?, body })` is the one modal markup helper: every page renders
+its dialogs through it, so the native `<dialog>` wrapper, its hidden closed state, its labelled
+heading and its `tabindex="-1"` panel cannot be omitted. `dialogScript(options)` is the one modal
+implementation: it opens with `showModal()` and closes with `close()`, syncs `hidden` around both,
+focuses `[autofocus]` else the panel else the first tabbable control, closes on a backdrop click,
+closes on `Esc` in the capture phase with the native `cancel` as fallback (so a page's keymap
+cannot peel a different layer first), guards focus back inside while open, restores focus to the
+opener, an explicit return-to id, the trigger or a focusable main region — never body, a hidden
+node or a detached one — and exposes `window[globalName]`. Its `open(returnToId?)` accepts that
+explicit fallback id. It renders nothing when the element is absent, so a page can embed it
+unconditionally. A page adds only its own confirm button's listener.
 
-`tablistScript(options)` is the one tablist implementation, and it exists because the four things a
+`tablistScript(options)` lives in `tabs.ts` beside `tabStrip`, and is the one tablist implementation,
+and it exists because the four things a
 tablist owes are the four a page restates: the selection read through `aria-selected`, one tab stop,
 the panel each tab names through `aria-controls`, and the arrows in the drawn order. The markup is
 the state — the script keeps only the value it last painted, and starts from whichever tab the page
@@ -207,9 +215,10 @@ gutter with no sign and one number, and it is gone.
 
 ## Markup atoms and escaping
 
-`docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`, `tabStrip`,
-`keysSheet`, `keysButton`, `liveChip`, `reloadChip`, and `pageFooter` return strings.
-`tabStrip` is the strip's one entry: its `mode` decides the roles and the paint together, so a page
+`docHead`, `appHead`, `markIcon`, `tabTitle`, `themeToggle`, `chip`, `button`, `keysSheet`,
+`keysButton`, `liveChip`, `reloadChip`, and `pageFooter` return strings; `dialog` and `tabStrip`
+return `Html`. `tabStrip` (in `tabs.ts`) is the strip's one entry: its `mode` decides the roles
+and the paint together, so a page
 names what its strip of places *means* — panels it swaps, a filter that narrows a pane, routes it
 links to — rather than which attributes to write. Its twin for a strip a frame fills is
 `tabItemNode` in [`client/dom.ts`](./client/dom.ts), because a bundle cannot call this one.
@@ -247,8 +256,10 @@ four forms `.replace` reads in a replacement.
 ## Keyboard
 
 Every interactive element gets the one focus ring from [`../web/reset.ts`](../web/reset.ts); a
-component must not declare its own, or the ring disappears surface by surface. A dialog
-traps `Tab`. Within a page, `j`/`k`, arrows, and `?` follow the TUI's vocabulary
+component must not declare its own, or the ring disappears surface by surface. The reset rings
+`:focus-visible` and, under `html[data-modality="keyboard"]`, `:focus`, so a script focus after a
+key shows the ring. A dialog is a native modal `<dialog>` opened with `showModal()`, so the browser
+keeps the top layer inert and `Tab` inside it. Within a page, `j`/`k`, arrows, and `?` follow the TUI's vocabulary
 where they mean the same thing; the browse tree is one tab stop with arrows, and
 `Enter` follows the focused link.
 

@@ -10,7 +10,7 @@ import { WEB_COMPONENTS_CSS } from "./components.ts";
 import { SIDEBAR_COLLAPSE_MAX, WEB_SHELL_CSS } from "./shell.ts";
 import { appHead, button, chip, docHead, keysSheet } from "../page/atoms.ts";
 import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts";
-import { dialogScript, keysDialogScript } from "../page/keys.ts";
+import { dialogScript, keysDialogScript } from "../page/dialog.ts";
 import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS, WEB_THEME_STORAGE_KEY } from "../page/theme.ts";
 import { INLINE_MARKDOWN_JS } from "../../base/markdown/inline.ts";
 import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
@@ -346,9 +346,9 @@ describe("web markup", () => {
 });
 
 describe("web theme runtime", () => {
-	test("focuses a dialog's panel when the panel names itself focusable", () => {
+	test("focuses a dialog's panel, or its autofocus target, through the native kit", () => {
 		// The close button used to take the ring on every open, before the content.
-		expect(dialogScript({ dialogId: "x" })).toContain('[role="dialog"][tabindex]');
+		expect(dialogScript({ dialogId: "x" })).toContain('dialog.querySelector("[autofocus]")');
 	});
 
 	test("shares one storage key across the bootstrap and the toggle", () => {
@@ -384,18 +384,18 @@ describe("web theme runtime", () => {
 		expect(keysDialogScript("a-page-trigger")).toContain('getElementById("a-page-trigger")');
 	});
 
-	test("traps Tab, closes on Esc, and restores focus for any dialog", () => {
+	test("opens natively, closes on Esc, and restores focus for any dialog", () => {
 		const script = dialogScript({ dialogId: "approve-dialog", closeId: "approve-cancel", globalName: "bfApprove" });
 		expect(script).toContain('getElementById("approve-dialog")');
 		expect(script).toContain('getElementById("approve-cancel")');
 		expect(script).toContain("window.bfApprove");
-		expect(script).toContain('if (event.key !== "Tab") return;');
-		// Every Tab is redirected, not only the two that wrap: the panel is the container of
-		// the rest, so a browser's own backwards step from the last node leaves the dialog.
-		expect(script).toContain("nodes.indexOf(document.activeElement)");
-		expect(script).toContain("nodes[next].focus();");
-		expect(script).toMatch(/opener\.isConnected === false[\s\S]*target\.focus\(\)/);
-		expect(script).toContain("}, true);");
+		expect(script).toContain("dialog.showModal()");
+		// The browser owns sequential focus containment now: the kit's job is the top layer,
+		// the explicit initial focus, Escape before the page, and a guard while it is open.
+		expect(script).toContain('dialog.querySelector("[autofocus]")');
+		expect(script).toContain("dialog.hidden = false;");
+		expect(script).toContain('openerId !== "" ? document.getElementById(openerId)');
+		expect(script).toContain('document.addEventListener("focusin"');
 		expect(script).toContain("event.stopPropagation();");
 		expect(() => new Function(script)).not.toThrow();
 	});

@@ -43,8 +43,12 @@ export const WEB_PANEL_CSS = `/* A quantity is literal: ten fixed cells, then th
 /* A missing page is a glyph a terminal would print, not a red banner. */
 .bf-empty__code{font:var(--fw-normal) 48px/1 var(--font-mono);color:var(--dim)}
 /* A dialog floats: the second elevation step is what says so, and the accent rail keeps the
-   kit's signature. */
+   kit's signature. A native dialog is its own top layer, so its wrapper is the scrim and the
+   backdrop the browser paints behind it is left transparent; the legacy div keeps the same box
+   for browse's hand-rolled palette. */
 .bf-dialog{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:var(--space-4);background:var(--scrim)}
+dialog.bf-dialog{width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;color:var(--text)}
+dialog.bf-dialog::backdrop{background:transparent}
 .bf-dialog__panel{width:min(560px,100%);max-height:70vh;display:flex;flex-direction:column;overflow:hidden;background:var(--raised);box-shadow:inset 0 0 0 1px var(--inset-interactive),var(--shadow-2);border-radius:var(--radius-lg)}
 .bf-dialog__status{margin:0;padding:var(--space-2) var(--space-4);border-top:1px solid var(--border);color:var(--muted);font-size:var(--fs-xs)}
 .bf-dialog__input{appearance:none;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:var(--fs-md) var(--font-ui);padding:var(--space-3) var(--space-4);outline:none}

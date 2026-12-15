@@ -75,6 +75,7 @@ export const BROWSER_SUITES: readonly string[] = [
 	"packages/pi-bytefly/extensions/plan/web/web-behaviour.test.ts",
 	"packages/pi-bytefly/extensions/plan/web/web-blocks.test.ts",
 	"packages/pi-bytefly/extensions/plan/web/web-controls.test.ts",
+	"packages/pi-bytefly/extensions/plan/web/web-focus.test.ts",
 	"packages/pi-bytefly/extensions/plan/web/web-diff.test.ts",
 	"packages/pi-bytefly/extensions/plan/web/web-drafts.test.ts",
 	"packages/pi-bytefly/extensions/plan/web/web-comments.test.ts",
