@@ -17,7 +17,7 @@
 
 import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./ledger.ts";
 import { opensPromiseBlock, readPlanFile } from "./plan-file.ts";
-import { HEADING, normalizeHeadingText, sectionBodyOf } from "./doc/scan.ts";
+import { HEADING, lineAttributeOf, normalizeHeadingText, sectionBodyOf, sectionRange } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
 import { sectionProblems } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
@@ -132,20 +132,44 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
 }
 
 /**
- * The body with `## File changes` composed from the surfaces' `— files:` marks.
+ * The body with `## Files` composed from the `## Context` `— files:` marks.
  *
- * A writer names a file once, on the surface that changes it, and the section is written from those
- * marks in path order with the markers kept — so the plan says what it touches in one place and the
- * close still compares it with the merge. A body that already holds the section is left alone: a
- * refine of a stored plan keeps its own words, and a section that disagrees with the marks earns the
- * review's row rather than a silent correction here.
+ * A writer names a file once, under `## Context`, and the section is written from those marks in
+ * path order with the markers kept — never hand-written. A hand-written section alongside marks is
+ * replaced by the composition; a hand-written section with no marks is refused, naming the Context
+ * line that should carry them. The review reader still reports disagreement on a hand-edited stored
+ * plan, where no composition runs.
  */
-function withFileChanges(body: string): string {
-	if (sectionBodyOf(body, "files") !== undefined) return body;
+function withFileChanges(body: string): { body: string } | { message: string } {
 	const marked = markedFiles(body);
-	if (marked.length === 0) return body;
-	const lines = marked.map((file) => `- ${file.mark} \`${file.path}\``);
-	return `${body.trimEnd()}\n\n## ${sectionTitle("files")}\n\n${lines.join("\n")}`;
+	const range = sectionRange(body, sectionTitle("files"));
+	const context = sectionBodyOf(body, "Context");
+	if (marked.length === 0) {
+		// A malformed `— files:` line is the shape gate's to name: returning the body lets it
+		// teach the canonical line instead of blaming a hand-written section the writer may
+		// have copied from an older skeleton.
+		const namedLine = context?.split("\n").some((line) => lineAttributeOf(line.trim())?.key === "files") === true;
+		if (range !== undefined && context !== undefined && !namedLine) {
+			return {
+				message: `\`## ${sectionTitle("files")}\` is composed from the \`## Context\` \`— files:\` line and must not be hand-written: name each file on one — files: ~ \`<path>\` · + \`<path>\` line under \`## Context\`. Nothing was written.`,
+			};
+		}
+		return { body };
+	}
+	const composed = [`## ${sectionTitle("files")}`, "", ...marked.map((file) => `- ${file.mark} \`${file.path}\``)];
+	if (range === undefined) return { body: `${body.trimEnd()}\n\n${composed.join("\n")}` };
+	const lines = body.split("\n");
+	const before = lines.slice(0, range.start);
+	while (before.length > 0 && before[before.length - 1]?.trim() === "") before.pop();
+	const after = lines.slice(range.end);
+	while (after.length > 0 && after[0]?.trim() === "") after.shift();
+	const next = [
+		...before,
+		...(before.length === 0 ? [] : [""]),
+		...composed,
+		...(after.length === 0 ? [] : ["", ...after]),
+	];
+	return { body: next.join("\n").trimEnd() };
 }
 
 /**
@@ -171,7 +195,9 @@ export function composeSchemaTwo(input: ComposeInput): ComposeResult {
 	const bodyRead = bodyOf(input, stored?.ok === true ? stored.file.body : undefined);
 	if ("message" in bodyRead) return refusalOf(bodyRead.message);
 	const titled = withTitle(bodyRead.body, input.title);
-	const body = withFileChanges(titled.body);
+	const fileChanges = withFileChanges(titled.body);
+	if ("message" in fileChanges) return refusalOf(fileChanges.message);
+	const body = fileChanges.body;
 
 	const gaps = gapsOf(body);
 	if (gaps !== undefined) return refusalOf(gaps);

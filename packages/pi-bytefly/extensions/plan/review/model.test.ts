@@ -24,6 +24,8 @@ const BODY = [
 	"## Context",
 	"Why one reading is worth it.",
 	"",
+	"— files: ~ `extensions/plan/review/model.ts`",
+	"",
 	"## Contracts",
 	"",
 	"— none: no interface moves in this plan",
@@ -52,7 +54,7 @@ const BODY = [
 	"",
 	"## Files",
 	"",
-	"- ~ `extensions/plan/review/model.ts` — one reading for every surface",
+	"- ~ `extensions/plan/review/model.ts`",
 ].join("\n");
 
 /** A stored plan's content: the body plus the ledger `write` would put on it. */

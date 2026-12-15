@@ -23,6 +23,8 @@ const BODY = [
 	"## Context",
 	"`server.ts` has no per-client bound.",
 	"",
+	"— files: ~ `server.ts`",
+	"",
 	"## Contracts",
 	"",
 	"— none: no interface moves in this plan",
@@ -55,7 +57,7 @@ const BODY = [
 	"",
 	"## Files",
 	"",
-	"- ~ `server.ts` — a bucket per client key",
+	"- ~ `server.ts`",
 	"",
 ].join("\n");
 
