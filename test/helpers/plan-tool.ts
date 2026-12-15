@@ -222,6 +222,8 @@ export function planStepsFixture(content: string): string {
 		"## Context",
 		"Why now.",
 		"",
+		"— files: ~ `extensions/plan/tools.ts`",
+		"",
 		"## Contracts",
 		"",
 		"— none: the frame's own rows settle nothing at the boundary",
@@ -252,7 +254,7 @@ export function planStepsFixture(content: string): string {
 		"",
 		"## Files",
 		"",
-		"- ~ `extensions/plan/tools.ts` — the frame's own rows",
+		"- ~ `extensions/plan/tools.ts`",
 	].join("\n");
 }
 
