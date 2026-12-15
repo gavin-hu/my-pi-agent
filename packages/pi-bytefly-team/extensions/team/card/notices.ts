@@ -120,7 +120,7 @@ export async function deliverNotice(request: DeliveryRequest): Promise<Delivery>
 	}));
 	if (!answer.ok) return { line: `  ${notToldLine(recipient.label, answer.error)}`, delivered: false };
 	const told = answer.delivered[0] ?? recipient.label;
-	return { line: `  told ${told}${notAudible(recipient)}`, delivered: true };
+	return { line: `  ${told} was told${notAudible(recipient)}`, delivered: true };
 }
 
 /**
