@@ -65,7 +65,7 @@ against something it did not write. `mergedContract` drops the sign when an edit
 The rest is who writes and what a sign says: `Actor`, the `Verification` and `Handoff` records with
 `isVerification` / `isHandoff` / `isTold`, and `SIGN_WORDS` / `TELL_FIELDS` — the sentences a refusal
 and a notice print, stated beside the sign they are about so `workflow/signs.ts` and `workflow/lead.ts` say them rather than
-spell them again. It must not drift from [`sign.ts`](./sign.ts), which holds the record and the readers of
+spell them again. `signNext` appends the independent-reviewer clause to a plain review's presentation. It must not drift from [`sign.ts`](./sign.ts), which holds the record and the readers of
 "which sign still speaks", nor from `workflow/steps.ts`, whose gates read the two lists here.
 
 ### id.ts
@@ -176,7 +176,8 @@ settings screen, so the screen shows what the loader keeps rather than a default
 
 The signature's record: `SignRecord` / `SignKind` / `isSign`, `SignRequest` with `isSignRequest` (whose `id`
 names the session that asked), and the acts a session makes — `signMark` /
-`penMark` (the mark, and the `authority` it was written on), `signedAs`, and the person at the keyboard (`PERSON_LABEL`, `PERSON_SIGN`,
+`penMark` (the mark, and the `authority` it was written on: `person`, `lead`, or `reviewer` for an
+independent session answering a plain review), `signedAs`, and the person at the keyboard (`PERSON_LABEL`, `PERSON_SIGN`,
 `personActor`, `isPerson`), the one actor a file can name that is not a holder, so a repository worked by
 one session is not stuck behind its own holder rule.
 
