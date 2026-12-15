@@ -70,10 +70,9 @@ body.palette-open{overflow:hidden}
 .browse-file .bf-pane__head{min-height:0;padding:var(--space-3) 0 var(--space-2);border-bottom:0}
 .browse-file .bf-pane__content{padding-top:var(--space-3)}
 /* A Markdown page is flat: no card frame, no raised plane, no duplicate head row. Its content sits
-   straight on the canvas under the pane head's path row (the page's one h1), closed by a 2px rule,
-   and the document carries no inline padding of its own so its text aligns with the path above.
-   Non-Markdown file pages keep their card, its head row and its plane. */
-.browse-markdown .bf-pane__head{box-shadow:inset 0 -2px 0 var(--border)}
+   straight on the canvas under the pane head's path row (the page's one h1), separated by space
+   alone, and the document carries no inline padding of its own so its text aligns with the path
+   above. Non-Markdown file pages keep their card, its head row and its plane. */
 .browse-markdown .bf-pane__content{padding-top:0}
 .browse-markdown .bf-md{padding-inline:0;padding-block:var(--space-4) var(--space-6)}
 .browse-content-head__title{margin:0;font:inherit}
