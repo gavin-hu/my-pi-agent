@@ -105,7 +105,7 @@ function leadAuthority(actor: Actor): boolean {
  * work grant that once opened this (`SeatLease.work`) stays gone.
  */
 export function seatTakes(actor: Actor): string | undefined {
-	return leadAuthority(actor) ? seatCannot("taking a card") : undefined;
+	return leadAuthority(actor) ? seatCannot("claiming or taking one") : undefined;
 }
 
 /**
