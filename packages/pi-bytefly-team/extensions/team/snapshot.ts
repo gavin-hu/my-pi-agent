@@ -19,6 +19,8 @@ import { HUMAN_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import { type BoardStore, plansGone } from "./card/door.ts";
 import type { SeatHolder, SeatPlace, SeatRead } from "./card/seat-text.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "./card/view.ts";
+import { dispatchFacts, readDispatchLedger } from "./dispatch/dispatch.ts";
+import { wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {
@@ -108,6 +110,9 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// because a page with no person mail pays nothing for the module.
 	const { readHumanQueue } = await import("@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts");
 	const { readEscalations } = await import("@gavin-hu/pi-bytefly/lib/record/board/escalation.ts");
+	const dispatch = dispatchFacts(Object.values((await readDispatchLedger(context.store.dir)).entries), (id) =>
+		wordFor(id, named ?? []),
+	);
 	const escalationReason = new Map(
 		(await readEscalations(context.store.dir)).map((record) => [record.id, record.reason] as const),
 	);
@@ -149,6 +154,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 			authority: config.authority,
 			queue,
 			human,
+			dispatch,
 			...(named === undefined ? {} : { roster: named }),
 			...(hosts === undefined ? {} : { hosts }),
 			...(host === undefined ? {} : { host }),
