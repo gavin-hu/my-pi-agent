@@ -14,6 +14,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Deliver } from "./session/client.ts";
+import { createDispatchTrigger } from "./doors.ts";
 import { CARD_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { ROUND_CLOSED } from "./round/round.ts";
 import type { BoardSession } from "./card/session.ts";
@@ -60,8 +61,19 @@ export const CARD_SNIPPET = "The board and one card by id: list, add, sweep, the
 export function registerTools(
 	pi: ExtensionAPI,
 	runtime: BoardSession,
-	deps: { notify?: Deliver; verify?: VerifyRun; defer: BoardDeferred },
+	deps: {
+		notify?: Deliver;
+		verify?: VerifyRun;
+		defer: BoardDeferred;
+	},
 ): void {
+	const dispatch = createDispatchTrigger(pi, runtime, deps.defer);
+	pi.on("session_start", async (_event, ctx) => {
+		await dispatch(ctx, false);
+	});
+	pi.on("agent_settled", async (_event, ctx) => {
+		await dispatch(ctx, false);
+	});
 	pi.registerTool({
 		name: CARD_TOOL,
 		label: "Card",
@@ -84,7 +96,7 @@ export function registerTools(
 				pi,
 				runtime,
 				ctx,
-				deps: { ...deps, dispatch: deps.defer.dispatch.get },
+				deps: { ...deps, dispatch: deps.defer.dispatch.get, afterWrite: (ctx) => dispatch(ctx, true) },
 				args: params as CardArgs,
 			});
 		},

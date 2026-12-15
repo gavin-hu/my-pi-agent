@@ -114,7 +114,7 @@ name, so a module's import direction is its own location rather than a row in a 
 | [`record/board/path.ts`](./record/board/path.ts) | Every name in a board's directory: the three piles, `NEXT_ID_FILE`, `boardPaths`, `boardDirFor`, `presenceDirFor` and a card's `fileNameFor`. |
 | [`record/board/lock.ts`](./record/board/lock.ts) | The board's write lock: `lockBoard`, `.lock-board`. |
 | [`record/board/write.ts`](./record/board/write.ts) | Publishing one file, and removing one only when proved: `serialize`, `writeCardFile`, `publishCard`, `writeEnded`, `moveCard`, `renameInto`, `sweepTemps`, `removeIfProven`. |
-| [`record/team/root.ts`](./record/team/root.ts) | The round's one root: `TEAM_DIR_NAME`, `HUMAN_DIR_NAME`, `PAGE_FILE`, `TeamPaths`/`teamPaths` (with `escalations`), `teamDirFor`, `roundDirBesidePlans`, `adoptionSources`, `BOARD_ADOPT_ENTRIES`/`BUS_ADOPT_ENTRIES`. |
+| [`record/team/root.ts`](./record/team/root.ts) | The round's one root: `TEAM_DIR_NAME`, `HUMAN_DIR_NAME`, `PAGE_FILE`, `DISPATCH_FILE`, `TeamPaths`/`teamPaths` (with `escalations` and `dispatch`), `teamDirFor`, `roundDirBesidePlans`, `adoptionSources`, `BOARD_ADOPT_ENTRIES`/`BUS_ADOPT_ENTRIES`. |
 | [`record/team/open.ts`](./record/team/open.ts) | Opening it: `openTeamStore`, `TeamLocation`, `TeamRepo`, `OpenTeamOptions`. |
 | [`record/team/team-retired.ts`](./record/team/team-retired.ts) | The retirement an older release wrote: `readNames`, so a name it barred stays barred. |
 | [`record/team/standings-legacy.ts`](./record/team/standings-legacy.ts) | The old store's `standings` upgrade: `migrateStandings`, run by the one door that names a session. |

@@ -56,6 +56,7 @@ function factsOf(overrides: Partial<LeadFacts> = {}): LeadFacts {
 		peers: [],
 		gates: { plan: 0, review: 0, land: 0 },
 		escalations: [],
+		dispatch: [],
 		...overrides,
 	};
 }

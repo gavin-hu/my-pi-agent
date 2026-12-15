@@ -29,6 +29,8 @@ import { type BoardAuthority, effectiveAuthority } from "@gavin-hu/pi-bytefly/li
 import type { BoardSession } from "./card/session.ts";
 import { namedRows, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { fitLine } from "./board-context.ts";
+import { dispatchFacts, readDispatchLedger } from "./dispatch/dispatch.ts";
+import type { DispatchFact } from "./dispatch/dispatch-rules.ts";
 
 /**
  * The marker the seat's block opens with, and its own ceilings.
@@ -153,6 +155,8 @@ export interface LeadFacts {
 	gates: EscalationGates;
 	/** Agent escalations that asked the person, from the team ledger. */
 	escalations: readonly EscalationRecord[];
+	/** Where each active debt was dispatched, from the dispatch ledger. */
+	dispatch?: readonly DispatchFact[];
 }
 
 /**
@@ -187,6 +191,7 @@ export async function leadFacts(
 	if ("error" in seatRead) return { error: `reading the seat's lease in ${store.dir}: ${seatRead.error}` };
 	const { cards } = scanned.value;
 	const escalations = await readEscalations(store.dir);
+	const dispatchFile = await readDispatchLedger(store.dir);
 	const round = buildRound(cards, session.now());
 	const authority = store.config().authority;
 	const personGates = (group: readonly Card[]): number =>
@@ -196,6 +201,8 @@ export async function leadFacts(
 	const self = ctx.sessionManager.getSessionId();
 	const seat = seatRead.value;
 	const seatRow = roster.find((peer) => peer.id === self);
+	const named = namedRows(roster);
+	const dispatch = dispatchFacts(Object.values(dispatchFile.entries), (id) => wordFor(id, named));
 	return {
 		facts: {
 			authority,
@@ -208,7 +215,7 @@ export async function leadFacts(
 								kind: "held",
 								// The lease records the id; the word is the name the same roster read carries for it, so a rename
 								// moves the standing with no write and a holder that stopped reads as its id's tail.
-								holder: wordFor(seat.lease.holder.id, namedRows(roster)),
+								holder: wordFor(seat.lease.holder.id, named),
 								left: seat.lease.leaseUntil - now,
 								...(self === undefined ? {} : { mine: seat.lease.holder.id === self }),
 							},
@@ -238,6 +245,7 @@ export async function leadFacts(
 				land: personGates(round.landable),
 			},
 			escalations,
+			dispatch,
 		},
 	};
 }
@@ -342,7 +350,20 @@ export function leadState(facts: LeadFacts): string {
 			"`/lead drop` gives it back.",
 		].join(" · "),
 	];
-	return [...sections, formatInterventions(facts.gates, facts.escalations)].join("\n");
+	return [...sections, formatInterventions(facts.gates, facts.escalations), dispatchSection(facts.dispatch ?? [])].join(
+		"\n",
+	);
+}
+
+/** The dispatch ledger as the unfitted state prints it: one line per active debt. */
+function dispatchSection(facts: readonly DispatchFact[]): string {
+	if (facts.length === 0) return "DISPATCH: nothing waiting.";
+	const lines = facts.map((fact) => {
+		const where = fact.channel === "person" ? "person" : (fact.target ?? fact.channel);
+		const via = fact.channel === "person" || fact.channel === "wake" ? "" : ` (${fact.channel})`;
+		return `  ${fact.ref} ${fact.kind} \u2192 ${where}${via}`;
+	});
+	return ["DISPATCH:", ...lines].join("\n");
 }
 
 /**

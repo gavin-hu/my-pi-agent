@@ -58,6 +58,7 @@ const FACTS_FIELDS = [
 	"blocked",
 	"peers",
 	"escalations",
+	"dispatch",
 ] as const;
 
 /**

@@ -39,6 +39,8 @@ export interface CallSeams {
 	notify?: Deliver;
 	/** The run a spot-check records. */
 	verify?: VerifyRun;
+	/** Runs after a successful card write, so a debt dispatch pass can see the new board. */
+	afterWrite?: (ctx: ExtensionContext) => Promise<void>;
 	/**
 	 * The collection's dispatch, loaded once for the entry — the record's own site.
 	 *
@@ -222,7 +224,19 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		// stamps after the command it ran.
 		write: async (kind, report = {}, at = now) => {
 			const { mutate } = await runtime.defer.writes.get();
-			return await mutate(store, action as AnyVerb, me, at, card, { ...kind, ...labelled }, { ...report, ...labelled });
+			const written = await mutate(
+				store,
+				action as AnyVerb,
+				me,
+				at,
+				card,
+				{ ...kind, ...labelled },
+				{ ...report, ...labelled },
+			);
+			if ((written as { isError?: boolean }).isError !== true) {
+				await deps.afterWrite?.(ctx).catch(() => undefined);
+			}
+			return written;
 		},
 		proofOf: async (rawCard, lane, declared) => {
 			const { moveProofs } = await runtime.defer.proof.get();

@@ -157,7 +157,11 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				});
 			case "drop": {
 				const { dropCard } = await call.runtime.defer.writes.get();
-				return await dropCard(call.store, call.me, raw, call.now, call.cross, call.ownerLabel);
+				const dropped = await dropCard(call.store, call.me, raw, call.now, call.cross, call.ownerLabel);
+				if ((dropped as { isError?: boolean }).isError !== true) {
+					await call.deps.afterWrite?.(call.ctx).catch(() => undefined);
+				}
+				return dropped;
 			}
 			case "land": {
 				// The seat's one verb: its own module (the fixed argv and the undo are more than a dispatch

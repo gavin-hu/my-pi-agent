@@ -44,6 +44,7 @@ const FACTS: LeadFacts = {
 	peers: [],
 	gates: { plan: 0, review: 0, land: 0 },
 	escalations: [],
+	dispatch: [],
 };
 
 /** A real board, the door the cards half builds over it, and the tool driven through that door. */
@@ -145,6 +146,7 @@ describe("the shape the seat's read answers", () => {
 			{ facts: { ...FACTS, peers: undefined } },
 			{ facts: { ...FACTS, gates: undefined } },
 			{ facts: { ...FACTS, escalations: undefined } },
+			{ facts: { ...FACTS, dispatch: undefined } },
 			{ error: 7 },
 		];
 		for (const shape of shapes) expect(stateAnswer(shape)).toEqual({ stale: true });
