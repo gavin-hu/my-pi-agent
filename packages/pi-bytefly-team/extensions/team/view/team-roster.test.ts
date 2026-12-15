@@ -66,7 +66,7 @@ describe.skipIf(CHROME === undefined)("the Agents column's own facts", () => {
 		const why = "the schema owner has not answered the retry question";
 		const parked = await board.store.create({ title: "Parked on a decision", paths: [] }, ROW, clock.now());
 		await board.store.mutate(parked.id, { kind: "claim" }, ROW, clock.now());
-		await board.store.mutate(parked.id, { kind: "move", lane: "blocked", why }, ROW, clock.now());
+		await board.store.mutate(parked.id, { kind: "move", lane: "blocked", why, reason: "judgment" }, ROW, clock.now());
 		const page = await openPage();
 		await page.click("#board-presence");
 		await page.waitForSelector("#board-fleet .board-agent", { timeout: PAINT_MS });

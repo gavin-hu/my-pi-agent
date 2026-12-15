@@ -18,6 +18,7 @@ import {
 	type MessageKind,
 	type ShownAsk,
 } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { normalizeReason, type EscalationReason } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { ClaimRecord } from "./types.ts";
 
@@ -229,6 +230,8 @@ export interface SendFields {
 	key?: string;
 	replyTo?: string;
 	about?: string;
+	/** The escalation reason code a send to `person` carries. */
+	reason?: EscalationReason;
 }
 
 /**
@@ -247,6 +250,7 @@ export function settleSend(input: {
 	key?: unknown;
 	replyTo?: unknown;
 	about?: unknown;
+	reason?: unknown;
 }): { fields: SendFields } | { error: string } {
 	const text = normalizeText(input.text);
 	if ("error" in text) return { error: text.error };
@@ -256,6 +260,8 @@ export function settleSend(input: {
 	if ("error" in replyTo) return { error: replyTo.error };
 	const about = normalizeAbout(input.about);
 	if ("error" in about) return { error: about.error };
+	const reason = normalizeReason(input.reason);
+	if ("error" in reason) return { error: reason.error };
 	const kind = normalizeKind(input.kind);
 	if (input.to.trim() === "*" && kind !== "event") return { error: 'a broadcast needs kind: "event".' };
 	const fields: SendFields = {
@@ -264,6 +270,7 @@ export function settleSend(input: {
 		...(keyed.key === undefined ? {} : { key: keyed.key }),
 		...(replyTo.value === undefined ? {} : { replyTo: replyTo.value }),
 		...(about.value === undefined ? {} : { about: about.value }),
+		...(reason.value === undefined ? {} : { reason: reason.value }),
 	};
 	const owed = owedBy(fields);
 	return owed === undefined ? { fields } : { error: owed };

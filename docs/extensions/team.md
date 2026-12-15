@@ -28,7 +28,7 @@ They were three extensions — `board`, `session-bus` and `team` — and are one
 | Start a fresh session | `/next` — replaces the session once nothing of yours is open; a card in `plan` or `execute` refuses and names the release, a parked one does not, and `/new` starts a session without the check |
 | Serve the round as a window | `/board open` serves one window at `/team`, on the session's own port; a second session attaches to the tab already open |
 | Take or hand the seat | `/lead take`, `/lead drop`, `/lead hand <peer>` |
-| See what needs the pen | `team state` — the seat's four sections, unfitted: what needs a decision, what is owed a sign or a landing |
+| See what needs the pen | `team state` — the seat's four sections, unfitted: what needs a decision, what is owed a sign or a landing, plus the interventions report (structural gates separately from agent escalations by reason and card) |
 | Send a peer or role a message | `team send to <name> text …` — also `lead`, `reviewer` or `person` |
 | Read your mail | `team read`, or `/mails` for the terminal board |
 | Leave the team | `/team leave` — refused while a card or the seat is yours, naming the door that frees it |
@@ -89,7 +89,7 @@ and the older `?view=cards`/`?view=roster` still open their lanes and the sheet,
 is not a 404. It is `/team` on the session's own port, a second session attaches to the tab already open, and
 `/board` is not an address.
 
-**The mail.** `team send` reaches one session by id or name, or `*` for every live one. Three role words resolve at send time: `lead` is the live seat holder, `reviewer` the eligible session other than the sender (idle first, oldest start, then id), and `person` the shared human queue; a label wearing a role word is reached by id, never by that label. A hit reports `lead → tom`; a vacant role parks in `role:<word>` (Unheld/Unaccounted) and reports `lead is vacant — parked in Unheld`; `person` writes the shared `human/` queue and reports `person → human queue (NEEDS YOU)`, shows under **NEEDS YOU** from any pane, and lists in `team status` (`Needs you (N)`, `Roles: lead → … · reviewer → … · person → human queue (NEEDS YOU)`).
+**The mail.** `team send` reaches one session by id or name, or `*` for every live one. Three role words resolve at send time: `lead` is the live seat holder, `reviewer` the eligible session other than the sender (idle first, oldest start, then id), and `person` the shared human queue; a label wearing a role word is reached by id, never by that label. A hit reports `lead → tom`; a vacant role parks in `role:<word>` (Unheld/Unaccounted) and reports `lead is vacant — parked in Unheld`; `person` writes the shared `human/` queue and reports `person → human queue (NEEDS YOU)`, shows under **NEEDS YOU** from any pane, and lists in `team status` (`Needs you (N)`, `Roles: lead → … · reviewer → … · person → human queue (NEEDS YOU)`). A send to `person` is an escalation and needs one of `authority`, `judgment`, `context` or `risk`; the reason and one line of why are recorded in the `escalations/` ledger under the message id, the reason shows on the NEEDS YOU row, and a send without a code writes no message. Any other address refuses `reason`. `team state` appends the interventions block: structural human gates as counts only (`structural gates: plan N · review N · land N`), then agent escalations grouped by reason with per-card counts.
 `team read` prints `to lead → tom`, and `discard` and the TTL sweep cover the queue. `read` pages the inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a message the caller holds.
 `team status` prints this session's standing — its name, its mail and its watch — and `join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs.
 `join` and `name` take a word `team.names` states and ask you to confirm it, so a model cannot rename a session on its own word; `/mails` is the terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for the acts.
@@ -112,7 +112,7 @@ person's own word, so it neither asks nor is held to the list. A leave drops the
 claims, refusing while a card or the seat is yours.
 
 **One store.** The round keeps `~/.pi/agent/repos/<repo-id>/team/` — `cards/` and its two piles, the
-id counter, `seat.json`, `members/`, `mail/`, `human/`, `claims/`, `hosts/` — with one write lock in
+id counter, `seat.json`, `members/`, `mail/`, `human/`, `escalations/`, `claims/`, `hosts/` — with one write lock in
 `~/.pi/agent/presence/<repo-id>/`. A store an older release filed at `board/`, `session-bus/` or the flat spelling is carried in on the first read, without a manual step.
 
 ## Limits

@@ -48,7 +48,17 @@ export function stateStale(): string {
 export type SeatAnswer = LeadRead | { stale: true };
 
 /** The fields `leadState` reads: the narrowing is what the renderer needs, not a schema. */
-const FACTS_FIELDS = ["approve", "review", "untold", "requested", "pool", "ready", "blocked", "peers"] as const;
+const FACTS_FIELDS = [
+	"approve",
+	"review",
+	"untold",
+	"requested",
+	"pool",
+	"ready",
+	"blocked",
+	"peers",
+	"escalations",
+] as const;
 
 /**
  * The seat's read, trusted no further than the fields the renderer reads.
@@ -68,6 +78,16 @@ export function stateAnswer(raw: unknown): SeatAnswer {
 	const standing = carried.standing as { kind?: unknown } | undefined;
 	if (typeof carried.mail !== "number") return { stale: true };
 	if (typeof standing !== "object" || standing === null || typeof standing.kind !== "string") return { stale: true };
+	const gates = carried.gates as { plan?: unknown; review?: unknown; land?: unknown } | undefined;
+	if (
+		typeof gates !== "object" ||
+		gates === null ||
+		typeof gates.plan !== "number" ||
+		typeof gates.review !== "number" ||
+		typeof gates.land !== "number"
+	) {
+		return { stale: true };
+	}
 	if (!FACTS_FIELDS.every((field) => Array.isArray(carried[field]))) return { stale: true };
 	// Every field read above is present and of its type, which is the guarantee this cast names.
 	return { facts: answer.facts as LeadFacts };

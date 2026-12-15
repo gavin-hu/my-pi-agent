@@ -107,17 +107,25 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// person-addressed message reaches the Works band from any session. Loaded by the call that needs it,
 	// because a page with no person mail pays nothing for the module.
 	const { readHumanQueue } = await import("@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts");
-	const human = (await readHumanQueue(context.store.dir)).map(({ message, at }) => ({
-		id: message.id,
-		from: message.from,
-		fromLabel: message.fromLabel,
-		kind: message.kind,
-		text: message.text,
-		at,
-		toRole: message.toRole ?? "person",
-		...(message.key === undefined ? {} : { key: message.key }),
-		...(message.about === undefined ? {} : { about: message.about }),
-	}));
+	const { readEscalations } = await import("@gavin-hu/pi-bytefly/lib/record/board/escalation.ts");
+	const escalationReason = new Map(
+		(await readEscalations(context.store.dir)).map((record) => [record.id, record.reason] as const),
+	);
+	const human = (await readHumanQueue(context.store.dir)).map(({ message, at }) => {
+		const reason = escalationReason.get(message.id);
+		return {
+			id: message.id,
+			from: message.from,
+			fromLabel: message.fromLabel,
+			kind: message.kind,
+			text: message.text,
+			at,
+			toRole: message.toRole ?? "person",
+			...(reason === undefined ? {} : { reason }),
+			...(message.key === undefined ? {} : { key: message.key }),
+			...(message.about === undefined ? {} : { about: message.about }),
+		};
+	});
 	// The rollup names its cards instead of repeating them: the lanes inside the view are the
 	// one copy a frame carries, and the browser expands the names against them.
 	return boardWire(
