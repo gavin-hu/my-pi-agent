@@ -19,6 +19,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { cardArg, cardRef, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { signNext } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { penHand, signMark, signWord } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { busLoaded, createDeliver } from "../session/client.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
@@ -383,6 +384,11 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 			acceptance: args.acceptance,
 			scopeOut: args.scopeOut,
 			verify: args.verify,
+			...(args.authority === undefined ? {} : { authority: args.authority }),
+			...(args.waiver === undefined ? {} : { waiver: args.waiver }),
+			...(args.deps === undefined ? {} : { deps: args.deps }),
+			...(args.tests === undefined ? {} : { tests: args.tests }),
+			...(args.paths === undefined ? {} : { paths: args.paths }),
 		},
 		{ notice },
 	);
@@ -434,7 +440,7 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
 		// and which hand is the board's setting and this session's seat (`penHand`, `board/sign.ts`), never
 		// a sentence's guess — a `lead` board sent a session to a keyboard it did not need.
 		{
-			next: `presented${ran}${subject === undefined ? "" : `\nsubject: ${subject}`} · ${signNext(raw, penHand(call.me, call.store.config().authority))}`,
+			next: `presented${ran}${subject === undefined ? "" : `\nsubject: ${subject}`} · ${signNext(raw, penHand(call.me, effectiveAuthority(call.store.config().authority, card.contract)))}`,
 		},
 		at,
 	);
@@ -466,7 +472,7 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
 async function resignCard(call: CardCall, raw: string): Promise<CallResult> {
 	const card = await call.store.read(raw);
 	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
-	const hand = signNext(raw, penHand(call.me, call.store.config().authority));
+	const hand = signNext(raw, penHand(call.me, effectiveAuthority(call.store.config().authority, card.contract)));
 	return await call.write(
 		{ kind: "resign" },
 		{

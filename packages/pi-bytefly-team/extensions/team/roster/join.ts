@@ -94,7 +94,7 @@ export interface NameStore {
 	dir: string;
 	lockDir(): string;
 	/** The team's stated names, which a take may choose from. */
-	config(): { teammates: readonly string[] };
+	config(): { names: readonly string[] };
 }
 
 /** What {@link namePool} reads a session for: this machine's roster, the store, and the clock. */
@@ -131,7 +131,7 @@ export async function namePool(
 	return {
 		...(mine === undefined ? {} : { mine }),
 		worn: wornOf(rows, session.now()),
-		teammates: config.teammates,
+		names: config.names,
 		retired,
 	};
 }

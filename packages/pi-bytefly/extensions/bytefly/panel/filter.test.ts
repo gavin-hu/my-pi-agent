@@ -77,7 +77,7 @@ describe("filtering settings rows", () => {
 	});
 
 	test("reaches the heading's qualifier, which the row itself does not carry", () => {
-		const plan = settingView(snapshot, "global", "board.wip.plan");
+		const plan = settingView(snapshot, "global", "team.wip.plan");
 
 		// The word is the heading's: the rows come back looking found but unmarked, with the
 		// heading above them saying why, which is the trade for making the lens work at all.

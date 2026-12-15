@@ -144,7 +144,7 @@ describe("a leaf both documents state", () => {
 			.join("\n");
 
 	test("names the file it outranks, under a Stored in that still names the winner", () => {
-		const text = rows("board.wip.plan", doc("board.wip.plan", 4), doc("board.wip.plan", 5));
+		const text = rows("team.wip.plan", doc("team.wip.plan", 4), doc("team.wip.plan", 5));
 
 		expect(text).toContain(`Stored in  Project \u00b7 ${join("/proj", ".pi", "bytefly.json")}`);
 		expect(text).toContain(`Shadowed   Global \u00b7 ${join("/agent", "bytefly.json")}`);
@@ -153,14 +153,14 @@ describe("a leaf both documents state", () => {
 	});
 
 	test("says nothing when the documents agree: one fact written twice", () => {
-		const text = rows("board.wip.plan", doc("board.wip.plan", 4), doc("board.wip.plan", 4));
+		const text = rows("team.wip.plan", doc("team.wip.plan", 4), doc("team.wip.plan", 4));
 
 		expect(text).toContain("About");
 		expect(text).not.toContain("Shadowed");
 	});
 
 	test("says Replaced for a list, which the project states whole", () => {
-		const text = rows("team.teammates", doc("team.teammates", ["gavin"]), doc("team.teammates", []));
+		const text = rows("team.names", doc("team.names", ["gavin"]), doc("team.names", []));
 
 		expect(text).toContain(`Replaced   Global \u00b7 ${join("/agent", "bytefly.json")} (whole list)`);
 	});
@@ -173,7 +173,7 @@ describe("a leaf both documents state", () => {
 	});
 
 	test("keeps the file's own name when the frame narrows", () => {
-		const text = rows("board.wip.plan", doc("board.wip.plan", 4), doc("board.wip.plan", 5), 40);
+		const text = rows("team.wip.plan", doc("team.wip.plan", 4), doc("team.wip.plan", 5), 40);
 
 		expect(text).toContain("Shadowed");
 		expect(text).toContain("bytefly.json");
@@ -181,15 +181,15 @@ describe("a leaf both documents state", () => {
 
 	test("lets a write waiting for the reload keep the line it already owned", () => {
 		const snapshot = settingsSnapshot({
-			global: doc("board.wip.plan", 4),
-			project: doc("board.wip.plan", 5),
+			global: doc("team.wip.plan", 4),
+			project: doc("team.wip.plan", 5),
 		});
 		const text = factRows({
 			width: 200,
 			section: "settings",
-			setting: settingView(snapshot, "project", "board.wip.plan"),
+			setting: settingView(snapshot, "project", "team.wip.plan"),
 			pending: {
-				key: "board.wip.plan",
+				key: "team.wip.plan",
 				section: "settings",
 				label: "Plan limit",
 				scope: "project",
@@ -207,12 +207,12 @@ describe("a leaf both documents state", () => {
 	});
 
 	test("names the winner once the project leaf is gone", () => {
-		const after = settingsSnapshot({ global: doc("board.wip.plan", 4) });
-		const view = settingView(after, "project", "board.wip.plan");
+		const after = settingsSnapshot({ global: doc("team.wip.plan", 4) });
+		const view = settingView(after, "project", "team.wip.plan");
 
 		expect(view.origin).toBe("inherited");
 		expect(view.shadow).toBe(false);
-		expect(rows("board.wip.plan", doc("board.wip.plan", 4), {})).toContain(
+		expect(rows("team.wip.plan", doc("team.wip.plan", 4), {})).toContain(
 			`Inherited from Global \u00b7 ${join("/agent", "bytefly.json")}`,
 		);
 	});

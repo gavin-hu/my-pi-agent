@@ -181,49 +181,49 @@ describe("migrateDocument", () => {
 		expect(changed).toBe(false);
 	});
 
-	test("moves the team's list out of board and retires the two lead spellings", () => {
+	test("moves the round's settings into one team section and retires the lead spellings", () => {
 		const { document, changed, moved, retired } = migrateDocument({
 			board: { lead: "gavin", teammates: ["gavin", "tom"], wip: { plan: 2 } },
+			pen: { who: "lead", waiver: "lead", gate: "bun run check" },
+			"session-bus": { messageTtlMinutes: 90, clearOnRead: true },
 			version: 1,
 		});
 		expect(changed).toBe(true);
-		// The lead is the seat's role since #1121, so neither spelling survives the pass.
-		expect(document.team).toEqual({ teammates: ["gavin", "tom"] });
-		expect(document.board).toEqual({ wip: { plan: 2 } });
-		expect(moved).toEqual(["board.teammates -> #team.teammates"]);
-		expect(retired).toEqual(["#board.lead"]);
-		expect(migrateDocument(document).changed).toBe(false);
-	});
-
-	test("moves the pen's three rules out of board, renaming authority to who", () => {
-		const { document, moved } = migrateDocument({
-			board: { authority: "lead", waiver: "lead", gate: "bun run check", wip: { plan: 2 } },
-			version: 1,
+		expect(document.team).toEqual({
+			wip: { plan: 2 },
+			names: ["gavin", "tom"],
+			pen: { authority: "lead", waiver: "lead" },
+			land: { gate: "bun run check" },
+			mail: { ttlMinutes: 90, clearOnRead: true },
 		});
-		// The pen is its own section now, and the file's `authority` is the pen's `who`.
-		expect(document.pen).toEqual({ who: "lead", waiver: "lead", gate: "bun run check" });
-		expect(document.board).toEqual({ wip: { plan: 2 } });
-		expect(moved).toEqual(["board.authority -> #pen.who", "board.waiver -> #pen.waiver", "board.gate -> #pen.gate"]);
+		expect("board" in document).toBe(false);
+		expect("pen" in document).toBe(false);
+		expect("session-bus" in document).toBe(false);
+		expect(retired).toEqual(["#board.lead"]);
+		expect(moved).toContain("board.wip -> #team.wip");
+		expect(moved).toContain("session-bus.messageTtlMinutes -> #team.mail.ttlMinutes");
 		expect(migrateDocument(document).changed).toBe(false);
 	});
 
-	test("keeps a pen key the file already states, and drops the board's copy", () => {
-		const { document } = migrateDocument({ board: { authority: "lead", gate: "a" }, pen: { who: "person" } });
-		// The loader reads `pen.who`, so the nearer answer is the one that survives; `gate` was not
-		// stated there, so it moves as any other key would.
-		expect(document.pen).toEqual({ who: "person", gate: "a" });
-		// The board section held nothing else, so it goes rather than leaving an empty object.
+	test("keeps a target the file already states, and drops the old copy", () => {
+		const { document } = migrateDocument({
+			board: { authority: "lead", gate: "a" },
+			pen: { who: "person" },
+			team: { names: ["target"], pen: { authority: "person" } },
+		});
+		// The target wins where the file states both, and the moved key fills only what it left blank.
+		expect(document.team).toEqual({ names: ["target"], pen: { authority: "person" }, land: { gate: "a" } });
 		expect("board" in document).toBe(false);
+		expect("pen" in document).toBe(false);
 	});
 
-	test("retires a stated lead in either section, and keeps the rest", () => {
+	test("retires a stated lead in either section, and keeps a team list as names", () => {
 		const { document } = migrateDocument({
 			board: { lead: "gavin" },
 			team: { lead: "billing-lead", teammates: ["tom"] },
 			version: 1,
 		});
-		expect(document.team).toEqual({ teammates: ["tom"] });
-		// The board section held nothing else, so it goes rather than leaving an empty object.
+		expect(document.team).toEqual({ names: ["tom"] });
 		expect("board" in document).toBe(false);
 	});
 

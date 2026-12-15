@@ -43,7 +43,7 @@ export function projectWithTeam(
 	mkdirSync(join(cwd, ".pi"), { recursive: true });
 	writeFileSync(
 		join(cwd, ".pi", "bytefly.json"),
-		JSON.stringify({ team: { ...(lead === undefined ? {} : { lead }), teammates: names } }),
+		JSON.stringify({ team: { ...(lead === undefined ? {} : { lead }), names } }),
 	);
 	return cwd;
 }

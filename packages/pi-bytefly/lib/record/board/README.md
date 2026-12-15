@@ -157,19 +157,18 @@ writes: a file is opened here to be read, and nowhere else.
 
 ### settings.ts
 
-The `board`, `pen` and `team` sections of `bytefly.json`, and the shape and default each setting is read into:
-`WipLimits` with `DEFAULT_WIP` (one card per session, three planning, five in flight) and `MAX_WIP`,
-`normalizeWip` / `normalizeWipConfig` / `readWipSettings`, and `TeamConfig` with `DEFAULT_TEAM_CONFIG`,
-`MAX_TEAMMATES`, `normalizeTeamConfig` / `normalizeTeammates` / `readTeamConfig`. The pen's three
-answers are the same shape: `BoardAuthority` / `DEFAULT_AUTHORITY` / `normalizeAuthority` /
-`readAuthoritySetting` reading `pen.who`, `BoardWaiver` / `DEFAULT_WAIVER` / `normalizeWaiver` /
-`readWaiverSetting` reading `pen.waiver`, and `BoardGate` / `DEFAULT_GATE` / `normalizeGate` /
-`readGateSetting` reading `pen.gate`. A missing key keeps its
-default and every number is clamped, so a typo cannot freeze a board; a stated team replaces the list
-whole, `[]` included, because that is a project saying nobody is on its team.
+The `team` section of `bytefly.json`, and the shape and default each setting is read into: `TeamConfig`
+carries `names`, `wip` (`WipLimits` with `DEFAULT_WIP` and `MAX_WIP`), `pen` (`BoardAuthority` /
+`DEFAULT_AUTHORITY` / `normalizeAuthority` and `BoardWaiver` / `DEFAULT_WAIVER` / `normalizeWaiver`),
+`contract` (`ContractRule` defaults, closed), `land` (`BoardGate` / `DEFAULT_GATE` / `normalizeGate`) and
+`mail` (`TeamMailConfig`, minutes). `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig` and
+`readTeamConfig` are the section's face, with `effectiveAuthority` / `effectiveWaiver` clamping a card's
+contract under the board's ceiling. A missing key keeps its default and every number is clamped, so a typo
+cannot freeze a board; a stated team replaces the list whole, `[]` included, because that is a project
+saying nobody is on its team.
 
 The arithmetic is not here: `workflow/limits.ts` spends a limit and words its refusal, and
-`workflow/config.ts` composes the sections for a store. This module is the reader — the floor's, so
+`team/card/config.ts` flattens the section for a store. This module is the reader — the floor's, so
 both are read downward rather than copied — and `extensions/bytefly` reads the same sections for its
 settings screen, so the screen shows what the loader keeps rather than a default of its own.
 

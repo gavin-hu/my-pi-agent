@@ -1,18 +1,18 @@
 /**
- * The `board`, `pen` and `team` sections of `bytefly.json`: the one file a board's settings live in.
+ * The `team` section of `bytefly.json`: the one section a round's settings live in.
  *
- * The sections are the floor's, so their readers are too — this module reads the file, clamps what
- * it states, and reaches no rule. The shape and the default a setting is read into are the
- * section's, so they are stated here and `limits.ts` imports them downward: the arithmetic that
- * spends a number is `limits.ts`'s, and the composite a store hands to `applyOp` is
- * `workflow/config.ts`'s, which loads this module with `import()` when a store opens so no entry
- * pays for the read at registration. A surface reads the same two sections here rather than through
- * that composite, because a screen that declared its own default would drift from the loader's.
+ * The section is the floor's, so its reader is too — this module reads the file, clamps what it
+ * states, and reaches no rule. The shape and the default a setting is read into are stated here and
+ * `limits.ts` imports them downward: the arithmetic that spends a number is `limits.ts`'s, and the
+ * composite a store hands to `applyOp` is `team/card/config.ts`'s, which loads this module when a
+ * store opens. A surface reads the same section here rather than through that composite, because a
+ * screen that declared its own default would drift from the loader's.
  */
 
 import { asRecord, clampInteger } from "../../base/value.ts";
 import { loadConfigSection } from "../../host/config.ts";
 import { labelKey, normalizeLabel } from "../session/who.ts";
+import type { Contract, ContractRule } from "./contract.ts";
 
 /** The largest limit a misconfigured file may ask for. */
 export const MAX_WIP = 20;
@@ -46,16 +46,6 @@ export function normalizeWip(raw: Record<string, unknown> | undefined, base: Wip
 	};
 }
 
-/** The limits a `board` section asks for, each clamped into range. */
-export function normalizeWipConfig(raw: Record<string, unknown> | undefined, base: WipLimits = DEFAULT_WIP): WipLimits {
-	return normalizeWip(asRecord(raw?.wip), base);
-}
-
-/** One board's limits: the `board` section, the project's layer over the global one. */
-export function readWipSettings(cwd: string, options: { agentDir?: string } = {}): WipLimits {
-	return loadConfigSection(cwd, "board", DEFAULT_WIP, normalizeWipConfig, options);
-}
-
 /**
  * Who answers the pen's gates: the person at the keyboard, or the lead's own judgement.
  *
@@ -70,14 +60,10 @@ export type BoardAuthority = "person" | "lead";
 /** Who answers when nobody said: the person, so autonomy is a decision a file makes. */
 export const DEFAULT_AUTHORITY: BoardAuthority = "person";
 
-/** The authority a file asks for; anything this build does not know is the default, not an error. */
+/** The authority a file asks for; anything this build does not know is the safe default, not an error. */
 export function normalizeAuthority(raw: unknown, base: BoardAuthority = DEFAULT_AUTHORITY): BoardAuthority {
-	return raw === "lead" || raw === "person" ? raw : base;
-}
-
-/** Who answers the pen: the `pen` section's `who`, the project's layer over the global one. */
-export function readAuthoritySetting(cwd: string, options: { agentDir?: string } = {}): BoardAuthority {
-	return loadConfigSection(cwd, "pen", DEFAULT_AUTHORITY, (raw, base) => normalizeAuthority(raw?.who, base), options);
+	if (raw === "lead" || raw === "person") return raw;
+	return raw === undefined ? base : DEFAULT_AUTHORITY;
 }
 
 /**
@@ -96,14 +82,10 @@ export type BoardWaiver = "off" | "lead";
 /** Nobody may waive a spot-check until a file says so. */
 export const DEFAULT_WAIVER: BoardWaiver = "off";
 
-/** The grant a file asks for; anything this build does not know is the default, not an error. */
+/** The grant a file asks for; anything this build does not know is the safe default, not an error. */
 export function normalizeWaiver(raw: unknown, base: BoardWaiver = DEFAULT_WAIVER): BoardWaiver {
-	return raw === "lead" || raw === "off" ? raw : base;
-}
-
-/** One board's waiver grant: the `pen` section's `waiver`, the project's layer over the global one. */
-export function readWaiverSetting(cwd: string, options: { agentDir?: string } = {}): BoardWaiver {
-	return loadConfigSection(cwd, "pen", DEFAULT_WAIVER, (raw, base) => normalizeWaiver(raw?.waiver, base), options);
+	if (raw === "lead" || raw === "off") return raw;
+	return raw === undefined ? base : DEFAULT_WAIVER;
 }
 
 /**
@@ -122,20 +104,41 @@ export const DEFAULT_GATE: BoardGate = undefined;
 /** How long one gate command may be: a line, not a script. */
 export const MAX_GATE_COMMAND = 200;
 
-/** The gate a file asks for; anything that is not a line is the default, not an error. */
+/** The gate a file asks for; anything that is not a line is the absent default, not an error. */
 export function normalizeGate(raw: unknown, base: BoardGate = DEFAULT_GATE): BoardGate {
-	if (typeof raw !== "string") return base;
+	if (raw === undefined) return base;
+	if (typeof raw !== "string") return DEFAULT_GATE;
 	const text = raw.trim();
-	if (text === "" || text.length > MAX_GATE_COMMAND || text.includes("\n")) return base;
+	if (text === "" || text.length > MAX_GATE_COMMAND || text.includes("\n")) return DEFAULT_GATE;
 	return text;
 }
 
-/** One board's declared gate: the `pen` section's `gate`, the project's layer over the global one. */
-export function readGateSetting(cwd: string, options: { agentDir?: string } = {}): BoardGate {
-	return loadConfigSection(cwd, "pen", DEFAULT_GATE, (raw, base) => normalizeGate(raw?.gate, base), options);
+/** Who answers the pen and whether it may waive a spot-check. */
+export interface TeamPenConfig {
+	authority: BoardAuthority;
+	waiver: BoardWaiver;
 }
 
-/** What a project's `team` section says: who is on the team. */
+/** The default each delegated check applies when a card states none. */
+export interface TeamContractConfig {
+	deps: ContractRule;
+	tests: ContractRule;
+	paths: ContractRule;
+}
+
+/** The repository's own merge gate, stated once under the round's land rule. */
+export interface TeamLandConfig {
+	gate?: BoardGate;
+}
+
+/** How long mail is kept, and whether a read ends the notes it told. */
+export interface TeamMailConfig {
+	ttlMinutes: number;
+	unheldGraceMinutes: number;
+	clearOnRead: boolean;
+}
+
+/** The one section a round reads: names, lanes, pen, delegated checks, land and mail. */
 export interface TeamConfig {
 	/**
 	 * The team's names, in the order they are drawn or stated.
@@ -145,23 +148,35 @@ export interface TeamConfig {
 	 * is one of these, so a project that states none draws no chip. The list is the one place a
 	 * repository says who is on its team.
 	 */
-	teammates: readonly string[];
+	names: readonly string[];
+	wip: WipLimits;
+	pen: TeamPenConfig;
+	contract: TeamContractConfig;
+	land: TeamLandConfig;
+	mail: TeamMailConfig;
 }
 
+/** The mail ages a file states in minutes, and the most either may ask for: one week. */
+const MAX_AGE_MINUTES = 7 * 24 * 60;
+
 /**
- * The team a project starts with: five names to draw.
- *
- * A default rather than a vocabulary — a file states the team it wants, `[]` included, and this is
- * only what a file that states nothing leaves. `gavin` is the first name a nameless session draws,
- * and a repository holding all five leaves it drawn by its address, with no sixth name invented.
+ * The team a project starts with: five names to draw, the default lanes, a person's pen, closed
+ * delegated checks, no gate and a day's mail.
  */
-export const DEFAULT_TEAM_CONFIG: TeamConfig = { teammates: ["gavin", "tom", "jack", "mike", "sam"] };
+export const DEFAULT_TEAM_CONFIG: TeamConfig = {
+	names: ["gavin", "tom", "jack", "mike", "sam"],
+	wip: DEFAULT_WIP,
+	pen: { authority: DEFAULT_AUTHORITY, waiver: DEFAULT_WAIVER },
+	contract: { deps: "closed", tests: "closed", paths: "closed" },
+	land: { gate: DEFAULT_GATE },
+	mail: { ttlMinutes: 1_440, unheldGraceMinutes: 60, clearOnRead: false },
+};
 
 /**
  * The settings a `team` section asks for.
  *
- * The project's layer is normalized over the global one, so a list the nearer file does not
- * state keeps the farther file's answer. A list the file does state is taken as written —
+ * The project's layer is normalized over the global one leaf by leaf, so a key the nearer file
+ * does not state keeps the farther file's answer. A list the file states is taken as written —
  * including an empty list, which is a project saying what its team is rather than a file that
  * said nothing.
  */
@@ -169,12 +184,91 @@ export function normalizeTeamConfig(
 	raw: Record<string, unknown> | undefined,
 	base: TeamConfig = DEFAULT_TEAM_CONFIG,
 ): TeamConfig {
-	return { teammates: normalizeTeammates(raw?.teammates, base.teammates) };
+	const record = asRecord(raw);
+	if (!record) return base;
+	return {
+		names: normalizeTeammates(record.names, base.names),
+		wip: normalizeWip(asRecord(record.wip), base.wip),
+		pen: normalizePenConfig(record.pen, base.pen),
+		contract: normalizeContractConfig(record.contract, base.contract),
+		land: normalizeLandConfig(record.land, base.land),
+		mail: normalizeMailConfig(record.mail, base.mail),
+	};
+}
+
+/** One team's pen: each word falls back on its own and an unknown word clamps safe. */
+function normalizePenConfig(raw: unknown, base: TeamPenConfig): TeamPenConfig {
+	const record = asRecord(raw);
+	if (!record) return base;
+	return {
+		authority: normalizeAuthority(record.authority, base.authority),
+		waiver: normalizeWaiver(record.waiver, base.waiver),
+	};
+}
+
+/** One team's delegated checks: each rule falls back on its own and an unknown word closes. */
+function normalizeContractConfig(raw: unknown, base: TeamContractConfig): TeamContractConfig {
+	const record = asRecord(raw);
+	if (!record) return base;
+	return {
+		deps: normalizeRule(record.deps, base.deps),
+		tests: normalizeRule(record.tests, base.tests),
+		paths: normalizeRule(record.paths, base.paths),
+	};
+}
+
+/** One contract rule word, or the safe closed default when the file states anything else. */
+function normalizeRule(raw: unknown, base: ContractRule): ContractRule {
+	if (raw === "open" || raw === "lead" || raw === "closed") return raw;
+	return raw === undefined ? base : "closed";
+}
+
+/** One team's land rule: a gate line, or absent. */
+function normalizeLandConfig(raw: unknown, base: TeamLandConfig): TeamLandConfig {
+	const record = asRecord(raw);
+	if (!record) return base;
+	return { gate: normalizeGate(record.gate, base.gate) };
+}
+
+/** One team's mail: two clamped ages and a switch that turns on only at the literal true. */
+function normalizeMailConfig(raw: unknown, base: TeamMailConfig): TeamMailConfig {
+	const record = asRecord(raw);
+	if (!record) return base;
+	return {
+		ttlMinutes: clampInteger(record.ttlMinutes, base.ttlMinutes, 1, MAX_AGE_MINUTES),
+		unheldGraceMinutes: clampInteger(record.unheldGraceMinutes, base.unheldGraceMinutes, 0, MAX_AGE_MINUTES),
+		clearOnRead: record.clearOnRead === undefined ? base.clearOnRead : record.clearOnRead === true,
+	};
 }
 
 /** The team a project states: the project's `team` section over the global one. */
 export function readTeamConfig(cwd: string, options: { agentDir?: string } = {}): TeamConfig {
 	return loadConfigSection(cwd, "team", DEFAULT_TEAM_CONFIG, normalizeTeamConfig, options);
+}
+
+/**
+ * The authority a card's gates may spend: the stricter of the board's and the contract's.
+ *
+ * A `person` board never loosens from a card's `lead`, while a `lead` board's card `person` tightens
+ * the card's gates to the keyboard; a card that states nothing keeps the board's answer.
+ */
+export function effectiveAuthority(board: BoardAuthority, contract?: Pick<Contract, "authority">): BoardAuthority {
+	if (board === "person") return "person";
+	const stated = contract?.authority;
+	if (stated === undefined || stated === "lead") return board;
+	return "person";
+}
+
+/**
+ * The waiver a card's gates may spend: the stricter of the board's and the contract's.
+ *
+ * An `off` board never loosens, a card's `off` disables a board's `lead` waiver, and a card that
+ * states nothing keeps the board's answer.
+ */
+export function effectiveWaiver(board: BoardWaiver, contract?: Pick<Contract, "waiver">): BoardWaiver {
+	if (board === "off") return "off";
+	const stated = contract?.waiver;
+	return stated === undefined || stated === "lead" ? board : "off";
 }
 
 /** The most names a team may hold: the bar compares a session's name against each one. */

@@ -55,21 +55,20 @@ async function storeOver(document: unknown): Promise<{ store: BoardStore; path: 
 describe("the settings a worktree session reads", () => {
 	test("are the repository's: the checkout's file, not the worktree's defaults", async () => {
 		const { store } = await storeOver({
-			board: { wip: { plan: 5, perOwner: 2 } },
-			team: { teammates: ["api-lead"] },
+			team: { wip: { plan: 5, perOwner: 2 }, names: ["api-lead"] },
 		});
 		// The numbers are the checkout's, not `DEFAULT_WIP`'s, and the team is the one it names.
 		expect(store.config().wip).toMatchObject({ plan: 5, perOwner: 2, execute: 5 });
-		expect(store.config().teammates).toEqual(["api-lead"]);
+		expect(store.config().names).toEqual(["api-lead"]);
 	});
 });
 
 describe("a setting written while the session runs", () => {
 	test("is obeyed by the store's next call, without reopening it", async () => {
-		const { store, path } = await storeOver({ pen: { who: "person" } });
+		const { store, path } = await storeOver({ team: { pen: { authority: "person" } } });
 		expect(store.config().authority).toBe("person");
 		// The change a person makes in `/bytefly settings` while the board is in use.
-		writeFileSync(path, JSON.stringify({ pen: { who: "lead" } }));
+		writeFileSync(path, JSON.stringify({ team: { pen: { authority: "lead" } } }));
 		expect(store.config().authority).toBe("lead");
 	});
 
@@ -79,9 +78,9 @@ describe("a setting written while the session runs", () => {
 		// The stamp is the write time beside the size, and the write time is the filesystem's to record:
 		// two writes microseconds apart are one tick there, so the case states the second document's
 		// time and keeps the length equal, which is the half a size cannot answer.
-		const { store, path } = await storeOver({ board: { wip: { plan: 3 } } });
+		const { store, path } = await storeOver({ team: { wip: { plan: 3 } } });
 		expect(store.config().wip.plan).toBe(3);
-		writeFileSync(path, JSON.stringify({ board: { wip: { plan: 4 } } }));
+		writeFileSync(path, JSON.stringify({ team: { wip: { plan: 4 } } }));
 		utimesSync(path, 0, 0);
 		expect(store.config().wip.plan).toBe(4);
 	});

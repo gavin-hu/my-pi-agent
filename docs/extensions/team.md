@@ -22,7 +22,7 @@ They were three extensions — `board`, `session-bus` and `team` — and are one
 | What you want | What to do |
 |---|---|
 | Read the round | `/team` — one row per member with its name, what it holds, and the state on its row |
-| Join the team | `/team join <label>`, or a bare `/team join` for the first free name in `team.teammates` |
+| Join the team | `/team join <label>`, or a bare `/team join` for the first free name in `team.names` |
 | Replace a live peer's name | `/team join --take <label>`, which displaces the peer wearing it |
 | Work a card | `card list` for the board, `card show <id>`, `card take <id>`, then the lane's verbs |
 | Start a fresh session | `/next` — replaces the session once nothing of yours is open; a card in `plan` or `execute` refuses and names the release, a parked one does not, and `/new` starts a session without the check |
@@ -92,21 +92,22 @@ is not a 404. It is `/team` on the session's own port, a second session attaches
 and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a message
 the caller holds. `team status` prints this session's standing — its name, its mail and its watch — and
 `join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs. `join` and `name` take a word
-`team.teammates` states and ask you to confirm it, so a model cannot rename a session on its own word;
+`team.names` states and ask you to confirm it, so a model cannot rename a session on its own word;
 `/mails` is the terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for
 the acts. A message names the card it is about (`about #1607`) and the one it answers (`replyTo`), which
 is how a debt is settled without a store of its own.
 
 **The seat.** One session at a time holds the pen: `/lead take` takes or renews it, `drop` gives it back,
-`steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `pen.who: lead`
-board the seat also holds the pen for signs and decisions; a landing is the keyboard's too — `/board land <id>`.
+`steal` displaces a live holder who is told, and `hand <peer>` passes it on. On a `team.pen.authority: lead`
+board the seat also holds the pen for signs and decisions; a landing is the keyboard's too — `/board land <id>`. A card's contract may tighten its
+own authority or waiver under the board's ceiling.
 A landing takes minutes, so it states the phase it is in rather than steps it has not reached: the right end of the
 composer's top rule reads `▸ landing #1768 · merge 9s`, and a refused card paints nothing — one line, and the why.
 
 **Joining and leaving.** A join asks for `wake`, so a message, an ask or a sign starts an idle teammate's
 turn, and it is what opens `card`, `git` and `team` to this session — the tools are offered in every
 session — the build ships them — and until the join lands every call answers with the door. The tool's
-`join` draws from `team.teammates` and asks first: a name the project does not state is refused with the
+`join` draws from `team.names` and asks first: a name the project does not state is refused with the
 list, nothing is written when you say no, and a turn with nobody to ask names `/team join` instead. The
 `name` verb is that door's rename half and takes the same two rules; a typed `/team join <label>` is a
 person's own word, so it neither asks nor is held to the list. A leave drops the record, its name and its
@@ -128,12 +129,11 @@ id counter, `seat.json`, `members/`, `mail/`, `claims/`, `hosts/` — with one w
 
 | Key | Default | What it does |
 |---|---|---|
-| `team.teammates` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: the names a bare join draws from and the only ones the `team` tool's `join` may take, at most 20. |
+| `team.names` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: the names a bare join draws from and the only ones the `team` tool's `join` may take, at most 20. |
+| `team.wip`, `team.pen`, `team.contract`, `team.land`, `team.mail` | see [configuration](../configuration.md#team--the-rounds-settings) | Lane limits, who answers the pen, delegated check defaults, the repository gate, and mail retention. |
 
-The names live in `bytefly.json`'s `team` section, edited by `/bytefly settings`
-([configuration](../configuration.md#team--the-projects-own-team)); the round's own switch is `PI_DISABLED_EXTENSIONS=team`.
+The round reads `bytefly.json`'s one `team` section, edited by `/bytefly settings` ([configuration](../configuration.md#team--the-rounds-settings)); the round's own switch is `PI_DISABLED_EXTENSIONS=team`.
 
 ## Learn more
 
-- [`card`](card.md) — the verbs a member's line names, and how a card is released.
-- [Several sessions](../multi-session.md) — the round the cards, the mail, and the seat make together.
+- [`card`](card.md) and [Several sessions](../multi-session.md) — the verbs a card carries and the round they run on.

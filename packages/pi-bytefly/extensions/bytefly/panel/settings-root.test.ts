@@ -53,13 +53,13 @@ describe("a settings root", () => {
 	test("takes the row at the root, and the screen reads back what the file states", async () => {
 		const root = temps.track(tempDir("bytefly-root-checkout-"));
 		const cwd = temps.track(tempDir("bytefly-root-worktree-"));
-		const { runtime, notices, rootPath } = bootAt(root, cwd, { board: { wip: { plan: 4 } } });
+		const { runtime, notices, rootPath } = bootAt(root, cwd, { team: { wip: { plan: 4 } } });
 
-		// The section's numbers are read, not the defaults: `wip` nests, the normalizer is flat.
-		expect(value(runtime, "board.wip.plan")).toBe("4");
-		expect(await runtime.setValue("project", "board.wip.perOwner", "3")).toBe(true);
-		expect(JSON.parse(readFileSync(rootPath, "utf-8")).board.wip).toMatchObject({ plan: 4, perOwner: 3 });
-		expect(value(runtime, "board.wip.perOwner")).toBe("3");
+		// The section's numbers are read, not the defaults.
+		expect(value(runtime, "team.wip.plan")).toBe("4");
+		expect(await runtime.setValue("project", "team.wip.perOwner", "3")).toBe(true);
+		expect(JSON.parse(readFileSync(rootPath, "utf-8")).team.wip).toMatchObject({ plan: 4, perOwner: 3 });
+		expect(value(runtime, "team.wip.perOwner")).toBe("3");
 		// The session's tree is untouched, and nothing was reported as a refusal.
 		expect(existsSync(join(cwd, ".pi", "bytefly.json"))).toBe(false);
 		expect(notices).toEqual([]);

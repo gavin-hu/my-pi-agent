@@ -372,6 +372,11 @@ function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = fa
 		// one says so, because the refusal that would tell its holder is a move away.
 		if (card.contract.verify !== undefined) lines.push(`  verify: ${card.contract.verify}`);
 		else if (!terminal(card.lane)) lines.push(`  verify: ${CONTRACT_LINE_OWED}`);
+		if (card.contract.authority !== undefined) lines.push(`  authority: ${card.contract.authority}`);
+		if (card.contract.waiver !== undefined) lines.push(`  waiver: ${card.contract.waiver}`);
+		if (card.contract.deps !== undefined) lines.push(`  deps: ${card.contract.deps}`);
+		if (card.contract.tests !== undefined) lines.push(`  tests: ${card.contract.tests}`);
+		if (card.contract.paths !== undefined) lines.push(`  paths: ${card.contract.paths}`);
 		const approved = card.contract.approved;
 		// The sign that speaks for the lines above, never the record alone: the whole point of the
 		// block is that the promise and the name are one fact.

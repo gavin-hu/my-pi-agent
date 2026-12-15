@@ -40,7 +40,7 @@ export interface NamePool {
 	/** Every live record that wears a name, this session's own row included. */
 	worn: readonly Wearer[];
 	/** The names a bare join draws from, in the order the project states them. */
-	teammates: readonly string[];
+	names: readonly string[];
 	/** The retired names, keyed by {@link labelKey}, with the reason a refusal prints. */
 	retired: ReadonlyMap<string, Retirement>;
 	/**
@@ -118,7 +118,7 @@ function keepsMine(pool: NamePool, mine: string): boolean {
 function takeTyped(pool: NamePool, wanted: string): NameAnswer {
 	const retired = pool.retired.get(labelKey(wanted));
 	if (retired !== undefined) return { kind: "refused", error: retirementOf(wanted, retired) };
-	if (pool.stated === true && !pool.teammates.some((name) => sameWord(name, wanted))) {
+	if (pool.stated === true && !pool.names.some((name) => sameWord(name, wanted))) {
 		return { kind: "refused", error: statedOnly(pool) };
 	}
 	const rival = rivalOf(pool, wanted);
@@ -138,7 +138,7 @@ function rivalOf(pool: NamePool, name: string): Wearer | undefined {
 
 /** Why a name the team does not state may not be taken: the list it does state, and the door a person has. */
 function statedOnly(pool: NamePool): string {
-	const names = pool.teammates.map((name) => `\`${name}\``);
+	const names = pool.names.map((name) => `\`${name}\``);
 	if (names.length === 0) return "the team states no names — `/team join <label>`, typed by a person, is the door.";
 	return `the team's names are ${names.join(", ")} — \`/team join\` draws one, and a person types any other.`;
 }
@@ -155,9 +155,9 @@ function retirementOf(name: string, retired: Retirement): string {
  * One body for the draw and for the pool a join prints, so a name the line offers is a name the take
  * would accept — the two read the same three sets and cannot disagree.
  */
-export function freeNames(pool: Pick<NamePool, "teammates" | "worn" | "retired">): string[] {
+export function freeNames(pool: Pick<NamePool, "names" | "worn" | "retired">): string[] {
 	const held = new Set(pool.worn.map((wearer) => labelKey(wearer.name)));
-	return pool.teammates.filter((name) => !held.has(labelKey(name)) && !pool.retired.has(labelKey(name)));
+	return pool.names.filter((name) => !held.has(labelKey(name)) && !pool.retired.has(labelKey(name)));
 }
 
 /**

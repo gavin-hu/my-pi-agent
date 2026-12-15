@@ -21,7 +21,6 @@ import { DEFAULT_CONFIG as DEFAULT_FILE_READ_CONFIG } from "@gavin-hu/pi-bytefly
 import { DEFAULT_CONFIG as DEFAULT_JOB_CONFIG } from "@gavin-hu/pi-bytefly/extensions/job/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WATCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/job/watch/config.ts";
 import { DEFAULT_MEMORY_CONFIG } from "@gavin-hu/pi-bytefly/extensions/memory/config.ts";
-import { DEFAULT_SESSION_BUS_CONFIG } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/open.ts";
 import { DEFAULT_PLAN_CONFIG } from "@gavin-hu/pi-bytefly/extensions/plan/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_REWIND_CONFIG } from "@gavin-hu/pi-bytefly/extensions/git/rewind/config/config.ts";
 import { DEFAULT_SUBAGENT_CONFIG } from "@gavin-hu/pi-bytefly/extensions/subagent/config.ts";
@@ -30,12 +29,7 @@ import { DEFAULT_FETCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access
 import { DEFAULT_SEARCH_CONFIG } from "@gavin-hu/pi-bytefly/extensions/web-access/search/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WECHAT_CONFIG } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/config.ts";
 import { DEFAULT_CONFIG as DEFAULT_WORKTREE_CONFIG } from "@gavin-hu/pi-bytefly/extensions/git/worktree/config.ts";
-import {
-	DEFAULT_AUTHORITY,
-	DEFAULT_TEAM_CONFIG,
-	DEFAULT_WAIVER,
-	DEFAULT_WIP,
-} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { DEFAULT_TEAM_CONFIG } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { DEFAULT_SERVE_CONFIG } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
@@ -44,17 +38,14 @@ import { type Tree, withFiles } from "../tree.ts";
 const REFERENCE = "docs/configuration.md";
 
 /** A documented key whose loader has no default. */
-const NO_DEFAULT = new Set(["pollHoldMs", "gate"]);
+const NO_DEFAULT = new Set(["pollHoldMs"]);
 
 /** One section's defaults, optionally split into named sub-sections. */
 type SectionDefaults = unknown | ReadonlyArray<{ prefix: string; defaults: unknown }>;
 
 /** Every section the reference documents, and the defaults that describe it. */
 const SECTIONS: Readonly<Record<string, SectionDefaults>> = {
-	// The lane limits are the board's; the pen's three rules are its own section's, because a pen is
-	// not a lane.
-	board: { wip: DEFAULT_WIP },
-	pen: { who: DEFAULT_AUTHORITY, waiver: DEFAULT_WAIVER },
+	// The round's one section: names, lanes, pen, delegated checks, land and mail.
 	team: DEFAULT_TEAM_CONFIG,
 	price: DEFAULT_BYTEFLY_CONFIG,
 	notify: DEFAULT_NOTIFY_CONFIG,
@@ -66,7 +57,6 @@ const SECTIONS: Readonly<Record<string, SectionDefaults>> = {
 		{ prefix: "review", defaults: DEFAULT_REVIEW_CONFIG },
 	],
 	serve: DEFAULT_SERVE_CONFIG,
-	"session-bus": DEFAULT_SESSION_BUS_CONFIG,
 	job: DEFAULT_JOB_CONFIG,
 	watch: DEFAULT_WATCH_CONFIG,
 	memory: DEFAULT_MEMORY_CONFIG,
@@ -226,7 +216,7 @@ export const configDocs: Law = {
 		// One key the page documents that no loader reads, under the board section's table.
 		const reference = tree.text(REFERENCE) ?? "";
 		const row = "| `noSuchKey` | a key no loader reads | `1` | no |\n";
-		const at = reference.indexOf("## `board`");
+		const at = reference.indexOf("## `team`");
 		// Inside that section, not before it: the law reads a section's rows only up to the next heading.
 		const end = at === -1 ? -1 : reference.indexOf("\n", at);
 		const insert =

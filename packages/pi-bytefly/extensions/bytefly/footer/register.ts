@@ -70,11 +70,11 @@ function rosterName(pi: ExtensionAPI): (ctx: ExtensionContext) => Promise<string
  * teammate its label names — matched without case — and nothing when neither answers.
  *
  * Exported for the footer's own suite: the fallback is a rule over a row and the team's list, and
- * stating it here keeps the chip and the default `team.teammates` list on one reading.
+ * stating it here keeps the chip and the default `team.names` list on one reading.
  */
 export async function teammateNameOf(
 	row: { readonly details?: Readonly<Record<string, unknown>>; readonly label: string },
-	teammates: readonly string[],
+	names: readonly string[],
 ): Promise<string | null> {
 	const [{ teammateOf }, { sameWord }] = await Promise.all([
 		import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts"),
@@ -82,7 +82,7 @@ export async function teammateNameOf(
 	]);
 	const named = teammateOf(row.details)?.name;
 	if (named !== undefined) return named;
-	return teammates.find((name) => sameWord(name, row.label)) ?? null;
+	return names.find((name) => sameWord(name, row.label)) ?? null;
 }
 
 /**
@@ -150,8 +150,8 @@ export async function createRosterReader(pi: ExtensionAPI): Promise<(ctx: Extens
 		const rows = await readRoster(located.dir, { host: machine });
 		const membership = membershipOf(rows, { id, pid: process.pid }, Date.now());
 		if (membership.kind !== "member") return null;
-		const { teammates } = readTeamConfig(located.settingsRoot, { agentDir });
-		return teammateNameOf(membership.row, teammates);
+		const { names } = readTeamConfig(located.settingsRoot, { agentDir });
+		return teammateNameOf(membership.row, names);
 	};
 }
 

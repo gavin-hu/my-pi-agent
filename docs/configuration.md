@@ -14,9 +14,7 @@ key, section by section, with its type, default, and bounds.
 - [What people usually change](#what-people-usually-change)
 - [Look up a key](#look-up-a-key)
 - [Document metadata](#document-metadata)
-- [`board` — the shared feature board](#board--the-shared-feature-board)
-- [`pen` — the board's pen](#pen--the-boards-pen)
-- [`team` — the project's own team](#team--the-projects-own-team)
+- [`team` — the round's settings](#team--the-rounds-settings)
 - [`price` — cost calculation](#price--cost-calculation)
 - [`notify` — OS notifications](#notify--os-notifications)
 - [`chrome` — transcript chrome](#chrome--transcript-chrome)
@@ -33,7 +31,6 @@ key, section by section, with its type, default, and bounds.
 - [`web-access` — search and fetch](#web-access--search-and-fetch)
 - [`wechat` — the WeChat bridge](#wechat--the-wechat-bridge)
 - [`worktree` — isolated worktrees](#worktree--isolated-worktrees)
-- [`session-bus` — mail retention](#session-bus--mail-retention)
 - [Migrating from older versions](#migrating-from-older-versions)
 - [Environment variables](#environment-variables)
 - [State](#state)
@@ -134,10 +131,10 @@ the file for the scope you want, and the next session reads it.
 | pin the port every page of a session shares, so a bookmarked URL survives a restart | [`serve`](#serve--the-sessions-page-server) |
 | use a self-hosted search service or a Brave key | [`web-access`](#web-access--search-and-fetch) |
 | change document read limits | [`file-read`](#file-read--document-and-spreadsheet-extraction) |
-| raise the board's WIP limits, say who signs and whether a check may be waived, or say who is on the team | **Plan limit**, **Execute limit**, **Who signs**, **Spot-check waiver**, **Teammates** in `/bytefly settings`, or [`board`](#board--the-shared-feature-board), [`pen`](#pen--the-boards-pen) and [`team`](#team--the-projects-own-team) |
+| raise the board's WIP limits, say who signs and whether a check may be waived, or say who is on the team | **Plan limit**, **Execute limit**, **Who signs**, **Spot-check waiver**, **Names** in `/bytefly settings`, or [`team`](#team--the-rounds-settings) |
 
 `/bytefly settings` is a shortlist of the preferences a session changes — sixteen
-rows across five headings (Setup, Notifications, Session, Board, and Team), named in
+rows across four headings (Setup, Notifications, Session, and Team), named in
 bold above. Everything else — the tuning numbers, the
 cosmetic labels, and the settings Pi's own `/settings` owns — is the file or Pi's
 screen; the key list below has all of it.
@@ -154,7 +151,7 @@ The sections, by what they are for:
 
 | Group | Sections |
 |---|---|
-| Plan and delegate | [`board`](#board--the-shared-feature-board), [`pen`](#pen--the-boards-pen), [`todo`](#todo--the-todo-widget), [`job`](#job--background-jobs), [`watch`](#watch--file-and-command-watchers), [`subagent`](#subagent--delegated-runs) |
+| Plan and delegate | [`team`](#team--the-rounds-settings), [`todo`](#todo--the-todo-widget), [`job`](#job--background-jobs), [`watch`](#watch--file-and-command-watchers), [`subagent`](#subagent--delegated-runs) |
 | Keep your work safe | [`worktree`](#worktree--isolated-worktrees), [`rewind`](#rewind--snapshots), [`memory`](#memory--durable-notes) |
 | Reach the world | [`web-access`](#web-access--search-and-fetch), [`serve`](#serve--the-sessions-page-server), [`codebase`](#codebase--the-trees-limits-and-the-diff-a-review-reads), [`file-read`](#file-read--document-and-spreadsheet-extraction), [`wechat`](#wechat--the-wechat-bridge) |
 | Chrome and upkeep | [`price`](#price--cost-calculation), [`notify`](#notify--os-notifications), [`chrome`](#chrome--transcript-chrome) |
@@ -170,12 +167,9 @@ Each section is named for its owner or the concept it holds.
 
 | Extension | Section | Covers |
 |---|---|---|
-| [`board`](extensions/team.md) | `board` | WIP limits for `plan` and `execute`. |
-| [`board`](extensions/team.md) | `pen` | Who answers the pen: who signs, whether a spot-check may be waived, and the repository's own gate command. |
-| [`board`](extensions/team.md) | `team` | The team a project names: the names a bare join draws from. |
+| [`team`](extensions/team.md) | `team` | The round: names, WIP limits, who answers the pen, delegated checks, the repository gate, and mail retention. |
 | [`bytefly`](extensions/bytefly.md) | `price`, `notify`, `chrome` | Cost rates/currency/peak schedule, OS notifications, and the transcript rail glyph. |
 | [`serve`](extensions/serve.md) | `serve` | The port every page of a session shares. |
-| [`session-bus`](extensions/team.md) | `session-bus` | Mail retention: the message TTL, the grace after a record dies, and whether a read ends a note. |
 | [`file-read`](extensions/file-read.md) | `file-read` | Read limits, enabled formats. |
 | [`codebase`](extensions/codebase.md) | `codebase` | The tree's page limits and the diff a review reads (`browse` and `review` groups). |
 | [`job`](extensions/job.md) | `job` | Log-tail size and other job limits. |
@@ -198,55 +192,33 @@ Each section is named for its owner or the concept it holds.
 | `$schema` | string | | | Editor-schema pointer; ignored by the loaders. |
 | `version` | integer | `1` | `1` or newer | Document schema version; `migrate:config` stamps it and no loader reads it. |
 
-## `board` — the shared feature board
+## `team` — the round's settings
 
-The board's section holds one fact: how many cards a lane holds. `/bytefly settings` edits the three
-limits under `Board`, beside who answers the pen. The section is read at the call that spends it,
-through a stamp of the two documents: a change lands on the board's next call, without a restart.
+The round reads one section: the team's names, the lanes' limits, who answers the pen, what a card
+delegates, the repository's gate, and mail retention. `/bytefly settings` edits `team.names`, the
+three `team.wip` rows and the pen's two words under `Team`; the delegated checks, `team.land.gate`
+and `team.mail` are `bytefly.json` edits. The section is read at the call that spends it, through a
+stamp of the two documents: a change lands on the board's next call, without a restart.
 
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
+| `names` | string[] | `["gavin","tom","jack","mike","sam"]` | names, each at most 40 characters, at most 20 of them | Who is on the team. The footer draws a session's name only when it is one of these, so a stated empty list draws no chip. A name is kept as written, once, and a file that states more than the ceiling keeps the first twenty. A typed `/team join <label>` takes just that name and never writes the file; a bare `/team join` takes the first name here that no session wears, and when every name is worn it takes none — the session is drawn by the tail of its id until somebody names it. The name itself lives on the session's own bus record. |
 | `wip.perOwner` | integer | `1` | `1`–`20` | Cards one session may hold in flight at once, counting `plan`, `execute` and `blocked`; a claim or an assignment past it names the card the session already holds and the way out. |
 | `wip.plan` | integer | `3` | `1`–`20` | Cards a repository may hold in `plan` at once; a claim that would exceed it is refused with the count, the limit, and the ways out. |
 | `wip.execute` | integer | `5` | `1`–`20` | Cards a repository may hold in `execute` at once, on the same terms. |
+| `pen.authority` | string | `"person"` | `person`, `lead` | Who answers the pen: `person` refuses every sign, land and decision the lead takes on its own authority; `lead` lets a lead that holds the seat run unattended — it signs with `card sign`, lands, stops and decides, and each act records `authority: lead`. A card's contract may tighten this, never loosen it. An unknown word is `person`. |
+| `pen.waiver` | string | `"off"` | `off`, `lead` | Whether that pen may close a card with no spot-check: `off` needs one, and `lead` lets it waive the check per card, naming a reason the card keeps. A waiver is not a signature and does not widen `authority`; a card's contract may state `off` and disable a board's grant. |
+| `contract.deps` | string | `"closed"` | `open`, `lead`, `closed` | The rule a card records for dependency checks when its own contract states none; read and shown, never executed automatically. |
+| `contract.tests` | string | `"closed"` | `open`, `lead`, `closed` | The rule a card records for test checks when its own contract states none; read and shown, never executed automatically. |
+| `contract.paths` | string | `"closed"` | `open`, `lead`, `closed` | The rule a card records for path checks when its own contract states none; read and shown, never executed automatically. |
+| `land.gate` | string | absent | one line, ≤ 200 chars | The command this repository's own merge gate runs — `bun run check` here. A review runs the card's check once and never this; a *failed* check runs it once to diagnose the tree. Absent means a failure is always the card's; a value that is not one line is no gate at all. |
+| `mail.ttlMinutes` | integer | `1440` | `1`–`10080` | Age past which a message ends, in the inbox it was sent to and in those no record holds. |
+| `mail.unheldGraceMinutes` | integer | `60` | `0`–`10080` | Grace after the record that could read an inbox dies: its `message` and `event` mail ends when this lapses, while an `ask`, a `handoff` and a file this build cannot parse wait for `mail.ttlMinutes`. |
+| `mail.clearOnRead` | boolean | `false` | | A `team read` ends the notes it marked told — a `message` and an `event` — in the reader's own inbox; an `ask` and a `handoff` outlive the read either way. |
 
-The project document's section is normalized over the global one key by key, so a repository
-can raise its own numbers and keep everything else.
-
-## `pen` — the board's pen
-
-The pen's own section: who answers it, whether it may excuse a spot-check, and the command a red
-check is diagnosed against. `board` and `pen` are one subject each — the lanes a card is pulled
-into, and the judgement that closes it — which is why the pen's three keys sit together rather than
-beside the limits whose name they used to borrow. `/bytefly settings` edits `who` and `waiver` under
-`Team`; `gate` is a `bytefly.json` edit. The section is read at the call that spends it, through the
-same stamp as `board`, so `migrate:config` carries a file written before it existed.
-
-| Key | Type | Default | Values | What it does |
-|---|---|---|---|---|
-| `who` | string | `"person"` | `person`, `lead` | Who answers the pen: `person` refuses every sign, land and decision the lead takes on its own authority, `lead` lets a lead that holds the seat run unattended — it signs with `card sign`, lands, stops and decides, and each act records `authority: lead`. An unknown word is `person`, so an older build reads a newer setting as the default rather than as autonomy. |
-| `waiver` | string | `"off"` | `off`, `lead` | Whether that pen may close a card with no spot-check: `off` needs one, and `lead` lets it waive the check per card, naming a reason the card keeps (`review.byInstruction`, plus `authority: lead`). A waiver is not a signature and does not widen `who` — it says nobody looked, so the merge proof is what vouches for the tree — and a person's real review replaces one afterwards. With `waiver: lead` every card still costs one recorded reason, which a board that says nothing does not pay. |
-| `gate` | string | absent | one line, ≤ 200 chars | The command this repository's own merge gate runs — `bun run check` here. A review runs the card's check once and never this; a *failed* check runs it once to say whose failure it is, so the refusal reads "the repository's gates are red" when the tree is at fault and the card's own sentence when it is not. Absent means a failure is always the card's, which is true and cheaper; a value that is not one line is no gate at all. |
-
-The project document's section is normalized over the global one key by key, so a repository may
-state only the pen's answer it changes and keep the global one for the rest.
-
-## `team` — the project's own team
-
-Who the footer names, and who a bare join draws from. The section has a default — five names — so a
-repository that says nothing has a name to draw; a file states the team it wants instead, whole, and
-one that states nobody draws no chip. Who signs is the pen, not a name: a session holding the board's seat presents a card, and the signature
-is the keyboard's — or that seat's, where [`pen.who`](#pen--the-boards-pen) is `lead`.
-`/bytefly settings` edits the pen's `who` and `waiver` and the list under `Team`. The section is read at the call that needs it,
-through the same stamp, so a new name is drawn by the next turn.
-
-| Key | Type | Default | Values | What it does |
-|---|---|---|---|---|
-| `teammates` | string[] | `["gavin","tom","jack","mike","sam"]` | names, each at most 40 characters, at most 20 of them | Who is on the team. The footer draws a session's name only when it is one of these, so a stated empty list draws no chip. A name is kept as written, once, and a file that states more than the ceiling keeps the first twenty. A typed `/team join <label>` takes just that name and never writes the file; a bare `/team join` takes the first name here that no session wears, and when every name is worn it takes none — the session is drawn by the tail of its id until somebody names it. The name itself lives on the session's own bus record. |
-
-The project document's section is normalized over the global one key by key, so a file may state
-only the key it changes. `migrate:config` retires the `team.lead` and `board.lead` spellings a file
-written before this section existed may still carry, and moves `board.teammates` into it.
+The project document's section is normalized over the global one leaf by leaf, so a file may state
+only the key it changes. `migrate:config` moves the old `board`, `pen` and `session-bus` paths into
+this section and retires `board.lead` and `team.lead`.
 
 ## `price` — cost calculation
 
@@ -544,18 +516,6 @@ The settings screen has no rows for it; every key below is a `bytefly.json` edit
 | `guard.blockUnparsableCommands` | boolean | `false` | | Block shell commands whose git behaviour cannot be verified. |
 | `guard.blockPowershell` | boolean | `true` | | Refuse the `powershell` tool while isolated; it is not re-rooted or guarded, so its relative paths would resolve at the main checkout. `false` allows it and is reported as a gap by `/worktree`. |
 
-## `session-bus` — mail retention
-
-The bus keeps mail rather than consuming it: a `read` marks it told and the files stay, unless
-`clearOnRead` says otherwise. This section says how long they stay, and whether a read may end them.
-`/bytefly settings` has no row for it; each key is a `bytefly.json` edit, read once at the start of a
-session, so a change takes effect on the next session or from `/reload`.
-
-| Key | Type | Default | Values | What it does |
-|---|---|---|---|---|
-| `messageTtlMinutes` | integer | `1440` | `1`–`10080` | Age past which a message ends, in the inbox it was sent to and in those no record holds. |
-| `unheldGraceMinutes` | integer | `60` | `0`–`10080` | Grace after the record that could read an inbox dies: its `message` and `event` mail ends when this lapses, while an `ask`, a `handoff` and a file this build cannot parse wait for `messageTtlMinutes`. `0` ends that mail on the first tick after the death. |
-| `clearOnRead` | boolean | `false` | | A `session read` ends the notes it marked told — a `message` and an `event` — in the reader's own inbox, so the page it printed is gone. An `ask` is a debt and a `handoff` is work, so both outlive the read either way. |
 ## Migrating from older versions
 
 Before the shared document, each extension read its own `<name>.json`
@@ -571,10 +531,11 @@ bun run migrate:config --project <repo-root>   # --dry-run previews, --keep keep
 
 It moves each legacy file into its section, renames an already-migrated
 `document` section to `file-read`, moves bytefly's former top-level
-`currency`/`rates`/`peak` under `price`, moves the pen's `board.authority`,
-`board.waiver` and `board.gate` into `pen` — `authority` becoming `who` — and
-retires the `board.lead` and `team.lead` keys no loader reads any more, stamps
-`version`, and deletes the legacy files. It skips an existing section and refuses to touch a malformed document,
+`currency`/`rates`/`peak` under `price`, moves `board`, `pen` and `session-bus`
+into the one `team` section (`board.wip`, `board.teammates`, `team.pen.authority`,
+`team.land.gate`, `team.mail.ttlMinutes` and the rest), and retires the `board.lead`
+and `team.lead` keys no loader reads any more, stamps `version`, and deletes the
+legacy files. It skips an existing section and refuses to touch a malformed document,
 so it is safe to re-run. It reads the same agent directory an installed `pi`
 writes, so the checkout migrates what the package left behind.
 ## Environment variables
