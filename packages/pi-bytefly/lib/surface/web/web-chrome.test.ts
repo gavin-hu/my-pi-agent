@@ -209,10 +209,12 @@ describe("the kit's grammar", () => {
 		expect(WEB_COMPONENTS_CSS).toMatch(/box-shadow:(?:inset 0 0 0 1px var\(--inset-[a-z]+\),)?var\(--shadow-(?:1|2)\)/);
 		// Every shadow in the sheet names a token, never a colour and a blur — and since v4 that includes
 		// the inset ladder, which is how a container draws a hairline without a border box, and the one
-		// float that carries an elevation beside its frame.
+		// float that carries an elevation beside its frame. The flat Markdown rules are inset shadows in
+		// --border and the task checkbox rings in its own state token, so the allowlist carries those
+		// shapes too rather than a literal ever getting in.
 		for (const shadow of WEB_COMPONENTS_CSS.matchAll(/box-shadow:([^;}]+)/g)) {
 			expect(shadow[1], shadow[1]).toMatch(
-				/^(?:none|var\(--shadow-[12]\)|inset 0 0 0 1px var\(--inset-[a-z]+\),var\(--shadow-2\)|inset 0 0 0 1px var\(--inset-[a-z]+\))$/,
+				/^(?:none|var\(--shadow-[12]\)|inset 0 0 0 1px var\(--inset-[a-z]+\)(?:,var\(--shadow-2\))?|inset 0 0 0 1px var\(--(?:border-strong|success)\)|inset 0 -[12]px 0 var\(--border\))$/,
 			);
 		}
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-chip");
@@ -359,41 +361,40 @@ describe("the kit's grammar", () => {
 		expect(kbd).not.toContain("background");
 	});
 
-	test("de-GitHubs the Markdown block", () => {
-		// No underline under a heading: the rule under one was GitHub's, and a heading that
-		// carries a rail reads as a section without a second line across the page.
-		// A heading's weight step is its section mark: the rail glyph is gone, and the face is the UI's.
+	test("draws flat rules under headings and no box around the Markdown block", () => {
+		// The rule under a heading is the flat option's own hairline, not GitHub's underline: the face
+		// stays the UI's and the heading's weight step remains its section mark.
 		expect(WEB_COMPONENTS_CSS).not.toContain('::before{content:"▏"');
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md h1,.bf-md h2,.bf-md h3,.bf-md h4,.bf-md h5,.bf-md h6{");
 		expect(rule(WEB_COMPONENTS_CSS, ".bf-md h1,.bf-md h2,.bf-md h3,.bf-md h4,.bf-md h5,.bf-md h6{")).toContain(
 			"var(--font-ui)",
 		);
-		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md h1,.bf-md h2{padding-bottom");
-		// Rule-only rows and a head on the document's own wash, not a full cell grid with a grey band.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md thead th{background:var(--code-plane)");
-		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md thead th{background:var(--surface)");
-		// The design page's framed code block: an inset hairline at the ladder's control corner, not a bleed.
 		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container);border-radius:var(--radius-control)",
+			".bf-md h1,.bf-md h2{padding-bottom:var(--space-1);box-shadow:inset 0 -2px 0 var(--border)}",
 		);
+		// Rule-only rows: the head is a muted caption closed by a 2px rule, never a band on a wash.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md thead th{box-shadow:inset 0 -2px 0 var(--border);");
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md thead th{background:");
+		// A fence is text on the canvas: no frame, no wash, no radius; a labelled fence closes under its caption.
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{margin-block:0 1em;padding:var(--space-1) 0;");
+		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{box-shadow:inset 0 0 0 1px");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{border:0;border-left");
 		expect(WEB_PROSE_CSS).not.toContain("max-width");
 	});
 
-	test("draws the document's code on a wash the page cannot lose", () => {
-		// A fence, a code span and a kbd each sat on `--surface`, which is the record's own plane: the
-		// block had no plane on the page it was written for, and the span stepped up to `--raised` and
-		// read louder than the block holding it. One wash, translucent so it contrasts against
-		// whichever plane a page chose, stated once beside `--md-plane`; and one ink, because the code
-		// span's colour is a fact the palette states (`--md-code`) rather than the document's own text.
+	test("draws the document's code and keys flat, with ink only", () => {
+		// Inline code is its mono ink and nothing else: no wash, no ring, no padding chip; a kbd is
+		// bracketed mono like the kit's own, and a fence prints on the canvas.
 		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--md-code);background:var(--code-plane)",
+			".bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--md-code)}",
 		);
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container);");
-		expect(WEB_COMPONENTS_CSS).toContain("background:var(--code-plane);font:var(--fs-code)/1.55 var(--font-mono)");
-		expect(WEB_COMPONENTS_CSS).toContain("background:var(--code-plane);font:var(--fs-xs)/1.6 var(--font-mono)");
-		// The wash is derived from the palette now, not a literal: a neutral mid-grey at a share, which
-		// lands on the design page's `#EEF2F6`/`#1A1A1A` over the canvas and still steps off a record.
+		expect(WEB_COMPONENTS_CSS).not.toContain(
+			".bf-md code{font-family:var(--font-mono);font-size:.9em;color:var(--md-code);background:",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain("font:var(--fs-code)/1.55 var(--font-mono)");
+		expect(WEB_COMPONENTS_CSS).toContain('.bf-md kbd::before{content:"[";color:var(--dim)}');
+		expect(WEB_COMPONENTS_CSS).toContain('.bf-md kbd::after{content:"]";color:var(--dim)}');
+		// The wash token stays derived from the palette, not a literal.
 		expect(WEB_THEME_CSS).toMatch(/--code-plane:rgba\(\d+,\d+,\d+,0\.1\)/);
 	});
 });
