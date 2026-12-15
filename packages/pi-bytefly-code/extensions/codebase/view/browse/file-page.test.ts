@@ -207,20 +207,20 @@ describe("file page", () => {
 
 	test("states the file's path once, on the pane's row, and escapes the footer path", () => {
 		const html = filePage("a<b>.txt", textView(["x"]));
-		// The row above the card is where a file says what it is: the path it lives at, then its kind,
-		// size and date. The card's own head carries the record — its name and the actions — and none of
-		// the facts, so a reader scrolling to it never reads the same line twice.
+		// The pane's row is where every file says what it is: the path it lives at, then its kind,
+		// size and date. A non-Markdown file is flat too — no record card, no second head row, and its
+		// actions ride the control row's right end.
 		expect(html).toContain('<div class="bf-pane__head">');
 		expect(html).toContain('<span class="browse-content-head__name">a&lt;b&gt;.txt</span>');
 		expect(html).toContain('<span class="browse-content-head__dir"></span>');
 		expect(html).toContain('<span class="bf-record__meta">Text · ');
-		const headAt = html.indexOf('<div class="bf-record__head">');
-		const record = html.slice(headAt, html.indexOf("</div>", headAt));
-		expect(headAt).toBeGreaterThan(-1);
-		expect(record).not.toContain("bf-record__meta");
+		expect(html).toContain('class="bf-app__main bf-pane browse-page browse-file"');
+		expect(html).toContain('<div class="browse-content-head"><h1 class="browse-content-head__title">');
+		expect(html).toContain('<div class="bf-app__actions"><span class="browse-head-actions">');
+		expect(html).not.toContain('<div class="bf-record">');
+		expect(html).not.toContain('class="bf-record__head"');
 		expect(html).not.toContain("browse-file-facts");
 		expect(html).not.toContain("application/octet-stream");
-		// The control row is the header's, so the record's head carries none of the page's controls.
 		expect(html).toContain('<div class="bf-app__ctl browse-bar">');
 		// The footer states the path once, escaped, and the frame wraps it in the one span a client reads.
 		expect(html).toContain("a&lt;b&gt;.txt</span></footer>");
@@ -248,11 +248,12 @@ describe("file page", () => {
 		);
 		expect(BROWSE_CSS).toContain(".browse-content-head__name{color:var(--text)}");
 		// The row is the kit's pane head, narrowed by this page: its own height rather than a chrome band,
-		// no inset of its own, and no hairline over a card that already draws the frame's edge.
+		// no inset of its own, and no hairline over a card that is no longer there.
 		expect(BROWSE_CSS).toContain(
 			".browse-file .bf-pane__head{min-height:0;padding:var(--space-3) 0 var(--space-2);border-bottom:0}",
 		);
-		expect(BROWSE_CSS).toContain(".browse-file .bf-pane__content{padding-top:var(--space-3)}");
+		expect(BROWSE_CSS).toContain(".browse-file .bf-pane__content{padding-top:0}");
+		expect(BROWSE_CSS).toContain(".browse-file .bf-code{background:none}");
 	});
 });
 

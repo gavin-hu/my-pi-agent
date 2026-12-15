@@ -111,7 +111,7 @@ delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
   is listed and says it is unmerged. A diff past its highlight budget is drawn plain, with a note.
 - With no commits yet, `staged` and `worktree` still render; `change`, `branch`, `last` and
   `uncommitted` name the commit they are missing. Long listings and diffs are truncated with the
-  cap named, and a file over `maxFileBytes` shows a download card.
+  cap named, and a file over `maxFileBytes` shows a download.
 - Loopback only. The browse page carries no token: any process running as you can read what it
   serves, as it could from the filesystem, and what bounds it is the root, a server answering only
   `GET` and `HEAD`, and the `Host` allowlist, with no CORS headers.
