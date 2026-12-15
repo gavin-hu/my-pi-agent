@@ -440,12 +440,12 @@ export function renderFilePage(page: FilePage): string {
 	// lines can never disagree. A file reads across the pane, so wrapped is the answer a first visit
 	// gets; the reader's stored choice replaces it, in the client.
 	const wrap = true;
-	// The pane's row states the file once: where it is, then what it is. The card below is the record —
-	// its icon, its name and the actions — so the facts are not said again there, and a deep path is a
-	// line a reader reads instead of the tree's title attribute. Every folder in the path is a page this
-	// server answers, so each level is its own crumb; the name is the leaf, and the leaf is the one part
-	// that is not a link. The crumbs wear the link colour and the name wears the ink, so the row says
-	// which parts move without a second label.
+	// The pane's row states the file once: where it is, then what it is. There is no record card below
+	// it, so the facts are not repeated in a second head row, and a deep path is a line a reader reads
+	// instead of the tree's title attribute. Every folder in the path is a page this server answers, so
+	// each level is its own crumb; the name is the leaf, and the leaf is the one part that is not a
+	// link. The crumbs wear the link colour and the name wears the ink, so the row says which parts
+	// move without a second label.
 	let trail = "";
 	const crumbs = (dir ? dir.slice(0, -1).split("/") : [])
 		.map((part) => {
@@ -456,18 +456,11 @@ export function renderFilePage(page: FilePage): string {
 	const isMarkdown = page.file.kind === "markdown";
 	const rendered = isMarkdown && !page.markdownRaw;
 	const pathSpan = `<span class="browse-content-head__path" title="${escapeHtml(page.rel)}"><span class="browse-content-head__dir">${crumbs}</span><span class="browse-content-head__name">${escapeHtml(name)}</span></span>`;
-	// A Markdown page owns no card: its path row is the page's one h1 on the pane's head, and the
-	// pair of drawings read the same shape. Other files keep the content head as a plain row and the
-	// record card's own title as their heading.
-	const contentHead = isMarkdown
-		? `<div class="browse-content-head"><h1 class="browse-content-head__title">${pathSpan}</h1><span class="bf-record__meta">${escapeHtml(meta)}</span></div>`
-		: `<p class="browse-content-head">${pathSpan}<span class="bf-record__meta">${escapeHtml(meta)}</span></p>`;
-	const head = isMarkdown
-		? ""
-		: `<div class="bf-record__head">${iconMarkup(spec)}<h1 class="bf-record__title">${escapeHtml(name)}</h1><span class="bf-spacer"></span>${renderFileActions(page, wrap)}</div>`;
-	// Markdown's actions ride the control row's right end, the plan review's own arrangement; every
-	// other file keeps them in its card head.
-	const controlsRight = isMarkdown ? `<div class="bf-app__actions">${renderFileActions(page, wrap)}</div>` : undefined;
+	// Every file view is flat: the path row is the page's one h1 on the pane's head, the actions ride
+	// the control row's right end, and the content sits straight on the canvas — no record card, no
+	// border, no plane.
+	const contentHead = `<div class="browse-content-head"><h1 class="browse-content-head__title">${pathSpan}</h1><span class="bf-record__meta">${escapeHtml(meta)}</span></div>`;
+	const controlsRight = `<div class="bf-app__actions">${renderFileActions(page, wrap)}</div>`;
 	const numbered = numberedLines(page);
 	const keys = pageKeys(
 		...(isMarkdown ? [{ keys: "r", label: "Toggle rendered and raw" }] : []),
@@ -500,15 +493,11 @@ export function renderFilePage(page: FilePage): string {
 	}
 
 	const notesHtml = notes.map((note) => `<p class="bf-note">${escapeHtml(note)}</p>`).join("\n    ");
-	// Markdown rests straight on the canvas: no record card, no head row. Other files keep the card.
-	const main = isMarkdown
-		? `${content}${notesHtml === "" ? "" : `\n    ${notesHtml}`}`
-		: `<div class="bf-record">${head}${content}</div>\n    ${notesHtml}`;
+	// The content rests straight on the canvas: no record card, no second head row.
+	const main = `${content}${notesHtml === "" ? "" : `\n    ${notesHtml}`}`;
 	const mainClass = isMarkdown
 		? `browse-page ${rendered ? "browse-measure " : ""}browse-file browse-markdown`
-		: rendered
-			? "browse-page browse-measure browse-file"
-			: "browse-page browse-file";
+		: "browse-page browse-file";
 	// The facts the pane's row states, in the page's own words, and nothing twice.
 	return renderLayout({
 		base: page.base,
