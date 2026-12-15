@@ -154,7 +154,11 @@ describe("/board land — the keyboard's landing", () => {
 		const line = await landLine(doorFor(landingBoard(SIGNED, dir), seams), ctx, parsed("856"), QUIET);
 		expect(line.text).toContain("the branch moved past the sign");
 		expect(seams.landed).toHaveLength(0);
-		expect(notifications).toEqual(["board: landing #856 — fetch", "board: landing #856 — stopped"]);
+		expect(notifications).toEqual([
+			"board: landing #856 — fetch",
+			"board: landing #856 — arena",
+			"board: landing #856 — stopped",
+		]);
 	});
 
 	test("prints the door's refusal in the command's voice, and leaves the transcript and the chat line alone", async () => {
