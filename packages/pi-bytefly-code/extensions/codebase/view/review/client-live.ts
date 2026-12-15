@@ -20,12 +20,7 @@
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { LiveBadge } from "@gavin-hu/pi-bytefly/lib/surface/page/client/status.ts";
 import type { LiveState } from "@gavin-hu/pi-bytefly/lib/surface/stream/client.ts";
-import {
-	nodeList,
-	type ReviewComment,
-	type ReviewDocument,
-	type ReviewEvent,
-} from "./client-state.ts";
+import { nodeList, type ReviewComment, type ReviewDocument, type ReviewEvent } from "./client-state.ts";
 
 export interface ReviewFrame {
 	comments?: ReviewComment[];
