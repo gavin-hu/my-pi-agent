@@ -406,7 +406,9 @@ export function renderReviewPage(input: ReviewPageInput): string {
 	// how far the review has got), the footer carries only the comparison, and the draft count is on
 	// the Send button. The facts zone is the page's state: the stream it follows, and the way out of a
 	// page the tree moved under.
-	const facts = String(liveBadge({ id: "rv-live", label: "connecting…", reloadTitle: "The diff moved — reload the page" }));
+	const facts = String(
+		liveBadge({ id: "rv-live", label: "connecting…", reloadTitle: "The diff moved — reload the page" }),
+	);
 	// The control row is the page's actions and its mode: the six comparisons change what the pane
 	// *is*, and a filter that narrows the rail inside it lives in the rail's head.
 	const controls = `<div class="bf-app__group">

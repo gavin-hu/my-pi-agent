@@ -21,7 +21,7 @@ interface FakeNode extends ClientNode {
 }
 
 /** A node with the full `ClientNode` surface, remembering only what a badge reads and writes. */
-function fakeNode(id: string): FakeNode {
+function badgeNode(id: string): FakeNode {
 	const listeners: Array<() => void> = [];
 	const node: FakeNode = {
 		className: "",
@@ -67,10 +67,10 @@ interface Page {
 
 /** A page with a chip (carrying its text child) and a reload control. */
 function page(options: { chip?: boolean; reload?: boolean } = {}): Page {
-	const chip = fakeNode("live-state");
-	const label = fakeNode("");
+	const chip = badgeNode("live-state");
+	const label = badgeNode("");
 	chip.querySelector = (selector) => (selector === ".bf-live__text" ? label : null);
-	const reload = fakeNode("reload-hint");
+	const reload = badgeNode("reload-hint");
 	reload.hidden = true;
 	const nodes: Record<string, FakeNode | null> = {
 		"live-state": options.chip === false ? null : chip,
