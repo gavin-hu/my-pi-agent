@@ -17,7 +17,7 @@
  * the slowest thing a doc guard does.
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT_TOOL_NAMES } from "@gavin-hu/pi-bytefly/extensions/git/worktree/root-tools.ts";
 import { ALL_EXTENSIONS_ENV, withAgentDir, withEnv } from "./env.ts";
@@ -27,25 +27,6 @@ const root = join(import.meta.dir, "..", "..");
 
 /** The extension entry files the package manifest declares. */
 export const manifest: string[] = JSON.parse(readFileSync(join(root, "package.json"), "utf-8")).pi.extensions;
-
-/** How many entries of `directory` are directories, optionally only those carrying `required`. */
-function countDirectories(directory: string, required?: string): number {
-	return readdirSync(join(root, directory), { withFileTypes: true }).filter(
-		(entry) =>
-			entry.isDirectory() && (required === undefined || existsSync(join(root, directory, entry.name, required))),
-	).length;
-}
-
-/** The catalog the entry READMEs advertise. */
-export function catalogCounts(): { extensions: number; skills: number; themes: number } {
-	return {
-		extensions: countDirectories("extensions"),
-		// A packaged skill is a directory with a `SKILL.md`, which is also the rule
-		// `extension-load.test.ts` holds Pi's loader to.
-		skills: countDirectories("skills", "SKILL.md"),
-		themes: readdirSync(join(root, "packages", "pi-bytefly", "themes")).filter((name) => name.endsWith(".json")).length,
-	};
-}
 
 /** The names a factory registers for the host to hold, minus the path tools it replaces. */
 export async function registeredSurface(entry: string): Promise<{ tools: string[]; commands: string[] }> {

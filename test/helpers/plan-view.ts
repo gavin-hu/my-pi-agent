@@ -28,7 +28,7 @@ import type { ApprovalEffects } from "@gavin-hu/pi-bytefly/extensions/plan/types
 const DEMO_PATH = "~/.pi/agent/plans/a1f9c02/2026-10-08-1530-demo.md";
 
 /** A theme the review screen accepts. */
-export type ReviewTheme = PlanViewOptions["theme"];
+type ReviewTheme = PlanViewOptions["theme"];
 
 /** A TUI handle stub, for the inline refine editor. */
 export const REVIEW_TUI = {
@@ -37,7 +37,7 @@ export const REVIEW_TUI = {
 } as unknown as NonNullable<PlanViewOptions["tui"]>;
 
 /** A stored plan whose byte count is its content's, so no case needs a file. */
-export function planFixture(content: string, path = DEMO_PATH): StoredPlan {
+function planFixture(content: string, path = DEMO_PATH): StoredPlan {
 	return { path, relativePath: DEMO_PATH, content, bytes: content.length };
 }
 
@@ -46,7 +46,7 @@ export function renderReview(component: PlanViewComponent, width: number): strin
 	return component.render(width);
 }
 
-export interface PlanReviewOptions {
+interface PlanReviewOptions {
 	rows?: number;
 	tui?: unknown;
 	theme?: ReviewTheme;

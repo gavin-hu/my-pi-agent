@@ -67,6 +67,20 @@ export async function suiteTab(browser: TestBrowser): Promise<Page> {
 	return page;
 }
 
+/** Clear the tab's own draft storage, for a case that must open on an empty store. */
+export async function clearTabStore(page: Page): Promise<void> {
+	await page
+		.evaluate(() => {
+			const view = globalThis as unknown as {
+				sessionStorage?: { clear(): void };
+				localStorage?: { clear(): void };
+			};
+			view.sessionStorage?.clear();
+			view.localStorage?.clear();
+		})
+		.catch(() => undefined);
+}
+
 /**
  * The binary a suite passes, or the sentence that says why it cannot have one.
  *

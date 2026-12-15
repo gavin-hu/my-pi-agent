@@ -15,7 +15,7 @@
 import type { Page } from "playwright-core";
 
 /** A box a reader sees, in CSS pixels. */
-export interface Box {
+interface Box {
 	left: number;
 	right: number;
 	width: number;
@@ -42,38 +42,6 @@ export async function rowBox(page: Page, selector: string): Promise<Box & { clip
 			clipped: element.scrollWidth - element.clientWidth,
 		};
 	});
-}
-
-/**
- * The left edge of the glyph at `index` in the element's first text node.
- *
- * A range over one character is the only way to ask where that character was painted: the element's
- * own box says nothing about the order its text was laid out in, which is exactly what a `direction:
- * rtl` row changes.
- */
-export async function glyphLeft(page: Page, selector: string, index: number): Promise<number> {
-	return page.$eval(
-		selector,
-		(node, at) => {
-			const element = node as unknown as {
-				firstChild: { textContent: string } | null;
-				ownerDocument: {
-					createRange(): {
-						setStart(node: unknown, offset: number): void;
-						setEnd(node: unknown, offset: number): void;
-						getBoundingClientRect(): { left: number };
-					};
-				};
-			};
-			const text = element.firstChild;
-			if (text === null) throw new Error("glyphLeft needs an element with a text node");
-			const range = element.ownerDocument.createRange();
-			range.setStart(text, at);
-			range.setEnd(text, at + 1);
-			return range.getBoundingClientRect().left;
-		},
-		index,
-	);
 }
 
 /**

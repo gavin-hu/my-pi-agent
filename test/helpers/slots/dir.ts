@@ -98,19 +98,13 @@ export function recordPath(root: string, index: number): string {
 	return join(slotDir(root, index), RECORD_NAME);
 }
 
-/** Whether a value is a whole number a budget may hold. */
-function positive(value: unknown): value is number {
-	return typeof value === "number" && Number.isInteger(value) && value > 0;
-}
-
-/** What a directory's `budget.json` allows, falling back to {@link DEFAULT_BUDGET} a field at a time. */
-export function readBudget(root: string): Budget {
-	const path = join(root, "budget.json");
+/** A file's parsed JSON object, or nothing when it is unreadable, unparseable or not an object. */
+export function readJsonObject(path: string): Record<string, unknown> | undefined {
 	let text: string;
 	try {
 		text = readFileSync(path, "utf-8");
 	} catch {
-		return DEFAULT_BUDGET;
+		return undefined;
 	}
 	const value = ((): unknown => {
 		try {
@@ -119,7 +113,37 @@ export function readBudget(root: string): Budget {
 			return undefined;
 		}
 	})();
-	if (typeof value !== "object" || value === null) return DEFAULT_BUDGET;
+	if (typeof value !== "object" || value === null) return undefined;
+	return value as Record<string, unknown>;
+}
+
+/**
+ * Whether a process still runs, which is the only liveness a lock can ask for.
+ *
+ * `EPERM` is the interesting answer: the OS refuses a signal to a process that exists but belongs to
+ * another user, which is alive, where `ESRCH` is one that is gone. A pid of zero is answered before
+ * it is asked, because `process.kill(0, 0)` signals the caller's own group and answers happily —
+ * which would read as a live holder for ever.
+ */
+export function processAlive(pid: number): boolean {
+	if (pid <= 0) return false;
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		return error instanceof Error && (error as { code?: string }).code === "EPERM";
+	}
+}
+
+/** Whether a value is a whole number a budget may hold. */
+function positive(value: unknown): value is number {
+	return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+/** What a directory's `budget.json` allows, falling back to {@link DEFAULT_BUDGET} a field at a time. */
+export function readBudget(root: string): Budget {
+	const value = readJsonObject(join(root, "budget.json"));
+	if (value === undefined) return DEFAULT_BUDGET;
 	const held = value as Partial<Record<keyof Budget, unknown>>;
 	return {
 		slots: positive(held.slots) ? held.slots : DEFAULT_BUDGET.slots,

@@ -22,12 +22,11 @@ export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };
 export const CORE: Actor = { id: "s-core", label: "billing-core" };
 
 /** The plan the card being worked is executed against, as the tool records it. */
-export const WORKING_PLAN =
+const WORKING_PLAN =
 	"~/.pi/agent/plans/8872d3adda0e/2026-10-26-1105-the-card-dialog-reads-like-the-record-it-carries.md";
 
 /** The plan a planned card names, so the record has one wherever the page reads a plan path. */
-export const PLANNED_PLAN =
-	"~/.pi/agent/plans/8872d3adda0e/2026-10-27-0900-the-queue-lists-only-the-seats-own-moves.md";
+const PLANNED_PLAN = "~/.pi/agent/plans/8872d3adda0e/2026-10-27-0900-the-queue-lists-only-the-seats-own-moves.md";
 
 /**
  * The session the fixture leaves a card in the hands of.
@@ -35,7 +34,7 @@ export const PLANNED_PLAN =
  * A suite that declares this id gone reads the `gone` ask; the label is the one the page suites
  * already declare that way, so one fixture answers both kinds the queue files.
  */
-export const ORPHAN: Actor = { id: "s-gone", label: "ops-gone" };
+const ORPHAN: Actor = { id: "s-gone", label: "ops-gone" };
 
 /** Take the seat for one id on a store, so a page marks that row the lead and a failure is loud. */
 export async function seatFor(store: { dir: string; lockDir(): string }, id: string, now: number): Promise<void> {

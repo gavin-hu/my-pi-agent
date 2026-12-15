@@ -62,7 +62,7 @@ export function staticSpecifiers(file: string): string[] {
 }
 
 /** One specifier a module names: where it is, what it says, and whether it loads a value. */
-export interface ImportEdge {
+interface ImportEdge {
 	/** 1-based line of the declaration, or of the `import()` call. */
 	line: number;
 	/** The specifier as written: relative, a package, or a host built-in. */

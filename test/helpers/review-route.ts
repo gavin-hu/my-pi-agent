@@ -55,11 +55,8 @@ export async function reply(handler: LoopbackHandler, req: LoopbackRequest): Pro
 	return answered.result;
 }
 
-/** One listed file, with the fields a case does not name at their quiet defaults. */
-export type StubFile = Omit<ReviewSnapshot["files"][number], "rel"> & { rel: string };
-
 /** What a stage is built from. */
-export interface ReviewRouteOptions {
+interface ReviewRouteOptions {
 	/** The files the stub snapshot lists; one changed `a.ts` by default. */
 	files?: ReviewSnapshot["files"];
 	/** The stub's whole-file answer for a path; one context line for any path by default. */

@@ -32,7 +32,7 @@ export function permissiveStore(dir: string, options: Parameters<typeof createSt
 }
 
 /** Who a seeded card belongs to. */
-export interface Seeded {
+interface Seeded {
 	owner: Actor;
 	/**
 	 * The plan file the seed records, proved as the tool proves it.

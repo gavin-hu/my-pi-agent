@@ -17,7 +17,7 @@
  * shared-helper guard fails a body declared in two test files.
  */
 
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeEach, expect } from "bun:test";
@@ -25,8 +25,6 @@ import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { GOAL_TOOL, TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { PLAN_ENTER_ONCE } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
 import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
-import { readPlanDocument } from "@gavin-hu/pi-bytefly/extensions/plan/doc/projections.ts";
-import { sectionText } from "@gavin-hu/pi-bytefly/extensions/plan/doc/scan.ts";
 import { createPlanPolicy } from "@gavin-hu/pi-bytefly/extensions/plan/policy.ts";
 import { createPlanRuntime, PLAN_TOOL, type PlanRuntime } from "@gavin-hu/pi-bytefly/extensions/plan/runtime.ts";
 import { registerTools } from "@gavin-hu/pi-bytefly/extensions/plan/tools.ts";
@@ -56,13 +54,13 @@ import type { PlanReviewOptions, PlanWebReview } from "@gavin-hu/pi-bytefly/exte
 import type { ExecResult } from "./git.ts";
 
 /** The registered plan tool, with the details its renderers read. */
-export type PlanTool = ToolDefinition<typeof PlanParams, PlanDetails>;
+type PlanTool = ToolDefinition<typeof PlanParams, PlanDetails>;
 
 /** The params a case passes: the tool's own fields, without the verb `boundPlanAction` adds. */
-export type BoundParams = Omit<Static<typeof PlanParams>, "action">;
+type BoundParams = Omit<Static<typeof PlanParams>, "action">;
 
 /** One action of the folded plan tool, as a case drives it. */
-export interface BoundTool {
+interface BoundTool {
 	execute: (
 		toolCallId: string,
 		params: BoundParams,
@@ -111,7 +109,7 @@ export function boundPlanAction(plan: PlanTool, action: PlanAction): BoundTool {
 }
 
 /** The exec seam the fake `pi` calls; `killed` is optional there, so it is left out. */
-export type PlanToolExec = (command: string, args: string[]) => Promise<Omit<ExecResult, "killed">>;
+type PlanToolExec = (command: string, args: string[]) => Promise<Omit<ExecResult, "killed">>;
 
 /**
  * One agent directory for the calling suite, scoped for each case and removed after it.
@@ -187,22 +185,6 @@ export async function signPlan(
 	_signCtx: ExtensionToolContext = reviewCtx,
 ): Promise<AgentToolResult<PlanDetails>> {
 	return await callTool(world.present, { file: planPath }, reviewCtx);
-}
-
-/**
- * A plan's body: what the file says under the promise block `write` puts on it.
- *
- * The block is bookkeeping a reader never edits by hand, so an assertion about the plan's words
- * reads the body; a file with no block (written straight to disk) is its own body.
- */
-function planBody(path: string): string {
-	const read = readPlanDocument(readFileSync(path, "utf-8"));
-	return read.ok ? read.document.body : readFileSync(path, "utf-8");
-}
-
-/** The lines under a plan's step list, which is what a tick rewrites. */
-export function planStepList(path: string): string {
-	return (sectionText(planBody(path), "Approach") ?? "").trim();
 }
 
 /** A plan whose steps are the list under its `Approach` heading — the only list approval reads. */
@@ -366,11 +348,6 @@ export async function savePlanThroughTool(write: BoundTool, ctx: ExtensionContex
 	const result = await callTool(write, { title: titleOf(content), body: content }, ctx);
 	expect(result.isError).toBeUndefined();
 	return (result.details as { path: string }).path;
-}
-
-/** Approve a saved plan through the real tool, leaving plan mode. */
-export async function approvePlanThroughTool(exit: BoundTool, planPath: string, cwd: string): Promise<void> {
-	await callTool(exit, { file: planPath }, planCtx({ select: "approve", cwd }).ctx);
 }
 
 /** A plan whose `Approach` section holds `count` top-level steps. */

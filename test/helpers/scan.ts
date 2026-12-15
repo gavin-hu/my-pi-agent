@@ -18,18 +18,11 @@ import { repo } from "./root.ts";
 
 export { repo };
 
-/** `test/`, which holds the package-level contracts and the shared helpers. */
-export const testDir = posixPath(join(repo, "test"));
-
-/** The root package's extensions directory. `lib` lives in a package now, so `libDir` is that package's. */
-export const extensionsDir = posixPath(join(repo, "extensions"));
-
 /**
  * The one `lib/` the checkout holds, wherever the package that roots it sits. A walk that once spelled
  * the repository's own `lib/` reads the published library instead.
  */
 export const libDir = sourceDirs("lib")[0] ?? posixPath(join(repo, "lib"));
-export const scriptsDir = posixPath(join(repo, "scripts"));
 
 /** Every package's source directory by this name that the checkout holds, in package order: the root's first. */
 export function sourceDirs(name: string): string[] {
@@ -40,19 +33,6 @@ export function sourceDirs(name: string): string[] {
 
 /** Every package's `extensions/`: the trees an extension walk starts from. */
 export const extensionDirs: string[] = sourceDirs("extensions");
-
-/** Every package's `lib/`: the trees a shared-module walk starts from. */
-export const libDirs: string[] = sourceDirs("lib");
-
-/**
- * Every directory whose capability suites the banned-pattern scan covers.
- * Each package's `extensions/` is enumerated so a new extension is covered automatically;
- * every package's `lib/` is included explicitly.
- */
-export const SCANNED_DIRS: string[] = [...extensionDirs.flatMap(dirsOf), ...libDirs];
-
-/** The dirs whose plain source the banned-pattern scan covers: `scripts/` is dev tooling, and shipped nowhere. */
-export const SOURCE_DIRS: string[] = [...SCANNED_DIRS, scriptsDir];
 
 /** A path relative to the repository root, in posix form so a failure names one file on every OS. */
 export function relative(file: string): string {
@@ -89,9 +69,4 @@ export function dirsOf(dir: string): string[] {
 /** Extension/lib source files (not `.test.ts`). */
 export function sourceFiles(root: string): string[] {
 	return filesIn(root).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
-}
-
-/** Lines in a module, counted the way `wc -l` does (a trailing newline does not count). */
-export function lineCount(file: string): number {
-	return textOf(file).replace(/\n$/, "").split("\n").length;
 }

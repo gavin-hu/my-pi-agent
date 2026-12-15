@@ -15,7 +15,7 @@ import { LEAD } from "./board-fixture.ts";
 import type { BoardBrowser } from "./board-browser.ts";
 
 /** The card as a case reads it back: the id it draws under, and when its last write landed. */
-export interface UntouchedCard {
+interface UntouchedCard {
 	id: string;
 	at: number;
 }

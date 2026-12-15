@@ -234,6 +234,8 @@ function surfaceOf(deps: KeyDeps): KeySurface {
 export function handleKey(event: KeyEvent, deps: KeyDeps): void {
 	if (event.key === "Escape") {
 		// The sheet owns its own Esc; this peels the editor, then the composer, then the review.
+		// Claim the key before a dialog opened by this handler sees the browser's cancel action.
+		event.preventDefault();
 		if (deps.editOpen()) {
 			deps.closeEdit();
 			return;

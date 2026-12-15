@@ -6,15 +6,9 @@
  * clock is the caller's, because each suite writes its fixtures at its own instant.
  */
 
-import { mkdtempSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SEAT_FILE, type SeatFile } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
-
-/** A directory for one suite, removed by the suite's own `afterAll`. */
-export function seatRoot(prefix: string): string {
-	return mkdtempSync(join(tmpdir(), prefix));
-}
 
 /** One board directory under `root`, with the lock beside it as the product files it. */
 export function seatBoardIn(root: string, name: string, now: number): SeatFile {
