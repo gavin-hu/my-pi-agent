@@ -58,13 +58,13 @@ function markedBody(marked: string): string {
 		"— none: no interface moves in this plan",
 		"",
 		"## Risks",
-		"- A bucket per host could leak — the suite shows it",
+		"- A bucket per host could leak — guard: the suite shows it",
 		"## Verification",
 		"— keeps: it shows → it still shows",
 		"",
 		"- [ ] It still shows — run: `bun test`.",
 		"## Steps",
-		"- One move.",
+		"- One move — gate: judged.",
 		"",
 	].join("\n");
 }
