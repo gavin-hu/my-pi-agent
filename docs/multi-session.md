@@ -37,7 +37,11 @@ loaded rather than waiting.
    free, so the move's own line says what it took and who holds the rest.
 6. **Work, and read the mail.** `team read` at a handoff, a question, an event. To wait on one,
    arm `join` with `wake` and end the turn: mail waits in an inbox, where a `sleep` sits inside a
-   turn that mail cannot reach.
+   turn that mail cannot reach. `team send` can also address a role: `lead` reaches the live seat
+   holder, `reviewer` one eligible session, and `person` the shared human queue — a role word wins
+   over a session label, which is still reachable by its id. A vacant `lead` or `reviewer` parks in
+   Unheld/Unaccounted; `person` mail shows in the Works band's **NEEDS YOU** from any pane and in
+   `team status`.
 7. **Land, then close.** The person's `/board sign 4` is the second signature, taken in the
    card's tree; the keyboard publishes it with `/board land 4` — the seat lands it too, `card land 4`,
    and a hand merge `--no-ff` is the same act — and the holder closes it with `card close 4`, which
@@ -62,6 +66,7 @@ card is closed — never mid-card, where the plan and the diagnosis live only in
 | a path claim | one session | released, or that session ends — and, for a claim from another machine, when that machine's heartbeat stops |
 | a label | one session — the standing it joined | its heartbeat stops and ten minutes pass, or the next join takes it with `--take` |
 | an inbox message | one recipient | read, or after 24 hours |
+| a human-queue message | the shared `human/` queue, visible to every pane | discarded, or after 24 hours |
 
 ## A stopped owner
 
