@@ -277,8 +277,9 @@ describe("the review keys and wiring", () => {
 		expect(state.side[0]?.query?.matches).toBe(false);
 		expect(state.wrap[0]?.key).toBe("review-wrap");
 		expect(state.wrap[0]?.button).toBeNull();
+		// The page no longer owns the reload click: `liveBind` binds it once at construction.
 		reloadHint.emit("click");
-		expect(fake.win.reloaded).toBe(1);
+		expect(fake.win.reloaded).toBe(0);
 		send.emit("click");
 		expect(state.calls).toContain("openSend");
 		copy.emit("click");

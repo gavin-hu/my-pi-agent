@@ -115,7 +115,7 @@ export function liveBind(doc: { getElementById(id: string): ClientNode | null },
 	const reload = doc.getElementById(options.reload);
 	let current: LiveState = "connecting";
 	let revealed = false;
-	function reveal(): void {
+	function revealBoundReload(): void {
 		if (revealed || !reload) return;
 		revealed = true;
 		reload.hidden = false;
@@ -139,9 +139,9 @@ export function liveBind(doc: { getElementById(id: string): ClientNode | null },
 					options.title ? options.title(state) : undefined,
 				);
 			}
-			if (state === "dead" && !(options.settled && options.settled())) reveal();
+			if (state === "dead" && !(options.settled && options.settled())) revealBoundReload();
 		},
-		stale: reveal,
+		stale: revealBoundReload,
 		state: function () {
 			return current;
 		},
