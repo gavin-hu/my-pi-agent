@@ -14,6 +14,13 @@
 
 import { owedAsks, readMailLedger, unaccountedOf, untoldIn } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { readHumanQueue } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
+import {
+	ROLE_WORDS,
+	resolveRoleAddress,
+	roleResolutionText,
+} from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
+import { readSeat } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord, SessionStatus } from "./types.ts";
@@ -108,12 +115,6 @@ export function createStatusReader(options: StatusReaderOptions): StatusReader {
 			const refused = liveOnly ? [] : (mail.inboxes.find((inbox) => inbox.id === me.id)?.unreadable ?? []);
 			const watch = watching();
 			const at = now();
-			const [{ ROLE_WORDS, resolveRoleAddress, roleResolutionText }, { readSeat }, { readHumanQueue }] =
-				await Promise.all([
-					import("@gavin-hu/pi-bytefly/lib/record/team/role-address.ts"),
-					import("@gavin-hu/pi-bytefly/lib/record/team/seat.ts"),
-					import("@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts"),
-				]);
 			const seatRead = await readSeat(bus.dir).catch(() => undefined);
 			const seat =
 				seatRead?.kind === "lease"

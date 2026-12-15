@@ -137,7 +137,8 @@ export function formatStatus(status: SessionStatus, now: number): string {
 	// sessions it is missing from. A bus where every message has a record draws nothing here.
 	const unaccounted = status.unaccounted ? unaccountedLines(status.unaccounted, now) : [];
 	const human = humanLines(status.human ?? [], now);
-	const roles = status.roles === undefined ? [] : [`Roles: ${status.roles.map((role) => role.text).join(SEPARATORS.item)}`];
+	const roles =
+		status.roles === undefined ? [] : [`Roles: ${status.roles.map((role) => role.text).join(SEPARATORS.item)}`];
 	// A file this build cannot read is inside the count above and can never leave it except by its
 	// TTL, so the read that parsed it names it: a number nobody can act on is worse than a name.
 	const refused = unreadableText(status.unreadable ?? []);
@@ -430,11 +431,7 @@ export function formatAsk(ask: string, delivered: readonly string[]): string {
  * mistake was first made — the model read `Delivered to jack (1796…)` and passed `1796…` back as
  * `after`. The read's own tail names its cursor as `after: "…"`, so the two ids no longer read alike.
  */
-export function formatSend(
-	delivered: readonly string[],
-	messageId: string,
-	resolved?: RoleSendResolution,
-): string {
+export function formatSend(delivered: readonly string[], messageId: string, resolved?: RoleSendResolution): string {
 	const id = sanitizeLine(messageId);
 	if (resolved !== undefined) {
 		const address = sanitizeLine(resolved.address);

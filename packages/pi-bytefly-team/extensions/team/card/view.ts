@@ -472,7 +472,7 @@ export function buildView(input: ViewInput): BoardView {
 			`|mail:${drawn
 				.map((message) => `${message.id}/${message.owed}@${message.to.map((recipient) => recipient.id).join("+")}`)
 				.join(",")}/${String(remaining)}${refusedSuffix(refused)}${unheldSuffix(unheld)}` +
-			`|human:${human.map((entry) => `${entry.id}@${entry.at}`).join(",")}` +
+			(human.length === 0 ? "" : `|human:${human.map((entry) => `${entry.id}@${entry.at}`).join(",")}`) +
 			`|skipped:${(input.skipped ?? []).map((entry) => `${entry.file}:${entry.why}`).join(",")}` +
 			`|untold:${round.untold.map((card) => card.id).join(",")}` +
 			`|requested:${round.requested.map((card) => card.id).join(",")}` +
