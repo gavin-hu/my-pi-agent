@@ -64,7 +64,7 @@ describe("browser script", () => {
 		// moved them and rebound nothing.
 		expect(CLIENT_JS).toContain('getElementById("file-menu")');
 		expect(CLIENT_JS).toContain("function closeMenu(refocus)");
-		expect(CLIENT_JS).toContain('target.closest(".browse-menu__list")');
+		expect(CLIENT_JS).toContain('target.closest(".bf-menu__list")');
 		expect(CLIENT_JS).toContain("!menu.contains(event.target)");
 		expect(CLIENT_JS).toContain('event.key !== "Escape"');
 		expect(CLIENT_JS).toContain("menuTrigger.focus()");

@@ -41,7 +41,7 @@ const AT = 1;
 
 /** The trigger, and the panel it opens. */
 const TRIGGER = "#file-menu-trigger";
-const PANEL = ".browse-menu__list";
+const PANEL = ".bf-menu__list";
 
 let browser: TestBrowser | undefined;
 let server: FileServer | undefined;

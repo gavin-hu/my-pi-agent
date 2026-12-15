@@ -91,20 +91,14 @@ body.palette-open{overflow:hidden}
 /* The head's one menu. The panel hangs off the head's right edge rather than off the trigger's:
    the row wraps on a phone, so a trigger that lands at a line's left end would put a panel anchored
    to it off the window's left edge. Below a bar it is six pixels of air, and it floats because it
-   is drawn over a card that is still being read. */
+   is drawn over a card that is still being read; the kit owns the panel's recipe, so the page lets
+   the disclosure sit still and names its edge and width. */
 .browse-page .bf-record__head{position:relative}
 /* A Markdown page's actions ride the control row, so the menu's absolute panel hangs off the
 action group's own right edge rather than off the card that is no longer there. */
 .browse-bar .browse-head-actions{position:relative}
-.browse-menu{display:inline-flex}
-.browse-menu__trigger{list-style:none;font-size:var(--fs-md)}
-.browse-menu__trigger::-webkit-details-marker{display:none}
-.browse-menu[open] .browse-menu__trigger{border-color:var(--accent);background:var(--accent-soft)}
-.browse-menu__list{position:absolute;top:100%;right:0;z-index:5;display:flex;flex-direction:column;gap:2px;min-width:11rem;max-width:calc(100vw - 2*var(--space-4));margin-top:6px;padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-2)}
-/* Explicit: a display on the panel out-ranks the way a closed disclosure hides its own contents
-   wherever the browser does not clip them through ::details-content. */
-.browse-menu:not([open]) .browse-menu__list{display:none}
-.browse-menu__list>.bf-btn{width:100%;text-align:left}
+.browse-menu{position:static}
+.browse-menu .bf-menu__list{min-width:11rem}
 .browse-page .bf-record__meta{font-variant-numeric:tabular-nums}
 @media (max-width:520px){
 /* A phone has no width for four buttons beside the file name, so the actions take the head's
