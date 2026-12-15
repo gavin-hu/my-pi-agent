@@ -68,22 +68,21 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		id: "outcome",
 		title: "Goal",
 		rule: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
-		specimen:
-			"The fetch call reads one JSON body and caps retries at three.\n\n— not-doing: no cache, and no change to the timeout",
+		specimen: "<what lands>\n\n— not-doing: <what this deliberately leaves out>",
 		refusal: "one paragraph: what lands, and what this deliberately does not",
 	},
 	{
 		id: "context",
 		title: "Context",
-		rule: "why now, what exists, what to mirror; files as `— files: ~ a.ts`",
-		specimen: "The API now serves JSON, and two callers still parse XML.\n\n— files: ~ `src/fetch.ts`",
+		rule: "why now, what exists, what to mirror; one — files: ~ `<path>` · + `<path>`",
+		specimen: "<why now, what exists, what to mirror>\n\n— files: ~ `<path>` · + `<path>`",
 		refusal: "why now, what exists, and what else was on the table",
 	},
 	{
 		id: "rules",
 		title: "Rules",
 		rule: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
-		specimen: "- A retry reuses the request key, so the server sees one attempt",
+		specimen: "- <rule>",
 		optional: true,
 		refusal:
 			"the rules this change must not break: an invariant, a transition `A -> B`, a role, an idempotency key — or `— none: why` there are none",
@@ -92,7 +91,7 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		id: "contracts",
 		title: "Contracts",
 		rule: "a bullet each: type, payload, event or schema; or `— none: why`",
-		specimen: "- `fetch(url, { retries })` gains an optional `retries` option",
+		specimen: "- <contract>",
 		refusal:
 			"the types, payloads, events or schema this change settles, one bullet each — or `— none: why` nothing at the boundary moves",
 	},
@@ -100,14 +99,14 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		id: "risks",
 		title: "Risks",
 		rule: "each with `— guard:`, or `— none: why`",
-		specimen: "- A burst from one key could exhaust the pool — guard: the burst test stops at the cap",
+		specimen: "- <risk> — guard: <guard>",
 		refusal: "how it could go wrong and what would show it, or `— none: why`",
 	},
 	{
 		id: "verification",
 		title: "Verification",
-		rule: "a `- [ ]` claim each, ending `— run: <the area's command>` or `— judged`",
-		specimen: "- [ ] The plan suite is green — run: `bun test extensions/plan/`\n- [ ] The page reads cleanly — judged",
+		rule: "a `- [ ]` claim each, ending `— run: <command>` or `— judged`",
+		specimen: "- [ ] <claim> — run: `<command>`\n- [ ] <claim> — judged",
 		refusal:
 			"the claims that show it is done, each `— run: `command`` or `— judged` — this section was `## Done` and `## Definition of Done` before that: write `## Verification`",
 	},
@@ -115,15 +114,15 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		id: "steps",
 		title: "Steps",
 		rule: "one outcome each, ending `— gate: <command>` or `— gate: judged`",
-		specimen: "1. Cap the bucket at ten — gate: `bun test test/limit.test.ts`\n2. Wire the middleware — gate: judged",
+		specimen: "1. <step outcome> — gate: `<command>`\n2. <step outcome> — gate: judged",
 		refusal: "the steps, one outcome per top-level item, each ending `— gate:`",
 	},
 	{
 		id: "files",
 		title: "Files",
 		composed: true,
-		rule: "the marks' union; or `- ~ path`",
-		specimen: "- ~ `src/fetch.ts`",
+		rule: "composed by withFileChanges from the Context marks — never hand-written",
+		specimen: "- ~ `<path>`",
 		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
 	},
 ];
@@ -219,5 +218,8 @@ export const SKELETON_TITLE = "# <short title>";
  * hint, so nothing shows it to a writer who did not ask.
  */
 export function planSkeleton(): string {
-	return [SKELETON_TITLE, ...SECTION_TABLE.map((row) => `## ${row.title}\n${row.specimen}`)].join("\n\n");
+	return [
+		SKELETON_TITLE,
+		...SECTION_TABLE.filter((row) => row.composed !== true).map((row) => `## ${row.title}\n${row.specimen}`),
+	].join("\n\n");
 }
