@@ -15,6 +15,8 @@ import type { ClaimRecord, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record
 import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { UnaccountedPage } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RoleAddress, RoleOutcome } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
+import type { HumanEntry } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
 import type { ClaimConflict, DeliveryFailure } from "../session/client.ts";
 
 /**
@@ -149,11 +151,34 @@ export interface LapsedClaims {
 	refused: string[];
 }
 
+/** One role word's current resolution, as `team status` prints it. */
+export interface RoleStanding {
+	address: RoleAddress;
+	outcome: RoleOutcome;
+	/** Resolved recipient ids: session ids, `role:<word>`, or `person`. */
+	recipients: string[];
+	/** The recipient's display word, when the role resolved to something with one. */
+	label?: string;
+	/** The resolution in the words a status line prints. */
+	text: string;
+}
+
+/** What one role-addressed send resolved, carried on the send result. */
+export interface RoleSendResolution {
+	address: RoleAddress;
+	outcome: RoleOutcome;
+	recipients: string[];
+}
+
 /** What `team status` returns. */
 export interface SessionStatus {
 	me: { id: string; label: string };
 	/** False while this session has only read the bus: it joins by naming itself. */
 	onBus: boolean;
+	/** Where the three role words resolve now: lead, reviewer, and the human queue. */
+	roles?: RoleStanding[];
+	/** Person-addressed messages waiting in the shared human queue, oldest arrival first. */
+	human?: HumanEntry[];
 	/**
 	 * The start steps this bus could do without, in the words its board draws — absent when none.
 	 *
@@ -263,6 +288,8 @@ export interface SessionDetails {
 	delivered?: string[];
 	/** With send: the recipients no message file could be written for. */
 	failed?: DeliveryFailure[];
+	/** With a role-addressed send: what the role resolved to, and where the message went. */
+	resolved?: RoleSendResolution;
 	messageId?: string;
 	/** With an `ask`: the id the question carries, so a reply can name it. */
 	askId?: string;

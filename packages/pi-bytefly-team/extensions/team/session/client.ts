@@ -125,7 +125,16 @@ export interface RegisterRequest {
  * the peers a file could not be written for, which is the only case that needs saying — so
  * `delivered` on a success is at least one label, and a caller reading it needs no fallback.
  */
-export type SendResult = { ok: true; delivered: string[]; failed: DeliveryFailure[] } | { ok: false; error: string };
+/** What a role-addressed send resolved, carried through the request door. */
+export interface SendResolved {
+	address: string;
+	outcome: "session" | "unheld" | "human";
+	recipients: string[];
+}
+
+export type SendResult =
+	| { ok: true; delivered: string[]; failed: DeliveryFailure[]; resolved?: SendResolved }
+	| { ok: false; error: string };
 
 /**
  * What one send is worth saying to a caller: its labels, or why nobody got it.
@@ -135,11 +144,21 @@ export type SendResult = { ok: true; delivered: string[]; failed: DeliveryFailur
  * report one send — the `team` tool's own action and the request a command makes — and a
  * caller must read the same answer whichever it asked through.
  */
-export function sendOutcome(sent: { delivered: readonly string[]; failed: readonly DeliveryFailure[] }): SendResult {
-	if (sent.delivered.length === 0) {
+export function sendOutcome(sent: {
+	delivered: readonly string[];
+	failed: readonly DeliveryFailure[];
+	resolved?: SendResolved;
+}): SendResult {
+	const parked = sent.resolved?.outcome === "unheld" && sent.failed.length === 0;
+	if (sent.delivered.length === 0 && !parked) {
 		return { ok: false, error: notDeliveredLine(sent.failed) ?? "no recipient could be written." };
 	}
-	return { ok: true, delivered: [...sent.delivered], failed: [...sent.failed] };
+	return {
+		ok: true,
+		delivered: [...sent.delivered],
+		failed: [...sent.failed],
+		...(sent.resolved === undefined ? {} : { resolved: sent.resolved }),
+	};
 }
 
 /**

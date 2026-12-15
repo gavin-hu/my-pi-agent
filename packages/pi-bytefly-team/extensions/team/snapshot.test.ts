@@ -243,7 +243,7 @@ describe("stampBus", () => {
 	test("a bus that is not there answers a stamp, and one that appears moves it", async () => {
 		const dir = join(temps.track(tempDir("pi-bus-stamp-absent-")), BUS_DIR_NAME);
 		// Every path an absent bus lacks reads `-`, so the answer is a value a later stamp moves.
-		expect(await stampBus(dir)).toBe("-|-|-|-");
+		expect(await stampBus(dir)).toBe("-|-|-|-|-");
 		mkdirSync(join(dir, MEMBERS_DIR_NAME), { recursive: true });
 		expect(await stampBus(dir)).not.toBe("-|-|-|-");
 	});

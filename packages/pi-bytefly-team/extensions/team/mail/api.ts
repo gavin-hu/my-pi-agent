@@ -25,6 +25,7 @@ import type {
 	DeliveryFailure,
 	DiscardResult,
 	InboxPeek,
+	RoleSendResolution,
 	SessionStatus,
 	WatchMode,
 } from "./types.ts";
@@ -228,7 +229,14 @@ export interface SessionChannel {
 		 */
 		about?: unknown;
 		paths?: unknown;
-	}): Promise<{ delivered: string[]; failed: DeliveryFailure[]; messageId: string }>;
+		/** The ids the reviewer pool skips, so #1801 can pass the card's holder. */
+		exclude?: readonly string[];
+	}): Promise<{
+		delivered: string[];
+		failed: DeliveryFailure[];
+		messageId: string;
+		resolved?: RoleSendResolution;
+	}>;
 	/**
 	 * Show up to `limit` messages without deleting them, marking what it shows as told.
 	 *
