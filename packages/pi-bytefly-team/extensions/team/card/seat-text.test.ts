@@ -221,9 +221,9 @@ describe("the manual seat on a board", () => {
 			watching: { armed: true, wake: true },
 		});
 		const store = await board.runtime.store(board.cwd);
-		expect(
-			(await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id: "s-one" } })).ok,
-		).toBe(true);
+		expect((await takeSeat({ dir: store.dir, lockDir: store.lockDir(), now: NOW, holder: { id: "s-one" } })).ok).toBe(
+			true,
+		);
 		const actor = actorOf(await board.runtime.who(board.ctx, board.cwd));
 		expect(store.config().authority).toBe("person");
 		expect(penRefusal(actor, "person")).toContain("pen is the person's");
