@@ -359,10 +359,10 @@ export function ranClause(run: Verification | undefined): string {
 	// The landing's warning, and the reason it is here rather than in a sentence of its own: this is the
 	// one clause every surface prints, so a sync owed costs the holder nothing to discover. The base's
 	// own name is printed, because it is whatever the remote calls it, and nothing here calls a helper
-	// the page's splice does not carry. `clean` is the fact that decides *which* sync: the landing
-	// merges these two trees with `--no-ff`, so a clean answer is the proof a tidy sync would fetch, and
-	// the act it forbids is the sync after the sign; a conflict is the one sync worth taking first
-	// (card #1073).
+	// the page's splice does not carry. `clean` is the fact that decides *which* sync: `landCard` refuses
+	// a trunk past the sign (`baseMovedPast`), so a clean answer is no licence to land as signed — the
+	// accepted recipe is one merge on the branch, the gate on it, then a fresh spot-check and sign. A
+	// conflict is the one sync worth taking first (card #1073).
 	const moved =
 		run.behind === undefined
 			? ""
@@ -371,7 +371,11 @@ export function ranClause(run: Verification | undefined): string {
 				" moved to " +
 				run.behind.sha +
 				(run.clean === true
-					? ", and merges clean: land reconciles it, so do not sync after the sign"
+					? ", and merges clean: merge `" +
+						run.behind.base +
+						"` into the branch, run `" +
+						run.cmd +
+						"` on that merge, then `card resign` and `card present` to sign it"
 					: run.clean === false
 						? ", and does not merge clean: sync before the sign, then present again"
 						: ": sync before the merge, or the sign names a tree the landing will not reproduce");

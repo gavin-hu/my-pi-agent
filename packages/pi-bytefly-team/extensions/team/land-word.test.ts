@@ -3,8 +3,8 @@
  *
  * The door itself is `land-door.test.ts`'s subject: this suite owns the one word in front of it.
  * Three facts are the word's own, and none of them is git's — that it lands as the person whose
- * keyboard typed the line, that it reports the phase it is in on the composer's border rather than
- * announcing phases it has not reached, and that a refusal reaches the terminal in the command's
+ * keyboard typed the line, that it reports the phase it is in on the shared chat status line rather
+ * than announcing phases it has not reached, and that a refusal reaches the terminal in the command's
  * voice rather than the tool's.
  *
  * The card is `land-door.test.ts`'s signed shape, rebuilt here rather than shared: `test/helpers/` is
@@ -17,12 +17,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import { type BorderStatus, onBorderStatus } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
-import { PLAN_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { LandStore } from "./card/land-door.ts";
 import type { BoardStore } from "./card/door.ts";
 import type { Door, WordParse } from "./commands.ts";
-import { LANDED_TYPE, landingBorder, landLine } from "./land.ts";
+import { LANDED_TYPE, landLine } from "./land.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { fakeBoardSession, pageWithNoRecording } from "../../../../test/helpers/board-command.ts";
 import { type Sent, signBus } from "../../../../test/helpers/board-signs.ts";
@@ -70,13 +68,10 @@ function landingBoard(card: Card | undefined, dir: string): LandStore & { dir: s
 }
 
 /** A scripted landing, the bus that takes the holder's notice, and the host the door runs on. */
-function host(script: Record<string, Answer | Answer[]> = cleanLanding(), plan = true) {
+function host(script: Record<string, Answer | Answer[]> = cleanLanding()) {
 	const git = fakeGit(script);
 	const sent: Sent[] = [];
 	const fake = createFakePi({
-		// A TUI pane draws a border only when `plan` is loaded: `attachModeKey` installs the mode editor then,
-		// and that editor is the one subscriber to the status (#1769).
-		allTools: plan ? [{ name: PLAN_TOOL }] : [],
 		exec: async (_command: string, args: string[], options?: { cwd?: string }) => {
 			const result = await git.run(args, { cwd: options?.cwd ?? "/checkout" });
 			return { stdout: result.stdout, stderr: result.stderr, code: result.code };
@@ -105,15 +100,16 @@ function parsed(card?: string): WordParse {
 	return { ...(card === undefined ? {} : { card }), flags: new Map(), extra: [] };
 }
 
+/** No timer is armed in a suite: the notice's default schedule is replaced with a handle-only cancel. */
+const QUIET = { now: () => 0, schedule: () => () => {} };
+
 describe("/board land — the keyboard's landing", () => {
-	test("lands the card as the person, and reports each phase on the border", async () => {
+	test("lands the card as the person, and reports each phase on the chat line", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "land-word-"));
 		const board = landingBoard(SIGNED, dir);
 		const seams = host();
-		const published: Array<BorderStatus | undefined> = [];
-		onBorderStatus(seams.pi, (status) => published.push(status));
 		const { ctx, notifications } = fakeCtx({ cwd: dir, sessionId: "s-command" });
-		const line = await landLine(doorFor(board, seams), ctx, parsed("856"));
+		const line = await landLine(doorFor(board, seams), ctx, parsed("856"), QUIET);
 		// The glance, and the whole of what the terminal gets: the record is the transcript's.
 		expect(line.text).toBe("board: #856 landed — merge 44444444");
 		expect(line.tone).toBe("info");
@@ -126,122 +122,57 @@ describe("/board land — the keyboard's landing", () => {
 		expect(message?.content).toBe(
 			`board: Landed: merge 44444444 — ${SUBJECT}\nproof: extensions/team/lead-gate.test.ts 59/0\npublished: origin main\nbranch: deleted the branch \`worktree-one\` it landed\nclosed: #856 is done\n  jack was told`,
 		);
-		// Each phase the verb reached, in its own order, and the clear after the last: the border says what
-		// the landing is doing while it does it (#1769).
-		expect(published.map((status) => status?.text)).toEqual([
-			"▸ landing #856 · fetch",
-			"▸ landing #856 · arena",
-			"▸ landing #856 · merge",
-			"▸ landing #856 · push",
-			undefined,
+		// Each phase the verb reached, in its own order, and the final word: the chat line says what the
+		// landing is doing while it does it (#1805).
+		expect(notifications).toEqual([
+			"board: landing #856 — fetch",
+			"board: landing #856 — arena",
+			"board: landing #856 — merge",
+			"board: landing #856 — push",
+			"board: landing #856 — done",
 		]);
-		// No toast at all: the four nouns this word used to announce, one of them never even run, are gone.
-		expect(notifications).toEqual([]);
 	});
 
 	test("refuses a line that names no card, naming the word's shape", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "land-word-"));
 		const seams = host();
-		const { ctx } = fakeCtx({ cwd: dir, sessionId: "s-command" });
-		const line = await landLine(doorFor(landingBoard(SIGNED, dir), seams), ctx, parsed());
+		const { ctx, notifications } = fakeCtx({ cwd: dir, sessionId: "s-command" });
+		const line = await landLine(doorFor(landingBoard(SIGNED, dir), seams), ctx, parsed(), QUIET);
 		expect(line.text).toBe("board: land needs a card id — e.g. /board land 4");
 		expect(seams.landed).toHaveLength(0);
+		expect(notifications).toEqual([]);
 	});
 
-	test("says the landing started in a pane with no border, once", async () => {
-		// A TUI pane without `plan` has no mode editor, so nothing subscribes to the status: the fallback is
-		// the one line that says it began, fired at the first phase and never again (#1769).
+	test("refuses after a phase and ends the line stopped", async () => {
+		// The branch moved past the sign: the verb reached `fetch`, the door refused, and the same line
+		// says the landing stopped rather than leaving the last phase on screen.
 		const dir = mkdtempSync(join(tmpdir(), "land-word-"));
-		const seams = host(cleanLanding(), false);
-		const published: Array<BorderStatus | undefined> = [];
-		onBorderStatus(seams.pi, (status) => published.push(status));
+		const seams = host(
+			cleanLanding({ "rev-parse worktree-one": { stdout: "7777777777777777777777777777777777777777\n" } }),
+		);
 		const { ctx, notifications } = fakeCtx({ cwd: dir, sessionId: "s-command" });
-		const line = await landLine(doorFor(landingBoard(SIGNED, dir), seams), ctx, parsed("856"));
-
-		expect(line.text).toBe("board: #856 landed — merge 44444444");
-		expect(notifications).toEqual(["board: landing #856 — fetch"]);
-		// Nothing is published to a bus nobody reads: the phase fires, and the fallback answers it with a line.
-		expect(published).toEqual([]);
+		const line = await landLine(doorFor(landingBoard(SIGNED, dir), seams), ctx, parsed("856"), QUIET);
+		expect(line.text).toContain("the branch moved past the sign");
+		expect(seams.landed).toHaveLength(0);
+		expect(notifications).toEqual([
+			"board: landing #856 — fetch",
+			"board: landing #856 — arena",
+			"board: landing #856 — stopped",
+		]);
 	});
 
-	test("prints the door's refusal in the command's voice, and leaves the transcript alone", async () => {
+	test("prints the door's refusal in the command's voice, and leaves the transcript and the chat line alone", async () => {
 		const dir = mkdtempSync(join(tmpdir(), "land-word-"));
 		const planned = { ...SIGNED, lane: "plan" as const };
 		const seams = host();
-		const published: Array<BorderStatus | undefined> = [];
-		onBorderStatus(seams.pi, (status) => published.push(status));
-		const { ctx } = fakeCtx({ cwd: dir, sessionId: "s-command" });
-		const line = await landLine(doorFor(landingBoard(planned, dir), seams), ctx, parsed("856"));
+		const { ctx, notifications } = fakeCtx({ cwd: dir, sessionId: "s-command" });
+		const line = await landLine(doorFor(landingBoard(planned, dir), seams), ctx, parsed("856"), QUIET);
 		// The sentence is the door's, and the word only prefixes it: a rule stated twice is a rule that drifts.
 		expect(line.text).toStartWith("board: #856 is in plan; a landing is what its spot-check opened");
 		expect(line.tone).toBe("info");
 		// Nothing moved the trunk, so nothing owes the transcript a record: a refusal stays a line.
 		expect(seams.landed).toHaveLength(0);
-		// And nothing owes the border a phase: the door refused before the verb reached one.
-		expect(published).toEqual([]);
-	});
-});
-
-describe("landingBorder", () => {
-	/** The border's bus, its clock, and the tick a test advances by hand: no real timer in a suite. */
-	function borderHarness() {
-		const { pi } = createFakePi();
-		const published: Array<BorderStatus | undefined> = [];
-		onBorderStatus(pi, (status) => published.push(status));
-		let now = 0;
-		let tick: (() => void) | undefined;
-		let cancelled = false;
-		const border = landingBorder(pi, "856", {
-			now: () => now,
-			schedule: (fn) => {
-				tick = fn;
-				return () => {
-					cancelled = true;
-				};
-			},
-		});
-		return {
-			border,
-			published,
-			cancelled: () => cancelled,
-			advance(ms: number) {
-				now += ms;
-				tick?.();
-			},
-			show: () => published.at(-1),
-		};
-	}
-
-	test("counts the phase's own seconds, and restarts the clock at the next phase", () => {
-		const h = borderHarness();
-		h.border.show("merge");
-		expect(h.show()?.text).toBe("▸ landing #856 · merge");
-		expect(h.show()?.brief).toBe("▸ merge");
-
-		h.advance(9000);
-		expect(h.show()?.text).toBe("▸ landing #856 · merge 9s");
-
-		// The clock is the phase's: the verb reached `push` a moment ago, not thirteen seconds ago.
-		h.border.show("push");
-		expect(h.show()?.text).toBe("▸ landing #856 · push");
-		h.advance(4000);
-		expect(h.show()?.text).toBe("▸ landing #856 · push 4s");
-	});
-
-	test("clears the status and stops ticking, and never clears one it did not show", () => {
-		const untold = borderHarness();
-		untold.border.clear();
-		expect(untold.published).toEqual([]);
-
-		const h = borderHarness();
-		h.border.show("fetch");
-		h.border.clear();
-		expect(h.show()).toBeUndefined();
-		expect(h.cancelled()).toBe(true);
-
-		// A tick after the clear says nothing, because the phase is gone rather than merely unpainted.
-		const before = h.published.length;
-		h.advance(1000);
-		expect(h.published).toHaveLength(before);
+		// And nothing owes the chat line a phase: the door refused before the verb reached one.
+		expect(notifications).toEqual([]);
 	});
 });
