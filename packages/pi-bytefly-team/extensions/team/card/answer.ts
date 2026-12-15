@@ -100,9 +100,10 @@ export type CardOp =
 	 */
 	| ({ kind: "approve"; text?: unknown; artifact?: ArtifactProof } & HolderLabel)
 	/**
-	 * Sign the spot-check a session presented, in `execute`: the person's, never the card's holder.
-	 * `text` is noted with the sign, and the run it records is the presentation's — this op carries
-	 * none, because a sign vouches for a run somebody made rather than for one it might make.
+	 * Sign the spot-check a session presented, in `execute`: the person's or an independent reviewer's,
+	 * never the card's holder. `text` is noted with the sign, and the run it records is the
+	 * presentation's — this op carries none, because a sign vouches for a run somebody made rather than
+	 * for one it might make.
 	 */
 	| ({ kind: "review"; text?: unknown; override?: unknown } & HolderLabel)
 	/**
