@@ -302,27 +302,18 @@ describe("the native dialog kit", () => {
 
 describe("the disclosure menu", () => {
 	test("rules the shared recipe once, for every menu in the kit", () => {
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu{position:relative;display:inline-flex}");
-		expect(WEB_COMPONENTS_CSS).toContain(
+		for (const rule of [
+			".bf-menu{position:relative;display:inline-flex}",
 			".bf-menu__trigger{list-style:none;cursor:pointer;display:inline-flex;align-items:baseline;gap:var(--space-2);text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu__trigger::-webkit-details-marker{display:none}");
-		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-menu__trigger::-webkit-details-marker{display:none}",
 			".bf-menu[open] .bf-menu__trigger{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(
 			".bf-menu__list{position:absolute;top:100%;z-index:5;display:flex;flex-direction:column;gap:2px;max-width:calc(100vw - 2*var(--space-4));margin-top:6px;padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--raised);box-shadow:var(--shadow-2)}",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-menu:not([open]) .bf-menu__list{display:none}");
-		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-menu:not([open]) .bf-menu__list{display:none}",
 			".bf-menu__item{display:flex;align-items:baseline;gap:var(--space-2);width:100%;text-align:left;justify-content:flex-start}",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(
 			'.bf-menu__item[aria-current="page"],.bf-menu__item[aria-current="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}',
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(
 			".bf-menu__meta{margin-left:auto;color:var(--dim);font-family:var(--font-mono);font-size:var(--fs-xs)}",
-		);
+		])
+			expect(WEB_COMPONENTS_CSS).toContain(rule);
 	});
 
 	test("anchors the panel by modifier: left, right and up", () => {
