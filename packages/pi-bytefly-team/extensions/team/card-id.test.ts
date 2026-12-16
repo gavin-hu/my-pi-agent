@@ -11,9 +11,13 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { boardTool } from "../../../../test/helpers/board.ts";
+import { boardTool, seatedHarness } from "../../../../test/helpers/board.ts";
+import { signBus, signSession } from "../../../../test/helpers/board-signs.ts";
+import { writePlan } from "../../../../test/helpers/board-tools.ts";
+import { writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { actorOf } from "./card/session.ts";
 import { advance } from "../../../../test/helpers/board-flow.ts";
+import { tempDir } from "../../../../test/helpers/env.ts";
 import { fakeTheme } from "../../../../test/helpers/fakes.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
@@ -67,5 +71,72 @@ describe("a zero-padded card id", () => {
 		expect(line({ action: "resume", id: "0004" })).toContain("resume #4");
 		// A name that is no card draws no ref at all, rather than a ref for nothing.
 		expect(line({ action: "show", id: "four" })).not.toContain("#four");
+	});
+});
+
+describe("a #-prefixed card id", () => {
+	test("drives park, resume, present, sign and close on the card it names", async () => {
+		const cwd = temps.track(tempDir("pi-repo-"));
+		const agentDir = temps.track(tempDir("pi-agent-"));
+		const teammates = ["s-lead", "s-peer"];
+		const lead = boardTool({ now: NOW, track: temps.track, cwd, agentDir, sessionId: "s-lead", teammates });
+		const peer = boardTool({ now: NOW, track: temps.track, cwd, agentDir, sessionId: "s-peer", teammates });
+		await seatedHarness(lead.board);
+		await lead.call({ action: "add", title: "One" });
+		await peer.callCard({ action: "take", id: "#1" });
+		expect((await peer.callCard({ action: "park", id: "#1", why: "waiting" })).details.card?.lane).toBe("blocked");
+		expect((await peer.callCard({ action: "resume", id: "#1" })).details.card?.lane).toBe("plan");
+		const contracted = await peer.callCard({
+			action: "contract",
+			id: "#1",
+			path: await writePlan(peer.board),
+			goal: "g",
+			acceptance: "a",
+			scopeOut: "s",
+			verify: "bun run check",
+		});
+		expect(contracted.details.card?.contract?.goal).toBe("g");
+		expect((await peer.callCard({ action: "present", id: "#1" })).details.card?.contract?.request?.by).toBeDefined();
+		const approved = await lead.callCard({ action: "sign", id: "#1" });
+		expect(approved.details.card?.contract?.approved).toBeDefined();
+		expect(approved.details.card?.lane).toBe("execute");
+		expect((await peer.callCard({ action: "present", id: "#1" })).isError).toBeFalsy();
+		expect((await lead.callCard({ action: "sign", id: "#1" })).details.card?.review).toBeDefined();
+		expect((await peer.callCard({ action: "close", id: "#1" })).details.card?.lane).toBe("done");
+	});
+
+	test("releases the card from the holder it names", async () => {
+		const cwd = temps.track(tempDir("pi-repo-"));
+		const agentDir = temps.track(tempDir("pi-agent-"));
+		const teammates = ["s-lead", "s-peer"];
+		const lead = boardTool({ now: NOW, track: temps.track, cwd, agentDir, sessionId: "s-lead", teammates });
+		const peer = boardTool({ now: NOW, track: temps.track, cwd, agentDir, sessionId: "s-peer", teammates });
+		await seatedHarness(lead.board);
+		await lead.call({ action: "add", title: "One" });
+		const holder = (await peer.callCard({ action: "take", id: "#1" })).details.card?.owner?.label;
+		if (holder === undefined) throw new Error("the take recorded no holder");
+		const released = await lead.callCard({ action: "release", id: "#1", from: holder });
+		expect(released.details.card?.owner).toBeUndefined();
+		expect(released.details.card?.lane).toBe("backlog");
+	});
+
+	test("offers the card to the team", async () => {
+		const who = signSession({
+			cwd: temps.track(tempDir("pi-repo-")),
+			agentDir: temps.track(tempDir("pi-agent-")),
+			sessionId: "s-lead",
+			deps: { notify: signBus() },
+		});
+		await writeJoinedRecord(await who.board.runtime.busDir(who.board.ctx.cwd), {
+			id: who.board.ctx.sessionManager.getSessionId(),
+			label: "s-lead",
+			lastSeen: who.board.now,
+			details: { team: { name: "s-lead" } },
+		});
+		await who.call({ action: "add", title: "One" });
+		const offered = await who.callCard({ action: "hand", id: "#1", to: "*" });
+		expect(offered.isError).toBeFalsy();
+		expect(offered.details.card?.offeredAt).toBe(who.board.now);
+		expect(offered.details.card?.offeredTo).toBeUndefined();
 	});
 });
