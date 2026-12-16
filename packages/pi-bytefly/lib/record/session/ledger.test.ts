@@ -10,20 +10,14 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { landMessage, mailBusDir } from "../../../../../test/helpers/session-mail.ts";
+import { landMessage, mailBusDir, mailRecord } from "../../../../../test/helpers/session-mail.ts";
 import { MAIL_DIR_NAME, storedName } from "./layout.ts";
-import {
-	type MailRecord,
-	ASK_BOUND_MS,
-	mailOf,
-	overdue,
-	readMailLedger,
-	untoldIn,
-	type WaitingPage,
-} from "./ledger.ts";
+import { ASK_BOUND_MS, mailOf, overdue, readMailLedger, untoldIn, type WaitingPage } from "./ledger.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
+
+const record = mailRecord;
 
 const NOW = 1_700_000_000_000;
 
@@ -205,9 +199,6 @@ function inboxSnapshot(dir: string): Record<string, string> {
 	}
 	return out;
 }
-
-/** A record the ledger can count against: the id, the name, and what it was told. */
-const record = (id: string, told: string[] = []): MailRecord => ({ id, label: id, told });
 
 describe("the mail ledger", () => {
 	test("one pass answers a row's count and the queue it sits in", async () => {

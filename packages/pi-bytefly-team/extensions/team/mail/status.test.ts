@@ -9,9 +9,9 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { landMessage, mailBusDir } from "../../../../../test/helpers/session-mail.ts";
+import { landMessage, mailBusDir, mailRecord } from "../../../../../test/helpers/session-mail.ts";
 import { MAIL_DIR_NAME, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
-import { type MailRecord, readMailLedger } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import { readMailLedger } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import { unaccountedMail, unaccountedOf } from "./status.ts";
 
 const temps = makeTempTracker();
@@ -20,9 +20,6 @@ afterAll(() => temps.flush());
 const NOW = 1_700_000_000_000;
 
 const busDir = (): string => mailBusDir(temps);
-
-/** A record the ledger can count against: the id, the name, and what it was told. */
-const record = (id: string, told: string[] = []): MailRecord => ({ id, label: id, told });
 
 describe("the mail no record accounts for", () => {
 	test("answers the message no record carries, and not the one it does", async () => {
@@ -108,7 +105,7 @@ describe("the mail no record accounts for", () => {
 		const dir = busDir();
 		landMessage(dir, storedName("s-1"), { id: "m-1", to: "s-1" }, NOW);
 		landMessage(dir, storedName("s-gone"), { id: "m-2", to: "s-gone", toLabel: "gone-peer" }, NOW + 1_000);
-		const ledger = await readMailLedger(dir, [record("s-1")]);
+		const ledger = await readMailLedger(dir, [mailRecord("s-1")]);
 		expect(ledger.untold).toBe(1);
 		const orphan = ledger.inboxes.find((inbox) => !inbox.held);
 		expect(orphan?.id).toBe("s-gone");

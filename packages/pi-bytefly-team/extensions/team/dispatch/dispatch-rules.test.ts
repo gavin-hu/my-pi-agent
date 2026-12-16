@@ -8,11 +8,7 @@ import { rosterSession } from "../../../../../test/helpers/fixtures/session-rost
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { landMessage, mailBusDir } from "../../../../../test/helpers/session-mail.ts";
 import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
-import {
-	type MailRecord,
-	type WaitingMail,
-	readMailLedger,
-} from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import { type MailRecord, type WaitingMail, readMailLedger } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import {
 	type CandidateFacts,
 	type DispatchEntry,
