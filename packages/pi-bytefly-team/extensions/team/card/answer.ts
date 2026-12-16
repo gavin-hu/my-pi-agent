@@ -35,8 +35,8 @@ export type HolderLabel = { ownerLabel?: string };
 
 /** One named mutation of one card. */
 export type CardOp =
-	/** Pull a backlog card into `plan`: the only way a card starts moving. */
-	| ({ kind: "claim" } & HolderLabel)
+	/** Pull a backlog card into the lane its facts derive: the only way a card starts moving. */
+	| ({ kind: "claim"; artifact?: ArtifactProof } & HolderLabel)
 	| ({ kind: "release" } & HolderLabel)
 	/**
 	 * Change lane. `blockedBy` and `blocker` are what a block records, and `artifact` is the
