@@ -12,7 +12,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { type Card, CARD_VERSION, MAX_LOG, MAX_NOTES, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { PERSON_SIGN, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { PERSON_SIGN, promiseEvidence, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { boardConfig, type BoardConfig } from "./config.ts";
 import { createCard } from "./rules.ts";
 import {
@@ -29,6 +29,7 @@ import {
 	doneOf,
 	executing,
 	LEAD,
+	LEGACY_CONTRACT,
 	mayOp,
 	NOW,
 	OTHER,
@@ -100,6 +101,50 @@ describe("claim", () => {
 		);
 	});
 
+	test("an approved released card enters execute even when plan is full", () => {
+		const card = stepOf(approved(), { kind: "release" }, CORE);
+		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
+		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", DROPPED)];
+		const claimed = accepted(
+			applyOp(card, { kind: "claim", artifact: provedFor(card) }, OTHER, NOW, boardOf(...full, card), config),
+		).card;
+		expect(claimed.lane).toBe("execute");
+	});
+
+	test("an approved released card is refused when execute is full, though plan has room", () => {
+		const card = stepOf(approved(), { kind: "release" }, CORE);
+		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
+		const full = ["1", "2", "3", "5", "6"].map((id) => ready(id, CORE));
+		expect(
+			refusal(applyOp(card, { kind: "claim", artifact: provedFor(card) }, OTHER, NOW, boardOf(...full, card), config)),
+		).toBe(
+			"#4 cannot enter execute: 5 cards are already executing (the limit is 5); finish, block, or release one first.",
+		);
+	});
+
+	test("an approved released card still asks execute's contract and plan gates", () => {
+		const released = stepOf(approved(), { kind: "release" }, CORE);
+		const gone = { error: "the plan recorded for #4 is gone" };
+		expect(refusal(applyOp(released, { kind: "claim", artifact: gone }, OTHER, NOW, boardOf(released)))).toBe(
+			gone.error,
+		);
+		const contract = { ...LEGACY_CONTRACT };
+		const legacy: Card = {
+			...released,
+			contract: {
+				...contract,
+				approved: {
+					by: PERSON_SIGN,
+					at: NOW,
+					evidence: promiseEvidence({ contract, planPath: released.planPath }),
+				},
+			},
+		};
+		expect(
+			refusal(applyOp(legacy, { kind: "claim", artifact: provedFor(legacy) }, OTHER, NOW, boardOf(legacy))),
+		).toContain("missing: verify.");
+	});
+
 	test("a renamed session still holds its card, because the id decides", () => {
 		const card = claimed();
 		expect(holds(card, { id: CORE.id, label: "renamed-core" })).toBe(true);
@@ -142,6 +187,22 @@ describe("a named offer", () => {
 		const pool = createCard("9", { title: "D", paths: [] }, LEAD, 1_000);
 		expect(refusal(applyOp(pool, { kind: "offer", to: CORE }, DROPPED, NOW, boardOf(...full, pool)))).toContain(
 			"cannot be offered",
+		);
+	});
+
+	test("an approved released card is offered when plan is full but execute has room", () => {
+		const card = stepOf(approved(), { kind: "release" }, CORE);
+		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
+		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", DROPPED)];
+		expect(accepted(applyOp(card, { kind: "offer" }, LEAD, NOW, boardOf(...full, card), config)).changed).toBe(true);
+	});
+
+	test("an approved released card is refused an offer when execute is full, though plan has room", () => {
+		const card = stepOf(approved(), { kind: "release" }, CORE);
+		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
+		const full = ["1", "2", "3", "5", "6"].map((id) => ready(id, CORE));
+		expect(refusal(applyOp(card, { kind: "offer" }, LEAD, NOW, boardOf(...full, card), config))).toBe(
+			"#4 cannot be offered: 5 cards are already executing (the limit is 5); finish, block, or release one first.",
 		);
 	});
 });
@@ -356,7 +417,7 @@ describe("move", () => {
 		}
 		// And a claim out of the pool starts clean, so an executing card never reads a park.
 		const released = stepOf(parked, { kind: "release" }, CORE);
-		const reclaimed = stepOf(released, { kind: "claim" }, CORE);
+		const reclaimed = stepOf(released, { kind: "claim", artifact: provedFor(released) }, CORE);
 		// A released card keeps its contract and approval, so taking it back opens `execute` by derivation.
 		expect(reclaimed.lane).toBe("execute");
 		expect("waiting" in reclaimed).toBe(false);

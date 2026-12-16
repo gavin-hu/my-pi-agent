@@ -7,7 +7,7 @@
  * before the first paint so no first key sees a missing value.
  *
  * Value-only: the attribute name and the one bootstrap body the pages compose into
- * `THEME_JS`, served at `/theme.js`.
+ * `THEME_JS`, served at the theme route.
  */
 
 /** The attribute on `<html>`: `"keyboard"` or `"pointer"`. */
