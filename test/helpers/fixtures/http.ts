@@ -1,5 +1,5 @@
 /**
- * Fixture for the `lib/surface/http/` suites.
+ * Fixture for the loopback server suites (`lib/surface/http/` and `extensions/serve/`).
  *
  * The server arms a timer for its grace window, and a sink arms one for its
  * keepalive; both are injected, so a suite drives the callback by hand rather than

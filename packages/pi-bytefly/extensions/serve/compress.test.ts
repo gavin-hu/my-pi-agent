@@ -14,11 +14,11 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { createServer, type IncomingHttpHeaders, request } from "node:http";
 import { gunzipSync } from "node:zlib";
-import { scratchDir } from "../../../../../test/helpers/env.ts";
-import { makeTempTracker } from "../../../../../test/helpers/git.ts";
+import { jsonHeaders, pageHeaders, scriptHeaders } from "@gavin-hu/pi-bytefly/lib/surface/http/headers.ts";
+import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
+import { scratchDir } from "../../../../test/helpers/env.ts";
+import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { acceptsGzip, CONTENT_ENCODING, MIN_COMPRESS_BYTES, settle } from "./compress.ts";
-import { jsonHeaders, pageHeaders, scriptHeaders } from "./headers.ts";
-import { type ServeResponse } from "./response.ts";
 import { bindLoopback, createCloser, respond } from "./server.ts";
 
 const temps = makeTempTracker();

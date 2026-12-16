@@ -12,12 +12,12 @@ import { createFakePi } from "../../../../../test/helpers/fakes.ts";
 import {
 	HTTP_MOUNT_CHANNEL,
 	type HttpMount,
+	type LoopbackHandler,
 	type MountOutcome,
 	type MountRequest,
 	NO_SERVER_REASON,
 	requestMount,
 } from "./mount.ts";
-import type { LoopbackHandler } from "./serve.ts";
 
 const handler: LoopbackHandler = async () => ({ result: { status: 200, headers: {}, body: "" } });
 

@@ -22,48 +22,14 @@
  * Value-only: the only state is what a returned closure carries.
  */
 
-import {
-	createServer,
-	type IncomingHttpHeaders,
-	type IncomingMessage,
-	type Server,
-	type ServerResponse,
-} from "node:http";
-import type { ArmTimer, RepeatTimer } from "../../host/timer.ts";
-import { jsonHeaders } from "./headers.ts";
-import { type ServeResponse, redirectResponse, textResponse } from "./response.ts";
-import { parseRequestUrl } from "./router.ts";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import { jsonHeaders } from "@gavin-hu/pi-bytefly/lib/surface/http/headers.ts";
+import type { IdleGrace, LoopbackHandler, LoopbackReply } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import { type ServeResponse, redirectResponse, textResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
+import { parseRequestUrl } from "@gavin-hu/pi-bytefly/lib/surface/http/router.ts";
 import { bindHost, createCloser, respond } from "./server.ts";
-import { createSinks, type EventSink, type IdleGrace, type SinkRegistry } from "./sink.ts";
-
-/** One request as a route sees it: the envelope, and a body already capped. */
-export interface LoopbackRequest {
-	/** Upper-cased method, e.g. `GET`. */
-	method: string;
-	/** The request target, path and query, relative to the mount's prefix. */
-	url: string;
-	/** Headers exactly as the socket carried them; the router applies its `Host` rule. */
-	headers: IncomingHttpHeaders;
-	/** The body, read up to the cap; `""` for every method when no cap was set. */
-	body: string;
-}
-
-/** What a route answers with. */
-export interface LoopbackReply {
-	/** The response to write. A `stream` one needs `openSink` to go with it. */
-	result: ServeResponse;
-	/**
-	 * Runs once, on whichever comes first of the response reaching the wire and the
-	 * socket closing — the point a route may settle a session without a client
-	 * seeing a dropped connection.
-	 */
-	afterResponse?: () => void;
-	/** Open the reply as an event stream; the returned function detaches it. */
-	openSink?: (sink: EventSink) => () => void;
-}
-
-/** One request in, one reply out. A throw is answered as a plain 500. */
-export type LoopbackHandler = (request: LoopbackRequest) => Promise<LoopbackReply> | LoopbackReply;
+import { createSinks, type SinkRegistry } from "./sink.ts";
 
 /** One page's claim on a path prefix. */
 export interface ServedMount {

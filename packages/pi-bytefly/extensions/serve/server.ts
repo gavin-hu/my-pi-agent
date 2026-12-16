@@ -2,9 +2,9 @@
  * The socket primitives `serveHttp` is built from: bind, write a response out, and
  * close.
  *
- * Internal to the layer: an extension starts a server through
- * `serveHttp`, which composes these, so this module is reached from `lib/http`
- * and its own suite — not from the barrel. Everything here is behavior a caller
+ * Internal to the layer: a page starts a server through `serveHttp`, which
+ * composes these, so this module is reached from `serve.ts` and its own suite —
+ * not from the kit's barrel. Everything here is behavior a caller
  * cannot get right by accident: a bind on an address the caller names (loopback
  * unless it asked for more), an accept-level `error` listener so a transient
  * failure cannot take the host down, a `HEAD` that sends headers and no body, a
@@ -16,8 +16,8 @@
 
 import { createReadStream } from "node:fs";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
+import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
 import { settle } from "./compress.ts";
-import type { ServeResponse } from "./response.ts";
 
 /**
  * Bind `server` to `host:port` and resolve the port it actually bound (`0` asks
