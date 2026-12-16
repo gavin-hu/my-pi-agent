@@ -225,15 +225,10 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		// stamps after the command it ran.
 		write: async (kind, report = {}, at = now) => {
 			const { mutate } = await runtime.defer.writes.get();
-			const written = await mutate(
-				store,
-				action as AnyVerb,
-				me,
-				at,
-				card,
-				{ ...kind, ...labelled },
-				{ ...report, ...labelled },
-			);
+			const written = await mutate(store, action as AnyVerb, me, at, card, { ...kind, ...labelled }, cross, {
+				...report,
+				...labelled,
+			});
 			if ((written as { isError?: boolean }).isError !== true) {
 				await deps.afterWrite?.(ctx).catch(() => undefined);
 			}

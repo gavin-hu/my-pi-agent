@@ -102,10 +102,9 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 						priority: args.priority,
 						dependsOn: args.dependsOn,
 					},
-					// An edit that changes an `execute` card's paths changes what it holds: the diff claims what
-					// it added and releases what it removed. Its retirement sentence is `mutate`'s, read from the
-					// write's own locked cards rather than a pre-read a concurrent sign could make stale.
-					{ cross: call.cross },
+					// An edit that changes an `execute` card's paths changes what it holds: the write path's
+					// crossing diffs them. Its retirement sentence is `mutate`'s, read from the write's own
+					// locked cards rather than a pre-read a concurrent sign could make stale.
 				);
 			}
 			case "take": {
@@ -126,7 +125,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				const from = typeof args.from === "string" ? args.from.trim() : "";
 				// Without `from` this is the holder letting go of its own card; with it, the caller is taking
 				// a card back and names the holder it means, which the rule then has to allow.
-				if (from === "") return await call.write({ kind: "release" }, { cross: call.cross });
+				if (from === "") return await call.write({ kind: "release" });
 				return await releaseFrom(call, raw, from);
 			}
 			case "resume":
@@ -231,7 +230,6 @@ async function releaseFrom(call: CardCall, raw: string, from: string): Promise<C
 	// card as it was.
 	const { reclaimOp } = await call.runtime.defer.writes.get();
 	return await call.write(await reclaimOp(call.runtime, call.store, raw, call.ctx.cwd), {
-		cross: call.cross,
 		notice: async (current, result) => {
 			const { deliverNotice } = await call.runtime.defer.notices.get();
 			const previous = result.ok && result.previous !== undefined ? result.previous : current;
@@ -278,7 +276,7 @@ async function resumeCard(call: CardCall, raw: string, args: CardArgs): Promise<
 		lane: "execute" as const,
 		...(proved === undefined ? {} : { artifact: proved }),
 	};
-	return await call.write(op, { cross: call.cross });
+	return await call.write(op);
 }
 
 /** `close`: end a card in `execute`, recording the merge the caller names. */
@@ -324,7 +322,7 @@ async function closeCard(call: CardCall, raw: string, args: CardArgs): Promise<C
 		// one fact that door needs, read only for a `done`.
 		...(await holderFact(call.runtime, call.store, raw, call.ctx.cwd)),
 	};
-	return await call.write(op, { cross: call.cross });
+	return await call.write(op);
 }
 
 /** `park`: set a card aside, in its lane or in the pool, with the one line saying why. */
@@ -357,16 +355,13 @@ async function park(call: CardCall, raw: string, args: CardArgs): Promise<CallRe
 	const pen = effectiveAuthority(call.store.config().authority, card.contract);
 	const escalated = parkEscalation({ authority: pen, actor: call.me, rawReason: args.reason });
 	if ("error" in escalated) return refusal(call.action, call.me, escalated.error, card);
-	return await call.write(
-		{
-			kind: "move",
-			lane: "blocked",
-			why: args.why,
-			reason: args.reason,
-			...until,
-		},
-		{ cross: call.cross },
-	);
+	return await call.write({
+		kind: "move",
+		lane: "blocked",
+		why: args.why,
+		reason: args.reason,
+		...until,
+	});
 }
 
 /**

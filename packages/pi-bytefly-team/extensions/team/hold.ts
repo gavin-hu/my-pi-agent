@@ -81,6 +81,9 @@ export async function holdLine(door: Door, ctx: ExtensionCommandContext, parsed:
 		return { text: `board: hold ${cardRef(id)} failed — ${messageOf(error)}`, tone: "error" };
 	}
 	if (!result.ok) return { text: `board: ${result.error}`, tone: "info" };
+	// A hold takes the card out of `execute`, so the bus frees the paths it held; a lift re-claims
+	// them through the same write path's rule.
+	if (result.changed) await door.session.cross(ctx, result).catch(() => undefined);
 	return { text: heldLine(cardRef(id)), tone: "info" };
 }
 
