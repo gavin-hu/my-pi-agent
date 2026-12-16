@@ -190,7 +190,7 @@ function prepare(
 	if (place === "archive" && op.kind !== "drop" && op.kind !== "archive") return { error: closedArchive(card) };
 	switch (op.kind) {
 		case "claim":
-			return claim(card, actor, board, config.wip, op.ownerLabel);
+			return claim(card, actor, board, config.wip, op.ownerLabel, op.artifact);
 		case "release":
 			return release(card, actor, op.ownerLabel);
 		case "move":
