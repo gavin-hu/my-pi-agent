@@ -210,8 +210,7 @@ describe("claim targets", () => {
 		});
 		// A name is not an address any more (card #1059), so the miss says which door reaches one.
 		expect(resolveRecipients(sessions, "missing", "s1")).toEqual({
-			error:
-				'no active session "missing"; a teammate\'s name is not an address — `team ask` or `team assign` reaches it.',
+			error: 'no active session "missing"; a teammate\'s name is not an address — `team send` reaches it.',
 		});
 	});
 });

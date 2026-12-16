@@ -482,7 +482,7 @@ export function resolveRecipients(
 			// a door of its own worth naming.
 			error: gone
 				? `no active session "${target}" — its process is gone.`
-				: `no active session "${target}"; a teammate's name is not an address — \`team ask\` or \`team assign\` reaches it.`,
+				: `no active session "${target}"; a teammate's name is not an address — \`team send\` reaches it.`,
 		};
 	}
 	// The sender is its own recipient whatever its record says, which is what a note to itself is.
