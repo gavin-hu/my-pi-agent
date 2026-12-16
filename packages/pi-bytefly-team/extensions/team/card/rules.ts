@@ -218,7 +218,7 @@ function prepare(
 		case "landing":
 			return recordLanding(card, op, now);
 		case "offer":
-			return offer(card, now, board, config.wip, op.ownerLabel, op.to);
+			return offer(card, now, board, config.wip, op.ownerLabel, op.to, op.artifact);
 		case "shelve":
 			return shelve(card, op, actor, now);
 		case "unshelve":
