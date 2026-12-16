@@ -18,7 +18,7 @@ import { namedRows } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { actorOf, wordOf } from "./card/session.ts";
 import { boardHarness, takeSeatFor } from "../../../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../../../test/helpers/board-command.ts";
-import { writeJoinedRecord } from "../../../../test/helpers/bus.ts";
+import { removeBusRecord, writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
@@ -185,13 +185,18 @@ describe("the seat and the team", () => {
 	 */
 	async function teamFixture(options: { joined?: boolean } = {}) {
 		const clock = { now: NOW };
-		const harness = boardHarness({ track: temps.track, clock: () => clock.now });
+		const harness = boardHarness({ track: temps.track, clock: () => clock.now, now: NOW });
 		// The tool a loaded bus is: `busLoaded` reads the registered names, not the active set.
 		harness.fake.pi.registerTool({ name: "team" });
+		let joinedFile: string | undefined;
 		if (options.joined !== false) {
 			// A member the bus holds, with no name: membership is the roster's answer (#1099).
 			const id = harness.ctx.sessionManager.getSessionId();
-			writeJoinedRecord(await harness.runtime.busDir(harness.ctx.cwd), { id, label: "team-lead", lastSeen: NOW });
+			joinedFile = writeJoinedRecord(await harness.runtime.busDir(harness.ctx.cwd), {
+				id,
+				label: "team-lead",
+				lastSeen: NOW,
+			});
 		}
 		board(harness.fake.pi, { session: harness.runtime, page: pageWithNoRecording() });
 		for (const start of harness.fake.handlers.get("session_start") ?? []) await start({}, harness.ctx);
@@ -204,7 +209,7 @@ describe("the seat and the team", () => {
 			return { lines: made.notifications, ctx: made.ctx };
 		};
 		const dir = async () => (await harness.runtime.store(harness.cwd)).dir;
-		return { harness, lead, dir };
+		return { harness, lead, dir, joinedFile };
 	}
 
 	test("`/lead take` takes the seat of a member, and joins nobody", async () => {
@@ -311,6 +316,17 @@ describe("the seat and the team", () => {
 
 		expect((await readSeat(await dir())).kind).toBe("lease");
 		expect(harness.fake.pi.getActiveTools()).not.toContain("plan");
+	});
+
+	test("a membership stand-down clears the chip on the next turn", async () => {
+		const { harness, joinedFile } = await teamFixture();
+		if (joinedFile === undefined) throw new Error("the fixture joined no one");
+		await takeSeatFor(harness);
+		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
+		expect(harness.ctx.statuses.get(STATUS_KEYS.leadMode)).toBe(`${GLYPHS.lead} lead · 10m`);
+		removeBusRecord(joinedFile);
+		for (const starter of harness.fake.handlers.get("before_agent_start") ?? []) await starter({}, harness.ctx);
+		expect(harness.ctx.statuses.has(STATUS_KEYS.leadMode)).toBe(false);
 	});
 });
 
