@@ -522,7 +522,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 				if (refused !== undefined) throw new Error(refused);
 			}
 			// Role words resolve before name lookup, never falling back to a session with that label.
-			const { roleAddressOf } = await import("@gavin-hu/pi-bytefly/lib/record/team/role-address.ts");
+			const { roleAddressOf } = await import("../role/role-address.ts");
 			const address = roleAddressOf(input.to);
 			if (address === undefined && settled.fields.reason !== undefined) {
 				throw new Error("`reason` is only for a send addressed to `person`.");

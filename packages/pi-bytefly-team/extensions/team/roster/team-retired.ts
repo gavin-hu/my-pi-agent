@@ -20,9 +20,9 @@
 
 import { randomBytes } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
-import { hasErrorCode, messageOf } from "../../base/errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "../../host/files.ts";
-import { labelKey } from "../session/who.ts";
+import { hasErrorCode, messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { asTeamNames, TEAM_VERSION, teamFile, type TeamNames } from "./retirement.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { renameInto } from "../board/write.ts";

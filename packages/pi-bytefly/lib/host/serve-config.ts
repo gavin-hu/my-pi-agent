@@ -3,7 +3,7 @@
  * `bytefly.json` (global then project, project wins).
  *
  * `port` — `0`, the default — takes the project's own port: its repository key hashed
- * into the band `lib/surface/http/port.ts` holds, so a session that starts again lands where a
+ * into the band the serve extension’s `port.ts` holds, so a session that starts again lands where a
  * bookmark already points and two repositories do not compete for one number. A
  * positive value pins the session's server, so every page it serves keeps the address a
  * bookmark already points at. Either way a port another process holds costs the start

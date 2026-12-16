@@ -20,14 +20,11 @@
 
 import { readdir, readFile, rename } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode } from "../../base/errors.ts";
+import { hasErrorCode } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { LEGACY_DIR, LEGACY_DONE_DIR } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import { retireName, type TeamFile } from "./team-retired.ts";
 
-/** The directory the old store lived in. */
-export const LEGACY_DIR = "standings";
-
-/** What it is renamed to, which is how a second run knows the work is done. */
-export const LEGACY_DONE_DIR = "standings.v1";
+export { LEGACY_DIR, LEGACY_DONE_DIR };
 
 /** One retirement as the old files carried it. */
 export interface LegacyRetirement {

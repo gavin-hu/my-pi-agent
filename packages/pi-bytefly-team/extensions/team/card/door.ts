@@ -46,6 +46,7 @@ import { recordParkEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/esca
 import { type CardType, type Priority } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import { indexOf } from "../board/links.ts";
+import { writerOf } from "../board/lock.ts";
 import { gonePlans } from "./artifact.ts";
 import { type BoardConfig, boardConfigReader, DEFAULT_BOARD_CONFIG } from "./config.ts";
 import { applyOp, createCard, mayOp } from "./rules.ts";
@@ -275,12 +276,11 @@ export function createStore(
 	const config: () => BoardConfig = typeof given === "function" ? given : () => given ?? DEFAULT_BOARD_CONFIG;
 	/** The floor's names, loaded by the first call that needs one and never at registration. */
 	let layout: Promise<typeof import("@gavin-hu/pi-bytefly/lib/record/board/path.ts")> | undefined;
-	/** The floor's writer, loaded by the first write and never by a read. */
-	let writer: Promise<typeof import("@gavin-hu/pi-bytefly/lib/record/board/write.ts")> | undefined;
+	/** The board's writer, loaded by the first write and never by a read. */
+	const write = writerOf;
 	/** The three piles, joined once: {@link layout} is what names them. */
 	let piles: Piles | undefined;
 	const names = () => (layout ??= import("@gavin-hu/pi-bytefly/lib/record/board/path.ts"));
-	const write = () => (writer ??= import("@gavin-hu/pi-bytefly/lib/record/board/write.ts"));
 	const paths = async (): Promise<Piles> => (piles ??= (await names()).boardPaths(dir));
 
 	/** The digest of the plan a card names, as `speaks()` reads it; undefined when it cannot be read. */
@@ -363,7 +363,7 @@ export function createStore(
 		await ensure();
 		// The counter's module loads with the first add rather than with the extension: the entry
 		// budgets in `test/dependencies.test.ts` may only fall, so a board that never adds pays nothing.
-		const { nextCardId } = await import("@gavin-hu/pi-bytefly/lib/record/board/id.ts");
+		const { nextCardId } = await import("../board/id.ts");
 		const { publishCard } = await write();
 		const { cards, ended, archive } = await paths();
 		for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
@@ -390,7 +390,7 @@ export function createStore(
 			// against and the link it would close are the board's facts, not the card's. A lock a
 			// live writer held throughout the wait is one more pass.
 			await options.beforeWrite?.(id, op.kind);
-			const { lockBoard } = await import("@gavin-hu/pi-bytefly/lib/record/board/lock.ts");
+			const { lockBoard } = await import("../board/lock.ts");
 			const lock = await lockBoard(lockDir);
 			if (lock === undefined) {
 				changedUnderneath = true;
