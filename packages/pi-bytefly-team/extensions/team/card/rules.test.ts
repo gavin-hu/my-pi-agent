@@ -194,16 +194,44 @@ describe("a named offer", () => {
 		const card = stepOf(approved(), { kind: "release" }, CORE);
 		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
 		const full = [pulled("1", CORE), pulled("2", OTHER), pulled("3", DROPPED)];
-		expect(accepted(applyOp(card, { kind: "offer" }, LEAD, NOW, boardOf(...full, card), config)).changed).toBe(true);
+		expect(
+			accepted(applyOp(card, { kind: "offer", artifact: provedFor(card) }, LEAD, NOW, boardOf(...full, card), config))
+				.changed,
+		).toBe(true);
 	});
 
 	test("an approved released card is refused an offer when execute is full, though plan has room", () => {
 		const card = stepOf(approved(), { kind: "release" }, CORE);
 		const config: BoardConfig = boardConfig({ wip: { perOwner: 20, plan: 3, execute: 5 } });
 		const full = ["1", "2", "3", "5", "6"].map((id) => ready(id, CORE));
-		expect(refusal(applyOp(card, { kind: "offer" }, LEAD, NOW, boardOf(...full, card), config))).toBe(
+		expect(
+			refusal(applyOp(card, { kind: "offer", artifact: provedFor(card) }, LEAD, NOW, boardOf(...full, card), config)),
+		).toBe(
 			"#4 cannot be offered: 5 cards are already executing (the limit is 5); finish, block, or release one first.",
 		);
+	});
+
+	test("an approved released card asks execute's contract and plan gates when offered", () => {
+		const released = stepOf(approved(), { kind: "release" }, CORE);
+		const gone = { error: "the plan recorded for #4 is gone" };
+		expect(refusal(applyOp(released, { kind: "offer", artifact: gone }, LEAD, NOW, boardOf(released)))).toBe(
+			gone.error,
+		);
+		const contract = { ...LEGACY_CONTRACT };
+		const legacy: Card = {
+			...released,
+			contract: {
+				...contract,
+				approved: {
+					by: PERSON_SIGN,
+					at: NOW,
+					evidence: promiseEvidence({ contract, planPath: released.planPath }),
+				},
+			},
+		};
+		expect(
+			refusal(applyOp(legacy, { kind: "offer", artifact: provedFor(legacy) }, LEAD, NOW, boardOf(legacy))),
+		).toContain("missing: verify.");
 	});
 });
 

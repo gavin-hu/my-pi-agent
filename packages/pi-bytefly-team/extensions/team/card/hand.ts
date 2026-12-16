@@ -24,7 +24,7 @@ import type { BoardStore } from "./door.ts";
 import { refusalFor } from "./door.ts";
 import { formatOffer, formatOfferFailure, formatOfferUnsent, noTeamLine } from "./hand-text.ts";
 import { actorFor, composeNotice, type NoticeKind } from "./notice.ts";
-import type { CardOp } from "./answer.ts";
+import type { CardOp, ArtifactProof } from "./answer.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { ambiguousLabel, lookupPeer, type PeerRow, peersWithAlarm } from "../roster/who.ts";
 import type { BoardSession } from "./session.ts";
@@ -46,6 +46,8 @@ export interface HandCall {
 	to: string;
 	/** The line to send with it. */
 	note: string | undefined;
+	/** The plan proof an execute-bound offer asks, as `claim` receives one. */
+	artifact?: ArtifactProof;
 }
 
 /** Offer the card to a peer, or to every live one. */
@@ -103,7 +105,10 @@ async function offer(
 	target?: CardOwner,
 ): Promise<CallResult> {
 	const { store, me } = call;
-	const op: CardOp = target === undefined ? { kind: "offer", ...labelled } : { kind: "offer", to: target, ...labelled };
+	const op: CardOp =
+		target === undefined
+			? { kind: "offer", ...labelled, ...(call.artifact === undefined ? {} : { artifact: call.artifact }) }
+			: { kind: "offer", to: target, ...labelled, ...(call.artifact === undefined ? {} : { artifact: call.artifact }) };
 	const refused = await refusalFor(store, card, op, me);
 	if (refused !== undefined) return refusal("hand", me, refused, card);
 	const written = await writeOnce(call, card, op, (current, reason) => formatOfferFailure(current, reason));

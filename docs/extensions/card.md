@@ -21,7 +21,7 @@ card, and the other fifteen take an `id` — a call with an id is a card's verb,
 | What you want | What to do |
 |---|---|
 | See one card | `card show 4` — lane, owner, contract, notes, and whether its plan file is still there |
-| Take a card | `card take 4` — into `plan`, owned by this session, if the lane has room |
+| Take a card | `card take 4` — into the lane its facts derive (`plan`, or `execute` with a speaking approval), owned by this session, if the lane has room |
 | Give it back | `card release 4` — to `backlog`; `from <owner>` takes back a stopped owner's |
 | Fix what it says | `card edit 4 title … paths … type … priority … dependsOn …`; `[]` clears a list and `type ""` clears the kind |
 | Move it on | `card resume 4` opens the lane its facts allow — off a park, off the shelf, or from `plan` once approved — and `card close 4` ends it in `execute`, recording the merge; the refusal names the one fact missing |
@@ -51,7 +51,7 @@ Claim card 1 and design it before writing anything.
 ```
 
 It calls `card({ action: "take", id: "1" })`, which puts the card in `plan` and names the next step: record the plan
-with `card`, save it, then the contract that points at it. The card is yours until you release it, and `/board sign 1`
+with `card`, save it, then the contract that points at it — while a card carrying a speaking approval enters `execute` and names `card present` for the spot-check instead. The card is yours until you release it, and `/board sign 1`
 refuses until a plan file in this repository's store is named. [Work a board](../tutorials/first-board.md) walks the
 rest: contract, approval, execute, review, done.
 
@@ -73,7 +73,7 @@ releases every claim it holds that no card of its own still works in, so a card 
 reclaimed or landed by another pane frees its paths then — not when the session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
 from an owner whose record says quiet or gone, with the card's previous state described in the notice it sends.
 `hand` records the offer first and sends the message second, so a send that fails leaves the card offered and
-the message owed — running it again is the retry, and `offeredTo` names the peer it was addressed to. An offer is
+the message owed — running it again is the retry, and `offeredTo` names the peer it was addressed to. An offer checks the same gates a claim would, so it cannot advertise a card a claim would refuse. An offer is
 answered and never withdrawn: no verb takes one back, so it stays on the card (`offered: <age>, and nobody took it`) until a claim takes the card or a park or drop ends it; repeating `hand` refreshes it or names another peer. `hand` needs a team, since the message goes to a session name a peer resolves, and refuses `to` yourself (`take` is that act).
 
 **The two gates.** `present` is one verb over two gates because the lane already knows which is open: in `plan` it presents the contract and its plan proof, and past `execute` it presents the finished run. The approval gate is the pen's, and every gate names the hand that answers it by one rule (`penHand`): `a person` signs at the keyboard (`/board sign <id>`), `the seat` signs as `card sign <id>` when `team.pen.authority` is `lead` and this session holds the seat, and `no seat held` names `/lead take` at a keyboard or `/board sign <id>` — so a session-only repository stops in `plan` with the keyboard as the stated remedy rather than a dead end. One rule and its three hand words reach the refusal, the missing line, `present`'s next line, the sign notice and the page's rows (`HAND_WORDS`). A plain review is also open to an independent live session other than the holder, with an id: it signs `card sign <id>` and the record says `authority: reviewer`, apart from the pen — a board's `team.pen.authority` and a contract's `authority` govern the pen only. The review gate runs the contract's `verify` command first, in the tree

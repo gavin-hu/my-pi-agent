@@ -29,14 +29,18 @@ import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { ranClause } from "../round/round-text.ts";
 
 /**
- * What a claim adds to the card: the next step, in the order the board enforces.
+ * What a claim adds to the card: the next step, in the order its resulting lane enforces.
  *
  * A claim is the one call that commits a session to a card, and the board will not record
  * that card's plan until one exists — so the call that opens the work is the one place the
- * order has to be said. It is a line of the transcript, not a field: nothing reads it back.
+ * order has to be said. A card an approval already speaks for lands in `execute` and owes the
+ * spot-check instead. It is a line of the transcript, not a field: nothing reads it back.
  */
-export const CLAIM_NEXT =
-	"  next: design it in plan mode, `plan` action `write`, then `contract` with the path it returned";
+export function claimNext(card: Pick<Card, "lane">): string {
+	return card.lane === "execute"
+		? "  next: `card present` for the spot-check the merge needs"
+		: "  next: design it in plan mode, `plan` action `write`, then `contract` with the path it returned";
+}
 
 /**
  * One card: the headline, then the state a reader needs in order to act on it.

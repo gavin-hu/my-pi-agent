@@ -12,7 +12,7 @@ import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { buildRound } from "@gavin-hu/pi-bytefly-team/extensions/team/board/round.ts";
 import { formatRound } from "@gavin-hu/pi-bytefly-team/extensions/team/round/round-text.ts";
 import { missingSign } from "@gavin-hu/pi-bytefly-team/extensions/team/card/lead.ts";
-import { CLAIM_NEXT, formatBoard, formatCard } from "@gavin-hu/pi-bytefly-team/extensions/team/card/row.ts";
+import { claimNext, formatBoard, formatCard } from "@gavin-hu/pi-bytefly-team/extensions/team/card/row.ts";
 import { slugify } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
 import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import type { BoardDetails } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
@@ -266,7 +266,7 @@ export const BOARD_FIXTURES: ToolFixture[] = [
 		identity: "#5",
 		args: { action: "take", id: "5" },
 		result: {
-			content: [{ type: "text", text: [formatCard(TAKEN), CLAIM_NEXT].join("\n") }],
+			content: [{ type: "text", text: [formatCard(TAKEN), claimNext(TAKEN)].join("\n") }],
 			details: { action: "take", me: ME, card: TAKEN } as BoardDetails,
 		},
 	},

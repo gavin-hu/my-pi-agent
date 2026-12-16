@@ -15,6 +15,7 @@ import { bench, claimedWithContract, flushFixture } from "../../../../test/helpe
 import { executableWith, signingBoard } from "../../../../test/helpers/board-command.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
+import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 
 const temps = makeTempTracker();
 afterAll(() => {
@@ -55,6 +56,7 @@ describe("the tool's write path crosses every lane change", () => {
 		const taken = await taker.callCard({ action: "take", id: "1" });
 		expect(taken.details.error).toBeUndefined();
 		expect(taken.details.card?.lane).toBe("execute");
+		expect(boardResultText(taken)).toContain("next: `card present`");
 		expect(taken.details.held).toBe("claimed 1 path");
 		expect(claims.sent).toEqual([{ call: "claim", paths: ["src/api"] }]);
 	});
