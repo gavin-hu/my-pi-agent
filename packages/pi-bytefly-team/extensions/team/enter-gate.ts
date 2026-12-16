@@ -30,13 +30,12 @@ import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 export type EnterHatch = "team" | "solo";
 
 /** The clause both hatches open with, so they cannot drift about what the claim is for. */
-const CLAIM =
-	"take one (`card take <id>`, and `board read` shows the pool) so the plan has a card to record it against";
+const CLAIM = "take one (`card take <id>`, and `card list` shows the pool) so the plan has a card to record it against";
 
 /** What each build can offer instead of a claim. */
 const HATCH: Record<EnterHatch, string> = {
-	team: "`board add` opens one, or `/team leave` plans without the board",
-	solo: "`board add` opens one",
+	team: "`card add` opens one, or `/team leave` plans without the board",
+	solo: "`card add` opens one",
 };
 
 /**

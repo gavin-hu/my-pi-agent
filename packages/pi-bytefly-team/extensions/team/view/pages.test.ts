@@ -108,7 +108,7 @@ describe("the document", () => {
 		const page = pageOf("works");
 		// The page cannot add a card, so the empty state names the command that can; a filter that
 		// matches nothing reuses the block with its own sentence and one way back.
-		expect(page).toContain("<code>board add</code>");
+		expect(page).toContain("<code>card add</code>");
 		expect(page).toContain('id="board-no-match-clear" hidden>Clear filter</button>');
 		// The sheet says what a dialog keeps, so a key that does nothing is not read as broken.
 		expect(page).toContain("In a dialog, /, t and ? wait; Esc closes it, and j and k still walk the cards inside it.");
