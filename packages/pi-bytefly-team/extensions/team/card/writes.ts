@@ -70,12 +70,14 @@ export async function holderFact(
  */
 export interface WriteReport {
 	/**
-	 * The line that follows the row: a sentence the door already knows.
+	 * The line that follows the row: a sentence the door already knows, or one read from the card
+	 * the write left so a verb whose outcome depends on the resulting lane (a claim into `plan` or
+	 * `execute`) can name the step that lane owes.
 	 *
 	 * The one line a write itself decides — an `edit` retiring a sign from the card it read under its lock —
 	 * is `mutate`'s, because only the write holds both the card it read and the card it left.
 	 */
-	next?: string;
+	next?: string | ((card: Card) => string);
 	/**
 	 * The clause a write that owes a notice carries: who was told, or why nobody.
 	 *
@@ -138,7 +140,7 @@ export async function mutate(
 		action === "edit" && result.changed && result.previous !== undefined
 			? droppedLine(result.previous, result.card)
 			: undefined;
-	const next = report.next ?? retired;
+	const next = (typeof report.next === "function" ? report.next(card) : report.next) ?? retired;
 	const body = [
 		formatCard(row),
 		next,

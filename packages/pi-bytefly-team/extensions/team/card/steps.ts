@@ -217,13 +217,20 @@ function enter(
 	fields: Partial<Card>,
 	artifact?: ArtifactProof,
 ): { error: string } | { fields: Partial<Card>; changed: true } {
-	for (const need of lane === "execute" ? needsOf("execute") : []) {
-		const refusal = unmet(need, card, board, artifact);
-		if (refusal !== undefined) return { error: refusal };
-	}
+	const refused = unmetLane(lane, card, board, artifact);
+	if (refused !== undefined) return { error: refused };
 	const full = wipRefusal(lane, [...board.values()], limits, card.lane);
 	if (full !== undefined) return { error: `${cardRef(card.id)} cannot enter ${lane}: ${full}` };
 	return { changed: true, fields: { ...fields, lane } };
+}
+
+/** The card and lane gates a lane entry asks, shared by `enter` and an offer to the same lane. */
+function unmetLane(lane: "plan" | "execute", card: Card, board: BoardIndex, proof?: ArtifactProof): string | undefined {
+	for (const need of lane === "execute" ? needsOf("execute") : []) {
+		const refusal = unmet(need, card, board, proof);
+		if (refusal !== undefined) return refusal;
+	}
+	return undefined;
 }
 
 /** Why a forward move's requirement is not met, or `undefined` when it is. */
@@ -278,8 +285,7 @@ export function note(card: Card, raw: unknown, actor: Actor, now: number, ownerL
 
 /**
  * Write the contract and the plan file it is executed against: the wording and the plan are what an
- * approval covers, so a changed line or a different file drops the signature. A path another card
- * records is refused, because one plan is one card's.
+ * approval covers, so a changed line or a different file drops the signature; a path another card records is refused.
  */
 export function contractOp(
 	card: Card,
@@ -289,8 +295,7 @@ export function contractOp(
 	config: BoardConfig,
 ): Prepared {
 	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; its plan cannot change.` };
-	// `execute` re-plans too: changing the promise is what drops the approval, and only this write
-	// can do it, so a card goes back to `plan` by being re-planned here.
+	// `execute` re-plans too: changing the promise drops the approval, so a card returns to `plan` here.
 	if (card.lane !== "plan" && card.lane !== "execute") {
 		return { error: `${cardRef(card.id)} is in ${card.lane}; its contract is written in plan or execute.` };
 	}
@@ -329,11 +334,10 @@ export function contractOp(
 	const rePointed = parsedPlan.path !== card.planPath;
 	if (rePointed) fields.planPath = parsedPlan.path;
 	if (Object.keys(changed).length > 0) fields.contract = mergedContract(card.contract, changed);
-	// A sign names the promise *and* its plan file, so re-pointing the card is a change to what was approved
+	// A sign names the promise *and* its plan file, so re-pointing the card changes what was approved
 	// even when the four lines are the same: keeping it would swap the artifact after a peer read the old one.
 	else if (rePointed && card.contract?.approved !== undefined) fields.contract = mergedContract(card.contract, {});
-	// A re-plan always drops the sign, even when the wording is the same: the executing card's
-	// approval was for the promise it left, and a re-plan is a new agreement to read again.
+	// A re-plan always drops the sign: the executing card's approval was for the promise it left.
 	if (fromExecute && fields.contract === undefined) fields.contract = mergedContract(card.contract, {});
 	// A re-plan is a new agreement: the spot-check that vouched for the old one stops with the approval.
 	if (fields.contract !== undefined) fields.review = undefined;
@@ -350,11 +354,9 @@ export function contractOp(
 	return { changed: true, fields, ...(ready ? { notice: "ready" as const } : {}) };
 }
 
-/**
- * Approve the contract: the person at the keyboard says the wording a session presented is right.
+/** Approve the contract: the person at the keyboard says the wording a session presented is right.
  * The holder is refused (release first), a session with no pen is told what the gate takes, and a card
- * nobody presented is told which call presents it. `text` is noted with the sign.
- */
+ * nobody presented is told which call presents it. `text` is noted with the sign. */
 export function approve(
 	card: Card,
 	op: Extract<CardOp, { kind: "approve" }>,
@@ -377,21 +379,17 @@ export function approve(
 		return { error: `${cardRef(card.id)} is in ${card.lane}; a contract is approved in plan.` };
 	}
 	const missing = missingContractFields(contract);
-	// One refusal for both shapes: a card with no contract names every field, and one with a
-	// line still blank names the blank one. A complete contract is never undefined, so the
-	// check above is also what narrows it. The wording is asked about before the plan, because
-	// a card without one has no plan to have lost — `contract` records the two together.
+	// One refusal for both shapes: a card with no contract names every field, and one with a line still
+	// blank names the blank one; the wording is asked before the plan, because a card without one has none.
 	if (contract === undefined || missing.length > 0) {
 		const gaps = missing.length === 0 ? "" : `: ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} missing`;
 		return { error: `${cardRef(card.id)} has no contract to approve yet${gaps}.` };
 	}
-	// The sign covers the file as well as the promise, so the plan is proved here too: an approval that
-	// covered a plan already gone would be a signature on nothing. Order matches `move`'s requirement list.
+	// The sign covers the file as well as the promise, so the plan is proved here too. Order matches `move`.
 	const unproved = unmet("artifact", card, board, op.artifact);
 	if (unproved !== undefined) return { error: unproved };
-	// The approval is what opens `execute` — the lane derives from the evidence it writes — so the gates
-	// that lane owes are asked at the sign rather than at a second move: an unfinished dependency and a
-	// full lane both refuse the pen, not a later call the model might forget.
+	// The approval opens `execute` by derivation, so the lane's gates are asked at the sign rather than
+	// at a later move: an unfinished dependency and a full lane both refuse the pen.
 	if (!signed) {
 		const waiting = waitingOn(card, board);
 		if (waiting !== undefined) return { error: waiting };
@@ -399,7 +397,7 @@ export function approve(
 		if (full !== undefined) return { error: `${cardRef(card.id)} cannot enter execute: ${full}` };
 	}
 	// The ask is asked after the card's own state and before the note: a card that cannot be signed at all,
-	// or whose plan is gone, is the answer worth reading first, and the note is the account *of* a presentation.
+	// or whose plan is gone, is the answer worth reading first; the note is the account *of* a presentation.
 	const nothing = signed ? undefined : requestRefusal(card);
 	if (nothing !== undefined) return { error: nothing };
 	const noted = signNote(card, op.text, actor, now);
@@ -486,12 +484,9 @@ export function edit(card: Card, op: Extract<CardOp, { kind: "edit" }>, actor: A
 }
 
 /**
- * Record that the card was offered, and to whom when the caller named a peer.
- *
- * The same preconditions a claim would meet, asked here before anything is sent so an offer sends no
- * message for work nobody can pick up: a held or finished card, one waiting on unfinished work, and a
- * full `plan` lane. Re-offering refreshes the age rather than refusing as a no-op, and naming a peer
- * writes the addressee and no owner: an offer is advice, so anyone may still claim the card.
+ * Record that the card was offered, and to whom when the caller named a peer. It asks what a claim
+ * would ask before sending, so an offer advertises no card a claim would refuse (held, finished,
+ * waiting, lane gates or full); re-offering refreshes the age, and a named peer stays advice.
  */
 export function offer(
 	card: Card,
@@ -500,6 +495,7 @@ export function offer(
 	limits: WipLimits,
 	ownerLabel?: string,
 	to?: CardOwner,
+	artifact?: ArtifactProof,
 ): Prepared {
 	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be offered.` };
 	if (card.owner !== undefined) return { error: heldBy(card, ownerLabel) };
@@ -509,7 +505,10 @@ export function offer(
 	}
 	const waiting = waitingOn(card, board);
 	if (waiting !== undefined) return { error: waiting };
-	const full = wipRefusal(claimLane(card), [...board.values()], limits);
+	const lane = claimLane(card);
+	const gated = unmetLane(lane, card, board, artifact);
+	if (gated !== undefined) return { error: gated };
+	const full = wipRefusal(lane, [...board.values()], limits);
 	if (full !== undefined) return { error: `${cardRef(card.id)} cannot be offered: ${full}` };
 	return { changed: true, fields: { offeredAt: now, offeredTo: to }, notice: "offer" };
 }

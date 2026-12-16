@@ -29,7 +29,7 @@ import { refusal } from "./answer.ts";
 import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } from "./call.ts";
 import { handCard } from "./hand.ts";
 import type { CardArgs } from "./params.ts";
-import { CLAIM_NEXT } from "./row.ts";
+import { claimNext } from "./row.ts";
 import type { BoardSession } from "./session.ts";
 
 /** What one call hands the card's dispatch: the tool's seams, the session, and the arguments. */
@@ -118,7 +118,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				const proof = await call.proofOf(raw);
 				return await call.write(
 					{ kind: "claim", ...(proof?.artifact === undefined ? {} : { artifact: proof.artifact }) },
-					{ next: CLAIM_NEXT },
+					{ next: claimNext },
 				);
 			}
 			case "release": {
@@ -144,7 +144,8 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 				return await signCard(call, raw);
 			case "resign":
 				return await resignCard(call, raw);
-			case "hand":
+			case "hand": {
+				const proof = await call.proofOf(raw);
 				return await handCard({
 					pi: call.pi,
 					runtime: call.runtime,
@@ -157,7 +158,9 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 					id: raw,
 					to: typeof args.to === "string" ? args.to.trim() : "",
 					note: typeof args.note === "string" ? args.note : undefined,
+					...(proof?.artifact === undefined ? {} : { artifact: proof.artifact }),
 				});
+			}
 			case "drop": {
 				const { dropCard } = await call.runtime.defer.writes.get();
 				const dropped = await dropCard(call.store, call.me, raw, call.now, call.cross, call.ownerLabel);
