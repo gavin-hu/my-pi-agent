@@ -124,7 +124,7 @@ ${appHead({
     <div class="bf-empty ${N.noCards}" id="board-no-cards" hidden>
       <p class="bf-empty__title" id="board-no-cards-title">No cards yet</p>
       <p class="bf-empty__sub" id="board-no-cards-sub">One card per feature: what it delivers, who holds it, and where to start.</p>
-      <p class="bf-empty__sub" id="board-no-cards-hint"><code>board add</code> makes one — this page reads, and the tools write.</p>
+      <p class="bf-empty__sub" id="board-no-cards-hint"><code>card add</code> makes one — this page reads, and the tools write.</p>
       <button type="button" class="bf-btn" id="board-no-match-clear" hidden>Clear filter</button>
     </div>
   </section>
