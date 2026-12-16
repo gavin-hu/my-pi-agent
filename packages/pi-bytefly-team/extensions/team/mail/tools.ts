@@ -41,6 +41,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { SessionBus } from "./api.ts";
 import { cursorNote, formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
+import { watchModeOf } from "./mail-watch.ts";
 import {
 	MAX_CURSOR,
 	MAX_DISCARD,
@@ -364,7 +365,12 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							"Peers address a session by this word, and every card it owns prints it.",
 						);
 						if (!sure) return textResult("Named nothing: the session keeps the name it had.", { action });
-						await bus.register({ listen: true, details: teamPatch(answer.name) });
+						// A rename keeps the watch it had: off stays off, on stays on and wake stays wake.
+						const mode = watchModeOf((await bus.status()).watching);
+						await bus.register({
+							...(mode === "off" ? { listen: false } : { listen: true, wake: mode === "wake" }),
+							details: teamPatch(answer.name),
+						});
 						return textResult(`Named \`${answer.name}\`.`, { action, name: answer.name });
 					}
 					case "claim": {
