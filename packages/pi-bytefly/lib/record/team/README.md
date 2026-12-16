@@ -1,8 +1,9 @@
 # team — the chosen identity
 
 What a session is *called*, and who else is here. [`../session/`](../session/) is the floor — the
-bus's records and reads; this directory is the vocabulary above it: the key a record carries, the
-retirement that outlives a row, the `team` section of `bytefly.json`, and the seat's lease.
+bus's records and reads; this directory is the vocabulary above it: the key a record carries and the
+round's layout. The seat's lease, the retirement document, the legacy retirement/store readers and
+the human queue are team-entry modules now, under `packages/pi-bytefly-team/extensions/team/` (#1824).
 
 The direction is one way and it is a gate (`test/layering.test.ts`): nothing here reaches
 `workflow/`, an extension, or a surface. The board's records are below this rung and are reached
@@ -15,11 +16,7 @@ scripts (#1696). Their notes are kept below so the rule they state is not lost w
 | Module | Responsibility |
 |---|---|
 | [`teammate.ts`](./teammate.ts) | The team's key on a session record, and the row projection it makes. |
-| [`retirement.ts`](./retirement.ts) | The retirement document: its shape, its parser, its path. |
-| [`team-retired.ts`](./team-retired.ts) | The retirement a build before `retirement.ts` wrote, read so a name it barred stays barred. |
-| [`standings-legacy.ts`](./standings-legacy.ts) | The old store's `standings` upgrade, run by the one door that names a session. |
-| [`seat.ts`](./seat.ts) | The seat's lease: its record, its four verbs under the board's lock, and the refusals they answer with. |
-| [`root.ts`](./root.ts) | One root's layout, including the `escalations/` ledger directory composed from `board/escalation.ts`. |
+| [`root.ts`](./root.ts) | One root's layout, including `TEAM_FILE`, `SEAT_FILE`, `LEGACY_DIR`, `LEGACY_DONE_DIR`, and the `escalations/` ledger directory composed from `board/escalation.ts`. |
 
 ### teammate.ts
 
@@ -37,14 +34,6 @@ two claims on one name by the record's start time and then its id, so a `--take`
 panes drawing one name still leave exactly one session holding it, and the loser re-takes at its next
 register. `freeNames` reads the same three sets the draw does, so a join's printed pool cannot offer a
 name a take would refuse.
-
-### retirement.ts
-
-The names a person retired, as board state: `<board>/team.json`, beside `seat.json`, holding a reason,
-a person to ask and the moment. It is the one name that outlives the sessions that wore it, because it
-is a decision rather than a session fact. `retireName` is one locked write, and
-both refuse a record this build cannot read — debris is never repaired into "nothing is retired". What
-is *worn* is handed in: whether a retired name is still in use is the roster's answer, not this file's.
 
 ### The tab's rows, now `extensions/team/roster/tab.ts`
 

@@ -1,8 +1,8 @@
 /**
  * The served-page kit: the loopback HTTP layer `file-browse`, `plan`, and `board`
  * answer on — the response shape, the header policy, the request-envelope
- * helpers and the guards built on them, the one server entry, the socket seam
- * behind it, and the port band it draws from.
+ * helpers and the guards built on them, the one server entry, and the socket seam
+ * behind it.
  *
  * Import from here rather than a leaf module, so the layer reads as one kit. This
  * barrel is deliberately *not* on a registration path: it is 978 lines that only
@@ -22,7 +22,6 @@
 export * from "./guard.ts";
 export * from "./headers.ts";
 export * from "./mount.ts";
-export * from "./port.ts";
 export * from "./response.ts";
 export * from "./router.ts";
 export * from "./serve.ts";

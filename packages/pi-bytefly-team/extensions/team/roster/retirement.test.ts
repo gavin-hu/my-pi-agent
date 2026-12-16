@@ -2,8 +2,8 @@
  * The retirement document: one record narrowed from whatever a file held, and the path it lies at.
  *
  * The verbs that write it — under the board's lock, read back — are
- * [`../../workflow/team-retired.test.ts`](../workflow/team-retired.test.ts)'s: everything here is pure,
- * so a case hands the record in as a value rather than making one.
+ * [`./team-retired.test.ts`](./team-retired.test.ts)'s: everything here is pure, so a case hands the
+ * record in as a value rather than making one.
  */
 
 import { describe, expect, test } from "bun:test";

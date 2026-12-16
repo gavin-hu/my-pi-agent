@@ -10,7 +10,7 @@
  * Pure: one call resolves one address over rows and a seat snapshot, and the caller writes the file.
  */
 
-import type { RosterState } from "../session/roster.ts";
+import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 
 /** The role vocabulary, in the order a status line lists it. */
 export const ROLE_WORDS = ["lead", "reviewer", "person"] as const;

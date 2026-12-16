@@ -11,14 +11,14 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { lockBoard } from "@gavin-hu/pi-bytefly/lib/record/board/lock.ts";
+import { lockBoard } from "../board/lock.ts";
 import { recordEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { type WaitingMail, readMailLedger } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import { messageId } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { readSeat } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
-import { discardHuman, writeHumanMessage } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
-import type { RoleAddress } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
+import { readSeat } from "../member/seat.ts";
+import { discardHuman, writeHumanMessage } from "../human/human-queue.ts";
+import type { RoleAddress } from "../role/role-address.ts";
 import { DISPATCH_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import { refileParkedAsk, type RefileAskInput } from "./role-ask.ts";
 import {

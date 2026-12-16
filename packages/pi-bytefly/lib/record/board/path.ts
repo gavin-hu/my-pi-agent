@@ -33,6 +33,9 @@ export const ENDED_DIR_NAME = "ended";
  */
 export const ARCHIVE_DIR_NAME = "archive";
 
+/** The counter beside the piles: the highest id any machine has issued from this board. */
+export const NEXT_ID_FILE = "next-id.json";
+
 /** One board's three piles, joined once so no caller re-spells the layout. */
 export function boardPaths(dir: string): { cards: string; ended: string; archive: string } {
 	return {
