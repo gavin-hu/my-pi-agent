@@ -30,12 +30,7 @@ import type { ClaimRecord } from "./types.ts";
 export { MAX_LABEL, shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 
 import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import {
-	addressable,
-	ambiguousLabel,
-	lookupPeer,
-	type PeerRow,
-} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { addressable, ambiguousLabel, lookupPeer, type PeerRow } from "../roster/who.ts";
 
 export const TOOL_NAME = TEAM_TOOL;
 export const COMMAND_NAME = "mails";

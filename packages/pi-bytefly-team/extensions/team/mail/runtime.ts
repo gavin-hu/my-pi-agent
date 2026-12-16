@@ -7,13 +7,13 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import { messageId, type ShownAsk } from "../inbox/mail.ts";
 import {
-	peerRowOf,
 	type RosterSeams,
 	type RosterState,
 	recordFacts,
 	rosterStateOf,
 	SESSION_TTL_MS,
 } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { peerRowOf } from "../roster/who.ts";
 import { isPidAlive, startTokenOf } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { defaultInterval } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { SessionBus, SessionBusOptions, Unregistration } from "./api.ts";
@@ -32,7 +32,7 @@ import {
 	unaskedReply,
 } from "./protocol.ts";
 import type { RecordWriter } from "./record.ts";
-import { labelOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { labelOf } from "../roster/name.ts";
 import { type BusStore, recordTypes, releaseClaimed } from "./store.ts";
 import type { InboxPeek, LapsedClaims, SessionRecord, SessionStatus } from "./types.ts";
 

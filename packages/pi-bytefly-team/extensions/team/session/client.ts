@@ -34,7 +34,7 @@ import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { SessionDetails } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
 import type { SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
-import type { PeerRow } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { PeerRow } from "../roster/who.ts";
 import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
 /** Whether a session is listening for mail, and whether it raises a turn. */

@@ -9,11 +9,8 @@
 import { cardRef, type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { liveRequest } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { type MailLedger, type WaitingMail, answered } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
-import {
-	type RosterSession,
-	rosterStateOf,
-	type SessionPresence,
-} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { SessionPresence } from "../roster/who.ts";
 import { byCodepoint, ROLE_INBOX_PREFIX } from "../role/role-address.ts";
 
 /** The three debts dispatch serves. */

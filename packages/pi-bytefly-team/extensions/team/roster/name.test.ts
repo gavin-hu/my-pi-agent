@@ -7,7 +7,21 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { freeNames, type NamePool, takeName, takenNotice, type Wearer, wearerOf } from "./name.ts";
+import { withDetails } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { TEAM_KEY } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import {
+	displayName,
+	freeNames,
+	type NamePool,
+	namedRows,
+	takeName,
+	takenNotice,
+	teamPatch,
+	type Wearer,
+	wearerOf,
+	wordFor,
+} from "./name.ts";
 
 const ME = "01a22f1b-a2d2-76de-b517-4679275430dc";
 const OTHER = "01a22f00-1111-7222-8333-944455556666";
@@ -151,5 +165,68 @@ describe("a bare join's draw", () => {
 describe("the notice a displaced session is owed", () => {
 	test("names the taker, the label, and the door that takes it back", () => {
 		expect(takenNotice("tom", "ada")).toBe('ada took the label "tom" — `/team join tom` takes it back.');
+	});
+});
+
+const ROW_ID = "01a22f1b-a2d2-76de-b517-4679275430dc";
+
+function row(overrides: Partial<RosterSession> = {}): RosterSession {
+	return { id: ROW_ID, label: "5430dc", mode: "normal", lastSeen: 0, mail: 0, ...overrides };
+}
+
+describe("the team's patch", () => {
+	test("names its own key, and clearing it is the delete the envelope states", () => {
+		expect(teamPatch("tom")).toEqual({ [TEAM_KEY]: { name: "tom" } });
+		expect(teamPatch(undefined)).toEqual({ [TEAM_KEY]: null });
+	});
+
+	test("naming a session leaves every other owner's key exactly as it was", () => {
+		const board = { cursor: { card: 42 } };
+		expect(withDetails({ board }, teamPatch("tom"))).toEqual({
+			ok: true,
+			details: { board, [TEAM_KEY]: { name: "tom" } },
+		});
+		expect(withDetails({ board, [TEAM_KEY]: { name: "tom" } }, teamPatch(undefined))).toEqual({
+			ok: true,
+			details: { board },
+		});
+	});
+});
+
+describe("the row a reader names", () => {
+	test("carries the team's word when the record has one", () => {
+		const rows = namedRows([row({ details: { [TEAM_KEY]: { name: "tom" } } }), row({ id: `${ROW_ID}-other` })]);
+		expect(rows[0]?.name).toBe("tom");
+		// Not an id under a name's key: a row with no name carries no `name` at all.
+		expect(rows[1]).toEqual(row({ id: `${ROW_ID}-other` }));
+	});
+
+	test("draws the name, else the id's tail — and never the bus's label", () => {
+		expect(displayName({ id: ROW_ID, name: "tom" })).toBe("tom");
+		expect(displayName({ id: ROW_ID })).toBe("5430dc");
+		// The label is the bus's derived word, which this build no longer derives: it is not a fallback.
+		expect(displayName(row({ label: "frontend" }))).toBe("5430dc");
+	});
+});
+
+describe("the word for one id", () => {
+	const UNNAMED = "01a22f1b-a2d2-76de-b517-4679275499ff";
+	const ABSENT = "01a22f1b-a2d2-76de-b517-4679275400aa";
+	const rows = namedRows([
+		row({ id: ROW_ID, details: { [TEAM_KEY]: { name: "tom" } } }),
+		row({ id: UNNAMED, label: "frontend" }),
+	]);
+
+	test("is the name its row carries", () => {
+		expect(wordFor(ROW_ID, rows)).toBe("tom");
+	});
+
+	test("is the id's tail for a row with no name — never the bus's label", () => {
+		expect(wordFor(UNNAMED, rows)).toBe("5499ff");
+	});
+
+	test("is the id's tail for an id the roster does not hold", () => {
+		// A session that stopped writes no record; the sentence that names its holder still reads.
+		expect(wordFor(ABSENT, rows)).toBe("5400aa");
 	});
 });
