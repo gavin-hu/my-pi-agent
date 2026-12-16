@@ -6,6 +6,102 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `team`: leave asks a person and refuses while a card or the seat is held, and join takes a name `team.names` states
+
+- `plan`: plan review draws Verification claims as task checkboxes and mutes the proof column
+
+- `packages`: landing shows a live chat phase line at both doors, present gives honest advice after a moved trunk, and a worktree-held branch names the cleanup commands
+
+- `packages`: `/board sign` reads as an outcome — title, gate word, passed gate with a short tree, who was told and the next step — and `ranClause` prints the same way everywhere
+
+- `team`: debt dispatch wakes one idle qualified session per ready card, unanswered ask or owed review, or leaves an unservable debt in the person's NEEDS YOU queue
+
+- `team`: escalations record a fixed reason code and why the previous level could not decide, and team state counts structural human gates separately from agent escalations
+
+- `team`: the seat is stateless — its holder holds no card in either direction, and the seat resumes across `/new`
+
+- `team`: an independent reviewer signs the review gate as `authority: reviewer`, apart from the seat's pen; approval, waiver, `pen.authority` and landing gates behave as today
+
+- `team`: mail addresses resolve roles at send time — lead, reviewer and person — with explicit hit or vacancy lines, and person mail lands in the shared human queue
+
+- `team`: the round reads one top-level `team` section of bytefly.json — names, wip, pen, contract, land and mail — with path-based migration, and contracts record delegation under a conservative authority ceiling
+
+- `packages`: the Markdown view reads flat — no card frame, border, background or path-row rule, for rendered and raw drawings, with hierarchy from ink, weight, space and rules under captions and items
+
+### Changed
+
+- `team`: the dead `archiveSweep` and a duplicate roster/name deferred key are removed
+
+- `lib`: shared lib shrinks to its seams — team-only record code, the serve HTTP runtime and gate-owed single-owner modules move into the extensions that reach them
+
+- `file-read`: XLSX extraction moves from exceljs to tabularjs, dropping the deprecated transitive tree
+
+- `test`: the test helper layer is trimmed to what its measurement proves unused or duplicated
+
+- `card`: `paths` now says `[]` clears, as `dependsOn` does
+
+- `kit`: the browse, review compare, plan revision and plan more menus become one `bf-menu` component and one `menu()` atom, with each page keeping only its anchor and width
+
+- `kit`: the code review composer and thread use `bf-composer` and `bf-comment`, and the comment family gains head, note and pin slots
+
+- `kit`: the plan review outline uses the kit's `bf-outline` and one `outline()` atom, and the page-level review-nav shape goes
+
+- `kit`: one `bf-notice` callout with warn, danger and accent tones replaces the code review's three banner recipes
+
+- `kit`: one `bf-option` dialog row serves the review send list and the board quick-open
+
+- `web`: one `liveBadge` component and one `liveBind` own the live chip's paint, stale reveal and reload click across all four served pages
+
+- `plan`: one `## Context` `— files:` line is the authored file list, `## Files` is composed from it, and the skeleton, prompt, refusals and docs teach the canonical grammar
+
+- `plan`: the plan template enforces what it teaches — guardless risks, gateless steps, unstructured rules and malformed Context marks are refused, while a stored Verification opener still parses
+
+- `team`: the seat is taken only by hand — standby election is removed, and the vacancy line states the board's real pen authority
+
+### Fixed
+
+- `card`: an approved released pool card claims into `execute` against execute's WIP limit and gates, and `take` and `offer` read the lane the card will actually enter
+
+- `team`: every turn start runs the stale check, claim reconciliation and dead-owner sweep, so a peer that dies after the first turn is swept and the seat sweeps too
+
+- `card`: every card verb accepts every documented id spelling — `#4`, `0004`, `' 4 '` — by canonicalizing the id once at the tool boundary
+
+- `card`: every lane-changing write drives bus path claims and releases from the cards before and after the move, instead of a per-call-site `cross` opt-in
+
+- `team`: user-facing hints name `card list`, `card add` and `team send` instead of the verbs the tool fold retired
+
+- `team`: the seat chip is drawn from the effective seat state, so stand-down, failed renewal and a refused drop clear a stale lead chip
+
+- `team`: `/lead hand` refuses a target whose record is stopped, resolving its state from the machine-named roster
+
+- `team`: moving calls refresh the gate's membership cache with the held-cards cache, so a mid-turn join is leashed and a leave is not falsely refused
+
+- `team`: seat context resolves from the served row id, so a seated session after `/new` keeps its seat, mail and Needs-you view
+
+- `team`: model `join` and `name` resolve the session against its own roster row, and rename preserves the mail watch mode
+
+- `team`: a repeated review of an untold spot-check resends its notice, a stale waiver can be re-waived, and a same-actor review replaces a waiver
+
+- `team`: a person's hold survives every session release or reclaim and is lifted only through `/board lift`
+
+- `serve`: one socket owner per mount generation, so closing one page or racing mounts cannot stop the shared loopback port
+
+- `team`: resolved dispatch escalations leave the NEEDS YOU band while manual person mail stays, and the ending door names `team discard <ids>`
+
+- `bytefly`: the mode editor is preloaded at extension load, so the footer and editor swap in one frame
+
+- `codebase`: every file view is flat — no record card, border or raised plane, with Markdown's pane head and control-row actions
+
+- `card`: the review-sign notice tells the holder not to land and names the pen's two doors — the person's `/board land <id>` or the seat's `card` action `land` when a seat holds the board
+
+- `team`: the Mails desk names unheld mail even when no held threads exist, and repaints when that notice changes
+
+- `plan`: plan review dialogs are native modals with visible focus kept inside and returned safely
+
+- `ci`: the ten Windows CI failures a macOS and Linux checkout never sees now pass without weakening their POSIX assertions
+
 ## [0.35.1] - 2026-12-14
 
 ### Added
