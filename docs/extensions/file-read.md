@@ -40,7 +40,9 @@ path resolves against the effective working directory; an absolute one may sit
 anywhere the process can read. The symlink-resolved file is what the parser sees.
 
 **How each format arrives.** PDF, DOCX, DOC, ODT, and RTF become running text; XLSX becomes one `[Sheet]` heading per worksheet and
-tab-separated rows, so a cell's position survives. Slicing is by code point, so
+tab-separated rows, so a cell's position survives. A formula cell arrives as its
+formula text (`=A1+B1`) rather than the last value Excel saved, and dates and
+numbers follow the cell's number format. Slicing is by code point, so
 CJK and emoji stay well-formed across a page boundary.
 
 **Bounds.** A file over `maxFileBytes` is refused; a parser that outlasts
