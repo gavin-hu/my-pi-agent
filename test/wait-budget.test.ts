@@ -335,7 +335,7 @@ describe("fixed sleeps", () => {
 		]);
 		// `settle` is also exported by a dozen modules that take a body, a link or an answer.
 		const other =
-			'import { settle } from "@gavin-hu/pi-bytefly/lib/surface/http/compress.ts";\nconst seen = settle(buffered(body), "gzip", "GET");';
+			'import { settle } from "@gavin-hu/pi-bytefly/extensions/serve/compress.ts";\nconst seen = settle(buffered(body), "gzip", "GET");';
 		expect(fixedSleepProblems({ path: "example.test.ts", text: other })).toEqual([]);
 	});
 });

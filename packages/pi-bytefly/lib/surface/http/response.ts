@@ -3,7 +3,7 @@
  * pair a body with the header set it needs.
  *
  * A router returns one of these instead of touching a socket, so every route is
- * testable without a server, and `server.ts` in this directory is the only code
+ * testable without a server, and `extensions/serve/server.ts` is the only code
  * that writes one out. The shape carries the two ways a response is not a
  * buffered body — a file to stream and a stream to hold open — because those are
  * properties of the answer, not of the server that serves it.

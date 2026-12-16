@@ -13,12 +13,8 @@
 
 import { createServer } from "node:net";
 import { hasErrorCode, messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import {
-	type HttpMount,
-	type MountSource,
-	type ServedServer,
-	serveHttp,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { type HttpMount, type MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { type ServedServer, serveHttp } from "@gavin-hu/pi-bytefly/extensions/serve/serve.ts";
 
 /**
  * Whether `port` is free on loopback right now; the probe holds it only for the bind.

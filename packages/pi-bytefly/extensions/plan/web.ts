@@ -6,7 +6,7 @@
  * for one plan, opens the default browser at a tokenized URL, and resolves
  * `done` when the user saves feedback, cancels, closes the tab (detected by the
  * event stream dropping), or aborts the turn. The route logic lives in the pure
- * `web-router.ts`; this module owns the routes and the timers, `lib/http` owns
+ * `web-router.ts`; this module owns the routes and the timers, `serve` owns
  * the socket, and it takes injected seams so tests can run one on `127.0.0.1:0`.
  */
 

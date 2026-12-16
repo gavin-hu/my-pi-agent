@@ -30,7 +30,7 @@ export const COALESCE_MS = 100;
 
 /** A running watch: closing it stops the signal and any window already armed. */
 export interface WatchHandle {
-	/** Close the watchers; idempotent, like every other close in `lib/http`. */
+	/** Close the watchers; idempotent, like every other close in `serve`. */
 	stop(): void;
 }
 
