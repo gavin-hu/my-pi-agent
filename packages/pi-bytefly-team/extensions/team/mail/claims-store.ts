@@ -19,7 +19,7 @@ import type { ClaimSeams } from "./store.ts";
 import type { ClaimConflict, ClaimRecord } from "./types.ts";
 
 /** The record layer's one thunk, which `store.ts` owns: this file defers no module of its own. */
-export type RecordTypes = () => Promise<typeof import("@gavin-hu/pi-bytefly/lib/record/session/record.ts")>;
+export type RecordTypes = () => Promise<typeof import("../session/records.ts")>;
 
 /** The half of the store that owns the claims. */
 export interface ClaimsStore {

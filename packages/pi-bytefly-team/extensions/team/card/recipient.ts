@@ -23,13 +23,8 @@
  * Pure: a filter over records a caller read, and the caller's clock for the liveness rule.
  */
 
-import {
-	type PeerRow,
-	type RosterSession,
-	type RosterState,
-	peerOf,
-	peerRowOf,
-} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterSession, RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type PeerRow, peerOf, peerRowOf } from "../roster/who.ts";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import type { CardOwner } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { SeatHolder } from "./seat-text.ts";

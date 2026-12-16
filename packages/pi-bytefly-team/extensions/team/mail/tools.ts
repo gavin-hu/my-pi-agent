@@ -18,16 +18,9 @@ import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { ROUND_CLOSED } from "../round/round.ts";
 import { VERBS, verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
-import type { NameAnswer } from "../roster/name.ts";
-import { teamPatch } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { type NameAnswer, teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
-import {
-	askId,
-	askText,
-	DEFAULT_QUESTION,
-	MAX_MESSAGE_TEXT,
-	MESSAGE_KINDS,
-} from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../inbox/mail.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { strayFieldOf } from "../stray.ts";
 import {
