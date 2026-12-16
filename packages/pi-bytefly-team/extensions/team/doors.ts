@@ -120,7 +120,7 @@ export function roundDoors(input: { session: BoardSession; defer: BoardDeferred;
 		 * typing is the authority for a word this session would otherwise invent.
 		 */
 		name: async (ctx, wanted) => {
-			const [{ namePool }, { takeName }] = await Promise.all([input.defer.join.get(), input.defer.name.get()]);
+			const [{ namePool }, { takeName }] = await Promise.all([input.defer.join.get(), input.defer.teammate.get()]);
 			// What this session actually wears: a session with no teammate name has no name to keep. The
 			// display label would hand over the id's tail, and the stated door would keep that tail as if the
 			// project had chosen it. The id is the session's own row, so its own name is not a rival and an
