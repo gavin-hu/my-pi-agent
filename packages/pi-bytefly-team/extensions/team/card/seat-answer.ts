@@ -12,7 +12,7 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { peerNamed } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { peerNamed, peerRowOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { Deliver } from "../session/client.ts";
 import { namedRows, type TeammateRow, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { type Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
@@ -59,10 +59,16 @@ export async function handAnswer(call: HandCall): Promise<HandAnswer> {
 	if (name === "") return { ok: false, error: "hand needs the name to hand it to: `/lead hand kate`." };
 	const board = { dir: call.store.dir, lockDir: call.store.lockDir() };
 	const { now } = call;
-	// One roster read for the call: the target, and every word this line prints, are resolved from it.
-	const rows: TeammateRow[] = namedRows((await call.session.roster(call.ctx.cwd).catch(() => undefined)) ?? []);
+	// One machine-named roster read for the call: the target's liveness, and every word this line prints,
+	// are resolved from it. `ownRoster` lets this machine's rows be judged by their process, and `peerRowOf`
+	// is the one bridge from a raw record to the `state` a name resolution reads.
+	const roster = (await call.session.ownRoster(call.ctx.cwd).catch(() => undefined)) ?? [];
+	const rows: TeammateRow[] = namedRows(roster);
 	const namer: SeatNamer = (id) => wordFor(id, rows);
-	const target = peerNamed(rows, name);
+	const target = peerNamed(
+		roster.map((row) => peerRowOf(row, now)),
+		name,
+	);
 	// A record that stopped is not a session to hand a seat to: the bus writes no file for it, so the
 	// notice a hand owes would be addressed at nobody.
 	if (target === undefined || target.state === "gone") {
