@@ -23,8 +23,9 @@ function sessionOf(cards: ReturnType<typeof numberedCard>[]) {
 				config: () => boardConfig({ authority: "lead" }),
 			}) as unknown as BoardStore,
 		roster: async () => undefined,
+		who: async () => ({ id: "s-seat" }),
 		now: () => NOW,
-	} satisfies Pick<BoardSession, "store" | "roster" | "now">;
+	} satisfies Pick<BoardSession, "store" | "roster" | "who" | "now">;
 }
 
 describe("the structural gate counts", () => {
