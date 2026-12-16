@@ -348,4 +348,3 @@ describe("a tool that runs what it is told", () => {
 		expect(gate([inExecute()], WATCH_TOOL, { action: "add" })).toBeUndefined();
 	});
 });
-
