@@ -212,7 +212,15 @@ describe("an edit's reply reads the write's own cards", () => {
 		if (!signed.ok) throw new Error(signed.error);
 		armed = true;
 
-		const edited = await mutate(store, "edit", CORE, NOW + 2, id, { kind: "edit", title: "A different outcome" });
+		const edited = await mutate(
+			store,
+			"edit",
+			CORE,
+			NOW + 2,
+			id,
+			{ kind: "edit", title: "A different outcome" },
+			async () => undefined,
+		);
 		expect(boardResultText(edited)).not.toContain("merge subject moved");
 	});
 
@@ -235,7 +243,15 @@ describe("an edit's reply reads the write's own cards", () => {
 		if (!presented.ok) throw new Error(presented.error);
 		armed = true;
 
-		const edited = await mutate(store, "edit", CORE, NOW + 2, id, { kind: "edit", title: "A different outcome" });
+		const edited = await mutate(
+			store,
+			"edit",
+			CORE,
+			NOW + 2,
+			id,
+			{ kind: "edit", title: "A different outcome" },
+			async () => undefined,
+		);
 		expect(boardResultText(edited)).toContain("the spot-check (and any presented ask) is gone");
 	});
 });
