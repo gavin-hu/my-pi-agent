@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { discardHuman, humanDirOf, pruneHuman, readHumanQueue, writeHumanMessage } from "./human-queue.ts";
-import type { BusMessage } from "../session/mail.ts";
+import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

@@ -18,9 +18,9 @@
  */
 
 import { join } from "node:path";
+import { TEAM_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 
-/** The record's file, beside the board's `cards/` directory and `seat.json`. */
-export const TEAM_FILE = "team.json";
+export { TEAM_FILE };
 
 /** The shape this build writes, so a reader can tell its own record from a later build's. */
 export const TEAM_VERSION = 1;
