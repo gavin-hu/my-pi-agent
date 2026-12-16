@@ -15,8 +15,8 @@ import type { ClaimRecord, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record
 import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import type { UnaccountedPage } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import type { RoleAddress, RoleOutcome } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
-import type { HumanEntry } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
+import type { RoleAddress, RoleOutcome } from "../role/role-address.ts";
+import type { HumanEntry } from "../human/human-queue.ts";
 import type { ClaimConflict, DeliveryFailure } from "../session/client.ts";
 
 /**

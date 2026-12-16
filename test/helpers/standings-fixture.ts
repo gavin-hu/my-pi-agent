@@ -7,7 +7,7 @@
 
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import type { TeamFile } from "@gavin-hu/pi-bytefly/lib/record/team/team-retired.ts";
+import type { TeamFile } from "@gavin-hu/pi-bytefly-team/extensions/team/roster/team-retired.ts";
 import { tempDir } from "./env.ts";
 
 /** The suite's clock: one moment, so a record's `at` is a literal a case can print. */

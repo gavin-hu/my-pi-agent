@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { recordEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { writeHumanMessage } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
+import { writeHumanMessage } from "../human/human-queue.ts";
 import { busMessage } from "../../../../../test/helpers/bus.ts";
 import { boardHarness, stubDeferred } from "../../../../../test/helpers/board.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";

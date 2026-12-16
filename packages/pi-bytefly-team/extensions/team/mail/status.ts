@@ -14,13 +14,9 @@
 
 import { owedAsks, readMailLedger, unaccountedOf, untoldIn } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { readHumanQueue } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
-import {
-	ROLE_WORDS,
-	resolveRoleAddress,
-	roleResolutionText,
-} from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
-import { readSeat } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
+import { readHumanQueue } from "../human/human-queue.ts";
+import { ROLE_WORDS, resolveRoleAddress, roleResolutionText } from "../role/role-address.ts";
+import { readSeat } from "../member/seat.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";
 import type { SessionRecord, SessionStatus } from "./types.ts";

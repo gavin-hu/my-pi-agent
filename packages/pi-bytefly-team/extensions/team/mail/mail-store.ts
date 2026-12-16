@@ -21,7 +21,7 @@ import { asRecord } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { busPaths, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { dropIfEmpty, JSON_SUFFIX, listJson, readJsonAs } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { type BusMessage, isBusMessage, listMessages } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
-import { discardHuman, pruneHuman } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
+import { discardHuman, pruneHuman } from "../human/human-queue.ts";
 import type { BusStore } from "./store.ts";
 import type { CursorSource, Direction, DiscardResult, KeptMail, PeekOptions } from "./types.ts";
 

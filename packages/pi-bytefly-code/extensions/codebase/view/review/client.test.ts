@@ -13,7 +13,7 @@ import {
 	duplicateFunctions,
 	unfilledPlaceholders,
 } from "../../../../../../test/helpers/bundle.ts";
-import { SIDE_FOLD_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/side.ts";
+import { SIDE_FOLD_JS } from "../../shell/side.ts";
 import { REVIEW_CLIENT_JS } from "./client.ts";
 import { REVIEW_CSS } from "./styles.ts";
 import { REVIEW_COMMENTS_JS } from "./client-comments.ts";
