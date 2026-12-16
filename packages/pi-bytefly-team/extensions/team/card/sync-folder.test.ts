@@ -18,8 +18,8 @@ import { permissiveStore } from "../../../../../test/helpers/board-flow.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { NEXT_ID_FILE } from "@gavin-hu/pi-bytefly/lib/record/board/id.ts";
-import { RECORD_LOCK_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/lock.ts";
+import { NEXT_ID_FILE } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
+import { RECORD_LOCK_NAME } from "../board/lock.ts";
 import { createStore } from "./door.ts";
 
 const temps = makeTempTracker();

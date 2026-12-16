@@ -27,11 +27,11 @@
 import { randomBytes } from "node:crypto";
 import { link, rename, rm, stat, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode } from "../../base/errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "../../host/files.ts";
-import type { Card, EndedCard } from "./card.ts";
-import { fileNameFor } from "./path.ts";
-import { readdirSafe } from "./pile.ts";
+import { hasErrorCode } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import type { Card, EndedCard } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { fileNameFor } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
+import { readdirSafe } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
 
 /** An in-flight temp file older than this was left by a process that died. */
 const TEMP_STALE_MS = 60 * 60 * 1_000;
@@ -105,7 +105,7 @@ export async function writeEnded(
 	ensurePrivateDir(endedDir);
 	// The tombstone's own module loads with the drop that writes one: a board that never drops a card
 	// pays nothing for it, and the record's version is not a second literal here to drift.
-	const { ENDED_VERSION } = await import("./card.ts");
+	const { ENDED_VERSION } = await import("@gavin-hu/pi-bytefly/lib/record/board/card.ts");
 	const ended: EndedCard = {
 		v: ENDED_VERSION,
 		id: card.id,

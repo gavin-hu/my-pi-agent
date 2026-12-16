@@ -1,8 +1,8 @@
 /**
  * What the doors say about the seat: its lines, its notices, and the two card rules it obeys.
  *
- * The record itself — the lease, its four verbs and their refusals — is `lib/record/team/seat.ts`,
- * because the round and `/team leave` read it too (#1553). What stays here is the wording the board's
+ * The record itself — the lease, its four verbs and their refusals — is `extensions/team/member/seat.ts`,
+ * shared by the round and `/team leave` (#1553). What stays here is the wording the board's
  * doors print, plus the two questions that need a card: the seat cannot `edit` while it works one, and
  * the pen renews its own term before a call spends it.
  */
@@ -20,12 +20,12 @@ import {
 	readSeat,
 	renewSeat,
 	sameSeat,
-} from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
+} from "../member/seat.ts";
 import type { BoardStore } from "./door.ts";
 import { notToldLine } from "./lead.ts";
 
 /** The record and its verbs, re-exported so a door keeps one import site for the seat. */
-export * from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
+export * from "../member/seat.ts";
 
 /**
  * How the record reads in a sentence: `gavin holds it, 14m left` or `gavin held it, lapsed 2m ago`.

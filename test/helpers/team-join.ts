@@ -17,7 +17,7 @@ import {
 	type Registered,
 	type RegisterInput,
 } from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
-import { retireName } from "@gavin-hu/pi-bytefly/lib/record/team/team-retired.ts";
+import { retireName } from "@gavin-hu/pi-bytefly-team/extensions/team/roster/team-retired.ts";
 import { boardHarness } from "./board.ts";
 import { registeredRecord, writeBusRecord, writeJoinedRecord } from "./bus.ts";
 import { createFakePi, type FakePiOptions } from "./fakes.ts";

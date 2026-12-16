@@ -51,8 +51,8 @@ import { teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import { NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
 import { stateOfRecord, type TeamState, type TeamStanding } from "./who.ts";
 import type { NamePool, Wearer } from "./name.ts";
-import { type Retirement } from "@gavin-hu/pi-bytefly/lib/record/team/retirement.ts";
-import { readNames } from "@gavin-hu/pi-bytefly/lib/record/team/team-retired.ts";
+import { type Retirement } from "./retirement.ts";
+import { readNames } from "./team-retired.ts";
 
 export type { TeamState } from "./who.ts";
 
@@ -122,7 +122,7 @@ export async function namePool(
 	// The one upgrade the old store needed, run before the names are read: every door that names a
 	// session comes through here, so a retired label cannot be offered in the turn before it lands and
 	// nothing has to remember to call a migration first. A failure leaves it for the next door.
-	const { migrateStandings } = await import("@gavin-hu/pi-bytefly/lib/record/team/standings-legacy.ts");
+	const { migrateStandings } = await import("./standings-legacy.ts");
 	await migrateStandings({ dir: store.dir, lockDir: store.lockDir(), now: session.now() }).catch(() => undefined);
 	const [rows, read] = await Promise.all([session.ownRoster(cwd), readNames(store.dir)]);
 	const config = store.config();

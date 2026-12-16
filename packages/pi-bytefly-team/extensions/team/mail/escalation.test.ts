@@ -5,7 +5,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { readEscalations } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
-import { readHumanQueue } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
+import { readHumanQueue } from "../human/human-queue.ts";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
 import { busToolSession, joinBusSession } from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
