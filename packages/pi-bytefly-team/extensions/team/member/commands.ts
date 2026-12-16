@@ -156,8 +156,7 @@ export function registerCommands(
 				// The take decides the name before anything is written, so a refused one is a record that
 				// never changed — the same order every locked write keeps, done before the bus is asked at all.
 				const { namePool } = await defer.join.get();
-				const { freeNames, takeName } = await defer.name.get();
-				const { displayName, teamPatch, teammateOf } = await defer.teammate.get();
+				const { freeNames, takeName, displayName, teamPatch, teammateOf } = await defer.teammate.get();
 				const pool = await namePool(session, ctx.cwd, me.name);
 				const answer = takeName({ ...pool, id: me.id, ...(label === "" ? {} : { wanted: label }), take });
 				if (answer.kind === "refused") {
