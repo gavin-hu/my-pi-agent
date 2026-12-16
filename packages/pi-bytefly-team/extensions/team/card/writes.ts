@@ -57,12 +57,12 @@ export async function holderFact(
 }
 
 /**
- * What a call says besides the card: the four clauses a write may owe, and whose name a row prints.
+ * What a call says besides the card: the lines a write may owe, and whose name a row prints.
  *
  * `next` after any successful write, `told` when the result says a sign owes the owner its message, `ready`
- * when it says a completed contract owes the lead one, and `cross` for the verbs whose write can change a lane or an
- * `execute` card's paths. `told` is not gated on the write: a repeat sign that
- * stamped nothing still owes one while the card says the sign was never told.
+ * when it says a completed contract owes the lead one. `told` is not gated on the write: a repeat sign that
+ * stamped nothing still owes one while the card says the sign was never told. The lane crossing is not
+ * here: every write crosses through `mutate`'s required `cross`, so no verb can opt out or forget.
  *
  * A write owes at most one of the two messages, because the operations that ask are disjoint — a sign
  * cannot complete a contract and a contract cannot carry one — so the result's `told` is whichever line
@@ -84,7 +84,6 @@ export interface WriteReport {
 	 * which only `previous` holds.
 	 */
 	notice?: (card: Card, result: MutateResult) => Promise<{ card?: Card; line?: string } | undefined>;
-	cross?: (result: MutateResult) => Promise<string | undefined>;
 	/**
 	 * The name the bus shows for the holder's session id, when the caller could read it.
 	 *
@@ -98,8 +97,10 @@ export interface WriteReport {
  * Apply one op and report it: the card, the next step, the lane crossing's clause, and the sign's.
  *
  * The id the caller typed is normalized here, and a refusal carries the card the store left alone so
- * the next call starts from the truth. The crossing runs after the write for the same reason the sign's
- * message does: a bus that cannot answer must never cost the write it came after.
+ * the next call starts from the truth. The crossing is required and runs after every successful write,
+ * the same reason the sign's message does: `holdPaths` itself derives entering/leaving/editing from
+ * `previous` versus `card`/`dropped`, so a verb cannot forget it, and a bus that cannot answer must
+ * never cost the write it came after.
  */
 export async function mutate(
 	store: BoardStore,
@@ -108,6 +109,7 @@ export async function mutate(
 	now: number,
 	rawCard: string | undefined,
 	op: CardOp,
+	cross: (result: MutateResult) => Promise<string | undefined>,
 	report: WriteReport = {},
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	const arg = cardArg(rawCard);
@@ -122,7 +124,7 @@ export async function mutate(
 	const card = notified?.card ?? result.card;
 	// After the write, as the sign's message is: a bus that cannot answer costs a clause and
 	// never the move it came after.
-	const held = report.cross === undefined ? undefined : await report.cross(result).catch(() => undefined);
+	const held = await cross(result).catch(() => undefined);
 	// After the write: the card is taken either way, so a clause a bus cannot answer costs the
 	// result a line rather than the move it came after.
 	const toldLine = notified?.line;

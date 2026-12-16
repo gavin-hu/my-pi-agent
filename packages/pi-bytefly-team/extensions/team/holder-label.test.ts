@@ -115,6 +115,7 @@ describe("a holder's name", () => {
 			NOW,
 			card.id,
 			{ kind: "note", text: "one line" },
+			async () => undefined,
 			{ ownerLabel: "renamed-lead" },
 		);
 		expect(written.content[0].text).toContain("owner: renamed-lead");

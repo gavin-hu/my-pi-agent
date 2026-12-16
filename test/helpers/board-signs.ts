@@ -15,6 +15,7 @@ import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import type { Deliver, SendInput } from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
+import type { Claims } from "@gavin-hu/pi-bytefly-team/extensions/team/card/claims.ts";
 import type { VerifyOutcome, VerifyRun } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
 import { boardHarness } from "./board.ts";
 import { writeBusRecord } from "./bus.ts";
@@ -75,6 +76,8 @@ interface BenchOptions {
 	wrapStore?: (store: BoardStore) => BoardStore;
 	/** The names the project states as its team. */
 	teammates?: readonly string[];
+	/** The bus a lane crossing writes to, so a sign's approval is recorded without a bus. */
+	claims?: Claims;
 }
 
 /** One repository, its agent directory, and the two sessions that act on one board. */
@@ -91,6 +94,7 @@ export function bench(deps: BoardDeps = {}, options: BenchOptions = {}): { lead:
 			...(options.clock === undefined ? {} : { clock: options.clock }),
 			...(options.wrapStore === undefined ? {} : { wrapStore: options.wrapStore }),
 			...(options.teammates === undefined ? {} : { teammates: options.teammates }),
+			...(options.claims === undefined ? {} : { claims: options.claims }),
 		}),
 		peer: signSession({
 			cwd,
@@ -101,6 +105,7 @@ export function bench(deps: BoardDeps = {}, options: BenchOptions = {}): { lead:
 			...(options.clock === undefined ? {} : { clock: options.clock }),
 			...(options.wrapStore === undefined ? {} : { wrapStore: options.wrapStore }),
 			...(options.teammates === undefined ? {} : { teammates: options.teammates }),
+			...(options.claims === undefined ? {} : { claims: options.claims }),
 		}),
 	};
 }
@@ -117,6 +122,8 @@ export function signSession(options: {
 	wrapStore?: (store: BoardStore) => BoardStore;
 	/** The names the project states as its team. */
 	teammates?: readonly string[];
+	/** The bus a lane crossing writes to, so a sign's approval is recorded without a bus. */
+	claims?: Claims;
 }) {
 	const { deps, clock, wrapStore, ...rest } = options;
 	const board = boardHarness({ ...rest, now: NOW, ...(clock === undefined ? {} : { clock }) });
