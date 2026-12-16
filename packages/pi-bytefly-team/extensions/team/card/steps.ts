@@ -21,7 +21,7 @@ import {
 	missingContractFields,
 	normalizeContractField,
 } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { parkEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { parkEscalation } from "../escalation/ledger.ts";
 import { type Lane, normalizeWaiting, terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import {
 	breakingOf,
