@@ -275,6 +275,7 @@ describe("leadFacts", () => {
 		cards: ReturnType<typeof numberedCard>[],
 		roster: RosterSession[] | undefined,
 		dir = "/nonexistent-seat",
+		who: () => Promise<{ id: string; name?: string }> = async () => ({ id: "s-seat" }),
 	) {
 		return {
 			// `scan` is the only store method `leadFacts` calls, and `dir` is the one path it reads for the
@@ -288,8 +289,9 @@ describe("leadFacts", () => {
 					config: () => boardConfig({ authority: "lead" }),
 				}) as unknown as BoardStore,
 			roster: async () => roster,
+			who,
 			now: () => NOW,
-		} satisfies Pick<BoardSession, "store" | "roster" | "now">;
+		} satisfies Pick<BoardSession, "store" | "roster" | "who" | "now">;
 	}
 
 	const block = { why: "gavin owes it a ruling", by: "gavin", at: 1 };
@@ -380,8 +382,9 @@ describe("leadFacts", () => {
 				throw new Error("no store");
 			},
 			roster: async () => [],
+			who: async () => ({ id: "s-seat" }),
 			now: () => NOW,
-		} satisfies Pick<BoardSession, "store" | "roster" | "now">;
+		} satisfies Pick<BoardSession, "store" | "roster" | "who" | "now">;
 		// The line is dropped (the caller does that), and the reason travels: the step names the store the
 		// read was opening, so a refusal can print what raised instead of blaming the cards (#1079).
 		expect(await leadFacts(blind, ctx)).toEqual({ error: "opening the store at /repo: no store" });
