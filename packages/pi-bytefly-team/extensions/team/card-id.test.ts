@@ -100,7 +100,7 @@ describe("a #-prefixed card id", () => {
 		const approved = await lead.callCard({ action: "sign", id: "#1" });
 		expect(approved.details.card?.contract?.approved).toBeDefined();
 		expect(approved.details.card?.lane).toBe("execute");
-		expect((await peer.callCard({ action: "present", id: "#1" })).isError).toBeFalsy();
+		expect((await peer.callCard({ action: "present", id: "#1" })).details.error).toBeUndefined();
 		expect((await lead.callCard({ action: "sign", id: "#1" })).details.card?.review).toBeDefined();
 		expect((await peer.callCard({ action: "close", id: "#1" })).details.card?.lane).toBe("done");
 	});
