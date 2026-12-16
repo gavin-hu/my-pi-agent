@@ -146,10 +146,6 @@ describe("approve", () => {
 		expect(refusal(applyOp(own, approveOf(own), DROPPED, NOW, boardOf(own)))).toBe(
 			"#4 is held by billing-lead. Its contract is signed by somebody who does not hold it.",
 		);
-		// A holder is refused whether or not it has the tools: the card is its own, and the pen is not.
-		expect(refusal(applyOp(own, approveOf(own), DROPPED, NOW, boardOf(own)))).toBe(
-			"#4 is held by billing-lead. Its contract is signed by somebody who does not hold it.",
-		);
 	});
 
 	test("a seat signs on an unattended board, and is told the setting on a person's", () => {
@@ -392,5 +388,13 @@ describe("the message a sign owes", () => {
 		const withNote = step(signed, { ...approveOf(signed), text: "read again" });
 		expect(withNote.changed).toBe(true);
 		expect(withNote.notice).toBe("approve");
+	});
+
+	test("a repeat review owes its notice while untold, and nothing once told", () => {
+		const card = reviewed();
+		const again = step(card, { kind: "review" });
+		expect(again).toMatchObject({ changed: false, notice: "review" });
+		const told: Card = { ...card, review: card.review && { ...card.review, told: { at: NOW } } };
+		expect(step(told, { kind: "review" }).notice).toBeUndefined();
 	});
 });
