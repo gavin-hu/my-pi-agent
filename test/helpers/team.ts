@@ -30,7 +30,7 @@ import { stubSession } from "./board.ts";
 export function teamDeferred(): TeamDeferred {
 	return {
 		...stubDeferred(),
-		seat: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/seat.ts")),
+		seat: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/member/seat.ts")),
 	};
 }
 

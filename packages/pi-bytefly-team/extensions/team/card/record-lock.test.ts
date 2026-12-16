@@ -19,7 +19,7 @@ import { tempDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { createStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
-import { RECORD_LOCK_NAME, lockBoard, lockPathFor } from "@gavin-hu/pi-bytefly/lib/record/board/lock.ts";
+import { RECORD_LOCK_NAME, lockBoard, lockPathFor } from "../board/lock.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

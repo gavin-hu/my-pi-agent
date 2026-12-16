@@ -19,13 +19,13 @@
 
 import { dirname, join } from "node:path";
 import { ESCALATION_DIR_NAME } from "../board/escalation.ts";
-import { NEXT_ID_FILE } from "../board/id.ts";
 import { type AdoptEntry } from "../store/adopt.ts";
 import {
 	ARCHIVE_DIR_NAME,
 	BOARD_DIR_NAME,
 	CARDS_DIR_NAME,
 	ENDED_DIR_NAME,
+	NEXT_ID_FILE,
 	boardDirFor,
 	boardPaths,
 } from "../board/path.ts";
@@ -39,12 +39,21 @@ import {
 	legacyBusDir,
 } from "../session/layout.ts";
 import { repoStoreDir } from "../store/repo-key.ts";
-import { TEAM_FILE } from "./retirement.ts";
-import { SEAT_FILE } from "./seat.ts";
-import { LEGACY_DIR, LEGACY_DONE_DIR } from "./standings-legacy.ts";
 
 /** The directory under `repos/<id>/` a repository's round is filed in. */
 export const TEAM_DIR_NAME = "team";
+
+/** The retirement document, beside the cards and the seat's lease. */
+export const TEAM_FILE = "team.json";
+
+/** The seat's lease, beside the cards and the retirement document. */
+export const SEAT_FILE = "seat.json";
+
+/** The directory the old standings store lived in. */
+export const LEGACY_DIR = "standings";
+
+/** What the old standings directory is renamed to, which is how a second run knows the work is done. */
+export const LEGACY_DONE_DIR = "standings.v1";
 
 /** The shared human queue: one file per person-addressed message. */
 export const HUMAN_DIR_NAME = "human";

@@ -57,7 +57,7 @@ export default function serve(pi: ExtensionAPI): void {
 			// at registration: a session that opens no page never asks for it.
 			const [{ repoKeyFor }, { projectPort }] = await Promise.all([
 				import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts"),
-				import("@gavin-hu/pi-bytefly/lib/surface/http/port.ts"),
+				import("./port.ts"),
 			]);
 			return projectPort((await repoKeyFor(pi, cwdOf(session))).key);
 		},

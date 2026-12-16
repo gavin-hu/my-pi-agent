@@ -11,7 +11,7 @@ import { dirname } from "node:path";
 import { dropIfEmpty, readJsonAs, writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { isBusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
-import { type RoleAddress, roleInboxId } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
+import { type RoleAddress, roleInboxId } from "../role/role-address.ts";
 
 /** What one re-file needs: the team root, the parked role, the message and its new owner. */
 export interface RefileAskInput {

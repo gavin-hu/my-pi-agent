@@ -9,7 +9,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
-import { readHumanQueue } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
+import { readHumanQueue } from "../human/human-queue.ts";
 import { writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { boardCard } from "../../../../../test/helpers/fixtures/board-cards.ts";
 import { rosterSession } from "../../../../../test/helpers/fixtures/session-roster.ts";

@@ -13,13 +13,13 @@ import {
 	type EscalationReason,
 	recordEscalation,
 } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
-import { writeHumanMessage } from "@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts";
-import { resolveRoleAddress, type RoleAddress } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
-import { readSeat } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
+import { writeHumanMessage } from "../human/human-queue.ts";
+import { resolveRoleAddress, type RoleAddress } from "../role/role-address.ts";
+import { readSeat } from "../member/seat.ts";
 import type { BusStore } from "./store.ts";
 import type { DeliveryFailure, RoleSendResolution, SessionRecord } from "./types.ts";
 
-export { roleAddressOf } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
+export { roleAddressOf } from "../role/role-address.ts";
 
 /** The settled fields a role send writes, already normalized and with paths resolved. */
 export interface RoleSendFields {
