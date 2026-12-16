@@ -197,4 +197,16 @@ describe("serveHttp", () => {
 		await files?.release();
 		expect(await connectionRefused(port)).toBe(true);
 	});
+
+	test("refuses a mount after close, so no route lands on a cleared map", async () => {
+		const server = await start();
+		await server.close();
+		expect(
+			server.mount({
+				prefix: "/board",
+				handler: async () => ({ result: textResponse(200, "board") }),
+			}),
+		).toBeUndefined();
+		expect(await connectionRefused(server.port)).toBe(true);
+	});
 });
