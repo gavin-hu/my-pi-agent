@@ -393,8 +393,9 @@ export function review(
 	const already = speaks(card, "review");
 	const signed = signedAs(already, actor);
 	// A sign is a fact about a person and a moment, so an override never replaces one: it is how a
-	// card with no spot-check gets a record, not how a record gets a different author.
-	if (instruction !== undefined && made !== undefined && !(signed && made.byInstruction !== undefined)) {
+	// card with no spot-check gets a record, not how a record gets a different author. A waiver is only
+	// an instruction, so it may be made again — even after the promise moved and left it stale.
+	if (instruction !== undefined && made !== undefined && made.byInstruction === undefined) {
 		return {
 			error: `${cardRef(card.id)} is already spot-checked by ${made.by}; an override signs a card that has no sign.`,
 		};
@@ -404,18 +405,21 @@ export function review(
 	// The same rule as `approve`: a sign owes its message, and a repeat owes it while untold — the
 	// only way a failed send is ever re-sent.
 	const owes = owesAnnouncement(card, "review", actor);
-	// A sign that is already there writes no stamp, so it reads no run: the presentation it answered was
-	// consumed by that sign. Everything else is a stamp, and a stamp needs the run the presentation
-	// carried — which the request gate above has already refused to do without.
-	const evidence = signed ? {} : evidenceFor(card, instruction !== undefined, card.contract?.request?.verified);
-	if ("error" in evidence) return { error: evidence.error };
 	// A sign that is already there and still speaks for the card stands: a repeat stamps nothing, and
 	// its note lands as a note. A card the sign has outgrown is not `signed` at all — `currentReview`
 	// drops it — so that call stamps afresh, which is the remedy the `done` gate's "review again"
 	// names. `signStale` reads `stateAt`, which no bookkeeping write moves, so neither a note nor an edit
-	// of the card's own shape ever unstamps a sign (card #1078).
-	const repeat = signed;
-	if (repeat && !noted.wrote) return { changed: false, fields: null, ...(owes ? { announce: true as const } : {}) };
+	// of the card's own shape ever unstamps a sign (card #1078). A waiver is an excuse rather than a
+	// look, so a real review replaces it even when the same pen made it.
+	const repeat = signed && !(instruction === undefined && waived(card));
+	// A repeat writes no stamp, so it reads no run: the presentation it answered was consumed by that
+	// sign. Everything else is a stamp, and a stamp needs the run the presentation carried — which the
+	// request gate above has already refused to do without.
+	const evidence = repeat ? {} : evidenceFor(card, instruction !== undefined, card.contract?.request?.verified);
+	if ("error" in evidence) return { error: evidence.error };
+	if (repeat && !noted.wrote) {
+		return { changed: false, fields: null, ...(owes ? { notice: "review" as const } : {}) };
+	}
 	// Not older than the card it signs: a stamp the card has passed can never speak for it (`signStale`).
 	const signedAt = Math.max(now, card.updatedAt);
 	const stamp =
