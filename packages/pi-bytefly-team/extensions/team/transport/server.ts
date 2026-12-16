@@ -3,8 +3,8 @@
  * pushed to every attached tab, and the idle grace that gives the prefix back when the
  * last one leaves.
  *
- * `lib/http` owns the socket and `serve` owns the session's port, so this module owns only
- * the board's own decisions: where it answers (`BOARD_BASE`), when a frame is pushed (on a
+ * `serve` owns the socket and the session's port, so this module owns only the board's
+ * own decisions: where it answers (`BOARD_BASE`), when a frame is pushed (on a
  * watched write, on a moved bus stamp, and on the sweep for the facts no file announces), who
  * receives it, and what stops the signal.
  */
@@ -17,7 +17,7 @@ import {
 	mintToken,
 	tokenMatches,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/sink.ts";
+import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { type ArmTimer, defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { createStreams, eventFrame } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { BOARD_BASE } from "../card/page-pointer.ts";

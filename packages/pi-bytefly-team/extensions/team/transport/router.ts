@@ -5,7 +5,7 @@
  * The page reads. It cannot change a card, so what is left to decide is the `Host`
  * allowlist, the token in the URL, and which reads exist — a method that would write is
  * refused by the method list before a handler is reached. The guards themselves are
- * `lib/http`'s — this module only decides the order and the sentences.
+ * the served-page kit's — this module only decides the order and the sentences.
  *
  * Nothing here knows what a board is. The snapshot arrives as `view()` and the document
  * as `page()`, both supplied by `page.ts`, so this file can be tested with a fake store

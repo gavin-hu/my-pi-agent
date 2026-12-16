@@ -167,7 +167,7 @@ interface ServedBoardPage {
 	url: string;
 	/** The listener behind it, for a caller that wants the port or a second close. */
 	server: BoardServer;
-	/** Close the listener; idempotent, like every other close in `lib/http`. */
+	/** Close the listener; idempotent, like every other close in `serve`. */
 	close(): Promise<void>;
 }
 

@@ -201,7 +201,7 @@ describe.skipIf(CHROME === undefined)("a dropped stream", () => {
 			// A stream that did not come back is where the page stops being true, so the chip ends
 			// at `offline` in the danger tone and the reload appears beside it. What `dead` means is
 			// the shared client's transitions (`lib/surface/web/live-stream.test.ts`), the hint it backs off
-			// on is the sink's ladder (`lib/surface/http/sink.test.ts`), and this case is the wiring between
+			// on is the sink's ladder (`extensions/serve/sink.test.ts`), and this case is the wiring between
 			// them: three failed connects from this page, and the control a reader is left with.
 			await page.waitForSelector("#reload-hint:not([hidden])", { timeout: PAINT_MS });
 			expect(await chipText()).toContain("offline");

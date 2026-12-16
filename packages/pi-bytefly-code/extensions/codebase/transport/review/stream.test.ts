@@ -10,13 +10,13 @@
 
 import { describe, expect, test } from "bun:test";
 import type {
-	EventSink,
 	HttpMount,
 	LoopbackHandler,
 	LoopbackReply,
 	MountOutcome,
 	MountSpec,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { EventSink } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { comparisonOf } from "../../../../../../test/helpers/review-scope.ts";
 import { createReviewStore, type ReviewComment, type ReviewStore } from "../../comment/store.ts";
