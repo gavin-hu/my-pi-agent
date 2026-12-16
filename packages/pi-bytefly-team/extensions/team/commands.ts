@@ -3,9 +3,9 @@
  *
  * A bare `/board` prints the board — the text `card list` returns, run through the
  * dispatch that call uses — while `open` serves the page and `close` ends it; `sign <id>` writes the one
- * signature the card owes; `hold <id> --why` is a person's brake. Four words, and the boundary that used
- * to be a fifth is `/next`'s: replacing the session is the session's own act, so it has a command rather
- * than a word of this one. The
+ * signature the card owes; `hold <id> --why` is a person's brake and `lift <id>` its release. Six words,
+ * and the boundary that used to be a seventh is `/next`'s: replacing the session is the session's own act,
+ * so it has a command rather than a word of this one. The
  * signs are the keyboard's: a `/` word is a keystroke, which is the one fact this host can read as
  * attendance, so the label a session carries is what the record *keeps* and never what admits a sign.
  * Everything else a session does to a card is `card`'s, so none of it has a second door here —
@@ -136,7 +136,7 @@ export interface BoardWord {
 	run: Runner;
 }
 
-/** The one flag this build has: a spot-check signed past a red run says why. */
+/** The reason flag: a spot-check signed past a red run says why, and a lift records its ruling. */
 export const WHY_FLAG: BoardFlag = {
 	name: "--why",
 	arg: "rest",
@@ -344,6 +344,11 @@ const runHold: Runner = async (door, ctx, _row, parsed) => {
 	say(ctx, await holdLine(door, ctx, parsed));
 };
 
+const runLift: Runner = async (door, ctx, _row, parsed) => {
+	const { liftLine } = await import("./hold.ts");
+	say(ctx, await liftLine(door, ctx, parsed));
+};
+
 const runLand: Runner = async (door, ctx, _row, parsed) => {
 	// The landing's own module, and the door's: a session that never lands pays nothing for the arena, the
 	// merge or the gate the landing runs. The card's own gates are the tool's, so no rule is spelled here.
@@ -396,6 +401,7 @@ export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "close", run: runClose },
 	{ word: "sign", card: true, flags: [WHY_FLAG], run: runSign },
 	{ word: "hold", card: true, flags: [HOLD_FLAG], run: runHold },
+	{ word: "lift", card: true, flags: [WHY_FLAG], run: runLift },
 	{ word: "land", card: true, run: runLand },
 ];
 
@@ -472,7 +478,7 @@ export function registerCommands(
 ): void {
 	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
 	pi.registerCommand(BOARD_COMMAND, {
-		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, land the card that sign released, or hold a card only a person lifts: ${usageLine()} The seat is \`/lead\`'s, and the session's own boundary \`/next\`'s — a word from either is answered with it.`,
+		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, land the card that sign released, hold a card only a person lifts, or lift that hold: ${usageLine()} The seat is \`/lead\`'s, and the session's own boundary \`/next\`'s — a word from either is answered with it.`,
 		getArgumentCompletions: (prefix: string) => {
 			// Lowercased, because that is what the handler parses: `/board SI 4` signs, so `/board SI`
 			// has to complete. The table is the whole vocabulary: this door has no flag to offer.
