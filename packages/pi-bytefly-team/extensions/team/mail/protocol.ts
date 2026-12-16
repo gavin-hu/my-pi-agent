@@ -17,7 +17,8 @@ import {
 	MESSAGE_KINDS,
 	type ShownAsk,
 } from "../inbox/mail.ts";
-import { normalizeReason, type EscalationReason } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import type { EscalationReason } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { normalizeReason } from "../escalation/ledger.ts";
 import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { ClaimRecord } from "./types.ts";
 

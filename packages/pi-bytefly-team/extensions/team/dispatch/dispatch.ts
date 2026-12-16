@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { lockBoard } from "../board/lock.ts";
-import { recordEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { recordEscalation } from "../escalation/ledger.ts";
 import { type WaitingMail, readMailLedger } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import { messageId } from "../inbox/mail.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";

@@ -9,11 +9,8 @@
 import type { MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import { messageId } from "../inbox/mail.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import {
-	askReason,
-	type EscalationReason,
-	recordEscalation,
-} from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import type { EscalationReason } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { askReason, recordEscalation } from "../escalation/ledger.ts";
 import { writeHumanMessage } from "../human/human-queue.ts";
 import { resolveRoleAddress, type RoleAddress } from "../role/role-address.ts";
 import { readSeat } from "../member/seat.ts";
