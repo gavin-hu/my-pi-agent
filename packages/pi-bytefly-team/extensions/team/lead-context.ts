@@ -175,7 +175,7 @@ export type LeadRead = { facts: LeadFacts } | { error: string };
  * line at all rather than a failed turn, and the answer names the read that raised.
  */
 export async function leadFacts(
-	session: Pick<BoardSession, "store" | "roster" | "now">,
+	session: Pick<BoardSession, "store" | "roster" | "who" | "now">,
 	ctx: ExtensionContext,
 ): Promise<LeadRead> {
 	// Four reads, each answering for itself. One `catch` around all of them had a single sentence for
@@ -198,7 +198,11 @@ export async function leadFacts(
 		group.filter((card) => effectiveAuthority(authority, card.contract) === "person").length;
 	const roster = rosterRead.value ?? [];
 	const now = session.now();
-	const self = ctx.sessionManager.getSessionId();
+	// The served row's id, not the transcript id Pi reports: a `/new` keeps the row the lease names
+	// (#915), so the raw id would miss the seat's own row, its mail and its place in the peer list.
+	const selfRead = await attempt(session.who(ctx, ctx.cwd));
+	if ("error" in selfRead) return { error: `reading this session's identity: ${selfRead.error}` };
+	const self = selfRead.value.id;
 	const seat = seatRead.value;
 	const seatRow = roster.find((peer) => peer.id === self);
 	const named = namedRows(roster);
