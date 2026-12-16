@@ -92,15 +92,25 @@ function startOf(wearer: Wearer): number {
  * 1. **The name a person typed**, refused when retired or worn by somebody else, unless `--take` (which
  *    displaces and is told). An explicit name is a rename, so it beats whatever the record already says.
  * 2. **Keep what I wear**, unless a live record with an older claim answers to it too — then the claim
- *    is the other session's and this one re-takes.
+ *    is the other session's and this one re-takes — or, at the model's stated door, unless the team's
+ *    list does not state it.
  * 3. **The first name the list leaves free**, or no name at all: a session with no name is drawn by its
  *    id's tail, which is a word every surface can spell and nobody can claim.
  */
 export function takeName(pool: NamePool): NameAnswer {
 	if (pool.wanted !== undefined && pool.wanted !== "") return takeTyped(pool, pool.wanted);
-	if (pool.mine !== undefined && keepsMine(pool, pool.mine)) return { kind: "kept", name: pool.mine };
+	// The model's door may only wear a name the team states: an id's tail or any other label it wears is
+	// not a name to keep, so it draws a free stated one below instead.
+	if (pool.mine !== undefined && keepsMine(pool, pool.mine) && (pool.stated !== true || statesName(pool, pool.mine))) {
+		return { kind: "kept", name: pool.mine };
+	}
 	const free = freeNames(pool);
 	return free.length === 0 ? { kind: "unnamed" } : { kind: "take", name: free[0] as string };
+}
+
+/** Whether the team's list states `name`: the model's door may only take or keep a stated word. */
+function statesName(pool: Pick<NamePool, "names">, name: string): boolean {
+	return pool.names.some((stated) => sameWord(stated, name));
 }
 
 /**
@@ -118,7 +128,7 @@ function keepsMine(pool: NamePool, mine: string): boolean {
 function takeTyped(pool: NamePool, wanted: string): NameAnswer {
 	const retired = pool.retired.get(labelKey(wanted));
 	if (retired !== undefined) return { kind: "refused", error: retirementOf(wanted, retired) };
-	if (pool.stated === true && !pool.names.some((name) => sameWord(name, wanted))) {
+	if (pool.stated === true && !statesName(pool, wanted)) {
 		return { kind: "refused", error: statedOnly(pool) };
 	}
 	const rival = rivalOf(pool, wanted);

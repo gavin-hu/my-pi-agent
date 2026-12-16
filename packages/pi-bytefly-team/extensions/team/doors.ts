@@ -16,6 +16,7 @@ import type { BoardSession } from "./card/session.ts";
 import { createDeliver } from "./session/client.ts";
 import { actorOf } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
+import { formatStillOn, leaveBlockers } from "./member/leave.ts";
 import type { TeamDoors } from "./mail/tools.ts";
 import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
@@ -36,6 +37,8 @@ export function closedDoors(): TeamDoors {
 	return {
 		state: async () => (await import("./card/answer.ts")).refusal("state", { id: "", label: TEAM_TOOL }, CARDS_OFF),
 		name: async () => ({ kind: "refused", error: NAMES_OFF }),
+		// The cards are off, so neither the seat nor a card's record exists to hold a session here.
+		blockers: async () => undefined,
 	};
 }
 
@@ -118,10 +121,22 @@ export function roundDoors(input: { session: BoardSession; defer: BoardDeferred;
 		 */
 		name: async (ctx, wanted) => {
 			const [{ namePool }, { takeName }] = await Promise.all([input.defer.join.get(), input.defer.name.get()]);
-			// What this session already wears, so a join that names nothing keeps it rather than drawing a second.
-			const mine = actorOf(await input.session.who(ctx, ctx.cwd)).label;
+			// What this session actually wears: a session with no teammate name has no name to keep. The
+			// display label would hand over the id's tail, and the stated door would keep that tail as if the
+			// project had chosen it.
+			const mine = (await input.session.who(ctx, ctx.cwd)).name;
 			const pool = await namePool(input.session, ctx.cwd, mine);
 			return takeName({ ...pool, stated: true, ...(wanted === undefined ? {} : { wanted }) });
+		},
+		/**
+		 * What still holds this session on the round, in `/team leave`'s one sentence: the seat and every
+		 * open card it owns. One body with the command's door (`member/leave.ts`), so the two refuse a held
+		 * card or seat in the same words and by the same rule.
+		 */
+		blockers: async (ctx) => {
+			const name = await input.session.who(ctx, ctx.cwd);
+			const blockers = await leaveBlockers({ session: input.session, cwd: ctx.cwd, name, door: "team" });
+			return blockers.length === 0 ? undefined : formatStillOn(blockers);
 		},
 	};
 }
