@@ -1,7 +1,7 @@
 /**
  * The plan review server, loaded when a review first asks for it.
  *
- * The browser review owns `lib/http`, the web kit, and the plan page; none of it
+ * The browser review owns the served-page kit, the web kit, and the plan page; none of it
  * is needed to register `/plan` or the plan tools. `index.ts`, `commands.ts`, and
  * `tools.ts` therefore share this proxy over `lib/lazy`: the first review loads
  * `web.ts` once, and `closeAll` on shutdown only closes a review that was already
