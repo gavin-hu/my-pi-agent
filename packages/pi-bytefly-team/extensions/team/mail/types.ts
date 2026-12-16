@@ -14,7 +14,6 @@ import type { ClaimRecord } from "../session/record.ts";
  * page and the bus cannot hold two ideas of what a message is.
  */
 import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
-import type { UnaccountedPage } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { RoleAddress, RoleOutcome } from "../role/role-address.ts";
 import type { HumanEntry } from "../human/human-queue.ts";
@@ -31,7 +30,35 @@ export type { ClaimRecord } from "../session/record.ts";
 export type { SessionMode, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
 export type { WatchMode } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 export type { BusMessage, MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
-export type { UnaccountedMessage, UnaccountedPage } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+
+/**
+ * One message file whose recipient no session record holds, and when it landed.
+ *
+ * The arrival is the file's mtime rather than the sender's `at`, for the reason the queue's order
+ * is: the sender's clock is theirs, while the file landed here on the clock every session shares.
+ * `message.to` is the id this mail was addressed to, and the inbox it sits in is named after that
+ * id, which is the record the bus no longer holds.
+ */
+export interface UnaccountedMessage {
+	message: BusMessage;
+	/** When the file landed, by mtime. */
+	at: number;
+}
+
+/**
+ * One read of the mail no record holds: the messages a reader draws, and how many files there are.
+ *
+ * `count` is every message file in those inboxes, whether or not this build can read it: a file
+ * that does not parse counts here and is not among `messages`, so a page's number can exceed what
+ * it names. That is the honest number for a reader that draws the rows it can parse and names the
+ * difference — the board's Unaccounted tab — because a sweep ends files, not only messages.
+ */
+export interface UnaccountedPage {
+	/** Oldest first; empty when the caller asked for the count alone. */
+	messages: UnaccountedMessage[];
+	/** Every message file in the inboxes no record holds. */
+	count: number;
+}
 
 /**
  * The bus's answers are its callers' shapes, and they are declared once, in `lib/`.

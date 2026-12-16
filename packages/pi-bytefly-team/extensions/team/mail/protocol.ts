@@ -9,15 +9,14 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { EMPTY_PATH, outsideRepository, overLimit, tooManyPaths } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { memberOf } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
+import { type BusMessage, type MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import {
 	inboxAsk,
 	shownAsk,
-	type BusMessage,
 	MAX_MESSAGE_TEXT,
 	MESSAGE_KINDS,
-	type MessageKind,
 	type ShownAsk,
-} from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+} from "../inbox/mail.ts";
 import { normalizeReason, type EscalationReason } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { ClaimRecord } from "./types.ts";

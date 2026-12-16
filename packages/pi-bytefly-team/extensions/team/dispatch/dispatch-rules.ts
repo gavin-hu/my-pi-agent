@@ -8,8 +8,12 @@
 
 import { cardRef, type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { liveRequest } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import { type WaitingMail, answered } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
-import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type MailLedger, type WaitingMail, answered } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import {
+	type RosterSession,
+	rosterStateOf,
+	type SessionPresence,
+} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { byCodepoint, ROLE_INBOX_PREFIX } from "../role/role-address.ts";
 
 /** The three debts dispatch serves. */
@@ -346,6 +350,58 @@ export function escalationText(debt: Debt): string {
 	}
 	const from = debt.askFromLabel ?? debt.askFrom ?? "a peer";
 	return `dispatch: ask ${debt.ref} from ${from} is unanswered and no session can take it — \`team read\`.`;
+}
+
+/** What a message owes the person reading it — or `read`, the absence of a debt; `nobody` is mail everyone has left. */
+export type MailDebt = "answer" | "start" | "nobody" | "read";
+
+/**
+ * What one message owes the person reading the pane, or `read` when nothing is owed.
+ *
+ * `nobody` leads: mail every reader has left is no longer anyone's to answer, so the row is a
+ * clearing job before it is a debt of content. Then the two kinds that assign work — an `ask` no
+ * reply names, and a `handoff` whose card has not moved since it landed. Everything else was
+ * delivered and read: it is news, and news is the Agents card's `N mail`, not a row here.
+ *
+ * A reply names an ask by the ask's own id or by the `key` its asker minted, so both are asked. A
+ * handoff whose card the board no longer holds was archived, which is a card that finished.
+ */
+export function owedOf(
+	message: Pick<WaitingMail, "id" | "kind" | "about" | "at" | "key">,
+	to: readonly { state?: SessionPresence }[],
+	since: ReadonlyMap<string, number | undefined>,
+	replies: ReadonlySet<string> | undefined,
+): MailDebt {
+	// `nobody` needs a known answer for every recipient: a machine with no roster has recorded nobody,
+	// which is a question rather than an absence, so its rows are judged by what they are instead.
+	const answeredFor = to.every((recipient) => recipient.state !== undefined);
+	const nobody =
+		to.length > 0 && answeredFor && to.every((recipient) => recipient.state === "gone" || recipient.state === "absent");
+	if (nobody) return "nobody";
+	if (message.kind === "ask") return answered(message, replies) ? "read" : "answer";
+	if (message.kind === "handoff") {
+		const moved = message.about === undefined ? undefined : since.get(message.about);
+		return moved !== undefined && moved > message.at ? "read" : "start";
+	}
+	return "read";
+}
+
+/**
+ * The asks one session sent to one peer that nothing on the bus answers.
+ *
+ * The mirror of `overdue`: that one counts what an inbox owes its reader, this one what a sender
+ * is still owed, and both are one question asked from the two ends of the same file — has a
+ * `replyTo` named it. Scoped to a recipient because an ask is one recipient's debt, and a row is one
+ * peer; a total would be a number nobody can act on.
+ */
+export function owedAsks(ledger: MailLedger, from: string, to: string): number {
+	return ledger.messages.filter(
+		(message) =>
+			message.from === from &&
+			message.kind === "ask" &&
+			message.to.some((recipient) => recipient.id === to) &&
+			!answered(message, ledger.replies),
+	).length;
 }
 
 /** The ledger entries as the one projection `team state` and the board view read. */

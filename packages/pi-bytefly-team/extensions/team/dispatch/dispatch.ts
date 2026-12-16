@@ -14,7 +14,7 @@ import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { lockBoard } from "../board/lock.ts";
 import { recordEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { type WaitingMail, readMailLedger } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
-import { messageId } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { messageId } from "../inbox/mail.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { readSeat } from "../member/seat.ts";
 import { discardHuman, writeHumanMessage } from "../human/human-queue.ts";

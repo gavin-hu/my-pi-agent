@@ -5,7 +5,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import { messageId, type ShownAsk } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { messageId, type ShownAsk } from "../inbox/mail.ts";
 import {
 	peerRowOf,
 	type RosterSeams,
