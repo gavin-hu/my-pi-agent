@@ -21,7 +21,7 @@ import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { cardFile, guardedBoard } from "../../../../test/helpers/board.ts";
 import { actorOf } from "./card/session.ts";
-import { writeJoinedRecord } from "../../../../test/helpers/bus.ts";
+import { removeBusRecord, writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { tempDir, withEnv } from "../../../../test/helpers/env.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
@@ -433,6 +433,41 @@ describe("the handler the model meets", () => {
 			expect(refused?.reason).toContain("no card of yours is open");
 			expect(refused?.reason).toContain("card take <id>");
 			expect(refused?.reason).toContain("/team leave");
+		});
+	});
+
+	test("re-reads membership after a mid-turn join, leashing the next write", async () => {
+		await withEnv(ENABLED, async () => {
+			const next = await boardAt({ claim: false, bus: true });
+			// Off the team, the write caches a non-member and passes.
+			expect(await next.call("write", { path: "extensions/team/write-gate.ts" })).toBeUndefined();
+			// The join lands through a moving call, whose guard clears the membership cache.
+			expect(await next.call("team", { action: "join" })).toBeUndefined();
+			writeJoinedRecord(await next.harness.runtime.busDir(next.harness.cwd), {
+				id: next.harness.ctx.sessionManager.getSessionId(),
+				label: "member",
+				lastSeen: next.harness.now,
+			});
+			const refused = await next.call("write", { path: "extensions/team/write-gate.ts" });
+			expect(refused?.block).toBe(true);
+			expect(refused?.reason).toContain("no card of yours is open");
+		});
+	});
+
+	test("re-reads membership after a mid-turn leave, releasing the next write", async () => {
+		await withEnv(ENABLED, async () => {
+			const next = await boardAt({ claim: false, bus: true });
+			const file = writeJoinedRecord(await next.harness.runtime.busDir(next.harness.cwd), {
+				id: next.harness.ctx.sessionManager.getSessionId(),
+				label: "member",
+				lastSeen: next.harness.now,
+			});
+			// On the team, the write caches a member and is refused.
+			expect((await next.call("write", { path: "extensions/team/write-gate.ts" }))?.block).toBe(true);
+			// The leave lands through a moving call, whose guard clears the membership cache.
+			expect(await next.call("team", { action: "leave" })).toBeUndefined();
+			removeBusRecord(file);
+			expect(await next.call("write", { path: "extensions/team/write-gate.ts" })).toBeUndefined();
 		});
 	});
 
