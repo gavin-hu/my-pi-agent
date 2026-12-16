@@ -17,8 +17,7 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { Unregister } from "../session/client.ts";
-import { holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { cardRef, type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { actorOf, type SessionName, wordOf } from "../roster/who.ts";
 import type { TeamWindow } from "./window.ts";
 
@@ -75,7 +74,8 @@ export type LeaveDoor = "team" | "lead";
  * is its move rather than a reason to refuse.
  */
 export async function leaveBlockers(input: {
-	session: TeamWindow;
+	/** The cards' store, or the board session that reads the same store. */
+	session: { store(cwd: string): Promise<{ list(): Promise<Card[]> }> };
 	cwd: string;
 	name: SessionName;
 	door: LeaveDoor;

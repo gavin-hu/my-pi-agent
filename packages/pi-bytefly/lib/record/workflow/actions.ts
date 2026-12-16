@@ -388,8 +388,8 @@ export const TEAM_VERBS: Verbs<TeamAction> = {
 	},
 	docs: {
 		join: "puts this session on the round under a name the team states, asking first",
-		leave: "takes it off the round and releases its path claims, refusing while a card or the seat is yours",
-		name: "renames it, asking first and taking a stated name",
+		leave: "takes it off the round, asking first, releasing its claims, refusing while a card or the seat is yours",
+		name: "renames it, asking first, to a stated name",
 		claim: "claims paths for this session, so two sessions agree not to edit one file",
 		unclaim: "gives claimed paths back",
 		send: "writes a message to one peer, or every live one",

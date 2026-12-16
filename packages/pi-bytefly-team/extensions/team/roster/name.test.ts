@@ -98,10 +98,24 @@ describe("a name the model's door may take", () => {
 		expect(takeName(pool({ stated: true, worn: [wearer(OTHER, "tom", 5)] }))).toEqual({ kind: "take", name: "sam" });
 	});
 
-	test("keeps the name it already wears, so a re-join is not a rename", () => {
-		expect(takeName(pool({ mine: "old", stated: true, worn: [wearer(ME, "old", 10)] }))).toEqual({
+	test("keeps a stated name it already wears, so a re-join is not a rename", () => {
+		expect(takeName(pool({ mine: "sam", stated: true, worn: [wearer(ME, "sam", 10)] }))).toEqual({
 			kind: "kept",
-			name: "old",
+			name: "sam",
+		});
+	});
+
+	test("does not keep an unstated label it wears — it draws a free stated name instead", () => {
+		// An id's tail or a person-typed word outside the list is not a name the model's door may wear.
+		expect(takeName(pool({ mine: "old", stated: true, worn: [wearer(ME, "old", 10)] }))).toEqual({
+			kind: "take",
+			name: "tom",
+		});
+	});
+
+	test("answers unnamed when it may keep none it wears and no stated name is free", () => {
+		expect(takeName(pool({ mine: "old", stated: true, names: [], worn: [wearer(ME, "old", 10)] }))).toEqual({
+			kind: "unnamed",
 		});
 	});
 
