@@ -214,16 +214,12 @@ describe("dependency budget", () => {
 /**
  * The surfaces a rule keeps out, rather than a list that keeps growing.
  *
- * A full-screen surface lives under `view/` — the `wechat` doc's "`view/` draws a
- * full-screen surface" is the same rule — the served-page kit (`lib/surface/http/`,
- * `mount.ts` excepted) is only reachable from one, and the serve runtime
- * (`extensions/serve/{serve,server,sink,compress}.ts`) loads on the first bind.
- * Filing a screen under `view/` is therefore what makes it lazy; there is no row to remember.
+ * A full-screen surface lives under `view/`, the served-page kit (`lib/surface/http/`,
+ * `mount.ts` excepted) loads with the page, and the serve runtime loads on first bind.
  */
 const DEFERRED_BY_RULE: readonly RegExp[] = [
 	/^(?:packages\/pi-bytefly(?:-[a-z]+)?\/)?extensions\/[^/]+\/view\/[^/]+\.ts$/,
-	/^packages\/pi-bytefly\/lib\/surface\/http\/(?!mount\.ts$)[^/]+\.ts$/,
-	/^packages\/pi-bytefly\/extensions\/serve\/(?:serve|server|sink|compress)\.ts$/,
+	/^packages\/pi-bytefly\/(?:lib\/surface\/http\/(?!mount\.ts$)[^/]+\.ts|extensions\/serve\/(?:serve|server|sink|compress)\.ts)$/,
 ];
 
 /** Whether a repo-relative module is one the rules keep off the registration path. */
@@ -233,12 +229,11 @@ function deferredByRule(path: string): boolean {
 
 /** Why a rule-matched module is deferred, for the failure message. */
 function ruleOf(path: string): string {
-	if (path.startsWith("packages/pi-bytefly/extensions/serve/")) {
-		return "the serve runtime loads on the first bind, never at registration";
-	}
 	return path.startsWith("packages/pi-bytefly/lib/surface/http/")
 		? "the served-page kit loads when a page is served, never at registration"
-		: "a full-screen surface loads in the TUI branch that opens it";
+		: path.startsWith("packages/pi-bytefly/extensions/serve/")
+			? "the serve runtime loads on the first bind, never at registration"
+			: "a full-screen surface loads in the TUI branch that opens it";
 }
 
 /**

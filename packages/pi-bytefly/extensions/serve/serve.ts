@@ -200,7 +200,7 @@ function once(fn: (() => void) | undefined): (() => void) | undefined {
  * A request that names a prefix without its slash is redirected to the slashed form,
  * because a page's own links are relative to its directory and `/team` is not one.
  */
-async function answer(
+async function answerRequest(
 	request: IncomingMessage,
 	response: ServerResponse,
 	routes: Map<string, Route>,
@@ -300,7 +300,7 @@ export async function serveHttp(options: ServeOptions): Promise<ServedServer> {
 	const server = createServer((request, response) => {
 		// A page that walks away mid-frame must not take the session down.
 		response.on("error", () => {});
-		void answer(request, response, routes, (to) => redirectResponse(301, to)).catch(() => {
+		void answerRequest(request, response, routes, (to) => redirectResponse(301, to)).catch(() => {
 			// A route that failed after its head was written can only be cut off; ending
 			// the socket beats a client waiting on a reply that will not come.
 			if (!response.writableEnded) response.end();
