@@ -47,7 +47,7 @@ import {
 	seatTakes,
 	spotCheckRefusal,
 } from "./lead.ts";
-import { ownerRefusal, wipRefusal } from "./limits.ts";
+import { claimLane, ownerRefusal, wipRefusal } from "./limits.ts";
 import { type BoardIndex, dependedOn, lanesText } from "../board/links.ts";
 import { normalizeDepends, openDependentsOf, waitingOn } from "../board/links.ts";
 import { releasedSigns, withoutRequest, appendNote, owesAnnouncement, requestRefusal, signNote } from "./signs.ts";
@@ -55,8 +55,15 @@ import { releasedSigns, withoutRequest, appendNote, owesAnnouncement, requestRef
 /** The pool facts an answer clears: an offer, the peer it named, and the shelf. */
 const ANSWERED = { offeredAt: undefined, offeredTo: undefined, waiting: undefined } as const;
 
-/** Pull a backlog card into `plan`: the one door into the work. */
-export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLimits, ownerLabel?: string): Prepared {
+/** Pull a backlog card into the lane its facts derive: the one door into the work. */
+export function claim(
+	card: Card,
+	actor: Actor,
+	board: BoardIndex,
+	limits: WipLimits,
+	ownerLabel?: string,
+	artifact?: ArtifactProof,
+): Prepared {
 	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be claimed.` };
 	if (holds(card, actor)) return { changed: false, fields: null };
 	if (card.owner !== undefined) return { error: `${heldBy(card, ownerLabel)} Read at rev ${card.rev}.` };
@@ -65,7 +72,7 @@ export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLi
 	if (refused !== undefined) return { error: refused };
 	const carried = ownerRefusal(actor, [...board.values()], limits);
 	if (carried !== undefined) return { error: carried };
-	return enter(card, "plan", board, limits, { owner: ownerOf(actor), ...ANSWERED });
+	return enter(card, claimLane(card), board, limits, { owner: ownerOf(actor), ...ANSWERED }, artifact);
 }
 
 /** Hand a card back to the pool. The contract and its approval stay: the plan did not change. */
@@ -139,7 +146,7 @@ export function move(
 	if (target === "done") {
 		fields.landed = { sha: landedSha(op.landed) ?? CLOSE_BY_INSTRUCTION, at: now };
 	}
-	if (target === "execute" || target === "plan") return enter(card, target, board, config.wip, fields);
+	if (target === "execute" || target === "plan") return enter(card, target, board, config.wip, fields, op.artifact);
 	return { changed: true, fields };
 }
 
@@ -201,18 +208,19 @@ export function recordLanding(card: Card, op: Extract<CardOp, { kind: "landing" 
 	return { changed: true, fields: { landing: { sha: op.sha, branch: op.branch, subject: op.subject, at: now } } };
 }
 
-/**
- * Enter a pulled lane, if it has room.
- *
- * One place for the two lanes a card is pulled into, so `claim`, `assign` and `move` ask one limit.
- */
+/** Enter a pulled lane, if it has room, and ask the gates that lane owns. */
 function enter(
 	card: Card,
 	lane: "plan" | "execute",
 	board: BoardIndex,
 	limits: WipLimits,
 	fields: Partial<Card>,
+	artifact?: ArtifactProof,
 ): { error: string } | { fields: Partial<Card>; changed: true } {
+	for (const need of lane === "execute" ? needsOf("execute") : []) {
+		const refusal = unmet(need, card, board, artifact);
+		if (refusal !== undefined) return { error: refusal };
+	}
 	const full = wipRefusal(lane, [...board.values()], limits, card.lane);
 	if (full !== undefined) return { error: `${cardRef(card.id)} cannot enter ${lane}: ${full}` };
 	return { changed: true, fields: { ...fields, lane } };
@@ -501,7 +509,7 @@ export function offer(
 	}
 	const waiting = waitingOn(card, board);
 	if (waiting !== undefined) return { error: waiting };
-	const full = wipRefusal("plan", [...board.values()], limits);
+	const full = wipRefusal(claimLane(card), [...board.values()], limits);
 	if (full !== undefined) return { error: `${cardRef(card.id)} cannot be offered: ${full}` };
 	return { changed: true, fields: { offeredAt: now, offeredTo: to }, notice: "offer" };
 }
@@ -586,9 +594,7 @@ function sameSteps(left: readonly string[], right: readonly string[]): boolean {
 	return left.length === right.length && left.every((entry, index) => entry === right[index]);
 }
 
-/**
- * The owner recorded for an actor: the id only when this actor has one.
- */
+/** The owner recorded for an actor: the id only when this actor has one. */
 function ownerOf(actor: Actor): CardOwner {
 	return actor.id === undefined ? { label: actor.label } : { id: actor.id, label: actor.label };
 }

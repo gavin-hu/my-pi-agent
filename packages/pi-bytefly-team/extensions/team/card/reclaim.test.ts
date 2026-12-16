@@ -25,6 +25,7 @@ import {
 	NOW,
 	OTHER,
 	PERSON,
+	provedFor,
 	refusal,
 	reviewed,
 	stepOf,
@@ -161,7 +162,9 @@ describe("the spot-check it keeps", () => {
 		const card = reviewed();
 		const holder = { owner: { id: CORE.id, label: CORE.label }, state: "gone" as const };
 		const carried = accepted(applyOp(card, { kind: "reclaim", holder }, OTHER, NOW + 1, boardOf(card))).card;
-		const again = accepted(applyOp(carried, { kind: "claim" }, CORE, NOW + 2, boardOf(carried))).card;
+		const again = accepted(
+			applyOp(carried, { kind: "claim", artifact: provedFor(carried) }, CORE, NOW + 2, boardOf(carried)),
+		).card;
 		expect(again.review).toMatchObject({ by: PERSON_SIGN });
 		expect(accepted(applyOp(again, doneOf(again), CORE, NOW + 4, boardOf(again))).card.lane).toBe("done");
 	});

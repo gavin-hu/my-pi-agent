@@ -116,7 +116,11 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 					const answer = await membershipAt(call.runtime, call.ctx);
 					if (answer.kind !== "member") return refusal(call.action, call.me, notOnTeam(answer));
 				}
-				return await call.write({ kind: "claim" }, { next: CLAIM_NEXT });
+				const proof = await call.proofOf(raw);
+				return await call.write(
+					{ kind: "claim", ...(proof?.artifact === undefined ? {} : { artifact: proof.artifact }) },
+					{ next: CLAIM_NEXT },
+				);
 			}
 			case "release": {
 				const from = typeof args.from === "string" ? args.from.trim() : "";
