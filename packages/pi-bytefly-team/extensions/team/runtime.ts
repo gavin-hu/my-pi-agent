@@ -227,9 +227,16 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 	 * term left, `mine-lapsed` is an office this session is still the one that renews with a keystroke,
 	 * and every other place is no chip at all — a live peer's seat and a record nobody can read are not
 	 * this session's to wear. The term is `termText`'s, the same minute the page and `holderText` print.
+	 * `effective` is the runtime's own seated state: a stale lease read cannot draw the chip after a
+	 * membership stand-down or a refused verb has stood this session down.
 	 */
-	const chipOf = (read: SeatRead, holder: SeatHolder | undefined, now: number): string | undefined => {
-		if (read.kind !== "lease") return undefined;
+	const chipOf = (
+		effective: boolean,
+		read: SeatRead,
+		holder: SeatHolder | undefined,
+		now: number,
+	): string | undefined => {
+		if (!effective || read.kind !== "lease") return undefined;
 		const plan = seatPlaceOf(read, holder, now);
 		const term = read.lease.leaseUntil - now;
 		if (plan === "mine") return `${GLYPHS.lead} lead · ${termText(term)}`;
@@ -242,12 +249,19 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 	 *
 	 * A footer repaints from the string it was given, never from a file, so the write is the only way
 	 * this surface can move; skipping an unchanged write keeps a fifteen-second tick out of the TUI.
+	 * `effective` is passed with the read so the draw follows the seat the session really holds.
 	 */
-	const paint = (ctx: ExtensionContext, read: SeatRead, holder: SeatHolder | undefined, now: number): void => {
+	const paint = (
+		ctx: ExtensionContext,
+		effective: boolean,
+		read: SeatRead,
+		holder: SeatHolder | undefined,
+		now: number,
+	): void => {
 		// Every draw arms the tick that will draw the next one: a surface that drew once and then stopped
 		// asking is exactly the chip this replaces, and the call is a no-op after the first.
 		arm(ctx);
-		const next = chipOf(read, holder, now);
+		const next = chipOf(effective, read, holder, now);
 		if (next === chip) return;
 		chip = next;
 		setChip(ctx.ui, STATUS_KEYS.leadMode, next);
@@ -262,7 +276,7 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 	const paintNow = async (ctx: ExtensionContext): Promise<void> => {
 		const found = await seatOr(ctx);
 		if ("error" in found) return;
-		paint(ctx, found.seat.read, found.seat.holder, deps.now());
+		paint(ctx, seated, found.seat.read, found.seat.holder, deps.now());
 	};
 
 	/**
@@ -340,11 +354,17 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 		acquire: async (ctx, options = {}) => {
 			const found = await seatOr(ctx);
 			if ("error" in found) {
+				setSeat(false);
+				paint(ctx, false, { kind: "none" }, undefined, deps.now());
 				return { kind: "refused", text: `seat: the board could not be read (${found.error}).` };
 			}
 			const { board, holder, read } = found.seat;
 			// A host that reports no id holds no seat: one sentence rather than a lease nobody can address.
-			if (holder === undefined) return { kind: "refused", text: `seat: ${NO_ID_REFUSAL}` };
+			if (holder === undefined) {
+				setSeat(false);
+				paint(ctx, false, { kind: "none" }, undefined, deps.now());
+				return { kind: "refused", text: `seat: ${NO_ID_REFUSAL}` };
+			}
 			const now = deps.now();
 			// A lease this session still holds is renewed rather than taken: a door a person may send twice
 			// must not mean the opposite of itself the second time, and a lead that keeps working past half
@@ -352,15 +372,19 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			if (read.kind === "lease" && sameSeat(read.lease.holder, holder)) {
 				const again = await renewSeat({ ...board, now, holder });
 				const namer = await namerOf(ctx);
-				return again.ok
-					? { kind: "renewed", text: seatLine(again.lease as SeatLease, namer, now) }
-					: { kind: "refused", text: `seat: ${refusalLine(again.refusal, namer, now)}.` };
+				if (again.ok) return { kind: "renewed", text: seatLine(again.lease as SeatLease, namer, now) };
+				// A renewal the store refused is no seat: stand down and clear the chip with it.
+				setSeat(false);
+				paint(ctx, false, read, holder, now);
+				return { kind: "refused", text: `seat: ${refusalLine(again.refusal, namer, now)}.` };
 			}
 			// The seat is a role over a member, and the membership is its own door (#1133): `/lead` takes no
 			// roster in and gives none back, so a session on no team is refused here rather than joined
 			// behind its back. The cause is the answer's, so a `gone` record is not told it never joined.
 			const roster = await deps.membership(ctx).catch(() => UNREADABLE);
 			if (roster.kind !== "member") {
+				setSeat(false);
+				paint(ctx, false, read, holder, now);
 				return { kind: "refused", text: `seat: not taken — ${noTeamRefusal(roster)}` };
 			}
 			// The record first, the chip after it: a take that is refused must not leave a session drawn
@@ -369,15 +393,14 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			const namer = await namerOf(ctx);
 			if (!answer.ok) {
 				setSeat(false);
-				// The record is unchanged by a refused take, so the read in hand is what the chip draws:
-				// somebody else's live lease is no chip, and this session's own lapsed one says so.
-				paint(ctx, read, holder, now);
+				// A refused take is no seat whatever the read says: the chip follows the effective state.
+				paint(ctx, false, read, holder, now);
 				return { kind: "refused", text: `seat: ${takeRefusedLine(answer.refusal, namer, now)}` };
 			}
 			setSeat(true);
 			aside = undefined;
 			// The lease this call wrote, not the one it read: a take's chip carries the new term.
-			paint(ctx, { kind: "lease", lease: answer.lease as SeatLease }, holder, now);
+			paint(ctx, true, { kind: "lease", lease: answer.lease as SeatLease }, holder, now);
 			const told = await tell(ctx, answer.displaced, namer(holder.id), namer);
 			// What the call did: the seat it wrote, and who it told.
 			return { kind: "taken", text: `${seatLine(answer.lease as SeatLease, namer, now)}${told}` };
@@ -388,7 +411,7 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			if ("error" in found) {
 				setSeat(false);
 				// No record could be read, so there is none to draw: the chip leaves rather than lying.
-				paint(ctx, { kind: "none" }, undefined, deps.now());
+				paint(ctx, false, { kind: "none" }, undefined, deps.now());
 				return { was: false };
 			}
 			const { board, holder, read } = found.seat;
@@ -400,9 +423,9 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 			// mode follows this session, and the record is the next holder's business.
 			aside = read.kind === "lease" && !mine ? holderText(read.lease, await namerOf(ctx), deps.now()) : undefined;
 			setSeat(false);
-			// A drop that landed leaves no record to draw; one the store refused leaves the record standing,
-			// and it is somebody else's now — which draws no chip either way.
-			paint(ctx, answer.ok ? { kind: "none" } : read, holder, deps.now());
+			// A drop that landed leaves no record to draw; one the store refused still leaves this session
+			// unseated, so the chip follows the effective state and clears either way.
+			paint(ctx, false, answer.ok ? { kind: "none" } : read, holder, deps.now());
 			// The seat goes back and nothing else moves: membership is `/team join`'s and `/team leave`'s,
 			// and a drop that changed it was one door doing two jobs (#1133).
 			return { was: answer.ok && was };
@@ -415,14 +438,14 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 				aside = undefined;
 				setSeat(false);
 				// A branch that is planning is not a seat: the chip leaves with the mode, not with the record.
-				paint(ctx, { kind: "none" }, undefined, deps.now());
+				paint(ctx, false, { kind: "none" }, undefined, deps.now());
 				return;
 			}
 			const found = await seatOr(ctx);
 			if ("error" in found) {
 				aside = `the board could not be read (${found.error}), so no session holds the seat`;
 				setSeat(false);
-				paint(ctx, { kind: "none" }, undefined, deps.now());
+				paint(ctx, false, { kind: "none" }, undefined, deps.now());
 				return;
 			}
 			const { board, holder, read } = found.seat;
@@ -453,10 +476,11 @@ export function createLeadRuntime(deps: LeadDeps): LeadRuntime {
 				aside = `this session is on no team, and the seat is a role over one — ${noTeamRefusal(roster)}`;
 				next = false;
 			}
-			// The record's own standing, drawn from the read this reconcile already made: `mine-lapsed` says a
-			// lapse rather than an office, which is the fact the chip used to lose. The draw arms the tick.
-			paint(ctx, read, holder, now);
+			// The effective state first, then the chip it decides: a stand-down must clear a stale `lead`,
+			// and `mine-lapsed` still says a lapse rather than an office while the seat is held. The draw
+			// arms the tick.
 			setSeat(next);
+			paint(ctx, next, read, holder, now);
 		},
 		disarm,
 	};

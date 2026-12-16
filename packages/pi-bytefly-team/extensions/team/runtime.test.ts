@@ -1,13 +1,5 @@
 /**
- * The seat's runtime: the lease, and the chip.
- *
- * The mode is a lease (`lib/record/workflow/seat-text.ts`), so the cases that used to ask "is the page
- * served here?" ask the store instead: a lease this session holds arms it, anybody else's stands it
- * down, and a lapsed one is renewed rather than lost. Every write goes to a real temp directory,
- * because the lock and the record are the subject.
- *
- * It hides nothing and refuses nothing (#1173). The cases that used to prove a closed list went with
- * the list: admission is `write-gate.test.ts`'s, availability is `memberTools`'.
+ * The seat's runtime: the lease, and the chip, over a real temp board.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -74,18 +66,12 @@ function makePi(options: { active?: string[]; pinnedSubagent?: boolean; allTools
 
 /** A board of this case's own: its directory, its lock's, the clock, and the notices it sent. */
 interface CaseDeps extends LeadDeps {
-	/** The board's directory, and the lease's own file in it. */
 	dir: string;
 	seatPath: string;
-	/** Every notice the runtime sent, as `to: text`. */
 	told: string[];
-	/** The board, so a peer's lease can be written around the runtime. */
 	seatAt(holder: SeatHolder, now: number): Promise<void>;
-	/** Move the clock this case's store answers with. */
 	at(next: number): void;
-	/** Every tick the runtime armed, as the promise it draws: a case runs the clock instead of waiting for it. */
 	ticks: (() => Promise<void>)[];
-	/** How many stops the runtime asked for: one disarm, one stop. */
 	stops(): number;
 }
 
@@ -114,15 +100,12 @@ function caseDeps(
 			return { dir, lockDir };
 		},
 		holder: async () => GAVIN,
-		// No record answers here, so the word is the id's tail — and these ids spell their tails as their words.
 		rows: async () => [],
-		// The team's two halves are seams here: `seat.test.ts` drives the factory's own join and leave,
-		// and this suite is the lease. `absent` is what a leave answers for a session the bus never had.
+		// The team's halves are seams here; `seat.test.ts` drives the factory's own join and leave.
 		notify: async (_ctx, to, text) => {
 			told.push(`${to}: ${text}`);
 			return undefined;
 		},
-		// The seat is a role over a member: a case says whether this session is on the team.
 		membership: async () =>
 			options.membership ??
 			({
@@ -131,8 +114,7 @@ function caseDeps(
 				state: "live",
 			} as Membership),
 		now: () => clock.now,
-		// The chip's tick, recorded rather than armed: fifteen seconds is a clock a case never waits on. The
-		// product hands a void callback to the timer and this one returns its draw, so the case awaits it.
+		// The chip's tick is recorded, not armed: a case awaits the draw it returned.
 		interval: (_ms, tick) => {
 			ticks.push(tick as () => Promise<void>);
 			return () => {
@@ -171,14 +153,11 @@ async function leaseOf(dir: string): Promise<SeatLease | undefined> {
 }
 
 describe("lead runtime — the chip", () => {
-	// The chip is a string a footer repaints, and a lease lapses with no write: these are the cases that
-	// keep the two from telling a third story (#1407). The page and `/lead` read the same rule.
 	test("lapses with the lease on its own tick, and says so instead of claiming the office", async () => {
 		const { runtime, ctx, statuses, deps } = caseDeps();
 		await runtime.acquire(ctx);
 		expect(statuses.get(STATUS_KEYS.leadMode)).toBe(`${GLYPHS.lead} lead · 10m`);
-		// Thirty-one minutes later the record has been free for twenty-one, and no door has run: the page
-		// already says `unheld 21m`, and the chip is the surface that used to keep saying `lead`.
+		// Thirty-one minutes later the record has been free for twenty-one, and no door has run.
 		deps.at(NOW + 31 * 60_000);
 		expect(deps.ticks.length).toBe(1);
 		await deps.ticks[0]?.();
@@ -191,8 +170,42 @@ describe("lead runtime — the chip", () => {
 		const taken = await leaseOf(deps.dir);
 		deps.at(NOW + 31 * 60_000);
 		await deps.ticks[0]?.();
-		// A tick that renewed would let an abandoned pane hold the office for ever and refuse every take.
 		expect(await leaseOf(deps.dir)).toEqual(taken);
+	});
+
+	test("clears the chip on a membership stand-down, and the next tick stays clear", async () => {
+		const { runtime, ctx, statuses, deps } = caseDeps();
+		await runtime.acquire(ctx);
+		expect(statuses.get(STATUS_KEYS.leadMode)).toBe(`${GLYPHS.lead} lead · 10m`);
+		deps.membership = async () => ({ kind: "absent" });
+		await runtime.reconcile(ctx);
+		expect(runtime.isEnabled()).toBe(false);
+		expect(statuses.has(STATUS_KEYS.leadMode)).toBe(false);
+		// The tick reads the lease afresh; the effective state still says this session is not seated.
+		await deps.ticks[0]?.();
+		expect(statuses.has(STATUS_KEYS.leadMode)).toBe(false);
+	});
+
+	test("clears the chip when a renewal fails and the seat stands down", async () => {
+		const { runtime, ctx, statuses, deps } = caseDeps({ active: ["read", "write"] });
+		await runtime.acquire(ctx);
+		expect(statuses.get(STATUS_KEYS.leadMode)).toBe(`${GLYPHS.lead} lead · 10m`);
+		deps.at(NOW + 7 * 60_000);
+		// A lock that cannot be taken (the seat file itself is not a directory) refuses the renewal.
+		deps.board = async () => ({ dir: deps.dir, lockDir: deps.seatPath });
+		await runtime.reconcile(ctx);
+		expect(runtime.isEnabled()).toBe(false);
+		expect(statuses.has(STATUS_KEYS.leadMode)).toBe(false);
+	});
+
+	test("clears the chip when a drop is refused", async () => {
+		const { runtime, ctx, statuses, deps } = caseDeps({ active: ["read", "write"] });
+		await runtime.acquire(ctx);
+		expect(statuses.get(STATUS_KEYS.leadMode)).toBe(`${GLYPHS.lead} lead · 10m`);
+		deps.board = async () => ({ dir: deps.dir, lockDir: deps.seatPath });
+		expect(await runtime.drop(ctx)).toEqual({ was: false });
+		expect(runtime.isEnabled()).toBe(false);
+		expect(statuses.has(STATUS_KEYS.leadMode)).toBe(false);
 	});
 
 	test("draws nothing for a seat that is not this session's", async () => {
