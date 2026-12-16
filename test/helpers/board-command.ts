@@ -14,6 +14,7 @@ import { BOARD_COMMAND, registerCommands } from "@gavin-hu/pi-bytefly-team/exten
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { Deliver } from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
 import type { BoardSession, TeamState } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
+import type { Claims } from "@gavin-hu/pi-bytefly-team/extensions/team/card/claims.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { boardHarness } from "./board.ts";
@@ -198,10 +199,18 @@ export async function signingBoard(
 		seat?: string | null;
 		/** Whose card it is: a peer's by default, or the lead's own session's for the holder refusal. */
 		holder?: "peer" | "lead";
+		/** The bus a lane crossing writes to, so a command door's claim/release is recorded without a bus. */
+		claims?: Claims;
+		/** The path hints the card carries, for a case about what a lane crossing claims or releases. */
+		paths?: string[];
 	} = {},
 ) {
 	const temps = makeTempTracker();
-	const harness = boardHarness({ now: 1_000, teammates: [SIGNING_LEAD] });
+	const harness = boardHarness({
+		now: 1_000,
+		teammates: [SIGNING_LEAD],
+		...(options.claims === undefined ? {} : { claims: options.claims }),
+	});
 	// Two sessions, because the gate and the holder rule are two questions: the card belongs to a peer,
 	// and the line is typed in the command's own session. One id for both would make every sign its own
 	// holder's, which is the refusal this fixture has to be able to ask for instead.
@@ -224,7 +233,7 @@ export async function signingBoard(
 			details: { team: { name: seat } },
 		});
 	}
-	const card = await store.create({ title: "One", paths: [] }, me, 1_000);
+	const card = await store.create({ title: "One", paths: options.paths ?? [] }, me, 1_000);
 	await store.mutate(card.id, { kind: "claim" }, options.holder === "lead" ? leadSession : me, 1_000);
 	// A plan file in this repository's store, which `contract` now requires.
 	const dir = await harness.runtime.planDir(harness.ctx.cwd);
