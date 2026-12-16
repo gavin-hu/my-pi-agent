@@ -127,6 +127,62 @@ describe("the session's server", () => {
 		await registry.closeSession("s1");
 		await expect(fetch(`${board.origin}/board/`)).rejects.toThrow();
 	});
+
+	test("a stale release handle cannot remove a new generation's mount", async () => {
+		const registry = registryWith();
+		const first = await mounted(registry, { session: "s1", prefix: "/board" });
+		await first.release();
+		const second = await mounted(registry, { session: "s1", prefix: "/board" });
+		// The closed page's handle is stale: the session it belonged to now has a new server.
+		await first.release();
+		expect((await fetch(`${second.origin}/board/`)).status).toBe(200);
+		await second.release();
+	});
+
+	test("a mount arriving during the last release waits and reopens on the remembered port", async () => {
+		let raced: Promise<MountOutcome> | undefined;
+		let closedOnce = false;
+		let registry: ServeRegistry;
+		registry = registryWith({
+			onPort: (session, port) => {
+				if (port !== undefined || closedOnce) return;
+				closedOnce = true;
+				// Ask for the same prefix while the previous generation is still closing.
+				raced = ask(registry, { session, prefix: "/board" });
+			},
+		});
+		const first = await mounted(registry, { session: "s1", prefix: "/board" });
+		await first.release();
+		if (raced === undefined) throw new Error("expected the racing mount to start");
+		const outcome = await raced;
+		if (outcome.kind !== "mounted") throw new Error(`expected a mount, got: ${outcome.reason}`);
+		expect(outcome.mount.port).toBe(first.port);
+		expect((await fetch(`${outcome.mount.origin}/board/`)).status).toBe(200);
+		await outcome.mount.release();
+	});
+
+	test("closeSession during a page release waits, closes once, and leaves late handles no-ops", async () => {
+		let closing: Promise<void> | undefined;
+		let registry: ServeRegistry;
+		registry = registryWith({
+			onPort: (_session, port) => {
+				if (port !== undefined) return;
+				closing = registry.closeSession("s1");
+			},
+		});
+		const board = await mounted(registry, { session: "s1", prefix: "/board" });
+		await board.release();
+		await closing;
+		await board.release();
+		await expect(fetch(`${board.origin}/board/`)).rejects.toThrow();
+	});
+
+	test("refuses a mount that names no session", async () => {
+		const registry = registryWith();
+		const outcome = await ask(registry, { session: "   ", prefix: "/board" });
+		expect(outcome.kind).toBe("refused");
+		expect(outcome.kind === "refused" ? outcome.reason : "").toContain("session");
+	});
 });
 
 describe("the project's port", () => {
@@ -165,6 +221,17 @@ describe("the pinned port", () => {
 		const peer = await mounted(registry, { session: "peer", prefix: "/board" });
 		expect(host.port).toBe(pinned);
 		expect(peer.port).not.toBe(pinned);
+	});
+
+	test("frees the pin when its session shuts down, so the next session takes it", async () => {
+		const pinned = await freePort();
+		const registry = registryWith({ portFor: () => pinned });
+		const host = await mounted(registry, { session: "host", prefix: "/board" });
+		expect(host.port).toBe(pinned);
+		await registry.closeSession("host");
+		const next = await mounted(registry, { session: "next", prefix: "/board" });
+		expect(next.port).toBe(pinned);
+		await next.release();
 	});
 
 	test("names the setting when the pinned port is taken", async () => {
