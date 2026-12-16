@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Membership } from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
-import { namedRows } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { namedRows } from "../roster/name.ts";
 import { boardHarness } from "../../../../../test/helpers/board.ts";
 import { writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import { boardCard } from "../../../../../test/helpers/fixtures/board-cards.ts";

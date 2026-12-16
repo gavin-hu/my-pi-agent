@@ -26,12 +26,7 @@ import { formatOffer, formatOfferFailure, formatOfferUnsent, noTeamLine } from "
 import { actorFor, composeNotice, type NoticeKind } from "./notice.ts";
 import type { CardOp } from "./answer.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import {
-	ambiguousLabel,
-	lookupPeer,
-	type PeerRow,
-	peersWithAlarm,
-} from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { ambiguousLabel, lookupPeer, type PeerRow, peersWithAlarm } from "../roster/who.ts";
 import type { BoardSession } from "./session.ts";
 
 /** What one `hand` call carries: the call's own record, plus the card it names and who to. */

@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { tempDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { BUS_DIR_NAME, HOSTS_DIR_NAME, MAIL_DIR_NAME, MEMBERS_DIR_NAME, storedName } from "./layout.ts";
-import { recordFacts, presenceOf, rosterStateOf, SESSION_TTL_MS, sessionRow } from "./roster.ts";
+import { recordFacts, rosterStateOf, SESSION_TTL_MS } from "./roster.ts";
 import { readRoster, readTeam } from "./roster-read.ts";
 
 const temps = makeTempTracker();
@@ -243,93 +243,6 @@ describe("rosterStateOf", () => {
 		const peer = { ...session, pid: 4242, startToken: "Mon Oct 26 00:02:00 2026" };
 		const seams = { alive: () => true, token: () => undefined };
 		expect(rosterStateOf(peer, NOW + SESSION_TTL_MS + 1, SESSION_TTL_MS, seams)).toBe("quiet");
-	});
-});
-
-describe("presenceOf", () => {
-	const core = { id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 };
-
-	test("answers nothing when this repository has no bus to ask", () => {
-		// No bus is a question rather than an answer: a machine that has recorded nobody cannot say a
-		// session stopped, so the caller is left with "cannot tell".
-		expect(presenceOf(undefined, { id: "s-core", label: "billing-core" }, NOW)).toBeUndefined();
-	});
-
-	test("answers absent for a label the roster exists and does not name", () => {
-		// An empty bus and a bus that never met this label are the same answer: no record, and so
-		// nothing that says the session is running.
-		expect(presenceOf([], { label: "billing-core" }, NOW)).toBe("absent");
-		expect(presenceOf([core], { id: "s-gone", label: "ops-helper" }, NOW)).toBe("absent");
-	});
-
-	test("reads the record the owner names, by the rule a holder is matched by", () => {
-		// A card written before ids records a label and nothing else, so the label is the one handle
-		// there is — and it is a name, so the case does not matter.
-		expect(presenceOf([core], { id: "s-core", label: "renamed" }, NOW)).toBe("live");
-		expect(presenceOf([core], { label: "BILLING-core" }, NOW + SESSION_TTL_MS + 1)).toBe("quiet");
-	});
-
-	test("does not borrow a record a later session holds under the same label", () => {
-		// The bus pruned the owner's id and a later session took the name. A card's identity is the
-		// id `holds` compares, so the reused label is not this owner's record: `absent` is the fact,
-		// and the turn-start sweep leaves the card where it is, because no record is not a stoppage.
-		expect(presenceOf([{ ...core, id: "s-new" }], { id: "s-old", label: "billing-core" }, NOW)).toBe("absent");
-	});
-
-	test("an id match outranks a label that names another session", () => {
-		// A label is a word two sessions can hold in a row; the id is the session. Reading the label
-		// first would report a dead peer's state as the holder's.
-		const before = { ...core, id: "s-old", lastSeen: NOW - SESSION_TTL_MS - 1 };
-		const roster = [before, { ...core, label: "billing-web" }];
-		expect(presenceOf(roster, { id: "s-core", label: "billing-core" }, NOW)).toBe("live");
-	});
-});
-
-describe("sessionRow", () => {
-	const core = { id: "s-core", label: "billing-core", mode: "tui", lastSeen: NOW, mail: 0 };
-
-	test("reads the row the id names, and does not ask about its heartbeat", () => {
-		// Identity, not liveness: `rosterStateOf` is the caller's second question, and a row whose
-		// heartbeat aged out is still the row this session is.
-		const stale = { ...core, lastSeen: NOW - SESSION_TTL_MS - 1 };
-		expect(sessionRow([stale], { id: "s-core", pid: 4_242 })).toEqual(stale);
-	});
-
-	test("answers the row this process serves when the id names none", () => {
-		// The `/new` case: same process, a transcript with a new id, and the row minted under the old one.
-		const before = { ...core, id: "before-a-new", pid: 4_242 };
-		expect(sessionRow([before], { id: "after-a-new", pid: 4_242 })).toEqual(before);
-	});
-
-	test("the id's row outranks the row this process also serves", () => {
-		// A `/resume` can leave two live rows under one pid; the transcript's own id is the fresher fact.
-		const served = { ...core, id: "before-a-new", pid: 4_242 };
-		const named = { ...core, id: "after-a-new", pid: 4_242 };
-		expect(sessionRow([served, named], { id: "after-a-new", pid: 4_242 })).toEqual(named);
-	});
-
-	test("answers the row this process serves when the id names a dead process's row", () => {
-		// A resumed transcript can carry an id a process that has since died wrote a row under. Reading
-		// that row would call this session `gone` and withdraw the tools it is working with, so the row
-		// this process serves is the answer, and the dead row is only a stranger's last word.
-		const dead = { ...core, id: "after-a-resume", pid: 4_343 };
-		const served = { ...core, id: "after-a-resume~a1b2c3", pid: 4_242 };
-		expect(sessionRow([dead, served], { id: "after-a-resume", pid: 4_242 })).toEqual(served);
-	});
-
-	test("still names the id's row for a session that serves none of its own", () => {
-		// Reading is not joining: a pane with no row is named by its transcript's id, so a reader is
-		// never anonymous and never inherited by a row it does not work.
-		const named = { ...core, id: "after-a-resume", pid: 4_343 };
-		expect(sessionRow([named], { id: "after-a-resume", pid: 4_242 })).toEqual(named);
-	});
-
-	test("answers nothing for a row another process or another machine wrote", () => {
-		// A pid alone is no identity: a peer's number, and a stranger's, must not answer for this
-		// session. `foreign` is the read's fact, which is why the caller has to name its machine.
-		expect(sessionRow([{ ...core, pid: 4_343 }], { id: "after-a-new", pid: 4_242 })).toBeUndefined();
-		expect(sessionRow([{ ...core, pid: 4_242, foreign: true as const }], { pid: 4_242 })).toBeUndefined();
-		expect(sessionRow(undefined, { id: "s-core", pid: 4_242 })).toBeUndefined();
 	});
 });
 

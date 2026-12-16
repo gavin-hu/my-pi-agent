@@ -16,7 +16,7 @@ import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { createRegister, createUnregister } from "../session/client.ts";
 import { registerCommands } from "./commands.ts";
 import { type TeamDeferred, type TeamWindow, teamWindowFor } from "./window.ts";
-import * as teammateModule from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import * as teammateModule from "../roster/name.ts";
 import * as selfModule from "@gavin-hu/pi-bytefly/lib/record/session/self.ts";
 import * as joinModule from "../roster/join.ts";
 import * as nameModule from "../roster/name.ts";

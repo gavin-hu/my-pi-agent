@@ -12,7 +12,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { recordEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { recordEscalation } from "./escalation/ledger.ts";
 import { boardHarness, stubDeferred } from "../../../../test/helpers/board.ts";
 import { busToolSession } from "../../../../test/helpers/fixtures/session-bus-tool.ts";
 import { scratchDir } from "../../../../test/helpers/env.ts";

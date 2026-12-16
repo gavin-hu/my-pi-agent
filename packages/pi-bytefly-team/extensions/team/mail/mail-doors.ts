@@ -8,7 +8,7 @@
  * because that module's one `import()` belongs to the entry that already defers it (#1211).
  */
 
-import { rememberAsks, type ShownAsk } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { rememberAsks, type ShownAsk } from "../inbox/mail.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import type { PaneFacts } from "./own-record.ts";
 import { MAX_LIMIT, normalizeLimit, type ReadCursor, settleReadCursor } from "./protocol.ts";

@@ -8,6 +8,9 @@
  *
  * The direction is one way: `mail.ts` holds the message and the inbox walk, and this module reads
  * them. Value-only beyond the one read, and the clock is the caller's.
+ *
+ * The team extension's debt rules and unaccounted-mail reader live in `dispatch/dispatch-rules.ts`
+ * and `mail/status.ts` since #1825; this module keeps the read and count seam.
  */
 
 import { readdir } from "node:fs/promises";
@@ -15,7 +18,6 @@ import { basename, join } from "node:path";
 import { readJsonAs } from "../../host/files.ts";
 import { sanitizeLine } from "../../base/text.ts";
 import { busPaths, storedName } from "./layout.ts";
-import type { SessionPresence } from "./roster.ts";
 import { type BusMessage, isBusMessage, type MessageKind, listArrivals } from "./mail.ts";
 
 /**
@@ -264,40 +266,6 @@ export function untoldIn(ledger: MailLedger, id: string): number {
 	return ledger.inboxes.find((inbox) => inbox.id === id)?.untold ?? 0;
 }
 
-/** What a message owes the person reading it — or `read`, the absence of a debt; `nobody` is mail everyone has left. */
-export type MailDebt = "answer" | "start" | "nobody" | "read";
-
-/**
- * What one message owes the person reading the pane, or `read` when nothing is owed.
- *
- * `nobody` leads: mail every reader has left is no longer anyone's to answer, so the row is a
- * clearing job before it is a debt of content. Then the two kinds that assign work — an `ask` no
- * reply names, and a `handoff` whose card has not moved since it landed. Everything else was
- * delivered and read: it is news, and news is the Agents card's `N mail`, not a row here.
- *
- * A reply names an ask by the ask's own id or by the `key` its asker minted, so both are asked. A
- * handoff whose card the board no longer holds was archived, which is a card that finished.
- */
-export function owedOf(
-	message: Pick<WaitingMail, "id" | "kind" | "about" | "at" | "key">,
-	to: readonly { state?: SessionPresence }[],
-	since: ReadonlyMap<string, number | undefined>,
-	replies: ReadonlySet<string> | undefined,
-): MailDebt {
-	// `nobody` needs a known answer for every recipient: a machine with no roster has recorded nobody,
-	// which is a question rather than an absence, so its rows are judged by what they are instead.
-	const answeredFor = to.every((recipient) => recipient.state !== undefined);
-	const nobody =
-		to.length > 0 && answeredFor && to.every((recipient) => recipient.state === "gone" || recipient.state === "absent");
-	if (nobody) return "nobody";
-	if (message.kind === "ask") return answered(message, replies) ? "read" : "answer";
-	if (message.kind === "handoff") {
-		const moved = message.about === undefined ? undefined : since.get(message.about);
-		return moved !== undefined && moved > message.at ? "read" : "start";
-	}
-	return "read";
-}
-
 /**
  * Whether the bus holds an answer to this ask: a `replyTo` naming the message's id, or the `key` its
  * asker minted.
@@ -342,24 +310,6 @@ export function overdue(
 }
 
 /**
- * The asks one session sent to one peer that nothing on the bus answers.
- *
- * The mirror of {@link overdue}: that one counts what an inbox owes its reader, this one what a sender
- * is still owed, and both are one question asked from the two ends of the same file — has a
- * `replyTo` named it. Scoped to a recipient because an ask is one recipient's debt, and a row is one
- * peer; a total would be a number nobody can act on.
- */
-export function owedAsks(ledger: MailLedger, from: string, to: string): number {
-	return ledger.messages.filter(
-		(message) =>
-			message.from === from &&
-			message.kind === "ask" &&
-			message.to.some((recipient) => recipient.id === to) &&
-			!answered(message, ledger.replies),
-	).length;
-}
-
-/**
  * The bus's page: every message it holds, oldest first, and what a reader needs to judge a debt.
  *
  * A broadcast lands as one file per recipient, so the files that share an id are one message and are
@@ -384,76 +334,12 @@ export function refusedIn(ledger: MailLedger, id: string): readonly string[] {
 /**
  * Every refused file the queue's rows would have drawn, for the inboxes a row belongs to.
  *
- * The inboxes no record holds are left out on purpose: `unaccountedOf` already counts every file
- * there, readable or not, so a queue that named them twice would overstate what is waiting.
+ * The inboxes no record holds are left out on purpose: `mail/status.ts`'s `unaccountedOf` already
+ * counts every file there, readable or not, so a queue that named them twice would overstate what is
+ * waiting.
  */
 function refusedOf(ledger: MailLedger): readonly string[] {
 	return ledger.inboxes.filter((inbox) => inbox.held).flatMap((inbox) => inbox.unreadable);
-}
-
-/**
- * One message file whose recipient no session record holds, and when it landed.
- *
- * The arrival is the file's mtime rather than the sender's `at`, for the reason the queue's order
- * is: the sender's clock is theirs, while the file landed here on the clock every session shares.
- * `message.to` is the id this mail was addressed to, and the inbox it sits in is named after that
- * id, which is the record the bus no longer holds.
- */
-export interface UnaccountedMessage {
-	message: BusMessage;
-	/** When the file landed, by mtime. */
-	at: number;
-}
-
-/**
- * One read of the mail no record holds: the messages a reader draws, and how many files there are.
- *
- * `count` is every message file in those inboxes, whether or not this build can read it: a file
- * that does not parse counts here and is not among `messages`, so a page's number can exceed what
- * it names. That is the honest number for a reader that draws the rows it can parse and names the
- * difference — the board's Unaccounted tab — because a sweep ends files, not only messages.
- */
-export interface UnaccountedPage {
-	/** Oldest first; empty when the caller asked for the count alone. */
-	messages: UnaccountedMessage[];
-	/** Every message file in the inboxes no record holds. */
-	count: number;
-}
-
-/**
- * The mail on one repository's bus that no session record accounts for, oldest first.
- *
- * A message names its recipient by session id, and an inbox belongs to that id alone — but the id
- * outlives the *record* that lists it, and the roster counts mail per record. So once a record is
- * pruned its mail keeps both its reader's absence and its own silence: no row, no count, and no way
- * to consume it, until the clock ends it. A session resumed on that id can still read it, and that is
- * why it is not deleted the moment the record goes: it ends a grace after the death, or at the message
- * TTL — the two ages a `session-bus` section states — and a session may end one sooner by its id.
- *
- * An inbox is named after the session it serves, and the bus files both with one rule
- * (`storedName`), so the answer is the inboxes no record names: those files are read, and a
- * bus where every record is still on disk costs one directory read. A file this build
- * cannot parse is skipped, the way the queue above skips it.
- *
- * Its `count` is every file in those inboxes, readable or not, while `messages` names only what
- * this build can read — the door that clears them addresses a file by the id in its name.
- */
-export async function unaccountedMail(busDir: string, held: ReadonlySet<string>): Promise<UnaccountedPage> {
-	// The held ids, as the records the ledger needs: a caller that knows only the ids asks about
-	// mail nobody holds, so what those records were told about is not part of the question.
-	const records = [...held].map((id): MailRecord => ({ id, label: id, told: [] }));
-	return unaccountedOf(await readMailLedger(busDir, records));
-}
-
-/** The unaccounted page a ledger already answers: a projection, so no reader walks the bus twice. */
-export function unaccountedOf(ledger: MailLedger): UnaccountedPage {
-	const unheld = ledger.inboxes.filter((inbox) => !inbox.held);
-	// Every file there, readable or not: the door that clears them addresses a file by the id in
-	// its name, so a count that dropped the ones it cannot read would understate what it ends.
-	const count = unheld.reduce((total, inbox) => total + inbox.mail.length + inbox.unreadable.length, 0);
-	const found = unheld.flatMap((inbox) => inbox.mail.map(({ message, at }) => ({ message, at })));
-	// Oldest first, so the message that has waited longest is the one a reader meets first.
-	return { messages: found.sort((a, b) => a.at - b.at || a.message.id.localeCompare(b.message.id)), count };
 }
 
 /** The inbox directories under one repository's bus, hashed as the bus names them. */

@@ -23,7 +23,8 @@ import {
 import { busPaths, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { loadOrRepair } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { type HostIdentity, type HostRecord } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import { type BusMessage, holdsMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { holdsMessage } from "../inbox/mail.ts";
 import type { ClaimsStore } from "./claims-store.ts";
 import type { MailStore } from "./mail-store.ts";
 import { MESSAGE_TTL_MS, NO_SWEEP, UNHELD_GRACE_MS } from "./protocol.ts";
@@ -41,12 +42,8 @@ import type {
 /** When this store last ran the standing walk: one a minute, which is what keeps it off every call. */
 const STANDING_SWEEP_MS = 60_000;
 
-/**
- * The three `lib/` modules this entry defers: one `import()` literal each, so every site awaits one
- * load. This file is the entry's one statically-loaded module with room for them — `open.ts` and
- * `status.ts` reach the thunks, and the mail family is handed the sweep (#1211).
- */
-export const recordTypes = () => loadOrRepair(import("@gavin-hu/pi-bytefly/lib/record/session/record.ts"));
+/** The modules this entry defers: one `import()` literal each, so every site awaits one load (#1211). */
+export const recordTypes = () => loadOrRepair(import("../session/records.ts"));
 export const hostTypes = () => loadOrRepair(import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"));
 export const tempSweep = () => loadOrRepair(import("../session/temps.ts"), NO_SWEEP);
 

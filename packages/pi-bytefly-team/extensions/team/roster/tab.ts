@@ -9,7 +9,7 @@
  */
 
 import { type RosterState, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { displayName, type TeammateRow, teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { displayName, type TeammateRow, teammateOf } from "./name.ts";
 
 /** One session on the repository's bus, as the Team tab lists it. */
 export interface ViewTeammate {
