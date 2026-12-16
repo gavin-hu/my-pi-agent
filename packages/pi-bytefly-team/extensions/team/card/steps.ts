@@ -37,7 +37,16 @@ import type { ArtifactProof, CardOp, LandingVerdict, Prepared } from "./answer.t
 import { artifactRefusal, planCollision, proved } from "./artifact.ts";
 import { type BoardConfig } from "./config.ts";
 import { landSubject } from "./land-subject.ts";
-import { heldBy, holderRefusal, mayMove, missingSign, penRefusal, seatTakes, spotCheckRefusal } from "./lead.ts";
+import {
+	heldBy,
+	holderRefusal,
+	mayMove,
+	missingSign,
+	penRefusal,
+	personBrake,
+	seatTakes,
+	spotCheckRefusal,
+} from "./lead.ts";
 import { ownerRefusal, wipRefusal } from "./limits.ts";
 import { type BoardIndex, dependedOn, lanesText } from "../board/links.ts";
 import { normalizeDepends, openDependentsOf, waitingOn } from "../board/links.ts";
@@ -63,6 +72,8 @@ export function claim(card: Card, actor: Actor, board: BoardIndex, limits: WipLi
 export function release(card: Card, actor: Actor, ownerLabel?: string): Prepared {
 	// Finished work is history: a release of it would reopen the order a dependency was recorded against.
 	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be released.` };
+	// A release clears `waiting` with the claim, so a person's hold stays until `/board lift` at the keyboard.
+	if (card.waiting?.person === true) return { error: personBrake(card) };
 	if (card.owner === undefined) return { error: `${cardRef(card.id)} is not claimed.` };
 	if (!holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} Release is the owner's decision.` };
 	// Nobody's, and neither the spot-check nor the present travels: what a card owes a pen is that
@@ -245,10 +256,8 @@ function uncheckedLanding(card: Card): string {
 /**
  * Add a note to the card's history: the holder's, or anyone's while nobody holds it.
  *
- * A note is content, not a sign, so it follows `edit` and not `approve` — and freeing the gate
- * is also what keeps the rollup's untouched clock honest: `updatedAt` moves on every write,
- * so a note from a session that does not hold the card would hide an untouched card from
- * the lead.
+ * A note is content, not a sign, so it follows `edit` and not `approve`; freeing the gate also keeps
+ * the rollup's untouched clock honest, since `updatedAt` moves on every write.
  */
 export function note(card: Card, raw: unknown, actor: Actor, now: number, ownerLabel?: string): Prepared {
 	if (card.owner !== undefined && !holds(card, actor)) {
@@ -306,16 +315,14 @@ export function contractOp(
 	if ("error" in artifact) return { error: artifact.error };
 	const parsedPlan = normalizePlanPath(artifact.record);
 	if ("error" in parsedPlan) return { error: parsedPlan.error };
-	// One plan is one card's: a file another card records is refused here, before a field is built. Not
-	// earlier (the comparison needs the parsed record) and not later; a refusal leaves the card as it was.
+	// One plan is one card's: another card's file is refused before a field is built, so a refusal writes nothing.
 	const taken = planCollision(card, parsedPlan.path, board.values());
 	if (taken !== undefined) return { error: taken };
 	const rePointed = parsedPlan.path !== card.planPath;
 	if (rePointed) fields.planPath = parsedPlan.path;
 	if (Object.keys(changed).length > 0) fields.contract = mergedContract(card.contract, changed);
-	// The sign names a promise *and* the file it will be read against, so pointing the card at
-	// a different plan is a change to what was approved even when the four lines are the same:
-	// keeping it would let a session swap the artifact after a peer read the old one.
+	// A sign names the promise *and* its plan file, so re-pointing the card is a change to what was approved
+	// even when the four lines are the same: keeping it would swap the artifact after a peer read the old one.
 	else if (rePointed && card.contract?.approved !== undefined) fields.contract = mergedContract(card.contract, {});
 	// A re-plan always drops the sign, even when the wording is the same: the executing card's
 	// approval was for the promise it left, and a re-plan is a new agreement to read again.
@@ -370,9 +377,8 @@ export function approve(
 		const gaps = missing.length === 0 ? "" : `: ${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} missing`;
 		return { error: `${cardRef(card.id)} has no contract to approve yet${gaps}.` };
 	}
-	// The sign covers the file as well as the promise, so the plan is proved here too: the move
-	// asks the same question later with the same sentence, and an approval that covered a plan
-	// already gone would be a signature on nothing. Order matches `move`'s requirement list.
+	// The sign covers the file as well as the promise, so the plan is proved here too: an approval that
+	// covered a plan already gone would be a signature on nothing. Order matches `move`'s requirement list.
 	const unproved = unmet("artifact", card, board, op.artifact);
 	if (unproved !== undefined) return { error: unproved };
 	// The approval is what opens `execute` — the lane derives from the evidence it writes — so the gates
@@ -384,9 +390,8 @@ export function approve(
 		const full = wipRefusal("execute", [...board.values()], config.wip, card.lane);
 		if (full !== undefined) return { error: `${cardRef(card.id)} cannot enter execute: ${full}` };
 	}
-	// The ask is asked after the card's own state and before the note: a card that cannot be signed at
-	// all, or whose plan is gone, is the answer worth reading first, and a presentation is what the
-	// note is the account *of*.
+	// The ask is asked after the card's own state and before the note: a card that cannot be signed at all,
+	// or whose plan is gone, is the answer worth reading first, and the note is the account *of* a presentation.
 	const nothing = signed ? undefined : requestRefusal(card);
 	if (nothing !== undefined) return { error: nothing };
 	const noted = signNote(card, op.text, actor, now);
@@ -462,8 +467,7 @@ export function edit(card: Card, op: Extract<CardOp, { kind: "edit" }>, actor: A
 	}
 	if (Object.keys(fields).length === 0) return { changed: false, fields: null };
 	// A spot-check signs the words the merge will carry, so an edit that derives a different subject ends the
-	// presentation with it: the signed run and an unanswered ask alike, and `present` makes the new one. A done
-	// card's landing is behind it, so its record is history and its review stays.
+	// presentation with it — run and ask alike, and `present` makes the new one. A done card's landing is behind it.
 	const subject = landSubject({ ...card, ...fields });
 	const contract = card.contract;
 	if (!terminal(card.lane) && subject !== landSubject(card)) {
@@ -476,13 +480,10 @@ export function edit(card: Card, op: Extract<CardOp, { kind: "edit" }>, actor: A
 /**
  * Record that the card was offered, and to whom when the caller named a peer.
  *
- * The same preconditions a claim would meet, because the offer asks a peer to claim — and
- * they are this operation's own, not a claim run as a stand-in: a held card, a finished
- * one, one waiting on unfinished work, and a `plan` lane already at its limit are all
- * refused here, before anything is sent. The limit is the one a claim would meet when
- * the peer answers, so an offer can never send a message for work nobody can pick up.
- * Re-offering refreshes the age rather than refusing as a no-op, and naming a peer writes the
- * addressee and no owner: an offer is advice, so anyone may still claim the card.
+ * The same preconditions a claim would meet, asked here before anything is sent so an offer sends no
+ * message for work nobody can pick up: a held or finished card, one waiting on unfinished work, and a
+ * full `plan` lane. Re-offering refreshes the age rather than refusing as a no-op, and naming a peer
+ * writes the addressee and no owner: an offer is advice, so anyone may still claim the card.
  */
 export function offer(
 	card: Card,
@@ -550,16 +551,10 @@ export function unshelve(card: Card): Prepared {
 /**
  * Set a finished card aside, out of the board and into the archive beside it.
  *
- * Only a finished card leaves this way. No field moves and no transition is appended — the
- * record is unchanged, and what changed is which pile its file lies in, which is the
- * store's write. `changed` is still true, because the board lost a card.
- *
- * A card an open card still waits on stays, and the board is a parameter for that one
- * question: `archive` is one state with two doors — this one and the sweep — and the sweep
- * answers it from `round.archivable`. A named card was held to the lane rule alone, so the
- * same call the sweep refuses went through and left a `dependsOn` naming a card no read of
- * the board opens. Nothing is lost by refusing it: the link is a decision the holder can
- * undo in one `edit`.
+ * Only a finished card leaves this way, and no field moves: the record is unchanged and what changed is
+ * which pile its file lies in, which is the store's write. A card an open card still waits on stays,
+ * because archiving it would leave a `dependsOn` naming a card no read of the board opens; nothing is lost
+ * by refusing it, since the link is a decision the holder can undo in one `edit`.
  */
 export function archive(card: Card, board: BoardIndex): Prepared {
 	if (!terminal(card.lane)) {
