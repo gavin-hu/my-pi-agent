@@ -48,8 +48,6 @@ export interface TeamDeferred {
 	teammate: Lazy<typeof import("../roster/name.ts")>;
 	/** Membership: the join and the team's own answers. */
 	join: Lazy<typeof import("../roster/join.ts")>;
-	/** The take: the names a join may choose from. */
-	name: Lazy<typeof import("../roster/name.ts")>;
 }
 
 /** The board's store as far as a name read is concerned: where it is, its lock, and the team's list. */

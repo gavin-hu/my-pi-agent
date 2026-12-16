@@ -470,7 +470,6 @@ export function stubDeferred(): BoardDeferred {
 		leadContext: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/lead-context.ts")),
 		listing: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/card/listing.ts")),
 		modeState: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/mode-state.ts")),
-		name: lazy(() => import("../../packages/pi-bytefly-team/extensions/team/roster/name.ts")),
 		notice: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/notice.ts")),
 		notices: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/card/notices.ts")),
 		policy: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/policy.ts")),
