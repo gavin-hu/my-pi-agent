@@ -162,8 +162,9 @@ export type CardOp =
 	/**
 	 * Record that the card was offered: `hand` writes this and then sends it, and `to` names the peer
 	 * it was addressed to, which is advice — the card stays ownerless and any claim is the acceptance.
+	 * `artifact` is the plan proof an execute-bound offer asks, as `claim` receives one.
 	 */
-	| ({ kind: "offer"; to?: CardOwner } & HolderLabel)
+	| ({ kind: "offer"; to?: CardOwner; artifact?: ArtifactProof } & HolderLabel)
 	/**
 	 * Set a pool card aside: the one line saying why, and the moment it was bounded to when the
 	 * caller gave one. `until` is a width in milliseconds, added to the write's own clock by the
