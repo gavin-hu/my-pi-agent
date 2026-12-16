@@ -16,7 +16,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import type { Membership } from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
 import { SEAT_FILE, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./card/seat-text.ts";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import { namedRows } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { namedRows } from "./roster/name.ts";
 import { buildLeadContext, leadFacts, LEAD_CONTEXT_MARKER } from "./lead-context.ts";
 import { createLeadRuntime, type LeadDeps } from "./runtime.ts";
 import { boardHarness } from "../../../../test/helpers/board.ts";

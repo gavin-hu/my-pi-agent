@@ -24,7 +24,7 @@ import {
 	peerOf,
 	peerMark,
 	peerRowOf,
-} from "./roster.ts";
+} from "./who.ts";
 
 const NOW = 1_000_000_000;
 

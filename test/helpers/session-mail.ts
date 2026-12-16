@@ -13,6 +13,10 @@ import { scratchDir } from "./env.ts";
 import type { makeTempTracker } from "./git.ts";
 import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import { MAIL_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
+import type { MailRecord } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+
+/** A record the ledger can count against: the id, the name, and what it was told. */
+export const mailRecord = (id: string, told: string[] = []): MailRecord => ({ id, label: id, told });
 
 /** One message file in one inbox, landing at a stated mtime so a queue's order is stated too. */
 export function landMessage(

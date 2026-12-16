@@ -11,8 +11,9 @@
  */
 
 import { ageWords, clipText, formatAge, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { MAX_MESSAGE_TEXT, unreadableText } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
-import { type PeerMark, peerMark, type RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { MAX_MESSAGE_TEXT, unreadableText } from "../inbox/mail.ts";
+import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type PeerMark, peerMark } from "../roster/who.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
 import type { ReadCursor } from "./protocol.ts";
@@ -238,7 +239,7 @@ export function formatWatch(watching: { armed: boolean; wake: boolean }): string
 /**
  * The whole read is bounded at one message's maximum body: `inbox` is the surface the
  * prompt tells the model to run, so it is also the largest thing the bus can put in a
- * context. The cap is `lib/record/session/mail.ts`'s `MAX_MESSAGE_TEXT` — the same number `send`
+ * context. The cap is `inbox/mail.ts`'s `MAX_MESSAGE_TEXT` — the same number `send`
  * refuses a body over, and a read never clips one — so a read costs at most one full-length
  * message: a burst of them is one message per call, where a page that clipped each body
  * would have shown a sliver of every one and deleted the rest.
@@ -272,8 +273,8 @@ function inboxLine(message: BusMessage, index: number): string {
 /**
  * The sentence for mail files this build could not read, re-exported from where it is owned.
  *
- * The page prints it too — a roster row's title and the queue's line — and an extension cannot
- * import another's module, so the one body lives in `lib/record/session/mail.ts`.
+ * The page prints it too — a roster row's title and the queue's line — and the page bundle embeds
+ * its source, so the one body lives in `inbox/mail.ts`.
  */
 export { unreadableText };
 

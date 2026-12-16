@@ -481,7 +481,7 @@ export function stubDeferred(): BoardDeferred {
 		staleNote: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/stale-note.ts")),
 		stateRead: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/state-read.ts")),
 		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
-		teammate: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts")),
+		teammate: lazy(() => import("../../packages/pi-bytefly-team/extensions/team/roster/name.ts")),
 		writeGate: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/write-gate.ts")),
 		writes: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/card/writes.ts")),
 	};

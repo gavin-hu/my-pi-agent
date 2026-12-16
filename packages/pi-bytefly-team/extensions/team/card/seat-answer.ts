@@ -12,9 +12,9 @@
  */
 
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { peerNamed, peerRowOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { peerNamed, peerRowOf } from "../roster/who.ts";
 import type { Deliver } from "../session/client.ts";
-import { namedRows, type TeammateRow, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { namedRows, type TeammateRow, wordFor } from "../roster/name.ts";
 import { type Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { BoardStore } from "./door.ts";
 import { handedSeatLine } from "./door.ts";

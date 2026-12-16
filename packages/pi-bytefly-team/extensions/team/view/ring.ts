@@ -17,7 +17,7 @@
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { pulled } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { liveRequest } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import { recordOf } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import { recordOf } from "../roster/who.ts";
 import type { ViewTeammate } from "../roster/tab.ts";
 
 /**

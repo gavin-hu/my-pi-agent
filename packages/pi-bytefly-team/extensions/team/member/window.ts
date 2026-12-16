@@ -45,7 +45,7 @@ export interface TeamDeferred {
 	/** The seat's record: the one fact a leave refusal reads. */
 	seat: Lazy<{ seatStanding(dir: string, holder: { id: string } | undefined): Promise<SeatStanding | undefined> }>;
 	/** The team's key on a session record. */
-	teammate: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts")>;
+	teammate: Lazy<typeof import("../roster/name.ts")>;
 	/** Membership: the join and the team's own answers. */
 	join: Lazy<typeof import("../roster/join.ts")>;
 	/** The take: the names a join may choose from. */

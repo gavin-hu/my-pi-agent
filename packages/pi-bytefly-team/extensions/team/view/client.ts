@@ -29,7 +29,7 @@ import { LANES } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { UNTOUCHED_MS } from "../board/round.ts";
 import { PEN_HAND_JS, SPEAKS_JS } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { INLINE_MARKDOWN_JS } from "@gavin-hu/pi-bytefly/lib/base/markdown/inline.ts";
-import { unreadableText } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { unreadableText } from "../inbox/mail.ts";
 import { LABEL_KEY_JS, SAME_WHO_JS } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { TAB_TITLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { bundle, type Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bundle.ts";
