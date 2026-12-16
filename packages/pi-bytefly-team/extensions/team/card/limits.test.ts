@@ -10,7 +10,8 @@ import { describe, expect, test } from "bun:test";
 import { MAX_NOTE, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { MAX_CONTRACT } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { DEFAULT_WIP, MAX_WIP, normalizeWip } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
-import { countIn, limitOf, ownerRefusal, wipRefusal } from "./limits.ts";
+import { approved, CORE, created, stepOf } from "../../../../../test/helpers/fixtures/board-rules.ts";
+import { claimLane, countIn, limitOf, ownerRefusal, wipRefusal } from "./limits.ts";
 
 /** `n` cards in one lane, which is all a count needs. */
 function cards(lane: Card["lane"], count: number): Card[] {
@@ -53,6 +54,14 @@ describe("normalizeWip", () => {
 		expect(normalizeWip({ perOwner: 3 })).toEqual({ perOwner: 3, plan: 3, execute: 5 });
 		expect(normalizeWip({ perOwner: 0 })).toEqual({ perOwner: 1, plan: 3, execute: 5 });
 		expect(normalizeWip({ perOwner: 99 })).toEqual({ perOwner: MAX_WIP, plan: 3, execute: 5 });
+	});
+});
+
+describe("claimLane", () => {
+	test("reads the approval that still speaks, and nothing else", () => {
+		expect(claimLane(created())).toBe("plan");
+		expect(claimLane(approved())).toBe("execute");
+		expect(claimLane(stepOf(approved(), { kind: "release" }, CORE))).toBe("execute");
 	});
 });
 
