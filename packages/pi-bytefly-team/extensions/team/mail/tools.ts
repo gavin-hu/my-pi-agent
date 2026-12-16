@@ -134,15 +134,22 @@ export const TEAM_DESCRIPTION = `${ROUND_CLOSED} ${verbHelp(TEAM_VERBS)}`;
 export const TEAM_SNIPPET = "The round: people, paths, mail, and the seat's read.";
 
 /**
- * What the round's tool cannot answer from the bus alone: the seat's read.
+ * What the round's tool cannot answer from the bus alone: the seat's read, a name, and what still holds
+ * a session on the round.
  *
- * The cards half owns it — only it holds the store, the roster and the lease — so the entry hands the
- * function in rather than this area importing a sibling's modules, which is the edge the areas forbid.
- * A build with the cards switched off answers this verb with the sentence it owes instead.
+ * The cards half owns these — only it holds the store, the roster and the lease — so the entry hands
+ * the functions in rather than this area importing a sibling's modules, which is the edge the areas
+ * forbid. A build with the cards switched off answers each verb with the sentence it owes instead.
  */
 export interface TeamDoors {
 	/** `state`: the seat's four sections, unfitted, or the refusal that says why there is none. */
 	state(ctx: ExtensionContext): Promise<ToolResult<unknown> | ToolFailure<unknown>>;
+	/**
+	 * `leave`: what still holds this session on the round — the seat or an open card it owns — as the
+	 * one refusal `/team leave` prints, or `undefined` when nothing does. Required, not optional: a
+	 * door that forgot it would let the model leave from under a card in its hand.
+	 */
+	blockers(ctx: ExtensionContext): Promise<string | undefined>;
 	/**
 	 * `join`/`name`: which word this session is its to take, decided by the list the cards half holds.
 	 *
@@ -258,9 +265,9 @@ const SIBLINGS = VERBS.filter((table) => table.tool !== TEAM_VERBS.tool).map((ta
 const NAMES_OFF =
 	"the cards are off in this build — a name comes from `team.names`, which they hold. Turn the `team` extension on in `/bytefly`.";
 
-/** What a door with nobody to ask says: the join is a person's act, and the typed door is theirs. */
-const NEEDS_PERSON = (verb: string, wanted: string): string =>
-	`${verb} asks a person first, and none is here — \`/team join${wanted === "" ? " <label>" : ` ${wanted}`}\`, typed, is that door.`;
+/** What a door with nobody to ask says: the act is a person's, and the typed door is theirs. */
+const NEEDS_PERSON = (verb: string, door: string): string =>
+	`${verb} asks a person first, and none is here — \`${door}\`, typed, is that door.`;
 
 /** When the list has no free name: the draw answers nothing rather than inventing a word. */
 const UNNAMED = "no name in `team.names` is free — `/team join <label>`, typed by a person, names one.";
@@ -296,7 +303,11 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 						// and names the one a person types.
 						if (doors === undefined) return errorResult(action, NAMES_OFF);
 						const wanted = typeof args.name === "string" ? args.name.trim() : "";
-						if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("joining", wanted));
+						if (!ctx.hasUI)
+							return errorResult(
+								action,
+								NEEDS_PERSON("joining", wanted === "" ? "/team join <label>" : `/team join ${wanted}`),
+							);
 						const answer = await doors.name(ctx, wanted === "" ? undefined : wanted);
 						if (answer.kind === "refused") return errorResult(action, answer.error);
 						const picked = "name" in answer ? answer.name : undefined;
@@ -318,6 +329,19 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 						});
 					}
 					case "leave": {
+						// A leave is the join's inverse: it closes the row peers address and takes the watch that wakes
+						// this session, so it takes the join's rule too. The round's own facts come first — a session
+						// holding the seat or an open card is refused even by a person's yes, and a refusal that cannot
+						// change must not ask a question. Then the person answers, and a door with nobody to ask leaves
+						// nothing and names the door a person types.
+						const blocked = await doors?.blockers(ctx);
+						if (blocked !== undefined) return errorResult(action, blocked);
+						if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("leaving", "/team leave"));
+						const sure = await ctx.ui.confirm(
+							"Leave the round?",
+							"Its claims go back and mail stops waking this session; the id a card is owned by stays.",
+						);
+						if (!sure) return textResult("Left nothing: the round is as it was.", { action });
 						const left = await bus.unregister();
 						return textResult(
 							`Left the round${left.released.length === 0 ? "." : `, releasing ${left.released.length} claim(s).`}`,
@@ -331,7 +355,7 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 						// word it may wear, and the person answers the rename. A door left open here would be the way
 						// around both.
 						if (doors === undefined) return errorResult(action, NAMES_OFF);
-						if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("renaming", wanted));
+						if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("renaming", `/team join ${wanted}`));
 						const answer = await doors.name(ctx, wanted);
 						if (answer.kind === "refused") return errorResult(action, answer.error);
 						if (answer.kind === "unnamed") return errorResult(action, UNNAMED);
