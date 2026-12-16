@@ -484,8 +484,30 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// refusal also read: the tools are in every session's list, so this turn says whether the
 		// surface is open rather than whether a name exists.
 		const open = await surfaceOpen(ctx);
+		// The turn start's always-run side effects, before any branch returns: the seat pays its line
+		// every turn and a member pays it once, but the board's state — the stale-rule check, the
+		// claims and the dead-owner sweep — is the same work every turn for both.
+		//
+		// The guard's own answer, asked before any return: a tree that moved under this process is the
+		// one thing a turn with no other news still has to say, and the turn it moved is the turn worth
+		// spending it on (#1172). Once, because the refusal is what a session that keeps working meets next.
+		const stale = staleTold ? undefined : await deferred.staleNote.get().then((note) => note.staleNote(session));
+		// The claims, every turn and before any return: a resumed pane takes back what it is executing,
+		// and a card that finished stops claiming its paths. Both halves want the finished cards too.
+		const owned = await ownedForGate(ctx);
+		const reconciled =
+			owned === undefined
+				? undefined
+				: await deferred.claims
+						.get()
+						.then((claims) => claims.reconcileClaims(deps.claims ?? claims.busClaims(pi), ctx, owned, session));
+		const context = await deferred.boardContext.get();
+		// The sweep runs before any line is composed, so the seat's facts and a member's held read both
+		// see the board it left. It catches its own failures and releases only other owners' cards, so
+		// this session's held list is unchanged by it.
+		const swept = await deferred.ended.get().then((ended) => ended.releaseEnded(session, ctx));
 		if (holding !== undefined) {
-			const [context, lead] = await Promise.all([deferred.boardContext.get(), deferred.leadContext.get()]);
+			const lead = await deferred.leadContext.get();
 			const read = await lead.leadFacts(session, ctx);
 			// The line is dropped rather than carried when the read raised: it is paid every turn, and the
 			// door behind it (`team state`) is where a reader asked, so that is the refusal the error goes in.
@@ -505,30 +527,10 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// from reading as "the tool is broken". It does not spend `read` — the door is paid every turn
 		// while the session is on no team, and the turn it joins still gets the card line.
 		if (!open) {
-			const door = await deferred.boardContext.get();
-			const content = away === undefined ? door.doorContext() : `seat: ${away}\n${door.doorContext()}`;
-			return { message: { customType: door.BOARD_CONTEXT_TYPE, content, display: false } };
+			const content = away === undefined ? context.doorContext() : `seat: ${away}\n${context.doorContext()}`;
+			return { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
 		}
-		// The guard's own answer, asked before the line is skipped: a tree that moved under this process is
-		// the one thing a turn with no other news still has to say, and the turn it moved is the turn worth
-		// spending it on (#1172). Once, because the refusal is what a session that keeps working meets next.
-		const stale = staleTold ? undefined : await deferred.staleNote.get().then((note) => note.staleNote(session));
-		// The claims, every turn and before the line is skipped: a resumed pane takes back what it is executing,
-		// and a card that finished stops claiming its paths. Both halves want the finished cards too.
-		const owned = await ownedForGate(ctx);
-		const reconciled =
-			owned === undefined
-				? undefined
-				: await deferred.claims
-						.get()
-						.then((claims) => claims.reconcileClaims(deps.claims ?? claims.busClaims(pi), ctx, owned, session));
 		if (read && stale === undefined) return undefined;
-		const context = await deferred.boardContext.get();
-		// The sweep writes first, because a card it hands back this turn is one this session holds:
-		// reading the held list before it names the write in a note and leaves the card itself out of
-		// the line, which is the one turn a resumed session gets. It is also safe to run first — it
-		// catches its own failures — because the held read is the one a failure has to come from.
-		const swept = await deferred.ended.get().then((ended) => ended.releaseEnded(session, ctx));
 		const held = await heldForGate(ctx);
 		// A board that could not be read is asked again on the next turn: that is a failure, not
 		// an empty session, and only an answer is worth remembering.
