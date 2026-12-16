@@ -20,7 +20,7 @@ import { type BoardStore, plansGone } from "./card/door.ts";
 import type { SeatHolder, SeatPlace, SeatRead } from "./card/seat-text.ts";
 import { type BoardWire, boardWire, buildView, type TeammateRow } from "./card/view.ts";
 import { dispatchFacts, readDispatchLedger } from "./dispatch/dispatch.ts";
-import { wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { wordFor } from "./roster/name.ts";
 
 /** What a snapshot needs, all of it supplied by the page's lifecycle. */
 export interface SnapshotContext {

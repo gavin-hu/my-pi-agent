@@ -23,7 +23,7 @@ import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import type { SessionRecord, SessionMode } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
 import { type Pane, paneOf, samePane } from "../session/record.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { labelOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { labelOf } from "../roster/name.ts";
 import type { BusStore } from "./store.ts";
 
 /** What this pane is, and what a row minted for it must carry. */

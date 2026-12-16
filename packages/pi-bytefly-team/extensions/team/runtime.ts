@@ -39,7 +39,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import type { Membership } from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
 import { causeOf } from "./roster/join.ts";
-import { type TeammateRow, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { type TeammateRow, wordFor } from "./roster/name.ts";
 import { lastModeState } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import { defaultInterval, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";

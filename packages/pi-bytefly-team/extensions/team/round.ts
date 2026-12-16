@@ -86,7 +86,7 @@ export function createDeferred() {
 		staleNote: lazy(() => import("../team/stale-note.ts")),
 		stateRead: lazy(() => import("../team/state-read.ts")),
 		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
-		teammate: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/teammate.ts")),
+		teammate: lazy(() => import("./roster/name.ts")),
 		writeGate: lazy(() => import("../team/write-gate.ts")),
 		writes: lazy(() => import("../team/card/writes.ts")),
 	};

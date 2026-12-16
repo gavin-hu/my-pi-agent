@@ -15,7 +15,7 @@ import type { Actor, NoticeField } from "@gavin-hu/pi-bytefly/lib/record/board/c
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { toolError } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { DeliveryFailure } from "../session/client.ts";
-import type { SessionPresence } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { SessionPresence } from "../roster/who.ts";
 import type { AnyVerb } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import type { NoticeKind } from "./notice.ts";
 import type { RoundSummary } from "../board/round.ts";

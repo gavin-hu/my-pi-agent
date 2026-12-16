@@ -12,7 +12,8 @@
 
 import { ageWords, clipText, formatAge, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { MAX_MESSAGE_TEXT, unreadableText } from "../inbox/mail.ts";
-import { type PeerMark, peerMark, type RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { type PeerMark, peerMark } from "../roster/who.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { shortId } from "./protocol.ts";
 import type { ReadCursor } from "./protocol.ts";

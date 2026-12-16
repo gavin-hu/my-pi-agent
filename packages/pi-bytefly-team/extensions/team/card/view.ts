@@ -2,7 +2,8 @@
 
 import { homedir } from "node:os";
 import type { HostRecord } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import { presenceOf, SESSION_TTL_MS, type SessionPresence } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { presenceOf, type SessionPresence } from "../roster/who.ts";
 import type { WaitingPage, WaitingRecipient } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import { type MailDebt, owedOf } from "../dispatch/dispatch-rules.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";

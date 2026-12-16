@@ -27,7 +27,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
 import { type BoardAuthority, effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import type { BoardSession } from "./card/session.ts";
-import { namedRows, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { namedRows, wordFor } from "./roster/name.ts";
 import { fitLine } from "./board-context.ts";
 import { dispatchFacts, readDispatchLedger } from "./dispatch/dispatch.ts";
 import type { DispatchFact } from "./dispatch/dispatch-rules.ts";

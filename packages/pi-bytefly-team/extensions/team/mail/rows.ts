@@ -14,7 +14,8 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { clipText, formatAge, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { peerMark, type RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { peerMark } from "../roster/who.ts";
 import { clip, usableWidth } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { GLYPH_GAP, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { listRow, statusRow } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";

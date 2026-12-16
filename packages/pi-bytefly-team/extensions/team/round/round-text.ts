@@ -23,7 +23,7 @@
  */
 
 import { clipText, pageSource, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { recordOf } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import { recordOf } from "../roster/who.ts";
 import { type Card, CLOSE_BY_INSTRUCTION } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
