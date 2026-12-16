@@ -166,4 +166,3 @@ export function watchingOf(value: unknown): { armed: boolean; wake: boolean } | 
 	const { armed, wake } = value as Record<string, unknown>;
 	return typeof armed === "boolean" && typeof wake === "boolean" ? { armed, wake } : undefined;
 }
-

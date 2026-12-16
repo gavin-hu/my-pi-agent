@@ -8,8 +8,7 @@ import type { WaitingPage, WaitingRecipient } from "@gavin-hu/pi-bytefly/lib/rec
 import { type MailDebt, owedOf } from "../dispatch/dispatch-rules.ts";
 import { type ActivityFeed, activityOf } from "./activity.ts";
 import { type Card, laneSince, signatureOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { priorityOf, type Priority } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
-import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
+import { priorityOf, type Priority, type Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import {
 	LANES,
 	type Lane,

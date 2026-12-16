@@ -42,11 +42,7 @@ import type {
 /** When this store last ran the standing walk: one a minute, which is what keeps it off every call. */
 const STANDING_SWEEP_MS = 60_000;
 
-/**
- * The three `lib/` modules this entry defers: one `import()` literal each, so every site awaits one
- * load. This file is the entry's one statically-loaded module with room for them — `open.ts` and
- * `status.ts` reach the thunks, and the mail family is handed the sweep (#1211).
- */
+/** The modules this entry defers: one `import()` literal each, so every site awaits one load (#1211). */
 export const recordTypes = () => loadOrRepair(import("../session/records.ts"));
 export const hostTypes = () => loadOrRepair(import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"));
 export const tempSweep = () => loadOrRepair(import("../session/temps.ts"), NO_SWEEP);

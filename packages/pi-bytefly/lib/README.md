@@ -103,7 +103,7 @@ name, so a module's import direction is its own location rather than a row in a 
 | [`record/board/pile.ts`](./record/board/pile.ts) | Reading the pile: `readCard`, `scanPile`. |
 | [`record/board/settings.ts`](./record/board/settings.ts) | The `board`, `pen` and `team` sections of `bytefly.json`: `MAX_WIP`, `WipLimits`, `DEFAULT_WIP`, `normalizeWip`, `readWipSettings`, `TeamConfig`, `DEFAULT_TEAM_CONFIG`, `MAX_TEAMMATES`, `normalizeTeamConfig`, `readTeamConfig`, `BoardWaiver`, `DEFAULT_WAIVER`, `normalizeWaiver`, `readWaiverSetting`. |
 | [`record/board/lane.ts`](./record/board/lane.ts) | The lanes, and the one park: `LANES`, `Lane`, `isLane`, `laneOf`, `Waiting`/`isWaiting`/`normalizeWaiting`, `MAX_WAITING`, `OWNERLESS_LANES`, `terminal`, `pulled`, `laneIndex`. |
-| [`record/board/escalation.ts`](./record/board/escalation.ts) | Escalation codes, ledger, and report: `ESCALATION_REASONS`, `EscalationMark`, `parkEscalation`, `readEscalations`, `formatInterventions`. |
+| [`record/board/escalation.ts`](./record/board/escalation.ts) | Escalation vocabulary: `ESCALATION_REASONS`, `EscalationReason`, `ESCALATION_TRIGGERS`, `EscalationTrigger`, `EscalationMark`, `isEscalationReason`, `isEscalationTrigger`, `isEscalationMark`, `ESCALATION_DIR_NAME`. |
 | [`record/board/contract.ts`](./record/board/contract.ts) | What a card promises: the three fields, the completeness gate, the sign an edit drops. |
 | [`record/board/verification.ts`](./record/board/verification.ts) | The run a sign keeps, and the floor of the record's four modules: `Verification`/`SizeGatesOutcome`, `isVerification`, `optionalText`, and the checks that read a run's optional fields. |
 | [`record/board/sign.ts`](./record/board/sign.ts) | The signature's record — `SignRecord`, `SignKind`, `isSign`, `SignRequest`/`isSignRequest`, `PERSON_LABEL`/`PERSON_SIGN`, `personActor`/`isPerson`, `signWord`, `signOfLane`/`liveRequest`, `isUntold`, `signMark`/`penMark`, `signedAs`, `PenHand`/`penHand`, and `speaks`/`promiseOf` for which one still speaks. |
@@ -115,15 +115,15 @@ name, so a module's import direction is its own location rather than a row in a 
 | [`record/team/open.ts`](./record/team/open.ts) | Opening it: `openTeamStore`, `TeamLocation`, `TeamRepo`, `OpenTeamOptions`. |
 | [`record/session/layout.ts`](./record/session/layout.ts) | The bus's layout: `busPaths`, `BusPaths`, `storedName`. |
 | [`record/session/hosts.ts`](./record/session/hosts.ts) | Machine records: `HostRecord`, `HostIdentity`, `readHosts`, `readHostIdentity`, `ensureHostIdentity`. |
-| [`record/session/record.ts`](./record/session/record.ts) | A document's shape: `SessionRecord`, `ClaimRecord`, `SessionMode`, the parsers, `claimsWithLiveLabels`, `seenOf`. |
+| [`record/session/record.ts`](./record/session/record.ts) | A session record's shape: `SessionRecord`, `SessionMode`, `parseSessionRecord`, `seenOf`. |
 | [`record/session/details.ts`](./record/session/details.ts) | The extensions' half of a record, stored and never read: `SessionDetails`, `MAX_DETAIL_CHARS`, `MAX_DETAIL_KEYS`, `withDetails`. |
-| [`record/team/teammate.ts`](./record/team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `TeammateRow`, `teammateOf`, `teamPatch`, `namedRows`, `displayName`, `labelOf`. |
-| [`record/session/roster.ts`](./record/session/roster.ts) | The bus as rows: `RosterSession`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`, `sessionRow`, `PeerRow`, `peerRowOf`, `peerOf`, `lookupPeer`, `addressable`, `peerNamed`, `peerAlarm`, `ALARM_REASON`. |
+| [`record/team/teammate.ts`](./record/team/teammate.ts) | The team's key on a session: `TEAM_KEY`, `Teammate`, `teammateOf`. |
+| [`record/session/roster.ts`](./record/session/roster.ts) | The bus as rows: `RosterSession`, `RosterState`, `RosterFacts`, `RosterSeams`, `recordFacts`, `rosterStateOf`, `SESSION_TTL_MS`. |
 | [`record/session/roster-read.ts`](./record/session/roster-read.ts) | The disk: `readRoster`, `readTeam`, `TeamRead`, `TeamReadOptions`. |
 | [`record/session/membership.ts`](./record/session/membership.ts) | Membership: `Me`, `Membership`, `MembershipSeams`, `membershipOf`. |
-| [`record/session/mail.ts`](./record/session/mail.ts) | The mailbox: `BusMessage`, `MessageKind`, `MAX_MESSAGE_TEXT`, `isBusMessage`, `listArrivals`, `listMessages`, `inboxAsk`, `MAX_SHOWN_ASKS`, `rememberAsks`, `shownAsk`, `ShownAsk`, `WatchMode`, `isWatchMode`, `watchingOf`. |
-| [`record/session/ledger.ts`](./record/session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `mailOf`, `refusedIn`, `unaccountedOf`. |
-| [`record/session/who.ts`](./record/session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `recordOf`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
+| [`record/session/mail.ts`](./record/session/mail.ts) | The mailbox: `BusMessage`, `MessageKind`, `isBusMessage`, `Arrival`, `listArrivals`, `listMessages`, `WatchMode`, `isWatchMode`, `watchingOf`. |
+| [`record/session/ledger.ts`](./record/session/ledger.ts) | Mail counted: `MailLedger`, `readMailLedger`, `untoldIn`, `mailOf`, `refusedIn`, `overdue`, `answered`. |
+| [`record/session/who.ts`](./record/session/who.ts) | The one identity: `Who`, `sameWho`, `sameWord`, `labelKey`, `shortId`, `normalizeLabel`, `MAX_LABEL`. |
 | [`record/session/self.ts`](./record/session/self.ts) | This process's own session, from the host: `sessionNameOf`, `sessionIdOf`. |
 | [`record/goal/record.ts`](./record/goal/record.ts) | Row: `Goal`, `GoalStatus`, `GOAL_STATUSES`, `MAX_OBJECTIVE`, `readGoal`, `isGoal`, `isPursued`, `resolveGoal`. |
 | [`record/goal/replay.ts`](./record/goal/replay.ts) | Branch fold: `GOAL_ENTRY_TYPE`, `entryOf`, `lastGoal`. |
