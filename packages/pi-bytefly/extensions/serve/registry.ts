@@ -5,7 +5,9 @@
  * the first mount, remembers the port so a closed page reopens where it was, keys
  * every server by Pi session id so another session in this process never lands on the host's socket,
  * and closes a session's socket with its last mount. A page that goes away takes
- * only its own prefix with it.
+ * only its own prefix with it. A release is scoped to the exact server generation and mount it was
+ * minted for, and a page that mounts while the last release is still closing waits for that close
+ * before binding a fresh server on the remembered port.
  *
  * The port is a preference, not a reservation: a session's first bind tries the port
  * it is pinned to, or the project's own number, and falls back to an OS-chosen one when
@@ -20,6 +22,7 @@
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type {
 	HttpMount,
+	Mount,
 	MountOutcome,
 	MountRequest,
 	ServedMount,
@@ -28,7 +31,7 @@ import type {
 
 /** One prefix as this session's server holds it: the mount, and the spec that remounts it. */
 interface Held {
-	mount: { base: string; release(): Promise<void> };
+	mount: Mount;
 	spec: ServedMount;
 }
 
@@ -80,6 +83,8 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 	const sessions = new Map<string, Served>();
 	/** Binds in flight, so two pages opening together share one socket. */
 	const binding = new Map<string, Promise<Opened>>();
+	/** Closes in flight, so a mount arriving during one waits for it to settle. */
+	const closing = new Map<string, Promise<void>>();
 	/** The port each session last bound, so a page that closed reopens where it was. */
 	const remembered = new Map<string, number>();
 	/** The session the pinned port belongs to; every later session picks its own. */
@@ -112,13 +117,20 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 
 	/** This session's server, binding it if no page has yet. */
 	const open = async (session: string): Promise<Opened> => {
-		const existing = sessions.get(session);
-		if (existing !== undefined) return { kind: "open", served: existing };
-		const inflight = binding.get(session);
-		if (inflight !== undefined) return inflight;
-		const started = bind(session).finally(() => binding.delete(session));
-		binding.set(session, started);
-		return started;
+		for (;;) {
+			const pending = closing.get(session);
+			if (pending !== undefined) {
+				await pending.catch(() => {});
+				continue;
+			}
+			const existing = sessions.get(session);
+			if (existing !== undefined) return { kind: "open", served: existing };
+			const inflight = binding.get(session);
+			if (inflight !== undefined) return inflight;
+			const started = bind(session).finally(() => binding.delete(session));
+			binding.set(session, started);
+			return started;
+		}
 	};
 
 	/** Forget a session's server, which the socket has already closed. */
@@ -128,22 +140,50 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 		deps.onPort?.(session, undefined);
 	};
 
-	const release = async (session: string, base: string): Promise<void> => {
-		const served = sessions.get(session);
-		const held = served?.mounts.get(base);
-		if (served === undefined || held === undefined) return;
+	/** Track a close so a mount or shutdown arriving during it waits for it to settle. */
+	const trackClosing = (session: string, work: () => Promise<void>): Promise<void> => {
+		const done = Promise.resolve()
+			.then(work)
+			.finally(() => {
+				if (closing.get(session) === done) closing.delete(session);
+			});
+		closing.set(session, done);
+		return done;
+	};
+
+	/** Wait out every close already in flight for `session`. */
+	const waitClosing = async (session: string): Promise<void> => {
+		for (;;) {
+			const pending = closing.get(session);
+			if (pending === undefined) return;
+			await pending.catch(() => {});
+		}
+	};
+
+	const release = async (session: string, served: Served, base: string, mounted: Mount): Promise<void> => {
+		const held = served.mounts.get(base);
+		// A stale or repeated handle cannot touch a later generation's mount, or a mount
+		// another page now owns.
+		if (held === undefined || held.mount !== mounted) return;
 		served.mounts.delete(base);
-		await held.mount.release();
+		if (served.mounts.size > 0) {
+			await mounted.release();
+			return;
+		}
 		// The last prefix takes the socket with it: a session with no pages has no port to
-		// answer on.
-		if (served.mounts.size > 0) return;
+		// answer on. The closing entry is set before the detach so a mount triggered by the
+		// port being cleared waits for the close instead of landing on a shutting server.
+		const done = trackClosing(session, () => mounted.release());
 		closed(session, served);
-		await served.server.close();
+		await done;
 	};
 
 	/** Mount `request`'s prefix, or say why this session has none. */
 	const mount = async (request: MountRequest): Promise<MountOutcome> => {
 		const { spec } = request;
+		if (spec.session.trim() === "") {
+			return { kind: "refused", reason: "a page must mount on a named Pi session — the session field is empty" };
+		}
 		const opened = await open(spec.session);
 		if (opened.kind === "failed") return { kind: "refused", reason: opened.reason };
 		const { served } = opened;
@@ -164,26 +204,34 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 			base: mounted.base,
 			origin: served.server.origin,
 			port: served.server.port,
-			release: () => release(spec.session, mounted.base),
+			release: () => release(spec.session, served, mounted.base, mounted),
 		};
 		return { kind: "mounted", mount: handed };
 	};
 
 	const closeSession = async (session: string, notify?: (line: string) => void): Promise<void> => {
-		const served = sessions.get(session);
 		remembered.delete(session);
+		if (pinnedBy === session) pinnedBy = undefined;
+		// A close already in flight owns the socket until it settles: wait for it rather than
+		// closing the same server twice or racing its mount map. With none in flight, stay
+		// synchronous up to the socket close so shutdown detaches before the caller resumes.
+		if (closing.has(session)) await waitClosing(session);
+		const served = sessions.get(session);
 		if (served === undefined) return;
+		const done = trackClosing(session, async () => {
+			await (await teardown.get()).close(
+				"serve",
+				async () => {
+					await served.server.close();
+				},
+				notify === undefined ? {} : { notify },
+			);
+		});
 		// The record leaves before the socket does: a second close, a page that asks during the
 		// wait, and the chip all read state that cannot be half-applied.
 		closed(session, served);
 		served.mounts.clear();
-		await (await teardown.get()).close(
-			"serve",
-			async () => {
-				await served.server.close();
-			},
-			notify === undefined ? {} : { notify },
-		);
+		await done;
 	};
 
 	return {
