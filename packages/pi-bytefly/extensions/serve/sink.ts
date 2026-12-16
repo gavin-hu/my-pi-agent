@@ -25,8 +25,10 @@
  */
 
 import type { ServerResponse } from "node:http";
-import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "../../host/timer.ts";
-import type { ServeResponse } from "./response.ts";
+import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import type { IdleGrace, IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
+import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
+import type { EventSink } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import { openEventStream } from "./server.ts";
 
 /** How often an open stream says it is still there, in ms. */
@@ -50,33 +52,6 @@ export const MAX_BUFFERED_BYTES = 1 << 20;
 
 /** The heartbeat itself: a comment frame, which carries no event and no data. */
 const KEEPALIVE_FRAME = ": keepalive\n\n";
-
-/** One open event stream, as a route writes it. */
-export interface EventSink {
-	/** Write one frame; a no-op once the stream has ended, or once the socket is gone. */
-	write(frame: string): void;
-	/** End the stream, optionally with a last frame; safe to call twice. */
-	end(frame?: string): void;
-}
-
-/** Why a server went idle: no stream ever opened, or the last one left. */
-export type IdleReason = "first" | "last";
-
-/** The idle policy a server was given, or none. */
-export interface IdleGrace {
-	/** How long the last stream's departure is held, in ms. */
-	ms: number;
-	/**
-	 * How long a server may stand with no stream ever opened, in ms.
-	 *
-	 * A page opened in a browser that never came up would otherwise hold its port for the
-	 * rest of the session. Omitted, the grace still waits for the first stream, which is
-	 * what a server whose page is opened by hand wants.
-	 */
-	firstMs?: number;
-	/** Called once no stream has been open for the grace that applied. */
-	onIdle: (reason: IdleReason) => void;
-}
 
 /** What the registry needs besides the streams themselves. */
 export interface SinkDeps {

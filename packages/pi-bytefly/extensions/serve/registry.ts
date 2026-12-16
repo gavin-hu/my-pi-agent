@@ -20,14 +20,8 @@
  */
 
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type {
-	HttpMount,
-	Mount,
-	MountOutcome,
-	MountRequest,
-	ServedMount,
-	ServedServer,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { HttpMount, MountOutcome, MountRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { Mount, ServedMount, ServedServer } from "./serve.ts";
 
 /** One prefix as this session's server holds it: the mount, and the spec that remounts it. */
 interface Held {
@@ -52,8 +46,8 @@ export interface ServeRegistryDeps {
 	pickPort(session: string): number | Promise<number>;
 	/** Told when a session's port comes up and when it goes away, so a chip can say so. */
 	onPort?: (session: string, port: number | undefined) => void;
-	/** The served-page kit; loaded on the first bind, so registration never pays for it. */
-	loadServe?: () => Promise<typeof import("@gavin-hu/pi-bytefly/lib/surface/http/index.ts")>;
+	/** The serve runtime; loaded on the first bind, so registration never pays for it. */
+	loadServe?: () => Promise<typeof import("./serve.ts")>;
 }
 
 /** The session's servers, as the extension's bus listener drives them. */
@@ -89,8 +83,8 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 	const remembered = new Map<string, number>();
 	/** The session the pinned port belongs to; every later session picks its own. */
 	let pinnedBy: string | undefined;
-	/** The served-page kit: one load, on the first bind, shared by every later one. */
-	const http = lazy(deps.loadServe ?? (() => import("@gavin-hu/pi-bytefly/lib/surface/http/index.ts")));
+	/** The serve runtime: one load, on the first bind, shared by every later one. */
+	const runtime = lazy(deps.loadServe ?? (() => import("./serve.ts")));
 	/** The teardown seam, loaded with the first close: a socket close is the only thing it runs. */
 	const teardown = lazy(() =>
 		import("@gavin-hu/pi-bytefly/lib/host/teardown.ts").then((module) => module.createTeardown()),
@@ -98,7 +92,7 @@ export function createServeRegistry(deps: ServeRegistryDeps): ServeRegistry {
 
 	/** Bind `session`'s server on the pin when it is this session's to take. */
 	const bind = async (session: string): Promise<Opened> => {
-		const { serveHttp } = await http.get();
+		const { serveHttp } = await runtime.get();
 		const pinned = deps.portFor(session);
 		const usePin = pinned > 0 && (pinnedBy === undefined || pinnedBy === session);
 		const preferred = remembered.get(session) ?? (await deps.pickPort(session));

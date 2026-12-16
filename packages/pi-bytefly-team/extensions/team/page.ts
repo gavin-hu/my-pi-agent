@@ -18,7 +18,7 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Launch, openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { type MountSource, mintToken } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/sink.ts";
+import type { IdleReason } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import {

@@ -17,8 +17,7 @@ import { describe, expect, test } from "bun:test";
 import { graceTimer } from "../../../../../test/helpers/fixtures/http.ts";
 import { settle } from "../../../../../test/helpers/process.ts";
 import type { RepeatTimer } from "../../host/timer.ts";
-import type { EventSink } from "../http/index.ts";
-import { createStreams, eventFrame, type StreamRegistry } from "./server.ts";
+import { createStreams, type EventSink, eventFrame, type StreamRegistry } from "./server.ts";
 
 /** A page: the frames it was sent, the frames it was ended with, and how often it was closed. */
 function page(): { sink: EventSink; frames: string[]; ended: string[]; closed: { count: number } } {

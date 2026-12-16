@@ -8,8 +8,8 @@ client half a page's bundle follows. The look is [`../web/`](../web/); the assem
 Both servers use it — the plan review ([`../../extensions/plan/web/web-router.ts`](../../../extensions/plan/web/web-router.ts))
 and file browse ([`packages/pi-bytefly-code/extensions/codebase/transport/browse/router.ts`](../../../../../packages/pi-bytefly-code/extensions/codebase/transport/browse/router.ts))
 — and so do the board's and the review page's clients. `stream/` is a surface for a type rather than
-a call: [`server.ts`](./server.ts) names `lib/http`'s `EventSink`, and a surface reaching a surface
-is the direction the layer gate allows; what it refuses is the workflow domain reaching either.
+a call: [`server.ts`](./server.ts) declares the `EventSink` a route writes, and a surface reaching a
+surface is the direction the layer gate allows; what it refuses is the workflow domain reaching either.
 
 ## One state machine, the page's words
 

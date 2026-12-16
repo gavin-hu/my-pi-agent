@@ -27,12 +27,19 @@
  * server's side — who is connected to a page's stream. The client's side is `liveStream` in
  * `lib/surface/stream/client.ts`, the `EventSource` state machine each page's bundle follows; its suite
  * is `live-stream.test.ts` and this one is `streams.test.ts`. So this module reaches no page
- * bundle: it imports `lib/http`'s sink and
- * `lib/timer`'s arm, and nothing that reaches a page.
+ * bundle: it declares the `EventSink` a route writes and imports `lib/timer`'s arm,
+ * and nothing that reaches a page.
  */
 
-import type { EventSink } from "../http/index.ts";
 import { type ArmTimer, defaultInterval, type RepeatTimer } from "../../host/timer.ts";
+
+/** One open event stream, as a route writes it. */
+export interface EventSink {
+	/** Write one frame; a no-op once the stream has ended, or once the socket is gone. */
+	write(frame: string): void;
+	/** End the stream, optionally with a last frame; safe to call twice. */
+	end(frame?: string): void;
+}
 
 /** One stream's caller: what kind of page it is, and the token that names it when it has one. */
 export interface StreamRecord {
