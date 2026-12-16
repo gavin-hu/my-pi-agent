@@ -6,7 +6,8 @@
  * only when the address is a role word, so an ordinary name send pays nothing for it.
  */
 
-import { messageId, type MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import type { MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { messageId } from "../inbox/mail.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import {
 	askReason,

@@ -59,7 +59,7 @@ import {
 import { MAX_CONTENT, MAX_PLAN_PATH } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
 import { type Verbs, verbsOf } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { MAX_OBJECTIVE } from "@gavin-hu/pi-bytefly/extensions/goal/schema.ts";
-import { MAX_MESSAGE_TEXT } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { MAX_MESSAGE_TEXT } from "@gavin-hu/pi-bytefly-team/extensions/team/inbox/mail.ts";
 import { MAX_BODY_CHARS } from "@gavin-hu/pi-bytefly/extensions/web-access/fetch/config.ts";
 import {
 	MAX_HEADERS,

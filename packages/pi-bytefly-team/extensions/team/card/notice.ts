@@ -15,7 +15,8 @@
  */
 
 import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { MAX_MESSAGE_TEXT, type MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import type { MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { MAX_MESSAGE_TEXT } from "../inbox/mail.ts";
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { SIGN_WORDS, TELL_FIELDS } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";

@@ -23,7 +23,8 @@ import {
 import { busPaths, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { loadOrRepair } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { type HostIdentity, type HostRecord } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import { type BusMessage, holdsMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
+import { holdsMessage } from "../inbox/mail.ts";
 import type { ClaimsStore } from "./claims-store.ts";
 import type { MailStore } from "./mail-store.ts";
 import { MESSAGE_TTL_MS, NO_SWEEP, UNHELD_GRACE_MS } from "./protocol.ts";

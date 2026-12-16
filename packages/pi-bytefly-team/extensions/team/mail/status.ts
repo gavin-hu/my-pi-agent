@@ -12,14 +12,20 @@
  * and the prune stays with the next tool or command call.
  */
 
-import { owedAsks, readMailLedger, unaccountedOf, untoldIn } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import {
+	type MailLedger,
+	type MailRecord,
+	readMailLedger,
+	untoldIn,
+} from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import type { RosterState } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { owedAsks } from "../dispatch/dispatch-rules.ts";
 import { readHumanQueue } from "../human/human-queue.ts";
 import { ROLE_WORDS, resolveRoleAddress, roleResolutionText } from "../role/role-address.ts";
 import { readSeat } from "../member/seat.ts";
 import type { WatchingState } from "./mail-watch.ts";
 import type { BusStore } from "./store.ts";
-import type { SessionRecord, SessionStatus } from "./types.ts";
+import type { SessionRecord, SessionStatus, UnaccountedPage } from "./types.ts";
 
 interface StatusReaderOptions {
 	store(): BusStore | undefined;
@@ -37,6 +43,42 @@ interface StatusReaderOptions {
 	watching(): WatchingState;
 	/** The start steps the runtime skipped, so a row can say which; absent when it skipped none. */
 	degraded?(): readonly string[];
+}
+
+/**
+ * The mail on one repository's bus that no session record accounts for, oldest first.
+ *
+ * A message names its recipient by session id, and an inbox belongs to that id alone — but the id
+ * outlives the *record* that lists it, and the roster counts mail per record. So once a record is
+ * pruned its mail keeps both its reader's absence and its own silence: no row, no count, and no way
+ * to consume it, until the clock ends it. A session resumed on that id can still read it, and that is
+ * why it is not deleted the moment the record goes: it ends a grace after the death, or at the message
+ * TTL — the two ages a `session-bus` section states — and a session may end one sooner by its id.
+ *
+ * An inbox is named after the session it serves, and the bus files both with one rule
+ * (`storedName`), so the answer is the inboxes no record names: those files are read, and a
+ * bus where every record is still on disk costs one directory read. A file this build
+ * cannot parse is skipped, the way the queue above skips it.
+ *
+ * Its `count` is every file in those inboxes, readable or not, while `messages` names only what
+ * this build can read — the door that clears them addresses a file by the id in its name.
+ */
+export async function unaccountedMail(busDir: string, held: ReadonlySet<string>): Promise<UnaccountedPage> {
+	// The held ids, as the records the ledger needs: a caller that knows only the ids asks about
+	// mail nobody holds, so what those records were told about is not part of the question.
+	const records = [...held].map((id): MailRecord => ({ id, label: id, told: [] }));
+	return unaccountedOf(await readMailLedger(busDir, records));
+}
+
+/** The unaccounted page a ledger already answers: a projection, so no reader walks the bus twice. */
+export function unaccountedOf(ledger: MailLedger): UnaccountedPage {
+	const unheld = ledger.inboxes.filter((inbox) => !inbox.held);
+	// Every file there, readable or not: the door that clears them addresses a file by the id in
+	// its name, so a count that dropped the ones it cannot read would understate what it ends.
+	const count = unheld.reduce((total, inbox) => total + inbox.mail.length + inbox.unreadable.length, 0);
+	const found = unheld.flatMap((inbox) => inbox.mail.map(({ message, at }) => ({ message, at })));
+	// Oldest first, so the message that has waited longest is the one a reader meets first.
+	return { messages: found.sort((a, b) => a.at - b.at || a.message.id.localeCompare(b.message.id)), count };
 }
 
 interface StatusReader {
