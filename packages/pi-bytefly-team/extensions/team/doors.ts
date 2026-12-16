@@ -123,10 +123,16 @@ export function roundDoors(input: { session: BoardSession; defer: BoardDeferred;
 			const [{ namePool }, { takeName }] = await Promise.all([input.defer.join.get(), input.defer.name.get()]);
 			// What this session actually wears: a session with no teammate name has no name to keep. The
 			// display label would hand over the id's tail, and the stated door would keep that tail as if the
-			// project had chosen it.
-			const mine = (await input.session.who(ctx, ctx.cwd)).name;
-			const pool = await namePool(input.session, ctx.cwd, mine);
-			return takeName({ ...pool, stated: true, ...(wanted === undefined ? {} : { wanted }) });
+			// project had chosen it. The id is the session's own row, so its own name is not a rival and an
+			// older claim on a contested name still wins.
+			const who = await input.session.who(ctx, ctx.cwd);
+			const pool = await namePool(input.session, ctx.cwd, who.name);
+			return takeName({
+				...pool,
+				...(who.id === undefined ? {} : { id: who.id }),
+				stated: true,
+				...(wanted === undefined ? {} : { wanted }),
+			});
 		},
 		/**
 		 * What still holds this session on the round, in `/team leave`'s one sentence: the seat and every

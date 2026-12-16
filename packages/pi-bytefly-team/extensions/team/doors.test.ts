@@ -8,6 +8,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { boardHarness, takeSeatFor } from "../../../../test/helpers/board.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { roundDoors } from "./doors.ts";
@@ -21,6 +22,11 @@ const NOW = 50_000;
 function doorsAt() {
 	const board = boardHarness({ now: NOW, track: temps.track, teammates: ["ada", "tom"] });
 	return { board, doors: roundDoors({ session: board.runtime, defer: board.defer, pi: board.fake.pi }) };
+}
+
+/** One live roster row wearing a stated name. */
+function row(id: string, name: string, startedAt: number): RosterSession {
+	return { id, label: name, mode: "tui", startedAt, lastSeen: NOW, mail: 0, details: { team: { name } } };
 }
 
 describe("the name a join draws through the door", () => {
@@ -44,6 +50,28 @@ describe("the name a join draws through the door", () => {
 	test("an unstated worn label is not kept — the model's door draws a stated name", async () => {
 		const { board } = doorsAt();
 		const session = { ...board.runtime, who: async () => ({ id: "s-lead", name: "old" }) };
+		const wired = roundDoors({ session, defer: board.defer, pi: board.fake.pi });
+		expect(await wired.name(board.ctx)).toEqual({ kind: "take", name: "ada" });
+	});
+
+	test("recognises its own row, so renaming to the name it wears is not a rival's", async () => {
+		const { board } = doorsAt();
+		const session = {
+			...board.runtime,
+			who: async () => ({ id: "s-lead", name: "tom" }),
+			ownRoster: async () => [row("s-lead", "tom", 10)],
+		};
+		const wired = roundDoors({ session, defer: board.defer, pi: board.fake.pi });
+		expect(await wired.name(board.ctx, "tom")).toEqual({ kind: "take", name: "tom" });
+	});
+
+	test("re-takes when an older live row claims the name it wears", async () => {
+		const { board } = doorsAt();
+		const session = {
+			...board.runtime,
+			who: async () => ({ id: "s-lead", name: "tom" }),
+			ownRoster: async () => [row("s-lead", "tom", 20), row("s-older", "tom", 10)],
+		};
 		const wired = roundDoors({ session, defer: board.defer, pi: board.fake.pi });
 		expect(await wired.name(board.ctx)).toEqual({ kind: "take", name: "ada" });
 	});
