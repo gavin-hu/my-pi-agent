@@ -383,11 +383,13 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		seated: boolean,
 	): Promise<string | undefined> => {
 		if (MOVING_TOOLS.includes(toolName)) {
-			// A call that moves the set has nothing here to judge: the table judges writes, a shell, a child
-			// and a pin, never a board, team or session verb. So it must not read the set either — the read
-			// would cache it as it is *before* the write lands, and the next call in this turn would answer
-			// from a set the moving call has already changed (#962). The next call reads the written state.
+			// A call that moves the set or membership has nothing here to judge: the table judges writes, a
+			// shell, a child and a pin, never a board, team or session verb. So it must not read either cache
+			// — a read would cache the state *before* the call lands, and the next call in this turn would
+			// answer from what the moving call has already changed (#962, #1820). The next call reads the
+			// written state and membership.
 			heldNow = undefined;
+			memberNow = undefined;
 			return undefined;
 		}
 		const { isPlanModeEnabled } = await deferred.modeState.get();

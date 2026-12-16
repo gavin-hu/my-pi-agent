@@ -263,11 +263,15 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 			// The seat's two functions come off one module resolved here rather than lazily per frame: the
 			// seam was `import()`ed once per read, and a page's ticker asks it once a second for its life.
 			const seatLease = await deps.defer.seatLease.get();
+			// Who is reading, resolved through the served bus row rather than the transcript id: after
+			// `/new` the lease names the stable row, and the page compares this against its holder.
+			const who = await runtime.who(ctx, ctx.cwd).catch(() => undefined);
+			const self = who?.id ?? (deps.session() || undefined);
 			const snapshot = createSnapshot({
 				store,
 				// The page's own session: what the band titles itself by, and the asks it draws are this
 				// session's inbox. Handed in once, at the mount, so no frame asks who is reading.
-				self: deps.session(),
+				...(self === undefined ? {} : { self }),
 				now,
 				bus: () => runtime.bus(ctx.cwd),
 				host: () => runtime.host(),
