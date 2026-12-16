@@ -9,11 +9,12 @@
  */
 
 import { afterEach, describe, expect, test } from "bun:test";
-import { graceTimer } from "../../../../../test/helpers/fixtures/http.ts";
 import { createConnection } from "node:net";
-import { eventHeaders, RETRY_MS, textResponse } from "./index.ts";
+import { eventHeaders, textResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { graceTimer } from "../../../../test/helpers/fixtures/http.ts";
+import { waitFor } from "../../../../test/helpers/process.ts";
 import { type ServedServer, serveHttp } from "./serve.ts";
-import { waitFor } from "../../../../../test/helpers/process.ts";
+import { RETRY_MS } from "./sink.ts";
 
 const running: ServedServer[] = [];
 

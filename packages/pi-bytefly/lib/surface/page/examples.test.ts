@@ -6,8 +6,9 @@
  * a live one would have been the same rot with a newer date: the next rename kills it and no reader
  * of a comment ever sees the red. So the rule is not "a correct address" but "no address", and this
  * suite is what holds it: a backticked path in a comment under the page kit is a failure naming the
- * file and the path, and the one file that *does* name prefixes — `serve.ts`, whose list is the
- * mounts it serves — is held to prefixes the tree actually defines, so that list cannot rot either.
+ * file and the path, and the one file that *does* name prefixes — `extensions/serve/serve.ts`,
+ * whose list is the mounts it serves — is held to prefixes the tree actually defines, so that
+ * list cannot rot either.
  *
  * The rule is about comments because that is where an example lives. A path in code is executed by
  * something and fails loudly when it is wrong; an example in prose is executed by nobody.
@@ -113,9 +114,10 @@ describe("the server's list of mounts", () => {
 	 * below pins that edge so it cannot move unnoticed.
 	 */
 	function prefixFiles(): string[] {
-		return sources("packages/pi-bytefly/lib/surface/http").filter((file) =>
-			/prefix:\s*string/.test(readFileSync(join(REPO, file), "utf8")),
-		);
+		return [
+			...sources("packages/pi-bytefly/lib/surface/http"),
+			...sources("packages/pi-bytefly/extensions/serve"),
+		].filter((file) => /prefix:\s*string/.test(readFileSync(join(REPO, file), "utf8")));
 	}
 
 	test("names only prefixes the tree defines, wherever a prefix is defined", () => {
@@ -150,8 +152,8 @@ describe("the server's list of mounts", () => {
 		// under a mount, which the tree cannot enumerate and which rots into nothing, so it is out of
 		// reach on purpose. This case keeps the edge from moving silently.
 		expect(prefixFiles().sort()).toEqual([
+			"packages/pi-bytefly/extensions/serve/serve.ts",
 			"packages/pi-bytefly/lib/surface/http/mount.ts",
-			"packages/pi-bytefly/lib/surface/http/serve.ts",
 		]);
 	});
 });

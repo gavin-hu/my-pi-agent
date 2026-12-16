@@ -18,7 +18,7 @@
  */
 
 import { gzipSync } from "node:zlib";
-import type { ServeResponse } from "./response.ts";
+import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
 
 /** The one encoding this build offers, as a `Content-Encoding` value. */
 export const CONTENT_ENCODING = "gzip";

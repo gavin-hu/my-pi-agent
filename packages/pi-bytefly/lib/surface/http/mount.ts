@@ -1,5 +1,6 @@
 /**
- * The contract a page and the session's one server agree on.
+ * The contract a page and the session's one server agree on: the request a mount is
+ * handed, the reply it answers with, and the idle policy it may ask for.
  *
  * A session has one port and `serve` owns it, so a page cannot bind: it *mounts* a
  * prefix and is handed back where it answers. Pi loads every extension with an
@@ -15,18 +16,67 @@
  * Value-only, as `lib/` must be: the state is the caller's bus and its closures.
  */
 
+import type { IncomingHttpHeaders } from "node:http";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { BusAnswer } from "../../host/bus-request.ts";
 import { messageOf } from "../../base/errors.ts";
 import type { ArmTimer } from "../../host/timer.ts";
-import type { IdleGrace } from "./sink.ts";
-import type { LoopbackHandler } from "./serve.ts";
+import type { EventSink } from "../stream/server.ts";
+import type { ServeResponse } from "./response.ts";
 
 /** EventBus channel on which a page asks the session's server for a prefix. */
 export const HTTP_MOUNT_CHANNEL = "my-pi-agent/http/mount";
 
 /** The refusal a page shows when nothing owns the session's socket. */
 export const NO_SERVER_REASON = "the serve extension is not loaded, so this session has no port";
+
+/** One request as a route sees it: the envelope, and a body already capped. */
+export interface LoopbackRequest {
+	/** Upper-cased method, e.g. `GET`. */
+	method: string;
+	/** The request target, path and query, relative to the mount's prefix. */
+	url: string;
+	/** Headers exactly as the socket carried them; the router applies its `Host` rule. */
+	headers: IncomingHttpHeaders;
+	/** The body, read up to the cap; `""` for every method when no cap was set. */
+	body: string;
+}
+
+/** What a route answers with. */
+export interface LoopbackReply {
+	/** The response to write. A `stream` one needs `openSink` to go with it. */
+	result: ServeResponse;
+	/**
+	 * Runs once, on whichever comes first of the response reaching the wire and the
+	 * socket closing — the point a route may settle a session without a client
+	 * seeing a dropped connection.
+	 */
+	afterResponse?: () => void;
+	/** Open the reply as an event stream; the returned function detaches it. */
+	openSink?: (sink: EventSink) => () => void;
+}
+
+/** One request in, one reply out. A throw is answered as a plain 500. */
+export type LoopbackHandler = (request: LoopbackRequest) => Promise<LoopbackReply> | LoopbackReply;
+
+/** Why a server went idle: no stream ever opened, or the last one left. */
+export type IdleReason = "first" | "last";
+
+/** The idle policy a server was given, or none. */
+export interface IdleGrace {
+	/** How long the last stream's departure is held, in ms. */
+	ms: number;
+	/**
+	 * How long a server may stand with no stream ever opened, in ms.
+	 *
+	 * A page opened in a browser that never came up would otherwise hold its port for the
+	 * rest of the session. Omitted, the grace still waits for the first stream, which is
+	 * what a server whose page is opened by hand wants.
+	 */
+	firstMs?: number;
+	/** Called once no stream has been open for the grace that applied. */
+	onIdle: (reason: IdleReason) => void;
+}
 
 /** One page's request for a prefix on the session's server. */
 export interface MountSpec {

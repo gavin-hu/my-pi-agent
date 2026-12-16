@@ -9,12 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardWire, buildView, type BoardWire } from "../card/view.ts";
-import type {
-	EventSink,
-	HttpMount,
-	LoopbackHandler,
-	MountSource,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { HttpMount, LoopbackHandler, MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { EventSink } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import type { ArmTimer, RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { settle, waitFor, TICK_MS, STAMP_MS } from "../../../../../test/helpers/process.ts";
 
