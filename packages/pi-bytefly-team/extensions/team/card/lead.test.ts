@@ -156,9 +156,7 @@ describe("the reviewer office", () => {
 		const signed = stepOf(presented(), { kind: "review" }, OTHER);
 		expect(accepted(applyOp(signed, { kind: "review" }, OTHER, NOW, boardOf(signed))).changed).toBe(false);
 		const later: Actor = { id: "s-later", label: "api-later" };
-		expect(refusal(applyOp(signed, { kind: "review" }, later, NOW, boardOf(signed)))).toContain(
-			"has nothing presented",
-		);
+		expect(refusal(applyOp(signed, { kind: "review" }, later, NOW, boardOf(signed)))).toContain("nothing presented");
 	});
 	test("stamps the office it was handed, and the default keeps the pen's word", () => {
 		expect(penMark(OTHER, "reviewer")).toEqual({ by: OTHER.label, authority: "reviewer" });
@@ -229,6 +227,7 @@ describe("the announcement", () => {
 		});
 	const tell = (target: Card, notice: "approve" | "review", actor: Actor) =>
 		announced(target, { kind: "announced", notice }, actor, NOW);
+	const refused = (text: string) => ({ error: expect.stringContaining(text) });
 
 	test("records the moment on the sign, and a second record is the no-op", () => {
 		const first = tell(approved(), "approve", OTHER);
@@ -242,20 +241,14 @@ describe("the announcement", () => {
 	test("is the signer's to record, and the person's sign is the person's", () => {
 		// The word is one session's and the mark is the person's: a session wearing that word did not
 		// make that signature, so it cannot say the message landed. The person's own door can.
-		expect(tell(approved(), "approve", PEER)).toMatchObject({ error: expect.stringContaining("to announce") });
-		expect(tell(approved(personActor()), "approve", OTHER)).toMatchObject({
-			error: expect.stringContaining("to announce"),
-		});
+		expect(tell(approved(), "approve", PEER)).toMatchObject(refused("to announce"));
+		expect(tell(approved(personActor()), "approve", OTHER)).toMatchObject(refused("to announce"));
 		expect(tell(approved(personActor()), "approve", personActor())).toMatchObject({ changed: true });
 	});
 
 	test("refuses a gate nobody signed, and the other gate's sign", () => {
-		expect(tell(card({ lane: "plan" }), "approve", OTHER)).toMatchObject({
-			error: expect.stringContaining("has no approval to announce"),
-		});
-		expect(tell(approved(), "review", OTHER)).toMatchObject({
-			error: expect.stringContaining("has no spot-check to announce"),
-		});
+		expect(tell(card({ lane: "plan" }), "approve", OTHER)).toMatchObject(refused("has no approval to announce"));
+		expect(tell(approved(), "review", OTHER)).toMatchObject(refused("has no spot-check to announce"));
 	});
 
 	test("a repeat sign owes the message until the sign records it", () => {
@@ -340,13 +333,23 @@ describe("a waived spot-check", () => {
 		expect(card.contract?.request?.verified).toEqual(RUN);
 	});
 
-	test("stops speaking when the promise changes, and tells the pen to waive it again", () => {
+	test("stops speaking when the promise changes, tells the pen to waive it again, and accepts that waiver", () => {
 		const card = waive();
 		const contract = card.contract;
 		if (contract === undefined) throw new Error("the fixture's executing card carries a contract");
 		const changed: Card = { ...card, contract: { ...contract, goal: "a different promise" } };
 		expect(spotCheckRefusal(changed)).toContain("changed since it was waived");
 		expect(spotCheckRefusal(changed)).toContain("waive it again");
+		const again = stepOf(changed, { kind: "review", override: "the merge is still the proof" }, LEAD, WAIVING);
+		expect(again.review?.byInstruction).toBe("the merge is still the proof");
+		expect(spotCheckRefusal(again)).toBeUndefined();
+	});
+
+	test("a same-actor real review replaces the waiver it made", () => {
+		const looked = stepOf(waive(), { kind: "review" }, LEAD, WAIVING);
+		expect(looked.review?.byInstruction).toBeUndefined();
+		expect(looked.review?.verified).toEqual(RUN);
+		expect(looked.contract?.request).toBeUndefined();
 	});
 
 	test("needs the grant, and needs an execution to close", () => {
