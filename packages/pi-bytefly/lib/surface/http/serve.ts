@@ -109,8 +109,8 @@ export interface ServedServer {
 	/** `http://127.0.0.1:<port>`, the address the caller prints. */
 	origin: string;
 	/**
-	 * Add one prefix. `undefined` means the prefix is already taken, which a caller
-	 * reports rather than lets two pages answer as one.
+	 * Add one prefix. `undefined` means the prefix is already taken or the server is
+	 * closed, which a caller reports rather than lets two pages answer as one.
 	 */
 	mount(spec: ServedMount): Mount | undefined;
 	/**
@@ -348,6 +348,7 @@ export async function serveHttp(options: ServeOptions): Promise<ServedServer> {
 		port,
 		origin,
 		mount(spec) {
+			if (closed) return undefined;
 			const base = normalizeBase(spec.prefix);
 			if (routes.has(base)) return undefined;
 			const sinks = createSinks({ idle: spec.idle, timer: spec.timer, interval: spec.interval, retryMs: spec.retryMs });

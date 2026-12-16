@@ -65,6 +65,8 @@ export function freePort(): Promise<number> {
  */
 export function testMountSource(): MountSource {
 	let server: Promise<ServedServer> | undefined;
+	/** Prefixes the current socket holds; its last release closes it, as serve's registry owns. */
+	let active = 0;
 	return async (spec) => {
 		// One server per suite fixture, on an OS-chosen port: the socket `serve` would give it.
 		server ??= serveHttp({ ports: [0] });
@@ -81,12 +83,23 @@ export function testMountSource(): MountSource {
 			...(spec.retryMs === undefined ? {} : { retryMs: spec.retryMs }),
 		});
 		if (mounted === undefined) return { kind: "refused", reason: `${spec.prefix} is already served` };
+		active += 1;
+		let released = false;
 		const mount: HttpMount = {
 			base: mounted.base,
 			origin: mounted.origin,
 			port: mounted.port,
 			release: async () => {
-				await mounted.release();
+				if (released) return;
+				released = true;
+				try {
+					await mounted.release();
+				} finally {
+					active -= 1;
+					// The socket closes with its last mount, as `serve`'s registry owns in a
+					// session; the next request this fixture answers binds a fresh one.
+					if (active === 0) server = undefined;
+				}
 			},
 		};
 		return { kind: "mounted", mount };
