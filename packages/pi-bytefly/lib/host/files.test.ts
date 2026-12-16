@@ -328,7 +328,7 @@ describe("fileStamp", () => {
 		// different document, and a size check would keep reading the stale one. The write time is the
 		// filesystem's to record, and two writes cannot be made to land in different clock ticks without
 		// a sleep the tree bans — so the case states the second document's write time, as
-		// `lib/record/board/lock.test.ts` does, and keeps the length equal.
+		// `extensions/team/card/record-lock.test.ts` does, and keeps the length equal.
 		const path = join(tempDir("file-stamp-"), "notes.md");
 		writeFileSync(path, "- one\n");
 		const first = fileStamp(path);

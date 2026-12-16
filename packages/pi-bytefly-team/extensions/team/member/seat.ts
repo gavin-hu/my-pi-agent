@@ -17,14 +17,15 @@
 import { randomBytes } from "node:crypto";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { hasErrorCode, messageOf } from "../../base/errors.ts";
-import { ensurePrivateDir, FILE_MODE } from "../../host/files.ts";
-import type { SeatStanding } from "../board/contract.ts";
+import { hasErrorCode, messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import type { SeatStanding } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { sameWho } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import { SEAT_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import { type BoardLock, lockBoard } from "../board/lock.ts";
 import { removeIfProven, renameInto } from "../board/write.ts";
-import { sameWho } from "../session/who.ts";
 
-export const SEAT_FILE = "seat.json";
+export { SEAT_FILE };
 
 /** The shape this build writes, so a reader can tell its own record from a later build's. */
 export const SEAT_VERSION = 2;
