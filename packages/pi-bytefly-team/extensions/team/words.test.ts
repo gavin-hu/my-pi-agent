@@ -37,7 +37,7 @@ const long = (entry: BoardWord): string => {
 describe("/board's words", () => {
 	test("names every word it accepts, in the order a user meets them", () => {
 		// The vocabulary is the user-facing contract, so it is literal here: the page's pair, then the
-		// pen's three. A word that writes something the `board` tool owns is not on this surface — which is
+		// pen's words and the person's brake pair. A word that writes something the `board` tool owns is not on this surface — which is
 		// why there is no lane, contract or sweep word to list, and no flag at all, because a flag standing
 		// where a word goes is what used to make the bare word branch. `land` is here because publishing a
 		// signature is the keyboard's act, not the tool's (#1736): the two callers who need it are the
@@ -47,6 +47,7 @@ describe("/board's words", () => {
 			"close",
 			"sign <id> --why <sentence>",
 			"hold <id> --why <sentence>",
+			"lift <id> --why <sentence>",
 			"land <id>",
 		]);
 	});
@@ -99,9 +100,9 @@ describe("/board's words", () => {
 		registerCommands(fake.pi, fakeBoardSession(), pageWithNoRecording(), { defer: stubDeferred() });
 		const complete = fake.commands.get(BOARD_COMMAND).getArgumentCompletions;
 		for (const prefix of ["a", "d", "t"]) expect(complete(prefix)).toBeNull();
-		// The landing's own prefix completes the word rather than nothing: the crossing it used to be is a
-		// word here now, which is the whole of what the row moved for.
-		expect(complete("l")?.map((item: { value: string }) => item.value)).toEqual(["land"]);
+		// The landing's own prefix completes both words it now shares, in the order the table lists them:
+		// the brake's release and the landing that used to be a crossing.
+		expect(complete("l")?.map((item: { value: string }) => item.value)).toEqual(["lift", "land"]);
 	});
 
 	test("refuses a flag the word does not declare, naming the ones it has", async () => {

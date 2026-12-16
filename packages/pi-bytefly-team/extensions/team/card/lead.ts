@@ -135,11 +135,9 @@ export function mayMove(
 	// other than the holder is lifted by that somebody alone, and the pen may park what it does not hold.
 	const pen = penRefusal(actor, effectiveAuthority(authority, card.contract)) === undefined;
 	// A person's park first, because it is the one nobody but a person lifts: the sentence below is about
-	// a session's brake, and a human is not a session (#1133).
+	// a session's brake, and a human is not a session (#1133). A person lifts it through `/board lift`.
 	const parked = card.lane === "blocked" && target !== "blocked";
-	if (parked && card.waiting?.person === true) {
-		return `${cardRef(card.id)} was parked by a person, and only a person lifts that: it waits on a human decision, not on this session's.`;
-	}
+	if (parked && card.waiting?.person === true && !isPerson(actor)) return personBrake(card);
 	if (card.lane === "blocked" && card.waiting?.by !== undefined && card.waiting.by !== actor.label && !pen) {
 		return `${cardRef(card.id)} was parked by ${card.waiting.by}, and only that session or the person resumes it.`;
 	}
@@ -156,6 +154,16 @@ export function mayMove(
 	return leadAuthority(actor)
 		? `${heldBy(card, ownerLabel)} The seat opens \`execute\` by approving the contract; moving it stays the holder's.`
 		: `${heldBy(card, ownerLabel)} Only its owner can move it.`;
+}
+
+/**
+ * What a person's hold says to a session that tries to move, release or reclaim it.
+ *
+ * One sentence for every door, because the brake is one fact and the remedy is one keystroke: only a
+ * person lifts it, and `/board lift <id>` is where that person stands.
+ */
+export function personBrake(card: Card): string {
+	return `${cardRef(card.id)} was parked by a person, and only a person lifts that — \`/board lift ${card.id}\` at the keyboard.`;
 }
 
 /**
@@ -487,6 +495,9 @@ export function reclaim(card: Card, actor: Actor, holder?: HolderFact, swept = f
 	if (terminal(card.lane)) {
 		return { error: `${cardRef(card.id)} is done; there is nothing to reclaim.` };
 	}
+	// A person's hold is not the pool's to clear: release and reclaim both put the card back by emptying
+	// `waiting`, which is the brake itself, so the one door is `/board lift`.
+	if (card.waiting?.person === true) return { error: personBrake(card) };
 	if (card.owner === undefined) return { error: `${cardRef(card.id)} has no owner to reclaim.` };
 	const state = heldState(card, holder);
 	if (!mayTakeBack(card, actor, state)) return { error: heldStill(card, state) };
