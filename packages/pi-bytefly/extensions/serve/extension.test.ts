@@ -14,14 +14,8 @@ import { tempDir, withEnv } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { waitFor } from "../../../../test/helpers/process.ts";
 import { portIsFree } from "../../../../test/helpers/serve.ts";
-import {
-	type LoopbackHandler,
-	PORT_BASE,
-	PORT_RANGE,
-	projectPort,
-	requestMount,
-	textResponse,
-} from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { type LoopbackHandler, requestMount, textResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { PORT_BASE, PORT_RANGE, projectPort } from "./port.ts";
 import { repoKeyOf } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import serveExtension from "./index.ts";

@@ -8,7 +8,7 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { SEAT_FILE, type SeatFile } from "@gavin-hu/pi-bytefly/lib/record/team/seat.ts";
+import { SEAT_FILE, type SeatFile } from "@gavin-hu/pi-bytefly-team/extensions/team/member/seat.ts";
 
 /** One board directory under `root`, with the lock beside it as the product files it. */
 export function seatBoardIn(root: string, name: string, now: number): SeatFile {

@@ -108,7 +108,7 @@ export async function viewOf(context: SnapshotContext, pile?: Pile): Promise<Boa
 	// The shared human queue is its own directory, not a session inbox: every pane reads it here so a
 	// person-addressed message reaches the Works band from any session. Loaded by the call that needs it,
 	// because a page with no person mail pays nothing for the module.
-	const { readHumanQueue } = await import("@gavin-hu/pi-bytefly/lib/record/team/human-queue.ts");
+	const { readHumanQueue } = await import("./human/human-queue.ts");
 	const { readEscalations } = await import("@gavin-hu/pi-bytefly/lib/record/board/escalation.ts");
 	const ledger = await readDispatchLedger(context.store.dir);
 	const dispatchEntries = Object.values(ledger.entries);

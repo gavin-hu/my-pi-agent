@@ -9,8 +9,8 @@
  *
  * The shape and its parser sit here, below the board that holds the write: `name.ts` reads a
  * retirement to refuse a take, and reading it costs no lock. The write is
- * [`../workflow/team-retired.ts`](../workflow/team-retired.ts) — one locked rename, read back —
- * because a decision is not something two sessions may disagree about.
+ * [`./team-retired.ts`](./team-retired.ts) — one locked rename, read back — because a decision is
+ * not something two sessions may disagree about.
  *
  * Value-only: no I/O, and a record this build cannot read is `undefined` rather than a repair. Debris
  * is a person's decision, and a take that cannot tell what is retired would offer a name somebody
@@ -18,9 +18,9 @@
  */
 
 import { join } from "node:path";
+import { TEAM_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 
-/** The record's file, beside the board's `cards/` directory and `seat.json`. */
-export const TEAM_FILE = "team.json";
+export { TEAM_FILE };
 
 /** The shape this build writes, so a reader can tell its own record from a later build's. */
 export const TEAM_VERSION = 1;

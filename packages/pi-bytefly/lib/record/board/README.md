@@ -11,20 +11,20 @@ whose words the signature's record compares (`sign.ts`) and the settings read a 
 (`settings.ts`) — a label is one word in the tree, and a second copy of the rule that compares two would
 be a second answer.
 
+The id allocator, board write lock and card writer moved to
+`packages/pi-bytefly-team/extensions/team/board/` (#1824).
+
 | Module | Responsibility |
 |---|---|
 | [`card.ts`](./card.ts) | The card's record: its shape, the field caps, the `normalize*` boundary, and `isCard`. |
 | [`contract.ts`](./contract.ts) | The four lines a card promises, the actor a write is made as, and the words a sign says. |
-| [`id.ts`](./id.ts) | The id allocator: the next number, and the counter two machines agree through. |
 | [`lane.ts`](./lane.ts) | The five lanes as data, and the block a card carries in `blocked`. |
 | [`escalation.ts`](./escalation.ts) | The escalation reason codes, their ledger I/O, and the interventions report. |
-| [`lock.ts`](./lock.ts) | One board's write lock: the exclusive create, the wait, and the takeover. |
 | [`mark.ts`](./mark.ts) | What kind of work a card is, how urgent it is, and whether it breaks an existing user. |
 | [`path.ts`](./path.ts) | Every file name in a board's directory, and the lock's own place outside it. |
 | [`pile.ts`](./pile.ts) | Reading: one file's gate, and the pile a board is. |
 | [`settings.ts`](./settings.ts) | The `board`, `pen` and `team` sections of `bytefly.json`, and the shape each setting is read into. |
 | [`sign.ts`](./sign.ts) | The signature's record, who may write one, and which one still speaks. |
-| [`write.ts`](./write.ts) | Publishing one card file, and removing one only when it is proved. |
 
 ### card.ts
 
@@ -41,8 +41,8 @@ Three rules are here because two surfaces need each and a second copy would be a
 `matchesQuery` with `MATCHES_QUERY_JS` (the `list` query and the page's filter box), `holds` with `cardRef`
 / `signatureOf` / `cardRefOf` (naming a card, and noticing that it changed), and `dependsOf` with
 `laneSince`. The id's *spelling* is here too — `canonicalCardId`, `normalizeCardId`, `cardRef`, `cardArg` —
-while the allocator is [`id.ts`](./id.ts)'s: the record owns how a caller names one, the counter owns which
-number is next.
+while the allocator is `extensions/team/board/id.ts`'s: the record owns how a caller names one, the
+counter owns which number is next.
 
 It must not drift from [`pile.ts`](./pile.ts): this module decides the shape every read is held to,
 `pile.ts` maps an older file onto it, and `SUPPORTED_VERSIONS` is the one list both read. **It sits at 599
@@ -69,21 +69,6 @@ and a notice print, stated beside the sign they are about so `workflow/signs.ts`
 spell them again. `signNext` appends the independent-reviewer clause to a plain review's presentation. It must not drift from [`sign.ts`](./sign.ts), which holds the record and the readers of
 "which sign still speaks", nor from `workflow/steps.ts`, whose gates read the two lists here.
 
-### id.ts
-
-The card ids a board hands out, and the counter two machines agree through: `NEXT_ID_FILE`, and
-`nextCardId`, which takes the **maximum** of the counter and the highest id any pile holds — so two hosts
-scanning the same directory cannot issue one number, and a losing write of a smaller value lowers nothing.
-Ended and archived cards count, because a number spent is never handed out again: a note or a handoff
-naming `#29` must not come to mean another feature tomorrow.
-
-The real guard is not here: [`write.ts`](./write.ts)'s `publishCard` hard-links a temp onto the name, so
-the loser of a race learns the id was taken and asks for the next one. The allocator is reached through an
-`import()` from the store rather than a static edge, because `test/dependencies.test.ts` pins what each
-entry evaluates and a board that has not added a card yet should not pay for the directory walk. It must
-not drift from [`path.ts`](./path.ts), whose piles it scans, nor from `pile.ts`'s `CARD_FILE` — the pattern
-that says which names in a pile are card files.
-
 ### lane.ts
 
 The five lanes as data — `LANES` / `Lane` / `isLane` — and the one fact the record holds about the
@@ -96,22 +81,6 @@ lane nobody holds is the card no session owns, so `isCard`'s ownership check nee
 What a lane *prints*, and where it may go, are not here: `workflow/tone.ts` holds the word and the colour,
 and `workflow/transitions.ts` the moves with the gates in front of them. This module is the record's half,
 and the block is the one record the domain's move table requires of a card.
-
-### lock.ts
-
-One board's write lock: `lockBoard` creates `<board>/.lock-board` exclusively, waits `LOCK_WAIT_MS` for a
-live holder, takes over a lock older than `LOCK_STALE_MS` — a holder needs one board read and one rename,
-so a file still there seconds later is a process that died inside its window — and answers the `release`
-that clears it. The unit is the board, not the card: a mutation reads the whole board because the rules ask
-about *other* cards — has this lane a slot, would this link close a loop, does anything wait on the card
-being dropped — so a per-card lock let two writers answer one rule from two snapshots, a rule passed twice
-rather than a file overwritten.
-
-Neither removal is a plain unlink: a stat and a removal are two instants, so both the takeover and the
-release go through [`write.ts`](./write.ts)'s `removeIfProven`, which proves the file it moved aside and
-puts a fresh rival's back. `create` takes no lock and neither does a read. It must not drift from
-[`path.ts`](./path.ts) — `presenceDirFor` is where the lock lives, on this machine and outside anything a
-sync client replicates — nor from `write.ts`, which owns the removal window both callers rely on.
 
 ### mark.ts
 
@@ -131,16 +100,17 @@ tables and the boundary, the record owns the shape.
 ### path.ts
 
 Every name in a board's directory — `<agent-dir>/board/<repo-key>/cards/0004.json` — as data:
-`BOARD_DIR_NAME`, `CARDS_DIR_NAME`, `ENDED_DIR_NAME`, `ARCHIVE_DIR_NAME`, `boardPaths`, `boardDirFor` and
-`fileNameFor`, plus `presenceDirFor` for the one place outside the store a board keeps state. `cards/` is
-the board, `archive/` is where a finished card is set aside, `ended/` keeps a `drop`'s record alone, and the
-counter beside them is [`id.ts`](./id.ts)'s.
+`BOARD_DIR_NAME`, `CARDS_DIR_NAME`, `ENDED_DIR_NAME`, `ARCHIVE_DIR_NAME`, `NEXT_ID_FILE`, `boardPaths`,
+`boardDirFor` and `fileNameFor`, plus `presenceDirFor` for the one place outside the store a board keeps
+state. `cards/` is the board, `archive/` is where a finished card is set aside, `ended/` keeps a `drop`'s
+record alone, and the counter beside them is named here beside them; the allocator that opens it lives in
+`extensions/team/board/id.ts`.
 
 Nothing is opened, stat'd or written here, which is why the floor's modules can agree about the layout
-without any of them reading the disk. The names it does not spell: `NEXT_ID_FILE` belongs to `id.ts`,
-beside the allocator that opens it, and `write.ts` names the bytes. The lock's directory is this machine's
-— keyed like every other per-repository location, so a worktree and its checkout reach one lock, and
-outside the shared store so a peer on another machine is not mistaken for a local holder.
+without any of them reading the disk. The names it does not spell are the card writer's bytes
+(`extensions/team/board/write.ts`). The lock's directory is this machine's — keyed like every other
+per-repository location, so a worktree and its checkout reach one lock, and outside the shared store so a
+peer on another machine is not mistaken for a local holder.
 
 ### pile.ts
 
@@ -189,18 +159,3 @@ queue, a card's reason line and the `done` gate cannot read one stale sign two w
 `workflow/signs.ts` (the ask and the presentation a person answers) nor `workflow/lead.ts` (the ladder that
 refuses one): those are above it and say their own sentences.
 
-### write.ts
-
-One card's file: the bytes it holds, the temp it is built in, and the ways one is published — never patched.
-`publishCard` hard-links a temp onto the name, so a create loses to an id already taken; `writeCardFile`
-renames over the old file; `writeEnded` writes the tombstone into `ended/` before `drop` removes the card,
-so a crash between the two leaves an explanation rather than a card gone silently; and `moveCard` renames a
-finished card into `archive/` unchanged, because the pile it lies in is the whole of what an archive means.
-`renameInto`, `sweepTemps`, `serialize` and `TEMP_STALE_MS` are its pieces, and `removeIfProven` is the one
-removal that is not a write of a card: it moves a file aside, has the caller prove it, and puts a fresh
-rival back.
-
-Whether a write may happen is not here: `workflow/door.ts` takes the lock, asks `applyOp`, and only then
-calls one of these, so a rule that seems to need a write belongs in an operation and the store applies it
-with a re-read. It must not drift from [`lock.ts`](./lock.ts), whose takeover and release are
-`removeIfProven`'s two callers, nor from [`path.ts`](./path.ts), which spells every name used here.

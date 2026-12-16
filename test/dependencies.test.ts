@@ -331,7 +331,7 @@ const DEFERRED_FROM_REGISTRATION: Readonly<Record<string, string>> = {
  * rule `job` and `watch` already share, instead of a second copy of `kill(-pid)` and
  * `taskkill /T` in the runner.
  *
- * `board` went 59 -> 60 and `team` 49 -> 50 for `lib/record/board/lock.ts`: the window a
+ * `board` went 59 -> 60 and `team` 49 -> 50 for the board lock (now `extensions/team/board/lock.ts`): the window a
  * card's write is checked and renamed in is one responsibility, and the module bar
  * keeps it out of `board/store.ts` — nor can it be deferred, because it is the path
  * every write takes rather than a surface a session may never open.

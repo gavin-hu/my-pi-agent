@@ -99,6 +99,25 @@ describe("a join is the team's name and the person's yes", () => {
 		expect(unstated.content[0]?.text).toContain("the team's names are ada");
 		await me.bus.stop();
 	});
+
+	test("a rename leaves the mail watch off, on or waking as it was", async () => {
+		for (const [mode, expected] of [
+			["off", undefined],
+			["on", { armed: true, wake: false }],
+			["wake", { armed: true, wake: true }],
+		] as const) {
+			const me = session(scratchDir(temps, "pi-session-bus-"), "/repo", "s1", "sam", [], {
+				doors: nameDoors(["ada"]),
+				confirm: true,
+			});
+			await joins(me);
+			if (mode !== "off") await me.bus.watchMode(mode);
+			const renamed = await me.tool.execute("call", { action: "name", name: "ada" }, undefined, undefined, me.ctx);
+			expect(renamed.isError).toBeFalsy();
+			expect((await me.bus.status()).watching).toEqual(expected);
+			await me.bus.stop();
+		}
+	});
 });
 
 describe("a leave is the join's inverse and asks the person too", () => {

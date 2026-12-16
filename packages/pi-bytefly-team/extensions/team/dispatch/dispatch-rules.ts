@@ -10,7 +10,7 @@ import { cardRef, type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board
 import { liveRequest } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { type WaitingMail, answered } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
 import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { byCodepoint, ROLE_INBOX_PREFIX } from "@gavin-hu/pi-bytefly/lib/record/team/role-address.ts";
+import { byCodepoint, ROLE_INBOX_PREFIX } from "../role/role-address.ts";
 
 /** The three debts dispatch serves. */
 export type DebtKind = "ready" | "review" | "ask";

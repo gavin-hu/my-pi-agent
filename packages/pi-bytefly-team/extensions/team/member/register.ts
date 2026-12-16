@@ -31,7 +31,7 @@ import * as nameModule from "../roster/name.ts";
 function createDeferred(): TeamDeferred {
 	return {
 		self: { get: async () => selfModule, peek: () => selfModule },
-		seat: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/team/seat.ts")),
+		seat: lazy(() => import("./seat.ts")),
 		teammate: { get: async () => teammateModule, peek: () => teammateModule },
 		join: { get: async () => joinModule, peek: () => joinModule },
 		name: { get: async () => nameModule, peek: () => nameModule },
