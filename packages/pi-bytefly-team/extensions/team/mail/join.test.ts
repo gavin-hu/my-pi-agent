@@ -8,7 +8,9 @@
  * own word and takes neither, because typing is the confirmation.
  *
  * The take itself is `lib/record/team/name.test.ts`'s; this suite holds the wiring: which door the
- * tool asks, what a refusal passes through, and the three answers that write nothing.
+ * tool asks, what a refusal passes through, and the three answers that write nothing. A lease is the
+ * join's inverse, so `leave` takes the same person's yes — a turn with nobody to ask names
+ * `/team leave` rather than closing a row nobody was told about.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
@@ -95,6 +97,75 @@ describe("a join is the team's name and the person's yes", () => {
 		const unstated = await me.tool.execute("call", { action: "name", name: "tom" }, undefined, undefined, me.ctx);
 		expect(unstated.isError).toBe(true);
 		expect(unstated.content[0]?.text).toContain("the team's names are ada");
+		await me.bus.stop();
+	});
+});
+
+describe("a leave is the join's inverse and asks the person too", () => {
+	test("asks the person and takes the row down when they say yes", async () => {
+		const me = session(scratchDir(temps, "pi-session-bus-"), "/repo", "s1", "sam", [], { confirm: true });
+		await joins(me);
+		const left = await me.tool.execute("call", { action: "leave" }, undefined, undefined, me.ctx);
+		expect(left.isError).toBeFalsy();
+		expect(left.content[0]?.text).toBe("Left the round.");
+		expect((await me.bus.status()).onBus).toBe(false);
+		await me.bus.stop();
+	});
+
+	test("writes nothing when the person says no", async () => {
+		const me = session(scratchDir(temps, "pi-session-bus-"), "/repo", "s1", "sam", [], { confirm: false });
+		await joins(me);
+		const left = await me.tool.execute("call", { action: "leave" }, undefined, undefined, me.ctx);
+		expect(left.isError).toBeFalsy();
+		expect(left.content[0]?.text).toBe("Left nothing: the round is as it was.");
+		expect((await me.bus.status()).onBus).toBe(true);
+		await me.bus.stop();
+	});
+
+	test("with nobody to ask, names the door a person types", async () => {
+		const me = session(scratchDir(temps, "pi-session-bus-"), "/repo", "s1", "sam", [], {
+			confirm: true,
+			hasUI: false,
+		});
+		await joins(me);
+		const refused = await me.tool.execute("call", { action: "leave" }, undefined, undefined, me.ctx);
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0]?.text).toContain("/team leave");
+		expect(refused.content[0]?.text).toContain("asks a person");
+		expect((await me.bus.status()).onBus).toBe(true);
+		await me.bus.stop();
+	});
+
+	test("refuses while the round still holds this session, even when the person would say yes", async () => {
+		const blocked =
+			"team: still on the team — #935 execute is yours.\n  card release 935 — with no record, only the lead can take it back.";
+		const me = session(scratchDir(temps, "pi-session-bus-"), "/repo", "s1", "sam", [], {
+			doors: { ...nameDoors(["ada"]), blockers: async () => blocked },
+			confirm: true,
+		});
+		await joins(me);
+		const refused = await me.tool.execute("call", { action: "leave" }, undefined, undefined, me.ctx);
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0]?.text).toContain("still on the team — #935 execute is yours");
+		expect(refused.content[0]?.text).toContain("card release 935");
+		expect((await me.bus.status()).onBus).toBe(true);
+		await me.bus.stop();
+	});
+
+	test("reads the blockers before the person's question, so a turn with no UI is refused by the fact", async () => {
+		const me = session(scratchDir(temps, "pi-session-bus-"), "/repo", "s1", "sam", [], {
+			doors: {
+				...nameDoors(["ada"]),
+				blockers: async () => "team: still on the team — this session holds the board's seat.",
+			},
+			confirm: true,
+			hasUI: false,
+		});
+		await joins(me);
+		const refused = await me.tool.execute("call", { action: "leave" }, undefined, undefined, me.ctx);
+		expect(refused.isError).toBe(true);
+		expect(refused.content[0]?.text).toContain("holds the board's seat");
+		expect(refused.content[0]?.text).not.toContain("asks a person");
 		await me.bus.stop();
 	});
 });

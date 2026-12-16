@@ -58,6 +58,7 @@ function harness() {
 		// `mail/tools.test.ts`'s. A door that refused rather than half-answered keeps this suite about
 		// the seat's read.
 		name: async () => ({ kind: "refused", error: "this harness names no session" }),
+		blockers: async () => undefined,
 	};
 	return { board, me, doors };
 }
