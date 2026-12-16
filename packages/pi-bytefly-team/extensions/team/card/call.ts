@@ -74,7 +74,7 @@ export interface OpenedCall<Verb extends string, Args> {
 	/** The call's clock: read once, so every stamp one call writes is the same moment. */
 	now: number;
 	store: BoardStore;
-	/** The raw card id the call names, or `undefined` for a tool whose verbs name none. */
+	/** The card id the call names, canonical when it is a valid spelling, else as typed. */
 	card: string | undefined;
 	/** What the bus says the holder is called, when this call could read it. */
 	ownerLabel: string | undefined;
@@ -194,7 +194,8 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		holder: me.id === undefined ? undefined : { id: me.id },
 		authority: store.config().authority,
 	});
-	const card = cardOf(args);
+	const typed = cardOf(args);
+	const card = normalizeCardId(typed) ?? typed;
 	// The bus's name for the card's holder, read once for the whole call: every refusal that names a
 	// holder prints it, and so does the row a write returns. A read names nobody, and a tool whose verbs
 	// name no card has no holder — so both pay nothing for it, and a bus that cannot answer leaves it

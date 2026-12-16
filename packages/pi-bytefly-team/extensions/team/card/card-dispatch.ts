@@ -220,7 +220,7 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 async function releaseFrom(call: CardCall, raw: string, from: string): Promise<CallResult> {
 	const card = await call.store.read(raw).catch(() => undefined);
 	const holder = card?.owner;
-	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	if (holder === undefined) return refusal(call.action, call.me, `${raw} has no owner to release it from.`, card);
 	const named = (holder.id !== undefined && holder.id === from) || holder.label === from;
 	if (!named) {
@@ -252,7 +252,7 @@ async function resumeCard(call: CardCall, raw: string, args: CardArgs): Promise<
 	const arg = cardArg(raw);
 	if ("error" in arg) return refusal(call.action, call.me, arg.error);
 	const card = await call.store.read(raw).catch(() => undefined);
-	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	// A park is not a lane move: the ruling is recorded and the lane is the one the card's facts allow.
 	if (card.lane === "blocked") return await lift(call, raw, card, args);
 	// A shelved pool card comes back the same way and moves nothing else, so nothing else is asked.
@@ -286,7 +286,7 @@ async function closeCard(call: CardCall, raw: string, args: CardArgs): Promise<C
 	const arg = cardArg(raw);
 	if ("error" in arg) return refusal(call.action, call.me, arg.error);
 	const card = await call.store.read(raw).catch(() => undefined);
-	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	if (card.lane !== "execute") {
 		const ref = cardRef(card.id);
 		const route =
@@ -334,7 +334,7 @@ async function park(call: CardCall, raw: string, args: CardArgs): Promise<CallRe
 	if (args.why === undefined)
 		return refusal(call.action, call.me, "`park` needs `why`: the line saying what it waits on.");
 	const card = await call.store.read(raw).catch(() => undefined);
-	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	// The bound is a spelling a person writes: `bound.ts` parses it and words the refusal, because
 	// "nothing was parked" is this door's promise rather than the sweep's.
 	const { shelfWidth } = await import("./bound.ts");
@@ -449,7 +449,7 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
  */
 async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise<CallResult> {
 	const card = await call.store.read(raw);
-	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	const { ranClause } = await import("../round/round-text.ts");
 	const { signOfLane } = await import("./signs.ts");
 	const sign = signOfLane(card);
@@ -517,7 +517,7 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
  */
 async function resignCard(call: CardCall, raw: string): Promise<CallResult> {
 	const card = await call.store.read(raw);
-	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	const hand = signNext(raw, penHand(call.me, effectiveAuthority(call.store.config().authority, card.contract)));
 	return await call.write(
 		{ kind: "resign" },
@@ -530,7 +530,7 @@ async function resignCard(call: CardCall, raw: string): Promise<CallResult> {
 async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 	const { args } = call;
 	const card = await call.store.read(raw);
-	if (card === undefined) return refusal(call.action, call.me, `${raw} does not exist.`);
+	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	const sign = signWord(card);
 	if (sign === "approve" && args.waive !== undefined) {
 		return refusal(
