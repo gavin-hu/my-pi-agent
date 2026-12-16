@@ -14,7 +14,7 @@
  */
 
 import { sameWord } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import type { SessionPresence } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import type { SessionPresence } from "../roster/who.ts";
 import { type Card, holds, normalizeNote } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import {

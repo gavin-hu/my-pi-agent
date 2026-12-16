@@ -12,14 +12,15 @@ whose words the signature's record compares (`sign.ts`) and the settings read a 
 be a second answer.
 
 The id allocator, board write lock and card writer moved to
-`packages/pi-bytefly-team/extensions/team/board/` (#1824).
+`packages/pi-bytefly-team/extensions/team/board/` (#1824); the escalation ledger I/O, normalizers and
+interventions report moved to `extensions/team/escalation/` (#1825).
 
 | Module | Responsibility |
 |---|---|
 | [`card.ts`](./card.ts) | The card's record: its shape, the field caps, the `normalize*` boundary, and `isCard`. |
 | [`contract.ts`](./contract.ts) | The four lines a card promises, the actor a write is made as, and the words a sign says. |
 | [`lane.ts`](./lane.ts) | The five lanes as data, and the block a card carries in `blocked`. |
-| [`escalation.ts`](./escalation.ts) | The escalation reason codes, their ledger I/O, and the interventions report. |
+| [`escalation.ts`](./escalation.ts) | The escalation reason codes and the mark a park carries. |
 | [`mark.ts`](./mark.ts) | What kind of work a card is, how urgent it is, and whether it breaks an existing user. |
 | [`path.ts`](./path.ts) | Every file name in a board's directory, and the lock's own place outside it. |
 | [`pile.ts`](./pile.ts) | Reading: one file's gate, and the pile a board is. |

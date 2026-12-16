@@ -4,7 +4,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { readEscalations } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { readEscalations } from "../escalation/ledger.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { boardHarness, boardTool } from "../../../../../test/helpers/board.ts";

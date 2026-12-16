@@ -15,16 +15,21 @@ scripts (#1696). Their notes are kept below so the rule they state is not lost w
 
 | Module | Responsibility |
 |---|---|
-| [`teammate.ts`](./teammate.ts) | The team's key on a session record, and the row projection it makes. |
+| [`teammate.ts`](./teammate.ts) | The team's key on a session record and the name read from it. |
 | [`root.ts`](./root.ts) | One root's layout, including `TEAM_FILE`, `SEAT_FILE`, `LEGACY_DIR`, `LEGACY_DONE_DIR`, and the `escalations/` ledger directory composed from `board/escalation.ts`. |
 
 ### teammate.ts
 
-The key. `TEAM_KEY` is spelled here and nowhere else, `teammateOf` narrows a record's opaque block to
-the one field a build understands, and `teamPatch` is the only producer of the block a register
-writes — one owner per fact, so the bus stores the envelope and never learns a key.
+The key. `TEAM_KEY` is spelled here and nowhere else and `teammateOf` narrows a record's opaque block
+to the one field a build understands. The patch and row projection (`teamPatch`, `namedRows`,
+`displayName`, `wordFor`, `labelOf`) moved into `extensions/team/roster/name.ts` (#1825) — one owner
+per fact, so the bus stores the envelope and never learns a key.
 
 ### The take, now `extensions/team/roster/name.ts`
+
+The take's module also holds the team's patch and row-naming helpers over the key above: `teamPatch`
+is the only producer of the block a register writes, and `namedRows`/`displayName`/`wordFor`/
+`labelOf` are the one bodies a surface names a session by (#1825).
 
 The take: which name a session answers to, decided before any record is written. The name this session
 already wears while no older live claim answers to it too, the name a person typed, or the first name

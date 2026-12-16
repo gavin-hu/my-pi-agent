@@ -14,7 +14,7 @@ import { join } from "node:path";
 import type { Membership } from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
 import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { LEASE_MS, NO_ID_REFUSAL, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./card/seat-text.ts";
-import { namedRows } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { namedRows } from "./roster/name.ts";
 import { actorOf, wordOf } from "./card/session.ts";
 import { boardHarness, takeSeatFor } from "../../../../test/helpers/board.ts";
 import { pageWithNoRecording } from "../../../../test/helpers/board-command.ts";

@@ -23,7 +23,8 @@ import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { laneFacts } from "./card/view.ts";
 import { actorOf, type BoardSession } from "./card/session.ts";
 import { listOf } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { presenceOf, SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { SESSION_TTL_MS } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { presenceOf } from "./roster/who.ts";
 
 /**
  * How quiet a record has to be before its cards are the board's: three heartbeats.

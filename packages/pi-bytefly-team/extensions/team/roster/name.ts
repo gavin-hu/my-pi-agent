@@ -17,7 +17,79 @@
  */
 
 import { labelKey, sameWord, shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
+import type { SessionDetails } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { TEAM_KEY, teammateOf } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
 import type { Retirement } from "./retirement.ts";
+
+export { teammateOf };
+
+/** One record as a named row: the roster's row, and the team's word for it when it carries one. */
+export type TeammateRow = RosterSession & { name?: string };
+
+/**
+ * The details write that names a session, or takes its name away.
+ *
+ * A patch rather than a block: `null` is the delete `session-details.ts` states, so giving the name up
+ * leaves every other owner's key exactly as it was.
+ */
+export function teamPatch(name: string | undefined): SessionDetails {
+	return { [TEAM_KEY]: name === undefined || name === "" ? null : { name } };
+}
+
+/**
+ * The roster as a reader names it: each row carrying the team's word when its record carries one.
+ *
+ * One body for every surface that prints a session by name, because a name resolved twice is a name that
+ * drifts. It takes rows the caller already read and nothing else — no directory, no second read — since
+ * #1099 the word is on the record the read already opened.
+ *
+ * A record with no name is handed back exactly as the bus wrote it: absent is the answer, never the id
+ * under another key, and {@link displayName} is where a caller turns that absence into a word.
+ */
+export function namedRows(rows: readonly RosterSession[]): TeammateRow[] {
+	return rows.map((row) => {
+		const name = teammateOf(row.details)?.name;
+		return name === undefined ? row : { ...row, name };
+	});
+}
+
+/**
+ * The word a row is drawn by: the team's name, else the tail of the id.
+ *
+ * The fallback is the id rather than the record's label, because a label is the bus's derived word and
+ * #1099 stopped deriving one: a session that never joins has no name, and an id tail says which session
+ * it is where a title said what it was called once.
+ */
+export function displayName(row: { id: string; name?: string }): string {
+	return row.name ?? shortId(row.id);
+}
+
+/**
+ * The word for one session's id, from the rows a caller already read.
+ *
+ * {@link displayName}'s rule for a caller that holds an id rather than the row: the name the row
+ * carries, else the id's tail — and an id the roster does not hold is the tail too, because a
+ * session that stopped is still one a record can name. It reads nothing: the caller that prints a
+ * holder has already read the roster, and a name resolved twice is a name that drifts.
+ *
+ * The rows are {@link namedRows}' — the roster as the read handed it back, each row carrying the
+ * team's word when its record has one.
+ */
+export function wordFor(id: string, rows: readonly TeammateRow[]): string {
+	return displayName(rows.find((each) => each.id === id) ?? { id });
+}
+
+/**
+ * The word a record is filed under: the team's name it carries, else the tail of its id.
+ *
+ * The bus's own label, written by the one code that may read the block — a name and the bus's word for
+ * a session are the same word since #1099, so `/mails` prints the name and a peer's older build
+ * still has an address to send to.
+ */
+export function labelOf(record: { id: string; details?: SessionDetails }): string {
+	return displayName({ id: record.id, name: teammateOf(record.details)?.name });
+}
 
 /** One session that wears a name: the id a notice reaches, and the name it answers to. */
 export interface Wearer {

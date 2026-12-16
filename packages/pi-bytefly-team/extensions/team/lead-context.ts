@@ -19,15 +19,11 @@ import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { reasonFor } from "./card/reason.ts";
 import { buildRound } from "./board/round.ts";
 import { readSeat, termText } from "./card/seat-text.ts";
-import {
-	type EscalationGates,
-	type EscalationRecord,
-	formatInterventions,
-	readEscalations,
-} from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { type EscalationRecord, readEscalations } from "./escalation/ledger.ts";
+import { type EscalationGates, formatInterventions } from "./escalation/report.ts";
 import { type BoardAuthority, effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import type { BoardSession } from "./card/session.ts";
-import { namedRows, wordFor } from "@gavin-hu/pi-bytefly/lib/record/team/teammate.ts";
+import { namedRows, wordFor } from "./roster/name.ts";
 import { fitLine } from "./board-context.ts";
 import { dispatchFacts, readDispatchLedger } from "./dispatch/dispatch.ts";
 import type { DispatchFact } from "./dispatch/dispatch-rules.ts";

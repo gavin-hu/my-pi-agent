@@ -19,7 +19,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { cardArg, cardRef, type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { signNext } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { penHand, signMark, signWord } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import { parkEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { parkEscalation } from "../escalation/ledger.ts";
 import { effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { busLoaded, createDeliver } from "../session/client.ts";

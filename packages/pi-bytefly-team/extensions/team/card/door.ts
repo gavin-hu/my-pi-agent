@@ -42,7 +42,7 @@ import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { ensurePrivateDir } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { recordParkEscalation } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { recordParkEscalation } from "../escalation/ledger.ts";
 import { type CardType, type Priority } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import type { Skip } from "@gavin-hu/pi-bytefly/lib/record/board/mark.ts";
 import { indexOf } from "../board/links.ts";
