@@ -6,7 +6,8 @@
  */
 
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import type { ClaimRecord, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
+import type { SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
+import type { ClaimRecord } from "../session/record.ts";
 /**
  * The mail shape is the bus's, and two readers outside the bus need it: the message's
  * fields, its guard, and the order a queue is read in live in `lib/record/session/mail.ts`, so the
@@ -26,7 +27,8 @@ import type { ClaimConflict, DeliveryFailure } from "../session/client.ts";
  * document's shape and the test that accepts it are one idea. This re-export is the same pattern
  * the line above uses for a message.
  */
-export type { ClaimRecord, SessionMode, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
+export type { ClaimRecord } from "../session/record.ts";
+export type { SessionMode, SessionRecord } from "@gavin-hu/pi-bytefly/lib/record/session/record.ts";
 export type { WatchMode } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 export type { BusMessage, MessageKind } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 export type { UnaccountedMessage, UnaccountedPage } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";

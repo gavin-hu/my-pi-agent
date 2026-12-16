@@ -46,7 +46,7 @@ const STANDING_SWEEP_MS = 60_000;
  * load. This file is the entry's one statically-loaded module with room for them — `open.ts` and
  * `status.ts` reach the thunks, and the mail family is handed the sweep (#1211).
  */
-export const recordTypes = () => loadOrRepair(import("@gavin-hu/pi-bytefly/lib/record/session/record.ts"));
+export const recordTypes = () => loadOrRepair(import("../session/records.ts"));
 export const hostTypes = () => loadOrRepair(import("@gavin-hu/pi-bytefly/lib/record/session/hosts.ts"));
 export const tempSweep = () => loadOrRepair(import("../session/temps.ts"), NO_SWEEP);
 
