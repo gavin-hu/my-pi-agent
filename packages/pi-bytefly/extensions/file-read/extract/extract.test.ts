@@ -10,7 +10,6 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { Workbook } from "exceljs";
 import { strToU8, zipSync } from "fflate";
 import { extractDocText } from "./doc.ts";
 import { extractDocxText } from "./docx.ts";
@@ -18,13 +17,14 @@ import { normalizeBodyText, readFormatBytes } from "./file.ts";
 import { extractOdtText, odtXmlToText } from "./odt.ts";
 import { extractPdfDocument } from "./pdf.ts";
 import { extractRtfText, rtfDocumentToText } from "./rtf.ts";
-import { cellToText, extractXlsxText, sheetsToText } from "./xlsx.ts";
+import { cellToText, extractXlsxText, formatXlsxValue, sheetsToText } from "./xlsx.ts";
 import { makeReadFixture } from "../../../../../test/helpers/fixtures/file-read.ts";
 import {
 	buildDocx,
 	buildOdt,
 	buildPdf,
 	buildRtf,
+	buildXlsx,
 	legacyDocBytes,
 } from "../../../../../test/helpers/fixtures/documents.ts";
 
@@ -36,17 +36,6 @@ function odtContent(body: string): string {
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0">
 <office:body><office:text>${body}</office:text></office:body></office:document-content>`;
-}
-
-/** A real workbook written by exceljs, sheet name → rows. */
-async function buildXlsx(sheets: Record<string, unknown[][]>): Promise<Uint8Array> {
-	const workbook = new Workbook();
-	for (const [name, rows] of Object.entries(sheets)) {
-		const worksheet = workbook.addWorksheet(name);
-		for (const row of rows) worksheet.addRow(row);
-	}
-	const buffer = await workbook.xlsx.writeBuffer();
-	return new Uint8Array(buffer as ArrayBuffer);
 }
 
 describe("body normalization", () => {
@@ -245,11 +234,31 @@ describe("XLSX sheets", () => {
 	});
 });
 
+describe("XLSX number formats", () => {
+	const cases: ReadonlyArray<readonly [string, number, string, string]> = [
+		["renders an ISO date from a 1900 serial", 45292, "yyyy-mm-dd", "2024-01-01"],
+		["renders a built-in short date", 45292, "mm-dd-yy", "01-01-24"],
+		["renders a date and time", 45292.5, "yyyy-mm-dd h:mm", "2024-01-01 12:00"],
+		["renders month and weekday names", 45292, "dddd, mmmm d", "Monday, January 1"],
+		["renders a percent", 0.256, "0.0%", "25.6%"],
+		["renders thousands and fixed decimals", 1234.5, "#,##0.00", "1,234.50"],
+		["trims optional decimals", 1234.5, "#,##0.##", "1,234.5"],
+		["keeps a currency prefix", 1234.5, "$#,##0.00", "$1,234.50"],
+		["renders a negative section", -1234.5, "#,##0.00;(#,##0.00)", "(1,234.50)"],
+		["renders scientific notation", 12345, "0.00E+00", "1.23E+04"],
+	];
+	for (const [name, value, format, expected] of cases) {
+		test(name, () => {
+			expect(formatXlsxValue(value, format)).toBe(expected);
+		});
+	}
+});
+
 describe("XLSX", () => {
 	test("reads every non-empty sheet as [Sheet] plus tab rows", async () => {
-		const bytes = await buildXlsx({
+		const bytes = buildXlsx({
 			One: [
-				["a", "b"],
+				["a", { value: "b", inline: true }],
 				[1, 2],
 			],
 			Two: [["z"]],
@@ -258,10 +267,27 @@ describe("XLSX", () => {
 		expect(await extractXlsxText({ path })).toBe("[One]\na\tb\n1\t2\n\n[Two]\nz");
 	});
 
-	test("uses a formula's computed value as its displayed text", async () => {
-		const bytes = await buildXlsx({ Calc: [["1", "2", { formula: "A1+B1", result: 3 }]] });
+	test("shows a formula's text rather than its cached result", async () => {
+		const bytes = buildXlsx({ Calc: [["1", "2", { formula: "A1+B1", cached: 3 }]] });
 		const path = fixture.write("calc.xlsx", bytes);
-		expect(await extractXlsxText({ path })).toBe("[Calc]\n1\t2\t3");
+		expect(await extractXlsxText({ path })).toBe("[Calc]\n1\t2\t=A1+B1");
+	});
+
+	test("renders styled date and numeric cells by their number format", async () => {
+		const bytes = buildXlsx({
+			Formats: [
+				[
+					{ value: 45292, format: "yyyy-mm-dd" },
+					{ value: 0.256, format: "0.0%" },
+				],
+				[
+					{ value: 1234.5, format: "#,##0.00" },
+					{ value: 45292, format: "mm-dd-yy" },
+				],
+			],
+		});
+		const path = fixture.write("formats.xlsx", bytes);
+		expect(await extractXlsxText({ path })).toBe("[Formats]\n2024-01-01\t25.6%\n1,234.50\t01-01-24");
 	});
 
 	test("propagates a parse error for a file that is not a workbook", async () => {
