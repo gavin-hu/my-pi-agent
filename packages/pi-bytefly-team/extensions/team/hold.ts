@@ -1,5 +1,7 @@
 /**
- * `/board hold <id> --why <sentence>` — the person's brake on one card, and the only park the pen may not lift.
+ * `/board hold <id> --why <sentence>` — the person's brake on one card, and `/board lift <id>` — its
+ * only release. This is the only park the pen may not lift, and the only one a session's release or
+ * reclaim cannot clear.
  *
  * The lead's stop is a park recorded with the session's name, and the pen lifts it because the pen made
  * it (#1133). A person's word is not the pen's: an unattended board may decide everything except that a
@@ -18,8 +20,9 @@ import { MAX_WAITING } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { ArtifactProof, CardOp } from "./card/answer.ts";
 import type { BoardStore, MutateResult } from "./card/door.ts";
-import { type Door, HOLD_FLAG, type Line, type WordParse } from "./commands.ts";
+import { type Door, HOLD_FLAG, type Line, WHY_FLAG, type WordParse } from "./commands.ts";
 
 /** What the word says when it took a card off the board's work.
  *
@@ -28,6 +31,20 @@ import { type Door, HOLD_FLAG, type Line, type WordParse } from "./commands.ts";
  */
 export function heldLine(card: string): string {
 	return `board: ${card} is held — a person parked it, and only a person lifts that.`;
+}
+
+/** What the word says when it took the brake off: the lane the card's own facts put it back in. */
+export function liftedLine(card: string, lane: string): string {
+	return `board: ${card} is lifted — back in ${lane}.`;
+}
+
+/** The operation one `/board lift` line makes: the ruling, when given, and the plan a resume into execute proves. */
+function liftOp(why: string | undefined, artifact: ArtifactProof | undefined): CardOp {
+	return {
+		kind: "decide",
+		...(why === undefined ? {} : { why }),
+		...(artifact === undefined ? {} : { artifact }),
+	};
 }
 
 /** Take a card out of the round until a person says otherwise. */
@@ -65,4 +82,30 @@ export async function holdLine(door: Door, ctx: ExtensionCommandContext, parsed:
 	}
 	if (!result.ok) return { text: `board: ${result.error}`, tone: "info" };
 	return { text: heldLine(cardRef(id)), tone: "info" };
+}
+
+/** Lift a person's own hold, at the keyboard that placed it. */
+export async function liftLine(door: Door, ctx: ExtensionCommandContext, parsed: WordParse): Promise<Line> {
+	const why = parsed.flags.get(WHY_FLAG.name);
+	const id = parsed.card === undefined ? undefined : normalizeCardId(parsed.card);
+	if (id === undefined)
+		return { text: 'board: lift needs a card id — e.g. /board lift 4 --why "keep the old schema"', tone: "info" };
+	let result: MutateResult;
+	try {
+		const store = await door.session.store(ctx.cwd);
+		if ((await store.read(id)) === undefined)
+			return { text: `board: ${cardRef(id)} is not on this board`, tone: "info" };
+		// A lift may re-enter `execute`, which owes the plan proof every entry into that lane owes — the
+		// same question `/board sign` asks, from the one module that reads it.
+		const proof = await door.defer.proof.get();
+		const artifact = await proof.provedPlan(door.session, ctx.cwd, store, id);
+		// The person, and nobody else: a `/` word is a keystroke, the one fact this host reads as attendance.
+		result = await store.mutate(id, liftOp(why, artifact), personActor(), door.session.now());
+	} catch (error) {
+		return { text: `board: lift ${cardRef(id)} failed — ${messageOf(error)}`, tone: "error" };
+	}
+	if (!result.ok) return { text: `board: ${result.error}`, tone: "info" };
+	// A lift re-enters the lane its facts derive, so the bus claims or frees the card's paths as the tool would.
+	if (result.changed) await door.session.cross(ctx, result).catch(() => undefined);
+	return { text: liftedLine(cardRef(id), result.card.lane), tone: "info" };
 }

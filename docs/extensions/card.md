@@ -65,7 +65,7 @@ needs the spot-check, a landing and the same plan, and is refused while a depend
 card parked out of `execute` returns there and one parked out of `plan` has to be planned again. `execute` and
 `done` re-read the plan where the write lands and refuse a card whose plan is gone. A card parked by somebody other
 than its holder is lifted only for that session or the person, and one a person held (`/board hold 4` at a keyboard)
-is lifted for a person alone — autonomy decides around a human decision, never through it.
+is lifted for a person alone, through `/board lift 4 [--why "keep the old schema"]` — a session's `release` and `reclaim` refuse it rather than clearing the brake, because autonomy decides around a human decision, never through it.
 
 **Take, release, hand.** `take` pulls a card into `plan` only while the lane has room (`team.wip.plan`, 3 by default), and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `team.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take` and the move to `execute`; under an `execute` card the work runs, bounded by the paths it claimed. The tools themselves are the build's, so a session on no team holds `card` and is refused every verb of it, with the same sentence its description opens on. `release` gives it back to `backlog` and
 frees only the holder's own claims. A claim dies with the card that earned it: at each turn start a session
