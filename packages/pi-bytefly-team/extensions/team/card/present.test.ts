@@ -192,7 +192,7 @@ describe("the request a sign answers", () => {
 		expect(stepOf(signed, { kind: "release" }, CORE).contract?.approved).toBeDefined();
 		// And a re-claim cannot advertise a spot-check for a run this execution never made: the request is
 		// gone, so there is nothing for the lane to start speaking again.
-		expect(stepOf(back, { kind: "claim" }, OTHER).contract?.request).toBeUndefined();
+		expect(stepOf(back, { kind: "claim", artifact: provedFor(back) }, OTHER).contract?.request).toBeUndefined();
 	});
 
 	test("a sign clears the presentation it withoutRequest, and a card without one is left alone", () => {

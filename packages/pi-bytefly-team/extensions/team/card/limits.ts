@@ -16,12 +16,18 @@
 import { type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
+import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { DEFAULT_WIP, type LimitedLane, type WipLimits } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { pulled } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 
 /** The limit a lane is held to, or `undefined` when the lane is not pulled. */
 export function limitOf(lane: Lane, limits: WipLimits): number | undefined {
 	return pulled(lane) ? limits[lane as LimitedLane] : undefined;
+}
+
+/** The lane a pool card enters when claimed: a speaking approval opens `execute`, else `plan`. */
+export function claimLane(card: Card): "plan" | "execute" {
+	return speaks(card, "approve") === undefined ? "plan" : "execute";
 }
 
 /** How many cards the board holds in `lane`. */
