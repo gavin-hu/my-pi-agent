@@ -40,8 +40,9 @@ describe("the round's rule", () => {
 		// One constant, three readers: the text a model plans against, the line a closed session reads
 		// every turn, and the refusal below.
 		expect(CARD_DESCRIPTION.startsWith(ROUND_CLOSED)).toBe(true);
-		expect(ROUND_CLOSED.startsWith("Needs a joined round")).toBe(true);
+		expect(ROUND_CLOSED.startsWith("On a loaded bus")).toBe(true);
 		expect(ROUND_CLOSED).toContain(JOIN_LABEL);
+		expect(ROUND_CLOSED).toContain("a solo board stays open");
 		expect(doorContext()).toContain(ROUND_CLOSED);
 	});
 
