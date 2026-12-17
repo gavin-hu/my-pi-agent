@@ -8,7 +8,7 @@ export const COLUMNS = 120;
 /** The terminal rows every case draws at. */
 export const ROWS = 36;
 
-/** One case's budget, handed to Bun test by the verify:e2e runner. */
+/** One case's budget, handed to Bun test. */
 export const CASE_TIMEOUT_MS = 15_000;
 
 /** How long one frame wait polls for a rendered fact before it reds. */

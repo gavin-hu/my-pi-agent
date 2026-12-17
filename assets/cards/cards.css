@@ -8,16 +8,15 @@
  * install splits into, one column each, with the all-in-one still in the footer — the
  * team workflow's three swum lanes — the
  * black-box article's hero and
- * tail, and the agent-team article's hero. Every card is captured by
- * `capture:cards` at 1200×675, except the ends card, which takes the 1200×1500
- * portrait a timeline shows uncropped, and the article's tail figure, a 1200×400
- * band that holds five lines of a shell.
+ * tail, and the agent-team article's hero. Every card is drawn at 1200×675, except
+ * the ends card, which takes the 1200×1500 portrait a timeline shows uncropped, and
+ * the article's tail figure, a 1200×400 band that holds five lines of a shell.
  *
  * The palette is the browser kit's — `lib/surface/web/tokens.ts`, the one the served pages
  * draw from — copied here because a page opened from `file://` cannot import
  * TypeScript, and a webfont or a build step would make the posted PNG
- * irreproducible. The values are written by `bun run sync:palette` and held by
- * `scripts/palette.test.ts`, so the posters and the pages cannot drift apart. The hairline
+ * irreproducible. Keep these values on the same roles as `lib/surface/web/tokens.ts` so
+ * the posters and the pages cannot drift apart. The hairline
  * alphas are the kit's `border` at reduced opacity.
  *
  * Sizes are poster sizes, not UI sizes: a card posts at 1200×675 and is read in

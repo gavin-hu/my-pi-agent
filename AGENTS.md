@@ -2,14 +2,13 @@
 
 `@gavin-hu/my-pi-agent` is one Pi package — extensions, skills, and themes — the all-in-one
 over four packs, and on npm the compatibility install for anyone already on it. The root
-`package.json`'s `pi` manifest is the git-install surface and the tree's own definition; on npm
-five names are staged out of `packages/pi-bytefly` by `scripts/stage.ts`, which is the only
-step between the sources and a tarball, and each pack stages with the extension pages it owns.
+`package.json`'s `pi` manifest is the git-install surface and the tree's own definition; the
+four packs under `packages/` each carry their own manifest and files.
 
 [`CONTRIBUTING.md`](./CONTRIBUTING.md) owns the workflow — branch flow, checks, commit
 format, page templates, tool fields, one doc per audience, release — and
-[`pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md) and [`scripts/README.md`](./scripts/README.md)
-own their areas. This file states the rules an agent breaks first.
+[`pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md) owns its area. This file
+states the rules an agent breaks first.
 
 ## Work
 
@@ -30,27 +29,22 @@ own their areas. This file states the rules an agent breaks first.
 ## Verify
 
 Write the change whole, then verify it once: verification is a run at the end, not a loop
-between edits — the gate selects the branch's suites itself, by Bun's graph, so a hand-picked
-list is either a copy of that selection or a gap in it.
+between edits.
 [`CONTRIBUTING.md#checks`](./CONTRIBUTING.md#checks) holds the commands.
 
 - `bun install` once per worktree; Bun is the package manager (`bun.lock`, installed frozen
   in CI).
-- `bun run check` is the run: format, types and this branch's suites in two lanes, and it widens
-  to the full sweep by itself when the change touches the runner. Run it once when the branch is
-  coherent, and again only on the merge with `main` ([`#land`](#land)) — a document or an asset
-  owes the same gate. The card's `verify` is the run a review and a land see, so it names
-  `bun run check` and not a suite alone.
-- A red names its step and its file, so localise it with `bun test <path>` — the same file at
-  the same budget, seconds — or `bun test <dir>/` for its area. A first red in a fresh worktree
-  can be the type check's cache, which is incremental into `.pi/cache/`. A red the named file
-  passes alone is load, not code: rerun it by itself before believing it, and say so in the
-  handover.
-- `PI_SLOW_TESTS=1` turns on the gated git suites, which the gate leaves off.
-  `bun run check:all` is the full sweep, which CI, `publish.yml` and a release owe — an order
-  of magnitude over the gate, so a local one pays a release's cost for a loop's question.
-- One gate at a time: `bun run check` takes `check.lock`, so a second waits, and that line is
-  a queue rather than a failure.
+- `bun run check` is the run: format, types and the test suite with its 60 s case budget. Run
+  it once when the branch is coherent, and again only on the merge with `main`
+  ([`#land`](#land)) — a document or an asset owes the same gate. The card's `verify` is the
+  run a review and a land see, so it names `bun run check` and not a suite alone.
+- A red names its step and its file, so localise it with `bun test --timeout=60000 <path>` —
+  the same file at the same budget, seconds — or `bun test --timeout=60000 <dir>/` for its
+  area. A first red in a fresh worktree can be the type check's cache, which is incremental
+  into `.pi/cache/`. A red the named file passes alone is load, not code: rerun it by itself
+  before believing it, and say so in the handover.
+- `PI_SLOW_TESTS=1 bun test --timeout=60000` turns on the gated git suites, which `bun run
+  check` leaves off.
 - There is no linter: keep `any`, `TODO`, a suppression comment and commented-out code out of
   source, and keep `mock.module`, a real timer and a wall-clock read out of tests.
 
@@ -97,14 +91,14 @@ A landing is a merge, not a rebase and not a release.
   `CONTRIBUTING.md`, with a row in `docs/_data/docs.json` and a catalog row in both entry
   READMEs ([`CONTRIBUTING.md#adding-an-extension`](./CONTRIBUTING.md#adding-an-extension)).
 - A behaviour change updates its page. A branch never edits `[Unreleased]`; a release
-  derives it with `bun run sync:changelog`.
+  derives it.
 - A test file is declared by its path, beside the extension or `lib/` subsystem it covers.
 
 ## Release
 
-[`CONTRIBUTING.md#release`](./CONTRIBUTING.md#release) is normative. Publish only through a
-`publish.yml` dispatch, only after the user approves that run — an earlier approval does not
-carry over — and never from a developer machine.
+[`CONTRIBUTING.md#release`](./CONTRIBUTING.md#release) is normative. The automated publish
+workflow was removed with the dev tooling; a release is tagged and its GitHub release written
+by hand, and publishing is never done from a developer machine.
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph

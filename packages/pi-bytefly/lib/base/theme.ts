@@ -5,14 +5,14 @@
  * A theme is two maps — `vars`, the colours a palette names, and `colors`, the token each of Pi's
  * roles resolves through — plus an `export` map for the HTML export's own backgrounds. Reading one is
  * a resolution, not a lookup: a token holds either a literal colour, the empty string (the terminal's
- * own default), or the name of a var, and a var may name another. So the four places that read a theme
- * file — the web kit's palette, the capture scripts, and the two suites that hold the pair — ask this
- * module instead of each carrying its own copy of the walk.
+ * own default), or the name of a var, and a var may name another. So the places that read a theme
+ * file — the web kit's palette and the suites that hold the pair — ask this module instead of each
+ * carrying its own copy of the walk.
  *
  * Value-only, and the floor's: the shape and the resolution are declared here, and nothing is read.
- * A theme file is opened by whoever has a machine to open it with — `scripts/theme.ts` for a capture,
- * the web kit's `import` for a bundle — so this module could be lifted out of the package whole, which
- * is the reason `lib/base/` exists at all.
+ * A theme file is opened by whoever has a machine to open it with — the web kit's `import` for a
+ * bundle — so this module could be lifted out of the package whole, which is the reason
+ * `lib/base/` exists at all.
  */
 
 import { asRecord } from "./value.ts";
