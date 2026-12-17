@@ -15,12 +15,11 @@
 
 import { existsSync, writeFileSync } from "node:fs";
 import { type Browser, type Page, chromium } from "playwright-core";
-import { withTempDir } from "./profile.ts";
 
 /**
  * Where Chrome usually lives, plus the `PI_CHROME` override.
  *
- * The three CI images each ship a browser, so a test that drives the page can run
+ * The three CI images each ship a browser, so a capture that drives the page can run
  * there as well as on a developer's machine; the paths are the ones those images
  * use, and `PI_CHROME` still wins everywhere.
  */
@@ -50,28 +49,12 @@ export function chromeBinary(): string {
 	return binary;
 }
 
-/** What the browser's process did when it went: a death carries a code or a signal. */
-export interface BrowserExit {
-	/** The exit code, or `null` when a signal ended it. */
-	code: number | null;
-	/** The signal that ended it, or `null` when it exited by code. */
-	signal: string | null;
-}
-
-/** A headless browser a capture or a suite drives. */
+/** A headless browser a capture drives. */
 export interface BrowserHandle {
 	/** A fresh tab in this browser. */
 	newPage: Browser["newPage"];
 	/** Kill the browser and drop the connection; resolves in milliseconds. */
 	close(): Promise<void>;
-	/**
-	 * The exit this browser's process took on its own, or `undefined` while it is up or after
-	 * `close()`. A suite reads it after a call threw: a browser that died mid-case is that, and
-	 * not the case spending its budget. Our own close is not a death, so it is never recorded.
-	 */
-	exited(): BrowserExit | undefined;
-	/** The process id, for a suite that has to end it (a repro of a starved run). */
-	pid(): number | undefined;
 }
 
 /**
@@ -83,76 +66,17 @@ export interface BrowserHandle {
  * helper processes in ten milliseconds, with Playwright still removing the profile it made.
  */
 export async function launchChrome(executablePath: string, args: readonly string[] = []): Promise<BrowserHandle> {
-	const server = await launchChromeServer(executablePath, args);
-	const browser = await chromium.connect(server.wsEndpoint);
+	const server = await chromium.launchServer({ executablePath, headless: true, args: [...args] });
+	const browser = await chromium.connect(server.wsEndpoint());
 	return {
 		newPage: (options) => browser.newPage(options),
-		exited: () => server.exited(),
-		pid: () => server.pid(),
 		close: async () => {
-			server.kill();
+			server.process()?.kill("SIGKILL");
 			await browser.close().catch(() => {});
-			await server.close().catch(() => {});
+			// A browser that is already gone cannot be shut down politely: a refusal here would report
+			// the death twice, the second time as an unhandled rejection nobody can act on.
+			await server.close().catch(() => undefined);
 		},
-	};
-}
-
-/**
- * One Chrome process, and the socket a caller connects to it through.
- *
- * Split out of {@link launchChrome} so a second caller can hold the process without holding its
- * connection: a capture wants the whole thing, and a test run's pool wants the endpoint it can
- * hand to the next file. The kill is the caller's, and it is idempotent.
- */
-export interface ChromeServer {
-	/** The socket a client connects to; stable for the life of the process. */
-	readonly wsEndpoint: string;
-	/** The browser's own pid, for the process that has to end it. */
-	pid(): number | undefined;
-	/** The exit the process took on its own, or `undefined` while it is up or after `kill()`. */
-	exited(): BrowserExit | undefined;
-	/** Kill the process; a browser already gone is not an error. */
-	kill(): void;
-	/** Drop the server handle, after {@link kill}; resolves in milliseconds. */
-	close(): Promise<void>;
-}
-
-/**
- * Spawn one headless Chrome and hand back its socket, without connecting to it.
- *
- * The process is the only witness to how the browser went: a connection error reads the same
- * whether a starved machine killed it or we did, so a suite must not blame the machine for its
- * own teardown. {@link ChromeServer.kill} raises the flag before it kills, so only an unasked
- * exit lands in {@link ChromeServer.exited}.
- */
-export async function launchChromeServer(
-	executablePath: string,
-	args: readonly string[] = [],
-	options: { profileRoot?: string } = {},
-): Promise<ChromeServer> {
-	const launch = () => chromium.launchServer({ executablePath, headless: true, args: [...args] });
-	// The profile Playwright keeps for this browser's life is created under the temp directory it
-	// reads at launch, so the caller who owns the browser owns its profile too — `profile.ts` holds
-	// the window and the reason it is a window rather than a variable assignment.
-	const launched = options.profileRoot === undefined ? await launch() : await withTempDir(options.profileRoot, launch);
-	const child = launched.process();
-	let exit: BrowserExit | undefined;
-	let closing = false;
-	child?.once("exit", (code, signal) => {
-		if (!closing) exit = { code, signal };
-	});
-	return {
-		wsEndpoint: launched.wsEndpoint(),
-		pid: () => child?.pid,
-		exited: () => exit,
-		kill: () => {
-			closing = true;
-			child?.kill("SIGKILL");
-		},
-		// A browser that is already gone cannot be shut down politely, and a file whose Chrome died
-		// mid-way still owes a clean `afterAll`: a refusal here would report the death twice, the
-		// second time as an unhandled rejection nobody can act on.
-		close: () => launched.close().catch(() => undefined),
 	};
 }
 
