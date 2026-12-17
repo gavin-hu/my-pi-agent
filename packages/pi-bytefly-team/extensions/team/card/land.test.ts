@@ -23,7 +23,7 @@ import {
 	REVIEWED,
 	SUBJECT,
 	TREE,
-} from "../../../../../test/helpers/land-git.ts";
+} from "../../../fixtures/land-git.ts";
 
 /** The sentence a refusal answers with, for the two cases that assert its words. */
 function errorOf(result: { error: string } | object): string {

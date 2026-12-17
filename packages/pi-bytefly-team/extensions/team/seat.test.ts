@@ -16,14 +16,14 @@ import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs
 import { LEASE_MS, NO_ID_REFUSAL, readSeat, type SeatLease, seatHolderOf, takeSeat } from "./card/seat-text.ts";
 import { namedRows } from "./roster/name.ts";
 import { actorOf, wordOf } from "./card/session.ts";
-import { boardHarness, takeSeatFor } from "../../../../test/helpers/board.ts";
-import { pageWithNoRecording } from "../../../../test/helpers/board-command.ts";
+import { boardHarness, takeSeatFor } from "../../fixtures/board.ts";
+import { pageWithNoRecording } from "../../fixtures/board-command.ts";
 import { removeBusRecord, writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
-import { named } from "../../../../test/helpers/team-names.ts";
+import { named } from "../../fixtures/team-names.ts";
 import { registerRound as board } from "./round.ts";
 import { createLeadRuntime, type LeadRuntime } from "./runtime.ts";
 

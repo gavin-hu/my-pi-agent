@@ -19,7 +19,7 @@ import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { tempDir, withEnv } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { type BoardStore, openBoard } from "./door.ts";
-import { stubDeferred } from "../../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../../fixtures/board.ts";
 
 const temps = makeTempTracker();
 

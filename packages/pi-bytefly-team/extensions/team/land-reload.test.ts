@@ -17,7 +17,7 @@ import type { LandSeat, LandStore } from "./card/land-door.ts";
 import { landCardDoor, movedModules, reloadLine } from "./card/land-door.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./card/seat-text.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
-import { type Answer, CARD, cleanLanding, fakeGit, REVIEWED, SUBJECT } from "../../../../test/helpers/land-git.ts";
+import { type Answer, CARD, cleanLanding, fakeGit, REVIEWED, SUBJECT } from "../../fixtures/land-git.ts";
 
 /** One numstat row, as the proof prints it. */
 function row(path: string, added: number, deleted: number): LandRow {

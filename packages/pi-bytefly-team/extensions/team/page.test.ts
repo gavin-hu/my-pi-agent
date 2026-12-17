@@ -13,7 +13,7 @@ import { PAGE_FILE } from "@gavin-hu/pi-bytefly/lib/record/team/root.ts";
 import type { BoardSession } from "./card/session.ts";
 import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import { takeSeat } from "./card/seat-text.ts";
-import { boardHarness } from "../../../../test/helpers/board.ts";
+import { boardHarness } from "../../fixtures/board.ts";
 import { noteOf, servedPage } from "../../../../test/helpers/board-page.ts";
 import { type BusRecord, writeBusRecord } from "../../../../test/helpers/bus.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";

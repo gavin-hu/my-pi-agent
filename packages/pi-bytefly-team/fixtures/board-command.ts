@@ -12,16 +12,16 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOARD_COMMAND, registerCommands } from "@gavin-hu/pi-bytefly-team/extensions/team/commands.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import type { Deliver } from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
+import type { Deliver } from "@gavin-hu/pi-bytefly-team/extensions/team/session/client.ts";
 import type { BoardSession, TeamState } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
 import type { Claims } from "@gavin-hu/pi-bytefly-team/extensions/team/card/claims.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { boardHarness } from "./board.ts";
 import { runner } from "./board-signs.ts";
-import { fakeCtx } from "./context.ts";
-import { createFakePi } from "./fakes.ts";
-import { makeTempTracker } from "./git.ts";
+import { fakeCtx } from "../../../test/helpers/context.ts";
+import { createFakePi } from "../../../test/helpers/fakes.ts";
+import { makeTempTracker } from "../../../test/helpers/git.ts";
 
 /** The person at the keyboard: the one actor a sign is taken from. */
 const PERSON = personActor();
@@ -224,7 +224,7 @@ export async function signingBoard(
 	// The command's session wears the lead's name the only way a name exists since #1099: on its own
 	// record. A `null` seat leaves it unnamed, which is the peer-derived word the gate refuses.
 	if (seat !== null) {
-		const { writeBusRecord } = await import("./bus.ts");
+		const { writeBusRecord } = await import("../../../test/helpers/bus.ts");
 		const who = await harness.runtime.who(ctx, harness.ctx.cwd);
 		writeBusRecord(await harness.runtime.busDir(harness.ctx.cwd), {
 			id: who.id ?? "s-command",

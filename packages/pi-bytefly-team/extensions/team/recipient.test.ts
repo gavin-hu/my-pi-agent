@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { rosterSession } from "../../../../test/helpers/fixtures/session-roster.ts";
+import { rosterSession } from "../../fixtures/session-roster.ts";
 import { recipientOf } from "./card/recipient.ts";
 
 const NOW = 1_000;

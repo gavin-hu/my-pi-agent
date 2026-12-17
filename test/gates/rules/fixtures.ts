@@ -1,11 +1,11 @@
 /**
- * The shared fixture directory, and the six rules that keep it a harness rather than a second tree.
+ * The fixture directories, and the six rules that keep them a harness rather than a second tree.
  *
- * `test/helpers/fixtures/` holds the modules a suite builds its world from. Six kinds of drift are
- * mechanical and therefore gated: a module no suite reaches, an export no file outside the directory
- * reads, a stem the shared helpers already own, a *double* whose name a helper's export repeats, a
- * module-level binding a second suite could share, and a file that is neither a capability module nor
- * one of the committed binaries under `files/`.
+ * `test/helpers/fixtures/` and each package's own `fixtures/` hold the modules a suite builds its
+ * world from. Six kinds of drift are mechanical and therefore gated: a module no suite reaches, an
+ * export no file outside the directory reads, a stem the shared helpers already own, a *double* whose
+ * name a helper's export repeats, a module-level binding a second suite could share, and a file that
+ * is neither a capability module nor one of the committed binaries under `files/`.
  *
  * The rules read the tree, so a fixture's reach is the import graph a law can walk — and the readers
  * are the files whose text names `fixtures/`, because a module that never spells the directory cannot
@@ -13,11 +13,11 @@
  */
 
 import ts from "typescript";
-import { bindingsOf, edgesOf, resolveSpecifier } from "../graph.ts";
+import { bindingsOf, edgesOf, packagesOf, resolveSpecifier } from "../graph.ts";
 import type { Law } from "../law.ts";
 import { type Tree, withFiles } from "../tree.ts";
 
-/** Where the harness lives: the workspace's own, so the same path before and after the split. */
+/** The workspace's own harness; package-local harnesses sit under each pack's root. */
 const FIXTURES = "test/helpers/fixtures";
 
 /** The shared doubles, whose names a fixture may not shadow. */
@@ -36,28 +36,51 @@ function relativeTo(dir: string, path: string): string {
 	return path.slice(dir.length + 1);
 }
 
-/** The modules the fixture directory holds: `.ts` files directly under it, sorted. */
+/** Every fixture root: the workspace's own, then each pack's `fixtures/` directory. */
+function fixtureRoots(tree: Tree): readonly string[] {
+	return [
+		FIXTURES,
+		...packagesOf(tree)
+			.filter((pkg) => pkg.root !== "")
+			.map((pkg) => `${pkg.root}/fixtures`),
+	];
+}
+
+/** The fixture root a path belongs to, or `undefined` when it sits outside every harness. */
+function fixtureRootOf(tree: Tree, path: string): string | undefined {
+	return fixtureRoots(tree).find((root) => under(root, path));
+}
+
+/** The modules the fixture roots hold: `.ts` files directly under a root, sorted. */
 function fixtureModules(tree: Tree): string[] {
-	return tree
-		.paths()
-		.filter(
-			(path) => under(FIXTURES, path) && relativeTo(FIXTURES, path).split("/").length === 1 && path.endsWith(".ts"),
+	const modules: string[] = [];
+	for (const root of fixtureRoots(tree)) {
+		modules.push(
+			...tree
+				.paths()
+				.filter((path) => under(root, path) && relativeTo(root, path).split("/").length === 1 && path.endsWith(".ts")),
 		);
+	}
+	return modules.sort();
 }
 
 /** Every suite in the tree: a `.test.ts` under a source root, the dev scripts or the workspace's tests. */
 function suites(tree: Tree): string[] {
-	return tree.paths().filter((path) => path.endsWith(".test.ts") && !under(FIXTURES, path));
+	return tree.paths().filter((path) => path.endsWith(".test.ts") && fixtureRootOf(tree, path) === undefined);
 }
 
-/** The files whose text could name the fixture directory, plus the fixtures themselves. */
+/** The files whose text could name a fixture root, plus the fixtures themselves. */
 function candidateReaders(tree: Tree): string[] {
 	return tree
 		.paths()
-		.filter((path) => path.endsWith(".ts") && (under(FIXTURES, path) || (tree.text(path) ?? "").includes("fixtures/")));
+		.filter(
+			(path) =>
+				path.endsWith(".ts") &&
+				(fixtureRootOf(tree, path) !== undefined || (tree.text(path) ?? "").includes("fixtures/")),
+		);
 }
 
-/** Every module a set of entries reaches by static import, never leaving the workspace's tests. */
+/** Every module a set of entries reaches by static import, never leaving the tests and fixtures. */
 function reachedFrom(tree: Tree, entries: readonly string[]): Set<string> {
 	const seen = new Set<string>();
 	const queue = [...entries];
@@ -68,7 +91,9 @@ function reachedFrom(tree: Tree, entries: readonly string[]): Set<string> {
 		for (const edge of edgesOf(tree, path)) {
 			if (edge.deferred) continue;
 			const target = resolveSpecifier(tree, path, edge.specifier);
-			if (target !== undefined && target.startsWith("test/")) queue.push(target);
+			if (target !== undefined && (target.startsWith("test/") || fixtureRootOf(tree, target) !== undefined)) {
+				queue.push(target);
+			}
 		}
 	}
 	return seen;
@@ -189,7 +214,7 @@ export const fixtures: Law = {
 
 		const helpers = tree
 			.paths()
-			.filter((path) => under(HELPERS, path) && !under(FIXTURES, path) && path.endsWith(".ts"));
+			.filter((path) => under(HELPERS, path) && fixtureRootOf(tree, path) === undefined && path.endsWith(".ts"));
 		const ownedStems = new Set(helpers.map(stem));
 		const ownedCallables = new Set(helpers.flatMap((path) => callableNames(tree, path)));
 		for (const path of modules) {
@@ -200,19 +225,28 @@ export const fixtures: Law = {
 			if (holdsState(tree, path)) problems.push(`${path}: module-level state — carry it in the harness's closure`);
 		}
 
-		const at = `${FIXTURES}/`;
-		for (const path of tree.paths().filter((entry) => entry.startsWith(at))) {
-			const inside = relativeTo(FIXTURES, path);
-			if (inside.split("/").length === 1) {
-				if (!inside.endsWith(".ts")) problems.push(`${path}: the directory holds capability modules and files/ only`);
-			} else if (!inside.startsWith(`${BINARIES}/`) || inside.endsWith(".ts")) {
-				problems.push(`${path}: only ${BINARIES}/ may hold committed bytes`);
+		for (const root of fixtureRoots(tree)) {
+			const at = `${root}/`;
+			for (const path of tree.paths().filter((entry) => entry.startsWith(at))) {
+				const inside = relativeTo(root, path);
+				if (inside.split("/").length === 1) {
+					if (!inside.endsWith(".ts")) {
+						problems.push(`${path}: the directory holds capability modules and files/ only`);
+					}
+				} else if (!inside.startsWith(`${BINARIES}/`) || inside.endsWith(".ts")) {
+					problems.push(`${path}: only ${BINARIES}/ may hold committed bytes`);
+				}
 			}
 		}
 		return problems;
 	},
 	broken(tree: Tree): Tree {
-		// A fixture nothing reads: the module the next session forgot to delete.
-		return withFiles(tree, { [`${FIXTURES}/ghost.ts`]: "export const nothingReads = 1;\n" });
+		// A fixture nothing reads in each root: the module the next session forgot to delete, and the
+		// package-local copy that proves both roots are scanned.
+		const packRoot = fixtureRoots(tree).find((root) => root !== FIXTURES) ?? FIXTURES;
+		return withFiles(tree, {
+			[`${FIXTURES}/ghost.ts`]: "export const nothingReads = 1;\n",
+			[`${packRoot}/ghost.ts`]: "export const nothingReads = 1;\n",
+		});
 	},
 };

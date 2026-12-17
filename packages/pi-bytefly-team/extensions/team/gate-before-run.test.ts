@@ -18,12 +18,12 @@ import {
 	LEAD_ID,
 	PEER_ID,
 	runner,
+	boardPlan,
 	seal,
 	type Session,
-	signPlan,
 	signSession,
-} from "../../../../test/helpers/board-signs.ts";
-import { signingBoard } from "../../../../test/helpers/board-command.ts";
+} from "../../fixtures/board-signs.ts";
+import { signingBoard } from "../../fixtures/board-command.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
@@ -54,7 +54,7 @@ function board(verify: VerifyRun): Board {
 /** A card claimed by the peer with a contract that names `verify`, still in `plan`. */
 async function promised(who: Board): Promise<void> {
 	await claimedWithContract(who);
-	await agreed(who.peer.callCard({ action: "contract", id: "1", path: await signPlan(who.peer), verify: VERIFY }));
+	await agreed(who.peer.callCard({ action: "contract", id: "1", path: await boardPlan(who.peer), verify: VERIFY }));
 }
 
 /** The same card taken through both gates, so it sits in `execute` with the peer holding it. */

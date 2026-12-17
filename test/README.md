@@ -332,14 +332,15 @@ source may not; tests must not re-declare a theme double, a `makeFakePi` wrapper
 `PI_CODING_AGENT_DIR` save/restore.
 
 Half of that list is a machine's and half is a reader's. The `fixtures` law holds the
-mechanical half: every fixture module is reached from a suite, every export of one is read
+mechanical half across both `test/helpers/fixtures/` and every package-local `fixtures/`
+directory: every fixture module is reached from a suite, every export of one is read
 somewhere outside it, no fixture is named after a shared helper or declares a function the
-helper already owns, a fixture keeps no module-level state, and the directory holds capability
-modules plus one `files/` of committed bytes. A fixture added and never imported, an export
-nothing reads, or a double named after a shared helper fails there in the pull request that
-adds it. The harness's shape — one setup returning `{ dir, pi, ctx, …actions }` that owns its
-teardown — is the half no parser can hold, and stays a review of the module's header and its
-suite.
+helper already owns, a fixture keeps no module-level state, and each directory holds
+capability modules plus one `files/` of committed bytes. A fixture added and never imported,
+an export nothing reads, or a double named after a shared helper fails there in the pull
+request that adds it. The harness's shape — one setup returning `{ dir, pi, ctx, …actions }`
+that owns its teardown — is the half no parser can hold, and stays a review of the module's
+header and its suite.
 
 ### Tiers
 

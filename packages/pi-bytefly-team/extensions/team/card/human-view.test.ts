@@ -3,7 +3,7 @@ import { recordEscalation } from "../escalation/ledger.ts";
 import { writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { writeHumanMessage } from "../human/human-queue.ts";
 import { busMessage } from "../../../../../test/helpers/bus.ts";
-import { boardHarness, stubDeferred } from "../../../../../test/helpers/board.ts";
+import { boardHarness, stubDeferred } from "../../../fixtures/board.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { dispatchPathOf } from "../dispatch/dispatch.ts";
 import { createSnapshot } from "../snapshot.ts";

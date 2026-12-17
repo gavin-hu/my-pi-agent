@@ -14,7 +14,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { boardHarness } from "../../../../test/helpers/board.ts";
+import { boardHarness } from "../../fixtures/board.ts";
 import { graceTimer } from "../../../../test/helpers/fixtures/http.ts";
 import { settle, waitFor, ATTACH_MS } from "../../../../test/helpers/process.ts";
 
@@ -23,7 +23,7 @@ import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { createBoardPage, IDLE_FIRST_MS, IDLE_STOP_MS } from "./page.ts";
 import { noteOf, servedPage } from "../../../../test/helpers/board-page.ts";
 import { readPointer } from "./card/page-pointer.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

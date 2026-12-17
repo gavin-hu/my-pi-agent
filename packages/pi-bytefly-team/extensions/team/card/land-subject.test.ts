@@ -7,7 +7,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { boardCard } from "../../../../../test/helpers/fixtures/board-cards.ts";
-import { CARD } from "../../../../../test/helpers/land-git.ts";
+import { CARD } from "../../../fixtures/land-git.ts";
 import { landScope, landScopeProblem, landSubject } from "./land-subject.ts";
 
 describe("landSubject", () => {

@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { claimsBus, claimsCard, CLAIMS_CTX as CTX } from "../../../../../test/helpers/claims.ts";
+import { claimsBus, claimsCard, CLAIMS_CTX as CTX } from "../../../fixtures/claims.ts";
 import { reclaimHeld, reconcileClaims, releaseFinished } from "./claims.ts";
 
 describe("reclaimHeld", () => {

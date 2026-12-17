@@ -13,8 +13,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { recordEscalation } from "./escalation/ledger.ts";
-import { boardHarness, stubDeferred } from "../../../../test/helpers/board.ts";
-import { busToolSession } from "../../../../test/helpers/fixtures/session-bus-tool.ts";
+import { boardHarness, stubDeferred } from "../../fixtures/board.ts";
+import { busToolSession } from "../../fixtures/session-bus-tool.ts";
 import { scratchDir } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { buildLeadContext, leadState, LEAD_CONTEXT_MARKER, MAX_OWED_IDS, type LeadFacts } from "./lead-context.ts";

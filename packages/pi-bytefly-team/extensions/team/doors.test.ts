@@ -9,7 +9,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { boardHarness, takeSeatFor } from "../../../../test/helpers/board.ts";
+import { boardHarness, takeSeatFor } from "../../fixtures/board.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { roundDoors } from "./doors.ts";
 

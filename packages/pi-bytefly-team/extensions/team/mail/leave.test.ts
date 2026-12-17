@@ -17,10 +17,7 @@ import { SESSION_UNREGISTER_REQUEST, type Unregistered } from "../session/client
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
 import { createFakePi, emit } from "../../../../../test/helpers/fakes.ts";
-import {
-	joinBusSession as joins,
-	busToolSession as session,
-} from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+import { joinBusSession as joins, busToolSession as session } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { registerMail as sessionBus } from "./register.ts";
 import { createSessionBus, type SessionBus } from "./runtime.ts";

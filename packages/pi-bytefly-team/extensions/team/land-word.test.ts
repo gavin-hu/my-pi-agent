@@ -22,12 +22,12 @@ import type { BoardStore } from "./card/door.ts";
 import type { Door, WordParse } from "./commands.ts";
 import { LANDED_TYPE, landLine } from "./land.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
-import { fakeBoardSession, pageWithNoRecording } from "../../../../test/helpers/board-command.ts";
-import { type Sent, signBus } from "../../../../test/helpers/board-signs.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { fakeBoardSession, pageWithNoRecording } from "../../fixtures/board-command.ts";
+import { type Sent, signBus } from "../../fixtures/board-signs.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
-import { type Answer, cleanLanding, fakeGit, REVIEWED, SUBJECT } from "../../../../test/helpers/land-git.ts";
+import { type Answer, cleanLanding, fakeGit, REVIEWED, SUBJECT } from "../../fixtures/land-git.ts";
 
 /** A card in `execute` whose sign names the tree the scripted landing carries. */
 const SIGNED: Card = boardCard("856", {

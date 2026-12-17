@@ -9,7 +9,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { boardDir, boardRoot, dropRoot, FIXTURE_NOW } from "../../../../../test/helpers/standings-fixture.ts";
+import { boardDir, boardRoot, dropRoot, FIXTURE_NOW } from "../../../fixtures/standings-fixture.ts";
 import { readNames, retireName, type TeamFile } from "./team-retired.ts";
 import { TEAM_FILE } from "./retirement.ts";
 

@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { win32 } from "node:path";
 import { verifyCard } from "../../../../../test/helpers/fixtures/board-cards.ts";
-import { piAnswering } from "../../../../../test/helpers/fixtures/git-answers.ts";
+import { piAnswering } from "../../../fixtures/git-answers.ts";
 import { treeOf, verifySpotCheck } from "./verify.ts";
 
 /** The directory every case reads as: the answers are git's, not a real tree's. */

@@ -18,7 +18,7 @@ import type { ClaimPathsResult, Deliver, ReleasePathsResult, SendInput } from ".
 import type { Claims } from "./card/claims.ts";
 import type { BoardSession } from "./card/session.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import { boardHarness, boardTool, takeSeatFor } from "../../../../test/helpers/board.ts";
+import { boardHarness, boardTool, takeSeatFor } from "../../fixtures/board.ts";
 import { writeBusRecord } from "../../../../test/helpers/bus.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
@@ -26,7 +26,7 @@ import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { provedPlan } from "./card/proof.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "./card/answer.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());
