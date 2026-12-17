@@ -4,9 +4,6 @@
 `.rtf`, or `.xlsx` file, in slices. Extraction runs inside Pi, so there is no
 `pdftotext` to install and no temporary files.
 
-<img src="../../assets/screens/wechat.png" alt="`read_doc docs/architecture.pdf` in a session: its rail carrying `PDF · chars 1–8,000 of 24,800 · next at 8,000 · ctrl+o`, under the `job list` and `send_wechat weekly.pdf` blocks of the same turn, so a long document arrives in slices and the next one is a keypress away" width="1740" height="931">
-
-
 - **You ask; the model calls it** — "read report.pdf and summarise the numbers".
 - **Paged**, so a long document arrives in parts instead of flooding the turn.
 - **Spreadsheets keep their shape**: one `[Sheet]` heading per worksheet, then

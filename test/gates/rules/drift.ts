@@ -24,7 +24,7 @@ const CATALOG_WORDS = 479;
 const ROW_WORDS = 35;
 
 /** The contributor guide's ceiling, which only a trim may lower. */
-const CONTRIBUTING_WORDS = 2313;
+const CONTRIBUTING_WORDS = 2292;
 
 /** The body rows of every table between `## What you get` and the next `## `, separator rows excepted. */
 function catalogRows(markdown: string): string[] {

@@ -9,11 +9,11 @@
  * A card that comes to rest in a lane the snapshot has none of — a `blocked` one today — is
  * one the page draws as an empty tray until a later snapshot names one.
  *
- * Shared by `scripts/shots/board.ts` (the page PNGs) and the tool gallery's fixture, so the
- * picture of the page and the picture of the tool cannot drift apart. Nothing here names a real
- * checkout: the store is a temporary directory, and a plan is proved against the plan store on
- * this machine because the gate stats the file the record names. The page itself is served by
- * `test/helpers/board-page.ts`, so this module only holds the cards and the sessions.
+ * Shared by the page's own suites and the tool gallery's fixture, so the page and the gallery
+ * cannot drift apart. Nothing here names a real checkout: the store is a temporary directory, and
+ * a plan is proved against the plan store on this machine because the gate stats the file the
+ * record names. The page itself is served by `test/helpers/board-page.ts`, so this module only
+ * holds the cards and the sessions.
  */
 
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -75,31 +75,20 @@ export const FIXTURE_CARDS: readonly CardSpec[] = [
 	},
 	{
 		title: "release: 0.33.0, tagged, released and dispatched",
-		paths: ["package.json", "CHANGELOG.md", "README.md", "README.zh-CN.md", "assets/screens"],
+		paths: ["package.json", "CHANGELOG.md", "README.md", "README.zh-CN.md", "assets/cards"],
 		lane: "backlog",
 		type: "chore",
 	},
 	{
 		title: "board: the fixtures restate no fact the shipped code owns, and one gate re-derives them",
-		paths: [
-			"scripts/tools",
-			"scripts/screens",
-			"scripts/fixture-parity.test.ts",
-			"scripts/screenshots.test.ts",
-			"scripts/shots/board.ts",
-			"test/suite-manifest.ts",
-			"test/tool-rows.test.ts",
-			"test/ledger/scripts/screenshots.ts",
-			"assets/tools",
-			"assets/screens",
-		],
+		paths: ["scripts/tools", "scripts/fixture-parity.test.ts", "test/suite-manifest.ts", "test/tool-rows.test.ts"],
 		owner: TOM,
 		lane: "execute",
 		type: "test",
 		contract: {
 			goal: "The fixture sets restate no fact the shipped code owns unguarded: a parity gate derives each from its owner, and the six wrong facts, the writing of the real agent dir, and the orphan pictures are repaired.",
 			acceptance:
-				"On the branch, `scripts/fixture-parity.test.ts` names the six wrong facts on main's fixtures and is green after the repairs; the page seed writes only under tmpdir; 13 orphan tool PNGs and frames.json's `agents` are gone; screenshots.test.ts is still 683/13; the recaptured PNGs are committed.",
+				"On the branch, `scripts/fixture-parity.test.ts` names the six wrong facts on main's fixtures and is green after the repairs; the page seed writes only under tmpdir; the orphan pictures are gone; the picture suites stay green; the recaptured PNGs are committed.",
 			scopeOut:
 				"Does not seed the gallery through the shipped doors, add a capture:fixtures recorder, read the live store, or add gallery entries for sign/resign/board state/plan present; touches no docs page.",
 			verify: "bun test scripts/fixture-parity.test.ts scripts/board-fixture.test.ts && bun run check",

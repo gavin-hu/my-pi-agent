@@ -215,11 +215,8 @@ is stored. Read [one-time setup](#one-time-publish-setup) first.
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.
    - Bump every `@vX.Y.Z` pin in both entry READMEs in the same commit — they are the only
      docs that offer one, and `test/release.test.ts` fails a stale pin.
-   - Recapture `assets/screens/` here, and never while a feature or fix is in flight:
-     `bun run capture:screens pack chrome` re-renders the front door's hero and the site's,
-     which needs macOS and Terminal.app — see
-     [`scripts/README.md`](./scripts/README.md#when-an-asset-is-recaptured). An
-     `assets/cards/` poster follows its page instead.
+   - An `assets/cards/` poster follows its page instead — never while a feature or fix is in
+     flight — see [`scripts/README.md`](./scripts/README.md#when-an-asset-is-recaptured).
 3. Run `bun run check:all` — which installs the five tarballs into a scratch tree and loads their
    entries, so a publish is proved before the tag — commit as `chore(release): X.Y.Z`, and merge
    the branch into `main` without pushing it.

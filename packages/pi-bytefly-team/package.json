@@ -36,6 +36,6 @@
     "skills": [
       "./skills"
     ],
-    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/board.png"
+    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/cards/board.png"
   }
 }

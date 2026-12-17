@@ -13,8 +13,6 @@
 本页是一张地图：每个扩展一行，并指向拥有它的那个页面。[`docs/extensions/`](./docs/extensions/) 下的每一页
 都写清它做什么、如何上手，以及它应答的每一个名字。
 
-![一个运行 Pi、穿着 bytefly 的终端：目标与待办两栏、团队看板上被接下的卡片、codebase 提供的评审页面、serve 持有的端口、页脚里的微信桥，以及标出席位、worktree、花费与模型的页脚](assets/screens/pack.png)
-
 ## 目录
 
 - [为什么选择这个包](#为什么选择这个包)
@@ -135,11 +133,7 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.35.1
 浅色/深色切换。安装本包不会改变你的主题：通过 `/settings` → **Theme**（或
 `/bytefly settings` → **Theme**）选择，
 或在 Pi 的 `settings.json` 中把 `"theme"` 设为 `"bytefly-light/bytefly-dark"`
-以自动切换。上方的截图
-使用 `bytefly-dark`。
-
-截图来自 [`assets/screens/`](./assets/screens/)，各扩展位于
-[`docs/extensions/`](./docs/extensions/) 下的页面在需要展示其效果时使用它们。
+以自动切换。
 
 ## 包会自行做的事
 

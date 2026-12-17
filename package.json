@@ -47,7 +47,7 @@
     "themes": [
       "./packages/pi-bytefly/themes/*.json"
     ],
-    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/pack.png"
+    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/cards/ends.png"
   },
   "scripts": {
     "check": "bun run scripts/check.ts",
@@ -58,16 +58,12 @@
     "format": "biome format --write .",
     "verify:boards": "bun run scripts/boards-live.ts",
     "verify:e2e": "bun run scripts/e2e.ts",
-    "verify:screens": "bun run scripts/screens-audit.ts",
     "bench:load": "bun run scripts/load-bench.ts",
     "bench:render": "bun run scripts/render-bench.ts",
     "render:tools": "bun run scripts/tools/index.ts",
-    "capture:board": "bun run scripts/shots/board.ts",
     "capture:cards": "bun run scripts/shots/cards.ts",
-    "capture:codebase": "bun run scripts/shots/codebase.ts",
     "capture:covers": "bun run scripts/shots/covers.ts",
     "capture:plan": "bun run scripts/shots/plan-review.ts",
-    "capture:screens": "bun run scripts/screenshots.ts",
     "report:notes": "bun run scripts/release-notes.ts",
     "report:versions": "bun run scripts/peer-versions.ts",
     "sync:changelog": "bun run scripts/changelog.ts",

@@ -52,7 +52,7 @@ describe("landSubject", () => {
 			"docs/tutorials/first-plan.md",
 			"test/suite-manifest.ts",
 			"README.md",
-			"assets/screens",
+			"assets/cards",
 		];
 		const card = (code: string) =>
 			boardCard("1183", { title: "plan file schema 2: sections over a ledger", paths: [code, ...riders] });

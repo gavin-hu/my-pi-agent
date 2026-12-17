@@ -97,7 +97,7 @@ describe("what a tarball gets wrong", () => {
 	});
 
 	test("refuses a files pattern that matches nothing", () => {
-		// The shape the four packs shipped: a manifest declaring a docs page and a screenshot it never held.
+		// The shape the four packs shipped: a manifest declaring a docs page and a picture it never held.
 		const manifest: Manifest = {
 			name: "@gavin-hu/pi-bytefly-team",
 			files: ["extensions/**", "docs/extensions/**", "!**/*.test.ts"],
@@ -114,12 +114,12 @@ describe("what a tarball gets wrong", () => {
 			name: "@gavin-hu/pi-bytefly-team",
 			pi: {
 				extensions: ["./extensions/team/index.ts"],
-				image: "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/team-board.png",
+				image: "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/cards/team-board.png",
 			},
 		};
-		const resolves = (path: string): boolean => path === "assets/screens/board.png";
+		const resolves = (path: string): boolean => path === "assets/cards/board.png";
 		expect(smokeProblems(manifest, ["extensions/team/index.ts", "README.md"], resolves)).toEqual([
-			"@gavin-hu/pi-bytefly-team: names image https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/team-board.png, which is not in the repository",
+			"@gavin-hu/pi-bytefly-team: names image https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/cards/team-board.png, which is not in the repository",
 		]);
 	});
 
@@ -128,14 +128,14 @@ describe("what a tarball gets wrong", () => {
 			name: "team",
 			pi: {
 				extensions: ["./extensions/team/index.ts"],
-				image: "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/board.png",
+				image: "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/cards/board.png",
 			},
 		};
 		const theirs: Manifest = {
 			name: "team",
 			pi: { extensions: ["./extensions/team/index.ts"], image: "https://example.com/a.png" },
 		};
-		const resolves = (path: string): boolean => path === "assets/screens/board.png";
+		const resolves = (path: string): boolean => path === "assets/cards/board.png";
 		expect(smokeProblems(mine, ["extensions/team/index.ts", "README.md"], resolves)).toEqual([]);
 		expect(smokeProblems(theirs, ["extensions/team/index.ts", "README.md"], resolves)).toEqual([]);
 	});
