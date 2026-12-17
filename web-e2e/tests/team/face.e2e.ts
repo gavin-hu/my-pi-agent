@@ -1028,7 +1028,6 @@ describe.skipIf(chrome === undefined)("a session's activity word", () => {
 		expect(after?.label).toBe(after?.title);
 		expect(after?.label).toBe(after?.text);
 	});
-
 });
 
 describe.skipIf(chrome === undefined)("the seat with nobody in it", () => {

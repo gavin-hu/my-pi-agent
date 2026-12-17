@@ -13,21 +13,10 @@ import { describe, expect, test } from "bun:test";
 import { WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import { WIDTH_WARNING_TEXT } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { over, ratio } from "../../../../../test/helpers/palette-contrast.ts";
-import { renderBoardPage, type PageView } from "./page.ts";
+import { boardDocument as pageOf, REPO, ROOT, WHERE } from "../../../../../test/helpers/board-document.ts";
+import { renderBoardPage } from "./page.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CSS, LANE_PAPER } from "./styles.ts";
-
-/** The repository the document's tests are a board of. */
-const REPO = "my-pi-agent";
-/** The repository root the header carries as its hover title. */
-const ROOT = "/Users/someone/my-pi-agent";
-/** The store the footer names before a frame arrives. */
-const WHERE = "~/.pi/agent/board/document";
-
-/** The document as the server renders it, for the structure these tests read. */
-function pageOf(view: PageView): string {
-	return renderBoardPage({ view, base: "", repo: REPO, root: ROOT, where: WHERE });
-}
 
 describe("the toolbar", () => {
 	test("says the window is too narrow, above the toolbar it speaks for", () => {
@@ -77,7 +66,12 @@ describe("the bar under it", () => {
 	test("holds the board's own controls, in the order a reader uses them", () => {
 		const page = pageOf("works");
 		const bar = page.slice(page.indexOf('<div class="bf-app__ctl board-bar">'));
-		for (const id of ['id="board-view-works"', 'id="board-view-mails"', 'id="board-progress"', 'id="board-quick-open"']) {
+		for (const id of [
+			'id="board-view-works"',
+			'id="board-view-mails"',
+			'id="board-progress"',
+			'id="board-quick-open"',
+		]) {
 			expect(bar, id).toContain(id);
 		}
 		expect(bar.indexOf('id="board-quick-open"')).toBeGreaterThan(bar.indexOf('id="board-progress"'));
@@ -181,7 +175,9 @@ describe("the page's elevation", () => {
 	test("lifts only the dialog through the kit's tokens, never a literal", () => {
 		expect(BOARD_CSS).not.toMatch(/\.bf-lane \.board-row\{[^}]*box-shadow:var\(/);
 		expect(BOARD_CSS).toMatch(/\.board-dialog__panel\{[^}]*box-shadow:var\(--shadow-2\)/);
-		expect(BOARD_CSS).toMatch(/\.bf-lane \.board-row:hover\{transform:translateY\(-2px\);box-shadow:var\(--shadow-1\)\}/);
+		expect(BOARD_CSS).toMatch(
+			/\.bf-lane \.board-row:hover\{transform:translateY\(-2px\);box-shadow:var\(--shadow-1\)\}/,
+		);
 		for (const shadow of BOARD_CSS.matchAll(/box-shadow:([^;}]+)/g)) {
 			if (shadow[1].startsWith("inset ")) continue;
 			expect(["none", "var(--shadow-1)", "var(--shadow-2)", "var(--shadow-2)!important"], shadow[1]).toContain(
@@ -198,7 +194,10 @@ describe("the faint tier on a card", () => {
 			for (const [role, token] of Object.entries(LANE_PAPER)) {
 				const paper = over(tokens[token] as string, tokens["--surface"] as string);
 				for (const tier of ["--muted"] as const) {
-					expect(ratio(tokens[tier] as string, paper), `${appearance} ${tier} on the ${role} paper`).toBeGreaterThanOrEqual(4.5);
+					expect(
+						ratio(tokens[tier] as string, paper),
+						`${appearance} ${tier} on the ${role} paper`,
+					).toBeGreaterThanOrEqual(4.5);
 				}
 			}
 		}
@@ -254,9 +253,10 @@ describe("the agent card's paper and its turn", () => {
 			for (const paper of ["--raised", "--danger-soft"] as const) {
 				const ground = over(tokens[paper] as string, tokens["--canvas"] as string);
 				for (const tier of ["--text", "--muted"] as const) {
-					expect(ratio(tokens[tier] as string, ground), `${appearance} ${tier} on the ${paper} ground`).toBeGreaterThanOrEqual(
-						4.5,
-					);
+					expect(
+						ratio(tokens[tier] as string, ground),
+						`${appearance} ${tier} on the ${paper} ground`,
+					).toBeGreaterThanOrEqual(4.5);
 				}
 			}
 		}

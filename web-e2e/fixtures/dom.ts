@@ -33,9 +33,9 @@ export async function hidden(page: Page, selector: string): Promise<boolean> {
 export async function focusedId(page: Page): Promise<string> {
 	return page.evaluate(
 		() =>
-			(globalThis as unknown as { document: { activeElement: ElementLike | null } }).document.activeElement?.getAttribute(
-				"id",
-			) ?? "",
+			(
+				globalThis as unknown as { document: { activeElement: ElementLike | null } }
+			).document.activeElement?.getAttribute("id") ?? "",
 	);
 }
 
@@ -43,9 +43,9 @@ export async function focusedId(page: Page): Promise<string> {
 export async function focusedClass(page: Page): Promise<string> {
 	return page.evaluate(
 		() =>
-			(globalThis as unknown as { document: { activeElement: ElementLike | null } }).document.activeElement?.getAttribute(
-				"class",
-			) ?? "",
+			(
+				globalThis as unknown as { document: { activeElement: ElementLike | null } }
+			).document.activeElement?.getAttribute("class") ?? "",
 	);
 }
 

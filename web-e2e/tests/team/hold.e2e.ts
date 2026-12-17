@@ -145,7 +145,11 @@ async function write(
  * finishing it, or linking one more card to it, is a write to a lane the reader is not in.
  */
 async function seedRepaintBoard(store: BoardStore, now: number): Promise<void> {
-	await store.create({ title: "Export orders as CSV", paths: ["src/reports"], note: "from the support thread" }, LEAD, now);
+	await store.create(
+		{ title: "Export orders as CSV", paths: ["src/reports"], note: "from the support thread" },
+		LEAD,
+		now,
+	);
 	const blocker = await store.create({ title: "Wire retries into the webhook", paths: [] }, CORE, now + 1_000);
 	await advance(store, blocker.id, "execute", { owner: CORE }, now + 2_000);
 	await store.create({ title: "Invoice totals round the wrong way", paths: [] }, LEAD, now + 3_000);
@@ -182,16 +186,16 @@ async function isolated(page: Page): Promise<boolean> {
 
 /** The ids wearing the change mark, in the order the page draws them. */
 async function changed(page: Page): Promise<string[]> {
-	return page.locator("#board-lanes [data-changed]").evaluateAll((nodes) =>
-		Array.from(nodes as unknown as ArrayLike<ElementLike>, (node) => node.getAttribute("data-card") ?? ""),
-	);
+	return page
+		.locator("#board-lanes [data-changed]")
+		.evaluateAll((nodes) =>
+			Array.from(nodes as unknown as ArrayLike<ElementLike>, (node) => node.getAttribute("data-card") ?? ""),
+		);
 }
 
 /** Wait until exactly these cards wear the mark, on the attribute rather than on a sleep. */
 async function marks(page: Page, ids: readonly string[]): Promise<void> {
-	await expect
-		.poll(() => changed(page), { timeout: WAIT_MS, intervals: [20, 20, 50, 100, 200] })
-		.toEqual(ids);
+	await expect.poll(() => changed(page), { timeout: WAIT_MS, intervals: [20, 20, 50, 100, 200] }).toEqual(ids);
 }
 
 /** One card row's computed ring and paper, read for the ring case. */
@@ -282,9 +286,7 @@ describe.skipIf(chrome === undefined)("a frame holds and repaints the team board
 			const notesBefore = await page.textContent('[data-card="1"] .board-row__notes');
 			await session.mutate("1", { kind: "note", text: "read by a peer" }, LEAD, NOW + 2_000);
 			// The written card's own face says the frame landed: its note count moved.
-			await expect
-				.poll(() => page.textContent('[data-card="1"] .board-row__notes'))
-				.not.toBe(notesBefore);
+			await expect.poll(() => page.textContent('[data-card="1"] .board-row__notes')).not.toBe(notesBefore);
 			// The neighbour is the node it was, and the reader's selection is still on it.
 			expect(await heldTitle(page, "2")).toBe(true);
 			expect(await selectedText(page)).toBe(before);
@@ -319,9 +321,7 @@ describe.skipIf(chrome === undefined)("a frame holds and repaints the team board
 			// the reader is on is the node it was.
 			const notesBefore = await page.textContent('[data-card="2"] .board-row__notes');
 			await session.mutate("2", { kind: "note", text: "read by a peer" }, LEAD, NOW + 4_000);
-			await expect
-				.poll(() => page.textContent('[data-card="2"] .board-row__notes'))
-				.not.toBe(notesBefore);
+			await expect.poll(() => page.textContent('[data-card="2"] .board-row__notes')).not.toBe(notesBefore);
 			expect(await railHeld(page)).toBe(true);
 			// A card arrives in the pool: the count moves, the rail is rebuilt, and the focus comes back
 			// to the place the reader was on rather than to the top of the page.
@@ -353,9 +353,7 @@ describe.skipIf(chrome === undefined)("a frame holds and repaints the team board
 			// A note on another card is the board's news, not this record's.
 			const notesBefore = await page.textContent('[data-card="1"] .board-row__notes');
 			await session.mutate("1", { kind: "note", text: "read by a peer" }, LEAD, NOW + 6_000);
-			await expect
-				.poll(() => page.textContent('[data-card="1"] .board-row__notes'))
-				.not.toBe(notesBefore);
+			await expect.poll(() => page.textContent('[data-card="1"] .board-row__notes')).not.toBe(notesBefore);
 			expect(await dialogHeld(page)).toBe(true);
 			expect(await selectedText(page)).toBe(before);
 			// A note on the open card is the record's own: the panel follows it.
@@ -500,11 +498,7 @@ describe.skipIf(chrome === undefined)("a frame holds and repaints the team board
 			// loses to the paper at equal specificity — whatever order the two land in — fails here.
 			const card = '#lane-execute .board-row[data-card="%s"]';
 			// A card of this case's own, walked to Execute.
-			const executing = await session.store.create(
-				{ title: "Settle refunds nightly", paths: [] },
-				CORE,
-				NOW + 39_000,
-			);
+			const executing = await session.store.create({ title: "Settle refunds nightly", paths: [] }, CORE, NOW + 39_000);
 			await advance(session.store, executing.id, "execute", { owner: CORE }, NOW + 39_500);
 			const selector = card.replace("%s", executing.id);
 			await expect(page.locator(selector)).toBeVisible();
@@ -610,11 +604,7 @@ describe.skipIf(chrome === undefined)("a frame holds and repaints the team board
 			expect(await isolated(page)).toBe(true);
 			const printed = await page.textContent("#board-repo");
 			// A card arrives, which is a frame, and the frame rewrites the subject's name.
-			const added = await session.store.create(
-				{ title: "A card the frame carries", paths: [] },
-				LEAD,
-				NOW + 30_000,
-			);
+			const added = await session.store.create({ title: "A card the frame carries", paths: [] }, LEAD, NOW + 30_000);
 			await expect(page.locator(`[data-card="${added.id}"]`)).toBeAttached();
 			// The same name in the same isolate: a write over the span would leave the text and drop
 			// the element, and a name opening with a dot would then be reordered by the row's rtl.
