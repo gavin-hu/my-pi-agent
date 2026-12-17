@@ -17,5 +17,5 @@
     "tsBuildInfoFile": ".pi/cache/tsconfig.tsbuildinfo",
     "types": ["bun"]
   },
-  "include": ["packages/*/extensions", "packages/*/lib"]
+  "include": ["packages/*/extensions", "packages/*/lib", ".github"]
 }
