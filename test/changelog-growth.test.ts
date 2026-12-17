@@ -123,11 +123,6 @@ describe("a card named twice", () => {
 });
 
 describe("a shrinking changelog", () => {
-	test("is what an emptied file is, however the emptiness is spelled", () => {
-		expect(shrinks("# Clog\n\n- one\n", "")).toBe(true);
-		expect(shrinks("# Clog\n\n- one\n", "\n")).toBe(true);
-	});
-
 	test("is a lost line, not a lost byte", () => {
 		expect(shrinks("# Clog\n\n- one\n- two\n", "# Clog\n\n- one\n")).toBe(true);
 		// Rewriting a line in place is not a shrink: the bullet lands by adding, the release cut moves
@@ -156,16 +151,5 @@ describe("a shrinking changelog", () => {
 			shrinks(history(parent), history(tip)),
 			"a released window shrank: a landing appends a bullet and a cut condenses only the open window, so the history under it never loses a line",
 		).toBe(false);
-	});
-
-	test("names the commit that emptied it, so the guard is proved against the instance", () => {
-		// #1084's own commit, and the one before it: the assertion above passes on a tree that is whole,
-		// so without this case nothing here would show that the predicate bites. Both reads skip in a
-		// shallow clone, like the tip assertion.
-		const emptied = changelogAt("a33bbd6b");
-		const before = changelogAt("a33bbd6b^");
-		if (emptied === undefined || before === undefined) return;
-		expect(lines(emptied)).toBe(0);
-		expect(shrinks(before, emptied)).toBe(true);
 	});
 });

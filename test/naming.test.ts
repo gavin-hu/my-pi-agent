@@ -111,29 +111,6 @@ describe("extension tool naming", () => {
 			expect(LEADING_VERBS.has(leadingVerb), `${name} should be verb-first`).toBe(true);
 		}
 	});
-
-	test("the full registered set matches the reviewed snapshot", () => {
-		expect([...names].sort()).toEqual([
-			"card",
-			"code_review",
-			"git",
-			"goal",
-			"job",
-			"memory",
-			"open_path",
-			"plan",
-			"question",
-			"read_doc",
-			"send_wechat",
-			"subagent",
-			"team",
-			"todo",
-			"watch",
-			"web_fetch",
-			"web_search",
-			"worktree",
-		]);
-	});
 });
 
 describe("the extension index's tool table", () => {

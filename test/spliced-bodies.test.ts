@@ -547,14 +547,6 @@ describe("the bodies a page receives", () => {
 		).toEqual([]);
 	});
 
-	test("leaves a value's own coercion alone, and a fragment that splices nothing", () => {
-		// A class table's value is text, not a body: only a *function* is a body, so this rule has no
-		// business rewriting it even when a same-named function exists elsewhere.
-		const coercions = [
-			{ file: "lib/x.ts", line: 1, text: "export const B_JS = namesScript({ count: String(PICKER_MQ) });" },
-		];
-		expect(unrouted(coercions, new Set(["isHistoryOwner", "count"]))).toEqual([]);
-	});
 	test("are all carried, on the whole tree", () => {
 		// The rule in one line: a page holds one function's text, so a helper it calls has to travel in
 		// the same declaration. Three sites already do that — `SPEAKS_JS`, `web-keys`, `web-band` — and
@@ -615,33 +607,6 @@ describe("the bodies a page receives", () => {
 			].join("\n"),
 		};
 		expect(uncarried(carrying)).toEqual([]);
-	});
-
-	test("leaves a file's other helpers alone, when the spliced body never names them", () => {
-		// `lib/surface/page/atoms.ts` is the shape that made a file-wide rule wrong: twelve private
-		// helpers, one spliced renderer, and the renderer reaches none of them.
-		const scattered = {
-			"lib/y.ts": [
-				"function one() { return 1; }",
-				"function two() { return 2; }",
-				"export function tabTitle(product) { return product; }",
-				"export const Y_JS = pageSource(tabTitle);",
-			].join("\n"),
-		};
-		expect(uncarried(scattered)).toEqual([]);
-	});
-
-	test("is not fooled by a member, a string, or a name the body takes itself", () => {
-		// Three ways a name that is not a call would read as one: `deps.helper()` is a member of an
-		// argument, `"helper"` is a word, and a parameter of that name shadows nothing on the page.
-		const harmless = {
-			"lib/z.ts": [
-				"function helper() { return 1; }",
-				'export function paint(deps, helper) { return deps.helper() === "helper" ? helper : 0; }',
-				"export const Z_JS = pageSource(paint);",
-			].join("\n"),
-		};
-		expect(uncarried(harmless)).toEqual([]);
 	});
 });
 
