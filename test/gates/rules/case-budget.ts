@@ -53,9 +53,7 @@ export const caseBudget: Law = {
 			);
 		}
 		if (budget < MIN_CASE_BUDGET_MS) {
-			problems.push(
-				`${HELPER}: budgets a case ${budget} ms, under the ${MIN_CASE_BUDGET_MS} ms floor`,
-			);
+			problems.push(`${HELPER}: budgets a case ${budget} ms, under the ${MIN_CASE_BUDGET_MS} ms floor`);
 		}
 		return problems;
 	},
