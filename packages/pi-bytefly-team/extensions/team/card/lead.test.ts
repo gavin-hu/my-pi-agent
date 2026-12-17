@@ -204,7 +204,7 @@ describe("the run a spot-check records", () => {
 describe("signedText", () => {
 	test("the owner is told who signed and the move the sign unlocked", () => {
 		expect(signedText(CARD, "approve", PERSON_SIGN)).toBe(
-			'Signature: #4 "feature 4" — its contract is approved by the person.\nNext: `execute` is open — `card` action `resume` while the lane has room. `done` still needs a spot-check.',
+			'Signature: #4 "feature 4" — its contract is approved by the person.\nNext: the approval opens `execute`; `card` action `present` asks the spot-check, the pen signs, and only the seat lands `done` (`/board land 4` at a keyboard).',
 		);
 		expect(signedText(CARD, "review", PERSON_SIGN)).toBe(
 			'Signature: #4 "feature 4" — spot-checked by the person.\nNext: the pen lands it, and its holder does not — do not call `card` action `land`; `/board land 4` at a keyboard, or `card` action `land` from the seat when a seat holds the board, merges the reviewed branch, publishes it, and closes the card.',

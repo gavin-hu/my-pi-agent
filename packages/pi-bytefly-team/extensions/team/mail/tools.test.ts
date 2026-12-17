@@ -9,7 +9,7 @@ import {
 } from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
 import { fakeTheme } from "../../../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { ROUND_CLOSED } from "../round/round.ts";
+import { JOIN_LABEL } from "../round/round.ts";
 import { verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { createBusStore } from "./store.ts";
 import { TEAM_DESCRIPTION } from "./tools.ts";
@@ -357,7 +357,9 @@ describe("session tool", () => {
 	test("the description is the round's sentence and the verb table, and nothing else", () => {
 		// A summary clause used to sit between them, restating four verbs the table prints below. The
 		// equality is the contract: prose cannot join the description without becoming a verb's own doc.
-		expect(TEAM_DESCRIPTION).toBe(`${ROUND_CLOSED} ${verbHelp(TEAM_VERBS)}`);
+		expect(TEAM_DESCRIPTION).toBe(
+			`The round's membership doors work off-team — ${JOIN_LABEL}. ${verbHelp(TEAM_VERBS)}`,
+		);
 	});
 
 	test("every verb the protocol accepts draws a line, and the seat's read draws its own", () => {

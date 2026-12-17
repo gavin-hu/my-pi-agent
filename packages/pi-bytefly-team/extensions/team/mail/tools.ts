@@ -16,7 +16,7 @@ import type { ToolFailure, ToolResult } from "@gavin-hu/pi-bytefly/lib/host/tool
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
-import { ROUND_CLOSED } from "../round/round.ts";
+import { JOIN_LABEL } from "../round/round.ts";
 import { VERBS, verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { type NameAnswer, teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
@@ -76,7 +76,12 @@ export const TeamParams = Type.Object({
 	name: Type.Optional(
 		Type.String({ maxLength: MAX_LABEL, description: "`join`/`name`: the word this session answers to." }),
 	),
-	to: Type.Optional(Type.String({ maxLength: MAX_LABEL, description: "`send`: an address/id, or `*`." })),
+	to: Type.Optional(
+		Type.String({
+			maxLength: MAX_LABEL,
+			description: "`send`: an address/id, `*`, or a role: `lead`, `reviewer`, `person`.",
+		}),
+	),
 	text: Type.Optional(Type.String({ maxLength: MAX_MESSAGE_TEXT, description: "`send`: required." })),
 	kind: Type.Optional(
 		StringEnum(MESSAGE_KINDS, {
@@ -122,7 +127,7 @@ type SessionArgs = Static<typeof TeamParams>;
  * equality in `tools.test.ts` is the whole contract — free text cannot join the description without
  * becoming a verb's own doc.
  */
-export const TEAM_DESCRIPTION = `${ROUND_CLOSED} ${verbHelp(TEAM_VERBS)}`;
+export const TEAM_DESCRIPTION = `The round's membership doors work off-team — ${JOIN_LABEL}. ${verbHelp(TEAM_VERBS)}`;
 
 /** The one line in the system prompt's tools list: the nouns, and no verb a reader has to check. */
 export const TEAM_SNIPPET = "The round: people, paths, mail, and the seat's read.";
@@ -159,8 +164,8 @@ export interface TeamDoors {
 
 /** When, in what order, and what never to put on the wire. */ export const TEAM_GUIDELINES = [
 	"Mail waits for the peer's next turn.",
-	"`event` for a change a peer needs; `ask` when you need an answer.",
-	"Never put credentials or secrets in a session-bus message.",
+	"`event` for a change a peer needs; `ask` for an answer.",
+	"Never put credentials or secrets in a bus message.",
 	"A discarded message cannot be recovered.",
 ];
 
