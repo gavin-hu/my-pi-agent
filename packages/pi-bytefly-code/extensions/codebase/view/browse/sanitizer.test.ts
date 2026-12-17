@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { htmlBlock } from "../../../../../../test/helpers/file-browse-view.ts";
+import { htmlBlock } from "../../../../fixtures/file-browse-view.ts";
 
 describe("sanitizer invariant", () => {
 	const ALLOWED = [

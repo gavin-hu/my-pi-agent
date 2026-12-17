@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { account, inbound, makeClient, makeDeps, updates } from "../../../../../test/helpers/fixtures/wechat-bridge.ts";
+import { account, inbound, makeClient, makeDeps, updates } from "../../../fixtures/wechat-bridge.ts";
 import { waitFor } from "../../../../../test/helpers/process.ts";
 import { type BridgeState, createBridge } from "../bridge.ts";
 import { DEFAULT_CONFIG } from "../config.ts";

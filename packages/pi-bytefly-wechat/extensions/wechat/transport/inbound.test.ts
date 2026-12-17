@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "bun:test";
 import { tempDir } from "../../../../../test/helpers/env.ts";
-import { encrypt, key, makeClient } from "../../../../../test/helpers/fixtures/wechat-bridge.ts";
+import { encrypt, key, makeClient } from "../../../fixtures/wechat-bridge.ts";
 import type { ChatItem } from "../conversation/turn.ts";
 import type { FileRef, InboundItem } from "../types.ts";
 import { createInboundAdmission, type InboundDeps } from "./inbound.ts";

@@ -19,7 +19,7 @@ import type {
 	WechatState,
 	WeixinMessage,
 } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/types.ts";
-import { tempDir } from "../env.ts";
+import { tempDir } from "../../../test/helpers/env.ts";
 
 export const account: BotCredentials = {
 	botToken: "t",

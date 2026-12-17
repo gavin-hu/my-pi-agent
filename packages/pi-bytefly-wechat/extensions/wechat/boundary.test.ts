@@ -14,7 +14,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
-import { account, inbound, makeClient, makeDeps, updates } from "../../../../test/helpers/fixtures/wechat-bridge.ts";
+import { account, inbound, makeClient, makeDeps, updates } from "../../fixtures/wechat-bridge.ts";
 import { settle, waitFor } from "../../../../test/helpers/process.ts";
 import { createBridge } from "./bridge.ts";
 import { finishLogin, type CommandDeps } from "./commands/commands.ts";

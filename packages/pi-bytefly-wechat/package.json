@@ -11,7 +11,8 @@
   },
   "files": [
     "extensions/**",
-    "!**/*.test.ts"
+    "!**/*.test.ts",
+    "!fixtures/**"
   ],
   "publishConfig": {
     "access": "public",

@@ -12,7 +12,7 @@ import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
 import { createFakePi, type FakePiOptions } from "../../../../../test/helpers/fakes.ts";
-import { makeFixture, type Fixture } from "../../../../../test/helpers/fixtures/file-browse.ts";
+import { makeFixture, type Fixture } from "../../../fixtures/file-browse.ts";
 import {
 	buildFileIndex,
 	buildTree,

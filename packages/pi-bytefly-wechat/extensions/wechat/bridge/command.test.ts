@@ -12,7 +12,7 @@ import {
 	makeDeps,
 	owner,
 	updates,
-} from "../../../../../test/helpers/fixtures/wechat-bridge.ts";
+} from "../../../fixtures/wechat-bridge.ts";
 import { waitFor } from "../../../../../test/helpers/process.ts";
 import { createBridge } from "../bridge.ts";
 import { DEFAULT_CONFIG } from "../config.ts";

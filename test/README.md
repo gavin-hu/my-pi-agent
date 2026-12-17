@@ -310,7 +310,10 @@ An extension that needs an extension-specific `FakePi` / `fakeCtx` pair or
 suite harness owns fixture modules under `test/helpers/fixtures/`, one per
 capability, named for the capability (`picker.ts`, `footer.ts`) or
 `<ext>-<capability>.ts` where the bare name would be ambiguous
-(`wechat-bridge.ts`). A suite imports the capability its doubles serve, so a
+(`wechat-bridge.ts`). A double only one pack's own suites reach belongs in
+that package's `fixtures/` directory instead (`packages/pi-bytefly-code/fixtures/`),
+and the package's `files` excludes it with `!fixtures/**` so no tarball carries
+it. A suite imports the capability its doubles serve, so a
 footer suite never loads the panel harness. An extension that needs only the
 shared `FakePi`/`fakeCtx` pair may build it inline from `test/helpers/` instead
 of adding a fixture. A fixture must:
@@ -322,8 +325,10 @@ of adding a fixture. A fixture must:
 - export only the recorders and actions its tests read;
 - stay value-only (no module-level mutable state).
 
-Shared doubles live in `test/helpers/` and are value-only. Extension fixtures
-wrap them; tests must not re-declare a theme double, a `makeFakePi` wrapper, or
+Shared doubles live in `test/helpers/` and are value-only. Extension fixtures —
+whether in `test/helpers/fixtures/` or a pack's own `fixtures/` — wrap them, and
+a package-local fixture may import shared helpers where the package's shipped
+source may not; tests must not re-declare a theme double, a `makeFakePi` wrapper, or
 `PI_CODING_AGENT_DIR` save/restore.
 
 Half of that list is a machine's and half is a reader's. The `fixtures` law holds the
@@ -575,6 +580,8 @@ test/
                            #   included, and the loopback port probes that name one
     fixtures/<cap>.ts      # one per capability, never one per extension; the stem is its own
     fixtures/files/<name>  # committed binary fixtures (a legacy .doc, etc.)
+packages/<pack>/fixtures/<cap>.ts  # a double only that pack's own suites reach; !fixtures/**
+                           #   keeps it out of the tarball
   ledger/                  # one module per named suite height, read by gates/rules/suite-sizes.ts
   gates/                   # the laws: rules/<id>.ts is one rule, registry.ts the sorted list, and
                            #   laws.test.ts proves each answers nothing on this tree and something on

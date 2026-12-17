@@ -23,7 +23,7 @@ import { createFakePi } from "../../../../../test/helpers/fakes.ts";
 import { useEnv } from "../../../../../test/helpers/env.ts";
 import { TOOL_NAME } from "../schema.ts";
 import { registerReviewTool } from "../tools.ts";
-import { comparisonOf } from "../../../../../test/helpers/review-scope.ts";
+import { comparisonOf } from "../../../fixtures/review-scope.ts";
 import { CODEBASE } from "../shell/views.ts";
 import { createPageHolder } from "../doors/browse.ts";
 import { attachReviewSeam } from "../doors/review.ts";

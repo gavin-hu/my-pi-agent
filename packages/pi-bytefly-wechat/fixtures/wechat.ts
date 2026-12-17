@@ -13,9 +13,9 @@
 import type { Bridge, BridgeStatus } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/bridge.ts";
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { type FakeCtxOptions, fakeCtx } from "../context.ts";
-import { createFakePi, emit } from "../fakes.ts";
-import { waitFor } from "../process.ts";
+import { type FakeCtxOptions, fakeCtx } from "../../../test/helpers/context.ts";
+import { createFakePi, emit } from "../../../test/helpers/fakes.ts";
+import { waitFor } from "../../../test/helpers/process.ts";
 import wechat from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/index.ts";
 import { join } from "node:path";
 import type {

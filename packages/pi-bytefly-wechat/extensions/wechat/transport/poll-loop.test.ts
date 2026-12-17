@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { updates } from "../../../../../test/helpers/fixtures/wechat-bridge.ts";
+import { updates } from "../../../fixtures/wechat-bridge.ts";
 import { waitFor } from "../../../../../test/helpers/process.ts";
 import type { BotCredentials, UpdatesResponse, WeixinMessage } from "../types.ts";
 import type { WechatClient } from "./client.ts";
