@@ -36,10 +36,9 @@ import { DESCRIPTION, PlanParams } from "./tools.ts";
 const SECTION_BODIES: ReadonlyArray<readonly [string, string]> = [
 	["Goal", "It still works."],
 	["Context", "Why it is needed.\n\n— files: ~ `src/fetch.ts`"],
+	["Alternatives", "- A per-key bucket over a per-ip one — because the abuse is per key"],
 	["Rules", "- A retry reuses the key it was given."],
 	["Contracts", "— none: no interface moves."],
-	["Not doing", "- Nothing else."],
-	["Changes", "### API\n\n— list: one option, defaulted\n\n- `fetch(url, { limit })` — one option, defaulted"],
 	["Risks", "- A bucket per host could leak — guard: the suite shows it"],
 	["Verification", "— keeps: it shows → it still shows\n\n- [ ] It still shows — run: `bun test`."],
 	["Steps", "- One move — gate: judged."],
@@ -94,7 +93,7 @@ describe("the contract table", () => {
 		// `## Files` is composed from the surfaces' `— files:` marks, so nobody writes it and nobody is
 		// asked to: a required list that named it would refuse a plan the composer was about to finish.
 		expect(REQUIRED_SECTIONS).toEqual(
-			SECTION_RULES.filter((rule) => rule.optional !== true && rule.composed !== true).map((rule) => rule.title),
+			SECTION_RULES.filter((rule) => rule.presence === "required").map((rule) => rule.title),
 		);
 		expect(REQUIRED_SECTIONS).toEqual(["Goal", "Context", "Contracts", "Risks", "Verification", "Steps"]);
 	});

@@ -212,7 +212,7 @@ describe("plan write", () => {
 			const result = await planAct(plan, "write", { title: "Fields", body: content, ...fields }, ctx);
 			expect(result.isError).toBe(true);
 			expect(result.content[0].text).toContain("schema 1 published");
-			expect(result.content[0].text).toContain("write it in `content` and pass no promise field");
+			expect(result.content[0].text).toContain("write it in `body` and pass no promise field");
 			// A heading here was the translation table; the body is the retry now.
 			expect(result.content[0].text).not.toContain("## ");
 		}

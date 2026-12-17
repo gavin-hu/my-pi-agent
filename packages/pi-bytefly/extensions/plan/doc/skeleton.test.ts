@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { planSkeleton, SKELETON_TITLE } from "./sections.ts";
+import { planSkeleton, skeletonNotes, SKELETON_TITLE } from "./sections.ts";
 import { SECTION_TABLE } from "./sections.ts";
 
 const SKELETON = planSkeleton();
@@ -17,18 +17,25 @@ describe("the skeleton", () => {
 	});
 
 	test("states every writable title in the table's order, and each one's specimen", () => {
-		const writable = SECTION_TABLE.filter((row) => row.composed !== true);
+		const writable = SECTION_TABLE.filter((row) => row.presence !== "composed");
 		const headings = SKELETON.split("\n").filter((line) => line.startsWith("## "));
 		expect(headings).toEqual(writable.map((row) => `## ${row.title}`));
 		for (const row of writable) expect(SKELETON).toContain(row.specimen);
 	});
 
 	test("is a plan a writer may fill: every heading is one this build writes, and Files is not handed over", () => {
-		for (const row of SECTION_TABLE.filter((entry) => entry.composed !== true)) {
+		for (const row of SECTION_TABLE.filter((entry) => entry.presence !== "composed")) {
 			expect(SKELETON).toContain(`## ${row.title}`);
 		}
 		expect(SKELETON).not.toContain("## Files");
 		expect(SKELETON).toContain("— files: ~ \`<path>\` · + \`<path>\`");
+	});
+
+	test("names the optional rows and the composed row the skeleton leaves out", () => {
+		expect(skeletonNotes()).toContain("Optional, may be omitted:");
+		expect(skeletonNotes()).toContain("## Rules");
+		expect(skeletonNotes()).toContain("## Alternatives");
+		expect(skeletonNotes()).toContain("never hand-written: ## Files");
 	});
 
 	test("is derived rather than stored: two calls answer the same document", () => {

@@ -38,6 +38,7 @@ import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyph
 import { planModeNotice, registerCommands } from "./commands.ts";
 import type { AskGate } from "./ask.ts";
 import { contractBullets } from "./doc/contract.ts";
+import { PLAN_APPROVAL_SENTENCE } from "./doc/verbs.ts";
 import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./doc/files.ts";
 import { checkMarks, unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
@@ -75,9 +76,9 @@ export function planModeContext(goal?: Goal | null): string {
 		// are the record's (`policy.ts`), and this is the turn's reminder of what they mean in practice.
 		"- Nothing changes the tree: writes, edits, shells and git's writers are refused. `git fetch`, a `board`/`card` write and `memory` ask the human first.",
 		"- Read the repository with the `git` tool: it is active here and takes no shell.",
-		// One line, not the 170 the old one spent: `write` → `present` → `approve` is the tool's own
+		// One line, not the 170 the old one spent: the write→present lifecycle is the tool's own
 		// guideline, and the shape below is what a planning turn actually gets wrong.
-		"- Save it with `plan` action `write`, then `present` it and sign the answer with `approve`.",
+		`- ${PLAN_APPROVAL_SENTENCE}.`,
 		// The shape is document.ts's one table, not prose here: a prompt that spells its own copy is how
 		// this line came to teach promise fields and `## Steps` that `write` refuses.
 		...contractBullets(),

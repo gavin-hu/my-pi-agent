@@ -124,7 +124,7 @@ function bodyOf(input: ComposeInput, previousBody: string | undefined): { body: 
 	const spelled = openerLineOf(input.content);
 	if (spelled !== undefined) {
 		return {
-			message: `\`content\` line ${String(spelled)} spells the ledger's frame opener: the frame is the machine's half, written after the body, and a reader takes the first opener in the file for the frame's — so a body holding one is saved as a plan no build can read. Nothing was written; re-word the line, or name the opener (\`LEDGER_SENTINEL\`, \`LEGACY_LEDGER_MARKER\`) instead of spelling it.`,
+			message: `\`body\` line ${String(spelled)} spells the ledger's frame opener: the frame is the machine's half, written after the body, and a reader takes the first opener in the file for the frame's — so a body holding one is saved as a plan no build can read. Nothing was written; re-word the line, or name the opener (\`LEDGER_SENTINEL\`, \`LEGACY_LEDGER_MARKER\`) instead of spelling it.`,
 		};
 	}
 	// Not a file: the caller passed a body, which is the first write's ordinary shape.

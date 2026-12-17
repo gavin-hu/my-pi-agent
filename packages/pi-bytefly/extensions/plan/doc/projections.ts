@@ -27,7 +27,7 @@ import {
 	itemsOf,
 	type DocItem,
 } from "./scan.ts";
-import { sectionHeadings, sectionTitle } from "./sections.ts";
+import { sectionAliasHeadings, sectionHeadings, sectionTitle } from "./sections.ts";
 
 /** Who approved a plan, and what that approval covered: one digest per signed section. */
 export interface DocumentApproval {
@@ -148,7 +148,7 @@ function exclusionsOf(body: string): string[] {
 }
 
 /**
- * One `## Considered` line as the bands draw it.
+ * One `## Alternatives` line as the bands draw it.
  *
  * `because` is a string in the record because a band is drawn as three parts; a line that gives
  * no reason keeps its words and an empty reason, and `consideredOf` is what remembers that the
@@ -161,6 +161,17 @@ function alternativeOf(line: string): PlanAlternative {
 		...(considered.over === undefined ? {} : { over: considered.over }),
 		because: considered.because ?? "",
 	};
+}
+
+/** The alternatives section's body under its current heading, or a stored heading it kept. */
+function alternativesBody(body: string): string {
+	const current = sectionBodyOf(body, "alternatives");
+	if (current !== undefined) return current;
+	for (const title of sectionAliasHeadings("alternatives")) {
+		const stored = sectionText(body, title);
+		if (stored !== undefined) return stored;
+	}
+	return "";
 }
 
 /**
@@ -192,7 +203,7 @@ function promiseOf(body: string): { promise: PlanPromise; checks: PromiseCheck[]
 				check.run === undefined ? { claim: check.claim } : { claim: check.claim, run: check.run },
 			),
 			not_doing: exclusionsOf(body),
-			alternatives: itemsOf(sectionText(body, "Considered") ?? "").map((item) => alternativeOf(item.text)),
+			alternatives: itemsOf(alternativesBody(body)).map((item) => alternativeOf(item.text)),
 		},
 		checks,
 	};
