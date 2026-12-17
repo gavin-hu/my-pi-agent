@@ -16,7 +16,6 @@ import {
 	CONTRACT,
 	LEAD,
 	NOW,
-	PERSON,
 	proved,
 	provedFor,
 	refusal,
@@ -37,39 +36,31 @@ function contractCard(overrides: Partial<Extract<CardOp, { kind: "contract" }>>,
 const WIDE: BoardConfig = boardConfig({
 	wip: CONFIG.wip,
 	authority: "lead",
-	waiver: "lead",
 	contract: { deps: "open", tests: "lead", paths: "open" },
 });
 
-describe("the five delegation fields a contract records", () => {
+describe("the four delegation fields a contract records", () => {
 	test("materializes the board's defaults on a new contract write", () => {
 		const card = contractCard({}, WIDE);
 		expect(card.contract).toMatchObject({
 			authority: "lead",
-			waiver: "lead",
 			deps: "open",
 			tests: "lead",
 			paths: "open",
 		});
+		expect("waiver" in (card.contract ?? {})).toBe(false);
 	});
 
-	test("clamps authority and waiver to the stricter of board and card", () => {
-		expect(contractCard({ authority: "person", waiver: "off" }, WIDE).contract).toMatchObject({
-			authority: "person",
-			waiver: "off",
-		});
-		const closedBoard = boardConfig({ wip: CONFIG.wip, authority: "person", waiver: "off" });
-		expect(contractCard({ authority: "lead", waiver: "lead" }, closedBoard).contract).toMatchObject({
-			authority: "person",
-			waiver: "off",
-		});
+	test("clamps authority to the stricter of board and card", () => {
+		expect(contractCard({ authority: "person" }, WIDE).contract).toMatchObject({ authority: "person" });
+		const closedBoard = boardConfig({ wip: CONFIG.wip, authority: "person" });
+		expect(contractCard({ authority: "lead" }, closedBoard).contract).toMatchObject({ authority: "person" });
 	});
 
 	test("clamps an unknown word to the safe default", () => {
-		const card = contractCard({ authority: "autonomous", waiver: "always", deps: "wild" }, WIDE);
+		const card = contractCard({ authority: "autonomous", deps: "wild" }, WIDE);
 		expect(card.contract).toMatchObject({
 			authority: "person",
-			waiver: "off",
 			deps: "closed",
 		});
 	});
@@ -98,6 +89,7 @@ describe("the five delegation fields a contract records", () => {
 		expect(isContract(CONTRACT)).toBe(true);
 		expect(isContract({ ...CONTRACT, authority: "root" })).toBe(false);
 		expect(isContract({ ...CONTRACT, deps: "everywhere" })).toBe(false);
+		expect(isContract({ ...CONTRACT, waiver: "lead" })).toBe(true);
 	});
 });
 
@@ -134,30 +126,6 @@ describe("the digest covers delegation only when stated", () => {
 });
 
 describe("the effective ceilings at the gates", () => {
-	test("a card's waiver off disables a board's lead waiver", () => {
-		const config = boardConfig({ wip: CONFIG.wip, authority: "lead", waiver: "lead" });
-		const plan = contractCard({ waiver: "off" }, config);
-		const presented = stepOf(plan, { kind: "present", sign: "approve", artifact: provedFor(plan) }, CORE, config);
-		const approvedCard = stepOf(presented, { kind: "approve", artifact: provedFor(plan) }, PERSON, config);
-		const executingCard = stepOf(
-			approvedCard,
-			{ kind: "move", lane: "execute", artifact: provedFor(approvedCard) },
-			CORE,
-			config,
-		);
-		const asked = stepOf(
-			executingCard,
-			{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: 1 } },
-			CORE,
-			config,
-		);
-		const refused = refusal(
-			applyOp(asked, { kind: "review", override: "the merge is the proof" }, LEAD, NOW, boardOf(asked), config),
-		);
-		expect(refused).toContain("team.pen.waiver");
-		expect(refused).toContain("this card's contract says `off`");
-	});
-
 	test("a card's authority person tightens a lead board's signer", () => {
 		const plan = contractCard({ authority: "person" }, CONFIG);
 		const presented = stepOf(plan, { kind: "present", sign: "approve", artifact: provedFor(plan) }, CORE);
@@ -170,12 +138,13 @@ describe("the effective ceilings at the gates", () => {
 
 describe("the delegation shown to a reader", () => {
 	test("prints each stated field under the contract in `card show`", () => {
-		const card = contractCard({ authority: "lead", waiver: "off", deps: "open", tests: "lead", paths: "open" }, WIDE);
+		const card = contractCard({ authority: "lead", deps: "open", tests: "lead", paths: "open" }, WIDE);
 		const text = formatCard(card, undefined, NOW);
-		for (const line of ["authority: lead", "waiver: off", "deps: open", "tests: lead", "paths: open"]) {
+		for (const line of ["authority: lead", "deps: open", "tests: lead", "paths: open"]) {
 			expect(text).toContain(`  ${line}`);
 		}
-		// A legacy contract prints none of the five, keeping the older block shape readable.
+		expect(text).not.toContain("  waiver:");
+		// A legacy contract prints none of the four, keeping the older block shape readable.
 		const legacy = { ...written(), contract: { ...CONTRACT } };
 		expect(formatCard(legacy, undefined, NOW)).not.toContain("  authority:");
 	});

@@ -19,12 +19,10 @@
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
-	DEFAULT_WAIVER,
 	DEFAULT_WIP,
 	readTeamConfig,
 	type BoardAuthority,
 	type BoardGate,
-	type BoardWaiver,
 	type TeamContractConfig,
 	type WipLimits,
 } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
@@ -38,8 +36,6 @@ export interface BoardConfig {
 	wip: WipLimits;
 	/** Who answers the pen: the person at the keyboard, or the lead's own judgement. */
 	authority: BoardAuthority;
-	/** Whether that pen may excuse a spot-check, or nobody may: `off` until a file says `lead`. */
-	waiver: BoardWaiver;
 	/** The command the repository's own gate runs, absent until a file states it: a red check's diagnosis. */
 	gate?: BoardGate;
 	/** The rule each delegated check applies when a card states none. */
@@ -51,7 +47,6 @@ export const DEFAULT_BOARD_CONFIG: BoardConfig = {
 	names: DEFAULT_TEAM_CONFIG.names,
 	wip: DEFAULT_WIP,
 	authority: DEFAULT_AUTHORITY,
-	waiver: DEFAULT_WAIVER,
 	contract: DEFAULT_TEAM_CONFIG.contract,
 };
 
@@ -72,7 +67,6 @@ export function boardConfigNow(cwd: string, options: { agentDir?: string } = {})
 		names: team.names,
 		wip: team.wip,
 		authority: team.pen.authority,
-		waiver: team.pen.waiver,
 		gate: team.land.gate,
 		contract: team.contract,
 	};

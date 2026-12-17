@@ -17,7 +17,6 @@ import {
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WIP,
 	effectiveAuthority,
-	effectiveWaiver,
 	MAX_WIP,
 	normalizeAuthority,
 	normalizeTeamConfig,
@@ -50,7 +49,7 @@ describe("the default board", () => {
 		expect(DEFAULT_TEAM_CONFIG).toEqual({
 			names: NAMES,
 			wip: { perOwner: 1, plan: 3, execute: 5 },
-			pen: { authority: "person", waiver: "off" },
+			pen: { authority: "person" },
 			contract: { deps: "closed", tests: "closed", paths: "closed" },
 			land: { gate: undefined },
 			mail: { ttlMinutes: 1_440, unheldGraceMinutes: 60, clearOnRead: false },
@@ -59,14 +58,12 @@ describe("the default board", () => {
 			names: NAMES,
 			wip: { perOwner: 1, plan: 3, execute: 5 },
 			authority: "person",
-			waiver: "off",
 			contract: { deps: "closed", tests: "closed", paths: "closed" },
 		});
 	});
 
 	test("a board nobody configured answers to a person, not to its own lead", () => {
 		expect(DEFAULT_BOARD_CONFIG.authority).toBe("person");
-		expect(DEFAULT_BOARD_CONFIG.waiver).toBe("off");
 	});
 
 	test("a caller overrides one key and keeps the rest", () => {
@@ -74,7 +71,6 @@ describe("the default board", () => {
 			names: ["billing-lead"],
 			wip: { perOwner: 1, plan: 3, execute: 5 },
 			authority: "person",
-			waiver: "off",
 			contract: { deps: "closed", tests: "closed", paths: "closed" },
 		});
 	});
@@ -116,13 +112,13 @@ describe("normalizeTeamConfig", () => {
 			mail: { ttlMinutes: 30, clearOnRead: true },
 		});
 		expect(normalized.wip).toEqual({ perOwner: 1, plan: 2, execute: 5 });
-		expect(normalized.pen).toEqual({ authority: "lead", waiver: "off" });
+		expect(normalized.pen).toEqual({ authority: "lead" });
 		expect(normalized.contract).toEqual({ deps: "open", tests: "closed", paths: "closed" });
 		expect(normalized.land.gate).toBe("bun run check");
 		expect(normalized.mail).toEqual({ ttlMinutes: 30, unheldGraceMinutes: 60, clearOnRead: true });
-		const base = normalizeTeamConfig({ pen: { authority: "lead", waiver: "lead" }, mail: { ttlMinutes: 20 } });
+		const base = normalizeTeamConfig({ pen: { authority: "lead" }, mail: { ttlMinutes: 20 } });
 		const next = normalizeTeamConfig({ pen: { authority: "self" }, mail: { unheldGraceMinutes: 0 } }, base);
-		expect(next.pen).toEqual({ authority: "person", waiver: "lead" });
+		expect(next.pen).toEqual({ authority: "person" });
 		expect(next.mail).toEqual({ ttlMinutes: 20, unheldGraceMinutes: 0, clearOnRead: false });
 	});
 });
@@ -162,13 +158,6 @@ describe("effective ceilings", () => {
 		expect(effectiveAuthority("person", { authority: "lead" })).toBe("person");
 		expect(effectiveAuthority("person", {})).toBe("person");
 	});
-
-	test("waiver is the stricter of board and contract", () => {
-		expect(effectiveWaiver("off", { waiver: "lead" })).toBe("off");
-		expect(effectiveWaiver("lead", { waiver: "off" })).toBe("off");
-		expect(effectiveWaiver("lead", { waiver: "lead" })).toBe("lead");
-		expect(effectiveWaiver("lead", {})).toBe("lead");
-	});
 });
 
 describe("readBoardConfig", () => {
@@ -180,7 +169,6 @@ describe("readBoardConfig", () => {
 			wip: { perOwner: 1, plan: 2, execute: 4 },
 			names: ["team-lead", "tom"],
 			authority: "person",
-			waiver: "off",
 			contract: { deps: "closed", tests: "closed", paths: "closed" },
 		});
 	});

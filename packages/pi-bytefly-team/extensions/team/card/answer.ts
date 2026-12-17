@@ -89,7 +89,6 @@ export type CardOp =
 			scopeOut?: unknown;
 			verify?: unknown;
 			authority?: unknown;
-			waiver?: unknown;
 			deps?: unknown;
 			tests?: unknown;
 			paths?: unknown;
@@ -106,7 +105,7 @@ export type CardOp =
 	 * presentation's — this op carries none, because a sign vouches for a run somebody made rather than
 	 * for one it might make.
 	 */
-	| ({ kind: "review"; text?: unknown; override?: unknown } & HolderLabel)
+	| ({ kind: "review"; text?: unknown } & HolderLabel)
 	/**
 	 * Drop the spot-check a moved trunk outgrew, and keep everything else: the re-sign in one write.
 	 *

@@ -225,12 +225,12 @@ describe("PanelComponent settings frame", () => {
 describe("the heading whose extension this install lacks", () => {
 	test("says which extension is missing, and says nothing when the install has it", () => {
 		const absent = buildPanel({ items: [], section: "settings", rows: 40 }).component.render(96).join("\n");
-		expect(absent).toContain("Team (6) · not installed");
+		expect(absent).toContain("Team (5) · not installed");
 
 		const present = buildPanel({ items: [enabledItem("team")], section: "settings", rows: 40 })
 			.component.render(96)
 			.join("\n");
-		expect(present).toContain("Team (6)");
+		expect(present).toContain("Team (5)");
 		expect(present).not.toContain("not installed");
 	});
 
@@ -242,12 +242,12 @@ describe("the heading whose extension this install lacks", () => {
 		await waitFor(() => component.render(80).join("\n").includes("· pending"));
 
 		const text = component.render(80).join("\n");
-		expect(text).toContain("Team (6) · not installed");
+		expect(text).toContain("Team (5) · not installed");
 		// The row took the value: a row under a dead heading stays a row.
 		expect(text).toContain("The lead signs for itself");
 	});
 
-	test("`/` plus `not installed` finds the six rows and no other", () => {
+	test("`/` plus `not installed` finds the five rows and no other", () => {
 		const { component } = buildPanel({ items: [], section: "settings", rows: 40 });
 		component.render(96);
 		component.handleInput("/");
@@ -255,13 +255,13 @@ describe("the heading whose extension this install lacks", () => {
 		component.handleInput("\r");
 
 		const text = component.render(96).join("\n");
-		const served = ["Plan limit", "Execute limit", "Cards per session", "Who signs", "Spot-check waiver", "Names"];
+		const served = ["Plan limit", "Execute limit", "Cards per session", "Who signs", "Names"];
 		for (const label of served) expect(text, label).toContain(label);
 		for (const gone of ["Setup", "Notifications", "Session", "Startup screen", "Currency", "Resume after a job"]) {
 			expect(text, gone).not.toContain(gone);
 		}
 		// The heading that survived says why, and counts only what it shows.
-		expect(text).toContain("Team (6) · not installed");
+		expect(text).toContain("Team (5) · not installed");
 	});
 });
 

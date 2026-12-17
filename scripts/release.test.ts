@@ -181,10 +181,11 @@ describe("migrateDocument", () => {
 		expect(changed).toBe(false);
 	});
 
-	test("moves the round's settings into one team section and retires the lead spellings", () => {
+	test("moves the round's settings into one team section and retires the lead and waiver spellings", () => {
 		const { document, changed, moved, retired } = migrateDocument({
-			board: { lead: "gavin", teammates: ["gavin", "tom"], wip: { plan: 2 } },
+			board: { lead: "gavin", teammates: ["gavin", "tom"], wip: { plan: 2 }, waiver: "lead" },
 			pen: { who: "lead", waiver: "lead", gate: "bun run check" },
+			team: { pen: { waiver: "lead" } },
 			"session-bus": { messageTtlMinutes: 90, clearOnRead: true },
 			version: 1,
 		});
@@ -192,14 +193,14 @@ describe("migrateDocument", () => {
 		expect(document.team).toEqual({
 			wip: { plan: 2 },
 			names: ["gavin", "tom"],
-			pen: { authority: "lead", waiver: "lead" },
+			pen: { authority: "lead" },
 			land: { gate: "bun run check" },
 			mail: { ttlMinutes: 90, clearOnRead: true },
 		});
 		expect("board" in document).toBe(false);
 		expect("pen" in document).toBe(false);
 		expect("session-bus" in document).toBe(false);
-		expect(retired).toEqual(["#board.lead"]);
+		expect(retired).toEqual(["#board.lead", "#board.waiver", "#pen.waiver", "#team.pen.waiver"]);
 		expect(moved).toContain("board.wip -> #team.wip");
 		expect(moved).toContain("session-bus.messageTtlMinutes -> #team.mail.ttlMinutes");
 		expect(migrateDocument(document).changed).toBe(false);

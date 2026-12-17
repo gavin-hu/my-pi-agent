@@ -17,23 +17,13 @@ import { sameWord } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import type { SessionPresence } from "../roster/who.ts";
 import { type Card, holds, normalizeNote } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import {
-	isVerification,
-	normalizeInstruction,
-	SIGN_WORDS,
-	type Verification,
-} from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { isVerification, SIGN_WORDS, type Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { terminal } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { contractRoute } from "./artifact.ts";
 import { type Prepared, seatCannot } from "./answer.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import {
-	effectiveAuthority,
-	effectiveWaiver,
-	type BoardAuthority,
-	type BoardWaiver,
-} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { effectiveAuthority, type BoardAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import {
 	isPerson,
 	penHand,
@@ -239,10 +229,6 @@ export function staleSpotCheck(card: Card, cmd: string): string {
 export function spotCheckRefusal(card: Card): string | undefined {
 	const made = card.review;
 	if (made === undefined) return missingSign(card, "review");
-	// A close by instruction is nobody's spot-check and carries no run, so the run rule below cannot
-	// speak for it: the merge proof is what vouches for a tree nobody looked at. One branch here, so
-	// `card close` and `card land` — which asks `speaks` — cannot read one waiver two ways.
-	if (made.byInstruction !== undefined) return speaks(card, "review") === undefined ? staleWaiver(card) : undefined;
 	// The contract's command is the only run worth evidence, so a card that names none is refused a
 	// sign rather than spot-checked by a sentence: only a card written before the line was required,
 	// or one hand-edited, has none, and the refusal names the line and the approval recording it costs.
@@ -250,22 +236,6 @@ export function spotCheckRefusal(card: Card): string | undefined {
 	if (cmd === undefined) return noVerifyCommand(card);
 	if (made.verified === undefined) return unverifiedSpotCheck(card, cmd);
 	return speaks(card, "review") === undefined ? staleSpotCheck(card, cmd) : undefined;
-}
-
-/**
- * What a `done` move is refused with when the card outgrew the waiver that was closing it.
- *
- * A waiver speaks by the same digest a sign does, so an edit to the promise — or a re-pointed plan —
- * ends it. The remedy is the waiver made again, which is one call and stays the pen's; a spot-check
- * is offered second because the card that changed may now be one somebody can run.
- */
-export function staleWaiver(card: Card): string {
-	return `${cardRef(card.id)} changed since it was waived, so the waiver no longer speaks for it — waive it again with \`card sign ${card.id}\` and \`waive\`, or record the run a spot-check keeps: \`card present ${card.id}\`, then \`/board sign ${card.id}\`.`;
-}
-
-/** Whether the record a card carries is a waiver rather than a signature somebody made. */
-function waived(card: Card): boolean {
-	return card.review?.byInstruction !== undefined;
 }
 
 /** What a `review` is refused with when the command it ran did not pass. */
@@ -302,49 +272,22 @@ export function notToldLine(owner: string, reason: string): string {
 export function reviewGate(
 	card: Card,
 	actor: Actor,
-	override?: unknown,
 	note?: unknown,
 	ownerLabel?: string,
 	authority: BoardAuthority = "person",
-	waiver: BoardWaiver = "off",
-): { instruction?: string; authority: "person" | "lead" | "reviewer" } | { error: string } {
-	const instruction = override === undefined ? undefined : normalizeInstruction(override);
-	if (instruction !== undefined && "error" in instruction) return { error: instruction.error };
-	if (instruction === undefined) {
-		// A card whose only record is a waiver is still open to a real look: a look beats an excuse, and
-		// the person's review stamps over it. Everything else in `done` is history.
-		if (terminal(card.lane) && !waived(card)) return { error: `${cardRef(card.id)} is done; it cannot be reviewed.` };
-		if (!terminal(card.lane) && card.lane !== "execute") {
-			return { error: `${cardRef(card.id)} is in ${card.lane}; finished work is spot-checked in execute.` };
-		}
-	} else if (!terminal(card.lane)) {
-		if (card.lane !== "execute") {
-			return { error: `${cardRef(card.id)} is in ${card.lane}; a waiver closes an execution, and this card has none.` };
-		}
-		// The grant is the file's and the decision is this call's: a board that has not said `lead` closes
-		// its executions with a spot-check, and the refusal names the word rather than the keyboard.
-		const effective = effectiveWaiver(waiver, card.contract);
-		if (effective !== "lead") {
-			const cardOff =
-				card.contract?.waiver === "off" && waiver === "lead" ? " and this card's contract says `off`" : "";
-			return {
-				error: `${cardRef(card.id)} is executing; excusing its spot-check is \`team.pen.waiver\`'s \`lead\`, and this board says \`${waiver}\`${cardOff} — a spot-check is what closes it.`,
-			};
-		}
-		// A waiver excuses judgement, not evidence: an execution nobody presented has no run to waive, and
-		// without this the waiver would be the way to close work no command had touched.
-		const unasked = requestRefusal(card);
-		if (unasked !== undefined) return { error: unasked };
+): { authority: "person" | "lead" | "reviewer" } | { error: string } {
+	if (terminal(card.lane)) return { error: `${cardRef(card.id)} is done; it cannot be reviewed.` };
+	if (card.lane !== "execute") {
+		return { error: `${cardRef(card.id)} is in ${card.lane}; finished work is spot-checked in execute.` };
 	}
 	if (holds(card, actor)) return { error: `${heldBy(card, ownerLabel)} ${holderRefusal("review")}` };
 	const wrongSigner = penRefusal(actor, effectiveAuthority(authority, card.contract));
 	// The office that answers: the keyboard, the seat spending a lead board's pen, or an independent
-	// session with an id answering a plain review. A waiver stays the pen's alone, so an override never
-	// reaches the reviewer office; an actor with only a label cannot claim it.
+	// session with an id answering a plain review. An actor with only a label cannot claim it.
 	let office: "person" | "lead" | "reviewer";
 	if (isPerson(actor)) office = "person";
 	else if (wrongSigner === undefined) office = "lead";
-	else if (instruction === undefined && actor.id !== undefined && !holds(card, actor)) office = "reviewer";
+	else if (actor.id !== undefined && !holds(card, actor)) office = "reviewer";
 	else return { error: wrongSigner ?? `the pen is the person's; this session is ${actor.label}.` };
 	// The note rides the sign, and the card keeps it or refuses it without asking anything else — so
 	// it is asked here, last: after the refusals that mean the card cannot be signed at all, and
@@ -353,53 +296,37 @@ export function reviewGate(
 		const parsed = normalizeNote(note);
 		if ("error" in parsed) return { error: parsed.error };
 	}
-	return instruction === undefined ? { authority: office } : { instruction: instruction.text, authority: office };
+	return { authority: office };
 }
 
 /**
  * Record the spot-check of finished work: the pen's or an independent reviewer's, and never the holder's.
  *
- * `waive` is the other way a finished card gets a sign — somebody saying the gate was jumped: the reason
- * is required, the card already `done`, and no review on it, because the one rule it relaxes is the lane and
- * a reason is not a second signature. The sign records how it was made. The run is the one a session
- * presented, held by {@link evidenceFor} rather than trusted — this door starts no process, because the
- * person signing did not make the run and cannot vouch for one it did not see.
+ * The run is the one a session presented, held by {@link evidenceFor} rather than trusted — this door
+ * starts no process, because the person signing did not make the run and cannot vouch for one it did
+ * not see.
  */
 export function review(
 	card: Card,
 	actor: Actor,
 	now: number,
 	text?: unknown,
-	override?: unknown,
 	ownerLabel?: string,
 	authority: BoardAuthority = "person",
-	waiver: BoardWaiver = "off",
 ): Prepared {
 	// `reviewGate` is asked again under the lock: a door cannot record a sign it skipped.
-	const gate = reviewGate(card, actor, override, text, ownerLabel, authority, waiver);
+	const gate = reviewGate(card, actor, text, ownerLabel, authority);
 	if ("error" in gate) return { error: gate.error };
-	const instruction = gate.instruction;
-	// A sign answers a presentation, and an override is the one pen that does not need one: it is a
-	// close by instruction, refused by the lane and the record rather than by an ask.
-	if (instruction === undefined && signedAs(speaks(card, "review"), actor) === false) {
+	if (signedAs(speaks(card, "review"), actor) === false) {
 		// The ask is owed while the gate is open: a repeat of the signer's own sign is the retry its
 		// message needs, and a card whose sign the person has not made is waiting to be asked.
 		const nothing = requestRefusal(card);
 		if (nothing !== undefined) return { error: nothing };
 	}
-	// The record on the card, whether or not it still speaks for it: an override is refused by a sign
-	// that exists, while `currentReview` decides whether this call re-makes the stamp.
-	const made = card.review;
+	// The record on the card, whether or not it still speaks for it: `speaks` decides whether this call
+	// re-makes the stamp.
 	const already = speaks(card, "review");
 	const signed = signedAs(already, actor);
-	// A sign is a fact about a person and a moment, so an override never replaces one: it is how a
-	// card with no spot-check gets a record, not how a record gets a different author. A waiver is only
-	// an instruction, so it may be made again — even after the promise moved and left it stale.
-	if (instruction !== undefined && made !== undefined && made.byInstruction === undefined) {
-		return {
-			error: `${cardRef(card.id)} is already spot-checked by ${made.by}; an override signs a card that has no sign.`,
-		};
-	}
 	const noted = signNote(card, text, actor, now);
 	if ("error" in noted) return { error: noted.error };
 	// The same rule as `approve`: a sign owes its message, and a repeat owes it while untold — the
@@ -409,40 +336,28 @@ export function review(
 	// its note lands as a note. A card the sign has outgrown is not `signed` at all — `currentReview`
 	// drops it — so that call stamps afresh, which is the remedy the `done` gate's "review again"
 	// names. `signStale` reads `stateAt`, which no bookkeeping write moves, so neither a note nor an edit
-	// of the card's own shape ever unstamps a sign (card #1078). A waiver is an excuse rather than a
-	// look, so a real review replaces it even when the same pen made it.
-	const repeat = signed && !(instruction === undefined && waived(card));
+	// of the card's own shape ever unstamps a sign (card #1078).
+	const repeat = signed;
 	// A repeat writes no stamp, so it reads no run: the presentation it answered was consumed by that
 	// sign. Everything else is a stamp, and a stamp needs the run the presentation carried — which the
 	// request gate above has already refused to do without.
-	const evidence = repeat ? {} : evidenceFor(card, instruction !== undefined, card.contract?.request?.verified);
+	const evidence = repeat ? {} : evidenceFor(card, card.contract?.request?.verified);
 	if ("error" in evidence) return { error: evidence.error };
 	if (repeat && !noted.wrote) {
 		return { changed: false, fields: null, ...(owes ? { notice: "review" as const } : {}) };
 	}
 	// Not older than the card it signs: a stamp the card has passed can never speak for it (`signStale`).
 	const signedAt = Math.max(now, card.updatedAt);
-	const stamp =
-		instruction === undefined
-			? { ...penMark(actor, gate.authority), at: signedAt, evidence: promiseEvidence(card) }
-			: {
-					...penMark(actor, gate.authority),
-					at: signedAt,
-					byInstruction: instruction,
-					evidence: promiseEvidence(card),
-				};
+	const stamp = { ...penMark(actor, gate.authority), at: signedAt, evidence: promiseEvidence(card) };
 	// The run rides the stamp it is evidence for. A re-made sign takes this call's run, because the
 	// old one vouched for the card as it was before the write that made the stamp stale.
 	const stamped = evidence.verified === undefined ? stamp : { ...stamp, verified: evidence.verified };
-	// A repeat that only speaks (an override's note, a sign already there) keeps the stamp it found;
-	// a fresh one replaces it, so the card's clock can never be newer than the sign it vouches for.
+	// A repeat that only speaks keeps the stamp it found; a fresh one replaces it, so the card's clock
+	// can never be newer than the sign it vouches for.
 	const spotCheck = repeat ? {} : { review: stamped };
 	// The sign answers the ask, so the presentation goes with it: a request left behind would read as a
-	// signature nobody wrote, and a second sign needs a second presentation. A waiver is not a signature,
-	// so it leaves the ask standing — the person's real look still has the run it would vouch for, and
-	// replacing an excuse costs no second presentation.
-	const contract =
-		instruction !== undefined || card.contract === undefined ? {} : { contract: withoutRequest(card.contract) };
+	// signature nobody wrote, and a second sign needs a second presentation.
+	const contract = card.contract === undefined ? {} : { contract: withoutRequest(card.contract) };
 	const cleared = contract.contract === card.contract ? {} : contract;
 	// A fresh stamp drops its `told`, so it owes the message its owner already heard for the sign it
 	// replaces: a new sign is a new fact, and the announcement is a write of its own.
@@ -462,13 +377,9 @@ export function review(
  * The contract's command is the only one worth evidence: a result for any other command would vouch
  * for something the card never promised, and a result for the *old* command is the failure this
  * whole rule exists to prevent — a reviewer's green standing over wording the card has since
- * changed. An override carries none: dressing a close in a run would read as a check.
+ * changed.
  */
-function evidenceFor(card: Card, instruction: boolean, raw: unknown): { verified?: Verification } | { error: string } {
-	// An override is a close by instruction and never a check, so there is no run to read: the op that
-	// carries one is gone with #1042, and this is the one line that keeps an instruction out of the
-	// evidence the card promises.
-	if (instruction) return {};
+function evidenceFor(card: Card, raw: unknown): { verified?: Verification } | { error: string } {
 	if (raw === undefined) {
 		// Fail closed where a command is named: the card asked for a run, and a sign without one is
 		// the belief this gate replaced.

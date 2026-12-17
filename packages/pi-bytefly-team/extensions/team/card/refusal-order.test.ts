@@ -37,20 +37,20 @@ describe("a review's note", () => {
 	const card = executing();
 
 	test("is asked before the run, so a note the card cannot keep refuses", () => {
-		expect(reviewGate(card, PERSON, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
+		expect(reviewGate(card, PERSON, "x".repeat(MAX_NOTE + 2))).toEqual({
 			error: `note is ${MAX_NOTE + 2} characters; the limit is ${MAX_NOTE} — trim 2.`,
 		});
 	});
 
 	test("is not the first word: the gate's own refusal still answers before it", () => {
 		const planned = written();
-		expect(reviewGate(planned, PERSON, undefined, "x".repeat(MAX_NOTE + 2))).toEqual({
+		expect(reviewGate(planned, PERSON, "x".repeat(MAX_NOTE + 2))).toEqual({
 			error: "#4 is in plan; finished work is spot-checked in execute.",
 		});
 	});
 
 	test("leaves a sign the card can take alone, and answers which office may make it", () => {
-		expect(reviewGate(card, PERSON, undefined, "the check is green")).toEqual({ authority: "person" });
+		expect(reviewGate(card, PERSON, "the check is green")).toEqual({ authority: "person" });
 		expect(reviewGate(card, PERSON)).toEqual({ authority: "person" });
 	});
 });
@@ -61,31 +61,18 @@ describe("the reviewer office", () => {
 	test("answers for a non-holder session with an id, apart from the seat or the keyboard", () => {
 		expect(reviewGate(card, OTHER)).toEqual({ authority: "reviewer" });
 		// The seat still spends the pen's own office on a lead board, and the keyboard stays the person's.
-		expect(reviewGate(card, LEAD, undefined, undefined, undefined, "lead")).toEqual({ authority: "lead" });
+		expect(reviewGate(card, LEAD, undefined, undefined, "lead")).toEqual({ authority: "lead" });
 		// A contract's authority governs the pen, never vetoing the independent reviewer office.
 		const personal: typeof card = {
 			...card,
 			contract: { goal: "g", acceptance: "a", scopeOut: "s", verify: "bun run check", authority: "person" },
 		};
-		expect(reviewGate(personal, OTHER, undefined, undefined, undefined, "lead")).toEqual({ authority: "reviewer" });
+		expect(reviewGate(personal, OTHER, undefined, undefined, "lead")).toEqual({ authority: "reviewer" });
 	});
 
-	test("refuses the holder, a label-only actor, and a reviewer's waiver attempt", () => {
+	test("refuses the holder and a label-only actor", () => {
 		expect(reviewGate(card, CORE)).toMatchObject({ error: expect.stringContaining("does not hold it") });
 		expect(reviewGate(card, { label: "no-id" })).toMatchObject({ error: expect.stringContaining("the pen is") });
-		const waiving: typeof card = {
-			...card,
-			contract: {
-				goal: "g",
-				acceptance: "a",
-				scopeOut: "s",
-				verify: "bun run check",
-				waiver: "lead",
-				request: { by: CORE.label, at: NOW },
-			},
-		};
-		const waived = reviewGate(waiving, OTHER, "the merge is the proof", undefined, undefined, "lead", "lead");
-		expect(waived).toMatchObject({ error: expect.stringContaining("the pen is the seat's") });
 	});
 });
 
