@@ -25,7 +25,8 @@
  *
  * #1520 added two cases to `plan/web/web-live` — a frame over an open composer, and a note carried
  * onto a reworded block — and the file read 2.26 s on a loaded box, so the ceiling is that at about
- * half again, the same arithmetic as every entry above.
+ * half again, the same arithmetic as every entry above. The plan review page's browser suites moved
+ * to `web-e2e` behind `bun run verify:e2e` (#1837), so their rows left this table.
  *
  * #1529 added `code-review/view/file-place`, five cases over two page loads and a reload each: the
  * file ran 1.41 s and 1.48 s alone on this machine, so the ceiling is 2.2 — the larger reading at
@@ -49,21 +50,6 @@ export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
 	"extensions/codebase/view/browse/head-menu.test.ts": 2.9,
 	"extensions/codebase/view/browse/palette.test.ts": 3.0,
 	"extensions/codebase/view/browse/subject-behaviour.test.ts": 2.1,
-	"extensions/plan/web/web-band.test.ts": 2.9,
-	"extensions/plan/web/web-behaviour.test.ts": 6.5,
-	"extensions/plan/web/web-blocks.test.ts": 1.7,
-	"extensions/plan/web/web-controls.test.ts": 2.4,
-	"extensions/plan/web/web-focus.test.ts": 3.5,
-	"extensions/plan/web/web-drafts.test.ts": 3.3,
-	"extensions/plan/web/web-field-note.test.ts": 1.6,
-	"extensions/plan/web/web-jump.test.ts": 2.0,
-	"extensions/plan/web/web-live.test.ts": 3.4,
-	"extensions/plan/web/web-narrow.test.ts": 3.8,
-	"extensions/plan/web/web-outline-live.test.ts": 14.2,
-	"extensions/plan/web/web-rail.test.ts": 1.9,
-	"extensions/plan/web/web-shortcuts.test.ts": 3.8,
-	"extensions/plan/web/web-switch.test.ts": 2.7,
-	"extensions/plan/web/web-view.test.ts": 1.6,
 };
 
 /**
