@@ -180,8 +180,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// owned, which paid for the rest. The guidelines fell with them: 316 → 297, the longest bullet 127 → 125.
 	// 4,521 → 4,510 for #1418; 4,510 → 4,508 for #1426: fields say when a verb refuses them.
 	// 5,945 for the `reason` field the park publishes: the escalation code vocabulary in the schema.
-	// 5,945 → 5,928 for #1776: `paths` gains "`[]` clears`, paid by guideline 3's tail (322 → 246, 106 → 104).
-	// 5,594 after #1842 removed the waiver fields and wording from every request.
+	// 5,945 → 5,928 for #1776 (`paths` gains "`[]` clears`); 5,594 after #1842 removed the waiver fields.
 	{ tool: "card", max: 5_594, guidelines: 239, longest: 97 },
 	// 2,095 was the reader alone: ten verbs, one path field, and a description that listed them by hand.
 	// The write half measures 3,229, and the raise is what it buys: six verbs with the doc sentence each
