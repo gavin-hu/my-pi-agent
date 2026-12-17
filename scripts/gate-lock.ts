@@ -1,7 +1,7 @@
 /**
  * The gate's lock: one `bun run check` at a time across this repository's worktrees.
  *
- * Three panes gating at once turn browser suites into timeouts that are not defects — a 30,000 ms
+ * Three panes gating at once turn real suites into timeouts that are not defects — a 30,000 ms
  * case in a file the card never touched, and a second full run to show it was the machine. The
  * stagger that follows is etiquette between people, so this is the same rule as a lock: a gate
  * that arrives second says who holds the box and waits, rather than starving the run already

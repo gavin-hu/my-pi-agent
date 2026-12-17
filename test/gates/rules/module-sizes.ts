@@ -52,10 +52,6 @@ const FAN_OUT: Readonly<Record<string, number>> = {
 	"packages/pi-bytefly/extensions/plan": 26,
 	"packages/pi-bytefly/lib/host": 27,
 	"packages/pi-bytefly/extensions/plan/web": 26,
-	// The dev surface's own level, named by the door rather than the gate: `check:suite` is a module here
-	// instead of a flag on `check.ts`, so the bound that ends a localised run is a file a reader finds (#1726),
-	// and `e2e.ts` is the paired e2e runner (#1835).
-	scripts: 27,
 };
 
 /** The kinds the bars measure: every package's own sources, and the workspace's dev tooling beside them. */
