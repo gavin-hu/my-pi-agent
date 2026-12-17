@@ -137,7 +137,13 @@ export async function seedBoard(store: BoardStore, now: number): Promise<SeedIds
 		CORE,
 		now - 178_500,
 	);
-	await apply(store, working.id, { kind: "present", sign: "approve", artifact: { record: WORKING_PLAN } }, CORE, now - 178_000);
+	await apply(
+		store,
+		working.id,
+		{ kind: "present", sign: "approve", artifact: { record: WORKING_PLAN } },
+		CORE,
+		now - 178_000,
+	);
 	await apply(store, working.id, { kind: "approve", artifact: { record: WORKING_PLAN } }, PERSON, now - 177_000);
 	await apply(store, working.id, { kind: "note", text: "no retries yet" }, CORE, now - 176_000);
 

@@ -54,11 +54,7 @@ describe("the terminal board", () => {
 		await fixture.board.board();
 		expect(fixture.board.text()).not.toContain("Add CSV totals");
 
-		await fixture.store.create(
-			{ title: "Add CSV totals", paths: ["src/reports/totals"] },
-			LEAD,
-			fixture.tick(),
-		);
+		await fixture.store.create({ title: "Add CSV totals", paths: ["src/reports/totals"] }, LEAD, fixture.tick());
 		await fixture.board.board();
 		expect(fixture.board.text()).toContain("Add CSV totals");
 	});

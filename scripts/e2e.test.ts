@@ -46,7 +46,12 @@ describe("buildSteps", () => {
 		});
 		expect(steps[1]).toEqual({
 			command: process.execPath,
-			args: ["test", `--timeout=${PACKAGES.web.timeout}`, "./tests/board/board.e2e.ts", "./tests/board/card-flow.e2e.ts"],
+			args: [
+				"test",
+				`--timeout=${PACKAGES.web.timeout}`,
+				"./tests/board/board.e2e.ts",
+				"./tests/board/card-flow.e2e.ts",
+			],
 			cwd: join(root, "web-e2e"),
 		});
 		expect(steps[2]).toEqual({

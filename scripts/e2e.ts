@@ -83,9 +83,7 @@ export function buildSteps(
 	const steps: E2eStep[] = [];
 	for (const target of targets) {
 		const pkg = PACKAGES[target];
-		const files = [...options.files[target]]
-			.sort()
-			.map((file) => (file.startsWith("./") ? file : `./${file}`));
+		const files = [...options.files[target]].sort().map((file) => (file.startsWith("./") ? file : `./${file}`));
 		steps.push({
 			command: tsc[0] ?? process.execPath,
 			args: [...tsc.slice(1), "--noEmit", "-p", pkg.tsconfig],
@@ -134,7 +132,10 @@ export function run(argv: readonly string[], options: RunOptions = {}): number {
 			(options.stderr ?? ((line) => console.error(line)))(`e2e: no *.e2e.ts files under ${pkg.dir}/tests`);
 			return 1;
 		}
-		const steps = buildSteps([target], { root, files: { web: target === "web" ? files : [], tui: target === "tui" ? files : [] } });
+		const steps = buildSteps([target], {
+			root,
+			files: { web: target === "web" ? files : [], tui: target === "tui" ? files : [] },
+		});
 		for (const step of steps) {
 			const code = execute(step);
 			if (code !== 0) return code;
