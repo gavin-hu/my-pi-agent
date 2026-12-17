@@ -89,7 +89,7 @@ and the older `?view=cards`/`?view=roster` still open their lanes and the sheet,
 is not a 404. It is `/team` on the session's own port, a second session attaches to the tab already open, and
 `/board` is not an address.
 
-**The mail.** `team send` reaches one session by id or name, or `*` for every live one. Three role words resolve at send time: `lead` is the live seat holder, `reviewer` the eligible session other than the sender (idle first, oldest start, then id), and `person` the shared human queue; a label wearing a role word is reached by id, never by that label. A hit reports `lead → tom`; a vacant role parks in `role:<word>` (Unheld/Unaccounted) and reports `lead is vacant — parked in Unheld`; `person` writes the shared `human/` queue and reports `person → human queue (NEEDS YOU)`, shows under **NEEDS YOU** from any pane, and lists in `team status` (`Needs you (N)`, `Roles: lead → … · reviewer → … · person → human queue (NEEDS YOU)`). A send to `person` is an escalation and needs one of `authority`, `judgment`, `context` or `risk`; the reason and one line of why are recorded in the `escalations/` ledger under the message id, the reason shows on the NEEDS YOU row, and a send without a code writes no message. Any other address refuses `reason`. `team state` appends the interventions block: structural human gates as counts only (`structural gates: plan N · review N · land N`), then agent escalations grouped by reason with per-card counts.
+**The mail.** `team send` reaches one session by id or name, `*` for every live one, or a role word (`lead`, `reviewer`, `person`). Three role words resolve at send time: `lead` is the live seat holder, `reviewer` the eligible session other than the sender (idle first, oldest start, then id), and `person` the shared human queue; a label wearing a role word is reached by id, never by that label. A hit reports `lead → tom`; a vacant role parks in `role:<word>` (Unheld/Unaccounted) and reports `lead is vacant — parked in Unheld`; `person` writes the shared `human/` queue and reports `person → human queue (NEEDS YOU)`, shows under **NEEDS YOU** from any pane, and lists in `team status` (`Needs you (N)`, `Roles: lead → … · reviewer → … · person → human queue (NEEDS YOU)`). A send to `person` is an escalation and needs one of `authority`, `judgment`, `context` or `risk`; the reason and one line of why are recorded in the `escalations/` ledger under the message id, the reason shows on the NEEDS YOU row, and a send without a code writes no message. Any other address refuses `reason`. `team state` appends the interventions block: structural human gates as counts only (`structural gates: plan N · review N · land N`), then agent escalations grouped by reason with per-card counts.
 `team read` prints `to lead → tom`, and `team discard <ids>` and the TTL sweep cover the queue. `read` pages the inbox and marks what it showed, `withdraw` takes back an ask nobody can answer, and `discard` ends a message the caller holds.
 `team status` prints this session's standing — its name, its mail and its watch — and `join`, `leave`, `name`, `claim` and `unclaim` are the membership's verbs.
 `join`, `name` and `leave` ask you to confirm, so a model cannot rename a session or take it off the round on its own word; `join` and `name` take a word `team.names` states; `/mails` is the terminal board over the same files: Mail, Here and Unheld, with `x`, `Enter` and `w` for the acts.
@@ -105,16 +105,16 @@ A plain review may also be answered by an independent live session other than th
 A landing takes minutes, so both land doors — `/board land <id>` and `card land <id>` — state the phase they are in rather than steps they have not reached, on one chat status line updated in place: `board: landing #1768 — merge 9s`, then `done` or `stopped`. A refused card paints nothing — one line, and the why. A branch its worktree still holds is left alone with the repair named: `worktree enter <path>`, then `worktree exit remove: true`.
 
 **Joining and leaving.** A join asks for `wake`, so a message, an ask or a sign starts an idle teammate's
-turn, and it is what opens `card`, `git` and `team` to this session — the tools are offered in every
-session — the build ships them — and until the join lands every call answers with the door. The tool's
-`join` draws from `team.names` and asks first: an unstated name is refused with the list, nothing is
-written when you say no, and a turn with nobody to ask names `/team join`. The `name` verb is that
-door's rename half, under the same two rules; a typed `/team join <label>` is a person's own word, so
-it neither asks nor is held to the list. The tool's `leave` asks first too — no UI names `/team leave`
-— and any leave drops the record, its name and its claims, refusing while a card or the seat is yours.
+turn, and opens `card`, `git` and mail to this session — the tools are offered in every session —
+the build ships them — and until the join lands card and mail calls answer with the door. Membership
+doors (`join`, `name`, `leave`) work off-team; the tool's `join` draws from `team.names` and asks
+first: an unstated name is refused with the list, nothing is written when you say no, and a turn
+with nobody to ask names `/team join`. The `name` verb is that door's rename half, under the same two
+rules; a typed `/team join <label>` is a person's own word, so it neither asks nor is held to the
+list. The tool's `leave` asks first too — no UI names `/team leave` — and any leave drops the record,
+its name and its claims, refusing while a card or the seat is yours.
 
-**One store.** The round keeps `~/.pi/agent/repos/<repo-id>/team/` — `cards/` and its two piles, the
-id counter, `seat.json`, `members/`, `mail/`, `human/`, `escalations/`, `dispatch.json`, `claims/`, `hosts/` — with one write lock in
+**One store.** The round keeps `~/.pi/agent/repos/<repo-id>/team/` — `cards/` and its two piles, the id counter, `seat.json`, `members/`, `mail/`, `human/`, `escalations/`, `dispatch.json`, `claims/`, `hosts/` — with one write lock in
 `~/.pi/agent/presence/<repo-id>/`. A store an older release filed at `board/`, `session-bus/` or the flat spelling is carried in on the first read, without a manual step.
 
 ## Limits
