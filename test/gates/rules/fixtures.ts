@@ -58,9 +58,7 @@ function fixtureModules(tree: Tree): string[] {
 		modules.push(
 			...tree
 				.paths()
-				.filter(
-					(path) => under(root, path) && relativeTo(root, path).split("/").length === 1 && path.endsWith(".ts"),
-				),
+				.filter((path) => under(root, path) && relativeTo(root, path).split("/").length === 1 && path.endsWith(".ts")),
 		);
 	}
 	return modules.sort();

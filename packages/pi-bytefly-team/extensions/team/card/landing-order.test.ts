@@ -9,15 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	BASE,
-	BASE_AT,
-	ID,
-	REVIEWED_AT,
-	ROOT,
-	commit,
-	proof,
-} from "../../../fixtures/landing-chain.ts";
+import { BASE, BASE_AT, ID, REVIEWED_AT, ROOT, commit, proof } from "../../../fixtures/landing-chain.ts";
 import { beforeExecute, resolveLanding } from "./landing.ts";
 
 /** A squashing repository's landing: one commit whose subject ends with the card's id (#440). */

@@ -13,10 +13,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
-import {
-	busToolSession as session,
-	joinBusSession as joins,
-} from "../../../fixtures/session-bus-tool.ts";
+import { busToolSession as session, joinBusSession as joins } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 
 const temps = makeTempTracker();

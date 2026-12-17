@@ -14,15 +14,7 @@ import { type Sent, signBus } from "../../fixtures/board-signs.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import {
-	type Answer,
-	BASE,
-	cleanLanding,
-	fakeGit,
-	MERGE,
-	REVIEWED,
-	SUBJECT,
-} from "../../fixtures/land-git.ts";
+import { type Answer, BASE, cleanLanding, fakeGit, MERGE, REVIEWED, SUBJECT } from "../../fixtures/land-git.ts";
 
 describe("landCardDoor — the seat's questions, before any git", () => {
 	const EXECUTED: Card = boardCard("856", {

@@ -224,7 +224,7 @@ export async function signingBoard(
 	// The command's session wears the lead's name the only way a name exists since #1099: on its own
 	// record. A `null` seat leaves it unnamed, which is the peer-derived word the gate refuses.
 	if (seat !== null) {
-		const { writeBusRecord } = await import("./bus.ts");
+		const { writeBusRecord } = await import("../../../test/helpers/bus.ts");
 		const who = await harness.runtime.who(ctx, harness.ctx.cwd);
 		writeBusRecord(await harness.runtime.busDir(harness.ctx.cwd), {
 			id: who.id ?? "s-command",

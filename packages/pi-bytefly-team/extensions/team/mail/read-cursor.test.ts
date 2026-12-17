@@ -13,10 +13,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { busMessage } from "../../../../../test/helpers/bus.ts";
 import type { BusMessage } from "./types.ts";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
-import {
-	joinBusSession as joins,
-	busToolSession as session,
-} from "../../../fixtures/session-bus-tool.ts";
+import { joinBusSession as joins, busToolSession as session } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { cursorNote, formatInbox, formatRead, INBOX_BUDGET } from "./format.ts";
 import { createBusStore } from "./store.ts";

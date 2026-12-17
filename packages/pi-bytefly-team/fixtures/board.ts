@@ -465,7 +465,7 @@ export function stubDeferred(): BoardDeferred {
 		dispatch: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/card/dispatch.ts")),
 		ended: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/ended.ts")),
 		enterGate: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/enter-gate.ts")),
-		join: lazy(() => import("../../packages/pi-bytefly-team/extensions/team/roster/join.ts")),
+		join: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/roster/join.ts")),
 		landing: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/card/landing.ts")),
 		leadContext: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/lead-context.ts")),
 		listing: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/card/listing.ts")),
@@ -480,7 +480,7 @@ export function stubDeferred(): BoardDeferred {
 		staleNote: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/stale-note.ts")),
 		stateRead: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/state-read.ts")),
 		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
-		teammate: lazy(() => import("../../packages/pi-bytefly-team/extensions/team/roster/name.ts")),
+		teammate: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/roster/name.ts")),
 		writeGate: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/write-gate.ts")),
 		writes: lazy(() => import("@gavin-hu/pi-bytefly-team/extensions/team/card/writes.ts")),
 	};
