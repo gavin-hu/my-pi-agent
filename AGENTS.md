@@ -72,8 +72,7 @@ A landing is a merge, not a rebase and not a release.
   `base/` is the floor and is pure: no Pi and no I/O, so `files`, `timers` and `git` live in
   `host/` (the machine) — a floor that read a file could not be lifted out of this package.
 - A `lib/` module's home is derived from who reaches it: two entries share it, one entry
-  owes it to that entry, a script keeps it in `lib/`, and a module only a suite reaches
-  belongs with that suite.
+  owes it to that entry, and a module only a suite reaches belongs with that suite.
 - A runtime dependency loads with `import()` inside the function that needs it, never at an
   extension's module scope; host packages (`@earendil-works/pi-*`, `typebox`) stay in
   `peerDependencies` with a `"*"` range.
