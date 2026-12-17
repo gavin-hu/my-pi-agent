@@ -37,7 +37,7 @@ import { renderCardCall, renderCardResult } from "./render.ts";
  * measures the text that is really registered instead of a second copy of it. The verbs are stated once,
  * in the table `actions.ts` owns.
  */
-export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: the collection's verbs name no id, a card's name one. ${verbHelp(CARD_VERBS)}`;
+export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: collection verbs name no id, a card's name one. ${verbHelp(CARD_VERBS)}`;
 
 /**
  * The workflow itself: the order a card moves in, the lane count, and the offer.
@@ -51,7 +51,7 @@ export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: the col
  */
 export const CARD_GUIDELINES = [
 	"A card's own life starts at `take`.",
-	"`take`, design in plan mode, `contract`, `present`, `resume` to `execute`; `present`, `close` to `done`.",
+	"`take`, `contract`, `present`; approval opens `execute`; spot-check sign; only seat lands `done`.",
 	"Edit only what you hold, sign only another's.",
 	"An offer in your mail is nobody's: `take` it, then plan it.",
 ];

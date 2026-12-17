@@ -163,15 +163,8 @@ const CEILINGS: readonly Ceiling[] = [
 	// enum, the caps moved from prose into the schema, `approve` and `review` merged into one `present`,
 	// and each verb gave up the sentences its own fields state. The history stays in git; what a reader
 	// needs here is the number and the fact that it may only fall.
-	// 3,136 → 2,588 for #1418: `action` stopped printing the verb list twice, paid by three field
-	// sentences; guidelines 262 → 228, longest 102 → 91.
-	// `board` and `session` became `card` and `team` (#1607): the collection's verbs and fields sit in
-	// `card` (8,679 → 8,584) and the round's membership verbs in `team`; the 95 given back was three
-	// restatements the merge deleted — a second and third description intro, `action` doc, and the
-	// closed-round sentence printed twice.
 	// `team` then took `state` from `board`'s deleted row (+85), which is why its own row rose while
 	// the pair's total fell: what is left is a verb paid for and no copy of it.
-	// The plan also gave `team` `seat` and `round` (#1133): the card's acceptance records both refused.
 	// A new row, and the whole of what a card costs: eighteen verbs, a collection that names no id and a
 	// card that must, and the workflow order no single verb doc can state. 4,902 → 4,896 when `hand` gained the clause that says why it
 	// needs a team where `take` does not: the cost was paid by `release`, whose doc restated the `from`
@@ -188,13 +181,13 @@ const CEILINGS: readonly Ceiling[] = [
 	// 4,521 → 4,510 for #1418; 4,510 → 4,508 for #1426: fields say when a verb refuses them.
 	// 5,945 for the `reason` field the park publishes: the escalation code vocabulary in the schema.
 	// 5,945 → 5,928 for #1776: `paths` gains "`[]` clears`, paid by guideline 3's tail (322 → 246, 106 → 104).
-	{ tool: "card", max: 5_928, guidelines: 246, longest: 104 },
+	{ tool: "card", max: 5_924, guidelines: 239, longest: 97 },
 	// 2,095 was the reader alone: ten verbs, one path field, and a description that listed them by hand.
 	// The write half measures 3,229, and the raise is what it buys: six verbs with the doc sentence each
 	// one publishes, four bounded fields, and a description generated from the table instead of written
 	// beside it — so every word of the growth is a fact the model reads nowhere else, and deleting one
 	// here would delete a field's own sentence. Guidelines 194 (three bullets), longest 71.
-	{ tool: "git", max: 3_229, guidelines: 194, longest: 71 },
+	{ tool: "git", max: 3_204, guidelines: 169, longest: 65 },
 	// 3,111 before the verb list stopped being written twice; 2,349 after `claim`/`reclaim` left;
 	// 2,335 when `action` became a string enum and the bus's bounds moved into the schema.
 	// 2,135 before the parameters stopped restating the description; 2,159 after #748's bounds;
@@ -215,7 +208,7 @@ const CEILINGS: readonly Ceiling[] = [
 	// arrived, and the description, the `action` doc and the second bullet were rewritten to pay for
 	// the exchange, so the surface fell by a character rather than keeping the old number.
 	// 2,811 for the `reason` field the person-addressed send publishes: its vocabulary and condition.
-	{ tool: "team", max: 2_811, guidelines: 202, longest: 65 },
+	{ tool: "team", max: 2_799, guidelines: 184, longest: 55 },
 	// 5,575 -> 5,132 when the promise became four schema fields and the 39-line example left the
 	// description for the context injected while planning: the shape is read where it is written.
 	// 5,132 -> 3,576 at #1303: `exit` became the ask and the sign, so the paragraph describing its
@@ -306,6 +299,13 @@ describe("the always-on tool surfaces", () => {
 			}
 		}
 		expect(offenders).toEqual([]);
+	});
+
+	test("generic tools carry no round vocabulary", async () => {
+		// `git`, `todo`, `subagent` and `worktree` sit outside any round's door.
+		const round = /\b(card|board|round|team|seat|lane|backlog|execute|claim|park|sweep|mail|peer|sign|land)s?\b/i;
+		for (const name of ["git", "todo", "subagent", "worktree"])
+			expect(JSON.stringify(await toolNamed(name)).match(round)?.[0], name).toBeUndefined();
 	});
 });
 
