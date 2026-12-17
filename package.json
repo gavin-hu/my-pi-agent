@@ -59,7 +59,6 @@
     "verify:boards": "bun run scripts/boards-live.ts",
     "verify:e2e": "bun run scripts/e2e.ts",
     "verify:screens": "bun run scripts/screens-audit.ts",
-    "bench:browser": "bun run scripts/browser-bench.ts",
     "bench:load": "bun run scripts/load-bench.ts",
     "bench:render": "bun run scripts/render-bench.ts",
     "render:tools": "bun run scripts/tools/index.ts",

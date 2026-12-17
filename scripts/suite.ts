@@ -14,8 +14,7 @@
  * lock exists to keep down.
  *
  * What this cannot reach is the run it never saw: a wrapper killed with SIGKILL runs no handler, so
- * the group stands. `test/helpers/slots/lease.ts`'s `beginRun` is the other half — it announces a
- * live run past its lease instead of dropping it — and the two together are the card.
+ * the group stands.
  *
  * The four decisions — what was asked for, what `bun test` becomes, how the group is signalled, and
  * what a caller reads back — are data through {@link parseArgs}, {@link testCommand} and
