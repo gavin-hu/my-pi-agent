@@ -5,7 +5,9 @@
  * a read — where a suite that reads the same page as a string costs two milliseconds for all of
  * them. Forty-one files therefore decide what `bun run check` feels like, and the one hand-kept list
  * of seven of them (in `test/wait-budget.test.ts`) meant the other thirty-four were counted by
- * nobody: the hook rule said "every browser suite" and covered a sixth of the layer.
+ * nobody: the hook rule said "every browser suite" and covered a sixth of the layer. The team
+ * page's browser suites moved to the isolated `web-e2e` package behind `bun run verify:e2e`
+ * (#1836), leaving 41 files here.
  *
  * A value module rather than a contract, because two contracts read it — the hook rule in
  * `test/wait-budget.test.ts`, and the declaration check in `test/gates/rules/browser-budget.ts`, which
@@ -22,36 +24,6 @@
 
 /** Every suite that boots a browser, repo-relative. The hook rule and the declaration read this. */
 export const BROWSER_SUITES: readonly string[] = [
-	"packages/pi-bytefly-team/extensions/team/view/agent-age.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/card-ring.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/behaviour.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/chrome.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/dialog-behaviour.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/desk-pane.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/desk-place.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/desk-query.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/face.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/fields-behaviour.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/filter-behaviour.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/foot.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/header-behaviour.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/hold.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/kind.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/lane-heads.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/machines.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/named-owners.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/owner-join.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/path-holds.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/plan-row-behaviour.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/presented-ask.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/queue.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/queue-row-facts.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/repaint.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/run-row-behaviour.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/tabs.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/team-mail.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/team-roster.test.ts",
-	"packages/pi-bytefly-team/extensions/team/view/team.test.ts",
 	"packages/pi-bytefly-code/extensions/codebase/opening.test.ts",
 	"packages/pi-bytefly-code/extensions/codebase/view/review/chrome.test.ts",
 	"packages/pi-bytefly-code/extensions/codebase/view/review/drafts.test.ts",
