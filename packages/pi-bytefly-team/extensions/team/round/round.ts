@@ -29,4 +29,4 @@ export const JOIN_DOORS = `${JOIN_LABEL}, or \`/lead take\` to hold the seat`;
  * short way in is the one a model that has never joined needs. One text for `board` and `card`, since
  * they are halves of one surface and a reader that met two wordings would have to work out why.
  */
-export const ROUND_CLOSED = `Needs a joined round: with no team this surface is closed, \`read\` included — ${JOIN_LABEL}.`;
+export const ROUND_CLOSED = `On a loaded bus, no team closes this surface, \`read\` included — ${JOIN_LABEL}; a solo board stays open.`;
