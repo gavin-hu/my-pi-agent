@@ -20,6 +20,8 @@ import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/
 import { registerMember } from "@gavin-hu/pi-bytefly-team/extensions/team/member/register.ts";
 import { openTeamWindow, type TeamDeferred } from "@gavin-hu/pi-bytefly-team/extensions/team/member/window.ts";
 import { createDeferred, registerRound } from "@gavin-hu/pi-bytefly-team/extensions/team/round.ts";
+import { registerMail } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/register.ts";
+import { createSessionBus } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/runtime.ts";
 import { createHost, type TuiHost } from "../harness/host.ts";
 import { HeadlessScreen } from "../harness/screen.ts";
 import { BoardScreen } from "../screens/board.ts";
@@ -183,8 +185,14 @@ function teamDeferred(): TeamDeferred {
 	};
 }
 
+/** The options an isolated terminal board takes; `mail` also registers the real session-bus. */
+export interface TuiBoardOptions {
+	/** Register the real mail/session-bus extension over the same team directory. */
+	mail?: boolean;
+}
+
 /** Build one isolated terminal board session and register the real team factories over it. */
-export async function openTuiBoard(): Promise<TuiBoardFixture> {
+export async function openTuiBoard(options: TuiBoardOptions = {}): Promise<TuiBoardFixture> {
 	const base = mkdtempSync(join(tmpdir(), "tui-e2e-"));
 	const repo = join(base, "repo");
 	const agentDir = join(base, "agent");
@@ -232,6 +240,16 @@ export async function openTuiBoard(): Promise<TuiBoardFixture> {
 		});
 		registerRound(host.pi, { session });
 		registerMember(host.pi, { window });
+		if (options.mail === true) {
+			const bus = createSessionBus(host.pi, {
+				now,
+				dir: store.dir,
+				heartbeatMs: 0,
+				watchMs: 0,
+				repo: { root: repo, key: "e2e", fromGit: false },
+			});
+			registerMail(host.pi, { bus });
+		}
 		const board = new BoardScreen(host);
 
 		let closed = false;
