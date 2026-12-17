@@ -24,6 +24,8 @@ import { dirname, join, resolve } from "node:path";
 import {
 	type AgentToolResult,
 	type ExtensionAPI,
+	type MarkdownTransformer,
+	type ToolRendererResolver,
 	createBashToolDefinition,
 	createEditToolDefinition,
 	createFindToolDefinition,
@@ -58,8 +60,6 @@ import todo from "@gavin-hu/pi-bytefly/extensions/todo/index.ts";
 import webAccess from "@gavin-hu/pi-bytefly/extensions/web-access/index.ts";
 import wechat from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/index.ts";
 import { registerTools as registerWorktreeTools } from "@gavin-hu/pi-bytefly/extensions/git/worktree/tools.ts";
-import { createFakePi } from "../../test/helpers/fakes.ts";
-import { ALL_EXTENSIONS_ENV, useEnv } from "../../test/helpers/env.ts";
 import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { ansiLinesToHtml } from "../ansi-html.ts";
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
@@ -70,6 +70,88 @@ import { setThemeInstance, pageColors, pageVars, theme as baseTheme } from "../t
 import { TRANSCRIPT_NOTICE } from "../transcript-fixture.ts";
 import { FIXTURES, GALLERY_GROUPS, type ToolFixture } from "./fixtures/index.ts";
 import { fixtureState } from "./fixtures/state.ts";
+
+/** A handler any extension registers on the fake Pi. */
+type AnyHandler = (...args: any[]) => any;
+
+/** Minimal synchronous event bus matching Pi's sync emit. */
+function createFakeEventBus() {
+	const listeners = new Map<string, Set<(data: unknown) => void>>();
+	return {
+		emit: (channel: string, data: unknown) => {
+			for (const handler of listeners.get(channel) ?? []) handler(data);
+		},
+		on: (channel: string, handler: (data: unknown) => void) => {
+			const set = listeners.get(channel) ?? new Set();
+			set.add(handler);
+			listeners.set(channel, set);
+			return () => set.delete(handler);
+		},
+	};
+}
+
+/** A superset `ExtensionAPI` double, the gallery's own local fake. */
+function createGalleryPi(): { pi: any; tools: Map<string, any>; toolRenderers: ToolRendererResolver[] } {
+	const tools = new Map<string, any>();
+	const commands = new Map<string, any>();
+	const shortcuts = new Map<string, any>();
+	const flags = new Map<string, any>();
+	const entries: Array<{ type: string; customType: string; data?: unknown }> = [];
+	const handlers = new Map<string, AnyHandler[]>();
+	const renderers = new Map<string, any>();
+	const messageRenderers = new Map<string, any>();
+	const toolRenderers: ToolRendererResolver[] = [];
+	const markdownTransformers: MarkdownTransformer[] = [];
+	const appended: Array<{ customType: string; data?: unknown }> = [];
+	const sentMessages: Array<{ content: unknown; options: unknown }> = [];
+	const customMessages: Array<{ message: any; options: unknown }> = [];
+	let active: string[] = [];
+	let sessionName: string | undefined;
+
+	const pi: any = {
+		handlers,
+		tools,
+		commands,
+		flags,
+		entries,
+		allTools: [],
+		registerTool: (tool: any) => tools.set(tool.name, tool),
+		registerCommand: (name: string, opts: any) => commands.set(name, opts),
+		registerShortcut: (key: string, opts: any) => shortcuts.set(String(key), opts),
+		registerEntryRenderer: (customType: string, renderer: any) => renderers.set(customType, renderer),
+		registerMessageRenderer: (customType: string, renderer: any) => messageRenderers.set(customType, renderer),
+		registerToolRenderer: (resolver: ToolRendererResolver) => toolRenderers.push(resolver),
+		registerMarkdownTransformer: (transformer: MarkdownTransformer) => markdownTransformers.push(transformer),
+		registerFlag: (name: string, opts: any) => flags.set(name, opts),
+		getFlag: (name: string) => flags.get(name)?.default ?? false,
+		appendEntry: (customType: string, data?: unknown) => {
+			entries.push({ type: "custom", customType, data });
+			appended.push({ customType, data });
+		},
+		sendUserMessage: (content: unknown, sendOptions?: unknown) => sentMessages.push({ content, options: sendOptions }),
+		sendMessage: (message: any, sendOptions?: unknown) => customMessages.push({ message, options: sendOptions }),
+		getActiveTools: () => [...active],
+		setActiveTools: (names: string[]) => {
+			active = [...new Set(names)];
+		},
+		setSessionName: (name: string) => {
+			sessionName = name;
+		},
+		getSessionName: () => sessionName,
+		getAllTools: () => [...tools.values()],
+		getSettings: () => ({ compaction: { enabled: true } }),
+		events: createFakeEventBus(),
+		exec: async () => ({ stdout: "", stderr: "", code: 0 }),
+		on: (event: string, handler: AnyHandler) => {
+			const list = handlers.get(event) ?? [];
+			list.push(handler);
+			handlers.set(event, list);
+			return () => {};
+		},
+	};
+
+	return { pi, tools, toolRenderers };
+}
 
 /**
  * The theme wrapped so the terminal's SGR decorations survive the capture.
@@ -94,7 +176,7 @@ const theme: Theme = withDecorations(baseTheme);
 
 /** The gallery draws every tool the pack registers, so the fake session it
  * builds loads the whole pack: nothing disabled. */
-useEnv(ALL_EXTENSIONS_ENV);
+process.env[ENV_DISABLED_EXTENSIONS] = "";
 /** Columns the gallery blocks are wrapped at. */
 const DEFAULT_WIDTH = 100;
 /** A synthetic cwd, so a capture never names the real workspace. */
@@ -155,7 +237,7 @@ function harness(): {
 	// capture process installs no session's — the hint would draw its gap. The fake `pi`
 	// below stands in for a default session, so this installs that session's keys too.
 	useDefaultKeybindings();
-	const fake = createFakePi();
+	const fake = createGalleryPi();
 	// The gallery draws tool blocks. `git` is one entry over three surfaces, and its checkout and undo
 	// areas register root-tool wrappers and lifecycle handlers nothing here draws — so the entry loads
 	// with those two names off, and the worktree tool's own renderers are registered below by

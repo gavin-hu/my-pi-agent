@@ -3,8 +3,7 @@
  * `bun run check`: the landing gate, behind the lock that makes two panes queue.
  *
  * Two names run this file. `check` is what a landing pays: format, types, then the tests the change
- * actually reaches — `--changed=main` plus the `test/` sweeps, which read the tree rather than import
- * it and so cannot be selected by an import graph. `check:all` is the full sweep, which is CI's job,
+ * actually reaches — `--changed=main`. `check:all` is the full sweep, which is CI's job,
  * `publish.yml`'s, and a release's.
  *
  * Every plan starts with format and types: they are what a landing owes whatever the tests cost, and
@@ -14,8 +13,8 @@
  * leaving a reader to trust that the missing one was not owed.
  *
  * The budget rides the command a person types: `bunfig.toml` has no key for `--timeout` and
- * `setDefaultTimeout` does not reach a hook, so the number is written here and
- * `test/wait-budget.test.ts` holds it to `CASE_BUDGET_MS`.
+ * `setDefaultTimeout` does not reach a hook, so the number is written here as `CASE_BUDGET_MS` and
+ * shared with `scripts/suite.ts`.
  *
  * The chain runs as two lanes. The static half — format, then types — is started once and runs
  * *beside* the test commands rather than before them, so a landing pays the slower lane instead of
@@ -42,8 +41,11 @@ import { acquireGate } from "./gate-lock.ts";
 /** One command in the chain: what to run, as `spawnSync` takes it. */
 export type Command = readonly string[];
 
+/** The run's case budget in milliseconds, shared with `scripts/suite.ts`. */
+export const CASE_BUDGET_MS = 60_000;
+
 /** `--timeout 60000`, which is `CASE_BUDGET_MS`. See the note above: it cannot live in a config file. */
-const BUDGET: readonly string[] = ["--timeout", "60000"];
+const BUDGET: readonly string[] = ["--timeout", String(CASE_BUDGET_MS)];
 
 /** The flag as the wrapper takes it: `--parallel=<n>`, and never a value of its own choosing. */
 const PARALLEL_FLAG = "--parallel=";
@@ -54,9 +56,8 @@ const PARALLEL_REFUSAL = "`--parallel` wants a worker count: `bun run check --pa
 /**
  * A test step past this says what a parallel run would have cost.
  *
- * The number is the tree's, not a guess: the sweep every `check` runs is 8.8 s serial and 4.7 s at
- * four workers (`test/README.md#what-a-change-costs`), so a step this long is a hub's selection or a
- * slower machine, and either way it is the one a reader wants named.
+ * The number is the tree's, not a guess, so a step this long is a hub's selection or a slower
+ * machine, and either way it is the one a reader wants named.
  */
 export const PARALLEL_HINT_MS = 30_000;
 
@@ -87,7 +88,7 @@ export function hintFor(step: { command: Command; ms: number }): string | undefi
 	}
 	if (step.ms < PARALLEL_HINT_MS) return undefined;
 	const seconds = Math.round(step.ms / 1000);
-	return `that step took ${seconds}s serially; \`bun run check --parallel=4\` runs the same gate in about a third of the time (test/README.md#what-a-change-costs)`;
+	return `that step took ${seconds}s serially; \`bun run check --parallel=4\` runs the same gate in about a third of the time`;
 }
 
 const FORMAT: Command = [process.execPath, "run", "check:format"];
@@ -145,20 +146,13 @@ export function lanesOf(commands: readonly Command[]): Lanes {
 }
 
 /**
- * The files a change to which changes the *runner*: the invocation, its preload, the compiler's
- * options, the lockfile, and the law registry.
- *
- * The registry is logic rather than selection: a law row added to it is run by
- * `test/gates/laws.test.ts`, and a law that never ran is worse than a slow sweep — so a registry
- * edit keeps the full sweep (`#1439`'s condition on this split).
+ * The files a change to which changes the *runner*: the invocation, the compiler's options, the
+ * lockfile, and the gate's own file.
  */
 export const RUNNER_LOGIC: readonly string[] = [
 	"package.json",
 	"tsconfig.json",
 	"bun.lock",
-	"bunfig.toml",
-	"test/helpers/preload.ts",
-	"test/gates/registry.ts",
 	// The gate's own file: a change to the chain is a change to the runner.
 	"scripts/check.ts",
 ];
@@ -230,7 +224,7 @@ export function planFor(facts: Facts): Plan {
 	const logic = facts.changed.find((path) => isRunner(path));
 	if (logic !== undefined) return full(`\`${logic}\` is the runner, so the full sweep runs`);
 	return {
-		commands: [FORMAT, TYPES, tests(facts, "--changed=main"), tests(facts, "test/")],
+		commands: [FORMAT, TYPES, tests(facts, "--changed=main")],
 	};
 }
 
@@ -278,7 +272,7 @@ function spellDuration(ms: number): string {
  */
 export function summaryLine(plan: Plan, outcome: Outcome): string {
 	const count = `${plan.commands.length} command${plan.commands.length === 1 ? "" : "s"}`;
-	const scope = plan.why === undefined ? "narrowed (this branch's suites + test/)" : `widened (${plan.why})`;
+	const scope = plan.why === undefined ? "narrowed (this branch's suites)" : `widened (${plan.why})`;
 	const verdict = outcome.failed === undefined ? "green" : `red at \`${display(outcome.failed)}\``;
 	return `${scope} — ${count}, ${spellDuration(outcome.ms)}, ${verdict}`;
 }

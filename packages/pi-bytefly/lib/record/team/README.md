@@ -5,7 +5,7 @@ bus's records and reads; this directory is the vocabulary above it: the key a re
 round's layout. The seat's lease, the retirement document, the legacy retirement/store readers and
 the human queue are team-entry modules now, under `packages/pi-bytefly-team/extensions/team/` (#1824).
 
-The direction is one way and it is a gate (`test/layering.test.ts`): nothing here reaches
+The direction is one way: nothing here reaches
 `workflow/`, an extension, or a surface. The board's records are below this rung and are reached
 freely — a card, a contract, a signature.
 

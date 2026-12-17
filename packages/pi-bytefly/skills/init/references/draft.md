@@ -7,7 +7,7 @@ The content rules for the file `init` writes, `D1`–`D20`. They are read before
 ### D1
 Every line prevents a mistake an agent would otherwise make.
 - Bad: "Write clean, maintainable code."
-- Good: "`extensions/board/index.ts` stays under 600 lines; `test/gates/rules/module-sizes.ts` fails over it."
+- Good: "`scripts/check.ts` names every command the gate runs; `scripts/check.test.ts` holds the plan to that list."
 
 ### D2
 One instruction, one job, one imperative line.
@@ -27,19 +27,19 @@ No invented command, and no language's usual tooling.
 ### D5
 A command carries its directory and its narrow form.
 - Bad: "`bun test`"
-- Good: "`bun test test/wait-budget.test.ts` for one suite; `bun test --changed=main` for the branch."
+- Good: "`bun test scripts/check.test.ts` for one suite; `bun test --changed=main` for the branch."
 
 ## The rule
 
 ### D6
 An invariant names the failure it prevents.
 - Bad: "Keep `lib/` free of module-level state."
-- Good: "A `lib/` module with module-level state leaks between isolated caches (`test/boundaries.test.ts`)."
+- Good: "A `lib/` module with module-level state leaks between isolated caches."
 
 ### D7
 A rule with a gate says where the gate is.
 - Bad: "Keep the instructions short."
-- Good: "`AGENTS.md`'s word ceiling is `CEILING` in `test/gates/rules/drift.ts` (967); raise it in the same commit as a trim."
+- Good: "`scripts/palette.test.ts` holds the three stylesheet copies to the themes; run `bun run sync:palette` when a value moves."
 
 ### D8
 Off-limits paths are nouns, from evidence.
@@ -59,7 +59,7 @@ One instruction, one section: no rule twice, no copy of another instruction file
 ### D11
 No volatile facts: no line numbers, counts, or file inventories.
 - Bad: "`round.ts` is 309 lines and `round-text.ts` is 524."
-- Good: "Module and suite ceilings are the tables in `test/gates/rules/module-sizes.ts`."
+- Good: "Keep a module under 600 lines and a suite under 400."
 
 ### D12
 Size is a budget: the smallest file that still prevents the mistakes.

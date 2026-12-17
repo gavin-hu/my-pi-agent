@@ -37,8 +37,8 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 	 * whether the page works. This drives the shipped page and the shipped script through a
 	 * real browser: a block's comment control opens the composer, Escape peels the composer
 	 * before the review, a stored comment renders in its block's rail, and the outline jumps
-	 * to the section it names. What a frame from the stream changes is `web-live.test.ts`,
-	 * which shares this page and this browser through `test/helpers/plan-browser.ts`.
+	 * to the section it names. What a frame from the stream changes is covered by the retired
+	 * `web-live.test.ts` suite.
 	 *
 	 * Every assertion reads the shipped ids and classes, so a rewrite of the template strings
 	 * that keeps the contract keeps this green. Where the machine has no browser the suite

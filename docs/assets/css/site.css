@@ -6,8 +6,7 @@
  * slate canvas and indigo accent. A token the kit does not carry is a mix of two that it
  * does, never a hand-picked colour. `bun run sync:palette` writes the palette values in place
  * and `scripts/palette.test.ts` holds them, so this file cannot drift onto a palette of its
- * own; `test/theme.test.ts` holds what a copy cannot answer — the token set, and that the
- * words stay readable. Components reference a role, never a value.
+ * own; keep the token set and the words readable. Components reference a role, never a value.
  */
 
 :root {

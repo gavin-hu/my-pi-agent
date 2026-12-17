@@ -5,7 +5,7 @@ directory is the record above it: what a card is, what it promises, who signed i
 is made of. [`../team/`](../team/) is the vocabulary above both, and [`../workflow/`](../workflow/) the
 rules, doors and shapes every surface renders.
 
-The direction is one way and it is a gate (`test/layering.test.ts`): nothing here reaches `team/`,
+The direction is one way: nothing here reaches `team/`,
 `workflow/`, an extension or a surface. The one exception is [`../session/who.ts`](../session/who.ts),
 whose words the signature's record compares (`sign.ts`) and the settings read a team's names with
 (`settings.ts`) — a label is one word in the tree, and a second copy of the rule that compares two would
