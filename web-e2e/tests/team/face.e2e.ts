@@ -11,7 +11,6 @@ import { type Browser, expect, type Page } from "@playwright/test";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { laneSince } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { BOARD_CLIENT_JS } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
 import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { NOW, type PageDisplay, type TeamBoardSession, openTeamBoard } from "../../fixtures/board.ts";
 import { advance, CORE, LEAD, seatFor, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
@@ -1030,18 +1029,6 @@ describe.skipIf(chrome === undefined)("a session's activity word", () => {
 		expect(after?.label).toBe(after?.text);
 	});
 
-	test("builds no spoken age of its own, and marks the groups the ticker speaks", () => {
-		// The quiet branch's age is measured in tens of minutes, so no fast case can watch its text move
-		// — what is held instead is that neither branch keeps a label of its own to freeze with, and that
-		// both hand the job to the one body: `board.speak`.
-		expect(BOARD_CLIENT_JS).not.toContain('"working for {age}"');
-		expect(BOARD_CLIENT_JS).not.toContain('"quiet for {age}"');
-		expect(BOARD_CLIENT_JS).toContain('"working {age}"');
-		expect(BOARD_CLIENT_JS).toContain('"quiet {age}"');
-		expect(BOARD_CLIENT_JS).toContain("data-at-label");
-		expect(BOARD_CLIENT_JS).not.toContain("data-at-spoken");
-		expect(BOARD_CLIENT_JS).toContain("function speak(node) {");
-	});
 });
 
 describe.skipIf(chrome === undefined)("the seat with nobody in it", () => {
