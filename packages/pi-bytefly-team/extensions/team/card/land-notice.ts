@@ -6,8 +6,8 @@
  * surface: no border, no widget, no layout row. Both landing doors print through this one body so the
  * phases, the clock and the final word cannot differ between `/board land` and `card land` (#1805).
  *
- * The clock and the tick are injectable because a suite may not arm a real timer
- * (`test/gates/rules/conventions.ts`), and nothing here reads the mode: the chat line exists in every
+ * The clock and the tick are injectable because a suite may not arm a real timer,
+ * and nothing here reads the mode: the chat line exists in every
  * surface a landing can be typed or called from.
  *
  * A refusal before any phase paints nothing: `finish` only updates a line that `show` already wrote, so

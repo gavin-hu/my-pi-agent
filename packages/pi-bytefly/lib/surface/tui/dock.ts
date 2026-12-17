@@ -15,8 +15,7 @@
  * **The entries live on the process, not in this module.** Pi loads each extension with its own module
  * cache, so a module variable would be one copy per entry: bytefly would register into its own copy
  * and `/jobs`' mount would read an empty one. One keyed slot on `globalThis` is the only place a value
- * shared across those caches can live, and it is why nothing here holds module-level state
- * (`test/boundaries.test.ts` states the rule).
+ * shared across those caches can live, and it is why nothing here holds module-level state.
  *
  * This module imports one thing — the status keys' table, for the row a chip adds below the footer
  * (`glyphs.ts`) — and that is already in every entry that mounts a screen, so a mount still pays

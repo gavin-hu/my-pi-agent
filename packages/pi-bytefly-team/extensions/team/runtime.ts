@@ -182,7 +182,7 @@ export interface LeadRuntime {
 	 * Stop drawing the chip: the session's shutdown calls it, and nothing it armed outlives the process.
 	 *
 	 * Synchronous on purpose — Pi awaits every `session_shutdown` handler with no timeout, so a handler
-	 * that returned a promise could wedge `/reload` and `/resume` (`test/lifecycle.test.ts`).
+	 * that returned a promise could wedge `/reload` and `/resume`.
 	 */
 	disarm(): void;
 }

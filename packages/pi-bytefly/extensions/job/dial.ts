@@ -15,7 +15,7 @@
  * that was written must not spawn twice, so only the handshake is retried.
  *
  * Reached through `import()` from `daemon.ts`: a session that never runs a job does not load it,
- * and the entry's registration graph does not pay for it (`test/dependencies.test.ts`).
+ * and the entry's registration graph does not pay for it.
  */
 
 import { unlinkSync } from "node:fs";

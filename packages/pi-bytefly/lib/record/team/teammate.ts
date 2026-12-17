@@ -9,8 +9,8 @@
  *
  * The envelope is [`details.ts`](../session/details.ts)'s and the file is
  * [`files.ts`](../session/layout.ts)'s. This module is the one place that knows the key's name and its
- * payload, so `session-bus` can store the block without learning what a team is
- * (`test/layering.test.ts`), and a board page can read it without the bus loaded.
+ * payload, so `session-bus` can store the block without learning what a team is,
+ * and a board page can read it without the bus loaded.
  *
  * Pure: no I/O and no state. The team extension's `roster/name.ts` holds the patch, the row projection
  * and the words an id reads as since #1825; this module keeps the shared seam other entries read.

@@ -69,7 +69,7 @@ const DOCS_ROOT = new Set(["CONTRIBUTING.md", "README.md", "README.zh-CN.md"]);
  * `package.json` and `CHANGELOG.md` name no area on purpose. Both ride another card's work: the
  * manifest is bumped beside the code it describes, and the changelog bullet rides every card, so
  * either one answering would let a rider outvote the work it accompanies. #932 is what the table is
- * for — `CONTRIBUTING.md`'s roster, with `test/gates/rules/drift.ts` holding its word ceiling, landed
+ * for — `CONTRIBUTING.md`'s roster — landed
  * `merge(test)` because the one test file was the only path with a directory to name.
  */
 function areaOf(path: string): string | undefined {
@@ -163,7 +163,7 @@ function readScope(card: Pick<Card, "title" | "paths">): ScopeReading {
 			).length;
 			// A hint that names a directory under the extension stands for every file under it, so it is the
 			// surface rather than one vote in this count: #1183's `extensions/plan` stood for 34 changed files
-			// and lost 1-to-4 to its riders, while #931's `extensions/wechat/boundary.test.ts` was one file.
+			// and lost 1-to-4 to its riders, while #931's single test file was one file.
 			// The directory can sit below the root: #1330's `extensions/bytefly/panel`.
 			const hint = `extensions/${first}`;
 			const whole = paths.some((path) => path === hint || (path.startsWith(`${hint}/`) && isDirHint(path)));

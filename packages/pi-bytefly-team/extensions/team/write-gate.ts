@@ -95,8 +95,7 @@ const GIT_READS = GIT_VERBS.actions.filter((verb) => GIT_VERBS.kind[verb] === "r
  * repository — `kill`, `clear`, `status`, `log` — and write no tree, so the lane has nothing to say
  * about them. Both lists are here rather than only the reads because a suite walks them against each
  * tool's own verb table: an action added later has to be classified, and the suite fails until it is.
- * Exported for that walk, which lives under `test/` because an extension's tests may not import another
- * extension's modules (`test/boundaries.test.ts`).
+ * Exported so a surface walk can hold the table against the registered tools.
  */
 export const ACTION_JUDGED: Record<string, JudgedAction> = {
 	[JOB_TOOL]: {
@@ -136,9 +135,8 @@ const CARD_DOOR = "a card's own door — a refusal here would trap a session in 
  * Every tool a session can call, and what the lane makes of it.
  *
  * A tool with no row is not judged: the gate must never refuse work it has no reason to, so the run
- * treats a missing row as a silent yes. What makes a missing row visible is
- * `test/board-gate-actions.test.ts`, which walks the registered surface, the seven root built-ins and
- * `powershell` against this table — so a tool added later cannot arrive unclassified, and the
+ * treats a missing row as a silent yes. What makes a missing row visible is the surface walk —
+ * the registered tools against this table — so a tool added later cannot arrive unclassified, and the
  * failure names the tool and the two ways out.
  *
  * The exemption sentences are the record `#1307` lands in: `memory` writes neither the tree nor
@@ -244,7 +242,7 @@ export function gateRefusal(held: readonly Card[], call: GateCall, deps: GateDep
  *
  * Only a row that says *how* the lane judges a call can refuse it: an exempt row and a tool with no
  * row are both allowed, because the gate must never refuse work it has no reason to. The table's
- * completeness is `test/board-gate-actions.test.ts`'s to hold, not the run's — see `TOOL_LANES`.
+ * completeness is a suite's to hold, not the run's — see `TOOL_LANES`.
  */
 function judged(subject: Subject, call: GateCall, deps: GateDeps): string | undefined {
 	const verdict = TOOL_LANES[call.tool];
