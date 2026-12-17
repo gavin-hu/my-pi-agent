@@ -108,4 +108,76 @@ export class BoardPage {
 	async clearFilter(): Promise<void> {
 		await this.filterClear().click();
 	}
+
+	/** The narrow-layout lane picker, and one lane's button in it. */
+	picker(): Locator {
+		return this.page.locator("#board-picker");
+	}
+
+	pickerButton(lane: Lane): Locator {
+		return this.page.locator(`#board-picker [data-value="${lane}"]`);
+	}
+
+	/** The keys sheet, opened by the header's `?` button. */
+	keysOpen(): Locator {
+		return this.page.locator("#keys-open");
+	}
+
+	keysSheet(): Locator {
+		return this.page.locator("#board-keys");
+	}
+
+	/** The roster sheet. */
+	rosterOpen(): Locator {
+		return this.page.locator("#board-roster-open");
+	}
+
+	rosterSheet(): Locator {
+		return this.page.locator("#board-fleet");
+	}
+
+	/** The stream state chip and the reload control a dropped stream offers. */
+	status(): Locator {
+		return this.page.locator("#board-status");
+	}
+
+	reloadHint(): Locator {
+		return this.page.locator("#reload-hint");
+	}
+
+	/** The footer's store/count line and the done meter. */
+	where(): Locator {
+		return this.page.locator("#board-where");
+	}
+
+	progress(): Locator {
+		return this.page.locator("#board-progress");
+	}
+
+	/** The repository name and the header. */
+	repo(): Locator {
+		return this.page.locator("#board-repo");
+	}
+
+	/** The card dialog's note list, reason and owner. */
+	dialogNotes(): Locator {
+		return this.page.locator("#card-dialog-notes");
+	}
+
+	dialogReason(): Locator {
+		return this.page.locator("#card-dialog-reason");
+	}
+
+	dialogOwner(): Locator {
+		return this.page.locator("#card-dialog-owner");
+	}
+
+	/** The quick-open palette dialog and its status line. */
+	filterDialog(): Locator {
+		return this.page.locator("#board-filter-dialog");
+	}
+
+	filterStatus(): Locator {
+		return this.page.locator("#board-filter-status");
+	}
 }
