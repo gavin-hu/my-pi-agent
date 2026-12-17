@@ -177,7 +177,7 @@ the word in this pack's footer is an addition the theme cannot count on. So
 `thinkingOff`…`thinkingMax` is the exception to the family rule above: each
 neighbouring pair is held at least eight OKLab steps apart, and the grey tail is ordered
 by contrast instead, because `thinkingOff` is a stage quieter than `thinkingMinimal`, not
-a colour further from it (`test/gates/rules/theme-ramp.ts`). A ratio cannot hold this: the pale
+a colour further from it. A ratio cannot hold this: the pale
 step that read as the hotter of the two was the louder one on the canvas.
 
 On a key, color means consequence: `accent` for a screen's primary action, `warn` for
@@ -219,7 +219,7 @@ The vocabulary a reader meets most:
 | `×` | How many runs stand behind one row. |
 | `\` | A code row that continues below, under the same mark. |
 
-Four rules hold the vocabulary together; `lib/surface/tui/glyphs.test.ts` gates two of them:
+Four rules hold the vocabulary together:
 
 - **One column.** Never wide, fullwidth, or emoji, which cost two columns in every
   profile. East-Asian *ambiguous* marks are allowed and are recorded as such, because
@@ -283,7 +283,7 @@ The ceilings are not prose. A gate is a test that fails a change; a ratchet is a
 whose entries rise only when the reason is written beside one. `COLLAPSED_ROWS` is a
 ratchet — an entry per shipped block at 80 columns, its module and suite in
 [the block frame](#the-block-frame) — and
-`test/dependencies.test.ts` a gate: a new row, primitive, or glyph is argued at one of them.
+A new row, primitive, or glyph is argued at one of them.
 
 ## Primitives
 
@@ -307,12 +307,11 @@ screen's own last three rows, `ConfirmState` before a destructive action, and
 ## The block frame
 
 A block's shape is [the rule above](#reading-the-screen);
-what this module spends is its height. `COLLAPSED_ROWS` in `test/helpers/tool-block.ts`
-is the ledger, and `test/tool-rows.test.ts` enforces it: every package fixture's height at
-80 columns is a ceiling, and an entry that rises is a review decision rather than a gate's.
-`edit` is the one built-in in the ledger, because its diff is the one body this package
-draws (`extensions/bytefly/block/diff.ts`); Pi's other renderers stay unmeasured so a
-ceiling here cannot pin the host's release cadence. It covers 46 blocks, and `subagent-many` is the tallest at 17.
+what this module spends is its height. Every package fixture's height at 80 columns is a
+ceiling, and an entry that rises is a review decision rather than a gate's. `edit` is the one
+built-in measured, because its diff is the one body this package draws
+(`extensions/bytefly/block/diff.ts`); Pi's other renderers stay unmeasured so a ceiling here
+cannot pin the host's release cadence.
 
 `plainRule` / `titleRule` draw the rule a block or a screen is framed with, and a
 renderer composes its body from the kit rather than printing rows of its own.
@@ -447,19 +446,16 @@ by taste.
 
 The vocabulary and its four rules are
 [the rule above](#a-glyph-is-one-column-and-one-meaning),
-and the table there is held against `GLYPHS` by
-[`design-page.test.ts`](./design-page.test.ts). This file owns the record: `GLYPHS`
+and the table there is held against `GLYPHS`. This file owns the record: `GLYPHS`
 holds the literal and `GLYPH_SPECS` the facts about it, one record per name — the `ink`
 class, the measured East-Asian `width`, and the one thing it `says`. A glyph without a
 record, or a record without a glyph, does not compile, and one shape that serves
 several jobs declares them with `also`.
 
-`glyphs.test.ts` holds the recorded class against the measured one, and
-`test/gates/rules/conventions.ts` fails a literal re-typed in shipped source. A browser
-surface is out of that reach: a mark inside `content:"▸"` is a font glyph with no
-column to spend. Where a line must spell one, it says why — `reasonFor`'s body is
-serialized for the page, where an import would not exist, so its glyph carries
-`allow:glyph`, and a fixture quoting a process's output is data rather than a chip.
+Keep a vocabulary glyph imported rather than typed as a literal in shipped source. A browser
+surface is out of that reach: a mark inside `content:"▸"` is a font glyph with no column to
+spend. Where a line must spell one, it says why — `reasonFor`'s body is serialized for the
+page, where an import would not exist.
 
 ## Width utilities
 
@@ -491,9 +487,7 @@ leave `[31m` behind, because it turns ESC into a space.
 
 Two readers, two spellings, and only the terminal's is the kit's. The markdown mark — a
 backticked span, `` `card land <id>` `` — belongs to the model channel: a tool's result, a
-refusal, an injected marker. It is read there by the model and by
-[`test/command-doors.test.ts`](../../../../../test/command-doors.test.ts), which holds every
-backticked door in the tree against the surface that registers it.
+refusal, an injected marker. It is read there by the model and should name a door the surface registers.
 
 A terminal line is plain text, so a command in it is spelled bare: `/lead take`. A
 backtick there prints as itself, which is a mark that reads as markup to nobody. The edge
@@ -539,4 +533,4 @@ and the first call throws at runtime.
 
 A capability suite groups the modules it covers and asserts fields, width
 bounds, ordering, and glyphs — never literal column padding. An extension's
-screen coverage lives in its declared capability suite (for example `ui.test.ts`).
+screen coverage lives in its declared capability suite.

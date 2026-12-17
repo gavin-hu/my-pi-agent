@@ -14,7 +14,22 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { COVERS, VIEWPORT_WIDTH, fitsExpression } from "./shots/covers.ts";
 import { repo } from "./theme.ts";
-import { imageSize } from "../test/helpers/image.ts";
+
+const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+/** A picture's pixel size, read from its header rather than by decoding it. */
+function imageSize(file: string): { width: number; height: number } | undefined {
+	const bytes = readFileSync(file);
+	if (bytes.subarray(0, 8).equals(PNG_MAGIC)) return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
+	if (bytes.subarray(0, 4).toString("ascii") !== "RIFF") return undefined;
+	const chunk = bytes.subarray(12, 16).toString("ascii");
+	if (chunk === "VP8X") return { width: 1 + bytes.readUIntLE(24, 3), height: 1 + bytes.readUIntLE(27, 3) };
+	if (chunk === "VP8L") {
+		const bits = bytes.readUInt32LE(21);
+		return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff) };
+	}
+	return undefined;
+}
 
 /** The covers' directory, where the pages, their stylesheet and the PNGs live. */
 const coversDir = join(repo, "assets", "covers");

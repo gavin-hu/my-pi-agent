@@ -375,8 +375,8 @@ closePlanPagesAfterEach();
 				expect(await page.isDisabled("#refine")).toBe(true);
 				expect(await page.isDisabled("#save")).toBe(true);
 				expect(await page.isDisabled("#cancel")).toBe(false);
-				// The harness's tabs are a reduced-motion reader (test/helpers/browser.ts), so the ring is the
-				// static one: the arc closed into a ring, which states the turn without moving. The turning
+				// The harness's tabs are a reduced-motion reader, so the ring is the static one: the arc
+				// closed into a ring, which states the turn without moving. The turning
 				// branch is the sheet's, held in the kit's own suite.
 				expect(await ring(page)).toEqual({ animation: "none", on: true });
 

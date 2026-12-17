@@ -29,7 +29,7 @@ import {
 	type SpawnedProcess,
 	spawnOptions,
 } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
-import { CASE_BUDGET_MS } from "../test/helpers/budget.ts";
+import { CASE_BUDGET_MS } from "./check.ts";
 
 /** What every line this door prints starts with, so one of them is greppable in a transcript. */
 export const SUITE_PREFIX = "suite:";

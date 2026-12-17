@@ -59,9 +59,9 @@ statements rely on.
 
 Four pages splice the kit *inside* their one closure, so those fragments are `into` the page's own
 and their top-level graph is one node; the board is the page that exercises the order, because its
-class table binds `N` before the nine fragments that read it. [`packages/pi-bytefly-code/extensions/codebase/view/pages.test.ts`](../../../../pi-bytefly-code/extensions/codebase/view/pages.test.ts)
-runs each served script against a document that holds none of its markup, and refuses a page's list
-without the fragment that binds what it reads.
+class table binds `N` before the nine fragments that read it. Each served script runs against a
+document that holds none of its markup, and a page's list keeps the fragment that binds what it
+reads.
 
 ## One toolbar, one bar, one footer
 
@@ -116,17 +116,15 @@ needs one belongs with it. A page's hole it refuses too: a host fills its own to
 arrives, so one that comes in with the body is text nothing fills — and carrying it costs the
 *host's* name, which is how the board's `render` was blamed for a comment `reasonFor` held.
 
-Every `*_JS` constant crosses through it, and [`../../test/spliced-bodies.test.ts`](../../../../../test/spliced-bodies.test.ts)
-holds each site to that.
+Every `*_JS` constant crosses through it.
 
 ## The document's walk is one body, and two pages import it
 
 [`markdown-view.ts`](./markdown-view.ts) is the block half of Markdown — headings, paragraphs, fences,
 tables, lists, quotes — as one body, `MARKDOWN_VIEW_JS`, which a page splices into its own scope. The
 review's page splices it, and a card's note draws through it too, which is what makes the module a
-shared body rather than one page's private helper in a shared address: `test/gates/rules/shared-home.ts`
-derives a `lib/` module's home from who reaches it, so a second entrant is not a courtesy — it is the
-licence.
+shared body rather than one page's private helper in a shared address: a `lib/` module's home is
+derived from who reaches it, so a second entrant is not a courtesy — it is the licence.
 
 Three things the policy a page passes may differ on, and nothing else: `block`, a block the page draws itself (the plan's
 claim/proof row is its notation, not a document's), `heading`, the tag a heading takes or `null` for a
@@ -261,9 +259,9 @@ markup.
 `lib/base/html.ts` holds the brand a markup slot takes: `Html`, `raw()` for source this repository
 wrote, and `escaped()` for a value. Only `Html` reaches `docHead({head, body})`, so a plain string in
 a markup slot is a compile error rather than the forty-fifth string concatenation — the place an
-escape gets forgotten. `test/spliced-bodies.test.ts` keeps the string boundary honest on the other
-side: a spliced body names nothing of its own with a leading underscore, and spells none of the
-four forms `.replace` reads in a replacement.
+escape gets forgotten. Keep the string boundary honest on the other side: a spliced body names
+nothing of its own with a leading underscore, and spells none of the four forms `.replace` reads in
+a replacement.
 
 ## Keyboard
 
@@ -277,9 +275,8 @@ where they mean the same thing; the browse tree is one tab stop with arrows, and
 
 ## Tests
 
-[`bundle.test.ts`](./bundle.test.ts) holds the graph's refusals on fragments written for the case,
-and [`packages/pi-bytefly-code/extensions/codebase/view/pages.test.ts`](../../../../pi-bytefly-code/extensions/codebase/view/pages.test.ts) the four served scripts that are bundles. A
-module page is not in that table — nothing there resolves an `import` — so the plan review's guards
+[`bundle.test.ts`](./bundle.test.ts) holds the graph's refusals on fragments written for the case.
+A module page is not in that table — nothing there resolves an `import` — so the plan review's guards
 sit with its own script: the import block pinned, the kit names its body reads, and a browser suite
 that boots the served page. The kit's own
 markup, escaping and contract cases are in [`../web/web.test.ts`](../web/web.test.ts), which reads

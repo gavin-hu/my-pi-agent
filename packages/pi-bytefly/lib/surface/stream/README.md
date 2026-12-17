@@ -54,5 +54,4 @@ the stream.
 
 ## Tests
 
-[`client.test.ts`](./client.test.ts) drives the fold and the shell; [`server.test.ts`](./server.test.ts)
-holds the registry, the framing, the closed-tab grace, and the cadence.
+[`client.test.ts`](./client.test.ts) drives the fold and the shell.

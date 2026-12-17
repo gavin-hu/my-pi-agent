@@ -90,14 +90,14 @@ card({ action: "contract", id: "1", path: "<the path plan returned>",
   goal: "A retried delivery is accepted once",
   acceptance: "A duplicate event id returns 200 and writes nothing",
   scopeOut: "No new event types",
-  verify: "bun test test/webhook.test.ts && bun run check" })
+  verify: "bun test extensions/webhook/webhook.test.ts && bun run check" })
 ```
 
 The fourth line is not optional: a contract that names no command cannot be
 approved, because the spot-check would then be a sentence nobody can repeat. It
 ends in `bun run check` because the suite proves the rule and the check proves
-the tree the merge carries — format, `tsc`, the size gates and the sweeps — and
-the spot-check runs nothing else.
+the tree the merge carries — format, `tsc` and this branch's suites — and the
+spot-check runs nothing else.
 
 `path` is the file `plan` action `write` returned — not one retyped from another
 repository's store. It must be in this repository's plan store, and it must still
@@ -168,7 +168,7 @@ card({ action: "present", id: "1", root: "<the worktree>" })
 ```
 
 ```text
-board: #1 "Billing webhook accepts orders" spot-checked · `bun test test/webhook.test.ts && bun run check` passed in .pi/worktrees/webhook (worktree-webhook @ 3ccd9cd) · gavin was told · next: /board land 1
+board: #1 "Billing webhook accepts orders" spot-checked · `bun test extensions/webhook/webhook.test.ts && bun run check` passed in .pi/worktrees/webhook (worktree-webhook @ 3ccd9cd) · gavin was told · next: /board land 1
 ```
 
 The line adds what ran, where, and that it passed, because that is the one fact a
