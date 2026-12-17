@@ -22,7 +22,7 @@ import {
 	runner,
 	seal,
 	type Session,
-	signPlan as writePlan,
+	boardPlan as writePlan,
 } from "../../fixtures/board-signs.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { tempDir, withEnv } from "../../../../test/helpers/env.ts";
