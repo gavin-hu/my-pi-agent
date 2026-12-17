@@ -1,7 +1,7 @@
 /**
  * Full-page PNG capture with headless Chrome (dev tooling).
  *
- * Shared by `shots/plan-review.ts`, `shots/file-browse.ts`, and
+ * Shared by `shots/cards.ts`, `shots/covers.ts`, `capture/page.ts`, and
  * `tools/index.ts`: it drives the Chrome or Chromium this machine already
  * has through Playwright and captures the whole document — beyond the viewport —
  * in one shot, so a page taller than the window (a plan, a gallery of tool
@@ -50,7 +50,7 @@ export function chromeBinary(): string {
 }
 
 /** A headless browser a capture drives. */
-export interface BrowserHandle {
+interface BrowserHandle {
 	/** A fresh tab in this browser. */
 	newPage: Browser["newPage"];
 	/** Kill the browser and drop the connection; resolves in milliseconds. */
@@ -65,7 +65,7 @@ export interface BrowserHandle {
  * leave. `launchServer` is the only handle on that process: a SIGKILL drops the browser and its
  * helper processes in ten milliseconds, with Playwright still removing the profile it made.
  */
-export async function launchChrome(executablePath: string, args: readonly string[] = []): Promise<BrowserHandle> {
+async function launchChrome(executablePath: string, args: readonly string[] = []): Promise<BrowserHandle> {
 	const server = await chromium.launchServer({ executablePath, headless: true, args: [...args] });
 	const browser = await chromium.connect(server.wsEndpoint());
 	return {

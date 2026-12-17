@@ -23,7 +23,10 @@
  * `scripts/README.md`. The file name is what is required, never a bare basename a command happens to
  * repeat — `capture:code-review` read as documentation for `shots/code-review.ts` while the module had
  * no row at all, and four more (`changelog.ts`, `gate-lock.ts`, `screens/whole-window.ts`,
- * `boards-live.ts`) sat in the tree with none (#1396).
+ * `boards-live.ts`) sat in the tree with none (#1396). The reverse direction is held too: every `.ts`
+ * filename the Layout table names must still exist under `scripts/`, so a row a deletion left behind
+ * — the stale `shots/file-browse.ts` and `shots/code-review.ts` pair #1839 retired — is a red rather
+ * than a reader's dead end.
  *
  * The last case is what the format gate may walk: `biome.json` must exclude the root's `.pi/`
  * directory and must not exclude `**\/.pi/**`, which would match a worktree's own root.
@@ -104,7 +107,7 @@ function commandsIn(tree: Tree, path: string): string[] {
 
 export const scriptsSurface: Law = {
 	id: "scripts-surface",
-	why: "every command the docs, workflows and sources name is a declared script, the scripts table lists them all in the manifest's order, the order is the surface's, no pack declares scripts, and a name and a value say what they run",
+	why: "every command the docs, workflows and sources name is a declared script, the scripts table lists them all in the manifest's order, the order is the surface's, no pack declares scripts, a name and a value say what they run, and a Layout row names a module the tree holds",
 	check(tree: Tree): string[] {
 		const declared = declaredOf(tree);
 		const scripts = Object.keys(declared);
@@ -157,6 +160,37 @@ export const scriptsSurface: Law = {
 			const file = path.slice(path.lastIndexOf("/") + 1);
 			if (readme.includes(file)) continue;
 			problems.push(`${path}: no Layout row names it, so a contributor reading \`scripts/\` walks past the module`);
+		}
+
+		// The reverse direction: a Layout row that names a module the tree no longer holds is a dead end,
+		// and the forward check cannot see it because there is no file left to demand a row.
+		const scriptsModules = new Set(
+			tree
+				.paths()
+				.filter((path) => path.startsWith("scripts/") && path.endsWith(".ts"))
+				.map((path) => path.slice(path.lastIndexOf("/") + 1)),
+		);
+		const layoutLines = readme.split("\n");
+		const layoutAt = layoutLines.findIndex((line) => line.trim() === "## Layout");
+		if (layoutAt === -1) {
+			problems.push("scripts/README.md: no `## Layout` section, so the Layout table has nothing to read");
+		} else {
+			const rows: string[] = [];
+			for (const line of layoutLines.slice(layoutAt + 1)) {
+				if (line.startsWith("## ")) break;
+				if (line.trimStart().startsWith("|")) rows.push(line);
+			}
+			// Bare filenames only: the Layout rows also mention paths into `test/`, `lib/` and `fixtures/`,
+			// which are another tree's modules rather than a `scripts/` row's own.
+			const named = new Set(
+				rows.flatMap((line) => line.match(/(?<![A-Za-z0-9_./-])[A-Za-z0-9][A-Za-z0-9_.-]*\.ts\b/g) ?? []),
+			);
+			for (const name of named) {
+				if (scriptsModules.has(name)) continue;
+				problems.push(
+					`scripts/README.md: the Layout table names \`${name}\`, which no module under scripts/ has — a deleted file stayed in the row`,
+				);
+			}
 		}
 
 		for (const path of docs(tree)) {
@@ -245,14 +279,23 @@ export const scriptsSurface: Law = {
 		return problems;
 	},
 	broken(tree: Tree): Tree {
-		// A page that names a retired command, and a pack that declares one of its own: the hint a reader
-		// follows and the runner does not know, and the command a tarball would ship with no file behind it.
+		// A page that names a retired command, a pack that declares one of its own, and a Layout row naming
+		// a module the tree no longer holds: the hint a reader follows and the runner does not know, the
+		// command a tarball would ship with no file behind it, and the row the forward check cannot see.
+		const readme = tree.text("scripts/README.md") ?? "";
+		const stale = "| `shots/` | A page capture — `board.ts`, `file-browse.ts`. |";
+		const at = readme.indexOf("## Layout");
+		const brokenReadme =
+			at === -1
+				? `${readme}\n## Layout\n\n${stale}\n`
+				: `${readme.slice(0, at)}## Layout\n\n${stale}\n${readme.slice(at + "## Layout".length)}`;
 		return withFiles(tree, {
 			"docs/gap.md": "Run `bun run not-a-script` to see it.\n",
 			"packages/pi-bytefly-code/package.json": JSON.stringify({
 				name: "@gavin-hu/pi-bytefly-code",
 				scripts: { "check:format": "biome format ." },
 			}),
+			"scripts/README.md": brokenReadme,
 		});
 	},
 };
