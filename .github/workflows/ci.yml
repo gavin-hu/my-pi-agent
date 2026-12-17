@@ -54,6 +54,34 @@ jobs:
       - name: Run checks
         run: bun run check
 
+  # The rendered TUI and browser suites stay out of the three-OS check matrix:
+  # tui-e2e drives a headless frame, web-e2e needs a Chrome binary, and the pair
+  # takes minutes. One Linux runner covers both; ubuntu-latest ships Chrome at
+  # /usr/bin/google-chrome. The guard fails before running if Chrome is missing,
+  # so a skipped web suite cannot read as green.
+  e2e:
+    name: e2e (ubuntu-latest)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Require the browser web-e2e drives
+        run: test -x /usr/bin/google-chrome
+
+      - name: Run e2e suites
+        run: bun run e2e
+
   # Proves the package against the newest published Pi, not the versions the
   # lockfile pinned. Peer ranges stay "*" because the host supplies them, so this
   # job is the record of what the package was tested against: it prints the

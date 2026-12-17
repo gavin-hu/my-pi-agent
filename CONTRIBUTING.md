@@ -24,12 +24,17 @@ passes alone was load.
 |---|---|
 | `bun run format` | Rewrite formatting with Biome |
 | `bun run check:format` | Check formatting with Biome |
-| `bun run check:types` | `tsc --noEmit`, incremental into `.pi/cache/` |
+| `bun run check:types` | `tsc --noEmit` for the root and both e2e projects, incremental into `.pi/cache/` |
 | `bun test --timeout=60000` | The tests alone, serially with the gate's case budget |
 | `bun test --timeout=60000 <dir>` | One slice — `bun test --timeout=60000 packages/pi-bytefly/extensions/plan/` |
+| `bun run e2e` | Both e2e suites — headless TUI and Chrome-driven web |
+| `bun run e2e:tui` | The headless terminal suite in `tui-e2e/` |
+| `bun run e2e:web` | The browser suite in `web-e2e/` (skips without Chrome or `PI_CHROME`) |
 
 The landing gate is the direct chain `bun run check`: format, types and the whole test suite
-serially, the same command CI runs.
+serially, the same command CI runs. The e2e suites are named `*.e2e.ts`, outside `bun run
+check`'s discovery, and run as a separate ubuntu CI job; `e2e:tui` needs no browser, while
+`e2e:web` needs Chrome or `PI_CHROME` and skips naming it when absent.
 
 ## Branch flow
 
