@@ -6,6 +6,7 @@ bytefly.json
 settings.json
 cache/
 tmp/
+audit/
 worktrees/
 landing/
 memory.md
