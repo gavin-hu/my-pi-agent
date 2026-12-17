@@ -38,8 +38,6 @@ fields, so a path cannot become a flag and a ref cannot become an option.
 
 The checkout has a screen of its own, and so does the undo:
 
-<img src="../../assets/screens/outlives.png" alt="One turn that outlives the session: a `worktree list` block naming `tool-gallery · worktree-tool-gallery current, clean`, `feature-auth · worktree-feature-auth dirty (4), ahead 2` and `fix-typo · worktree-fix-typo merged, used 3d ago`, then a `memory → add (project): Prefers bun over npm` block answering `Added to project memory` — the tree and the notes both kept" width="1740" height="931">
-
 ## Try it
 
 ```text

@@ -9,8 +9,8 @@
 
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
-import { CARDS, fitsExpression, VIEWPORT_WIDTH } from "./shots/cards.ts";
+import { basename, join } from "node:path";
+import { CARDS, fitsExpression, parseArgs as parseCardArgs, VIEWPORT_WIDTH } from "./shots/cards.ts";
 import { repo } from "./theme.ts";
 import { imageSize } from "../test/helpers/image.ts";
 
@@ -73,6 +73,44 @@ function declaredTwice(list: readonly string[]): string[] {
  * holds every one of them and `bun run sync:palette` writes them; what is left here is the fact the
  * copy has to keep — one palette, dark, with no second one hiding behind a preference.
  */
+describe("posting card shot arguments", () => {
+	test("captures every card at 2x by default", () => {
+		const options = parseCardArgs([]);
+		expect(options.cards).toEqual(Object.keys(CARDS));
+		expect(options.out).toBe("");
+		expect(options.scale).toBe(2);
+		expect(options.waitMs).toBe(8000);
+	});
+
+	test("naming a card captures only it, and the flags override the defaults", () => {
+		const options = parseCardArgs(["graphic", "-o", "shot.png", "--scale", "1", "--wait", "100"]);
+		expect(options.cards).toEqual(["graphic"]);
+		expect(basename(options.out)).toBe("shot.png");
+		expect(options.scale).toBe(1);
+		expect(options.waitMs).toBe(100);
+	});
+
+	test("several cards may be named at once, in the order given", () => {
+		// The board pair is captured together in practice; the default set is no longer
+		// the only way to ask for more than one card.
+		expect(parseCardArgs(["board", "team"]).cards).toEqual(["board", "team"]);
+	});
+
+	test("rejects a fixed width, an unknown card, and one output for two cards", () => {
+		const invalid: ReadonlyArray<readonly [argv: string[], message: string]> = [
+			[["--width", "900"], "--width is fixed: a card sizes itself in its own stylesheet"],
+			[["poster"], 'unknown card "poster"; expected flow, graphic, board'],
+			[["-o", "shot.png"], "-o names one file; capture one card at a time"],
+			[["board", "team", "-o", "shot.png"], "-o names one file; capture one card at a time"],
+			[["--theme", "sepia"], "--theme must be light or dark"],
+			[["--nope"], "unknown option --nope"],
+		];
+		for (const [argv, message] of invalid) {
+			expect(() => parseCardArgs(argv), argv.join(" ")).toThrow(message);
+		}
+	});
+});
+
 describe("posting card palette", () => {
 	test("is one palette, dark by construction, with none hidden behind a preference", () => {
 		// A page opened from `file://` carries the palette its own `:root` states: there is no served

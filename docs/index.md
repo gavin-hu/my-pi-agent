@@ -6,8 +6,6 @@ writes no installed file — Pi discovers everything through the package's own m
 the pack upgrades like any other package. Everything in it is optional and independently
 switchable.
 
-<img src="./assets/screens/chrome.webp" width="1280" height="685" alt="The my-pi-agent header, footer, and transcript blocks" fetchpriority="high">
-
 ## Install
 
 Requires a working Pi installation; `git` on `PATH` is needed by `worktree` and `rewind`,

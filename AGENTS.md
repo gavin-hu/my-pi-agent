@@ -4,8 +4,7 @@
 over four packs, and on npm the compatibility install for anyone already on it. The root
 `package.json`'s `pi` manifest is the git-install surface and the tree's own definition; on npm
 five names are staged out of `packages/pi-bytefly` by `scripts/stage.ts`, which is the only
-step between the sources and a tarball, and each pack stages with the extension pages and
-screenshots it owns.
+step between the sources and a tarball, and each pack stages with the extension pages it owns.
 
 [`CONTRIBUTING.md`](./CONTRIBUTING.md) owns the workflow — branch flow, checks, commit
 format, page templates, tool fields, one doc per audience, release — and

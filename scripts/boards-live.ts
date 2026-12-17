@@ -5,7 +5,7 @@
  *
  * A suite draws a frame; it cannot see a **slot**. Pi mounts a screen in the dock's editor slot and
  * draws the pack's bar under it, so a screen priced from the terminal overruns by the bar's height
- * and loses its own bottom — the hint row and the closing rule. `scripts/screens` cannot catch that
+ * and loses its own bottom — the hint row and the closing rule. `bun run check` cannot catch that
  * either, because its fixtures place a frame and no dock. So this drives the built package in tmux:
  * one board per capture, every place via `Tab`, and four assertions per capture:
  *

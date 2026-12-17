@@ -15,8 +15,6 @@ This page is the map: one row per extension, and a link to the page that owns it
 those pages under [`docs/extensions/`](./docs/extensions/) says what the extension does, how
 to try it, and every name it answers to.
 
-![A Pi terminal wearing bytefly: the goal and todo rails, a card taken on the team's board, the review page codebase serves, the port serve holds, the WeChat bridge in the footer, and the seat, the worktree, the spend and the model](assets/screens/pack.png)
-
 ## Contents
 
 - [Why this pack](#why-this-pack)
@@ -144,11 +142,7 @@ and [`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) its light
 optional automatic light/dark switching. Installing the pack does not change
 your theme: pick one through `/settings` → **Theme** (or `/bytefly settings` →
 **Theme**), or set `"theme"` in Pi's `settings.json` to
-`"bytefly-light/bytefly-dark"` for switching. The screenshot above uses `bytefly-dark`.
-
-Frames come from [`assets/screens/`](./assets/screens/), and the pages under
-[`docs/extensions/`](./docs/extensions/) use them where a screen shows what the
-extension does.
+`"bytefly-light/bytefly-dark"` for switching.
 
 ## What runs on its own
 

@@ -7,10 +7,6 @@ holding one*, and the second is *what did somebody just say*. This extension is 
 who is here, `card` works the cards, `team` carries the mail, and `/lead` moves the seat that signs.
 They were three extensions — `board`, `session-bus` and `team` — and are one, because a join is the precondition all three obey.
 
-![the round's window on its Works tab](../../assets/screens/board.png)
-![the roster sheet over the Works tab](../../assets/screens/team.png)
-![the Mails tab of the same window](../../assets/screens/mail.png)
-
 - **One round per repository**: membership, cards, mail, claims and the seat live in one directory, so
   the mail count, the ringed card and the footer chip cannot disagree.
 - **A name is a record**: it lives on the session's own member file, so a `/resume` and a rename cannot

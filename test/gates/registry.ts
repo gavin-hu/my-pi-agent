@@ -24,7 +24,6 @@ import { docsParity } from "./rules/docs-parity.ts";
 import { drift } from "./rules/drift.ts";
 import { entryBudget } from "./rules/entry-budget.ts";
 import { fixtures } from "./rules/fixtures.ts";
-import { heroAlt } from "./rules/hero-alt.ts";
 import { importCycles } from "./rules/import-cycles.ts";
 import { installRowsLaw } from "./rules/install-rows.ts";
 import { layout } from "./rules/layout.ts";
@@ -72,7 +71,6 @@ export const LAWS: readonly Law[] = [
 	drift,
 	entryBudget,
 	fixtures,
-	heroAlt,
 	importCycles,
 	installRowsLaw,
 	layout,
