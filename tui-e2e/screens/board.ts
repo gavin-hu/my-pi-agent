@@ -42,6 +42,21 @@ export class BoardScreen {
 		return await this.command("team");
 	}
 
+	/** `/board hold <id> --why <sentence>` — the person's brake on one card. */
+	async hold(id: string, why: string): Promise<{ notices: Array<{ message: string; kind?: string }> }> {
+		return await this.command("board", `hold ${id} --why ${why}`);
+	}
+
+	/** `/board lift <id>` — the person's release of their own hold. */
+	async lift(id: string, why?: string): Promise<{ notices: Array<{ message: string; kind?: string }> }> {
+		return await this.command("board", why === undefined ? `lift ${id}` : `lift ${id} --why ${why}`);
+	}
+
+	/** `/next` — the session boundary. */
+	async next(): Promise<{ notices: Array<{ message: string; kind?: string }> }> {
+		return await this.command("next");
+	}
+
 	/** Call the registered `card` tool and paint its real call and result components. */
 	async callCard(args: Record<string, unknown>, options: { expanded?: boolean } = {}): Promise<ToolExchange> {
 		const exchange = await this.host.callTool("card", args, options);
