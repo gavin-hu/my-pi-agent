@@ -377,7 +377,6 @@ function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = fa
 		if (card.contract.verify !== undefined) lines.push(`  verify: ${card.contract.verify}`);
 		else if (!terminal(card.lane)) lines.push(`  verify: ${CONTRACT_LINE_OWED}`);
 		if (card.contract.authority !== undefined) lines.push(`  authority: ${card.contract.authority}`);
-		if (card.contract.waiver !== undefined) lines.push(`  waiver: ${card.contract.waiver}`);
 		if (card.contract.deps !== undefined) lines.push(`  deps: ${card.contract.deps}`);
 		if (card.contract.tests !== undefined) lines.push(`  tests: ${card.contract.tests}`);
 		if (card.contract.paths !== undefined) lines.push(`  paths: ${card.contract.paths}`);
@@ -392,15 +391,12 @@ function detailLines(card: Card, board?: BoardIndex, now?: number, planGone = fa
 		);
 	}
 	if (card.review !== undefined) {
-		const reason = card.review.byInstruction;
 		// The sign says what ran and what it exited with, in the one sentence the person's line and the
 		// page's dialog print too: `round-text.ts` owns the words, so three surfaces cannot disagree
 		// about which tree a spot-check proved.
 		const happened = ranClause(card.review.verified);
 		const review = speaks(card, "review");
-		lines.push(
-			`  reviewed: ${card.review.by}${reason === undefined ? "" : ` · by instruction: ${reason}`}${happened}${notTold(review, card)}${staleMark(card.review, review)}`,
-		);
+		lines.push(`  reviewed: ${card.review.by}${happened}${notTold(review, card)}${staleMark(card.review, review)}`);
 	}
 	// The merge the review became, beside the sign it came from: the one question a finished card
 	// could not answer before — which commit is this — is answered without leaving the transcript.

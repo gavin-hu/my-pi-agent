@@ -295,7 +295,7 @@ describe("the pinned frame", () => {
 		expect(lines.length).toBe(24);
 		expect(lines.filter((line) => line.trim() !== "")).toEqual([
 			"Bytefly · Extensions ───────────────────────────────────────────────── all clear",
-			"  Extensions 2 · Skills 0 · Settings 16",
+			"  Extensions 2 · Skills 0 · Settings 15",
 			"  npm:pkg (user) (2)",
 			"❯ ◼   memory",
 			"  ◼   plan",
@@ -311,7 +311,7 @@ describe("the pinned frame", () => {
 		expect(lines.length).toBe(24);
 		expect(lines.filter((line) => line.trim() !== "")).toEqual([
 			"Bytefly · Extensions ───────── all clear",
-			"  Extensions 2 · Skills 0 · Settings 16",
+			"  Extensions 2 · Skills 0 · Settings 15",
 			"  npm:pkg (user) (2)",
 			"❯ ◼   memory",
 			"  ◼   plan",

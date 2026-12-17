@@ -37,7 +37,6 @@ describe("settings catalogue", () => {
 			"team.wip.execute",
 			"team.wip.perOwner",
 			"team.pen.authority",
-			"team.pen.waiver",
 			"team.names",
 		]);
 		expect(SETTING_ROWS.length).toBe(MAX_SETTING_ROWS);
@@ -59,7 +58,6 @@ describe("settings catalogue", () => {
 			"Notifications",
 			"Session",
 			"Session",
-			"Team",
 			"Team",
 			"Team",
 			"Team",
@@ -106,7 +104,6 @@ describe("settings catalogue", () => {
 			["team.wip.execute", "5", "5", "default"],
 			["team.wip.perOwner", "1", "1", "default"],
 			["team.pen.authority", "person", "A person signs", "default"],
-			["team.pen.waiver", "off", "A check is needed", "default"],
 			["team.names", "gavin,tom,jack,mike,sam", "gavin, tom, jack, mike, sam", "default"],
 		]);
 

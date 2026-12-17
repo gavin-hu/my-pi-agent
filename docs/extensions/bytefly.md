@@ -114,16 +114,16 @@ repository's git checkout counts as the pack too. It caches the result in `~/.pi
 
 ## Settings
 
-The screen is the catalogue: the sixteen descriptors in screen order. Those are the preferences a session
-changes: sixteen preferences across four headings (Setup, Notifications, Session, Team) plus the
-fourteen `bytefly.json` rows it writes, all listed in both scopes. A heading names a job, not a section: **Team**
-holds the three WIP limits, the pen's two words and the names it draws from — **Plan limit**, **Execute limit**,
-**Cards per session**, **Who signs**, **Spot-check waiver**, **Names**. A heading whose extension this install does not have says so —
-`Team (6) · not installed` — while its rows stay listed and editable, and `/` plus `not installed` finds it. One
+The screen is the catalogue: the fifteen descriptors in screen order. Those are the preferences a session
+changes: fifteen preferences across four headings (Setup, Notifications, Session, Team) plus the
+thirteen `bytefly.json` rows it writes, all listed in both scopes. A heading names a job, not a section: **Team**
+holds the three WIP limits, the pen's authority and the names it draws from — **Plan limit**, **Execute limit**,
+**Cards per session**, **Who signs**, **Names**. A heading whose extension this install does not have says so —
+`Team (5) · not installed` — while its rows stay listed and editable, and `/` plus `not installed` finds it. One
 row above the catalogue is the screen's own — **Where changes are written**, the scope every write uses, not a
-preference any file holds. It is capped at sixteen rows so the screen fits a 32-row terminal: nine rows of frame,
+preference any file holds. It is capped at fifteen rows so the screen fits a 32-row terminal: nine rows of frame,
 the scope row, the settings, and the two rows the footer under it keeps. A shorter terminal scrolls the list, not
-the frame. The text listing keeps its own headline, `bytefly: Settings · Project · 16 settings`.
+the frame. The text listing keeps its own headline, `bytefly: Settings · Project · 15 settings`.
 
 To switch the extension off, toggle `bytefly` in `/bytefly`: Pi's own header,
 footer, and tool blocks take over, and every other extension keeps working.

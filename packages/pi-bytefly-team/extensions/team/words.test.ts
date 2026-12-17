@@ -45,7 +45,7 @@ describe("/board's words", () => {
 		expect(BOARD_WORDS.map((entry) => long(entry))).toEqual([
 			"open",
 			"close",
-			"sign <id> --why <sentence>",
+			"sign <id>",
 			"hold <id> --why <sentence>",
 			"lift <id> --why <sentence>",
 			"land <id>",
@@ -109,13 +109,13 @@ describe("/board's words", () => {
 		// The scan is the row's, so a mistyped flag is refused rather than read as a card's tail and
 		// silently dropped: the sign would go through while the person believed it had applied.
 		const { notifications } = await run("sign 4 --rote x");
-		expect(notifications.at(-1)).toBe("board: sign takes no --rote — try --why <sentence>");
+		expect(notifications.at(-1)).toBe("board: sign takes no --rote — it takes none: /board sign <id>");
 	});
 
 	test("refuses a flag whose value was left off, before any store is opened", async () => {
 		// `--why` owns the rest of the line, so its value is the one that can go missing.
-		const { notifications } = await run("sign 4 --why");
-		expect(notifications.at(-1)).toBe("board: sign --why needs the one line saying why");
+		const { notifications } = await run("lift 4 --why");
+		expect(notifications.at(-1)).toBe("board: lift --why needs the one line saying why");
 	});
 
 	test("refuses a word the row does not take, by counting its slots", async () => {

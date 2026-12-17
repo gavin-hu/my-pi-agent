@@ -155,7 +155,7 @@ notice 提示 `pi update --extensions`；Pi 自身的新版本则提示 `pi upda
 
 所有扩展设置都在一个文档 `bytefly.json` 中，从 `<agent-dir>/bytefly.json` 读取，并与检出区
 根目录的 `.pi/bytefly.json` 合并（项目优先），位于一个以扩展名命名的顶层 section 下。
-多数扩展完全无需配置，需要配置的那些正是 `/bytefly` 里一次会话会改动的十六项设置，
+多数扩展完全无需配置，需要配置的那些正是 `/bytefly` 里一次会话会改动的十五项设置，
 每一项都是这里的一个键。
 [`docs/configuration.md`](./docs/configuration.md) 给出解析规则、设置界面操作方式，
 以及每个键的类型、默认值和取值范围。

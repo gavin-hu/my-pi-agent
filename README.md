@@ -166,7 +166,7 @@ cache, [`docs/security.md`](./docs/security.md) the trust boundaries.
 Every extension setting lives in one document, `bytefly.json`, read from
 `<agent-dir>/bytefly.json` and merged with the checkout root's `.pi/bytefly.json` (project
 wins), under a top-level section named for the extension. Most extensions need no
-configuration at all, and the ones that do are the sixteen preferences a session changes in
+configuration at all, and the ones that do are the fifteen preferences a session changes in
 `/bytefly`, each of which is one key here.
 [`docs/configuration.md`](./docs/configuration.md) has the resolution rules, the settings
 screen walkthrough, and every key with its type, default, and bounds.

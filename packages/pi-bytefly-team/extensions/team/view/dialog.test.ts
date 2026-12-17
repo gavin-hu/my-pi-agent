@@ -169,7 +169,7 @@ describe("the dialog's client", () => {
 		// The contract is a block instead, so the ladder never writes its rows: three lines at
 		// body size, which a card without a contract leaves hidden, and the command above them.
 		expect(BOARD_CLIENT_JS).toContain(
-			'var CONTRACT_ROWS = ["goal", "acceptance", "scope-out", "verify", "authority", "waiver", "deps", "tests", "paths"];',
+			'var CONTRACT_ROWS = ["goal", "acceptance", "scope-out", "verify", "authority", "deps", "tests", "paths"];',
 		);
 		expect(BOARD_CLIENT_JS).toContain('setRow(rowId, line !== "", line, line === "" ? undefined : line);');
 		// The dialog opens with the card face's reason sentence, from the same body, and steps
@@ -192,11 +192,10 @@ describe("the dialog's client", () => {
 		expect(BOARD_CLIENT_JS).toContain('" \\u00b7 the wording changed"');
 		expect(BOARD_CLIENT_JS).toContain("board.speaks = speaks");
 		expect(BOARD_CLIENT_JS).toContain('board.reasonTone("approval")');
-		// A spot-check says who and when, and says so when the close was made by instruction: the
-		// reason itself is the reason line above it, which is the shared body.
-		expect(BOARD_CLIENT_JS).toContain(
-			'reviewed.byInstruction !== undefined ? " \\u00b7 by instruction" : ranClause(reviewed.verified)',
-		);
+		// A spot-check says who and when: a legacy byInstruction record is not displayed.
+		expect(BOARD_CLIENT_JS).toContain('" by " + reviewed.by + ranClause(reviewed.verified)');
+		expect(BOARD_CLIENT_JS).not.toContain("reviewed.byInstruction");
+		expect(BOARD_CLIENT_JS).not.toContain("· by instruction");
 		// What ran is drawn from the sign's own record, through the one body the transcript prints: the
 		// page carries that source, so a wording cannot land on one surface and not the other. The
 		// body's words are `round-text.test.ts`'s to pin — it runs the browser copy against the module
