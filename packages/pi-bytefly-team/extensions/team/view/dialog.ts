@@ -68,7 +68,7 @@ __SHORTEN_PATH__
   var SECTIONS = ["contract", "start", "links", "record"];
 
   /** The promise's rows, which the section's own rule hides with the heading. */
-  var CONTRACT_ROWS = ["goal", "acceptance", "scope-out", "verify", "authority", "waiver", "deps", "tests", "paths"];
+  var CONTRACT_ROWS = ["goal", "acceptance", "scope-out", "verify", "authority", "deps", "tests", "paths"];
 
   /**
    * What the sign's run was, as the clause under the rung: the command, the tree, the exit, and the
@@ -215,7 +215,7 @@ __NOTE_POLICY__
     // would be the same fact said twice, once with nothing in it.
     // The row's name is the document's id; the record's is the contract field, and the two agree
     // except on the third line, which the ladder spells "scope-out".
-    var CONTRACT_INPUT = { goal: "goal", acceptance: "acceptance", "scope-out": "scopeOut", verify: "verify", authority: "authority", waiver: "waiver", deps: "deps", tests: "tests", paths: "paths" };
+    var CONTRACT_INPUT = { goal: "goal", acceptance: "acceptance", "scope-out": "scopeOut", verify: "verify", authority: "authority", deps: "deps", tests: "tests", paths: "paths" };
     for (var f = 0; f < CONTRACT_ROWS.length; f++) {
       var row = CONTRACT_ROWS[f];
       var line = contract === undefined ? "" : contract[CONTRACT_INPUT[row]] || "";
@@ -266,7 +266,7 @@ __NOTE_POLICY__
       reviewed !== undefined,
       reviewed === undefined
         ? ""
-        : stampedRow("", reviewed.at, "reviewed {age}", " by " + reviewed.by + (reviewed.byInstruction !== undefined ? " \u00b7 by instruction" : ranClause(reviewed.verified)))
+        : stampedRow("", reviewed.at, "reviewed {age}", " by " + reviewed.by + ranClause(reviewed.verified))
     );
 
     // The merge the review became, as a rung of its own: the transcript prints landed: beside the

@@ -67,20 +67,12 @@ export const LEGACY_PATHS: ReadonlyArray<readonly [from: ConfigPath, to: ConfigP
 		["team", "pen", "authority"],
 	],
 	[
-		["board", "waiver"],
-		["team", "pen", "waiver"],
-	],
-	[
 		["board", "gate"],
 		["team", "land", "gate"],
 	],
 	[
 		["pen", "who"],
 		["team", "pen", "authority"],
-	],
-	[
-		["pen", "waiver"],
-		["team", "pen", "waiver"],
 	],
 	[
 		["pen", "gate"],
@@ -101,15 +93,19 @@ export const LEGACY_PATHS: ReadonlyArray<readonly [from: ConfigPath, to: ConfigP
 ];
 
 /**
- * A key no loader reads any more, and the section it is dropped from.
+ * A key no loader reads any more, and the path it is dropped from.
  *
  * The lead is the seat's role since #1121, not a configured name, so `team.lead` is retired. A file
  * from before the team moved may still carry `board.lead`, and that spelling is retired where it
- * lies rather than moved first: moving it would write a key this same pass has to delete.
+ * lies rather than moved first: moving it would write a key this same pass has to delete. The
+ * waiver was removed outright, so every spelling of it is retired rather than moved forward.
  */
-export const RETIRED_KEYS: ReadonlyArray<readonly [section: string, key: string]> = [
+export const RETIRED_KEYS: ReadonlyArray<ConfigPath> = [
 	["board", "lead"],
 	["team", "lead"],
+	["board", "waiver"],
+	["pen", "waiver"],
+	["team", "pen", "waiver"],
 ];
 
 export interface MigrateOptions {
@@ -175,10 +171,10 @@ export function migrateDocument(document: Record<string, unknown>): {
 		changed = true;
 	}
 
-	for (const [section, key] of RETIRED_KEYS) {
-		if (!hasPath(next, [section, key])) continue;
-		deletePath(next, [section, key]);
-		retired.push(`#${section}.${key}`);
+	for (const path of RETIRED_KEYS) {
+		if (!hasPath(next, path)) continue;
+		deletePath(next, path);
+		retired.push(`#${path.join(".")}`);
 		changed = true;
 	}
 

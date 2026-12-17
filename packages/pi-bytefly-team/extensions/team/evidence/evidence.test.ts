@@ -58,13 +58,13 @@ describe("recordedRuns", () => {
 
 	test("a card with no record, or a record with no run, contributes nothing", () => {
 		const bare = { id: "9", title: "t", lane: "backlog" } as unknown as Card;
-		const waived = {
+		const legacy = {
 			id: "8",
 			title: "t",
 			lane: "done",
 			review: { by: "ann", at: 5, byInstruction: "reason" },
 		} as unknown as Card;
-		expect(recordedRuns([bare, waived])).toEqual([]);
+		expect(recordedRuns([bare, legacy])).toEqual([]);
 	});
 });
 

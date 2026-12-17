@@ -19,7 +19,6 @@ import {
 	DROPPED,
 	doneOf,
 	executing,
-	finished,
 	LEAD,
 	NOW,
 	OTHER,
@@ -73,15 +72,6 @@ describe("a spot-check of a card whose contract names a command", () => {
 		expect(
 			refusal(applyOp(presentedReview(card, run(VERIFY, 1)), { kind: "review" }, PERSON, NOW, boardOf(card))),
 		).toContain(`\`${VERIFY}\` exited 1`);
-	});
-
-	test("refuses an override on a card it could still spot-check, because no waiver is granted", () => {
-		// A close by instruction in `execute` is a waiver, and a board that has not said `lead` closes its
-		// executions with a spot-check: the refusal names the word rather than the keyboard.
-		const card = verifying();
-		expect(
-			refusal(applyOp(card, { kind: "review", override: "closed on my instruction" }, PERSON, NOW, boardOf(card))),
-		).toContain("`team.pen.waiver`");
 	});
 });
 
@@ -288,53 +278,6 @@ describe("review", () => {
 		);
 		expect(card.review).toMatchObject({ by: PERSON_SIGN, at: NOW });
 		expect(card.notes.at(-1)).toEqual({ by: PERSON.label, at: NOW, text: "Ships; the docs line is still wrong." });
-	});
-});
-
-describe("a spot-check made by instruction", () => {
-	/** A finished card with no sign on it: the record a close outside the gate leaves behind. */
-	function closedByHand(): Card {
-		return { ...finished(), review: undefined };
-	}
-
-	test("signs a finished card nobody signed, and keeps the line saying why", () => {
-		const card = stepOf(closedByHand(), { kind: "review", override: "Closed on my instruction for 0.22.0." }, PERSON);
-		expect(card.review).toMatchObject({
-			byInstruction: "Closed on my instruction for 0.22.0.",
-		});
-	});
-
-	test("refuses an override with no reason, on a card with no execution, and with no waiver granted", () => {
-		const card = closedByHand();
-		expect(refusal(applyOp(card, { kind: "review", override: "   " }, PERSON, NOW, boardOf(card)))).toBe(
-			"override needs the one line saying why.",
-		);
-		// The lane, the grant and the empty presentation are `lead.test.ts`'s: they are the ladder's
-		// refusals rather than the sign's behaviour.
-	});
-
-	test("keeps the holder out, and never rewrites a sign already there", () => {
-		const card = closedByHand();
-		expect(
-			refusal(applyOp(card, { kind: "review", override: "closed on my instruction" }, CORE, NOW, boardOf(card))),
-		).toContain("spot-checked by somebody who does not hold it");
-		// Every card that finished through the gate carries a spot-check, so an override on one is
-		// a second signature rather than a record of the close that happened.
-		const gated = finished();
-		expect(
-			refusal(applyOp(gated, { kind: "review", override: "closed on my instruction" }, PERSON, NOW, boardOf(gated))),
-		).toBe("#4 is already spot-checked by the person; an override signs a card that has no sign.");
-	});
-
-	test("the same signer saying it again writes nothing, and a note still lands", () => {
-		const reason = "closed on my instruction";
-		const closed = stepOf(closedByHand(), { kind: "review", override: reason }, PERSON);
-		expect(accepted(applyOp(closed, { kind: "review", override: reason }, PERSON, NOW, boardOf(closed))).changed).toBe(
-			false,
-		);
-		const noted = stepOf(closed, { kind: "review", override: reason, text: "for the record" }, PERSON);
-		expect(noted.review).toEqual(closed.review);
-		expect(noted.notes.at(-1)?.text).toBe("for the record");
 	});
 });
 
