@@ -6,6 +6,7 @@
  * its three ends — `release.html`, the version poster whose five panels are
  * what the writer reads instead of a diff — `split.html`, the four packages the one
  * install splits into, one column each, with the all-in-one still in the footer — the
+ * team workflow's three swum lanes — the
  * black-box article's hero and
  * tail, and the agent-team article's hero. Every card is captured by
  * `capture:cards` at 1200×675, except the ends card, which takes the 1200×1500
@@ -340,6 +341,12 @@ body {
  * stands 36px shorter again: three lanes, one row of nodes, and two floor notes. */
 .diagram--wechat {
 	height: 344px;
+}
+
+/* The workflow card's three swimlanes over five stages draw at the SVG's own 380px;
+ * the compact title and the strip leave room for every lane's note. */
+.diagram--workflow {
+	height: 380px;
 }
 
 /* The ends card is the portrait, so its drawing is measured in the room a 1500px
