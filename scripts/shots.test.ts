@@ -1,7 +1,7 @@
 /**
  * The shot scripts' selectors, held to the pages they drive.
  *
- * A capture is asked for in words — `capture:board`, `capture:plan` — and the script behind it
+ * A capture is asked for in words — `capture:plan` — and the script behind it
  * waits on a class or an id it names in a string. Nothing type-checks a string, so a rename
  * reaches a shot script only when somebody runs it: the board's shell moved `.board-card` to
  * `.board-row` and this file's subject, `--dialog card`, threw "Cannot read properties of null"
@@ -21,11 +21,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BOARD_CLIENT_JS } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
-import { REVIEW_CLIENT_JS as CODE_REVIEW_CLIENT_JS } from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/review/client.ts";
-import { CLIENT_JS as BROWSE_CLIENT_JS } from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/browse/client.ts";
 import { REVIEW_CLIENT_JS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-client.ts";
-import { boardDocument } from "../test/helpers/board-document.ts";
 
 const ROOT = join(import.meta.dir, "..");
 
@@ -65,14 +61,6 @@ function source(rel: string): string {
  * written as a template literal, whose classes never reach a bundle.
  */
 const PAGES: Readonly<Record<string, () => string>> = {
-	/**
-	 * Three shots, two documents: the board is `works`, the roster shot is `works` again — `?view=roster` is
-	 * an alias the server resolves to the works document, with the sheet drawn over it — and the desk is
-	 * `mails`. Named shot by shot, so a selector that belongs to one of them cannot be held against another
-	 * by accident, and a fourth shot cannot be added without saying which document it renders.
-	 */
-	"scripts/shots/board.ts": () =>
-		[boardDocument("works"), boardDocument("works"), boardDocument("mails"), BOARD_CLIENT_JS].join("\n"),
 	"scripts/shots/plan-review.ts": () =>
 		[
 			source("packages/pi-bytefly/extensions/plan/web/web-page.ts"),
@@ -80,31 +68,17 @@ const PAGES: Readonly<Record<string, () => string>> = {
 			source("packages/pi-bytefly/lib/surface/page/frame.ts"),
 			REVIEW_CLIENT_JS,
 		].join("\n"),
-	// The one page's shot: three drawings, so its rows are read off both of them and the frame
-	// they share — a selector that named only the diff would pass a tree that stopped drawing.
-	"scripts/shots/codebase.ts": () =>
-		[
-			source("packages/pi-bytefly-code/extensions/codebase/view/browse/html.ts"),
-			source("packages/pi-bytefly-code/extensions/codebase/view/review/page.ts"),
-			source("packages/pi-bytefly/lib/surface/page/frame.ts"),
-			BROWSE_CLIENT_JS,
-			CODE_REVIEW_CLIENT_JS,
-		].join("\n"),
 };
 
 describe("the shot scripts' selectors", () => {
 	test("finds the selectors it claims to check", () => {
-		// A parser that stopped matching would make every case below vacuous: the board script
-		// alone hands four literals to a query, one of them the click that opens the dialog.
+		// A parser that stopped matching would make every case below vacuous.
 		for (const [script, page] of Object.entries(PAGES)) {
 			const found = selectorsIn(source(script));
 			expect(found.length, script).toBeGreaterThan(0);
 			expect(namesIn(found.join(" ")).length, script).toBeGreaterThan(0);
 			expect(page().length, script).toBeGreaterThan(1_000);
 		}
-		// The board script is the one that both waits and clicks: four literals, one of them the
-		// dialog click that broke.
-		expect(selectorsIn(source("scripts/shots/board.ts")).length).toBeGreaterThan(2);
 	});
 
 	for (const [script, page] of Object.entries(PAGES)) {

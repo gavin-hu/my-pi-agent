@@ -2,8 +2,6 @@
 
 > Ships in [`@gavin-hu/pi-bytefly-code`](../packages/pi-bytefly-code.md).
 
-<img src="../../assets/screens/codebase-browse.png" alt="The tree drawing: the switch with Browse current and Review counting 3, the quick open beside it, the file tree in the rail with fold all at its foot, and the listing — .git, docs, src and the three files — with the footer naming the root" width="1280" height="446">
-
 **Browse** and **Review** are two drawings of one working directory on the session's one port: the
 first reads the tree and its files, the second a branch, the index or the worktree as a diff you
 comment on line by line. Neither writes to your tree: a comment is a draft until you send it. Both
@@ -94,10 +92,6 @@ view, and an open page patches its tags and rows from the stream.
 **What a comment anchors to.** A path, a side, and a line the comparison draws — a span's end and
 the rows it quotes — checked against the snapshot and refused once the tree moves; a send, a
 delete and a mark land anyway. A deleted line's ref says `path:5 (old)`.
-
-<img src="../../assets/screens/codebase-review.png" alt="The diff drawing: one filter head over the shared rail — filter, All/Commented, the review's progress and the file count — the three changed files as rows with their totals, the diff's full column with two draft comments under the lines they name, the comparison control naming the whole change and Send feedback at the control row's right end" width="1280" height="910">
-
-<img src="../../assets/screens/codebase-file.png" alt="The review page in its whole-file mode: the shared rail and the comparison still around the pane, the head naming the mode and the side it is drawn on and offering the other, the file's whole text in the kit's counted panel with the sixth line marked, and Send feedback at the control row" width="1280" height="403">
 
 ## Limits
 

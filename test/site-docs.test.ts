@@ -3,8 +3,8 @@
  *
  * The site is Markdown, a JSON navigation table, and Liquid templates, and no
  * compiler reads any of it: a page with no navigation row disappears from the
- * sidebar, a row naming a page that was deleted links nowhere, and a screenshot
- * copied into `docs/assets/` stops matching the one the capture scripts write.
+ * sidebar, a row naming a page that was deleted links nowhere, and a picture
+ * copied into `docs/assets/` stops matching the one in `assets/`.
  * GitHub Pages builds the folder, so a defect here reaches a reader directly.
  *
  * What it cannot do is build the site: that needs Ruby and the Pages pipeline,
@@ -325,7 +325,7 @@ describe("the meta the site emits", () => {
 				`${who}: a PNG, an alt of a sentence, and the size the file reports`,
 			).toEqual([true, true, card.width, card.height]);
 		}
-		expect(share.default.image).toBe("/assets/screens/chrome.png");
+		expect(share.default.image).toBe("/assets/cards/agent-team-hero.png");
 		const listed = new Set(nav.pages.map((row) => row.path));
 		expect(Object.keys(share.pages).filter((path) => !listed.has(path))).toEqual([]);
 		// The literal this replaced could not be overridden: the card is the page's own where
@@ -397,16 +397,7 @@ describe("the meta the site emits", () => {
 });
 
 describe("the assets the site shows", () => {
-	/**
-	 * Pictures the site serves in a lighter form. `capture:screens` writes the hero's webp beside
-	 * its PNG, so the copy gate proves `docs/` holds it byte for byte — not that it came from it,
-	 * which needs an encoder CI has no browser. A copy proves nothing about a picture's shape.
-	 */
-	const DERIVATIVES: ReadonlyArray<[derivative: string, source: string]> = [
-		["assets/screens/chrome.webp", "assets/screens/chrome.png"],
-	];
-
-	test("are byte-identical to the assets the capture scripts write", () => {
+	test("are byte-identical to the assets they copy", () => {
 		const copies = walkFiles(join(docs, "assets")).filter((file) => /\.(png|jpe?g|gif|svg|webp)$/.test(file));
 		const stale = copies
 			.map((copy) => ({ copy, source: join(root, relative(docs, copy)) }))
@@ -431,29 +422,6 @@ describe("the assets the site shows", () => {
 			.filter((path) => !named.has(path) && !SHELL_IMAGES.includes(path))
 			.map((path) => `docs/${path}: no page names it; run \`bun run sync:docs\` to remove it`);
 		expect(unserved).toEqual([]);
-	});
-
-	test("keep a lighter form in the source's shape, and no bigger", () => {
-		const problems = DERIVATIVES.flatMap(([derivative, source]) => {
-			const copy = join(docs, derivative);
-			const original = join(root, source);
-			if (!existsSync(copy) || !existsSync(original)) return [`${derivative}: the copy or ${source} is missing`];
-			const lighter = imageSize(copy);
-			const full = imageSize(original);
-			if (lighter === undefined || full === undefined) return [`${derivative}: no readable size`];
-			const problems: string[] = [];
-			if (readFileSync(copy).byteLength >= readFileSync(original).byteLength) {
-				problems.push(`${derivative} is not lighter than ${source}`);
-			}
-			const ratio = (size: { width: number; height: number }): number => size.width / size.height;
-			if (Math.abs(ratio(lighter) - ratio(full)) > 0.01) {
-				problems.push(
-					`${derivative} is ${lighter.width}×${lighter.height} against ${source}'s ${full.width}×${full.height}; recopy it`,
-				);
-			}
-			return problems;
-		});
-		expect(problems).toEqual([]);
 	});
 
 	test("are reachable from the page at the URL the site serves", () => {

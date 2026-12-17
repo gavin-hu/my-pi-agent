@@ -4,8 +4,6 @@
 tool definitions, the conversation by role, injected notes, summaries, and shell
 output. When the window is nearly full, the same report is where you compact.
 
-<img src="../../assets/screens/context.png" alt="The /context report drawn for thirteen rows: `124k / 200k` at `62%` on its gauge, the line under it reading `76k free · auto-compact at 184k · 60k headroom · keeps newest 20k`, the `Composition · 122k estimate` table's `System prompt`, `Tool definitions`, `User messages` and `Assistant` rows with their gauges and notes, `showing 1–5 of 20` under them, and the `c compact · r refresh · ↑↓ scroll · Esc close` hints" width="1740" height="931">
-
 - **A report, not a tool** — the model's prompt budget is untouched.
 - **Where it went, not just how full**: the parts are named, and the difference
   between Pi's total and the estimate is shown rather than hidden.

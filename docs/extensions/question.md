@@ -4,8 +4,6 @@ Sometimes the model needs a decision before it can continue. `question` is how i
 asks: one to four questions, each with labelled options, answered in a small
 dialog instead of a wall of prose.
 
-<img src="../../assets/screens/question.png" alt="The question dialog in the composer's place under a turn: `Auth`, `Scope` and `✓ Submit` tabs, one question, two numbered options with their descriptions plus `Other (type something)`, and the hint row `Tab/‹› navigate · ↑/↓ choose · Enter select · Esc cancel` — the window otherwise unchanged while it waits" width="1740" height="931">
-
 - **You answer; you never call it.** The model decides when a decision is needed.
 - **Options, plus your own words**: every question carries an `Other` row you can
   type into, and a question with no options asks for plain text.

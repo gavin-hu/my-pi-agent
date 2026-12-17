@@ -57,7 +57,7 @@ export function pathsOf(listing: string): string[] {
 		.sort();
 }
 
-/** A glob-ish `files` entry as a prefix test: `./skills`, `assets/screens/*.png`, `skills/**`. */
+/** A glob-ish `files` entry as a prefix test: `./skills`, `assets/cards/*.png`, `skills/**`. */
 function names(prefix: string, path: string): boolean {
 	const clean = prefix.replace(/^\.\//, "");
 	if (clean.includes("*")) {
@@ -113,7 +113,7 @@ export function smokeProblems(
 	const image = manifest.pi?.image;
 	if (image !== undefined) {
 		// A card image is either a path into this repository or a raw URL *of* this repository; both name a
-		// file that has to be there, and `raw.githubusercontent.com/…/main/assets/screens/team-board.png`
+		// file that has to be there, and `raw.githubusercontent.com/…/main/assets/cards/board.png`
 		// outlived the file it named by two moves.
 		const raw = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[^/]+\/(.+)$/u.exec(image)?.[1];
 		const local = /^https?:/u.test(image) && raw === undefined ? undefined : (raw ?? image);

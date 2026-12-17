@@ -6,7 +6,7 @@
  * between them: a view has no composer to seed, no dialog to open, and no link to post
  * through, and the parser refuses each rather than rendering a page that lacks the control.
  *
- * Split from `screenshots.test.ts`, which covers every shot's CLI at once: the plan shot's
+ * The plan shot's own suite, separate from the other shot CLIs: the plan shot's
  * own rules are one page's, and they outgrew the shared table.
  */
 

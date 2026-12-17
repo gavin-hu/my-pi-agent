@@ -33,6 +33,6 @@
     "extensions": [
       "./extensions/wechat/index.ts"
     ],
-    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/wechat.png"
+    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/cards/wechat.png"
   }
 }
