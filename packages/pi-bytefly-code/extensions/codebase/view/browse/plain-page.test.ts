@@ -1,10 +1,8 @@
 /**
  * The code page's plain fallback: the highlight pass it spent, and the one note that says so.
  *
- * Its own suite rather than a case in `pages.test.ts`, because that suite is named in
- * `LONG_SUITES` at its height and a named height may only fall (`test/README.md`): the page a
- * wedged tokenizer used to hold open is a page rule, and the suite that owns every other page
- * keeps its bytes.
+ * Its own suite: the page a wedged tokenizer used to hold open is a page rule, and the suite
+ * that owns every other page keeps its bytes.
  */
 
 import { describe, expect, test } from "bun:test";

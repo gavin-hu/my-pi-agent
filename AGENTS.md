@@ -43,8 +43,6 @@ between edits.
   area. A first red in a fresh worktree can be the type check's cache, which is incremental
   into `.pi/cache/`. A red the named file passes alone is load, not code: rerun it by itself
   before believing it, and say so in the handover.
-- `PI_SLOW_TESTS=1 bun test --timeout=60000` turns on the gated git suites, which `bun run
-  check` leaves off.
 - There is no linter: keep `any`, `TODO`, a suppression comment and commented-out code out of
   source, and keep `mock.module`, a real timer and a wall-clock read out of tests.
 

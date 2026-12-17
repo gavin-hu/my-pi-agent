@@ -3,9 +3,7 @@
  *
  * The block is `[LEAD MODE]`: the standing, `OWED:` the signatures nobody has given, `DECIDE:` the
  * cards parked on the pen, and `MORE:` the pool. It is paid every turn by the one session whose
- * work the withheld tool strands — it signs, reviews and lands — so every clause has a ceiling and
- * `lead-context.test.ts` measures the worst case of each, with `test/prompt-budget.test.ts`
- * holding the whole.
+ * work the withheld tool strands — it signs, reviews and lands — so every clause has a ceiling.
  *
  * The turn-start line is the other message, and it is `board-context.ts`: the two share `fitLine`
  * and nothing else, which is why they are two modules (#1285).
@@ -33,7 +31,7 @@ import type { DispatchFact } from "./dispatch/dispatch-rules.ts";
  *
  * Four lines and their caps: the standing (~110), `OWED:` (190), `DECIDE:` (150) and `MORE:`
  * (~150), with three newlines. Every list is capped rather than cut, so those are the worst case
- * and the ceiling is their sum — measured by `lead-context.test.ts`'s full-board case, so a clause
+ * and the ceiling is their sum — measured by the full-board case, so a clause
  * that grows either fits the budget it was given or moves this number in the same commit.
  *
  * The ceiling is **measured, not added up**: {@link MAX_LEAD_CLAUSE_CHARS} is spent per group, so a

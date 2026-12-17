@@ -47,7 +47,7 @@ export const WebFetchParams = Type.Object({
 		}),
 	),
 	headers: Type.Optional(
-		// An empty object with `additionalProperties` rather than `Type.Record`, so `test/tool-caps.test.ts`
+		// An empty object with `additionalProperties` rather than `Type.Record`, so a caller
 		// reaches the value's own bound as `headers[value]` instead of through a pattern key.
 		Type.Object(
 			{},

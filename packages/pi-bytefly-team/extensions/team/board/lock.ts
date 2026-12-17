@@ -41,7 +41,7 @@ import { ensurePrivateDir, FILE_MODE } from "@gavin-hu/pi-bytefly/lib/host/files
  * The board's writer, loaded with the first call that needs one.
  *
  * A lock is taken and given back inside a write, and nothing a reveal needs; keeping it off the
- * registration path is what `test/dependencies.test.ts` holds every entry to, and this one loader
+ * registration path keeps each entry's static graph small, and this one loader
  * is the entry's only deferral of the writer. The module cache makes the ask after the first one free.
  */
 let writer: Promise<typeof import("./write.ts")> | undefined;

@@ -119,7 +119,7 @@ export function createSessionBus(pi: ExtensionAPI, options: SessionBusOptions = 
 	 * The bus as a reader sees it — `team status`, and the board's snapshot.
 	 *
 	 * The module loads with the read that needs it: registration pays nothing for rows nobody has
-	 * asked for, which is the rule `test/dependencies.test.ts` holds the graph to.
+	 * asked for, which is the rule the registration graph is held to.
 	 */
 	async function readStatus(
 		me: { id: string; label: string; onBus: boolean },

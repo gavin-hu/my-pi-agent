@@ -11,7 +11,7 @@
  * interfaces wherever a function takes one.
  *
  * One window per entry, built on first call: the per-directory caches live in this closure, never at
- * module scope, because Pi evaluates a module once per entry (the rule `test/boundaries.test.ts` names).
+ * module scope, because Pi evaluates a module once per entry.
  */
 
 import { readFile } from "node:fs/promises";

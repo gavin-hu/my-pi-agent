@@ -8,8 +8,8 @@
  *
  * The rules — one column with its class recorded, one meaning, one ink per family,
  * one shape allowed to serve several jobs — are [`README.md`](./README.md#a-glyph-is-one-column-and-one-meaning),
- * and each is a gate here rather than a wish: `glyphs.test.ts` holds the recorded
- * class and the meaning, `test/gates/rules/conventions.ts` fails a re-typed literal.
+ * and each is a gate here rather than a wish: the recorded class and the meaning
+ * are held together.
  *
  * `GLYPHS` owns each literal; {@link GLYPH_SPECS} the facts about it, and its
  * mapped type holds the two together — a glyph without a record, or a record
@@ -26,8 +26,7 @@ import { paint } from "./tokens.ts";
  * {@link GLYPH_SPECS} — `neutral` and `narrow` are one column in every profile,
  * `ambiguous` is two under a CJK-width profile. Add a glyph only after checking
  * its `East_Asian_Width` against `EastAsianWidth.txt`, and add its record in the
- * same edit: `lib/surface/tui/glyphs.test.ts` holds the recorded class against the
- * measured one.
+ * same edit so the recorded class stays against the measured one.
  */
 export const GLYPHS = {
 	branch: "⎇",
@@ -233,8 +232,8 @@ export const GLYPH_GAP = 1;
  * two states, and a lead with no left-hand state (`→ clear`, `→ 3/5`) where the
  * call site keeps its own spacing. U+2192 is East-Asian *A (ambiguous)* — the
  * class the vocabulary allows with `▸`, `⊚` and `›`, so it is one column by
- * default and two under a CJK-width profile. `lib/surface/tui/components.test.ts` holds
- * its width and states the class, so a hand-copied wide arrow fails there.
+ * default and two under a CJK-width profile, so a hand-copied wide arrow is caught against
+ * the recorded class.
  */
 export const ARROW = GLYPHS.arrow;
 

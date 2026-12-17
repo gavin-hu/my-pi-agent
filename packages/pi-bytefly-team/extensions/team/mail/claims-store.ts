@@ -4,7 +4,7 @@
  *
  * Split out of `store.ts` when that module reached the line bar, and reached through a deferred import
  * rather than a static one — that entry has exactly the static module budget it is allowed, and one
- * more evaluation fails `test/dependencies.test.ts`. Nothing here is a module the entry does not
+ * more evaluation breaks it. Nothing here is a module the entry does not
  * already hold: the layout comes from `lib/record/session/layout.ts`, and the record layer arrives as
  * the store's own thunk, so the entry keeps one `import()` per target (#1211).
  *
