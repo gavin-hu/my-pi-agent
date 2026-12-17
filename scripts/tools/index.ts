@@ -452,7 +452,8 @@ async function main(): Promise<void> {
 		return;
 	}
 	if (command === "tools") {
-		const dir = resolve(args[1] ?? "assets/tools");
+		if (args[1] === undefined) throw new Error("usage: bun run render:tools tools <dir> [--width n]");
+		const dir = resolve(args[1]);
 		mkdirSync(dir, { recursive: true });
 		for (const rendering of renderings()) {
 			const out = join(dir, `${rendering.name}.png`);
