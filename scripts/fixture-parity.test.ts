@@ -15,39 +15,19 @@
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { BoardDetails } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
 import { missingSign } from "@gavin-hu/pi-bytefly-team/extensions/team/card/lead.ts";
 import { planTitle, slugify } from "@gavin-hu/pi-bytefly/extensions/plan/plans.ts";
-import { repoStoreDir } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
 import { manifest, registeredSurface } from "../test/helpers/surface.ts";
-import { BUS_BOARD } from "./screens/fixtures/index.ts";
-import { JOBS } from "./screens/fixtures/jobs.ts";
-import { MEMORY_ENTRIES } from "./screens/fixtures/memory.ts";
-import { PLAN_PATH as SCREEN_PLAN_PATH } from "./screens/fixtures/plan.ts";
-import { PLANS_DIR, PLAN_SUMMARIES } from "./screens/fixtures/plans.ts";
-import { SCREENS } from "./screens/index.ts";
-import { readFrames } from "./screens/frames.ts";
 import { FIXTURES } from "./tools/fixtures/index.ts";
-import { PLAN_FIXTURES } from "./tools/fixtures/plan.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const MANIFEST = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf-8")) as {
 	version: string;
 	scripts: Record<string, string>;
 };
-
-/**
- * The agent directory and repository id the fixtures spell.
- *
- * The id is fixture data — a 12-hex key that names no checkout — and the directory under it is the
- * code's: `<agent-dir>/repos/<id>/plans` is `repoStoreDir`'s, so the store moves with the layout and
- * the fixture does not have to be found and corrected the next time it moves.
- */
-const FAKE_AGENT_DIR = "/home/u/.pi/agent";
-const FIXTURE_REPO_KEY = "8872d3adda0e";
-const PLAN_STORE = repoStoreDir(FAKE_AGENT_DIR, FIXTURE_REPO_KEY, "plans");
 
 /** One fixture's result, as the entry it draws from. */
 function resultOf(name: string): { content: Array<{ text: string }>; details?: unknown } | undefined {
@@ -86,29 +66,6 @@ function runNames(strings: readonly string[]): string[] {
 		for (const match of text.matchAll(/\bbun run ([a-z0-9:_-]+)/g)) names.push(match[1] ?? "");
 	return names;
 }
-
-describe("the plan store", () => {
-	test("every spelling is the store the code resolves, not the flat tree it replaced", () => {
-		expect(PLANS_DIR).toBe(PLAN_STORE);
-		expect(SCREEN_PLAN_PATH.startsWith(`${PLAN_STORE}/`), SCREEN_PLAN_PATH).toBe(true);
-		for (const plan of PLAN_SUMMARIES) {
-			const name = basename(plan.path);
-			expect(plan.path, plan.path).toBe(`${PLAN_STORE}/${name}`);
-			// The `~` form is the same path in the other spelling, so one store is not shown twice.
-			expect(plan.relativePath, plan.relativePath).toBe(plan.path.replace("/home/u", "~"));
-			// The name is the store's own: a stamp, then the slug of the plan's title.
-			expect(planTitle(name).length, `${name} carries no stamp`).toBeLessThan(name.length - 3);
-		}
-		for (const fixture of PLAN_FIXTURES) {
-			for (const text of stringsOf(fixture.result?.details)) {
-				if (!text.includes("/plans/")) continue;
-				// The record is the absolute path and the display is the `~` form of it: one store, two
-				// spellings, so the comparison is against the home the fixture actually stands in.
-				expect(text.replace(/^~/, "/home/u").includes(PLAN_STORE), text).toBe(true);
-			}
-		}
-	});
-});
 
 describe("the plan a card records", () => {
 	test("a plan's name is the store's: a stamp and the title's own slug", () => {
@@ -154,37 +111,12 @@ describe("the surface the gallery covers", () => {
 	});
 });
 
-describe("the commands and versions a fixture shows", () => {
+describe("the commands a fixture shows", () => {
 	test("every `bun run` a fixture shows is a script this package has", () => {
-		const strings = [...stringsOf(FIXTURES), ...stringsOf(JOBS), ...stringsOf(MEMORY_ENTRIES)];
+		const strings = [...stringsOf(FIXTURES)];
 		const names = runNames(strings);
 		expect(names.length).toBeGreaterThan(0);
 		const missing = names.filter((name) => !(name in MANIFEST.scripts));
 		expect(missing).toEqual([]);
-	});
-
-	test("a shipped version a fixture names is this package's", () => {
-		const shipped = stringsOf(BUS_BOARD)
-			.map((text) => /shipped (\d+\.\d+\.\d+)/.exec(text)?.[1])
-			.filter((version): version is string => version !== undefined);
-		expect(shipped.length).toBeGreaterThan(0);
-		expect(shipped.filter((version) => version !== MANIFEST.version)).toEqual([]);
-	});
-});
-
-describe("the screens the capture records", () => {
-	test("every recorded fingerprint names a screen the registry draws", () => {
-		const unknown = Object.keys(readFrames()).filter((name) => SCREENS[name] === undefined);
-		expect(unknown).toEqual([]);
-	});
-
-	test("every screen that pins a size is recorded, so a fixed frame is a tested one", () => {
-		// A screen with no `size` is captured at the window's live size, which no fingerprint can
-		// pin; a sized one draws the same frame every time and is exactly what a recording guards.
-		const recorded = new Set(Object.keys(readFrames()));
-		const unrecorded = Object.entries(SCREENS)
-			.filter(([, screen]) => screen.size !== undefined && !recorded.has(screen.asset))
-			.map(([name]) => name);
-		expect(unrecorded).toEqual([]);
 	});
 });

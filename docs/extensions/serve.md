@@ -5,9 +5,6 @@ review — answers on one loopback address, and `serve` owns it. There is nothin
 start: the first page that opens binds the port, and the last one to close gives
 it back.
 
-<img src="../../assets/screens/board.png" alt="The round as a browser page — the page a session serves on its own loopback address — with the NEEDS YOU band, the five lanes and the lead's round, opened from the same session that owns the terminal" width="1280" height="901">
-
-
 - **One address per session**, so a bookmark, a firewall rule, and a port to
   remember are one thing.
 - **The port is the project's own** — its repository name hashed into

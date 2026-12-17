@@ -18,11 +18,11 @@
  * (`no test/module-sizes.test.ts in this repo`), a tutorial's example. Reading the literal would
  * make the law demand those files exist, which is the one thing they must never do.
  *
- * Five surfaces are exempt, each because its test names are samples rather than claims:
+ * Four surfaces are exempt, each because its test names are samples rather than claims:
  * `CHANGELOG.md` is history and a released bullet is not a promise about today; `docs/tutorials/`
- * shows a card the reader is about to create; `scripts/screens/fixtures/` renders a transcript that
- * quotes text as it stood; and `test/gates/` and `test/ledger/` hold the fixtures and rows the laws
- * read, where `test/orphan.test.ts` and `test/gone.test.ts` are the trees a law must refuse.
+ * shows a card the reader is about to create; and `test/gates/` and `test/ledger/` hold the fixtures
+ * and rows the laws read, where `test/orphan.test.ts` and `test/gone.test.ts` are the trees a law
+ * must refuse.
  */
 
 import type { Law } from "../law.ts";
@@ -32,13 +32,7 @@ import { type Tree, rootSuites, withFiles } from "../tree.ts";
 const CITED = /\btest\/[A-Za-z0-9_/-]+\.test\.ts\b/g;
 
 /** Where a test name is a sample rather than a claim about this tree. */
-const EXEMPT: readonly string[] = [
-	"CHANGELOG.md",
-	"docs/tutorials/",
-	"scripts/screens/fixtures/",
-	"test/gates/",
-	"test/ledger/",
-];
+const EXEMPT: readonly string[] = ["CHANGELOG.md", "docs/tutorials/", "test/gates/", "test/ledger/"];
 
 /** The inventory the second direction is measured on. */
 const INVENTORY = "test/README.md";

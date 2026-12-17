@@ -22,10 +22,9 @@
  * bullet is the one left describing behaviour that no longer exists, and a
  * sentence carried from the first landing into the second is what that reads as.
  *
- * The tarball itself is checked too: the pi.dev gallery renders a README
- * Markdown image through the npm CDN, so an image `files` does not publish is a
- * 404 on the listing page, and `pi.image` is the one preview the service reads
- * from the manifest, so it has to be the absolute raw URL it requires.
+ * The tarball itself is checked too: `pi.image` is the one preview the service
+ * reads from the manifest, so it has to be an absolute raw URL of a file this
+ * tree holds.
  *
  * The tag half needs tags in the clone; CI checks out with `fetch-depth: 0` so
  * they are present. A shallow clone without tags skips only that half.
@@ -33,7 +32,7 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { join, posix as pathPosix, relative } from "node:path";
+import { join, relative } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { tempDir } from "./helpers/env.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
@@ -192,69 +191,13 @@ const STAGED: readonly StagedTree[] = PUBLISHED.map((pkg) => {
 	return { name: pkg.name, dir, pages: published.filter(isPage), published, image: manifest.pi?.image ?? "" };
 });
 
-/** One image a packaged page loads, where the page names it, and which shape said so. */
-type PageImage = { path: string; page: string; kind: "markdown" | "html" };
-
-const MARKDOWN_IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
-const HTML_IMAGE = /<img[^>]+src="([^"]+)"/g;
-const PAGE_IMAGE = /\.(?:png|jpe?g|gif|svg|webp)$/i;
-
-/** Every image these pages load, resolved from the staged page that names it. Both shapes count, because
- * both are what a reader opens; a *link* to an image is not one, since the page never loads it. */
-function pageImages(dir: string, pages: readonly string[]): PageImage[] {
-	const images: PageImage[] = [];
-	for (const page of pages) {
-		const text = readFileSync(join(dir, page), "utf-8");
-		for (const [kind, pattern] of [
-			["markdown", MARKDOWN_IMAGE],
-			["html", HTML_IMAGE],
-		] as const) {
-			for (const match of text.matchAll(pattern)) {
-				const target = match[1];
-				if (!PAGE_IMAGE.test(target) || /^(?:https?:|\/\/|\/)/i.test(target)) continue;
-				images.push({ path: pathPosix.normalize(pathPosix.join(pathPosix.dirname(page), target)), page, kind });
-			}
-		}
-	}
-	return images;
-}
-
-/** Whether a tree's `files` publishes a path, by the glob rules the manifest uses. */
-function publishes(tree: StagedTree, path: string): boolean {
-	return tree.published.some((entry) => new Bun.Glob(entry).match(path));
-}
-
 describe("the published tarballs", () => {
-	test("publish every image a packaged page shows", () => {
-		// A packaged page is one the tarball carries, so its frame has to resolve inside the unpacked
-		// package: eight pages shipped a dead `<img>` while only the READMEs were read.
-		const unpublished = STAGED.flatMap((tree) =>
-			pageImages(tree.dir, tree.pages).flatMap((image) =>
-				publishes(tree, image.path) ? [] : [`${tree.name}: ${image.page}: ${image.path}`],
-			),
-		);
-		expect(unpublished, "add it to package.json files, or the unpacked page shows a broken image").toEqual([]);
-	});
-
-	test("publish no screenshot a packaged page does not show", () => {
-		const unused = STAGED.flatMap((tree) => {
-			const shown = new Set(pageImages(tree.dir, tree.pages).map((image) => image.path));
-			return tree.published.filter((entry) => entry.startsWith("assets/screens/") && !shown.has(entry));
-		});
-		expect(unused, "delete it from package.json files, or show it on a packaged page").toEqual([]);
-	});
-
-	test("point pi.image at an absolute raw screenshot that exists", () => {
+	test("point pi.image at an absolute raw image that exists", () => {
 		const prefix = "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/";
 		const broken = STAGED.filter(
 			(tree) => !tree.image.startsWith(prefix) || !existsSync(join(repo, tree.image.slice(prefix.length))),
 		);
 		expect(broken, "the preview service reads an absolute raw URL of a file this tree holds").toEqual([]);
-	});
-
-	test("have an image to publish", () => {
-		// A regex that stopped matching would make the cases above vacuously pass.
-		for (const tree of STAGED) expect(pageImages(tree.dir, tree.pages).length, tree.name).toBeGreaterThan(0);
 	});
 });
 

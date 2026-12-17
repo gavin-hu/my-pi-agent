@@ -12,7 +12,6 @@ import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { coloringTheme, fakeMarkdownTheme } from "../../../../../test/helpers/fakes.ts";
 import { MANY_LINES, SECTIONED_PLAN } from "../../../../../test/helpers/fixtures/plan-bodies.ts";
 import { hintRow, planReview, renderReview, REVIEW_TUI, scrollRow } from "../../../../../test/helpers/plan-view.ts";
-import { PLAN as POSTER_PLAN } from "../../../../../scripts/screens/fixtures/plan.ts";
 
 describe("plan review footer", () => {
 	test("shows only the hints that fit", () => {
@@ -41,14 +40,6 @@ describe("plan review footer", () => {
 			const hint = hintRow(planReview(SECTIONED_PLAN, { rows: 20 }).component, width);
 			expect(hint, `${width} columns`).toContain("x exit plan");
 			expect(hint, `${width} columns`).toContain("n/p section");
-		}
-
-		// And the frame the card was reported from: the docs poster's own fixture, at
-		// the widths that lost the exit and then the jump.
-		for (const width of [60, 80]) {
-			const hint = hintRow(planReview(POSTER_PLAN.content, { rows: 20 }).component, width);
-			expect(hint, `poster fixture at ${width}`).toContain("x exit plan");
-			expect(hint, `poster fixture at ${width}`).toContain("n/p section");
 		}
 	});
 

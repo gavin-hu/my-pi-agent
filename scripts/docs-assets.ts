@@ -2,17 +2,16 @@
  * `bun run sync:docs`: make the site's copies match the pages that serve them.
  *
  * The site is served from `docs/`, so a page written for GitHub —
- * `../../assets/screens/board.png` in `docs/extensions/board.md` — lands on
- * `docs/assets/screens/board.png` once Pages serves that page at
- * `/extensions/team/`. The copy is therefore required, and no command performed it: a
- * recapture left the site on the old frame until someone remembered to copy it again.
+ * `../../assets/cards/board.png` in `docs/extensions/team.md` — lands on
+ * `docs/assets/cards/board.png` once Pages serves that page at `/extensions/team/`. The copy
+ * is therefore required, and no command performed it: a recapture left the site on the old
+ * picture until someone remembered to copy it again.
  *
  * So the set is read from the pages, never typed here: an image a page references is
  * copied from the repository's own `assets/`, and a file under `docs/assets/` that no page
  * references is removed. A reference with no source under `assets/` is reported and left
  * alone — a file the site owns rather than a copy of one. No page does that today: the
- * front page's webp is written beside the PNG it comes from, which is what stopped the
- * derivative naming an old version (#1034).
+ * picture is one of the shell's own (`SHELL_IMAGES`), held outside this scan.
  */
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
@@ -22,10 +21,10 @@ import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 const REPO = resolve(import.meta.dir, "..");
 
 /**
- * The one image the site serves that no page names: `_includes/head.html` links it as
- * `/assets/favicon.svg`, and the layout is not a page this scan reads.
+ * The images the site serves that no page names: `_includes/head.html` links `/assets/favicon.svg`
+ * as the favicon, and `_data/share.json` names the share card; neither is a page this scan reads.
  */
-export const SHELL_IMAGES: readonly string[] = ["assets/favicon.svg"];
+export const SHELL_IMAGES: readonly string[] = ["assets/favicon.svg", "assets/cards/agent-team-hero.png"];
 const IMAGE = /\.(?:png|jpe?g|gif|svg|webp)$/i;
 
 /** A link target, an `src`, or a CSS `url()` — the three ways a page names an image. */
@@ -33,7 +32,7 @@ const TARGET = /\]\(([^)\s]+)\)|src="([^"]+)"|url\((["']?)([^)\s"']+)\3\)/g;
 
 /** An image a page names, as its path under the site root, and the page that names it. */
 export interface Reference {
-	/** For example `assets/screens/board.png`, resolved from the page's URL. */
+	/** For example `assets/cards/board.png`, resolved from the page's URL. */
 	path: string;
 	/** The page that names it, relative to the site root. */
 	page: string;
@@ -148,15 +147,19 @@ function pruneEmptyDirs(dir: string): void {
 /**
  * Copy what the pages reference and remove what none does.
  *
- * A scan that found nothing removes nothing and throws: the resolver reading no page is
- * the one failure that would otherwise empty the site's assets, so it fails loudly.
+ * A scan that found nothing still throws when a removable image sits under the site: the
+ * resolver reading no page is the one failure that would otherwise empty the site's assets, so
+ * it fails loudly unless only the shell's own images remain.
  */
 export function syncDocsAssets(options: { root?: string; siteDir?: string; dryRun?: boolean } = {}): SyncReport {
 	const root = options.root ?? REPO;
 	const siteDir = options.siteDir ?? join(root, "docs");
 	const references = siteImages(siteDir);
 	if (references.length === 0) {
-		throw new Error(`${relative(root, siteDir) || "."}: no page names an image; refusing to remove anything`);
+		const removable = siteAssets(siteDir).filter((path) => !SHELL_IMAGES.includes(path));
+		if (removable.length > 0) {
+			throw new Error(`${relative(root, siteDir) || "."}: no page names an image; refusing to remove anything`);
+		}
 	}
 
 	const report: SyncReport = { referenced: references.length, copied: [], unchanged: [], owned: [], removed: [] };

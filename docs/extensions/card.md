@@ -6,8 +6,6 @@ A card is one feature on the round: its lane, its owner, what it waits on, the c
 notes that explain it. `card` is both tools the work needs since #1607: `list`, `add` and `sweep` name no
 card, and the other fifteen take an `id` — a call with an id is a card's verb, one without is the collection's.
 
-<img src="../../assets/screens/card.png" alt="Three of a card's verbs in one turn: `card list round` counting `6 cards · 1 awaiting approval · 1 blocked · gavin`, then `card take #5` with its rail reading `#5 plan · Invoice totals round the wrong way · gavin`, then `card present #6` reading `#6 plan · Round invoice totals at the boundary · gavin` — the id, the lane, the title and the owner on every call" width="1740" height="931">
-
 - **One card, one file**, and one lane at a time — `backlog`, `plan`, `execute`, `blocked`, `done` — with one
   transition between any two that are adjacent.
 - **Two signatures**, never a session's own: `present` asks for the one the lane owes, and the pen —

@@ -247,9 +247,8 @@ function sharedProblems(root: PackageManifest, pkgs: readonly PackageManifest[],
 			);
 		}
 	}
-	// The card image is each pack's own — four names, four screens — so the all-in-one's is a picture of
-	// a file this repository holds and not one of theirs: it shows the whole pack, which no single pack
-	// ships. `hero-alt` holds that picture to the one the front door leads with.
+	// The card image is each pack's own, so the all-in-one's is a picture of a file this repository holds
+	// and not one of theirs: it shows the whole pack, which no single pack ships.
 	if (root.image !== "") {
 		const raw = /^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/[^/]+\/(.+)$/u.exec(root.image)?.[1];
 		if (raw === undefined) {

@@ -6,8 +6,6 @@ second verb, for the same reason a job exists: it tails a file or a command's ou
 matches every new line against a pattern, and keeps the matches. One entry, one report
 to the next turn, one set of chips.
 
-<img src="../../assets/screens/wechat.png" alt="A long job in one turn: the `job list` block naming `j2 bun run check:all` at `exit 1 · unreported` over `j1 bun test` at `exit 0`, then the `send_wechat weekly.pdf` block answering `Sent to WeChat owner` and the `read_doc docs/architecture.pdf` block whose rail reads `PDF · chars 1–8,000 of 24,800 · next at 8,000 · ctrl+o` — the run is named, the send is answered, and the read is paged in the same turn" width="1740" height="931">
-
 - **Started immediately, in the background**, with stdout and stderr streamed to a
   log that rotates instead of filling the disk.
 - **Two screens**: `/jobs` is a board of lanes — what needs you, running, settled, another

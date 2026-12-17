@@ -1,5 +1,5 @@
 /**
- * One page capture for the browser screenshots (dev tooling).
+ * One page capture for the browser pages (dev tooling).
  *
  * Both browser surfaces draw the `lib/web` app shell: a viewport-height flex
  * column whose sidebar and document scroll inside it. A full-page capture would

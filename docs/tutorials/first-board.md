@@ -199,11 +199,6 @@ The page stays live: a card a session claimed, moved, or noted shows up without 
 reload. Filter the cards, fold `done` away, or open the **Team** tab to see who
 is live, quiet, or gone — and which cards are waiting on a decision.
 
-<img src="../../assets/screens/card-dialog.png" alt="The card dialog: the card's title with its type, owner, lane and age beside it, its reason line, its contract with goal, acceptance, scope out and verify under the approval note, the plan and path hints it is started from, and when it last changed" width="1280" height="901">
-
-*One card opened: the contract it promises, the plan it is executed against, and
-the notes that explain it.*
-
 ## Set finished work aside
 
 ```text

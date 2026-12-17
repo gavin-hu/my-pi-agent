@@ -44,7 +44,7 @@ A rule with a gate says where the gate is.
 ### D8
 Off-limits paths are nouns, from evidence.
 - Bad: "Don't touch generated files."
-- Good: "Never hand-edit `assets/screens/*.png`; `bun run capture:screens` writes them."
+- Good: "Never hand-edit `assets/cards/*.png`; `bun run capture:cards` writes them."
 
 ### D9
 Deep material is linked, never copied.
