@@ -66,10 +66,10 @@ describe("LinesAtWidth", () => {
 
 	test("memoizes on the width and the lines, and drops it on invalidate", () => {
 		// The reason it is a component and not a per-frame string: `render` runs for every block on
-		// every frame. `bun run bench:render` before and after this change: block 500 at 80 columns
-		// 0.1ms before, 0.1ms after; 2,000 records 4,513 lines 0.2ms before, 4,493 lines 0.2ms after,
-		// memo 1,937/2,000 and `stable: yes` on both — the gate is the bench's own `stable` column,
-		// so a regression shows as a rebuilt line set rather than as a slower number.
+		// every frame. Benched before and after this change: block 500 at 80 columns 0.1ms before,
+		// 0.1ms after; 2,000 records 4,513 lines 0.2ms before, 4,493 lines 0.2ms after, memo
+		// 1,937/2,000 on both — a regression shows as a rebuilt line set rather than as a slower
+		// number.
 		const component = new LinesAtWidth([{ text: SAVED, clip: "middle" }]);
 		expect(component.render(40)).toBe(component.render(40));
 		const first = component.render(40);
