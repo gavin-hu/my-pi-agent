@@ -53,10 +53,6 @@ const PENDING: readonly { root: string; why: string }[] = [
 		why: "its 10 suites read through `test/helpers/review-browser.ts`, whose `ReviewDom` is a view of globalThis by design and needs its own read shapes",
 	},
 	{
-		root: "extensions/plan/",
-		why: "its 14 suites read through `test/helpers/plan-browser.ts`, which re-exports the one shape they share",
-	},
-	{
 		root: "test/helpers/",
 		why: "the three helpers the unmigrated extensions read through; the reads' own home is exempt, and these go with the roots that caused them",
 	},

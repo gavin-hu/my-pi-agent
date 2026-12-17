@@ -6,8 +6,8 @@
  * them. Forty-one files therefore decide what `bun run check` feels like, and the one hand-kept list
  * of seven of them (in `test/wait-budget.test.ts`) meant the other thirty-four were counted by
  * nobody: the hook rule said "every browser suite" and covered a sixth of the layer. The team
- * page's browser suites moved to the isolated `web-e2e` package behind `bun run verify:e2e`
- * (#1836), leaving 41 files here.
+ * page's browser suites (#1836) and the plan review page's 22 browser suites (#1837) moved to the
+ * isolated `web-e2e` package behind `bun run verify:e2e`, leaving 19 files here.
  *
  * A value module rather than a contract, because two contracts read it — the hook rule in
  * `test/wait-budget.test.ts`, and the declaration check in `test/gates/rules/browser-budget.ts`, which
@@ -43,26 +43,4 @@ export const BROWSER_SUITES: readonly string[] = [
 	"packages/pi-bytefly-code/extensions/codebase/view/browse/reveal.test.ts",
 	"packages/pi-bytefly-code/extensions/codebase/view/browse/subject-behaviour.test.ts",
 	"packages/pi-bytefly-code/extensions/codebase/view/browse/tree-marks.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-band.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-behaviour.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-blocks.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-controls.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-focus.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-diff.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-drafts.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-comments.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-column.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-note-kind.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-note-outcome.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-where.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-note-record.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-files.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-jump.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-live.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-narrow.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-outline-live.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-rail.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-shortcuts.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-switch.test.ts",
-	"packages/pi-bytefly/extensions/plan/web/web-view.test.ts",
 ];

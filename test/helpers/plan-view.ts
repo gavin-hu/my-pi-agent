@@ -1,9 +1,8 @@
 /**
  * The plan review component, driven at a fixed width and row count.
  *
- * Both review suites build on it — the body, navigation, and actions one, and the
- * footer-hint one — so a case states its fixture and its assertion instead of the
- * component's constructor options. No test needs a terminal: widths and row counts
+ * The TUI plan review suites build on it, so a case states its fixture and its assertion instead
+ * of the component's constructor options. No test needs a terminal: widths and row counts
  * are arguments, and assertions are about fields, bounds, ordering, and glyphs,
  * never literal column padding.
  */

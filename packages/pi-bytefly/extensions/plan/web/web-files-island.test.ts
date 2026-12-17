@@ -1,25 +1,13 @@
 /**
- * `## Files` read as an index: the island's order and the heads the page draws.
- *
- * The section's rows are a set — a plan writes them in whatever order the model reached for, and this
- * repository's own plans interleave the marks — so the island orders them by mark and names each group.
- * The one thing a grouping must not do is move a row's *identity*: a comment on a path is stored against
- * the block's source line, so every case here also checks that a row still starts where the file wrote it.
- *
- * The browser case is the drawing, not the data: it reads the head the shipped page made and the block it
- * hangs in, which is what makes a filtered view hide both together.
+ * The `## Files` section's island grouping, carried from the retired browser suite
+ * `web-files.test.ts`. Imports no boot helper, so it runs in the gate without Chrome.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import {
-	launchReviewBrowser,
-	mountReview,
-	openPlanTab,
-	REVIEW_CHROME,
-	REVIEW_MOUNT_BASE,
-} from "../../../../../test/helpers/plan-browser.ts";
+import { describe, expect, test } from "bun:test";
 import { FILE_GROUPS } from "../render/primitives.ts";
 import { reviewPageData, type PageBlock } from "./web-payload.ts";
+
+const REVIEW_MOUNT_BASE = "/plan/probe";
 
 /** A plan whose file rows are written interleaved, which is how this store's own plans write them. */
 const INTERLEAVED = [
@@ -118,56 +106,5 @@ describe("the file section's island", () => {
 
 	test("names the marks in the table's own order", () => {
 		expect(FILE_GROUPS.map((group) => group.label)).toEqual(["added", "changed", "removed"]);
-	});
-});
-
-describe.skipIf(REVIEW_CHROME === undefined)("the head the page draws", () => {
-	let browser: Awaited<ReturnType<typeof launchReviewBrowser>>;
-	let mount: Awaited<ReturnType<typeof mountReview>>;
-
-	beforeAll(async () => {
-		browser = await launchReviewBrowser();
-		mount = await mountReview(built(INTERLEAVED));
-	}, 30_000);
-
-	afterAll(async () => {
-		await browser?.close();
-		await mount?.close();
-	}, 30_000);
-
-	test("hangs inside the row it opens, with the island's count", async () => {
-		{
-			const page = await openPlanTab(browser, mount.url, { width: 1280, height: 900 });
-			const drawn = await page.evaluate(() => {
-				const doc = globalThis as unknown as {
-					document: {
-						querySelectorAll(selector: string): { length: number } & Record<number, Shape | undefined>;
-					};
-				};
-				interface Shape {
-					textContent: string | null;
-					parentElement: { className: string; getAttribute(name: string): string | null } | null;
-				}
-				const heads = doc.document.querySelectorAll(".bf-filegroup");
-				const out: Array<{ text: string; parent: string; line: string | null }> = [];
-				for (let index = 0; index < heads.length; index += 1) {
-					const head = heads[index];
-					if (head === undefined) continue;
-					out.push({
-						text: (head.textContent ?? "").trim(),
-						parent: head.parentElement?.className ?? "",
-						line: head.parentElement?.getAttribute("data-line") ?? null,
-					});
-				}
-				return out;
-			});
-
-			expect(drawn.map((head) => head.text)).toEqual(["added2", "changed2", "removed1"]);
-			// A child of the row's own block, not a block beside it: a view that hides the row hides the head.
-			for (const head of drawn) expect(head.parent).toContain("bf-block");
-			// The first head names the group on the row the plan wrote first for that mark.
-			expect(drawn[0]?.line).toBe("4");
-			await page.close();
-		}
 	});
 });
