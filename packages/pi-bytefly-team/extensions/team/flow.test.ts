@@ -9,13 +9,13 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import { boardHarness, seatedHarness, signAsPerson } from "../../../../test/helpers/board.ts";
+import { boardHarness, seatedHarness, signAsPerson } from "../../fixtures/board.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "./card/answer.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

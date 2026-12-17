@@ -19,7 +19,7 @@ import { createFakePi, emit, emitFirst } from "../../../../../test/helpers/fakes
 import {
 	joinBusSession as joins,
 	busToolSession as session,
-} from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+} from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { mountDrain } from "../../../../../test/helpers/pending.ts";
 import { registerMail as sessionBus } from "./register.ts";

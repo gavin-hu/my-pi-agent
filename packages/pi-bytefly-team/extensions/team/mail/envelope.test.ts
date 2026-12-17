@@ -18,7 +18,7 @@ import { scratchDir } from "../../../../../test/helpers/env.ts";
 import {
 	busToolSession as session,
 	joinBusSession as joins,
-} from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+} from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { MAX_REFERENCE, normalizeAbout, normalizeKey, normalizeReplyTo } from "./protocol.ts";
 import { TeamParams } from "./tools.ts";

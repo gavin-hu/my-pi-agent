@@ -13,7 +13,7 @@ import { describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { withEnv } from "../../../../test/helpers/env.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
-import { stubWindow } from "../../../../test/helpers/team.ts";
+import { stubWindow } from "../../fixtures/team.ts";
 import { registerMember as team } from "./member/register.ts";
 
 /**

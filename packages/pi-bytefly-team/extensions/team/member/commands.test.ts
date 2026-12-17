@@ -12,8 +12,8 @@ import { LEAD_ROUND } from "../round/round-text.ts";
 import { registeredRecord, writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import { tempDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { teamCommandHarness } from "../../../../../test/helpers/team.ts";
-import { fakeTeam } from "../../../../../test/helpers/team-join.ts";
+import { teamCommandHarness } from "../../../fixtures/team.ts";
+import { fakeTeam } from "../../../fixtures/team-join.ts";
 import { TEAM_DESCRIPTION } from "./commands.ts";
 
 const temps = makeTempTracker();
@@ -21,7 +21,7 @@ afterAll(() => temps.flush());
 
 const NOW = 1_760_000_000_000;
 
-/** The command on a board of this suite's; the wiring is `test/helpers/team.ts`, shared with the
+/** The command on a board of this suite's; the wiring is `packages/pi-bytefly-team/fixtures/team.ts`, shared with the
  * completer's suite. */
 const mount = teamCommandHarness(NOW, temps.track);
 

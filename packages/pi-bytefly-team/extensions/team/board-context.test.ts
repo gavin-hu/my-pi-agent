@@ -15,8 +15,8 @@ import {
 } from "./session/client.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Claims } from "./card/claims.ts";
-import { boardHarness, cardFile, takeSeatFor, type BoardToolResult } from "../../../../test/helpers/board.ts";
-import { pageWithNoRecording } from "../../../../test/helpers/board-command.ts";
+import { boardHarness, cardFile, takeSeatFor, type BoardToolResult } from "../../fixtures/board.ts";
+import { pageWithNoRecording } from "../../fixtures/board-command.ts";
 import { writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { withEnv } from "../../../../test/helpers/env.ts";

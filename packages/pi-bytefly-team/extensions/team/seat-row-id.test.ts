@@ -8,13 +8,13 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { BoardStore } from "./card/door.ts";
 import { boardConfig } from "./card/config.ts";
-import { boardHarness } from "../../../../test/helpers/board.ts";
+import { boardHarness } from "../../fixtures/board.ts";
 import { servedPage } from "../../../../test/helpers/board-page.ts";
 import { busMessage, landMessage, writeBusRecord } from "../../../../test/helpers/bus.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
-import { named } from "../../../../test/helpers/team-names.ts";
+import { named } from "../../fixtures/team-names.ts";
 import { takeSeat } from "./card/seat-text.ts";
 import { leadFacts } from "./lead-context.ts";
 import { createBoardPage } from "./page.ts";

@@ -14,7 +14,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
-import { seatBoardIn, seatOnDisk } from "../../../../../test/helpers/seat-fixture.ts";
+import { seatBoardIn, seatOnDisk } from "../../../fixtures/seat-fixture.ts";
 import {
 	asSeatLease,
 	dropSeat,

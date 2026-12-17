@@ -12,7 +12,8 @@
   "files": [
     "extensions/**",
     "skills/**",
-    "!**/*.test.ts"
+    "!**/*.test.ts",
+    "!fixtures/**"
   ],
   "publishConfig": {
     "access": "public",

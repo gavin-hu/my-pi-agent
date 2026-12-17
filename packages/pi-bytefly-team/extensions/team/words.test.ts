@@ -16,9 +16,9 @@
 
 import { describe, expect, test } from "bun:test";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
-import { fakeBoardSession, pageWithNoRecording, runBoard as run } from "../../../../test/helpers/board-command.ts";
+import { fakeBoardSession, pageWithNoRecording, runBoard as run } from "../../fixtures/board-command.ts";
 import { BOARD_COMMAND, AWAY_WORDS, BOARD_WORDS, type BoardWord, registerCommands } from "./commands.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 /** A word as the warning lists it: the word and its slots, never its flags. */
 const short = (entry: BoardWord): string => {

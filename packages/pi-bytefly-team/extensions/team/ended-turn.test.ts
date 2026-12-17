@@ -11,8 +11,8 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import { boardHarness, seatedHarness } from "../../../../test/helpers/board.ts";
-import { pageWithNoRecording } from "../../../../test/helpers/board-command.ts";
+import { boardHarness, seatedHarness } from "../../fixtures/board.ts";
+import { pageWithNoRecording } from "../../fixtures/board-command.ts";
 import { writeBusRecord, writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { tempDir, withEnv } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";

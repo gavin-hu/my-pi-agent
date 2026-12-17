@@ -26,7 +26,7 @@ import {
 	SUBJECT,
 	PUSH,
 	TOKEN,
-} from "../../../../test/helpers/land-git.ts";
+} from "../../fixtures/land-git.ts";
 
 describe("landCard — every refusal, and what it leaves behind", () => {
 	test("refuses a fetch it could not make, before anything is read", async () => {

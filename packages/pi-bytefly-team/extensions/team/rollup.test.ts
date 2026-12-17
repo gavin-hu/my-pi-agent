@@ -9,8 +9,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { boardTool } from "../../../../test/helpers/board.ts";
-import { advance } from "../../../../test/helpers/board-flow.ts";
+import { boardTool } from "../../fixtures/board.ts";
+import { advance } from "../../fixtures/board-flow.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 

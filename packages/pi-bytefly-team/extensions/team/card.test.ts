@@ -9,8 +9,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { MAX_NOTES } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { LEAD, LINES, PEER, seed, tempTracker, toolsFactory, writePlan } from "../../../../test/helpers/board-tools.ts";
-import { seatedHarness } from "../../../../test/helpers/board.ts";
+import { LEAD, LINES, PEER, seed, tempTracker, toolsFactory, writePlan } from "../../fixtures/board-tools.ts";
+import { seatedHarness } from "../../fixtures/board.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 

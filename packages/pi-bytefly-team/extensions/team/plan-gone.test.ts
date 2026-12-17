@@ -10,12 +10,12 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { boardHarness } from "../../../../test/helpers/board.ts";
-import { advance } from "../../../../test/helpers/board-flow.ts";
+import { boardHarness } from "../../fixtures/board.ts";
+import { advance } from "../../fixtures/board-flow.ts";
 import { drawnOf } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { viewOf } from "./snapshot.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 import { seatPlaceOf } from "./card/seat-text.ts";
 
 const temps = makeTempTracker();

@@ -16,7 +16,7 @@ import { scratchDir } from "../../../../../test/helpers/env.ts";
 import {
 	joinBusSession as joins,
 	busToolSession as session,
-} from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+} from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { cursorNote, formatInbox, formatRead, INBOX_BUDGET } from "./format.ts";
 import { createBusStore } from "./store.ts";

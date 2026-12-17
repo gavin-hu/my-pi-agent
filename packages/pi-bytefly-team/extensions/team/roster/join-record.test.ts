@@ -6,7 +6,7 @@
  * nothing at all — a record written before the field existed. Each case here seeds the bus's file
  * and reads what the door asked, where `join.test.ts` holds the door's other decisions (the
  * standing, the roster, liveness, the sentences a refusal prints) and the fixture both suites seed
- * is `test/helpers/join-fixture.ts`.
+ * is `packages/pi-bytefly-team/fixtures/join-fixture.ts`.
  *
  * The suite is split from `join.test.ts` because that one is at the size bar: a record state is a
  * capability of its own, and a case that needs room for one belongs beside the states, not at the
@@ -16,7 +16,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../../../../test/helpers/join-fixture.ts";
+import { ID, joinedStanding, joinHarness, LABEL, liveRecord, NOW } from "../../../fixtures/join-fixture.ts";
 import { joinTeam } from "./join.ts";
 
 const temps = makeTempTracker();

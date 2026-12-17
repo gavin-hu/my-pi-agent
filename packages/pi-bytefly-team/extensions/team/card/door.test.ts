@@ -9,12 +9,12 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { tempDir } from "../../../../../test/helpers/env.ts";
-import { stubDeferred } from "../../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../../fixtures/board.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { type Card, signatureOf } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { createCard } from "./rules.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { advance, permissiveStore } from "../../../../../test/helpers/board-flow.ts";
+import { advance, permissiveStore } from "../../../fixtures/board-flow.ts";
 import { createStore, openBoard } from "./door.ts";
 
 const temps = makeTempTracker();

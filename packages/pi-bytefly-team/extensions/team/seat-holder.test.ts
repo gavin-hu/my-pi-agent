@@ -19,10 +19,10 @@ import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { namedRows } from "./roster/name.ts";
 import { buildLeadContext, leadFacts, LEAD_CONTEXT_MARKER } from "./lead-context.ts";
 import { createLeadRuntime, type LeadDeps } from "./runtime.ts";
-import { boardHarness } from "../../../../test/helpers/board.ts";
+import { boardHarness } from "../../fixtures/board.ts";
 import { writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
-import { named } from "../../../../test/helpers/team-names.ts";
+import { named } from "../../fixtures/team-names.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

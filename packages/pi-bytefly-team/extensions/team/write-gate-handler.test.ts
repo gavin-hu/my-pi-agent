@@ -12,7 +12,7 @@ import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { PLAN_MODE_ENTRY_TYPE } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import { cardFile, guardedBoard } from "../../../../test/helpers/board.ts";
+import { cardFile, guardedBoard } from "../../fixtures/board.ts";
 import { removeBusRecord, writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { withEnv } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";

@@ -8,7 +8,7 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { TeamFile } from "@gavin-hu/pi-bytefly-team/extensions/team/roster/team-retired.ts";
-import { tempDir } from "./env.ts";
+import { tempDir } from "../../../test/helpers/env.ts";
 
 /** The suite's clock: one moment, so a record's `at` is a literal a case can print. */
 export const FIXTURE_NOW = 1_000_000;

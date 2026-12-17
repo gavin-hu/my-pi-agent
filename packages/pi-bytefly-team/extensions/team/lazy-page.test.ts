@@ -8,7 +8,7 @@ import type { BoardSession } from "./card/session.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { createLazyBoardPage, type BoardPageModule } from "./lazy-page.ts";
 import type { BoardPage, BoardPageStatus } from "./page.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 function fakePage(calls: string[]): BoardPage {
 	const status = async (): Promise<BoardPageStatus> => {

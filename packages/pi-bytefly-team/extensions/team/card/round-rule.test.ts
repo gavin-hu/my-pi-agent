@@ -24,7 +24,7 @@ import {
 	LEAD_ID,
 	tempTracker,
 	toolsFactory,
-} from "../../../../../test/helpers/board-tools.ts";
+} from "../../../fixtures/board-tools.ts";
 import { boardResultText } from "../../../../../test/helpers/fixtures/board-cards.ts";
 import { doorContext } from "../board-context.ts";
 import { CARD_DESCRIPTION } from "../tools.ts";

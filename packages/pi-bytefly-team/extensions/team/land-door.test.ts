@@ -10,7 +10,7 @@ import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import type { LandSeat, LandStore } from "./card/land-door.ts";
 import { landCardDoor } from "./card/land-door.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./card/seat-text.ts";
-import { type Sent, signBus } from "../../../../test/helpers/board-signs.ts";
+import { type Sent, signBus } from "../../fixtures/board-signs.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
@@ -22,7 +22,7 @@ import {
 	MERGE,
 	REVIEWED,
 	SUBJECT,
-} from "../../../../test/helpers/land-git.ts";
+} from "../../fixtures/land-git.ts";
 
 describe("landCardDoor — the seat's questions, before any git", () => {
 	const EXECUTED: Card = boardCard("856", {

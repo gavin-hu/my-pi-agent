@@ -15,7 +15,7 @@ import { fakeTheme } from "../../../../../test/helpers/fakes.ts";
 import {
 	joinBusSession as joins,
 	busToolSession as session,
-} from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+} from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { createBusStore } from "./store.ts";
 import { idOfFile } from "./mail-store.ts";
