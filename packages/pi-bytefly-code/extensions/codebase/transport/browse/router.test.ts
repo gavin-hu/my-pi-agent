@@ -19,7 +19,7 @@ import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.
 import { createFakePi } from "../../../../../../test/helpers/fakes.ts";
 import { makeClock } from "../../../../../../test/helpers/clock.ts";
 import { useEnv } from "../../../../../../test/helpers/env.ts";
-import { makeFixture, servePage, treeBase, type Fixture } from "../../../../../../test/helpers/fixtures/file-browse.ts";
+import { makeFixture, servePage, treeBase, type Fixture } from "../../../../fixtures/file-browse.ts";
 
 const env = useEnv({ PI_WORKTREE_ROOT: undefined });
 afterAll(() => env.restore());

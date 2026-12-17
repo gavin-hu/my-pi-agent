@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { createFakePi, fakeTheme } from "../../../../test/helpers/fakes.ts";
-import { commandHarness } from "../../../../test/helpers/fixtures/wechat.ts";
+import { commandHarness } from "../../fixtures/wechat.ts";
 import {
 	controllableClient,
 	encrypt,
@@ -18,7 +18,7 @@ import {
 	makeClient,
 	makeDeps,
 	updates,
-} from "../../../../test/helpers/fixtures/wechat-bridge.ts";
+} from "../../fixtures/wechat-bridge.ts";
 import { settle, waitFor } from "../../../../test/helpers/process.ts";
 import { createBridge } from "./bridge.ts";
 import { type CommandDeps, registerCommands } from "./commands/commands.ts";

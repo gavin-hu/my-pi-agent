@@ -50,9 +50,9 @@ function workspaceDirs(tree: Tree): string[] {
 /**
  * Every edge a package's *shipped* source makes into the workspace's own trees.
  *
- * A suite is exempt: it is excluded from every tarball and it runs against the workspace's harness,
- * which is where a double two packages reach has to live. What may not leave the package is the code
- * a user installs.
+ * A suite and a package-local fixture are exempt: both are excluded from every tarball and they run
+ * against the workspace's harness, which is where a double two packages reach has to live. What may
+ * not leave the package is the code a user installs.
  */
 function borrowed(tree: Tree): string[] {
 	const problems: string[] = [];
@@ -60,6 +60,7 @@ function borrowed(tree: Tree): string[] {
 		if (!path.endsWith(".ts") || path.endsWith(".test.ts")) continue;
 		const pkg = packageOfPath(tree, path);
 		if (pkg === undefined || pkg.root === "") continue;
+		if (path.startsWith(`${pkg.root}/fixtures/`)) continue;
 		for (const edge of edgesOf(tree, path)) {
 			if (edge.specifier.startsWith("..")) {
 				// A relative path out of the package lands in the workspace, whichever tree it names.

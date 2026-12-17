@@ -23,7 +23,7 @@ import {
 	TREE,
 	textView,
 	UNDER_FILES,
-} from "../../../../../../test/helpers/file-browse-view.ts";
+} from "../../../../fixtures/file-browse-view.ts";
 import { renderChanges } from "../../shell/chrome.ts";
 import { BROWSE } from "../../shell/views.ts";
 import { CLIENT_JS } from "./client.ts";

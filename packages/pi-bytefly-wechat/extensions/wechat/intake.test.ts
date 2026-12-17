@@ -19,7 +19,7 @@ import { createIntake, createLanguageOf, MAX_QUEUE } from "./intake.ts";
 import { notice } from "./text/notices.ts";
 import { SLASH_COMMANDS, type SlashCommand } from "./commands/slash.ts";
 import type { WeixinMessage, WechatState } from "./types.ts";
-import { inbound, inboundImage, owner } from "../../../../test/helpers/fixtures/wechat-bridge.ts";
+import { inbound, inboundImage, owner } from "../../fixtures/wechat-bridge.ts";
 import { settle } from "../../../../test/helpers/process.ts";
 
 /** The line a peer gets when the queue is full, as the notice words it. */

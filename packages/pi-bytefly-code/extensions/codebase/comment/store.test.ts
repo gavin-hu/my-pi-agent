@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { pathRef } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { comparisonOf } from "../../../../../test/helpers/review-scope.ts";
+import { comparisonOf } from "../../../fixtures/review-scope.ts";
 import {
 	BAD_TOKEN,
 	createReviewStore,

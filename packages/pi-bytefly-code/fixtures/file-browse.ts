@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openPage, type Page, type PageOptions } from "@gavin-hu/pi-bytefly-code/extensions/codebase/page.ts";
 import { BROWSE, viewHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/shell/views.ts";
-import type { FakePi } from "../fakes.ts";
-import { fakeCtx } from "../context.ts";
-import { testMountSource } from "../serve.ts";
+import type { FakePi } from "../../../test/helpers/fakes.ts";
+import { fakeCtx } from "../../../test/helpers/context.ts";
+import { testMountSource } from "../../../test/helpers/serve.ts";
 
 /** A scratch tree with text, image, binary, nested, hidden, and symlink files. */
 export interface Fixture {

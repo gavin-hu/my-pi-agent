@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { ReviewComment } from "./comment/store.ts";
 import type { OpenOutcome, ReviewSession, ReviewStatus } from "./comment/session.ts";
-import { comparisonOf } from "../../../../test/helpers/review-scope.ts";
+import { comparisonOf } from "../../fixtures/review-scope.ts";
 
 import { registerReviewTool, statusLine } from "./tools.ts";
-import { reviewRoute } from "../../../../test/helpers/review-route.ts";
+import { reviewRoute } from "../../fixtures/review-route.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { ACTION_FIELDS, ReviewParams, TOOL_NAME } from "./schema.ts";

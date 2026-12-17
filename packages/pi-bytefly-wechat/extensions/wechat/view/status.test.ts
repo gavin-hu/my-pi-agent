@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { fakeTheme } from "../../../../../test/helpers/fakes.ts";
-import { bridgeStatus } from "../../../../../test/helpers/fixtures/wechat.ts";
+import { bridgeStatus } from "../../../fixtures/wechat.ts";
 import { settle } from "../../../../../test/helpers/process.ts";
 import { connectionOf, statusLine, statusView, type StatusView, turnValue } from "../text/status.ts";
 import { type StatusAction, type StatusActions, StatusScreenComponent, statusBody } from "./status-screen.ts";

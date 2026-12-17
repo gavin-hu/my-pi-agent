@@ -14,7 +14,7 @@ import { describe, expect, test } from "bun:test";
 import { type InteractionRequest, INTERACTION_OTHER_LABEL } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { createFakePi } from "../../../../../test/helpers/fakes.ts";
-import { bridgeStatus, commandHarness as harness } from "../../../../../test/helpers/fixtures/wechat.ts";
+import { bridgeStatus, commandHarness as harness } from "../../../fixtures/wechat.ts";
 import type { WechatClient } from "../transport/client.ts";
 import { finishLogin, registerCommands, runNew, WECHAT_COMMANDS, WECHAT_USAGE, type CommandDeps } from "./commands.ts";
 import type { PeerLanguage } from "../text/format.ts";
