@@ -50,28 +50,10 @@
     "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/cards/ends.png"
   },
   "scripts": {
-    "check": "bun run scripts/check.ts",
-    "check:all": "bun run scripts/check.ts --all",
+    "check": "bun run check:format && bun run check:types && bun test --timeout=60000",
     "check:format": "biome format .",
-    "check:suite": "bun run scripts/suite.ts",
     "check:types": "tsc --noEmit",
-    "format": "biome format --write .",
-    "verify:boards": "bun run scripts/boards-live.ts",
-    "verify:e2e": "bun run scripts/e2e.ts",
-    "bench:load": "bun run scripts/load-bench.ts",
-    "bench:render": "bun run scripts/render-bench.ts",
-    "render:tools": "bun run scripts/tools/index.ts",
-    "capture:cards": "bun run scripts/shots/cards.ts",
-    "capture:covers": "bun run scripts/shots/covers.ts",
-    "capture:plan": "bun run scripts/shots/plan-review.ts",
-    "report:notes": "bun run scripts/release-notes.ts",
-    "report:versions": "bun run scripts/peer-versions.ts",
-    "sync:changelog": "bun run scripts/changelog.ts",
-    "sync:design": "bun run scripts/design-page.ts",
-    "sync:docs": "bun run scripts/docs-assets.ts",
-    "sync:palette": "bun run scripts/palette.ts",
-    "migrate:config": "bun run scripts/migrate-config.ts",
-    "stage:packages": "bun run scripts/stage.ts"
+    "format": "biome format --write ."
   },
   "dependencies": {
     "@gavin-hu/pi-bytefly": "workspace:*",
