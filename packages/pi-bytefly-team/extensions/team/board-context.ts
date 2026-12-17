@@ -9,8 +9,7 @@
  *
  * The sentences come from `lib/record/workflow/reason.ts`, the page's own "what happens next" rule, so
  * the line a session reads and the line a lead reads on a card face cannot disagree. The cap
- * is a context budget, not a screen: three cards and one "more" line, which
- * `test/prompt-budget.test.ts` holds.
+ * is a context budget, not a screen: three cards and one "more" line.
  *
  * Injection is `display: false`, the way `goal` restates its objective: the transcript stays
  * the work, and this is the state the work is in. The `context` handler keeps the newest copy

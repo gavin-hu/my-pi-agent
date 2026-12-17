@@ -49,8 +49,7 @@ import type { StartHandle, Teardown } from "./teardown.ts";
  *
  * The words live at this seam rather than in `pending.ts` because this is the code that
  * knows an outage happened, and because the four entries that register a channel must not
- * pay a module for a merge none of them registers — `test/dependencies.test.ts` holds that
- * budget, and it may only fall.
+ * pay a module for a merge none of them registers — that budget may only fall.
  */
 const REFUSAL_HEADLINE = "could not report what it owes";
 const REFUSAL_ROW = "reporting failed";

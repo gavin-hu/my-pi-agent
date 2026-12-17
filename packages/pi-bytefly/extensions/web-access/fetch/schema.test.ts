@@ -5,11 +5,8 @@
  * Pi refuses a 21st header, or a value past the published length, before `execute` — the
  * parameter schema carries both. `resolveRequest` is also called directly, by the page path and
  * by a programmatic caller, so `normalizeHeaders` keeps the same caps read from the same two
- * constants. The schema's half of that pair is `test/tool-caps.test.ts`; this is the half a
+ * constants. The schema holds the same pair for Pi's own caller; this is the half a
  * caller that bypasses the schema meets.
- *
- * Its own suite rather than two cases in `fetch.test.ts`, which is named in `LONG_SUITES` at its
- * height and may not grow.
  */
 
 import { describe, expect, test } from "bun:test";

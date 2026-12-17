@@ -3,9 +3,9 @@
  *
  * Split out of `store.ts` when that module reached the size bar, and the ids a caller spells grew
  * here because the record's shape is not where a caller names one. The allocator stays behind an
- * `import()` from `create` rather than a static edge: `test/dependencies.test.ts` pins the modules
- * each entry *evaluates* and every row may only fall, so the counter's reader is not paid by a
- * board that has not added a card yet. `NEXT_ID_FILE` is spelled in `path.ts`, beside the names
+ * `import()` from `create` rather than a static edge: each entry's registration graph stays as
+ * small as it was, so the counter's reader is not paid by a board that has not added a card yet.
+ * `NEXT_ID_FILE` is spelled in `path.ts`, beside the names
  * of the board's directory.
  *
  * No state: every answer is read from the piles and the counter file.

@@ -8,8 +8,8 @@
  * caller holds, and a spent budget ends the scan instead of the agent.
  *
  * The budget is a value, never module state: Pi loads each extension with its own module cache, so
- * a module variable here would be one copy per extension, and `test/boundaries.test.ts` holds
- * `lib/` to that. `createBudget` returns the one a caller passes through its scan.
+ * a module variable here would be one copy per extension. `createBudget` returns the one a caller
+ * passes through its scan.
  */
 
 /**

@@ -2,7 +2,7 @@
  * The seam the cards half hands the mail half: the reads only a store, a roster and a lease can answer.
  *
  * `team`'s tool publishes `state` — the seat's four sections — and it answers from `leadFacts`, which is
- * the cards' module. The mail area may not import it (`test/layering.test.ts`: an area imports `lib/` or
+ * the cards' module. The mail area may not import it (an area imports `lib/` or
  * its own area), so the entry's wiring passes the function in (`TeamDoors`, declared beside the tool that
  * calls it) and this module builds it once, where the session and the record already are.
  *

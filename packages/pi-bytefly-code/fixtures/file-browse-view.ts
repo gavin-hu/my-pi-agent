@@ -7,7 +7,7 @@
  *
  * The builders below came out of the page suite when it split into six capability suites (#1242):
  * `textView`/`markdownView`/`imageView` were copied into three of them, `filePage` into three, and
- * `block` into five, which `test/shared-helpers.test.ts` fails by design. A builder one suite
+ * `block` into five; sharing them from here keeps one copy instead of five. A builder one suite
  * needs stays in that suite; one the family shares is here.
  */
 

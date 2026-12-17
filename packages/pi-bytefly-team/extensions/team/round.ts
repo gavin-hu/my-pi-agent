@@ -50,7 +50,7 @@ export interface BoardDeps {
 	claims?: Claims;
 }
 
-/** The calls that can move the set of cards this session holds; `enter-gate.test.ts` pins their disjointness. */
+/** The calls that can move the set of cards this session holds; the table's entries are disjoint. */
 export const MOVING_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL];
 
 /**
@@ -96,7 +96,7 @@ export type BoardDeferred = ReturnType<typeof createDeferred>;
 
 /**
  * What this half hands the entry's wiring: the reads only the cards can answer, passed to the mail half
- * rather than either area reaching the other (`test/layering.test.ts`); the door is always returned.
+ * rather than either area reaching the other; the door is always returned.
  */
 export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: TeamDoors } {
 	/** The entry's one deferred record: closures per factory, never module scope, no catches. */

@@ -9,10 +9,8 @@
  * The catalogue is the shortlist a session changes, not the whole document: every
  * row is one a workflow differs on, and each states its own rule so a value the
  * screen accepts is a value the loader keeps. The catalogue order is the screen's
- * order, and it is capped by {@link MAX_SETTING_ROWS} — `settings.test.ts` holds that
- * number exactly, so a new row has to displace one — while a shorter terminal scrolls
- * the list rather than the frame (`layout.test.ts` measures the height it stops
- * scrolling at). Everything else stays
+ * order, and it is capped by {@link MAX_SETTING_ROWS}, so a new row has to displace one —
+ * while a shorter terminal scrolls the list rather than the frame. Everything else stays
  * `bytefly.json` — a table (`price.rates`), a schedule
  * (`price.peak`), and the tuning numbers and labels this screen deliberately does
  * not carry — documented in `docs/configuration.md` and reachable from the JSON
@@ -22,8 +20,7 @@
  * the footer keep. The two owned by other extensions (`rewind`
  * and `job`) are read as the file states them, because importing their
  * normalizer would be one extension importing another's module; each such row
- * declares the loader's default, and `test/settings-coverage.test.ts` holds the
- * pair together.
+ * declares the loader's default so the pair stays together.
  */
 
 import { configSection, configValueAt } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
@@ -163,7 +160,7 @@ const AUTHORITY: readonly SettingOption[] = [
 /**
  * How many rows the catalogue may hold.
  *
- * One number, asserted exactly by `settings.test.ts` in both directions, the way a named module
+ * One number, held exactly in both directions, the way a named module
  * holds its height: a row added without one removed fails, and so does one removed without the
  * number following. It is not a shelf — the ceiling and the catalogue are the same size, so the
  * next preference arrives by displacing one, which is the decision the screen's shortness asks
@@ -477,8 +474,7 @@ const SECTION_READERS: Partial<Record<ConfigSectionName, SectionReader>> = {
  *
  * A section without a reader here belongs to another extension, and importing its
  * normalizer would be one extension importing another's module. So the row states
- * the loader's default in `fallback`, `test/settings-coverage.test.ts` holds the
- * two together, and the visible cost is that a hand-edited value outside the
+ * the loader's default in `fallback`, keeping the two together, and the visible cost is that a hand-edited value outside the
  * loader's clamp shows as written until it is reset.
  */
 function rawLeaf(snapshot: SettingsSnapshot, config: SettingConfig, scope: WriteScope): unknown {

@@ -97,8 +97,8 @@ export function lazySeam<T extends object>(load: Lazy<T>, spec: LazySeam<T>): T 
  * a caller that cannot prove what it is about to run refuses rather than guesses.
  *
  * Named for the list it walks, not "the digest": `extensions/plan/plan-text.ts` has its own
- * `digestOf(text)`, which is a different question — one section's text, not a set of files — and
- * `test/shared-helpers.test.ts` is right to refuse one name for both.
+ * `digestOf(text)`, which is a different question — one section's text, not a set of files — so
+ * one name does not serve both.
  */
 export function digestOfFiles(paths: readonly string[]): string | undefined {
 	const hash = createHash("sha256");

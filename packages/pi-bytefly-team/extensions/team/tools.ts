@@ -33,8 +33,8 @@ import { renderCardCall, renderCardResult } from "./render.ts";
  * sentence, so a model that plans against the text and a call that arrives without it are told the same
  * thing twice rather than two different things once.
  *
- * Exported, with the guidelines and snippet, so the surface budget in `test/prompt-budget.test.ts`
- * measures the text that is really registered instead of a second copy of it. The verbs are stated once,
+ * Exported, with the guidelines and snippet, so the surface budget can
+ * measure the text that is really registered instead of a second copy of it. The verbs are stated once,
  * in the table `actions.ts` owns.
  */
 export const CARD_DESCRIPTION = `${ROUND_CLOSED} The board and one card: collection verbs name no id, a card's name one. ${verbHelp(CARD_VERBS)}`;
