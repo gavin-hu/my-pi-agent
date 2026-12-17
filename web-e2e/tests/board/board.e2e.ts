@@ -5,7 +5,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
 import { expect, type Browser } from "@playwright/test";
 import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
-import { type BoardSession, CARDS, LEAD, openBoardSession } from "../../fixtures/board.ts";
+import { type BoardSession, CARDS, FLOW_CONTRACT, LEAD, openBoardSession } from "../../fixtures/board.ts";
 import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
 
 const chrome = findChrome();
@@ -49,7 +49,7 @@ describe.skipIf(chrome === undefined)("the shipped board page", () => {
 		await expect(board.dialogTitle()).toHaveText(CARDS.working);
 		await expect(board.dialogField("goal")).toHaveText("A webhook order is stored once");
 		await expect(board.dialogField("acceptance")).toHaveText("A retried delivery leaves one order");
-		await expect(board.dialogField("verify")).toHaveText("bun run check");
+		await expect(board.dialogField("verify")).toHaveText(FLOW_CONTRACT.verify);
 		await expect(board.dialogSign()).toContainText("approved by the person");
 
 		await board.page.keyboard.press("Escape");

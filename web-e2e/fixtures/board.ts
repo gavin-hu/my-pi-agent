@@ -30,6 +30,7 @@ export const NOW = 1_760_000_000_000;
 /** The two sessions and the person the seeded records belong to. */
 export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };
 export const CORE: Actor = { id: "s-core", label: "billing-core" };
+export const FLOW_OWNER: Actor = { id: "s-flow", label: "s-flow" };
 export const PERSON = personActor();
 
 /** The card titles the paired suites share. */
@@ -49,7 +50,7 @@ export const FLOW_CONTRACT = {
 	goal: "An export downloads every order as CSV",
 	acceptance: "A reader downloads one row per order",
 	scopeOut: "No scheduled exports",
-	verify: "bun run check",
+	verify: "bun --version",
 } as const;
 
 /** The ids the seed returns for the cards a case drives. */
@@ -82,7 +83,7 @@ async function seedDone(store: BoardStore, id: string, owner: Actor, now: number
 	await apply(
 		store,
 		id,
-		{ kind: "present", sign: "review", verified: { cmd: "bun run check", exit: 0, at: now + 5 } },
+		{ kind: "present", sign: "review", verified: { cmd: FLOW_CONTRACT.verify, exit: 0, at: now + 5 } },
 		owner,
 		now + 5,
 	);
@@ -131,7 +132,7 @@ export async function seedBoard(store: BoardStore, now: number): Promise<SeedIds
 			goal: "A webhook order is stored once",
 			acceptance: "A retried delivery leaves one order",
 			scopeOut: "No refunds",
-			verify: "bun run check",
+			verify: FLOW_CONTRACT.verify,
 		},
 		CORE,
 		now - 178_500,
@@ -144,7 +145,7 @@ export async function seedBoard(store: BoardStore, now: number): Promise<SeedIds
 	for (let index = 1; index <= 2; index += 1) {
 		const startedAt = now - 150_000 + index * 1000;
 		const done = await store.create({ title: `Shipped change ${index}`, paths: ["src/old"] }, LEAD, startedAt);
-		await seedDone(store, done.id, CORE, startedAt);
+		await seedDone(store, done.id, LEAD, startedAt);
 		if (index === 1) doneId = done.id;
 	}
 	return { flow: flowCard.id, working: working.id, done: doneId };
