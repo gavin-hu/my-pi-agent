@@ -36,11 +36,8 @@
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { availableParallelism, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { BROWSER_SUITES } from "../test/helpers/browser-suites.ts";
+import { availableParallelism } from "node:os";
 import { acquireGate } from "./gate-lock.ts";
-import { reclaimLine, sweep } from "./sweep-profiles.ts";
 
 /** One command in the chain: what to run, as `spawnSync` takes it. */
 export type Command = readonly string[];
@@ -65,14 +62,6 @@ export const PARALLEL_HINT_MS = 30_000;
 
 /** The most workers any plan may ask for, whatever the machine has. */
 export const WORKER_CAP = 4;
-
-/**
- * The gate's record of its last read of the temp root, beside the lock it already keeps in that cache.
- *
- * One file for one fact, so the sweep can answer "is the root owed a read?" without reading 815,000
- * names to find out; `sweep-profiles.ts` owns what the record means.
- */
-const ROOT_SCAN_RECORD = "profile-root-scan.json";
 
 /** What `--parallel=<n>` asked for, or the one sentence that refuses the spelling. */
 export function parseParallel(argv: readonly string[]): { parallel?: number; refusal?: string } {
@@ -193,17 +182,8 @@ export function isRunner(path: string): boolean {
 	});
 }
 
-/**
- * The one list whose rows are *data*: the browser layer's declaration.
- *
- * A row added for a suite the branch's own diff names costs the gate nothing — `--changed=main`
- * already runs that suite — while a removed or moved row changes coverage and plans the layer it
- * declares, whole. The gate reads these rows rather than treating the list as behaviour.
- */
-export const SELECTION_FILES: readonly string[] = ["test/helpers/browser-suites.ts"];
-
-/** The runner's paths, the selection list included, for a caller that only asks "is this the runner". */
-export const RUNNER_FILES: readonly string[] = [...RUNNER_LOGIC, ...SELECTION_FILES];
+/** The runner's paths, for a caller that only asks "is this the runner". */
+export const RUNNER_FILES: readonly string[] = [...RUNNER_LOGIC];
 /** What the gate knows before it starts. */
 export interface Facts {
 	/** `--all` was asked for: `check:all`'s full sweep, whatever the branch says. */
@@ -224,14 +204,6 @@ export interface Facts {
 	 * on the box a case happens to run on, which is why the suite hands it one.
 	 */
 	cores?: number;
-	/**
-	 * Whether the selection list's own diff removed a row.
-	 *
-	 * `changed` carries names, so it cannot say this: an addition costs nothing the branch does not
-	 * already pay, and a removal changes what the layer covers. Asked only when a selection file is in
-	 * the diff; absent reads as "nothing was removed", the narrow answer.
-	 */
-	selectionRemoved?: boolean;
 }
 
 /** The chain to run, and the line that says why it has that shape (`undefined` for the ordinary one). */
@@ -243,9 +215,8 @@ export interface Plan {
 /**
  * The chain one `check` makes.
  *
- * Six answers, and every widened one says why: a gate that got bigger silently is as confusing as
- * one that got smaller. The last two are the narrow ones, and the selection list's answer is the one
- * that reads a diff's content rather than its names.
+ * Five answers, and every widened one says why: a gate that got bigger silently is as confusing as
+ * one that got smaller. The last is the narrow one.
  */
 export function planFor(facts: Facts): Plan {
 	const full = (why: string): Plan => ({ commands: [FORMAT, TYPES, tests(facts)], why });
@@ -256,29 +227,8 @@ export function planFor(facts: Facts): Plan {
 	if (facts.changed === undefined) return full("the branch diff could not be read, so the full sweep runs");
 	// No branch to compare with: the same tree a person gates before a release, where everything is owed.
 	if (facts.changed.length === 0) return full("there is no branch to narrow against, so the full sweep runs");
-	// Any runner-logic file wins over a selection list, in either order the diff hands them over: a
-	// branch that adds a suite row and edits the runner must run everything.
 	const logic = facts.changed.find((path) => isRunner(path));
 	if (logic !== undefined) return full(`\`${logic}\` is the runner, so the full sweep runs`);
-	const selection = facts.changed.find((path) => SELECTION_FILES.includes(path));
-	if (selection !== undefined) {
-		if (facts.selectionRemoved !== true) {
-			return {
-				commands: [FORMAT, TYPES, tests(facts, "--changed=main"), tests(facts, "test/")],
-				why: `\`${selection}\` only adds rows, and this branch's own suites are in the diff`,
-			};
-		}
-		return {
-			commands: [
-				FORMAT,
-				TYPES,
-				tests(facts, "--changed=main"),
-				tests(facts, ...[...BROWSER_SUITES].sort()),
-				tests(facts, "test/"),
-			],
-			why: `\`${selection}\` lost a row, so the browser layer it declares runs whole`,
-		};
-	}
 	return {
 		commands: [FORMAT, TYPES, tests(facts, "--changed=main"), tests(facts, "test/")],
 	};
@@ -333,19 +283,6 @@ export function summaryLine(plan: Plan, outcome: Outcome): string {
 	return `${scope} — ${count}, ${spellDuration(outcome.ms)}, ${verdict}`;
 }
 
-/**
- * Whether the layer's declaration lost a row, by reading its own diff.
- *
- * `--name-only` cannot say: an addition and a removal are the same path. A rename shows as a
- * removal, which is the safe side — the layer running whole can cost time, never coverage — and a
- * read that fails answers the same way, for the same reason.
- */
-function declarationLostRow(cwd: string): boolean {
-	const read = spawnSync("git", ["diff", "-U0", "main", "--", ...SELECTION_FILES], { cwd, encoding: "utf8" });
-	if (read.error !== undefined || read.status !== 0) return true;
-	return read.stdout.split("\n").some((line) => line.startsWith("-") && !line.startsWith("---"));
-}
-
 /** `git diff --name-only main`, or `undefined` when git cannot answer. */
 function changedSince(cwd: string): readonly string[] | undefined {
 	const read = spawnSync("git", ["diff", "--name-only", "main"], { cwd, encoding: "utf8" });
@@ -363,11 +300,6 @@ function changedSince(cwd: string): readonly string[] | undefined {
  * pays the slower lane rather than the sum. Its output is collected and printed once it is done —
  * the chain itself is printed before either lane starts, so a transcript still names every command.
  *
- * Before the chain it reclaims the machine's stale browser profiles (`sweep-profiles.ts`): the gate
- * is what leaves them, so the gate is what collects them, and a day of debris no longer waits on
- * somebody remembering a command. The rule is the sweep's own — a name and an age — and a quiet run
- * prints nothing, so the only new line a transcript carries is the one that reclaimed something.
- *
  * `process.exit` is deliberately outside the `try`: it ends the process without unwinding, so a
  * failing gate would leave its lock behind for the next pane to reclaim.
  *
@@ -382,19 +314,6 @@ export async function run(plan: Plan, now: () => number = (): number => performa
 	let failed: Command | undefined;
 	const startedAt = now();
 	try {
-		// Inside the lock, so two panes cannot sweep at once; the wall clock is the sweep's, not the
-		// step timer's. A reclaim that throws would be the sweep's own bug, and it has none to throw:
-		// every read there swallows a directory that went, and the wrapper only prints. The record sits
-		// beside the lock, so both panes of a machine read the temp root once a day rather than once a run.
-		const reclaimed = reclaimLine(
-			sweep({
-				root: tmpdir(),
-				now: Date.now(),
-				apply: true,
-				...(lock === undefined ? {} : { seenPath: join(dirname(lock.path), ROOT_SCAN_RECORD) }),
-			}),
-		);
-		if (reclaimed !== undefined) console.error(`check: ${reclaimed}`);
 		const lanes = lanesOf(plan.commands);
 		for (const command of plan.commands) console.error(`check: ${display(command)}`);
 		const statics = startLane(lanes.static);
@@ -485,10 +404,5 @@ const plan = planFor({
 	all: process.argv.includes("--all"),
 	changed,
 	parallel: asked.parallel,
-	// One `git diff` for the one file whose diff says more than its name — and only when that file is
-	// in the branch's own list.
-	...(changed?.some((path) => SELECTION_FILES.includes(path)) === true
-		? { selectionRemoved: declarationLostRow(process.cwd()) }
-		: {}),
 });
 if (import.meta.main) void run(plan);

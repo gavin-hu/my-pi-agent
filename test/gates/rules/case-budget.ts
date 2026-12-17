@@ -10,9 +10,9 @@
  *
  * Both bounds are reasons rather than tastes. A minute is ~2.3x the worst case measured with the
  * machine-wide gate lock in place (25.6 s), so the ceiling is a hang detector and not a speed target;
- * it would have refused the 90 s the constant carried before this card. Thirty seconds is the browser
- * layer's own hook budget — a case budget under it would starve exactly the suites that asked for
- * room. The flag half is deliberately not checked here: the suite that already owns it is pinned by
+ * it would have refused the 90 s the constant carried before this card. Thirty seconds is the floor a
+ * case may not fall below — a budget under it would starve a suite that states a wait of its own.
+ * The flag half is deliberately not checked here: the suite that already owns it is pinned by
  * `test/ledger/`, and a second copy of one fact is a second answer.
  */
 
@@ -22,7 +22,7 @@ import { type Tree, withFiles } from "../tree.ts";
 /** The most a case may be given: a minute, ~2.3x the worst case measured with the lock in place. */
 export const MAX_CASE_BUDGET_MS = 60_000;
 
-/** The least: the browser layer states 30 s hooks, so a case budget under it would starve them. */
+/** The least: a case budget under 30 s would starve a suite that asks for room. */
 export const MIN_CASE_BUDGET_MS = 30_000;
 
 /** The helper that states the number, and the shape its statement has. */
@@ -39,7 +39,7 @@ function budgetIn(tree: Tree): number | undefined {
 
 export const caseBudget: Law = {
 	id: "case-budget",
-	why: "the run's one case budget stays inside a range a hang can pay for and the browser layer's hooks can meet",
+	why: "the run's one case budget stays inside a range a hang can pay for and the tree's cases can meet",
 	check(tree: Tree): string[] {
 		const budget = budgetIn(tree);
 		// A constant this law cannot read is a budget nothing holds: silence would be the failure.
@@ -53,9 +53,7 @@ export const caseBudget: Law = {
 			);
 		}
 		if (budget < MIN_CASE_BUDGET_MS) {
-			problems.push(
-				`${HELPER}: budgets a case ${budget} ms, under the ${MIN_CASE_BUDGET_MS} ms the browser layer's own hooks ask for`,
-			);
+			problems.push(`${HELPER}: budgets a case ${budget} ms, under the ${MIN_CASE_BUDGET_MS} ms floor`);
 		}
 		return problems;
 	},

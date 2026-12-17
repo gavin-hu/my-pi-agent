@@ -5,9 +5,8 @@
  * run is a case and not a comment. What the cases hold, in order of what breaks quietly:
  *
  * - **the ordinary plan is exactly four commands** — format, types, `--changed=main`, and the `test/`
- *   sweeps, the last two over the browser tier. Without this one a later edit can drop a step and
- *   every other case still passes, which is the failure #745 exists to prevent: a `check` that has
- *   quietly become the fast half.
+ *   sweeps. Without this one a later edit can drop a step and every other case still passes, which
+ *   is the failure #745 exists to prevent: a `check` that has quietly become the fast half.
  * - **format and types are in every plan**, asked for or widened anyway, because they are what a
  *   landing owes whatever the tests cost.
  * - **the budget rides every test command**, so a narrower plan cannot lose the timeout the one
@@ -23,7 +22,6 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { BROWSER_SUITES } from "../test/helpers/browser-suites.ts";
 import { CASE_BUDGET_MS } from "../test/helpers/budget.ts";
 import {
 	display,
@@ -36,7 +34,6 @@ import {
 	planFor,
 	type Plan,
 	RUNNER_FILES,
-	SELECTION_FILES,
 	summaryLine,
 	WORKER_CAP,
 	workersFor,
@@ -148,14 +145,10 @@ describe("what widens the gate", () => {
 			"package.json",
 			"scripts/check.ts",
 			"test/gates/registry.ts",
-			"test/helpers/browser-suites.ts",
 			"test/helpers/preload.ts",
 			"tsconfig.json",
 		]);
-		// The layer's declaration is the one path in the union that is *data*: it plans the layer it
-		// declares, and its own answer is the next describe block.
-		const logic = RUNNER_FILES.filter((path) => !SELECTION_FILES.includes(path));
-		for (const path of logic)
+		for (const path of RUNNER_FILES)
 			expect(testLines({ changed: [path] })).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
 		// A package lands its own manifest, and the gate it configures is the root's: the same answer by shape.
 		expect(isRunner("packages/pi-bytefly/package.json")).toBe(true);
@@ -163,60 +156,6 @@ describe("what widens the gate", () => {
 			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
 		]);
 		expect(isRunner("packages/pi-bytefly/extensions/plan/index.ts")).toBe(false);
-	});
-});
-
-describe("a declaration change", () => {
-	/** The layer's list, and a suite file a branch adding a row would carry beside it. */
-	const DECLARATION = "test/helpers/browser-suites.ts";
-	const ADDED_SUITE = "extensions/team/view/hold.test.ts";
-
-	test("adding a row for a suite this branch names keeps the ordinary chain", () => {
-		// The branch's own diff carries the suite the row declares, so `--changed=main` runs it: the
-		// declaration adds nothing the gate is not already paying for.
-		const plan = planFor({ ...BOX, changed: [DECLARATION, ADDED_SUITE] });
-		expect(plan.commands).toHaveLength(4);
-		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`);
-		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`);
-		expect(plan.why).toContain("adds rows");
-	});
-
-	test("removing or moving a row runs the layer it declares, under the one budget", () => {
-		// A removal changes coverage, not just the diff: the suites the declaration still names are the
-		// honest set, and they ride the fourth command as the paths the law reads.
-		const plan = planFor({ ...BOX, changed: [DECLARATION], selectionRemoved: true });
-		expect(plan.commands).toHaveLength(5);
-		expect((plan.commands[3] ?? []).filter((entry) => entry.endsWith(".test.ts"))).toEqual([...BROWSER_SUITES].sort());
-		for (const line of plan.commands.slice(2).map((command) => display(command))) {
-			expect(line).toContain(`--timeout ${CASE_BUDGET_MS}`);
-		}
-		expect(display(plan.commands[4] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`);
-		expect(plan.why).toContain("lost a row");
-	});
-
-	test("a runner-logic file in the same diff wins over the selection list", () => {
-		// The case the split can get wrong while looking right: a card that adds a suite row and edits
-		// the runner in one branch must run everything, whatever the declaration says.
-		const plan = planFor({ changed: [DECLARATION, "scripts/check.ts", ADDED_SUITE], selectionRemoved: true });
-		expect(plan.commands).toHaveLength(3);
-		expect(testLines({ changed: [DECLARATION, "scripts/check.ts"] })).toEqual([
-			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
-		]);
-		expect(plan.why).toContain("scripts/check.ts");
-	});
-
-	test("the law registry is logic, not selection", () => {
-		// A law row added to the registry is run by `test/gates/laws.test.ts`, so it keeps the full sweep.
-		expect(SELECTION_FILES).not.toContain("test/gates/registry.ts");
-		expect(testLines({ changed: ["test/gates/registry.ts"] })).toEqual([
-			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`,
-		]);
-	});
-
-	test("declares no browser layer, and its command cannot drift from the law's list", () => {
-		expect([...BROWSER_SUITES]).toEqual([]);
-		const layer = planFor({ changed: [DECLARATION], selectionRemoved: true }).commands[3] ?? [];
-		expect(layer.filter((entry) => entry.endsWith(".test.ts"))).toEqual([...BROWSER_SUITES].sort());
 	});
 });
 
@@ -285,14 +224,12 @@ describe("the two lanes", () => {
 		]);
 	});
 
-	test("keeps a widened plan's extra test command in the test lane", () => {
-		// The declaration's own removal runs the whole layer as one more `bun test`: a lane that put it
-		// with format and types would run it before the suites it belongs with.
-		const lanes = lanesOf(
-			planFor({ ...BOX, changed: ["test/helpers/browser-suites.ts"], selectionRemoved: true }).commands,
-		);
+	test("keeps a widened plan's full-sweep command in the test lane", () => {
+		// A lane that moved the full-sweep command beside format and types would run it before the
+		// static lane it belongs beside.
+		const lanes = lanesOf(planFor({ ...BOX, changed: ["package.json"] }).commands);
 		expect(lanes.static).toHaveLength(2);
-		expect(lanes.tests).toHaveLength(3);
+		expect(lanes.tests).toHaveLength(1);
 		for (const command of lanes.tests) expect(display(command)).toContain(`--timeout ${CASE_BUDGET_MS}`);
 	});
 });
@@ -336,7 +273,6 @@ describe("the runner's own answer", () => {
 		// `verify` a no-op, and one it rejected would break them all at once. Neither shows on a green run.
 		const run = spawnSync(process.execPath, ["test", "--timeout", String(CASE_BUDGET_MS), "--parallel=4", LEAF_SUITE], {
 			cwd: join(import.meta.dir, ".."),
-			env: { ...process.env, PI_NO_LEASE: "1" },
 			encoding: "utf8",
 		});
 		expect(run.status).toBe(0);

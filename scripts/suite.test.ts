@@ -108,7 +108,7 @@ function world(): {
 }
 
 /** What one case runs unless it is asking about the arguments. */
-const ONE_SUITE = { file: "bun", args: ["test", "test/slots.test.ts"] };
+const ONE_SUITE = { file: "bun", args: ["test", "test/wait-budget.test.ts"] };
 
 describe("the arguments", () => {
 	test("refuses a run with no path, and names the gate instead", () => {
@@ -120,8 +120,11 @@ describe("the arguments", () => {
 	});
 
 	test("bounds at ten minutes unless the caller says otherwise", () => {
-		const parsed = parseArgs(["test/slots.test.ts"]);
-		expect(parsed).toEqual({ ok: true, request: { args: ["test/slots.test.ts"], seconds: DEFAULT_SECONDS } });
+		const parsed = parseArgs(["test/wait-budget.test.ts"]);
+		expect(parsed).toEqual({
+			ok: true,
+			request: { args: ["test/wait-budget.test.ts"], seconds: DEFAULT_SECONDS },
+		});
 		expect(DEFAULT_SECONDS).toBe(600);
 	});
 
@@ -157,11 +160,11 @@ describe("the arguments", () => {
 
 describe("the command", () => {
 	test("is bun test at the gate's own case budget", () => {
-		const parsed = parseArgs(["test/slots.test.ts"]);
+		const parsed = parseArgs(["test/wait-budget.test.ts"]);
 		if (!parsed.ok) throw new Error(parsed.message);
 		expect(testCommand(parsed.request)).toEqual({
 			file: "bun",
-			args: ["test", "--timeout", "60000", "test/slots.test.ts"],
+			args: ["test", "--timeout", "60000", "test/wait-budget.test.ts"],
 		});
 	});
 
@@ -193,7 +196,7 @@ describe("the bound", () => {
 		// Inherited rather than piped: a pipe turns `bun test`'s own reporter off.
 		expect([child.options.stdio[1], child.options.stdio[2]]).toEqual([1, 1]);
 		expect(lines[0]).toBe(
-			`${SUITE_PREFIX} bun test test/slots.test.ts in its own process group (pid 4242), bound at 30s`,
+			`${SUITE_PREFIX} bun test test/wait-budget.test.ts in its own process group (pid 4242), bound at 30s`,
 		);
 		expect(lines[0]).toContain("bound at 30s");
 		child.end(0);

@@ -32,44 +32,12 @@ narrow run is `bun test --changed=main` **and** `bun test test/`, and a change t
 `test/gates/registry.ts` is a change to the runner rather than to the code, which is a
 reason to run everything.
 
-Two runs on one machine starve each other's spawns, and the suites that wait on a child are
-the ones that break — so capacity is leased per expensive child, not per run (`helpers/slots/`).
-A browser suite takes a seat before it boots a browser and gives it back when its file is done, and
-its browser closes with it; a suite that only reads strings takes nothing and never waits. A run
-killed before it could close leaves its browser standing, and the next lease kills that pid. Two bare runs on one
-box announce each other in one line — the second names the first's pid and how long it has held the box —
-and nothing is throttled: a run claims no seat, so it never competes with a browser for one. That line
-speaks for the test lane only, because a gate's format and types run beside the tests without loading the
-preload. A machine allows the seats its `budget.json` states — in `<tmpdir>/pi-<uid>-slots-v<schema>/`, resting on 8, the workers one pane
-runs, because each file boots its own browser now that no machine-wide Chrome is shared. A run that
-cannot be seated waits five seconds, announces it once, and then runs outside the lease saying so.
-
-A seat is a record in its own slot directory, claimed by `link` and reclaimed by renaming the exact
-record judged dead, so one pane acts on a stale seat and a release can never unlink a record a third
-pane has since taken. Liveness decides, not the record's presence: a dead pid, an endpoint that
-stopped answering, or a record older than the TTL is reclaimable whatever it says. `PI_NO_LEASE=1`
-skips the lease entirely, for a repro that needs its own process — `browser-bench.ts` is one.
-
-A browser's Playwright profile is created inside the slot that owns the browser, not in the machine's
-temp root: the boot points the temp directory at `slot-<n>/` for the length of one launch
-(`scripts/capture/profile.ts`), and the release that ends the file sweeps it — the browser is closed
-first, so nothing is deleted under a running one. That window moves the *process's* `TMPDIR`, so the
-machine's root is a kept answer (`machineRoot()`) rather than a live read: a boot running while another
-file launches would otherwise resolve a root inside that slot, which is the doubled path #1626 found
-on the machine and the one shape a one-level sweep could not see. A slot whose record is judged dead has the profile
-swept with the record, after the pid the record names is killed. A run killed before it could release
-leaves a record naming its browser, so the next lease kills that pid and sweeps the profile beside it;
-a boot also writes `browsers/browser-<owner>.json`, which the next run collects (`reapBrowsers`), and
-that is the only reach on a browser booted by a run that held no seat — nothing ever revisits a slot
-that was never leased. A reap ends a process only when the pid and its argv both name the directory
-this package created, so a reused pid is inert and a person's own Chrome is never eligible.
-`bun scripts/sweep-profiles.ts` is the backstop for the debris of a machine nobody runs again — by
-name and age only, never a process, never a `chrom*` glob, and it reads `outside/` beside the slots
-for the boot a run made when it could not be seated. It takes the two names Playwright leaves beside
-each other — the profile, and the `playwright-artifacts-*` directory of one launch — without opening
-an artifact directory, and it passes over a slot whose record still names a holder: the lease outranks
-the floor, which is the one case an mtime cannot see. The gate runs that sweep before every `check`
-and prints one line when it reclaimed something, so nobody has to remember the command.
+Two runs on one machine starve each other's spawns, and the suites that wait on a child are the ones
+that break — so `bun run check` queues on the machine-wide lock in `scripts/gate-lock.ts`, and a
+localised run is bounded by its own process group (`bun run check:suite`). The root tree no longer
+leases capacity or boots browsers: page coverage lives in the isolated `web-e2e` and `tui-e2e`
+packages behind `bun run verify:e2e`, and `scripts/capture/chrome.ts` drives Chrome only for image
+captures.
 
 ### What a change costs
 
@@ -106,7 +74,7 @@ and a step that took 30 s or more still says so on its way past. Measured on thi
 10 s at four workers, and 15 s under a loaded box.
 
 One row is a habit rather than a number. A document or an asset reaches no suite, because nothing
-imports one, so a narrow run says nothing about it: add `bun test test/` (43 files) for the sweeps
+imports one, so a narrow run says nothing about it: add `bun test test/` (37 files) for the sweeps
 that read the tree.
 
 A localised run is started bounded, never under `timeout`: `bun run check:suite <path…>` gives
@@ -128,9 +96,8 @@ it is why the slow rows give a range rather than one.
 |---|---|---|
 | Format | `bun run check:format` | 0.5-0.8 s |
 | Types | `bun run check:types` | 2.7-2.9 s warm; 9.2 s on the first run after the tree moved; 10.5 s with the buildinfo deleted |
-| The profile sweep, before the chain | `bun scripts/sweep-profiles.ts` | 0.03 s, and 2.5 s once a day |
 | This branch's suites | `bun test --changed=main` | 0.1 s — no file, because a document reaches no suite |
-| The package sweep | `bun test test/` | 10 s — 43 files, 688 tests; 15 s under a loaded box |
+| The package sweep | `bun test test/` | 10 s — 37 files; 15 s under a loaded box |
 | The narrowed gate | `bun run check`, a one-line leaf change | 28.4 s |
 | The widened gate | `bun run check`, or `check:all` | 117 s — 788 files, 10832 tests |
 | The full sweep alone | `bun test` at four workers | 91 s, 106 s, 112 s, 128 s |
@@ -139,7 +106,7 @@ Three things follow, and the first is the one a person does not expect.
 
 **The first gate in a fresh worktree is not the gate.** The type check is 2.7-2.9 s warm and 10.5 s
 with `.pi/cache/`'s buildinfo deleted — 9.2 s was the first run after the tree moved, the same cache
-answering a different question — and the package sweep then pays Bun's own first parse of 43 files.
+answering a different question — and the package sweep then pays Bun's own first parse of 37 files.
 That is a cache and not a change, and both halves of it are what a new worktree pays for every other
 worktree's history.
 
@@ -150,10 +117,10 @@ slower lane rather than the sum. The exception is a fresh worktree, where the ty
 empty and 28.9 s (measured 2026-12-09) can outlast a narrowed run's tests.
 
 **The widened gate is four times the narrowed one**, 117 s against 28.4 s, and the file counts say
-why: 788 files against the 18 a leaf reaches plus `test/`'s 43. It is not only the cases: a `bun test`
-on one file pays 25-40 ms of runner and preload before its first case, a suite that builds a tree pays
-a `realTree()` walk at 272 ms, and a browser suite pays its slot connect and a tab, ~270 ms each —
-which is the same reason the next section's "structure follows the fixture" rule exists.
+why: 788 files against the 18 a leaf reaches plus `test/`'s 37. It is not only the cases: a `bun test`
+on one file pays 25-40 ms of runner and preload before its first case, and a suite that builds a tree
+pays a `realTree()` walk at 272 ms — which is the same reason the next section's "structure follows
+the fixture" rule exists.
 
 **The box is bigger than any of it.** The same full sweep measured 91 s, 106 s, 112 s and 128 s within
 an hour, with nothing in the tree changing between any of them, and `bun run check` read 139.2 s
@@ -163,19 +130,15 @@ looks slow is usually two panes on one box.
 
 Avoidable, in one line each: the type check has a knob and it is its cache (`.pi/cache/`'s buildinfo,
 worth 8 s here — 10.5 s against 2.7 s — and 26 s on a fresh worktree); the workers are already at
-their cap on every test command; and the profile sweep stopped being a cost — it was 10.8 s of every
-gate, because it read a temp root holding 815,000 entries and opened 57,000 Playwright artifact
-directories to find no profile in any of them, and it is 30 ms now that it opens neither. The rest is
-by nature — a suite's fixture is what the 400-line bar exists to keep, a browser suite pays its
-connect before its first case, and a hub's fan-out is what `--changed=main` costs by design. The lock
-is not on this list because it is not a cost: a file, and a queue.
+their cap on every test command. The rest is by nature — a suite's fixture is what the 400-line bar
+exists to keep, and a hub's fan-out is what `--changed=main` costs by design. The lock is not on this
+list because it is not a cost: a file, and a queue.
 
 **Structure follows the fixture, not the line count.** A split is not free: the runner charges per
-file — one `realTree()` walk is 272 ms, and a browser file pays its slot's connect and a tab (~270 ms)
-before its first case — so a suite is split when a capability needs a different fixture, and the
-400-line bar in `test/gates/rules/suite-sizes.ts` is a ceiling on one file rather than a reason to
-split it. The mirror trade does not pay either: merging a browser layer's files back into families
-would save per-file setup against case time, and `test/ledger/` pins the result anyway.
+file — one `realTree()` walk is 272 ms before its first case — so a suite is split when a capability
+needs a different fixture, and the 400-line bar in `test/gates/rules/suite-sizes.ts` is a ceiling on
+one file rather than a reason to split it. The mirror trade does not pay either: merging suites back
+into families would save per-file setup against case time, and `test/ledger/` pins the result anyway.
 
 ### A red that will not reproduce
 
@@ -184,8 +147,8 @@ keep its output, and say in the handover that it did not reproduce — which bea
 a second full run. Never pipe a gate through `tail` while doing it: a truncated run cannot name
 the case it lost, and a red nobody can name is a red nobody can file.
 
-A `slots:` line saying it waited means another pane was on this machine, which is the ordinary
-cause of a starved spawn: the same suite, failing alone at the wrong moment and green on the
+A `check-lock:` line saying it waited means another pane was gating on this machine, which is the
+ordinary cause of a starved spawn: the same suite, failing alone at the wrong moment and green on the
 re-run. Check `pgrep -fl "[b]un test"` and `uptime` first — a load seen while a known sweep runs is
 that sweep — and if a gate refused rather than reddened, read `scripts/gate-lock.ts`'s own line.
 Nothing about the first red is a regression until it comes back, and then it is a card.
@@ -200,28 +163,12 @@ therefore budgeted the same under `bun test <path>` and `bun run check` — the 
 margin a failure needs to report in, so a starved `git` call or shell names
 itself just before the case gives up rather than after. Raising one number raises
 all of them — up to a bound: `test/gates/rules/case-budget.ts` refuses a case budget above a minute
-or below the 30 s the browser layer's hooks already ask for, so the number cannot creep back to the
-quarter of an hour a stuck case would then hold the run for.
+or below the 30 s floor, so the number cannot creep back to the quarter of an hour a stuck case
+would then hold the run for. `test/wait-budget.test.ts` holds the clocks too: the watchdog leaves
+its case room to report, and a case that states a budget names a constant rather than writing a
+number.
 
-A suite that boots a browser states its hooks' budget — `}, 30_000);` on its
-`beforeAll`/`afterAll` — because `setDefaultTimeout` does not reach a hook, and
-that setup needs longer than bun's five-second hook default: a temp store, a
-seeded board, a loopback socket, and Chromium. Without it the suite is dropped
-whole when it is run as `bun test <path>`, and every case under it goes with it.
-`test/wait-budget.test.ts` reads the browser suites from one list —
-`helpers/browser-suites.ts`, which also feeds `test/gates/rules/browser-budget.ts`'s check
-that every extension suite importing a boot helper is on it, and every entry still
-imports one — and fails a hook that states no budget, or one under ten seconds. It
-holds the clocks too: the watchdog leaves its case room to report, and a case that
-states a budget names a constant rather than writing a number.
-
-A browser case waits on the page, not on the page's silence. `waitUntil:
-"networkidle"` is Playwright's five-hundred-millisecond idle floor — measured at
-682–745 ms against 184–196 ms for `load` plus the page's own first paint — so
-`test/gates/rules/browser-budget.ts` fails it in every suite and every helper, with one
-stale-checked file exemption while its card lands.
-
-A case that waits for a served page's stream to die is waiting on the browser's own
+A case that waits for a served page's stream to die is waiting on the server's own
 backoff, not on a paint: the fixture serves a shorter `retry:` hint
 (`serveBoardPage`'s `retryMs`) rather than a wider budget, so the case stays a wiring
 check instead of a bet on the runner's clock.
@@ -236,47 +183,20 @@ run too. Files do not run in separate processes, and one that registers a global
 or leaves a handle open can still be felt by the next: the suites keep their own state
 to themselves for that reason, not because the runner does it for them —
 `helpers/preload.ts` snapshots and restores the tracked env vars around every test.
-The `check` command's `--timeout` is the case budget and reaches a hook too, which is
-why a browser suite's own statement is the thing that makes it independent of how it
-was invoked.
+The `check` command's `--timeout` is the case budget and reaches a hook too.
 
 `bun run check` costs what its commands cost: format 0.3 s, typecheck 12.7 s cold and 3.2 s warm,
-then the tests this branch reaches — its own selection plus the 39 files of `test/`, which read the
+then the tests this branch reaches — its own selection plus the 37 files of `test/`, which read the
 tree and so cannot be selected by a graph. A leaf change is ~9 s; a hub change is as long as the
 branch says. `bun run check:all` adds the full sweep: 9,468 cases in 569 files, 146 s one file at
-a time, which is why CI pays it and a landing does not. The one suite
-that used to own a fifth of that sweep, `extensions/plan/web/web-outline-live.test.ts`, is gone:
-it read 22.3 s and 5.6 s alone before and after it stopped waiting on frames that could not
-answer, and the plan page's browser coverage now lives in `web-e2e` (#1837), as does the codebase
-surface's (#1838). The narrow gate
+a time, which is why CI pays it and a landing does not. The narrow gate
 widens
 to that sweep by itself when the change is the runner's, when there is no branch to narrow against,
 or when `git` cannot say — `scripts/check.ts` decides and `scripts/check.test.ts` holds each answer. So that the answer survives a reader who only sees the end of a run, the gate prints its chain before either lane starts and its own line again at the end: `narrowed` or the widen's reason, the command count, the elapsed time, and the step that went red.
-The browser layer's declaration is the one runner path that is data rather than logic: a row added
-for a suite the branch's own diff names keeps the ordinary chain, and a row removed or moved plans
-the layer it declares — the suites it still names as one command — because coverage moved. A change to
-the registry or to `check.ts` itself still widens, since a law that never ran is worse than a slow
-sweep.
-There is no browser tier. There was — four smoke suites run locally with the layer's other 43
-ignored, one exact `--path-ignore-patterns` path apiece — and it bought a fast local gate by letting
-a suite the landing never ran go red on `main`, which is a trade a gate cannot make. The ordinary
-plan now runs whatever `--changed=main` reaches, every declared page suite included, so a slow local gate
-after a new page suite is a fact about the layer rather than a list to curate. `check:all` and every
-widened answer still run the full sweep, and the cost of a hub change is the cost of the layer. The
-team, plan and codebase pages' browser coverage lives in the isolated `web-e2e` package behind
-`bun run verify:e2e`, not in this layer (#1836, #1837, #1838).
-
-What that used to buy, and no longer does, was a local gate that could be green while the layer was
-red: `card land` pushes before CI runs, so a landing that reaches a page watched the run and said
-what it did, and a non-smoke suite red on `main` was that trade being paid. It was 40.60 s to 14.18 s
-on a hub change's
-`--changed=main` line, while the `test/` sweep stays 26.61 s either way because no browser suite lives under
-`test/`; when the change is a view layer's, `check:all` is the local gate that covers it.
-
-One cost reads like the layer and is not: a suite keeping one tab must park it
-(`page.goto("about:blank")`) before releasing a per-case mount, or the page's stream polls a dead origin
-and the next navigation pays — `web-blocks` spent 32 s, once 214 s, on two 0.3 s cases until the tab was
-parked, and 0.9 s after.
+A change to the registry or to `check.ts` itself still widens, since a law that never ran is worse
+than a slow sweep. There is no browser tier in the root gate: page coverage lives in the isolated
+`web-e2e` package behind `bun run verify:e2e`, and the team, plan and codebase browser suites have
+retired from the root tree (#1836, #1837, #1838).
 The typecheck is incremental from `tsconfig.json` into `.pi/cache/tsconfig.tsbuildinfo`: 12.7 s the
 first time and 3.2 s after that. CI checks out fresh, so every job still proves the cold result;
 `rm -f .pi/cache/tsconfig.tsbuildinfo` reproduces it here.
@@ -644,14 +564,9 @@ test/
   helpers/                 # ALL shared doubles and fixtures
     fakes.ts  context.ts  process.ts  env.ts  entries.ts  config.ts
     git.ts    platform.ts  preload.ts  clock.ts  files.ts  comments.ts
-    slots/                 # the machine's capacity: browsers.ts, dir.ts, lease.ts, lines.ts
     surface.ts             # the catalog and the registered surface, counted from the tree
     docs.ts                # the Markdown readers the page contract shares (headings, sections, tables)
     board-page.ts          # the shipped board page, served over a fixture store
-    board-browser.ts       # that page in a browser, over a board a suite seeds
-    board-dom.ts           # the DOM shape a board suite's page predicates read, and the reads over it
-    board-fixture.ts       # the working board the page suites seed through the gates
-                           #   (team, plan and codebase browser coverage now lives in `bun run verify:e2e`)
     board-flow.ts          # drive a card through the board's gates, for suites about something else
     plan-view.ts           # the plan review component at a fixed width and row count, for the TUI review suites
     tool-block.ts          # a tool drawn through bytefly's frame: the extension set, the render
@@ -670,8 +585,6 @@ test/
   test/acceptance/session.test.ts      # the session double against Pi itself: one state, both folds
   test/board-gate-actions.test.ts      # the board's write gate against every tool it can see
   test/boundaries.test.ts              # what a module may depend on, and what `lib/` may hold
-  test/browser-handle.test.ts          # a browser that dies is reported as a death, not as a lost budget
-  test/browser-reap.test.ts            # a boot's record, the reap, and the profile its release sweeps
   test/card-landed-close.test.ts       # a card's merge closes the plan it records, and nothing else does
   test/changelog-growth.test.ts        # a changelog only grows: one bullet per card a release landed
   test/command-doors.test.ts           # a backticked slash-command in the tree's prose is one that exists
@@ -698,7 +611,6 @@ test/
   test/settings-coverage.test.ts       # the settings catalogue against the config loaders it shows
   test/shared-helpers.test.ts          # no re-declared `lib/` or helper export, and no body two files share
   test/site-docs.test.ts               # the docs site: its navigation table, walk order, Pages config and assets
-  test/slots.test.ts                   # the machine's capacity, driven through its seams
   test/spliced-bodies.test.ts          # the bodies a served page receives, how they reach it, and the helpers they carry
   test/theme.test.ts                   # `themes/*.json`, incl. WCAG AA per semantic role
   test/tool-caps.test.ts               # the shape of the tool surface: every bound in the schema
