@@ -95,7 +95,10 @@ export class DeskPage {
 
 	async threadKeys(): Promise<string[]> {
 		return this.threads().evaluateAll((nodes) =>
-			Array.from(nodes as ArrayLike<{ getAttribute(name: string): string | null }>, (node) => node.getAttribute("data-thread") ?? ""),
+			Array.from(
+				nodes as ArrayLike<{ getAttribute(name: string): string | null }>,
+				(node) => node.getAttribute("data-thread") ?? "",
+			),
 		);
 	}
 }

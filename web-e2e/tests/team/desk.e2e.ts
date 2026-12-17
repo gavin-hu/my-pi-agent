@@ -47,7 +47,9 @@ const FILES = [
 const FILL = 24;
 
 /** A body taller than the pane it is read in, so a case can scroll it and watch the scroll survive a frame. */
-const LONG = Array.from({ length: 40 }, (_, line) => `the retry loop kept the queue full on pass ${line + 1}`).join("\n");
+const LONG = Array.from({ length: 40 }, (_, line) => `the retry loop kept the queue full on pass ${line + 1}`).join(
+	"\n",
+);
 
 /** A node's box — the sliver a predicate serialized into the page may name. */
 interface Box {
@@ -171,14 +173,19 @@ async function cardRefused(page: Page, label: string): Promise<string> {
 
 /** The line the desk prints for the mail files this build cannot parse. */
 async function refusedLine(page: Page): Promise<string> {
-	return page.locator("#board-desk-list .board-team__empty").first().evaluate((node) => (node.textContent ?? "").trim());
+	return page
+		.locator("#board-desk-list .board-team__empty")
+		.first()
+		.evaluate((node) => (node.textContent ?? "").trim());
 }
 
 /** Every sentence the desk prints under its rows: the refused files, the cap, and the mail nobody holds. */
 async function paneLines(page: Page): Promise<string[]> {
-	return page.locator("#board-desk-list .board-team__empty").evaluateAll((nodes) =>
-		Array.from(nodes as ArrayLike<{ textContent: string | null }>, (node) => (node.textContent ?? "").trim()),
-	);
+	return page
+		.locator("#board-desk-list .board-team__empty")
+		.evaluateAll((nodes) =>
+			Array.from(nodes as ArrayLike<{ textContent: string | null }>, (node) => (node.textContent ?? "").trim()),
+		);
 }
 
 let browser: Browser;
@@ -530,7 +537,9 @@ describe.skipIf(chrome === undefined)("the desk's thread list, over a real bus",
 		const narrowed = await desk.threadKeys();
 		expect(narrowed.length).toBeLessThan(all.length);
 		expect(narrowed.length).toBeGreaterThan(0);
-		await expect(desk.captionCounts().first()).toHaveText(`${narrowed.length} ${narrowed.length === 1 ? "thread" : "threads"}`);
+		await expect(desk.captionCounts().first()).toHaveText(
+			`${narrowed.length} ${narrowed.length === 1 ? "thread" : "threads"}`,
+		);
 		// Nothing matches: the list says so in the reader's own words rather than drawing no rows.
 		await filterDesk(page, "zzzznomatch");
 		await expect(desk.list()).toContainText("zzzznomatch", { timeout: WAIT_MS });
@@ -711,9 +720,7 @@ describe.skipIf(chrome === undefined)("the Team tab's mail, over a real bus", ()
 		await page.keyboard.press("l");
 		const first = await desk.selectedThread().getAttribute("data-thread");
 		await page.keyboard.press("j");
-		await expect
-			.poll(() => desk.selectedThread().getAttribute("data-thread"), { timeout: WAIT_MS })
-			.not.toBe(first);
+		await expect.poll(() => desk.selectedThread().getAttribute("data-thread"), { timeout: WAIT_MS }).not.toBe(first);
 		// h goes back to the list, which is entered at the row the reader is on.
 		await page.keyboard.press("h");
 		await expect.poll(() => focusedClass(page)).toContain("board-desk__thread");
@@ -740,10 +747,7 @@ describe.skipIf(chrome === undefined)("the Team tab's mail, over a real bus", ()
 		// A file this build cannot read is mail for a newer build: `session inbox` names it rather
 		// than deleting it, and the queue skips it. A card that counted it would promise its reader
 		// mail that no row explains and no read clears.
-		writeFileSync(
-			join(bus, "mail", storedName(PEER.id), "1799999999999-unreadable.json"),
-			"{ this is not a message",
-		);
+		writeFileSync(join(bus, "mail", storedName(PEER.id), "1799999999999-unreadable.json"), "{ this is not a message");
 		await session.reload();
 		const page = session.page.page;
 		expect(await cardMail(page, PEER.label)).toBe(1);
@@ -753,14 +757,8 @@ describe.skipIf(chrome === undefined)("the Team tab's mail, over a real bus", ()
 		// The half #605 left: the count is right, and nothing on the page said the file was
 		// there. The chip names no number of messages, the line under the queue names the file,
 		// and both sit beside a count that still says one.
-		writeFileSync(
-			join(bus, "mail", storedName(PEER.id), "1799999999999-unreadable.json"),
-			"{ this is not a message",
-		);
-		writeFileSync(
-			join(bus, "mail", storedName(idOf(LEAD)), "1799999999997-unreadable.json"),
-			"{ and neither is this",
-		);
+		writeFileSync(join(bus, "mail", storedName(PEER.id), "1799999999999-unreadable.json"), "{ this is not a message");
+		writeFileSync(join(bus, "mail", storedName(idOf(LEAD)), "1799999999997-unreadable.json"), "{ and neither is this");
 		await session.reload();
 		const page = session.page.page;
 		expect(await cardMail(page, PEER.label)).toBe(1);

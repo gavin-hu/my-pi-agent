@@ -14,11 +14,7 @@ import { takeSeat } from "@gavin-hu/pi-bytefly-team/extensions/team/card/seat-te
 import type { Actor, Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import type { Lane } from "@gavin-hu/pi-bytefly/lib/record/board/lane.ts";
 import { isPerson, personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import {
-	DEFAULT_WIP,
-	effectiveAuthority,
-	MAX_WIP,
-} from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import { DEFAULT_WIP, effectiveAuthority, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 
 /** The two sessions the fixture's cards belong to. */
 export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };
@@ -161,11 +157,26 @@ export async function untouchedExecution(
 		const done = await store.mutate(card.id, op, owner, at + index * 1_000);
 		if (!done.ok) throw new Error(done.error);
 	}
-	const asked = await store.mutate(card.id, { kind: "present", sign: "approve", artifact: { record: RECORD } }, owner, at + 2_500);
+	const asked = await store.mutate(
+		card.id,
+		{ kind: "present", sign: "approve", artifact: { record: RECORD } },
+		owner,
+		at + 2_500,
+	);
 	if (!asked.ok) throw new Error(asked.error);
-	const approved = await store.mutate(card.id, { kind: "approve", artifact: { record: RECORD } }, personActor(), at + 3_000);
+	const approved = await store.mutate(
+		card.id,
+		{ kind: "approve", artifact: { record: RECORD } },
+		personActor(),
+		at + 3_000,
+	);
 	if (!approved.ok) throw new Error(approved.error);
-	const moved = await store.mutate(card.id, { kind: "move", lane: "execute", artifact: { record: RECORD } }, owner, at + 4_000);
+	const moved = await store.mutate(
+		card.id,
+		{ kind: "move", lane: "execute", artifact: { record: RECORD } },
+		owner,
+		at + 4_000,
+	);
 	if (!moved.ok) throw new Error(moved.error);
 	return { id: card.id, at: at + 4_000 };
 }
@@ -237,10 +248,18 @@ export async function seedWorkingBoard(store: BoardStore, now: number): Promise<
 		CORE,
 		now - 88_000,
 	);
-	const orphan = await store.create({ title: "Retry branches merge cleanly", paths: ["src/retry"] }, LEAD, now - 80_000);
+	const orphan = await store.create(
+		{ title: "Retry branches merge cleanly", paths: ["src/retry"] },
+		LEAD,
+		now - 80_000,
+	);
 	await store.mutate(orphan.id, { kind: "claim" }, ORPHAN, now - 79_000);
 	for (let index = 1; index <= 7; index++) {
-		const card = await store.create({ title: `Shipped change ${index}`, paths: ["src/old"] }, LEAD, now - index * 300_000);
+		const card = await store.create(
+			{ title: `Shipped change ${index}`, paths: ["src/old"] },
+			LEAD,
+			now - index * 300_000,
+		);
 		await advance(
 			store,
 			card.id,

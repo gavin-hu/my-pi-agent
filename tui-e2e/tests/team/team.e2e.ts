@@ -7,13 +7,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import {
-	CORE,
-	LEAD,
-	openTuiBoard,
-	SESSION_ID,
-	type TuiBoardFixture,
-} from "../../fixtures/board.ts";
+import { CORE, LEAD, openTuiBoard, SESSION_ID, type TuiBoardFixture } from "../../fixtures/board.ts";
 import { takeSeat } from "@gavin-hu/pi-bytefly-team/extensions/team/card/seat-text.ts";
 
 /** One live session record on the bus the fixture's store holds. */
@@ -141,7 +135,12 @@ describe("the terminal team round", () => {
 			LEAD,
 			fixture.now() - 80_000,
 		);
-		const left = await fixture.store.mutate(orphan.id, { kind: "claim" }, { id: "s-gone", label: "ops-gone" }, fixture.now() - 79_000);
+		const left = await fixture.store.mutate(
+			orphan.id,
+			{ kind: "claim" },
+			{ id: "s-gone", label: "ops-gone" },
+			fixture.now() - 79_000,
+		);
 		expect(left.ok).toBe(true);
 
 		await fixture.board.command("team", "join");

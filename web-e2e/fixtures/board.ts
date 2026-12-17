@@ -203,10 +203,16 @@ export async function serveTeamBoard(options: ServeTeamBoardOptions): Promise<Se
 }
 
 /** Wait until the page's first frame has landed. */
-export async function landed(page: { waitForFunction: (fn: () => boolean, arg?: unknown, options?: object) => Promise<unknown> }): Promise<void> {
+export async function landed(page: {
+	waitForFunction: (fn: () => boolean, arg?: unknown, options?: object) => Promise<unknown>;
+}): Promise<void> {
 	await page.waitForFunction(
 		() =>
-			(globalThis as unknown as { document: { getElementById(id: string): { hasAttribute(n: string): boolean } | null } }).document
+			(
+				globalThis as unknown as {
+					document: { getElementById(id: string): { hasAttribute(n: string): boolean } | null };
+				}
+			).document
 				.getElementById("board-lanes")
 				?.hasAttribute("data-skeleton") === false,
 		undefined,
