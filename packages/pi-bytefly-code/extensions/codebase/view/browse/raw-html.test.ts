@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderMarkdown } from "./markdown.ts";
 import { closesSuppressed, htmlBlockStart, sanitizeInlineTag } from "./raw-html.ts";
-import { AT_ROOT, htmlBlock } from "../../../../../../test/helpers/file-browse-view.ts";
+import { AT_ROOT, htmlBlock } from "../../../../fixtures/file-browse-view.ts";
 
 describe("Markdown raw HTML", () => {
 	test("renders an HTML block and balances it", () => {

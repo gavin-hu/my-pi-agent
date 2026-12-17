@@ -1,10 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-	createReviewFake,
-	fakeNode,
-	reviewDiffRow,
-	type FakeNode,
-} from "../../../../../../test/helpers/fixtures/review-web.ts";
+import { createReviewFake, fakeNode, reviewDiffRow, type FakeNode } from "../../../../fixtures/review-web.ts";
 import {
 	adopt,
 	addComment,

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { LiveBadge } from "@gavin-hu/pi-bytefly/lib/surface/page/client/status.ts";
 import type { LiveState } from "@gavin-hu/pi-bytefly/lib/surface/stream/client.ts";
-import { createReviewFake, fakeNode } from "../../../../../../test/helpers/fixtures/review-web.ts";
+import { createReviewFake, fakeNode } from "../../../../fixtures/review-web.ts";
 import { liveApply, liveFlush, liveFrame, liveTyping, staleCheck, startLive } from "./client-live.ts";
 import type { LiveDeps, LiveStreamOptions } from "./client-live.ts";
 import type { ReviewComment, ReviewEvent } from "./client-state.ts";

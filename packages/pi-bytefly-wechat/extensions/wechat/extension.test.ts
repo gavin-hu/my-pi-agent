@@ -12,7 +12,7 @@ import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { withAgentDir, withEnv } from "../../../../test/helpers/env.ts";
 import { coloringTheme, createFakePi, emit } from "../../../../test/helpers/fakes.ts";
-import { writeAccount } from "../../../../test/helpers/fixtures/wechat.ts";
+import { writeAccount } from "../../fixtures/wechat.ts";
 import wechat, { wechatChip } from "./index.ts";
 
 describe("wechat registration", () => {

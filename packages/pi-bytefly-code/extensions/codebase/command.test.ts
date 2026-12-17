@@ -3,8 +3,8 @@ import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { registerReviewCommand, REVIEW_USAGE, REVIEW_WORDS } from "./command.ts";
 import type { OpenOutcome, ReviewSession, ReviewStatus } from "./comment/session.ts";
-import { reviewRoute } from "../../../../test/helpers/review-route.ts";
-import { comparisonOf } from "../../../../test/helpers/review-scope.ts";
+import { reviewRoute } from "../../fixtures/review-route.ts";
+import { comparisonOf } from "../../fixtures/review-scope.ts";
 
 /** A session the command drives, recording what it was asked. */
 function fakeSession(options: { opened?: OpenOutcome; status?: Partial<ReviewStatus> } = {}) {

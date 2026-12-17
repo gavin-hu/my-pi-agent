@@ -10,7 +10,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { testMountSource } from "../../../../../../test/helpers/serve.ts";
-import { treeBase } from "../../../../../../test/helpers/fixtures/file-browse.ts";
+import { treeBase } from "../../../../fixtures/file-browse.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { openPage, type Page as FileServer } from "../../page.ts";
 import { CLIENT_JS } from "./client.ts";

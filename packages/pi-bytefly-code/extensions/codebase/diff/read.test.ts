@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { execP, makeRepo, makeRepoWithRemote, makeTempTracker, runGit } from "../../../../../test/helpers/git.ts";
-import { comparisonOf } from "../../../../../test/helpers/review-scope.ts";
+import { comparisonOf } from "../../../fixtures/review-scope.ts";
 import { MAX_BASE_LENGTH } from "./scope.ts";
 import {
 	baseTooLong,

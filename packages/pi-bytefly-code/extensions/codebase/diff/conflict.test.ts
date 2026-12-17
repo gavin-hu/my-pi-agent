@@ -10,7 +10,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { execP, makeRepo, makeTempTracker, runGit } from "../../../../../test/helpers/git.ts";
-import { comparisonOf } from "../../../../../test/helpers/review-scope.ts";
+import { comparisonOf } from "../../../fixtures/review-scope.ts";
 import { createReviewReaderFrom } from "./read.ts";
 
 const temps = makeTempTracker();

@@ -4,18 +4,12 @@
  *
  * The store and the reader are the real ones over a stub snapshot, so a case reads the state a
  * refusal left alone. The routes that only read are `router.test.ts`, and the stage both suites
- * drive is `test/helpers/review-route.ts`.
+ * drive is `packages/pi-bytefly-code/fixtures/review-route.ts`.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { makeTempTracker } from "../../../../../../test/helpers/git.ts";
-import {
-	openedPage,
-	request,
-	reply,
-	reviewRoute as harness,
-	stubFile,
-} from "../../../../../../test/helpers/review-route.ts";
+import { openedPage, request, reply, reviewRoute as harness, stubFile } from "../../../../fixtures/review-route.ts";
 import { SNAPSHOT_MOVED } from "../../comment/store.ts";
 
 const temps = makeTempTracker();

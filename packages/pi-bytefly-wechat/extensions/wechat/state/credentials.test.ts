@@ -7,7 +7,7 @@ import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { tempDir } from "../../../../../test/helpers/env.ts";
-import { account } from "../../../../../test/helpers/fixtures/wechat-bridge.ts";
+import { account } from "../../../fixtures/wechat-bridge.ts";
 import type { BotCredentials, CredentialsFile } from "../types.ts";
 import {
 	accountKey,

@@ -14,7 +14,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { DiffLine } from "../../diff/parse.ts";
-import { comparisonOf } from "../../../../../../test/helpers/review-scope.ts";
+import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import { renderReviewPage, type ReviewPageInput, type WholeBody } from "./page.ts";
 

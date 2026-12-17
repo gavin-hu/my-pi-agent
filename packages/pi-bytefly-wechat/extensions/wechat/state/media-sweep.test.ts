@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
 import { tempDir, withAgentDir } from "../../../../../test/helpers/env.ts";
 import { emit } from "../../../../../test/helpers/fakes.ts";
-import { startWechat, writeAccount } from "../../../../../test/helpers/fixtures/wechat.ts";
+import { startWechat, writeAccount } from "../../../fixtures/wechat.ts";
 import type { RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { pruneMedia } from "../transport/media.ts";
 import { createMediaSweep, MEDIA_SWEEP_MS } from "./media-sweep.ts";

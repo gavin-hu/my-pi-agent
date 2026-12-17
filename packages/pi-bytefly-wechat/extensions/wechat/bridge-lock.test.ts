@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { makeClient, makeDeps } from "../../../../test/helpers/fixtures/wechat-bridge.ts";
+import { makeClient, makeDeps } from "../../fixtures/wechat-bridge.ts";
 import { settle, waitFor } from "../../../../test/helpers/process.ts";
 import { createBridge } from "./bridge.ts";
 

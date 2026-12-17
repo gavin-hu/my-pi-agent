@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { MTIME_MS, ROOT_LABEL, TREE } from "../../../../../../test/helpers/file-browse-view.ts";
+import { MTIME_MS, ROOT_LABEL, TREE } from "../../../../fixtures/file-browse-view.ts";
 import type { FileView } from "../../tree/files.ts";
 import { renderFilePage } from "./html.ts";
 

@@ -8,14 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import {
-	encrypt,
-	inbound,
-	inboundImage,
-	makeClient,
-	makeDeps,
-	updates,
-} from "../../../../test/helpers/fixtures/wechat-bridge.ts";
+import { encrypt, inbound, inboundImage, makeClient, makeDeps, updates } from "../../fixtures/wechat-bridge.ts";
 import { waitFor } from "../../../../test/helpers/process.ts";
 import { createBridge } from "./bridge.ts";
 import type { WechatState } from "./types.ts";
