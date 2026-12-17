@@ -31,9 +31,14 @@ export class BoardPage {
 		return this.page.locator(`#lane-head-${lane}`);
 	}
 
-	/** A card's title button, found by its user-facing name. */
+	/** A card's title button in the works lanes, found by its user-facing name. */
 	cardTitle(title: string): Locator {
-		return this.page.getByRole("button", { name: title, exact: true });
+		return this.lanes().getByRole("button", { name: title, exact: true });
+	}
+
+	/** The works lanes container. */
+	lanes(): Locator {
+		return this.page.locator("#board-lanes");
 	}
 
 	/** One card's title inside a named lane. */
