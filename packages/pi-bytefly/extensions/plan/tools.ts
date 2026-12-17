@@ -8,11 +8,10 @@
  * without approving, so a phone user is never trapped in read-only mode.
  *
  * `present` shows the plan through `review.ts` (a scrollable review screen in the
- * TUI, a select dialog elsewhere) and writes nothing: what became of the notes the last review
- * carried is `write`'s to record. The person's approving answer is
- * recorded on the branch, and `approve` is the only verb that signs it — stamping the
- * ledger, seeding the `todo` tool through `ctx.executeTool` and setting the goal. The
- * file is the source of truth: the model executes from it.
+ * TUI, a select dialog elsewhere) and records the person's answer: what became of the notes the
+ * last review carried is `write`'s to record, and `present` itself signs an approval — stamping
+ * the ledger, seeding the `todo` tool through `ctx.executeTool` and setting the goal. The file is
+ * the source of truth: the model executes from it.
  *
  * Each action lives in `tools/`: its execute handler and the block it draws stay
  * together, and the approval-time helpers they share live next to them. This
@@ -39,6 +38,7 @@ import {
 	toolDetails,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { contractSentence, promiseFieldRefusal } from "./doc/contract.ts";
+import { PLAN_WRITE_INPUTS } from "./doc/verbs.ts";
 import { NOTE_OUTCOMES } from "./doc/notes.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
@@ -52,8 +52,7 @@ export const PlanParams = Type.Object({
 	action: StringEnum(PLAN_ACTIONS, {
 		// Everything a verb requires is said here, once: a field's own description says what it is,
 		// and `PLAN_FIELDS` is the data a stray field's refusal reads its owner from.
-		description:
-			"`enter` asks to plan, `write` saves it (needs `title` and `body`; a refinement may pass `file` alone), `present` shows it (needs `file`) and signs the approval the person gives, `exit` leaves without approving.",
+		description: `\`enter\` asks to plan, \`write\` saves it (needs \`${PLAN_WRITE_INPUTS.body}\`; \`${PLAN_WRITE_INPUTS.title}\` optional if the body opens with \`# …\`, or \`file\` to refine), \`present\` shows it (needs \`file\`) and signs the approval, \`exit\` leaves without approving.`,
 	}),
 	title: Type.Optional(
 		Type.String({
@@ -176,7 +175,7 @@ export function registerTools(
 		promptSnippet: "Enter read-only plan mode, save the plan, present it for approval, or leave it.",
 		promptGuidelines: [
 			"Call plan with action enter for non-trivial work, once its worktree and card exist; skip small changes.",
-			"While planning, write the plan with action write, then show it with action present: the person's approve is the signature.",
+			"While planning, write the plan with action write, then show it with action present: the person's approval is the sign.",
 			"When refining with file, keep every section heading as it was: the review marks changed sections by heading.",
 			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it.",
 			"Call action exit when the user asks to leave without approving a plan.",
