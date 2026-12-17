@@ -354,7 +354,7 @@ the team page instead of the plan page alone). A page asks only for a target of 
 [`palette.test.ts`](./palette.test.ts) reads the pair table in
 [`test/helpers/palette-contrast.ts`](../../../../../test/helpers/palette-contrast.ts) against both
 appearances; [`media.test.ts`](./media.test.ts), [`shell.test.ts`](./shell.test.ts),
-[`sheet.test.ts`](./sheet.test.ts), [`tone.test.ts`](./tone.test.ts),
+[`sheet.test.ts`](./sheet.test.ts),
 [`vocabulary.test.ts`](./vocabulary.test.ts) and [`app-head.test.ts`](./app-head.test.ts) hold the
-rest. A page's suite adds its own: the stylesheet is shipped once, and the ids its client greps for
+rest; the tone cascade is measured in the browser at `web-e2e/tests/codebase/tone.e2e.ts` (#1838). A page's suite adds its own: the stylesheet is shipped once, and the ids its client greps for
 exist in the markup.
