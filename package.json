@@ -68,7 +68,6 @@
     "capture:covers": "bun run scripts/shots/covers.ts",
     "capture:plan": "bun run scripts/shots/plan-review.ts",
     "capture:screens": "bun run scripts/screenshots.ts",
-    "capture:tool-pngs": "bun run scripts/tools/index.ts tools assets/tools",
     "report:notes": "bun run scripts/release-notes.ts",
     "report:versions": "bun run scripts/peer-versions.ts",
     "sync:changelog": "bun run scripts/changelog.ts",
