@@ -93,9 +93,13 @@ A landing is a merge, not a rebase and not a release.
 
 ## Release
 
-[`CONTRIBUTING.md#release`](./CONTRIBUTING.md#release) is normative. The automated publish
-workflow was removed with the dev tooling; a release is tagged and its GitHub release written
-by hand, and publishing is never done from a developer machine.
+[`CONTRIBUTING.md#release`](./CONTRIBUTING.md#release) is normative. A release bumps all five
+manifests, the four workspace entries in `bun.lock` and the five install pins in the two entry
+READMEs plus `docs/install.md`, lands the `chore(release): X.Y.Z` commit on `main`, tags
+`vX.Y.Z` after the landing, writes the GitHub release from the changelog section, and publishes
+the five names from that tag through `.github/workflows/publish.yml` with provenance. The
+one-time trusted-publisher and `npm` environment setup is in that section; publishing is never
+done from a developer machine.
 
 <!-- CODEGRAPH_START -->
 ## CodeGraph

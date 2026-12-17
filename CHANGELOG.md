@@ -6,6 +6,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.36.0] - 2026-12-17
+
 ### Added
 
 - `team`: leave asks a person and refuses while a card or the seat is held, and join takes a name `team.names` states
@@ -22,13 +24,19 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `team`: the seat is stateless — its holder holds no card in either direction, and the seat resumes across `/new`
 
-- `team`: an independent reviewer signs the review gate as `authority: reviewer`, apart from the seat's pen; approval, waiver, `pen.authority` and landing gates behave as today
+- `team`: an independent reviewer signs the review gate as `authority: reviewer`, apart from the seat's pen; approval, `pen.authority` and landing gates behave as today
 
 - `team`: mail addresses resolve roles at send time — lead, reviewer and person — with explicit hit or vacancy lines, and person mail lands in the shared human queue
 
-- `team`: the round reads one top-level `team` section of bytefly.json — names, wip, pen, contract, land and mail — with path-based migration, and contracts record delegation under a conservative authority ceiling
+- `team`: the round reads one top-level `team` section of bytefly.json — names, wip, pen, contract, land and mail — and contracts record delegation under a conservative authority ceiling
 
 - `packages`: the Markdown view reads flat — no card frame, border, background or path-row rule, for rendered and raw drawings, with hierarchy from ink, weight, space and rules under captions and items
+
+- `plan`: an optional `## Alternatives` section records the chosen option over the rejected ones and why, and the prompts, skeleton and write refusals derive from one section contract table
+
+- `packages`: paired `web-e2e` and `tui-e2e` workspaces carry the browser and terminal end-to-end suites
+
+- `ci`: the GitHub publish workflow returns — a confirmed tag dispatch waits on the `npm` environment review, runs `bun run check`, stages the five names beside it and publishes them with provenance
 
 ### Changed
 
@@ -38,7 +46,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `file-read`: XLSX extraction moves from exceljs to tabularjs, dropping the deprecated transitive tree
 
-- `test`: the test helper layer is trimmed to what its measurement proves unused or duplicated
+- `test`: package-only fixtures move beside their packs and the root browser suites retire into the paired e2e workspaces
 
 - `card`: `paths` now says `[]` clears, as `dependsOn` does
 
@@ -59,6 +67,18 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `plan`: the plan template enforces what it teaches — guardless risks, gateless steps, unstructured rules and malformed Context marks are refused, while a stored Verification opener still parses
 
 - `team`: the seat is taken only by hand — standby election is removed, and the vacancy line states the board's real pen authority
+
+### Removed
+
+- `team`: `team.pen.waiver`, contract waiver delegation and the sign `waive` path are removed, so a spot-check is always required to close a card
+
+- `test`: the root `test/` tree and its shared test helpers are deleted
+
+- `test`: the root browser infrastructure and slot leases are retired
+
+- `scripts`: the root `scripts/` dev-tooling tree and its package commands are deleted, and the gate runs Biome, `tsc` and `bun test` directly
+
+- `assets`: the screenshot directories and their capture tooling are deleted, leaving the committed posters
 
 ### Fixed
 
@@ -82,7 +102,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `team`: model `join` and `name` resolve the session against its own roster row, and rename preserves the mail watch mode
 
-- `team`: a repeated review of an untold spot-check resends its notice, a stale waiver can be re-waived, and a same-actor review replaces a waiver
+- `team`: a repeated review of an untold spot-check resends its notice
 
 - `team`: a person's hold survives every session release or reclaim and is lifted only through `/board lift`
 
@@ -99,8 +119,6 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `team`: the Mails desk names unheld mail even when no held threads exist, and repaints when that notice changes
 
 - `plan`: plan review dialogs are native modals with visible focus kept inside and returned safely
-
-- `ci`: the ten Windows CI failures a macOS and Linux checkout never sees now pass without weakening their POSIX assertions
 
 ## [0.35.1] - 2026-12-14
 
@@ -10166,7 +10184,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.1...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.0...HEAD
+[0.36.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.1...v0.36.0
 [0.35.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.0...v0.35.1
 [0.35.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.34.0...v0.35.0
 [0.34.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.33.0...v0.34.0
