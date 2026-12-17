@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=1200" />
+		<title>The team workflow — @gavin-hu/my-pi-agent</title>
+		<link rel="stylesheet" href="./cards.css" />
+	</head>
+	<body>
+		<main class="card card--glow">
+			<div class="brand">
+				<span><span class="brand__chip">@gavin-hu/my-pi-agent</span> · team</span>
+				<span class="brand__state">person · seat · team</span>
+			</div>
+
+			<h1 class="title title--compact">The team workflow <span class="title__zh">人 · 席位 · 团队</span></h1>
+
+			<svg
+				class="diagram diagram--workflow"
+				viewBox="0 0 1104 380"
+				role="img"
+				aria-label="Three swimlanes across the card's five stages. Team: card take 4 opens the card in plan, joined as tom; contract carries goal, acceptance, verify and the plan file; card present 4 asks the pen; #4 execute edits inside the claimed paths; #4 done closes with the merge. Lead or seat: /lead take holds one 10-minute lease that renews; team state reads the round; card sign 4 signs only when pen.who is lead; dispatch wakes one idle peer per debt; card land 4 merges and closes the card. Person: NEEDS YOU is the human queue; reads the ask; /board sign 4 always holds the pen; /board hold 4 is the brake only the person lifts; /board sign 4 spot-checks the run, then /board land 4 lands. Two dashed vertical gates mark approve and check-and-land."
+			>
+				<defs>
+					<marker
+						id="tip"
+						viewBox="0 0 10 10"
+						refX="9"
+						refY="5"
+						markerWidth="7"
+						markerHeight="7"
+						orient="auto-start-reverse"
+					>
+						<path class="tip" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+					<marker
+						id="tip-go"
+						viewBox="0 0 10 10"
+						refX="9"
+						refY="5"
+						markerWidth="7"
+						markerHeight="7"
+						orient="auto-start-reverse"
+					>
+						<path class="tip tip--go" d="M0,0 L10,5 L0,10 z" />
+					</marker>
+				</defs>
+
+				<text class="edge-label" x="223" y="16">① join &amp; take · 加入</text>
+				<text class="edge-label" x="407" y="16">② plan &amp; contract · 计划</text>
+				<text class="edge-label" x="591" y="16">③ approve · 批准</text>
+				<text class="edge-label" x="775" y="16">④ execute · 执行</text>
+				<text class="edge-label" x="988" y="16">⑤ check &amp; land · 落地</text>
+
+				<rect class="lane" x="0" y="26" width="1104" height="108" rx="16" />
+				<rect class="lane lane--session" x="0" y="142" width="1104" height="108" rx="16" />
+				<rect class="lane lane--plan" x="0" y="258" width="1104" height="108" rx="16" />
+
+				<text class="lane-label" x="14" y="54">team</text>
+				<text class="verb-note verb-note--hi" x="14" y="76">sessions · 会话</text>
+				<text class="verb-note" x="14" y="96">does the work</text>
+
+				<text class="lane-label lane-label--session" x="14" y="170">lead / seat</text>
+				<text class="verb-note verb-note--hi" x="14" y="192">one lease · 10m</text>
+				<text class="verb-note" x="14" y="212">works no card</text>
+
+				<text class="lane-label lane-label--plan" x="14" y="286">person</text>
+				<text class="verb-note verb-note--hi" x="14" y="308">the keyboard</text>
+				<text class="verb-note" x="14" y="328">holds the pen</text>
+
+				<line class="edge edge--loop" x1="499" y1="34" x2="499" y2="358" />
+				<line class="edge edge--loop" x1="867" y1="34" x2="867" y2="358" />
+
+				<rect class="node" x="144" y="46" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="223" y="74">card take 4</text>
+				<text class="verb-note" x="223" y="112" text-anchor="middle">joined as tom</text>
+
+				<line class="edge" x1="304" y1="69" x2="326" y2="69" marker-end="url(#tip)" />
+
+				<rect class="node" x="328" y="46" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="407" y="74">contract</text>
+				<text class="verb-note" x="407" y="112" text-anchor="middle">goal · acceptance · verify</text>
+
+				<line class="edge" x1="488" y1="69" x2="510" y2="69" marker-end="url(#tip)" />
+
+				<rect class="node" x="512" y="46" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="591" y="74">card present 4</text>
+				<text class="verb-note" x="591" y="112" text-anchor="middle">asks the pen</text>
+
+				<line class="edge edge--go" x1="672" y1="69" x2="694" y2="69" marker-end="url(#tip-go)" />
+
+				<rect class="node" x="696" y="46" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="775" y="74">#4 · execute</text>
+				<text class="verb-note" x="775" y="112" text-anchor="middle">edits inside paths</text>
+
+				<line class="edge" x1="856" y1="69" x2="878" y2="69" marker-end="url(#tip)" />
+
+				<rect class="node" x="880" y="46" width="216" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="988" y="74">#4 · done</text>
+				<text class="verb-note" x="988" y="112" text-anchor="middle">the merge closes it</text>
+
+				<rect class="node" x="144" y="162" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="223" y="190">/lead take</text>
+				<text class="verb-note" x="223" y="228" text-anchor="middle">lease 10 min · renews</text>
+
+				<rect class="node" x="328" y="162" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="407" y="190">team state</text>
+				<text class="verb-note" x="407" y="228" text-anchor="middle">reads the round</text>
+
+				<rect class="gate" x="512" y="162" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="591" y="190">card sign 4</text>
+				<text class="verb-note" x="591" y="228" text-anchor="middle">when pen.who: lead</text>
+
+				<rect class="node" x="696" y="162" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="775" y="190">dispatch</text>
+				<text class="verb-note" x="775" y="228" text-anchor="middle">a debt wakes one peer</text>
+
+				<rect class="gate" x="880" y="162" width="216" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="988" y="190">card land 4</text>
+				<text class="verb-note" x="988" y="228" text-anchor="middle">merges · closes card</text>
+
+				<rect class="node" x="144" y="278" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="223" y="306">NEEDS YOU</text>
+				<text class="verb-note" x="223" y="344" text-anchor="middle">asks &amp; escalations</text>
+
+				<rect class="node" x="328" y="278" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="407" y="306">reads the ask</text>
+				<text class="verb-note" x="407" y="344" text-anchor="middle">plan · contract</text>
+
+				<rect class="gate" x="512" y="278" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="591" y="306">/board sign 4</text>
+				<text class="verb-note" x="591" y="344" text-anchor="middle">the pen — always</text>
+
+				<rect class="node" x="696" y="278" width="158" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="775" y="306">/board hold 4</text>
+				<text class="verb-note" x="775" y="344" text-anchor="middle">brake · person lifts</text>
+
+				<rect class="gate" x="880" y="278" width="216" height="46" rx="10" />
+				<text class="node-label node-label--mono" x="988" y="306">/board sign 4</text>
+				<text class="verb-note" x="988" y="344" text-anchor="middle">spot-check · then /board land 4</text>
+			</svg>
+
+			<div class="strip">
+				<div><b>team</b> <span>works the card · never signs it · 做卡，不签字</span></div>
+				<div><b>lead / seat</b> <span>one lease 10m · works no card · 席位</span></div>
+				<div><b>person</b> <span>holds the pen · pen.who: person · 签字</span></div>
+			</div>
+
+			<div class="foot">
+				<div>
+					The person holds the pen by default; a lead board lends it to the seat.<br /><span class="foot__zh"
+						>默认由人签字；lead 看板把笔交给席位。</span
+					>
+				</div>
+				<div class="foot__right">
+					One round per repository: cards, mail, claims, seat.<br /><span class="foot__zh"
+						>每个仓库一个轮次：卡片、邮件、路径声明与席位。</span
+					>
+				</div>
+			</div>
+		</main>
+	</body>
+</html>
