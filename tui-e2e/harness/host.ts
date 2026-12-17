@@ -44,6 +44,24 @@ export interface RegisteredTool {
 	renderResult?: (result: unknown, options: { expanded?: boolean }, theme: Theme, context: unknown) => Component;
 }
 
+/** What `pi.exec` answers with. */
+export interface ExecResult {
+	stdout: string;
+	stderr: string;
+	code: number;
+}
+
+/** The exec seam the host's `pi.exec` calls, running the command in a directory. */
+export type ExecSeam = (command: string, args: string[], options?: { cwd?: string }) => Promise<ExecResult>;
+
+/** A tool call started without waiting for its result. */
+export interface PendingToolCall {
+	readonly name: string;
+	readonly args: Record<string, unknown>;
+	/** Wait for the call to finish and return its rendered exchange. */
+	settle(): Promise<ToolExchange>;
+}
+
 /** The parts of a registered command this host drives. */
 export interface RegisteredCommand {
 	description?: string;
@@ -103,6 +121,8 @@ export interface HostOptions {
 	sessionId: string;
 	sessionName?: string;
 	now: () => number;
+	/** The command runner behind `pi.exec`; absent answers a failed command. */
+	exec?: ExecSeam;
 }
 
 export interface TuiHost {
@@ -116,6 +136,12 @@ export interface TuiHost {
 	readonly selects: string[][];
 	readonly confirms: Array<{ title: string; message: string }>;
 	readonly editorCalls: Array<{ title: string; prefill?: string }>;
+	/** Every status line a caller set, by key. */
+	readonly statuses: Map<string, string | undefined>;
+	/** Every nested `ctx.executeTool` call this host dispatched. */
+	readonly executeToolCalls: Array<{ name: string; args: Record<string, unknown>; result: ToolResult }>;
+	/** The session branch this host recorded: custom entries and tool-result messages. */
+	branch(): readonly unknown[];
 	/** Queue a dialog answer for `select`, `confirm`, `editor` or `input`. */
 	setSelect(value: string | undefined): void;
 	setConfirm(value: boolean | undefined): void;
@@ -125,8 +151,10 @@ export interface TuiHost {
 	runCommand(name: string, args?: string): Promise<{ notices: Notice[] }>;
 	/** Run one registered tool, rendering its real call and result components. */
 	callTool(name: string, args: Record<string, unknown>, options?: { expanded?: boolean }): Promise<ToolExchange>;
-	/** Run every handler registered for an event. */
-	emit(event: string, payload?: unknown): Promise<void>;
+	/** Start one registered tool without waiting for it; settle with the finished exchange. */
+	startTool(name: string, args: Record<string, unknown>, options?: { expanded?: boolean }): PendingToolCall;
+	/** Run every handler registered for an event, answering with their results in order. */
+	emit(event: string, payload?: unknown): Promise<unknown[]>;
 }
 
 /** Build one host double around a frame and a working directory. */
@@ -143,11 +171,22 @@ export function createHost(options: HostOptions): TuiHost {
 	const events = new HostEvents();
 	const statuses = new Map<string, string | undefined>();
 	const widgets = new Map<string, unknown>();
+	const branchEntries: unknown[] = [];
+	const executeToolCalls: Array<{ name: string; args: Record<string, unknown>; result: ToolResult }> = [];
 	let activeTools: string[] = [];
-	let selectAnswer: string | undefined;
-	let confirmAnswer: boolean | undefined;
-	let editorAnswer: string | undefined;
-	let inputAnswer: string | undefined;
+	const selectAnswers: Array<string | undefined> = [];
+	const confirmAnswers: boolean[] = [];
+	const editorAnswers: Array<string | undefined> = [];
+	const inputAnswers: Array<string | undefined> = [];
+	let callSeq = 0;
+
+	/** The tool-result message the branch carries so replays see what a call recorded. */
+	const recordResult = (name: string, result: ToolResult): void => {
+		branchEntries.push({
+			type: "message",
+			message: { role: "toolResult", toolName: name, content: result.content, details: result.details },
+		});
+	};
 
 	const ui = {
 		theme: plainTheme,
@@ -165,17 +204,17 @@ export function createHost(options: HostOptions): TuiHost {
 		},
 		confirm: async (title: string, message: string) => {
 			confirms.push({ title, message });
-			return confirmAnswer;
+			return confirmAnswers.shift() ?? false;
 		},
 		select: async (_title: string, labels: string[] = []) => {
 			selects.push(labels);
-			return selectAnswer;
+			return selectAnswers.shift();
 		},
 		editor: async (title: string, prefill?: string) => {
 			editorCalls.push({ title, prefill });
-			return editorAnswer;
+			return editorAnswers.shift();
 		},
-		input: async () => inputAnswer,
+		input: async () => inputAnswers.shift(),
 		getEditorText: () => "",
 		setEditorText: () => {},
 		custom: (factory: unknown) =>
@@ -185,17 +224,26 @@ export function createHost(options: HostOptions): TuiHost {
 				const done = (value: unknown) => {
 					if (settled) return;
 					settled = true;
+					screen.show(new Text(""));
 					resolve(value);
 				};
 				try {
 					const produced = (factory as (...args: unknown[]) => unknown)(screen.tui, plainTheme, {}, done);
-					Promise.resolve(produced)
-						.then((component) => {
-							if (component !== undefined && component !== null && !settled) {
-								screen.show(component as Component);
-							}
-						})
-						.catch(() => resolve(undefined));
+					if (produced !== undefined && produced !== null) {
+						const asPromise = produced as PromiseLike<unknown>;
+						if (typeof asPromise.then === "function") {
+							asPromise.then(
+								(component) => {
+									if (component !== undefined && component !== null && !settled) {
+										screen.show(component as Component);
+									}
+								},
+								() => resolve(undefined),
+							);
+						} else if (!settled) {
+							screen.show(produced as Component);
+						}
+					}
 				} catch {
 					resolve(undefined);
 				}
@@ -207,8 +255,16 @@ export function createHost(options: HostOptions): TuiHost {
 		getLeafId: () => "leaf-1",
 		getSessionName: () => options.sessionName,
 		getCwd: () => cwd,
-		getBranch: () => [],
-		getEntries: () => [],
+		getBranch: () => [...branchEntries],
+		getEntries: () => [...branchEntries],
+	};
+
+	const runRegistered = async (name: string, args: Record<string, unknown>): Promise<ToolResult> => {
+		const tool = tools.get(name);
+		if (tool === undefined) throw new Error(`tool ${name} was not registered`);
+		const result = await tool.execute(`call-${++callSeq}`, args, undefined, undefined, ctx);
+		recordResult(name, result);
+		return result;
 	};
 
 	const ctx = {
@@ -223,7 +279,19 @@ export function createHost(options: HostOptions): TuiHost {
 		abort: () => {},
 		waitForIdle: async () => {},
 		navigateTree: async () => ({ cancelled: false }),
-		executeTool: async () => ({ isError: false, toolCall: { name: "", arguments: {} }, result: { content: [] } }),
+		executeTool: async (name: string, args: Record<string, unknown>) => {
+			const tool = tools.get(name);
+			if (tool === undefined) {
+				const result: ToolResult = {
+					content: [{ type: "text", text: `tool ${name} is not registered` }],
+					isError: true,
+				};
+				return { isError: true, toolCall: { name, arguments: args }, result };
+			}
+			const result = await runRegistered(name, args);
+			executeToolCalls.push({ name, args, result });
+			return { isError: result.isError === true, toolCall: { name, arguments: args }, result };
+		},
 		newSession: async () => ({ cancelled: true }),
 	} as unknown as ExtensionContext;
 
@@ -248,7 +316,9 @@ export function createHost(options: HostOptions): TuiHost {
 		registerMarkdownTransformer: () => {},
 		registerFlag: () => {},
 		getFlag: () => false,
-		appendEntry: () => {},
+		appendEntry: (type: string, data?: unknown) => {
+			branchEntries.push({ type: "custom", customType: type, data });
+		},
 		sendUserMessage: () => {},
 		sendMessage: () => {},
 		getActiveTools: () => [...activeTools],
@@ -260,7 +330,10 @@ export function createHost(options: HostOptions): TuiHost {
 		getAllTools: () => [...tools.values()],
 		getSettings: () => ({ compaction: { enabled: true } }),
 		events,
-		exec: async () => ({ stdout: "", stderr: "", code: 1 }),
+		exec: async (command: string, args: string[], execOptions?: { cwd?: string }) => {
+			if (options.exec === undefined) return { stdout: "", stderr: "", code: 1 };
+			return await options.exec(command, args, { cwd: execOptions?.cwd ?? cwd });
+		},
 	} as unknown as ExtensionAPI;
 
 	const callTool = async (
@@ -270,7 +343,7 @@ export function createHost(options: HostOptions): TuiHost {
 	): Promise<ToolExchange> => {
 		const tool = tools.get(name);
 		if (tool === undefined) throw new Error(`tool ${name} was not registered`);
-		const result = await tool.execute("call-1", args, undefined, undefined, ctx);
+		const result = await runRegistered(name, args);
 		const expanded = callOptions.expanded === true;
 		const call =
 			tool.renderCall?.(args, plainTheme, renderContext(undefined, expanded, cwd)) ??
@@ -300,17 +373,20 @@ export function createHost(options: HostOptions): TuiHost {
 		selects,
 		confirms,
 		editorCalls,
+		statuses,
+		executeToolCalls,
+		branch: () => [...branchEntries],
 		setSelect: (value) => {
-			selectAnswer = value;
+			selectAnswers.push(value);
 		},
 		setConfirm: (value) => {
-			confirmAnswer = value;
+			if (value !== undefined) confirmAnswers.push(value);
 		},
 		setEditor: (value) => {
-			editorAnswer = value;
+			editorAnswers.push(value);
 		},
 		setInput: (value) => {
-			inputAnswer = value;
+			inputAnswers.push(value);
 		},
 		runCommand: async (name, args = "") => {
 			const command = commands.get(name);
@@ -320,8 +396,14 @@ export function createHost(options: HostOptions): TuiHost {
 			return { notices: notices.slice(before) };
 		},
 		callTool,
+		startTool: (name, args, callOptions = {}) => {
+			const settled = callTool(name, args, callOptions);
+			return { name, args, settle: () => settled };
+		},
 		emit: async (event, payload) => {
-			for (const handler of handlers.get(event) ?? []) await handler(payload, ctx);
+			const results: unknown[] = [];
+			for (const handler of handlers.get(event) ?? []) results.push(await handler(payload, ctx));
+			return results;
 		},
 	};
 }
