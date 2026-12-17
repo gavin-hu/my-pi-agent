@@ -27,7 +27,6 @@ passes alone was load.
 | `bun run check:types` | `tsc --noEmit`, incremental into `.pi/cache/` |
 | `bun test --timeout=60000` | The tests alone, serially with the gate's case budget |
 | `bun test --timeout=60000 <dir>` | One slice — `bun test --timeout=60000 packages/pi-bytefly/extensions/plan/` |
-| `PI_SLOW_TESTS=1 bun test --timeout=60000` | The gated git suites: `worktree`, `rewind`, and `session-bus` |
 
 The landing gate is the direct chain `bun run check`: format, types and the whole test suite
 serially, the same command CI runs.

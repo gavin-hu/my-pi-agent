@@ -18,8 +18,7 @@ import { getJson, postJson } from "./client/http.ts";
  * The runtime's bodies, in the order a client reads them.
  *
  * `next` comes before `liveStream`, because the shell folds each attempt through the table.
- * `test/spliced-bodies.test.ts` holds each to its module body and proves the string is safe to
- * splice.
+ * Each entry matches its module body and the string is safe to splice.
  */
 const RUNTIME = [
 	el,

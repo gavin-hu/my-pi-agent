@@ -6,7 +6,7 @@
  * is in `lib/` and this is the plan's name for it.
  *
  * It is reached with a top-level `await import()` because the entry's registration graph may only
- * fall (`test/dependencies.test.ts`): the reading is needed when a section is signed, not when the
+ * fall: the reading is needed when a section is signed, not when the
  * extension registers, and `doc/words.test.ts` holds the words it produces.
  */
 

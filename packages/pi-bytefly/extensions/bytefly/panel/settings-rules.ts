@@ -3,8 +3,7 @@
  *
  * A rule lives beside the catalogue but not inside it, because each row's arithmetic is one
  * paragraph and the two together would push the catalogue past the module bar. Every limit here is the loader's own — the WIP range and the
- * team's cap — so a value the screen accepts is a value the loader keeps, and
- * `test/settings-coverage.test.ts` holds the pair together.
+ * team's cap — so a value the screen accepts is a value the loader keeps.
  */
 
 import { MAX_LABEL } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";

@@ -11,7 +11,7 @@
  * half directly.
  *
  * No narrowing helper is imported here: a store that only reads or only writes pays this
- * module alone (`test/dependencies.test.ts`), and what a document means is its owner's parser.
+ * module alone, and what a document means is its owner's parser.
  */
 
 import { randomBytes } from "node:crypto";
@@ -39,7 +39,7 @@ export interface AtomicWriteOptions {
 	 *
 	 * Absent is the ordinary case, and it leaves the parent exactly as this writer has always
 	 * made it: a config document's project `.pi`, a registry beside a checkout. A *store* passes
-	 * the policy from `test/gates/storage.ts`, because a board, a mailbox or a plan store is state and
+	 * its own policy, because a board, a mailbox or a plan store is state and
 	 * the shared writer is not the place to decide that.
 	 */
 	dirMode?: number;

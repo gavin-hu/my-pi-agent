@@ -214,8 +214,8 @@ export async function repoIdFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): Pr
  *
  * The layout lives here rather than in a module of its own because identity and location are one
  * question — which repository is this, and where does its state go — and because a new module is
- * one more evaluation for every entry that already pays for this one, while
- * `test/dependencies.test.ts` holds each entry's count to a row that may only fall.
+ * one more evaluation for every entry that already pays for this one, against a count that may
+ * only fall.
  */
 export function reposRoot(agentDir: string): string {
 	return join(agentDir, "repos");

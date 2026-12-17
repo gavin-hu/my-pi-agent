@@ -12,8 +12,7 @@
  * because asking for a prefix is what a command does before any page exists. `board`
  * and `plan` import that leaf directly; `serve` imports it for the channel and loads
  * its own runtime on the first bind; a new `lib/surface/http/` leaf imported from a
- * factory puts the whole kit back on every start, which `test/dependencies.test.ts`
- * fails.
+ * factory puts the whole kit back on every start, which the entry budget forbids.
  *
  * Value-only, like the rest of `lib/`: nothing module-level a caller can mutate.
  */

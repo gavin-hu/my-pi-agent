@@ -22,8 +22,8 @@ import { reducedMotion } from "../media.ts";
 export const WEB_TURN_CSS = `.bf-spin{flex:0 0 auto;align-self:center;inline-size:8px;block-size:8px;border-radius:50%;border:1.5px solid transparent;border-top-color:currentColor;visibility:hidden}
 .bf-spin--on{visibility:visible;animation:turn-rotate var(--motion-turn) linear infinite}
 /* An unprefixed name on purpose: a page's own sheet is inlined in its document, and a bf- word in it
-   reads as a class the page emits (test/web-page.test.ts and test/web-classes.test.ts both scan the
-   served text). A keyframes name is global, so the only cost is a name no other rule may take. */
+   reads as a class the page emits (the served text is scanned). A keyframes name is global, so the
+   only cost is a name no other rule may take. */
 @keyframes turn-rotate{to{transform:rotate(360deg)}}
 /* A reader who asked for less motion keeps the fact and loses the movement: the arc closes. */
 ${reducedMotion(".bf-spin--on{animation:none;border-color:currentColor}")}
