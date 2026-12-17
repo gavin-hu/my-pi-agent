@@ -157,7 +157,7 @@ export function signSession(options: {
 export type Session = ReturnType<typeof signSession>;
 
 /** A plan file in this repository's store, which is the only path `contract` takes. */
-export async function signPlan(who: Session): Promise<string> {
+export async function boardPlan(who: Session): Promise<string> {
 	const dir = await who.board.runtime.planDir(who.board.ctx.cwd);
 	mkdirSync(dir, { recursive: true });
 	const path = join(dir, "one.md");
@@ -188,7 +188,7 @@ export async function claimedWithContract(who: { lead: Session; peer: Session })
 	await who.peer.callCard({
 		action: "contract",
 		id: "1",
-		path: await signPlan(who.peer),
+		path: await boardPlan(who.peer),
 		goal: "g",
 		acceptance: "a",
 		scopeOut: "s",

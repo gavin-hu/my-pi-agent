@@ -17,6 +17,7 @@ import { takeSeat } from "./card/seat-text.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 import {
 	bench,
+	boardPlan,
 	flushFixture,
 	LEAD,
 	LEAD_ID,
@@ -24,7 +25,6 @@ import {
 	onBus,
 	type Sent,
 	signBus,
-	signPlan,
 	type Session,
 } from "../../fixtures/board-signs.ts";
 
@@ -63,7 +63,7 @@ async function busLead(who: { lead: Session }, id = LEAD_ID): Promise<void> {
  * inside the fixture.
  */
 async function halfContract(who: { peer: Session }): Promise<string> {
-	const plan = await signPlan(who.peer);
+	const plan = await boardPlan(who.peer);
 	await who.peer.call({ action: "add", title: "One" });
 	await who.peer.callCard({ action: "take", id: "1" });
 	const written = await who.peer.callCard({ action: "contract", id: "1", path: plan, ...HALF });
