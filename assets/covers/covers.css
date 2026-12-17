@@ -1,14 +1,13 @@
 /*
  * The covers: one 1600×900 header per article, drawn for the slot an X article
- * puts it in and captured by `capture:covers`.
+ * puts it in.
  *
  * A cover is not a posting card. The cards are 1200×675 and posted as a set; this
  * is a header a reader sees above the article's own title, often in a wider crop,
  * so the block is centred and the edges carry nothing a crop can take. The palette
  * is the browser kit's, copied for the same reason the cards copy it — a page
  * opened from `file://` cannot import TypeScript — and it is the cards' own block
- * byte for byte: `bun run sync:palette` writes both sheets and `scripts/palette.test.ts`
- * holds them.
+ * byte for byte.
  */
 
 :root {
@@ -58,8 +57,8 @@ body {
 	-webkit-font-smoothing: antialiased;
 }
 
-/* The header box. Its size is stated once, here: the capture opens a window at least
- * this wide and `scripts/covers.test.ts` compares the PNG it wrote with this block. */
+/* The header box. Its size is stated once, here: a capture opens a window at least
+ * this wide. */
 .cover {
 	position: relative;
 	width: 1600px;

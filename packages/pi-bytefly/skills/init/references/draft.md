@@ -7,7 +7,7 @@ The content rules for the file `init` writes, `D1`–`D20`. They are read before
 ### D1
 Every line prevents a mistake an agent would otherwise make.
 - Bad: "Write clean, maintainable code."
-- Good: "`scripts/check.ts` names every command the gate runs; `scripts/check.test.ts` holds the plan to that list."
+- Good: "A card's `verify` is `bun run check`, never a suite alone."
 
 ### D2
 One instruction, one job, one imperative line.
@@ -27,7 +27,7 @@ No invented command, and no language's usual tooling.
 ### D5
 A command carries its directory and its narrow form.
 - Bad: "`bun test`"
-- Good: "`bun test scripts/check.test.ts` for one suite; `bun test --changed=main` for the branch."
+- Good: "`bun test --timeout=60000 packages/pi-bytefly/extensions/plan/` for one extension's suites."
 
 ## The rule
 
@@ -39,12 +39,12 @@ An invariant names the failure it prevents.
 ### D7
 A rule with a gate says where the gate is.
 - Bad: "Keep the instructions short."
-- Good: "`scripts/palette.test.ts` holds the three stylesheet copies to the themes; run `bun run sync:palette` when a value moves."
+- Good: "Formatting is Biome's: `bun run check:format` fails on a file it would rewrite."
 
 ### D8
 Off-limits paths are nouns, from evidence.
 - Bad: "Don't touch generated files."
-- Good: "Never hand-edit `assets/cards/*.png`; `bun run capture:cards` writes them."
+- Good: "Never hand-edit `CHANGELOG.md`'s `[Unreleased]`; a release derives it."
 
 ### D9
 Deep material is linked, never copied.

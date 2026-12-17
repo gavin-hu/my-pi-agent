@@ -11,7 +11,7 @@ import { defineConfig } from "@playwright/test";
 /** The window every page case opens at: wide enough for the five lanes and the dialog. */
 export const VIEWPORT = { width: 1280, height: 900 } as const;
 
-/** One case's budget, handed to Bun test by the verify:e2e runner. */
+/** One case's budget, handed to Bun test. */
 export const CASE_TIMEOUT_MS = 30_000;
 
 /** Hook budget: setup and teardown spend most of their time on a browser boot and a temp store. */
