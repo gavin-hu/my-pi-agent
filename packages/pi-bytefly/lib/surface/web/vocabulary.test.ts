@@ -258,7 +258,7 @@ describe("the document's rules", () => {
 	test("prints a fence on the canvas, with no frame or wash, and keeps its fold", () => {
 		// The flat option retires the framed plane: the fence is text on the canvas and the row still
 		// folds at its spaces. The proof that the box lands there is measured on a served page
-		// (`extensions/codebase/view/browse/breakpoints.test.ts`), because a string cannot say where.
+		// (`web-e2e/tests/codebase/browse-layout.e2e.ts`), because a string cannot say where.
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-md pre{margin-block:0 1em;padding:var(--space-1) 0;");
 		expect(WEB_COMPONENTS_CSS).not.toContain(".bf-md pre{box-shadow:inset 0 0 0 1px var(--inset-container)");
 		expect(WEB_COMPONENTS_CSS).not.toContain("margin-left:calc(-2px - var(--space-4))");

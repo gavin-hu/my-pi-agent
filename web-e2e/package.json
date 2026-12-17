@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@gavin-hu/pi-bytefly": "workspace:*",
+    "@gavin-hu/pi-bytefly-code": "workspace:*",
     "@gavin-hu/pi-bytefly-team": "workspace:*",
     "@playwright/test": "^1.64.1"
   }

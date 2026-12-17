@@ -213,10 +213,10 @@ describe("a declaration change", () => {
 		]);
 	});
 
-	test("names the layer it declares, so its command cannot drift from the law's list", () => {
-		expect([...BROWSER_SUITES].length).toBeGreaterThan(18);
+	test("declares no browser layer, and its command cannot drift from the law's list", () => {
+		expect([...BROWSER_SUITES]).toEqual([]);
 		const layer = planFor({ changed: [DECLARATION], selectionRemoved: true }).commands[3] ?? [];
-		for (const path of BROWSER_SUITES) expect(layer).toContain(path);
+		expect(layer.filter((entry) => entry.endsWith(".test.ts"))).toEqual([...BROWSER_SUITES].sort());
 	});
 });
 

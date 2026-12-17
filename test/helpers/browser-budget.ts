@@ -31,26 +31,13 @@
  * #1529 added `code-review/view/file-place`, five cases over two page loads and a reload each: the
  * file ran 1.41 s and 1.48 s alone on this machine, so the ceiling is 2.2 — the larger reading at
  * half again, and no raise to the total, which the five cases do not straddle.
+ *
+ * #1838 moved the codebase surface's 19 browser suites into `web-e2e` behind `bun run verify:e2e`,
+ * so their rows left this table and the layer has no declared file left.
  */
 
 /** Each file's ceiling in seconds. A file with no entry fails the bench. */
-export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
-	"extensions/codebase/view/review/chrome.test.ts": 3.5,
-	"extensions/codebase/view/review/drafts.test.ts": 5.1,
-	"extensions/codebase/view/review/face.test.ts": 1.5,
-	"extensions/codebase/view/review/file-chrome.test.ts": 2.0,
-	"extensions/codebase/view/review/file-place.test.ts": 2.2,
-	"extensions/codebase/view/review/interaction.test.ts": 6.3,
-	"extensions/codebase/view/review/live.test.ts": 1.9,
-	"extensions/codebase/view/review/place.test.ts": 1.9,
-	"extensions/codebase/view/review/rail-row.test.ts": 1.8,
-	"extensions/codebase/view/review/threads.test.ts": 3.4,
-	"extensions/codebase/view/review/writes.test.ts": 3.9,
-	"extensions/codebase/view/browse/breakpoints.test.ts": 10.5,
-	"extensions/codebase/view/browse/head-menu.test.ts": 2.9,
-	"extensions/codebase/view/browse/palette.test.ts": 3.0,
-	"extensions/codebase/view/browse/subject-behaviour.test.ts": 2.1,
-};
+export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {};
 
 /**
  * The layer's ceiling: the sum a run of every file may spend, measured the same way.
@@ -60,4 +47,4 @@ export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
  * from 100: with 47 files, three runs read 93.47 s, 103.99 s and 101.24 s, and the worst of them at
  * about a sixth again is 120.
  */
-export const BROWSER_TOTAL_BUDGET_S = 120;
+export const BROWSER_TOTAL_BUDGET_S = 0;
