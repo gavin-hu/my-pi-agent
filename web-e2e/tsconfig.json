@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "types": ["bun"]
+  },
+  "include": ["fixtures", "pages", "tests", "playwright.config.ts", "preload.ts"]
+}
