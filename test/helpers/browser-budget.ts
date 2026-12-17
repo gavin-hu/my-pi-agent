@@ -34,36 +34,6 @@
 
 /** Each file's ceiling in seconds. A file with no entry fails the bench. */
 export const BROWSER_FILE_BUDGET_S: Readonly<Record<string, number>> = {
-	"extensions/team/view/agent-age.test.ts": 3.8,
-	"extensions/team/view/behaviour.test.ts": 7.5,
-	"extensions/team/view/chrome.test.ts": 1.7,
-	// #1714: three cases over one bus — a message landed under a scrolled list, the heads measured, and the
-	// cards' refs. 2.18 s alone on this machine, so the ceiling is that at 1.5x.
-	"extensions/team/view/desk-place.test.ts": 3.3,
-	"extensions/team/view/dialog-behaviour.test.ts": 3.4,
-	"extensions/team/view/face.test.ts": 1.7,
-	"extensions/team/view/fields-behaviour.test.ts": 1.7,
-	"extensions/team/view/filter-behaviour.test.ts": 3.4,
-	"extensions/team/view/header-behaviour.test.ts": 1.8,
-	// #1651: six cases over one tab — the frame count case and the rail case that waits a note count rather
-	// than a wall clock. 5.75 s alone on this machine, so the ceiling is that at 1.5x.
-	"extensions/team/view/hold.test.ts": 8.6,
-	"extensions/team/view/kind.test.ts": 1.8,
-	"extensions/team/view/lane-heads.test.ts": 1.5,
-	"extensions/team/view/machines.test.ts": 1.5,
-	"extensions/team/view/named-owners.test.ts": 2.0,
-	"extensions/team/view/owner-join.test.ts": 1.7,
-	"extensions/team/view/plan-row-behaviour.test.ts": 1.9,
-	"extensions/team/view/presented-ask.test.ts": 1.7,
-	"extensions/team/view/queue.test.ts": 4.1,
-	"extensions/team/view/queue-row-facts.test.ts": 2.1,
-	"extensions/team/view/repaint.test.ts": 12.9,
-	"extensions/team/view/run-row-behaviour.test.ts": 1.7,
-	// #1655: six cases over one tab opening four documents — three addresses and a click — plus the two
-	// width cases. 1.89 s alone on this machine, so the ceiling is that at 1.5x.
-	"extensions/team/view/tabs.test.ts": 2.9,
-	"extensions/team/view/team-mail.test.ts": 1.6,
-	"extensions/team/view/team.test.ts": 2.5,
 	"extensions/codebase/view/review/chrome.test.ts": 3.5,
 	"extensions/codebase/view/review/drafts.test.ts": 5.1,
 	"extensions/codebase/view/review/face.test.ts": 1.5,
