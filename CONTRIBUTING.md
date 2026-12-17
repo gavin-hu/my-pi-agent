@@ -184,13 +184,16 @@ Do not duplicate across these:
 
 ## Release
 
-`main` is installable as a git Pi package. A release is an annotated `vX.Y.Z` tag on `main`
-plus a matching GitHub release whose body is the changelog section.
+`main` is installable as a git Pi package, and every release is published to npm. A
+release is an annotated `vX.Y.Z` tag on `main` plus a matching GitHub release whose body
+is the changelog section.
 
-The automated npm publish path — the former publish workflow and the staging script it called —
-was removed with the repository's dev tooling, so no publish workflow remains here. Publish only
-after the user approves that run — an earlier approval does not carry over — and never from a
-developer machine.
+Publishing runs in
+[`../.github/workflows/publish.yml`](./.github/workflows/publish.yml): a dispatch of the
+tag, an environment approval, the same checks CI runs, and `npm publish --provenance` for
+each name `.github/stage-packages.ts` wrote first, since npm never packs above a package
+root. The job authenticates over OIDC, so no publish token is stored. Read
+[one-time setup](#one-time-publish-setup) first.
 
 1. Work on a branch in a worktree (see [the branch flow](#branch-flow)).
 2. Land the version:
@@ -200,31 +203,73 @@ developer machine.
      `Removed`, `Fixed`, `Security` — with nothing empty, no repeated or out-of-order or
      unknown subsection, and no second bullet opening on one scope with the same sentence as the
      first.
-   - Bump `version` in [`../packages/pi-bytefly/package.json`](./packages/pi-bytefly/package.json) —
-     every name carries it — and move the `Unreleased` entries
+   - Bump `version` in all five manifests together —
+     [`../packages/pi-bytefly/package.json`](./packages/pi-bytefly/package.json) and its three
+     facet packs plus [`../package.json`](./package.json) — along with the four workspace
+     entries in `bun.lock`; every name carries the same number. Move the `Unreleased` entries
      in [`../CHANGELOG.md`](./CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, leave
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.
-   - Bump every `@vX.Y.Z` pin in both entry READMEs in the same commit — they are the only
-     docs that offer one.
-3. Run `bun run check` — commit as `chore(release): X.Y.Z`, and merge the branch into `main`
-   without pushing it.
-4. Tag `main`'s HEAD and push the tag with `main` — one push, never after it:
+   - Bump every `@vX.Y.Z` install pin in the same commit — both entry READMEs and
+     [`../docs/install.md`](./docs/install.md).
+3. Run `bun run check` — commit as `chore(release): X.Y.Z`, and land the card/branch on
+   `main` (merge, push, delete the branch, as in [the branch flow](#branch-flow)).
+4. Tag `main`'s HEAD and push the tag with `main` — one push after the landing, never before it:
 
    ```bash
    git tag -a vX.Y.Z -m "vX.Y.Z"
    git push origin vX.Y.Z main
    ```
 
-5. Create the GitHub release from that changelog section:
+   A `main` that arrives without its tag is not a complete release; re-running the job after
+   the tag is pushed clears that.
+
+5. Create the GitHub release from that changelog section: extract the `## [X.Y.Z]` section
+   from [`../CHANGELOG.md`](./CHANGELOG.md) to a notes file, then
 
    ```bash
    gh release create vX.Y.Z --title X.Y.Z --notes-file <path-to-section>
    ```
+
+6. Dispatch the publish, only after the user approves that run — a publish is irreversible
+   and public, and approval earlier does not carry over. The run then waits for the `npm`
+   environment review:
+
+   ```bash
+   gh workflow run publish.yml -f version=X.Y.Z -f confirm=X.Y.Z -f names=<npm-name>
+   gh run watch "$(gh run list --workflow publish.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+   ```
+
+   Omit `names` to publish every staged name, or list a comma-separated subset. The run
+   checks out `vX.Y.Z` and publishes with `--provenance`. There is no local publish path:
+   `publishConfig.provenance` is `true` in every pack, so a developer-machine publish fails
+   instead of shipping an unsigned tarball. `publishConfig.access` is `public`, and the
+   workflow names the registry.
 
 After releasing an older version, run `gh release edit vX.Y.Z --latest` on the newest tag,
 which a draft does not change.
 
 If the tagged tree is broken and nothing is published yet, move the tag onto the fix
 (`git push --force-with-lease origin vX.Y.Z`, then recreate the notes) — the tag is the
-artifact. After a publish the version is public, so the fix is the next version; read that
+artifact. After a dispatch the version is public, so the fix is the next version; read that
 window first, because one with feature bullets is a mis-numbered minor.
+
+### One-time publish setup
+
+1. **npmjs.com** → each of the five packages → Settings → Trusted publishing → GitHub
+   Actions: organization `gavin-hu`, repository `my-pi-agent`, workflow `publish.yml`,
+   environment `npm`, and tick **Allow npm publish** — an entry created after 2026-09-03
+   defaults to stage-publish only and would reject the workflow. The first publish must
+   succeed within two days, or the entry expires and has to be recreated.
+2. **GitHub** → Settings → Environments → create `npm` and add a required reviewer. That
+   reviewer is the per-release approval, and the workflow names the version twice, so a
+   dispatch copied from the previous release fails on the confirmation.
+3. After the first successful run, set each package's access to **Require two-factor
+   authentication and disallow tokens**: trusted publishing keeps working over OIDC, and a
+   leaked token stops being a publish path. The setup needs npm CLI 11.5.1+ and Node 24
+   (npm 11); the workflow pins Node 24.
+
+### When a publish fails
+
+npm checks no setup when saved: a wrong entry is a credential error, and an entry cannot be
+edited — delete it and create it again, up to ten per package. Fix it and re-dispatch:
+`names` selects packages; names already at that version skip.
