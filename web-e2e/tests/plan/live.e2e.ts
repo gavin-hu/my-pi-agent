@@ -36,8 +36,8 @@ closePlanPagesAfterEach();
 	 * saying why never appeared. These cases drive the frame the server would broadcast, which
 	 * is a `renderFacts()` away from green in any other suite.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check`
-	 * stays green there.
+	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
+	 * without Chrome.
 	 */
 
 	let browser: TestBrowser;
