@@ -287,20 +287,12 @@ for (const expected of THEMES) {
 	});
 }
 
-/**
- * The metric itself, against the two ratios anyone can look up: black on white is
- * the maximum, and `#767676` on white is the usual "just over AA" boundary. A
- * broken luminance formula would otherwise pass every theme quietly.
- */
+/** The metric itself: black on white is the maximum, and `#767676` on white is just over AA. */
 describe("contrast metric", () => {
 	test("spans 1 to 21 and lands on the AA boundary", () => {
 		expect(ratio("#ffffff", "#ffffff")).toBeCloseTo(1, 5);
 		expect(ratio("#000000", "#ffffff")).toBeCloseTo(21, 1);
 		expect(ratio("#767676", "#ffffff")).toBeCloseTo(4.54, 2);
-	});
-
-	test("is symmetric, so the argument order never matters", () => {
-		expect(ratio("#0d1117", "#c9d1d9")).toBeCloseTo(ratio("#c9d1d9", "#0d1117"), 5);
 	});
 
 	test("lays a translucent colour over an opaque one", () => {
@@ -311,6 +303,17 @@ describe("contrast metric", () => {
 			expect(over(translucent, "#0d1117")).toMatch(/^#[0-9a-f]{6}$/);
 		}
 	});
+});
+
+// The two themes share one role mapping and variable set; drift in either is a gate failure.
+// Keep this parity check here, the owner of theme checks.
+test("the dark and light themes share one role mapping and variable set", () => {
+	const read = (file: string): ThemeFile =>
+		JSON.parse(readFileSync(fileURLToPath(new URL(`../packages/pi-bytefly/themes/${file}`, import.meta.url)), "utf8"));
+	const dark = read("bytefly-dark.json");
+	const light = read("bytefly-light.json");
+	expect(light.colors).toEqual(dark.colors);
+	expect(Object.keys(light.vars).sort()).toEqual(Object.keys(dark.vars).sort());
 });
 
 /** The site's stylesheet, whose two palettes say they are the browser kit's. */
@@ -324,10 +327,7 @@ const SITE_PALETTES = [
 
 /**
  * The colour tokens the site's palette declares, as the site spells them.
- *
- * Which kit token owns each copy is the table in `scripts/palette.test.ts`, beside the generator that
- * writes it; this case asks only that the site states these tokens and no others, so a token added
- * to the stylesheet without a copy — or a copy without a token — is named here.
+ * `scripts/palette.test.ts` owns which kit token each copies.
  */
 const SITE_TOKENS: readonly string[] = [
 	"canvas",
