@@ -4,18 +4,18 @@
  * `join.test.ts` owns the words a person types and the line they read; this suite owns what those
  * words decide — a name on a record, the live set that decides between two claims, and the two
  * decisions a person makes about a name, which are the only thing about it that outlives a session.
- * The harness is `test/helpers/team-join.ts`, so the two suites cannot drift about what a fake join is.
+ * The harness is `packages/pi-bytefly-team/fixtures/team-join.ts`, so the two suites cannot drift about what a fake join is.
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { ensureHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
-import { boardHarness } from "../../../../../test/helpers/board.ts";
+import { boardHarness } from "../../../fixtures/board.ts";
 import { writeBusRecord } from "../../../../../test/helpers/bus.ts";
 import { tempDir } from "../../../../../test/helpers/env.ts";
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { withAgentDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { fakeDeliver, fakeTeam, heldName, joinCommand, retiredName } from "../../../../../test/helpers/team-join.ts";
+import { fakeDeliver, fakeTeam, heldName, joinCommand, retiredName } from "../../../fixtures/team-join.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

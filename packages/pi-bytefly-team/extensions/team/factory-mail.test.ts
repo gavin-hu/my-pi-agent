@@ -9,7 +9,7 @@ import { scratchDir, withEnv } from "../../../../test/helpers/env.ts";
 import { createFakePi, emit, emitFirst } from "../../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { waitFor } from "../../../../test/helpers/process.ts";
-import { namedFrom } from "../../../../test/helpers/team-names.ts";
+import { namedFrom } from "../../fixtures/team-names.ts";
 import { mountDrain } from "../../../../test/helpers/pending.ts";
 import { registerMail as sessionBus } from "./mail/register.ts";
 import { createSessionBus, type SessionBus } from "./mail/runtime.ts";

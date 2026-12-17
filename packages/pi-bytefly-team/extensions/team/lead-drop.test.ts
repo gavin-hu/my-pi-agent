@@ -9,8 +9,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { readSeat } from "./card/seat-text.ts";
-import { boardHarness, takeSeatFor } from "../../../../test/helpers/board.ts";
-import { pageWithNoRecording } from "../../../../test/helpers/board-command.ts";
+import { boardHarness, takeSeatFor } from "../../fixtures/board.ts";
+import { pageWithNoRecording } from "../../fixtures/board-command.ts";
 import { writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";

@@ -10,22 +10,17 @@
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
-import { cardFile } from "../../../../test/helpers/board.ts";
+import { cardFile } from "../../fixtures/board.ts";
 import { writeBusRecord } from "../../../../test/helpers/bus.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
-import {
-	executableWith,
-	fakeBoardSession,
-	pageWithNoRecording,
-	signingBoard,
-} from "../../../../test/helpers/board-command.ts";
+import { executableWith, fakeBoardSession, pageWithNoRecording, signingBoard } from "../../fixtures/board-command.ts";
 import type { BoardSession } from "./card/session.ts";
 import { PERSON_SIGN } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { noSizeGatesSentence, SIZE_GATE_FILES } from "./card/verify.ts";
 import type { Deliver } from "./session/client.ts";
 import { BOARD_COMMAND, registerCommands } from "./commands.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 /**
  * The clause a sign carries when nobody could be told: this harness registers no

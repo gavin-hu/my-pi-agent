@@ -13,7 +13,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { rosterSession } from "../../../../../test/helpers/fixtures/session-roster.ts";
+import { rosterSession } from "../../../fixtures/session-roster.ts";
 import {
 	ALARM_REASON,
 	type PeerRow,

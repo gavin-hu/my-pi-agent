@@ -22,8 +22,8 @@ import {
 	tempTracker,
 	toolsFactory,
 	writePlan,
-} from "../../../../test/helpers/board-tools.ts";
-import { boardHarness } from "../../../../test/helpers/board.ts";
+} from "../../fixtures/board-tools.ts";
+import { boardHarness } from "../../fixtures/board.ts";
 import { registerTools } from "./tools.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";

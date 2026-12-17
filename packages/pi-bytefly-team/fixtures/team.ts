@@ -16,10 +16,10 @@ import {
 	TEAM_COMMAND,
 	type Announce,
 } from "@gavin-hu/pi-bytefly-team/extensions/team/member/commands.ts";
-import type { Register, Unregister } from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
+import type { Register, Unregister } from "@gavin-hu/pi-bytefly-team/extensions/team/session/client.ts";
 import { boardHarness, type BoardHarnessOptions } from "./board.ts";
-import { fakeCtx } from "./context.ts";
-import { createFakePi } from "./fakes.ts";
+import { fakeCtx } from "../../../test/helpers/context.ts";
+import { createFakePi } from "../../../test/helpers/fakes.ts";
 import { stubDeferred } from "./board.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { TeamDeferred, TeamWindow } from "@gavin-hu/pi-bytefly-team/extensions/team/member/window.ts";

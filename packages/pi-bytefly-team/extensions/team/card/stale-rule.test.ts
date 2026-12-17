@@ -13,7 +13,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { permissiveStore } from "../../../../../test/helpers/board-flow.ts";
+import { permissiveStore } from "../../../fixtures/board-flow.ts";
 import { tempDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";

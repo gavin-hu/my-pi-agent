@@ -9,7 +9,7 @@ import { execP, makeRepo, makeTempTracker } from "../../../../../test/helpers/gi
 import { canCreateSymlinks } from "../../../../../test/helpers/platform.ts";
 import { waitFor } from "../../../../../test/helpers/process.ts";
 import { runSlowSuites } from "../../../../../test/helpers/slow-suite.ts";
-import { namedFrom } from "../../../../../test/helpers/team-names.ts";
+import { namedFrom } from "../../../fixtures/team-names.ts";
 import { createSessionBus, type SessionBus, type SessionBusOptions } from "./runtime.ts";
 import { createBusStore } from "./store.ts";
 

@@ -12,7 +12,7 @@
  * repository's state.
  */
 
-import { boardCard } from "./fixtures/board-cards.ts";
+import { boardCard } from "../../../test/helpers/fixtures/board-cards.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { landCard } from "@gavin-hu/pi-bytefly-team/extensions/team/card/land.ts";
 import { landScopeProblem, landSubject } from "@gavin-hu/pi-bytefly-team/extensions/team/card/land-subject.ts";

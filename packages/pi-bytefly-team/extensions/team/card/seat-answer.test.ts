@@ -9,10 +9,10 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { boardHarness, takeSeatFor } from "../../../../../test/helpers/board.ts";
+import { boardHarness, takeSeatFor } from "../../../fixtures/board.ts";
 import { writeBusRecord, writeJoinedRecord } from "../../../../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { named } from "../../../../../test/helpers/team-names.ts";
+import { named } from "../../../fixtures/team-names.ts";
 import type { Deliver, SendInput } from "../session/client.ts";
 import { handedNotice, readSeat } from "./seat-text.ts";
 import { actorOf } from "./session.ts";

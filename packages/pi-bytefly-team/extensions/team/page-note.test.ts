@@ -10,13 +10,13 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { ProbeFetch } from "./card/page-pointer.ts";
-import { boardHarness } from "../../../../test/helpers/board.ts";
+import { boardHarness } from "../../fixtures/board.ts";
 import { noteOf, servedPage } from "../../../../test/helpers/board-page.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
 import { createBoardPage } from "./page.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

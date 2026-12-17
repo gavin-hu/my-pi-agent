@@ -12,7 +12,7 @@ import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { readHumanQueue } from "../human/human-queue.ts";
 import { writeJsonAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { boardCard } from "../../../../../test/helpers/fixtures/board-cards.ts";
-import { rosterSession } from "../../../../../test/helpers/fixtures/session-roster.ts";
+import { rosterSession } from "../../../fixtures/session-roster.ts";
 import { tempDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { buildRound } from "../board/round.ts";

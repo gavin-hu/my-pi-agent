@@ -12,10 +12,7 @@ import { busPaths } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { listMessages } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
 import { fakeTheme } from "../../../../../test/helpers/fakes.ts";
-import {
-	joinBusSession as joins,
-	busToolSession as session,
-} from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+import { joinBusSession as joins, busToolSession as session } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { createBusStore } from "./store.ts";
 import { idOfFile } from "./mail-store.ts";

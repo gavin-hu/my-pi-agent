@@ -2,11 +2,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
 import { busMessage } from "../../../../../test/helpers/bus.ts";
-import {
-	busToolSession as session,
-	joinBusSession as joins,
-	nameDoors,
-} from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+import { busToolSession as session, joinBusSession as joins, nameDoors } from "../../../fixtures/session-bus-tool.ts";
 import { fakeTheme } from "../../../../../test/helpers/fakes.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { JOIN_LABEL } from "../round/round.ts";

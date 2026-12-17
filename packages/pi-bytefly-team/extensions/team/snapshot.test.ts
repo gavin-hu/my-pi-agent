@@ -18,8 +18,8 @@ import { BUS_DIR_NAME, MAIL_DIR_NAME, MEMBERS_DIR_NAME } from "@gavin-hu/pi-byte
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { UNTOUCHED_MS } from "./board/round.ts";
 import type { BoardStore } from "./card/door.ts";
-import { boardHarness } from "../../../../test/helpers/board.ts";
-import { advance } from "../../../../test/helpers/board-flow.ts";
+import { boardHarness } from "../../fixtures/board.ts";
+import { advance } from "../../fixtures/board-flow.ts";
 import { writeBusRecord } from "../../../../test/helpers/bus.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { drawnOf } from "../../../../test/helpers/fixtures/board-cards.ts";
@@ -27,7 +27,7 @@ import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { settle, MTIME_MS } from "../../../../test/helpers/process.ts";
 
 import { createSnapshot, PILE_RESYNC_FRAMES, stampBus } from "./snapshot.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 import { seatPlaceOf } from "./card/seat-text.ts";
 
 const temps = makeTempTracker();

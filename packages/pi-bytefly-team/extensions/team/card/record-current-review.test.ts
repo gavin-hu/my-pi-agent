@@ -20,7 +20,7 @@ import {
 import { boardResultText, numberedCard } from "../../../../../test/helpers/fixtures/board-cards.ts";
 import { tempDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { advance, permissiveStore } from "../../../../../test/helpers/board-flow.ts";
+import { advance, permissiveStore } from "../../../fixtures/board-flow.ts";
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Contract } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { promiseEvidence, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
