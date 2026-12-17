@@ -27,9 +27,10 @@
 
 import type { PlanDocument, PlanPromise } from "./projections.ts";
 import { hasSection, scanDoc } from "./scan.ts";
-import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule, sectionTitle } from "./sections.ts";
+import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule } from "./sections.ts";
 import type { SectionRule } from "./sections.ts";
-import { faultText, shapeFaults, SHAPE_RULES, type ShapeFault, type ShapeReader } from "./shape.ts";
+import { faultText, shapeFaults, type ShapeFault, type ShapeReader } from "./shape.ts";
+import { PLAN_WRITE_INPUTS } from "./verbs.ts";
 
 export { kindOf } from "./verification.ts";
 export type { MarkedFile } from "./files.ts";
@@ -45,6 +46,7 @@ export {
 	sectionTitles,
 	sectionTitle,
 	type SectionId,
+	type SectionPresence,
 	type SectionRule,
 } from "./sections.ts";
 export {
@@ -80,21 +82,32 @@ export function promiseFieldRefusal(fields: readonly string[]): string | undefin
 	const sent = PROMISE_FIELDS.filter((name) => fields.includes(name));
 	if (sent.length === 0) return undefined;
 	const named = sent.map((name) => `\`${name}\``).join(", ");
-	return `${named} ${sent.length === 1 ? "is a field" : "are fields"} schema 1 published: a plan's promise is its sections, so write it in \`content\` and pass no promise field.`;
+	return `${named} ${sent.length === 1 ? "is a field" : "are fields"} schema 1 published: a plan's promise is its sections, so write it in \`${PLAN_WRITE_INPUTS.body}\` and pass no promise field.`;
 }
 
 /**
  * The planning prompt's lines: the contract a planner is held to, in the order it needs it.
  *
- * The sections' own lines are `SHAPE_RULES`' `teaches`, one per row, so the prompt and the table
+ * The section lines are the table's own rows grouped by presence, so the prompt and the table
  * cannot say two different things about the same section — the drift that made this prompt name
  * titles and nothing a writer could type.
  */
 export function contractBullets(): string[] {
+	const byPresence = (presence: SectionRule["presence"]): SectionRule[] =>
+		PLAN_SECTIONS.filter((row) => row.presence === presence);
+	const required = byPresence("required");
+	const optional = byPresence("optional");
+	const composed = byPresence("composed");
 	return [
-		"- The plan is a document, and its promise is its sections: pass `title` and `content`, never `outcome`, `checks`, `not_doing` or `alternatives` — each is refused, and the body is the retry.",
-		"- `content` owes, in this order, refused by name when missing:",
-		...SHAPE_RULES.map((rule) => `- \`## ${sectionTitle(rule.id)}\` — ${rule.teaches}`),
+		`- The plan is a document, and its promise is its sections: pass \`${PLAN_WRITE_INPUTS.title}\` and \`${PLAN_WRITE_INPUTS.body}\`, never \`outcome\`, \`checks\`, \`not_doing\` or \`alternatives\` — each is refused, and the body is the retry.`,
+		`- \`${PLAN_WRITE_INPUTS.body}\` owes, in order, refused when missing:`,
+		...required.map((row) => `- \`## ${row.title}\` — ${row.rule}`),
+		...(optional.length === 0
+			? []
+			: [`- Optional: ${optional.map((row) => `\`## ${row.title}\` — ${row.rule}`).join("; ")}.`]),
+		...(composed.length === 0
+			? []
+			: [`- Composed: ${composed.map((row) => `\`## ${row.title}\` — ${row.rule}`).join("; ")}.`]),
 	];
 }
 
@@ -109,9 +122,9 @@ export function contractBullets(): string[] {
  */
 export function contractSentence(): string {
 	return (
-		"`write` saves the plan as markdown over a ledger. A plan owes these sections, in this order: " +
+		"`write` saves the plan as markdown over a ledger. Sections, in this order: " +
 		`\`${sectionOrderText()}\`. ` +
-		"`enter` answers a skeleton of exactly those headings with a line to copy under each. " +
+		"`enter` answers a skeleton of the writable headings with a line to copy under each. " +
 		"The promise is the document: `outcome`, `checks`, `not_doing`, `alternatives` are refused — write the section."
 	);
 }
@@ -130,9 +143,9 @@ export interface SectionGaps {
  */
 export function sectionGaps(body: string): SectionGaps {
 	return {
-		required: SECTION_RULES.filter(
-			(rule) => rule.optional !== true && rule.composed !== true && !holdsSection(body, rule),
-		).map((rule) => rule.title),
+		required: SECTION_RULES.filter((rule) => rule.presence === "required" && !holdsSection(body, rule)).map(
+			(rule) => rule.title,
+		),
 	};
 }
 
