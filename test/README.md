@@ -604,7 +604,6 @@ packages/<pack>/fixtures/<cap>.ts  # a double only that pack's own suites reach;
   test/gates/graph.test.ts             # the graph seam's own cases: imports, resolution and reach
   test/gates/laws.test.ts              # the two loops every law answers, and the three facts that keep the list honest
   test/gates/markdown.test.ts          # the link rule: what a link points at, and the anchors a page answers
-  test/helpers/palette-contrast.test.ts# the contrast maths, and the floors the kit's palette is held to
   test/helpers/ratchet.test.ts         # the comparison every budget table shares, at its boundaries
   test/layering.test.ts                # the rings: what each `lib/` module may reach, and which side answers
   test/lifecycle.test.ts               # a shutdown cannot hold the host

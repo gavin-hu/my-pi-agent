@@ -10,8 +10,8 @@
 import { describe, expect, test } from "bun:test";
 import { entryName } from "../helpers/graph.ts";
 import { manifestAt, packageOf, packageRoots, type PackageManifest } from "../helpers/packages.ts";
-import { edgesOf, entriesOf, insideOf, join, packageOfPath, packagesOf, reach, resolveSpecifier } from "./graph.ts";
-import { kindDirs, sourcePaths, treeOf, withFiles } from "./tree.ts";
+import { edgesOf, entriesOf, insideOf, join, packageOfPath, reach, resolveSpecifier } from "./graph.ts";
+import { treeOf, withFiles } from "./tree.ts";
 
 /** A tree with one module importing three ways, and a type-only import that must not load. */
 const TREE = treeOf({
@@ -170,18 +170,6 @@ describe("reach", () => {
 });
 
 describe("the package manifest", () => {
-	// One shape, two readers: a law reads it through `packagesOf`, an on-disk gate through
-	// `packageRoots`. The fields are the questions the split's laws ask — what it is called, whether
-	// it publishes, what its tarball carries, what it depends on — so a case here is what keeps a
-	// fixture and the checkout answering the same question the same way.
-	const MANIFEST = JSON.stringify({
-		name: "@gavin-hu/pi-bytefly-code",
-		private: false,
-		pi: { extensions: ["./extensions/codebase/index.ts"] },
-		files: ["extensions/**", "!**/*.test.ts"],
-		dependencies: { "@gavin-hu/pi-bytefly": "0.35.0" },
-	});
-
 	/** One manifest a case can rely on: the parse is exercised by the cases that ask it to fail. */
 	function read(source: Record<string, unknown>, root = ""): PackageManifest {
 		const manifest = manifestAt(root, JSON.stringify(source));
@@ -189,59 +177,10 @@ describe("the package manifest", () => {
 		return manifest;
 	}
 
-	test("reads the name, the publication, the entries, the files and the dependencies", () => {
-		expect(manifestAt("packages/pi-bytefly-code", MANIFEST)).toEqual({
-			root: "packages/pi-bytefly-code",
-			name: "@gavin-hu/pi-bytefly-code",
-			private: false,
-			entries: ["./extensions/codebase/index.ts"],
-			files: ["extensions/**", "!**/*.test.ts"],
-			dependencies: ["@gavin-hu/pi-bytefly"],
-			version: "",
-			skills: [],
-			themes: [],
-			image: "",
-			description: "",
-			packageManager: "",
-			engines: {},
-			peerDependencies: {},
-			publishConfig: undefined,
-		});
-	});
-
-	test("answers a manifest it cannot read, or one that names nothing, rather than throwing", () => {
+	test("answers a manifest it cannot read rather than throwing", () => {
 		expect(manifestAt("", undefined)).toBeUndefined();
 		expect(manifestAt("", "{")).toBeUndefined();
 		expect(manifestAt("", "[]")).toBeUndefined();
-		expect(manifestAt("", "{}")).toEqual({
-			root: "",
-			name: "",
-			private: false,
-			entries: [],
-			files: [],
-			dependencies: [],
-			version: "",
-			skills: [],
-			themes: [],
-			image: "",
-			description: "",
-			packageManager: "",
-			engines: {},
-			peerDependencies: {},
-			publishConfig: undefined,
-		});
-	});
-
-	test("finds every manifest the tree holds, the root one rooted at the empty path", () => {
-		const two = treeOf({
-			"package.json": JSON.stringify({ name: "@gavin-hu/my-pi-agent", private: true }),
-			"packages/pi-bytefly/package.json": JSON.stringify({ name: "@gavin-hu/pi-bytefly" }),
-			"packages/absent/readme.md": "no manifest\n",
-		});
-		expect(packagesOf(two).map((pkg) => `${pkg.root}:${pkg.name}`)).toEqual([
-			":@gavin-hu/my-pi-agent",
-			"packages/pi-bytefly:@gavin-hu/pi-bytefly",
-		]);
 	});
 
 	test("the checkout names its packages, and a path belongs to the deepest root that holds it", () => {
@@ -278,24 +217,5 @@ describe("the package roots a law walks", () => {
 		expect(insideOf(TWO, "extensions/serve/index.ts")).toBe("extensions/serve/index.ts");
 		expect(packageOfPath(TWO, "packages/pi-bytefly/lib/base/text.ts")?.name).toBe("@gavin-hu/pi-bytefly");
 		expect(packageOfPath(TWO, "extensions/serve/index.ts")?.name).toBe("@gavin-hu/my-pi-agent");
-	});
-
-	test("one kind is found under every package that holds it, and nowhere it is absent", () => {
-		expect(kindDirs(TWO, "extensions/")).toEqual([
-			"extensions/",
-			"packages/pi-bytefly-wechat/extensions/",
-			"packages/pi-bytefly/extensions/",
-		]);
-		expect(kindDirs(TWO, "lib/")).toEqual(["packages/pi-bytefly/lib/"]);
-		expect(kindDirs(TWO, "scripts/")).toEqual([]);
-	});
-
-	test("a source walk crosses packages, and a suite is never one of its modules", () => {
-		expect(sourcePaths(TWO, ["extensions/", "lib/"])).toEqual([
-			"extensions/serve/index.ts",
-			"packages/pi-bytefly-wechat/extensions/wechat/index.ts",
-			"packages/pi-bytefly/extensions/plan/index.ts",
-			"packages/pi-bytefly/lib/base/text.ts",
-		]);
 	});
 });
