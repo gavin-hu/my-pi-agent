@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "bun test --timeout=30000 ./tests/**/*.e2e.ts"
+  },
   "dependencies": {
     "@gavin-hu/pi-bytefly": "workspace:*",
     "@gavin-hu/pi-bytefly-code": "workspace:*",

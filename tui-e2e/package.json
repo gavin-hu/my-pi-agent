@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "bun test --timeout=15000 ./tests/**/*.e2e.ts"
+  },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "^1.10.0",
     "@earendil-works/pi-tui": "^1.10.0",

@@ -52,7 +52,10 @@
   "scripts": {
     "check": "bun run check:format && bun run check:types && bun test --timeout=60000",
     "check:format": "biome format .",
-    "check:types": "tsc --noEmit",
+    "check:types": "tsc --noEmit && tsc --noEmit -p tui-e2e/tsconfig.json && tsc --noEmit -p web-e2e/tsconfig.json",
+    "e2e": "bun run e2e:tui && bun run e2e:web",
+    "e2e:tui": "bun run --filter tui-e2e test",
+    "e2e:web": "bun run --filter web-e2e test",
     "format": "biome format --write ."
   },
   "dependencies": {
