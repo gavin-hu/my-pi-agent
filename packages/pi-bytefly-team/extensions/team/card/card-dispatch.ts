@@ -427,7 +427,6 @@ async function contract(call: CardCall, args: CardArgs): Promise<CallResult> {
 			scopeOut: args.scopeOut,
 			verify: args.verify,
 			...(args.authority === undefined ? {} : { authority: args.authority }),
-			...(args.waiver === undefined ? {} : { waiver: args.waiver }),
 			...(args.deps === undefined ? {} : { deps: args.deps }),
 			...(args.tests === undefined ? {} : { tests: args.tests }),
 			...(args.paths === undefined ? {} : { paths: args.paths }),
@@ -502,8 +501,6 @@ async function presentCard(call: CardCall, raw: string, args: CardArgs): Promise
  * which is what keeps a spot-check evidence somebody produced rather than a claim the signer invented,
  * and what lets a seat sign work it did not run.
  *
- * `waive` is the spot-check's alone, as `--why` is at the keyboard: a contract is signed as read, so a
- * reason offered with an approval is refused rather than quietly dropped.
  */
 /**
  * `resign`: drop the spot-check a moved trunk outgrew, so the run can be made again at the tip.
@@ -530,14 +527,6 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 	const card = await call.store.read(raw);
 	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
 	const sign = signWord(card);
-	if (sign === "approve" && args.waive !== undefined) {
-		return refusal(
-			call.action,
-			call.me,
-			`${raw} owes a contract, which is signed as read — \`waive\` is the spot-check's.`,
-			card,
-		);
-	}
 	// An approval covers the plan as well as its wording, so the proof is taken here as `present` takes it.
 	const artifact = sign === "approve" ? (await call.proofOf(raw)).artifact : undefined;
 	const written = await call.write(
@@ -549,7 +538,6 @@ async function signCard(call: CardCall, raw: string): Promise<CallResult> {
 				}
 			: {
 					kind: "review",
-					...(args.waive === undefined ? {} : { override: args.waive }),
 					...(args.note === undefined ? {} : { text: args.note }),
 				},
 		// A sign owes its owner the message, by the same body the keyboard's door sends it: a tool that

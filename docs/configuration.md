@@ -131,9 +131,9 @@ the file for the scope you want, and the next session reads it.
 | pin the port every page of a session shares, so a bookmarked URL survives a restart | [`serve`](#serve--the-sessions-page-server) |
 | use a self-hosted search service or a Brave key | [`web-access`](#web-access--search-and-fetch) |
 | change document read limits | [`file-read`](#file-read--document-and-spreadsheet-extraction) |
-| raise the board's WIP limits, say who signs and whether a check may be waived, or say who is on the team | **Plan limit**, **Execute limit**, **Who signs**, **Spot-check waiver**, **Names** in `/bytefly settings`, or [`team`](#team--the-rounds-settings) |
+| raise the board's WIP limits, say who signs, or say who is on the team | **Plan limit**, **Execute limit**, **Who signs**, **Names** in `/bytefly settings`, or [`team`](#team--the-rounds-settings) |
 
-`/bytefly settings` is a shortlist of the preferences a session changes — sixteen
+`/bytefly settings` is a shortlist of the preferences a session changes — fifteen
 rows across four headings (Setup, Notifications, Session, and Team), named in
 bold above. Everything else — the tuning numbers, the
 cosmetic labels, and the settings Pi's own `/settings` owns — is the file or Pi's
@@ -196,7 +196,7 @@ Each section is named for its owner or the concept it holds.
 
 The round reads one section: the team's names, the lanes' limits, who answers the pen, what a card
 delegates, the repository's gate, and mail retention. `/bytefly settings` edits `team.names`, the
-three `team.wip` rows and the pen's two words under `Team`; the delegated checks, `team.land.gate`
+three `team.wip` rows and the pen's authority under `Team`; the delegated checks, `team.land.gate`
 and `team.mail` are `bytefly.json` edits. The section is read at the call that spends it, through a
 stamp of the two documents: a change lands on the board's next call, without a restart.
 
@@ -207,7 +207,6 @@ stamp of the two documents: a change lands on the board's next call, without a r
 | `wip.plan` | integer | `3` | `1`–`20` | Cards a repository may hold in `plan` at once; a claim that would exceed it is refused with the count, the limit, and the ways out. |
 | `wip.execute` | integer | `5` | `1`–`20` | Cards a repository may hold in `execute` at once, on the same terms. |
 | `pen.authority` | string | `"person"` | `person`, `lead` | Who answers the pen: `person` refuses every sign, land and decision the lead takes on its own authority; `lead` lets a lead that holds the seat run unattended — it signs with `card sign`, lands, stops and decides, and each act records `authority: lead`. A card's contract may tighten this, never loosen it. An independent live session other than the holder may also answer a plain review as `card sign`, recording `authority: reviewer` — apart from the pen, on either setting, and the contract's `authority` governs the pen only. An unknown word is `person`. |
-| `pen.waiver` | string | `"off"` | `off`, `lead` | Whether that pen may close a card with no spot-check: `off` needs one, and `lead` lets it waive the check per card, naming a reason the card keeps. A waiver is not a signature and does not widen `authority`; a card's contract may state `off` and disable a board's grant, and only the pen may waive — the reviewer office never carries it. |
 | `contract.deps` | string | `"closed"` | `open`, `lead`, `closed` | The rule a card records for dependency checks when its own contract states none; read and shown, never executed automatically. |
 | `contract.tests` | string | `"closed"` | `open`, `lead`, `closed` | The rule a card records for test checks when its own contract states none; read and shown, never executed automatically. |
 | `contract.paths` | string | `"closed"` | `open`, `lead`, `closed` | The rule a card records for path checks when its own contract states none; read and shown, never executed automatically. |
@@ -218,7 +217,7 @@ stamp of the two documents: a change lands on the board's next call, without a r
 
 The project document's section is normalized over the global one leaf by leaf, so a file may state
 only the key it changes. `migrate:config` moves the old `board`, `pen` and `session-bus` paths into
-this section and retires `board.lead` and `team.lead`.
+this section and retires `board.lead`, `team.lead`, and every old `waiver` path (`board.waiver`, `pen.waiver`, `team.pen.waiver`).
 
 ## `price` — cost calculation
 

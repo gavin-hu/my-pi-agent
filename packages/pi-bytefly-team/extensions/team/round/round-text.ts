@@ -143,7 +143,7 @@ export function roundTally(cards: readonly Card[], round: RoundSummary): RoundTa
 			cards: round.untouched,
 			kind: "untouched",
 		},
-		{ word: doneWord(cards, round), label: "done", count: round.done.length, cards: round.done },
+		{ word: doneWord(round), label: "done", count: round.done.length, cards: round.done },
 	];
 }
 
@@ -154,9 +154,9 @@ export function roundTally(cards: readonly Card[], round: RoundSummary): RoundTa
  * one still waits on stays, so `archivable` is what a sweep would take. It rides on the count it
  * qualifies, and says nothing at all when there is nothing to sweep.
  */
-function doneWord(cards: readonly Card[], round: RoundSummary): string {
+function doneWord(round: RoundSummary): string {
 	const sweepable = round.archivable.length > 0 ? `, ${round.archivable.length} archivable` : "";
-	return `${round.done.length} done${byInstruction(cards)}${sweepable}`;
+	return `${round.done.length} done${sweepable}`;
 }
 
 /**
@@ -266,22 +266,10 @@ export function formatDecisions(round: RoundSummary, refs = Number.POSITIVE_INFI
  */
 export function historyLines(cards: readonly Card[], round: RoundSummary, refs = Number.POSITIVE_INFINITY): string {
 	const lines: string[] = [];
-	if (round.done.length > 0) lines.push(doneWord(cards, round));
+	if (round.done.length > 0) lines.push(doneWord(round));
 	const dropped = droppedHistory(cards, refs);
 	if (dropped !== "") lines.push(dropped);
 	return lines.join("\n");
-}
-
-/**
- * How many finished cards were closed by instruction, as a clause on the done count.
- *
- * The cards are already in hand, so this is a rule over them rather than a field on
- * `RoundSummary`: the round counts lanes, and how a close was signed is the card's own fact.
- * Empty when nobody overrode a gate, which is every board that never needed to.
- */
-function byInstruction(cards: readonly Card[]): string {
-	const count = cards.filter((card) => card.lane === "done" && card.review?.byInstruction !== undefined).length;
-	return count === 0 ? "" : `, ${count} by instruction`;
 }
 
 /**

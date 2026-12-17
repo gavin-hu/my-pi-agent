@@ -3,8 +3,7 @@
  *
  * `lib/record/workflow/verify.test.ts` proves what a run records; what this suite proves is the order — that
  * the lane, the holder, the signer and the note the sign carries are asked *before* the shell a
- * contract names is started, so a sign that will be refused spends no process getting there, and that
- * a waiver on a card whose contract names a command signs with nothing executed. Both doors are driven, because the tool's
+ * contract names is started, so a sign that will be refused spends no process getting there. Both doors are driven, because the tool's
  * `review` and the person's `/board sign` are two callers of one rule, and the person's is the one
  * that runs as `personActor()`.
  *
@@ -13,8 +12,6 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { readFileSync, writeFileSync } from "node:fs";
-import { cardFile } from "../../../../test/helpers/board.ts";
 import {
 	agreed,
 	claimedWithContract,
@@ -139,44 +136,6 @@ describe("a review that will be refused", () => {
 });
 
 describe("the person's door", () => {
-	/** A card finished by hand: `done`, its contract naming a command, and no spot-check on it. */
-	async function closedByHand(next: Awaited<ReturnType<typeof signingBoard>>): Promise<void> {
-		const person = { id: "person:you", label: "you" };
-		const at = 1_000;
-		await next.store.mutate(
-			next.id,
-			{ kind: "contract", artifact: { record: next.plan }, goal: "g", acceptance: "a", scopeOut: "s", verify: VERIFY },
-			next.me,
-			at,
-		);
-		await next.store.mutate(
-			next.id,
-			{ kind: "present", sign: "approve", artifact: { record: next.plan } },
-			next.me,
-			at,
-		);
-		await next.store.mutate(next.id, { kind: "approve", artifact: { record: next.plan } }, person, at);
-		await next.store.mutate(next.id, { kind: "move", lane: "execute", artifact: { record: next.plan } }, next.me, at);
-		// The run is the fixture's: this suite is about the door starting none, not about the seam.
-		await next.store.mutate(
-			next.id,
-			{ kind: "present", sign: "review", verified: { cmd: VERIFY, exit: 0, at, root: next.cwd } },
-			next.me,
-			at,
-		);
-		await next.store.mutate(next.id, { kind: "review" }, person, at);
-		await next.store.mutate(
-			next.id,
-			{ kind: "move", lane: "done", artifact: { record: next.plan }, landed: { none: true } },
-			next.me,
-			at + 1,
-		);
-		const file = cardFile(next.agentDir, next.id);
-		const card = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
-		delete card.review;
-		writeFileSync(file, JSON.stringify(card));
-	}
-
 	test("runs nothing for a card the lane cannot spot-check", async () => {
 		const run = runner();
 		const next = await signingBoard({ verify: run });
@@ -188,18 +147,6 @@ describe("the person's door", () => {
 		);
 		expect(await next.say("sign 1")).toContain("has nothing presented");
 		expect(run.ran).toEqual([]);
-		next.temps.flush();
-	});
-
-	test("signs a waiver on a card that names a command, and runs nothing", async () => {
-		const run = runner();
-		const next = await signingBoard({ verify: run });
-		await closedByHand(next);
-		// The contradiction this closes: the door used to run the command and then refuse the sign it
-		// carried, so the one card a close by instruction exists for could never be closed.
-		expect(await next.say("sign 1 --why the check is broken")).toContain("closed by instruction");
-		expect(run.ran).toEqual([]);
-		expect((await next.store.read(next.id))?.review?.byInstruction).toBe("the check is broken");
 		next.temps.flush();
 	});
 });
