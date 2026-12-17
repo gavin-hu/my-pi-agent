@@ -21,9 +21,6 @@ code actually prints.
 | `recordTypes is not a function` on `team status`, or on the `send` of an `ask` | the pane loads its extensions from a checkout, and a file imported on the first status read came from a later landing than the one beside it | `/reload`, or restart Pi — the entry then re-imports whole | [`team`](./extensions/team.md#limits) |
 | `` `find / -name x` walks every volume. `` in `bash` | the walk starts before a line of output can be read, so `-prune` and `-not -path` filter what is printed while every branch is still entered, and the `\| head` on the end cannot stop a zero-match search | name the directory that holds it, or bound the walk: `-maxdepth` by depth, `-xdev` by device — one filesystem, not small | [`capability`](./extensions/capability.md) |
 
-| `ENEEDAUTH` on a publish, which reads like a missing credential | npm checks none of the trusted-publishing setup when it is saved: a wrong repository, workflow filename or environment is accepted silently and fails only here | `NPM_CONFIG_LOGLEVEL=verbose` tells the causes apart — `package not found` means no entry matched this run, and a token in `.npmrc` gives the same error, which is why `setup-node` in the publish workflow carries neither `registry-url` nor `token` | `CONTRIBUTING.md` § Release |
-| a trusted-publishing entry that cannot be corrected | npm accepts no edit to an entry: only a delete and a create, up to ten per package | delete the entry and create it again — the first publish must then succeed within two days, or it expires | `CONTRIBUTING.md` § Release |
-
 ## If no row fits
 
 An extension's own refusal sentence is the first thing to read when the symptom is not in the
