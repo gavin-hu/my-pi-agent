@@ -14,22 +14,27 @@ import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
+import type { WaitingMail } from "@gavin-hu/pi-bytefly/lib/record/session/ledger.ts";
+import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
+import { readTeam } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.ts";
 import { boardConfig } from "@gavin-hu/pi-bytefly-team/extensions/team/card/config.ts";
 import { type BoardStore, createStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { BOARD_BASE } from "@gavin-hu/pi-bytefly-team/extensions/team/card/page-pointer.ts";
-import { boardWire, buildView } from "@gavin-hu/pi-bytefly-team/extensions/team/card/view.ts";
+import { type BoardWire, boardWire, buildView } from "@gavin-hu/pi-bytefly-team/extensions/team/card/view.ts";
 import { createBoardServer } from "@gavin-hu/pi-bytefly-team/extensions/team/transport/server.ts";
-import { boardClientJs } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
+import { type WatchDirs, defaultWatchDirs } from "@gavin-hu/pi-bytefly-team/extensions/team/transport/watch.ts";
+import { type BoardPeriods, boardClientJs } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
 import { renderBoardPage } from "@gavin-hu/pi-bytefly-team/extensions/team/view/page.ts";
 import { BoardPage } from "../pages/board.page.ts";
 import { VIEWPORT } from "../playwright.config.ts";
+import { CORE, LEAD, seedWorkingBoard } from "./board-fixture.ts";
+
+export { CORE, LEAD };
 
 /** The fixed clock every seed and frame reads. */
 export const NOW = 1_760_000_000_000;
 
 /** The two sessions and the person the seeded records belong to. */
-export const LEAD: Actor = { id: "s-lead", label: "billing-lead" };
-export const CORE: Actor = { id: "s-core", label: "billing-core" };
 export const FLOW_OWNER: Actor = { id: "s-flow", label: "s-flow" };
 export const PERSON = personActor();
 
@@ -58,6 +63,155 @@ export interface SeedIds {
 	flow: string;
 	working: string;
 	done: string;
+}
+
+/** What the page prints for the repository and the store it reads. */
+export interface PageDisplay {
+	repo?: string;
+	root?: string;
+	where?: string;
+	home?: string;
+}
+
+/** The watch a served page runs: the product's own `fs.watch`, armed for the next turn of the loop. */
+const PUSH_NEXT_TURN: WatchDirs = (dirs, onChange) =>
+	defaultWatchDirs(dirs, onChange, {
+		timer: (_ms, fire) => {
+			let live = true;
+			queueMicrotask(() => {
+				if (live) fire();
+			});
+			return () => {
+				live = false;
+			};
+		},
+	});
+
+/** The options one fixture page needs from its caller. */
+export interface ServeTeamBoardOptions {
+	store: BoardStore;
+	now: () => number;
+	display?: PageDisplay;
+	roster?: (now: number) => RosterSession[];
+	names?: ReadonlyMap<string, string>;
+	waiting?: () => WaitingMail[];
+	bus?: string;
+	host?: string;
+	periods?: BoardPeriods;
+	retryMs?: number;
+	watch?: WatchDirs;
+}
+
+/** One served page: its loopback URL and its close. */
+export interface ServedTeamBoard {
+	url: string;
+	close: () => Promise<void>;
+}
+
+/** Serve the shipped team board page over `store`, with the full snapshot wiring `/board` uses. */
+export async function serveTeamBoard(options: ServeTeamBoardOptions): Promise<ServedTeamBoard> {
+	const { store, now, display = {}, roster, waiting, bus, host, retryMs, periods, names, watch } = options;
+	const repo = display.repo ?? store.name();
+	const root = display.root ?? store.root();
+	const view = async (): Promise<BoardWire> => {
+		const at = now();
+		const { cards, skipped, bytes } = await store.scan();
+		const team = bus === undefined ? undefined : await readTeam(bus, host === undefined ? {} : { host });
+		const read = team?.roster ?? (roster === undefined ? undefined : roster(at));
+		const sessions =
+			read === undefined
+				? undefined
+				: read.map((row) => {
+						const name = names?.get(row.label) ?? (row.details === undefined ? row.label : undefined);
+						return name === undefined ? row : { ...row, name };
+					});
+		const queue =
+			team?.waiting ?? (waiting === undefined ? undefined : { messages: waiting(), replies: new Set<string>() });
+		const { readSeat } = await import("@gavin-hu/pi-bytefly-team/extensions/team/card/seat-text.ts");
+		const lease = await readSeat(store.dir).catch(() => undefined);
+		const seat = lease?.kind === "lease" && lease.lease.leaseUntil > at ? lease.lease.holder.id : undefined;
+		return boardWire(
+			buildView({
+				cards,
+				now: at,
+				...(sessions === undefined ? {} : { roster: sessions }),
+				...(team?.hosts === undefined ? {} : { hosts: team.hosts }),
+				...(host === undefined ? {} : { host }),
+				...(queue === undefined ? {} : { queue }),
+				...(seat === undefined ? {} : { seat }),
+				bytes,
+				skipped,
+				repo,
+				root,
+				where: display.where ?? store.where(),
+				...(display.home === undefined ? {} : { home: display.home }),
+			}),
+		);
+	};
+	const origin = await serveHttp({ ports: [0] });
+	const started = await createBoardServer({
+		mount: async (spec) => {
+			const mounted = origin.mount({
+				prefix: spec.prefix,
+				handler: spec.handler,
+				...(spec.maxBodyBytes === undefined ? {} : { maxBodyBytes: spec.maxBodyBytes }),
+				...(spec.idle === undefined ? {} : { idle: spec.idle }),
+				...(spec.timer === undefined ? {} : { timer: spec.timer }),
+				...(spec.retryMs === undefined ? {} : { retryMs: spec.retryMs }),
+			});
+			if (mounted === undefined) return { kind: "refused", reason: `${spec.prefix} is already served` };
+			return {
+				kind: "mounted",
+				mount: {
+					base: mounted.base,
+					origin: mounted.origin,
+					port: mounted.port,
+					release: async () => {
+						await mounted.release();
+						await origin.close();
+					},
+				},
+			};
+		},
+		session: "web-e2e",
+		dirs: [join(store.dir, CARDS_DIR_NAME)],
+		page: async (tab) =>
+			renderBoardPage({
+				view: tab,
+				base: BOARD_BASE,
+				repo,
+				root,
+				where: display.where ?? store.where(),
+			}),
+		script: boardClientJs(periods),
+		...(retryMs === undefined ? {} : { retryMs }),
+		watch: watch ?? PUSH_NEXT_TURN,
+		view,
+	});
+	if (started.kind === "refused") throw new Error(started.reason);
+	const server = started.server;
+	let closed = false;
+	return {
+		url: server.url,
+		close: async () => {
+			if (closed) return;
+			closed = true;
+			await server.close().catch(() => undefined);
+			await origin.close().catch(() => undefined);
+		},
+	};
+}
+
+/** Wait until the page's first frame has landed. */
+export async function landed(page: { waitForFunction: (fn: () => boolean, arg?: unknown, options?: object) => Promise<unknown> }): Promise<void> {
+	await page.waitForFunction(
+		() =>
+			(globalThis as unknown as { document: { getElementById(id: string): { hasAttribute(n: string): boolean } | null } }).document
+				.getElementById("board-lanes")
+				?.hasAttribute("data-skeleton") === false,
+		undefined,
+		{ timeout: 10_000 },
+	);
 }
 
 /** Apply one store write, throwing on a refusal so a broken fixture is loud. */
@@ -173,6 +327,111 @@ export interface BoardSession {
 	close: () => Promise<void>;
 }
 
+/** One per-case team board session with the full fixture surface the team suites drive. */
+export interface TeamBoardSession {
+	store: BoardStore;
+	directory: string;
+	url: string;
+	page: BoardPage;
+	context: BrowserContext;
+	now: () => number;
+	tick: (ms?: number) => number;
+	mutate: (id: string, op: Parameters<BoardStore["mutate"]>[1], actor: Actor, now?: number) => Promise<void>;
+	/** Reload the page and wait for its first frame, the per-case reset the old suites got from reuse(). */
+	reload: () => Promise<void>;
+	/** Open a fresh tab at `url` (default: this session's board), tracked and closed with the session. */
+	tab: (url?: string) => Promise<BoardPage>;
+	close: () => Promise<void>;
+}
+
+/** The options a team board session takes; omitted describes the plain working board. */
+export interface TeamBoardOptions {
+	seed?: (store: BoardStore, now: number) => Promise<void>;
+	now?: () => number;
+	display?: PageDisplay;
+	roster?: (now: number) => RosterSession[];
+	names?: ReadonlyMap<string, string>;
+	waiting?: () => WaitingMail[];
+	bus?: string;
+	host?: string;
+	periods?: BoardPeriods;
+	retryMs?: number;
+	watch?: WatchDirs;
+}
+
+/** Open one fresh board the team suites drive, with the working seed by default. */
+export async function openTeamBoard(browser: Browser, options: TeamBoardOptions = {}): Promise<TeamBoardSession> {
+	const directory = mkdtempSync(join(tmpdir(), "web-e2e-"));
+	mkdirSync(join(directory, "board"), { recursive: true });
+	const now = options.now ?? (() => NOW);
+	const store = createStore(join(directory, "board"), {
+		root: options.display?.root ?? "/Users/someone/my-pi-agent",
+		key: "e2e",
+		config: boardConfig({ wip: { perOwner: MAX_WIP, plan: MAX_WIP, execute: MAX_WIP } }),
+	});
+	try {
+		await store.ensure();
+		await (options.seed ?? seedWorkingBoard)(store, now());
+		const served = await serveTeamBoard({
+			store,
+			now,
+			...(options.display === undefined ? {} : { display: options.display }),
+			...(options.roster === undefined ? {} : { roster: options.roster }),
+			...(options.names === undefined ? {} : { names: options.names }),
+			...(options.waiting === undefined ? {} : { waiting: options.waiting }),
+			...(options.bus === undefined ? {} : { bus: options.bus }),
+			...(options.host === undefined ? {} : { host: options.host }),
+			...(options.periods === undefined ? {} : { periods: options.periods }),
+			...(options.retryMs === undefined ? {} : { retryMs: options.retryMs }),
+			...(options.watch === undefined ? {} : { watch: options.watch }),
+		});
+		const contexts: BrowserContext[] = [];
+		const openAt = async (url: string): Promise<{ context: BrowserContext; page: BoardPage }> => {
+			const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: "reduce" });
+			contexts.push(context);
+			const page = new BoardPage(await context.newPage());
+			await page.goto(url);
+			await landed(page.page);
+			return { context, page };
+		};
+		const first = await openAt(served.url);
+		let clock = now();
+		let closed = false;
+		return {
+			store,
+			directory,
+			url: served.url,
+			page: first.page,
+			context: first.context,
+			now: () => clock,
+			tick: (ms = 1000) => {
+				clock += ms;
+				return clock;
+			},
+			mutate: async (id, op, actor, at) => {
+				const when = at ?? (clock += 1000);
+				const result = await store.mutate(id, op, actor, when);
+				if (!result.ok) throw new Error(`mutating #${id}: ${result.error}`);
+			},
+			reload: async () => {
+				await first.page.page.reload({ waitUntil: "load" });
+				await landed(first.page.page);
+			},
+			tab: async (url) => (await openAt(url ?? served.url)).page,
+			close: async () => {
+				if (closed) return;
+				closed = true;
+				for (const context of contexts) await context.close().catch(() => undefined);
+				await served.close().catch(() => undefined);
+				rmSync(directory, { recursive: true, force: true });
+			},
+		};
+	} catch (error) {
+		rmSync(directory, { recursive: true, force: true });
+		throw error;
+	}
+}
+
 /** Build one isolated board, serve its shipped page over loopback, and open a fresh browser context. */
 export async function openBoardSession(browser: Browser): Promise<BoardSession> {
 	const directory = mkdtempSync(join(tmpdir(), "web-e2e-"));
@@ -186,63 +445,15 @@ export async function openBoardSession(browser: Browser): Promise<BoardSession> 
 		await store.ensure();
 		const ids = await seedBoard(store, NOW);
 		let clock = NOW + 10_000;
-		const origin = await serveHttp({ ports: [0] });
-		const started = await createBoardServer({
-			mount: async (spec) => {
-				const mounted = origin.mount({
-					prefix: spec.prefix,
-					handler: spec.handler,
-					...(spec.maxBodyBytes === undefined ? {} : { maxBodyBytes: spec.maxBodyBytes }),
-					...(spec.idle === undefined ? {} : { idle: spec.idle }),
-					...(spec.timer === undefined ? {} : { timer: spec.timer }),
-					...(spec.retryMs === undefined ? {} : { retryMs: spec.retryMs }),
-				});
-				if (mounted === undefined) return { kind: "refused", reason: `${spec.prefix} is already served` };
-				return {
-					kind: "mounted",
-					mount: {
-						base: mounted.base,
-						origin: mounted.origin,
-						port: mounted.port,
-						release: async () => {
-							await mounted.release();
-							await origin.close();
-						},
-					},
-				};
-			},
-			session: "web-e2e",
-			dirs: [join(store.dir, CARDS_DIR_NAME)],
-			page: async (tab) =>
-				renderBoardPage({
-					view: tab,
-					base: BOARD_BASE,
-					repo: store.name(),
-					root: store.root(),
-					where: store.where(),
-				}),
-			script: boardClientJs(),
-			view: async () => {
-				const { cards, skipped, bytes } = await store.scan();
-				const at = clock;
-				return boardWire(
-					buildView({
-						cards,
-						now: at,
-						bytes,
-						skipped,
-						repo: store.name(),
-						root: store.root(),
-						where: store.where(),
-					}),
-				);
-			},
+		const served = await serveTeamBoard({
+			store,
+			now: () => clock,
+			display: { repo: store.name(), root: store.root(), where: store.where() },
 		});
-		if (started.kind === "refused") throw new Error(started.reason);
-		const server = started.server;
 		const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: "reduce" });
 		const pageObject = new BoardPage(await context.newPage());
-		await pageObject.goto(server.url);
+		await pageObject.goto(served.url);
+		await landed(pageObject.page);
 		let closed = false;
 		return {
 			store,
@@ -264,8 +475,7 @@ export async function openBoardSession(browser: Browser): Promise<BoardSession> 
 				if (closed) return;
 				closed = true;
 				await context.close().catch(() => undefined);
-				await server.close().catch(() => undefined);
-				await origin.close().catch(() => undefined);
+				await served.close().catch(() => undefined);
 				rmSync(directory, { recursive: true, force: true });
 			},
 		};
