@@ -8,9 +8,8 @@
  * changed, which is why the declaration lives here and nowhere else.
  *
  * `board-dom.ts` re-exports it, so a suite imports the helper it already uses and the owner stays
- * one. `review-browser.ts`'s `ReviewDom` is deliberately not this
- * shape: it is a view of `globalThis` — document, `location.hash` and `getComputedStyle` — for
- * a suite that proves a stylesheet and a restored place, and no predicate here reads those.
+ * one. A page predicate that needs `globalThis` beyond the document keeps its own view there; no
+ * predicate here reads a location or a computed style.
  */
 
 /**

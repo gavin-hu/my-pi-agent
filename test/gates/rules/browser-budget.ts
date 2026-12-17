@@ -29,12 +29,7 @@ const SCANNED_ROOTS = ["extensions/", "lib/", "scripts/", "test/"] as const;
  * A whole-file entry rather than a line: the five waits in that file are one card's work, and a line
  * number would be rewritten by the first edit above it.
  */
-const NETWORKIDLE_EXCEPTIONS: readonly { path: string; why: string }[] = [
-	{
-		path: "extensions/codebase/view/review/interaction.test.ts",
-		why: "#885 (sam) holds this file; its five waits convert with that card, and this entry goes then",
-	},
-];
+const NETWORKIDLE_EXCEPTIONS: readonly { path: string; why: string }[] = [];
 
 /** The message one offending wait reports. */
 function networkidleOffence(path: string, line: number, form: string): string {
@@ -92,7 +87,7 @@ function guardedSources(tree: Tree): string[] {
 }
 
 /** One boot helper's import, as a suite that drives Chrome reaches it. */
-const BOOT_IMPORT = /test\/helpers\/(?:browser|board-browser|plan-browser|review-browser)\.ts/;
+const BOOT_IMPORT = /test\/helpers\/(?:browser|board-browser|plan-browser)\.ts/;
 
 /** The extension suites that import a boot helper, sorted. */
 function bootingSuites(tree: Tree): string[] {
@@ -121,7 +116,7 @@ export const browserBudget: Law = {
 				problems.push(`${entry.path}: no networkidle left; drop the entry with the card it names`);
 			}
 		}
-		if (NETWORKIDLE_EXCEPTIONS.length !== 1) {
+		if (NETWORKIDLE_EXCEPTIONS.length > 1) {
 			problems.push(
 				`${NETWORKIDLE_EXCEPTIONS.length} idle-wait exceptions: a second entry is a second card that never landed`,
 			);
