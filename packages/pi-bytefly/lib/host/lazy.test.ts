@@ -225,7 +225,10 @@ describe("a keyed load", () => {
 	let lazyUrl = "";
 
 	beforeAll(() => {
-		dir = mkdtempSync(join(tmpdir(), "pi-keyed-"));
+		// Bun starts a script in macOS's per-user temp dir (/var/folders/…/T) ~4.9 s slower than one
+		// under /tmp (~10 ms); this entry is the one fixture handed to a spawned runtime.
+		const root = tmpdir().includes("/var/folders/") ? "/tmp" : tmpdir();
+		dir = mkdtempSync(join(root, "pi-keyed-"));
 		lazyUrl = new URL("./lazy.ts", import.meta.url).href;
 		writeFileSync(join(dir, "x.mjs"), "export const at = import.meta.url;\n");
 		writeFileSync(join(dir, "entry.mjs"), PROBE);
