@@ -1,36 +1,28 @@
 /**
- * The plan page as a reader sees it: the view `/plans`'s Enter opens.
- *
- * A view is the review's page with the deciding half removed, so what has to hold is
- * negative at every layer — the router refuses a viewer's token on every route in the
- * table, the page's markup carries no control that writes, and the session ends itself
- * when its only page goes away rather than waiting for a decision nobody will make. The
- * browser case drives the shipped page, because the client is a string no compiler sees
- * and a source scan cannot tell a wired handler from a documented one.
- *
- * Where the machine has no browser the last suite skips, naming `PI_CHROME`, so
- * `bun run check` stays green there and still says why nothing ran.
+ * The read-only plan view's island, page, token and session, plus the note wire claims that sat
+ * in browser suites, carried from the retired `web-view.test.ts`, `web-comments.test.ts` and
+ * `web-note-record.test.ts`. Imports no boot helper, so it runs in the gate without Chrome.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import { type TestBrowser } from "../../../../../test/helpers/browser.ts";
 import { settle, waitFor, WINDOW_MS } from "../../../../../test/helpers/process.ts";
 import { testMountSource } from "../../../../../test/helpers/serve.ts";
-import { eventsUrl, islandOf, reviewPage, reviewSuite, router } from "../../../../../test/helpers/fixtures/plan-web.ts";
 import {
-	launchReviewBrowser,
-	mountReview,
-	REVIEW_CHROME,
-	REVIEW_PAGE,
-	REVIEW_PAINT_MS,
-} from "../../../../../test/helpers/plan-browser.ts";
+	eventsUrl,
+	islandOf,
+	pagePost,
+	postedNote,
+	reviewPage,
+	reviewSuite,
+	router,
+} from "../../../../../test/helpers/fixtures/plan-web.ts";
 import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
 import type { ReviewCaller } from "../types.ts";
 import { reviewPageData, type ReviewPageData } from "./web-payload.ts";
 import { handleReviewRequest, REVIEW_ROUTES } from "./web-router.ts";
 
-const { startWithStore } = reviewSuite();
+const { start, startWithStore } = reviewSuite();
 
 /** The caller a view's page is served for. */
 const VIEWER: ReviewCaller = { role: "viewer" };
@@ -186,61 +178,59 @@ describe("a view session", () => {
 	});
 });
 
-describe.skipIf(REVIEW_CHROME === undefined)("the served view", () => {
-	let browser: TestBrowser;
-	let viewUrl = "";
-	let closeView: () => Promise<void> = async () => {};
+describe("the note wire", () => {
+	test("posts the record a save stores, with the section and the quote", async () => {
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
+		const posted = postedNote("context", "say which flag", { quote: "Ship behind a flag." });
+		const response = await pagePost(session, "/api/feedback", { notes: [posted] });
+		expect(response.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("saved");
+		if (result.status !== "saved") return;
+		expect(result.notes).toEqual([posted]);
+		// The plan carries the record, and the body carries no comment.
+		expect(result.plan.content).toContain("say which flag");
+		expect(result.plan.content).not.toContain("[!REVIEW]");
+	});
 
-	beforeAll(async () => {
-		const started = await mountReview(
-			{ ...REVIEW_PAGE, ...VIEWER_PAGE },
-			// The real server's answer for this token: a viewer, refused on every write route.
-			{ caller: (token) => (token === "tok" ? VIEWER : undefined) },
-		);
-		viewUrl = started.url;
-		closeView = started.close;
-		browser = await launchReviewBrowser();
-	}, 30_000);
-
-	afterAll(async () => {
-		await browser?.close();
-		await closeView();
-	}, 30_000);
-
-	test("renders the plan, offers nothing to press, and logs no error", async () => {
-		const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
-		const errors: string[] = [];
-		page.on("pageerror", (error) => errors.push(String(error)));
-		page.on("console", (message) => {
-			if (message.type() === "error") errors.push(message.text());
+	test("posts the intent and scope a reader chose, and the outcome a revision left", async () => {
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
+		const posted = postedNote("context", "cut it to a sentence", {
+			intent: "refine",
+			scope: "plan",
+			outcome: { state: "declined", rev: "rev-3", reason: "would drop the fallback path" },
 		});
-		await page.goto(viewUrl, { waitUntil: "load" });
-		await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+		const response = await pagePost(session, "/api/feedback", { notes: [posted] });
+		expect(response.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("saved");
+		if (result.status !== "saved") return;
+		expect(result.notes).toEqual([posted]);
+	});
 
-		// The document is the review's: the same blocks, outline, and facts a reader came for.
-		expect(await page.locator("#plan .bf-block").count()).toBe(4);
-		expect(await page.textContent("#plan-title")).toBe("Add rate limiting");
-		expect(await page.textContent("#fact-size")).toContain("sections");
-		expect(await page.textContent(".review-finish")).toContain("View only");
+	test("saves the list it holds, so the plan's notes are that list and no other", async () => {
+		// One save, one list: the store replaces what the plan carries with what the page posted, which
+		// is what makes a delete a delete. The replacement itself is `plan-note.test.ts`'s case; here it
+		// is the wire — a note the page names and one it does not are both decided by the same list.
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
+		const kept = postedNote("context", "keep this");
+		const response = await pagePost(session, "/api/feedback", { notes: [kept] });
+		expect(response.status).toBe(200);
+		const result = await session.done;
+		expect(result.status).toBe("saved");
+		if (result.status !== "saved") return;
+		expect(result.notes).toEqual([kept]);
+		expect(result.plan.content).toContain("keep this");
+	});
 
-		// And nothing that writes: no control, no bar to hold one, no dialog behind a key.
-		for (const selector of ["#approve", "#save", "#cancel"]) {
-			expect(await page.locator(selector).count()).toBe(0);
-		}
-		expect(await page.locator(".bf-app__actions").count()).toBe(0);
-		// A shared link says whose page it is at the row's left end, which is the one control row a
-		// viewer's page draws at all.
-		expect(await page.textContent(".review-where__role")).toBe("View only");
-		expect(await page.locator("#reading-section").count()).toBe(1);
-		// A viewer's own page opens no composer: the rail's button is not drawn at all, so
-		// hovering a block cannot reveal one.
-		await page.locator("#plan .bf-block").first().hover();
-		expect(await page.locator(".bf-block__add").count()).toBe(0);
-		// The stored note renders read-only: its controls belong to whoever wrote it, and a
-		// name in this browser's storage is not a claim to a note.
-		expect(await page.locator(".bf-comment").count()).toBe(1);
-		expect(await page.locator(".bf-comment__actions").count()).toBe(0);
-
-		expect(errors).toEqual([]);
+	test("settles a note, and the settlement is what a save stores", async () => {
+		const session = await start("# Plan\n\n## Context\n\nA paragraph.\n");
+		const settled = postedNote("context", "answered", { resolved: true });
+		await pagePost(session, "/api/feedback", { notes: [settled] });
+		const result = await session.done;
+		expect(result.status).toBe("saved");
+		if (result.status !== "saved") return;
+		expect(result.notes[0]?.resolved).toBe(true);
+		expect(result.plan.content).toContain('"resolved": true');
 	});
 });

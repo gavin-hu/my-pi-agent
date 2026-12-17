@@ -24,26 +24,12 @@ import {
 	type ReviewContext,
 	type SaveResult,
 } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-router.ts";
-import type { LoopbackRequest, ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import {
 	createPlanWebReview,
 	type PlanReviewOptions,
 	type PlanReviewSession,
 	type PlanWebReviewDeps,
 } from "@gavin-hu/pi-bytefly/extensions/plan/web.ts";
-
-/**
- * One note as the island carries it: the record, and the line the plan places it under.
- *
- * The page never invents a placement — `doc/notes.ts` derives it — so a fixture states both halves,
- * which is also what makes "a note whose words moved" a case a suite can set up by hand.
- */
-export function reviewNote(line: number, text: string, extra: Partial<PlanNote> = {}): PlacedNote {
-	return {
-		note: { at: "2026-12-09T10:00:00.000Z", section: "context", text, ...extra },
-		line,
-	};
-}
 
 /**
  * One note as a request carries it: the record alone.
@@ -187,16 +173,6 @@ export const post = (ctx: ReviewContext, url: string, body = "", rev = "01234567
 		named === undefined ? body : JSON.stringify(named),
 	);
 };
-
-/**
- * The router call a mount makes: the request's own values, peer address included.
- *
- * A mount hands the review one request object, so a suite that stands in for the server
- * spreads it the same way instead of restating the five fields and forgetting the sixth.
- */
-export function reviewAt(request: LoopbackRequest, ctx: ReviewContext): Promise<ServeResponse> {
-	return handleReviewRequest(ctx, request.method, request.url, request.headers, request.body);
-}
 
 export function reviewPage(overrides: Partial<ReviewPageData> = {}): string {
 	return renderReviewPage({
