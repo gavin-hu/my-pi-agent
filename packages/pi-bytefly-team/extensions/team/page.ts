@@ -97,7 +97,7 @@ export interface BoardPageDeps {
 	 * The entry's record of deferred modules.
 	 *
 	 * Required, so a leaf below never keeps a fallback `import()` of a module the record already loads
-	 * (#1208); a suite builds one through `test/helpers/board.ts`.
+	 * (#1208); a suite builds one through `packages/pi-bytefly-team/fixtures/board.ts`.
 	 */
 	defer: BoardDeferred;
 	/** Record the tab the page asked for, instead of launching one (tests). */

@@ -8,7 +8,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { boardHarness } from "../../../../test/helpers/board.ts";
+import { boardHarness } from "../../fixtures/board.ts";
 import { servedPage } from "../../../../test/helpers/board-page.ts";
 import { writeBusRecord } from "../../../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
@@ -16,7 +16,7 @@ import { recordingLaunch } from "../../../../test/helpers/launcher.ts";
 import { markRemote, quietChannel } from "../../../../test/helpers/remote-ui.ts";
 import { testMountSource } from "../../../../test/helpers/serve.ts";
 import { createBoardPage } from "./page.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

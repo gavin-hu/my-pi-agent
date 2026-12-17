@@ -7,7 +7,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { readEscalations } from "../escalation/ledger.ts";
 import { readHumanQueue } from "../human/human-queue.ts";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
-import { busToolSession, joinBusSession } from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+import { busToolSession, joinBusSession } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 
 const temps = makeTempTracker();

@@ -12,17 +12,17 @@ import { join } from "node:path";
 import { registerTools } from "@gavin-hu/pi-bytefly-team/extensions/team/tools.ts";
 import type { BoardDetails } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
-import type { Deliver, SendInput } from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
+import type { Deliver, SendInput } from "@gavin-hu/pi-bytefly-team/extensions/team/session/client.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import type { Claims } from "@gavin-hu/pi-bytefly-team/extensions/team/card/claims.ts";
 import type { VerifyOutcome, VerifyRun } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
 import { boardHarness } from "./board.ts";
-import { writeBusRecord } from "./bus.ts";
-import { tempDir } from "./env.ts";
-import type { FakePiOptions } from "./fakes.ts";
-import { boardResultText } from "./fixtures/board-cards.ts";
-import { makeTempTracker } from "./git.ts";
+import { writeBusRecord } from "../../../test/helpers/bus.ts";
+import { tempDir } from "../../../test/helpers/env.ts";
+import type { FakePiOptions } from "../../../test/helpers/fakes.ts";
+import { boardResultText } from "../../../test/helpers/fixtures/board-cards.ts";
+import { makeTempTracker } from "../../../test/helpers/git.ts";
 import { stubDeferred } from "./board.ts";
 
 const temps = makeTempTracker();
@@ -157,7 +157,7 @@ export function signSession(options: {
 export type Session = ReturnType<typeof signSession>;
 
 /** A plan file in this repository's store, which is the only path `contract` takes. */
-export async function signPlan(who: Session): Promise<string> {
+export async function boardPlan(who: Session): Promise<string> {
 	const dir = await who.board.runtime.planDir(who.board.ctx.cwd);
 	mkdirSync(dir, { recursive: true });
 	const path = join(dir, "one.md");
@@ -188,7 +188,7 @@ export async function claimedWithContract(who: { lead: Session; peer: Session })
 	await who.peer.callCard({
 		action: "contract",
 		id: "1",
-		path: await signPlan(who.peer),
+		path: await boardPlan(who.peer),
 		goal: "g",
 		acceptance: "a",
 		scopeOut: "s",

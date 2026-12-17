@@ -11,12 +11,12 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { boardTool, seatedHarness } from "../../../../test/helpers/board.ts";
-import { signBus, signSession } from "../../../../test/helpers/board-signs.ts";
-import { writePlan } from "../../../../test/helpers/board-tools.ts";
+import { boardTool, seatedHarness } from "../../fixtures/board.ts";
+import { signBus, signSession } from "../../fixtures/board-signs.ts";
+import { writePlan } from "../../fixtures/board-tools.ts";
 import { writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { actorOf } from "./card/session.ts";
-import { advance } from "../../../../test/helpers/board-flow.ts";
+import { advance } from "../../fixtures/board-flow.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { fakeTheme } from "../../../../test/helpers/fakes.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";

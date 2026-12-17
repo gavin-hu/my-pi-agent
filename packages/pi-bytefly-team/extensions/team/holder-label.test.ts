@@ -16,12 +16,12 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { heldBy } from "./card/lead.ts";
 import { actorOf } from "./card/session.ts";
-import { boardHarness } from "../../../../test/helpers/board.ts";
+import { boardHarness } from "../../fixtures/board.ts";
 import { writeJoinedRecord } from "../../../../test/helpers/bus.ts";
 import { mutate } from "./card/writes.ts";
 import { registerTools } from "./tools.ts";
 import type { BoardDetails } from "./card/answer.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 const NOW = 100_000;
 const CORE = "s-core";
