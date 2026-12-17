@@ -20,10 +20,9 @@
  * capabilities these stories claim.
  *
  * What is *not* here: a frame's size (the registry's, `index.ts`), its fingerprint (the record's,
- * `frames.ts`), and its asset path (`assets/screens/<name>.png` for a frame this tooling draws,
- * `assets/tools/<name>.png` for a tool block `capture:tool-pngs` wrote, and the same stem either
- * way for a page `capture:board` and its siblings wrote). A lighter copy such as `chrome.webp`
- * is a derivative of its shot, not a shot.
+ * `frames.ts`), and its asset path (the same stem under `assets/screens/<name>.png` for a frame
+ * this tooling draws and for a page `capture:board` and its siblings wrote). A lighter copy such
+ * as `chrome.webp` is a derivative of its shot, not a shot.
  */
 
 import { existsSync, readdirSync } from "node:fs";
@@ -34,13 +33,11 @@ export type ShotKind =
 	/** A whole session window: header, one turn, the rails, the footer or a panel. */
 	| "session"
 	/** A browser drawing: the board, a plan review, a codebase view. */
-	| "page"
-	/** A tool block under `assets/tools/`, shot by `capture:tool-pngs`. */
-	| "tool";
+	| "page";
 
 /** One picture: its asset stem, what it is, and the capabilities its frame honestly shows. */
 export interface Shot {
-	/** The asset stem: `assets/screens/<name>.png`, or `assets/tools/<name>.png` for a tool. */
+	/** The asset stem: `assets/screens/<name>.png`. */
 	name: string;
 	kind: ShotKind;
 	/** The capabilities this frame shows, each a `docs/extensions/` page stem. */

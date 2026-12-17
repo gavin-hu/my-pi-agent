@@ -30,7 +30,7 @@ import { SCREENS, type Screen } from "../scripts/screens/index.ts";
 import { syncDocsAssets } from "../scripts/docs-assets.ts";
 
 /** The groups a picture lives in, and the command that shoots each — the manifest's own header. */
-const GROUPS = ["assets/tools", "assets/cards", "assets/covers", "assets/screens", "docs/assets/screens"];
+const GROUPS = ["assets/cards", "assets/covers", "assets/screens", "docs/assets/screens"];
 
 /** Every image extension a group may hold. */
 const IMAGE = /\.(?:png|jpe?g|gif|webp)$/i;
@@ -64,7 +64,7 @@ describe("the recorded pictures", () => {
 		expect(problems, "a picture and its record disagree — recapture, or re-record if the change is meant").toEqual([]);
 	});
 
-	test("leave no image in the five groups unrecorded", () => {
+	test("leave no image in the four groups unrecorded", () => {
 		// An orphan is the other half: a picture nobody recorded is one nobody will notice going stale,
 		// and `sync:docs` removing a copy no page names is the only reason it can disappear on its own.
 		const recorded = new Set(Object.keys(sizes));

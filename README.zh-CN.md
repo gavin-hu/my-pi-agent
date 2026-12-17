@@ -140,8 +140,6 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.35.1
 
 截图来自 [`assets/screens/`](./assets/screens/)，各扩展位于
 [`docs/extensions/`](./docs/extensions/) 下的页面在需要展示其效果时使用它们。
-每个工具块是 [`assets/tools/`](./assets/tools/) 下的一张 PNG：
-`bun run capture:tool-pngs` 写出它们，每个块都由其自带的渲染器绘制。
 
 ## 包会自行做的事
 
