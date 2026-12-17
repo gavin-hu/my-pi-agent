@@ -16,8 +16,8 @@ import { mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { makeTempTracker } from "../../../../../../test/helpers/git.ts";
-import { request, reply, reviewRoute, stubFile } from "../../../../../../test/helpers/review-route.ts";
-import { comparisonOf } from "../../../../../../test/helpers/review-scope.ts";
+import { request, reply, reviewRoute, stubFile } from "../../../../fixtures/review-route.ts";
+import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import { notOnSide } from "../../diff/read.ts";
 
 const temps = makeTempTracker();

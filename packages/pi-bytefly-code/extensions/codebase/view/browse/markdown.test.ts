@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { renderMarkdown, renderMarkdownDocument } from "./markdown.ts";
-import { htmlBlock } from "../../../../../../test/helpers/file-browse-view.ts";
+import { htmlBlock } from "../../../../fixtures/file-browse-view.ts";
 
 describe("Markdown inline", () => {
 	test("renders code spans, emphasis, and strikethrough", () => {

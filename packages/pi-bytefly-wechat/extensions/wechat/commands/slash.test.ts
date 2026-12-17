@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import { PLAN_MODE_ENTRY_TYPE } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import { withAgentDir } from "../../../../../test/helpers/env.ts";
 import { emit } from "../../../../../test/helpers/fakes.ts";
-import { inboundText, startWechat, updates, writeAccount } from "../../../../../test/helpers/fixtures/wechat.ts";
+import { inboundText, startWechat, updates, writeAccount } from "../../../fixtures/wechat.ts";
 import { waitFor } from "../../../../../test/helpers/process.ts";
 import {
 	findSlashCommand,

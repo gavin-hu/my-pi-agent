@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createReviewFake, fakeNode } from "../../../../../../test/helpers/fixtures/review-web.ts";
+import { createReviewFake, fakeNode } from "../../../../fixtures/review-web.ts";
 import { landWholeLine, syncViewFile } from "./client-viewfile.ts";
 import type { ViewFileDeps } from "./client-viewfile.ts";
 

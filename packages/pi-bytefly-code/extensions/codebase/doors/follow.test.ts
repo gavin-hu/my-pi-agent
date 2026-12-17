@@ -13,12 +13,7 @@ import { join } from "node:path";
 import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { tempDir, useEnv, withEnv } from "../../../../../test/helpers/env.ts";
 import { createFakePi, type FakePi } from "../../../../../test/helpers/fakes.ts";
-import {
-	fileBrowseCtx,
-	makeFixture,
-	runCommand,
-	type Fixture,
-} from "../../../../../test/helpers/fixtures/file-browse.ts";
+import { fileBrowseCtx, makeFixture, runCommand, type Fixture } from "../../../fixtures/file-browse.ts";
 import { settle, waitFor, REROOT_MS } from "../../../../../test/helpers/process.ts";
 
 import { browseDoor } from "./browse.ts";

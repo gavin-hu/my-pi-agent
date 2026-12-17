@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { CLIENT_JS } from "../../view/browse/client.ts";
 import type { Page as FileServer } from "../../page.ts";
-import { makeFixture, servePage, treeBase, type Fixture } from "../../../../../../test/helpers/fixtures/file-browse.ts";
+import { makeFixture, servePage, treeBase, type Fixture } from "../../../../fixtures/file-browse.ts";
 
 let fixture: Fixture | undefined;
 let server: FileServer | undefined;

@@ -10,12 +10,7 @@ import { join } from "node:path";
 import { ENV_ROOT } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { tempDir, useEnv } from "../../../../../test/helpers/env.ts";
 import { createFakePi, emit } from "../../../../../test/helpers/fakes.ts";
-import {
-	fileBrowseCtx,
-	makeFixture,
-	runCommand,
-	type Fixture,
-} from "../../../../../test/helpers/fixtures/file-browse.ts";
+import { fileBrowseCtx, makeFixture, runCommand, type Fixture } from "../../../fixtures/file-browse.ts";
 import { recordingLaunch } from "../../../../../test/helpers/launcher.ts";
 import { waitFor } from "../../../../../test/helpers/process.ts";
 

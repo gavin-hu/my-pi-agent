@@ -14,7 +14,7 @@
 import { describe, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { makeFixture } from "../../../../../test/helpers/fixtures/file-browse.ts";
+import { makeFixture } from "../../../fixtures/file-browse.ts";
 import { buildFileIndex } from "./index.ts";
 
 describe("the quick-open index's refused folders", () => {

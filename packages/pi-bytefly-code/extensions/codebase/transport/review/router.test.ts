@@ -19,7 +19,7 @@ import {
 	reply,
 	reviewRoute as harness,
 	stubFile,
-} from "../../../../../../test/helpers/review-route.ts";
+} from "../../../../fixtures/review-route.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

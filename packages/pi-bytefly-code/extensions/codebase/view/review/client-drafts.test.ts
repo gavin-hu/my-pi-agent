@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createReviewFake, fakeNode, reviewDiffRow } from "../../../../../../test/helpers/fixtures/review-web.ts";
+import { createReviewFake, fakeNode, reviewDiffRow } from "../../../../fixtures/review-web.ts";
 import {
 	cancelComposer,
 	closeComposer,

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ReviewSnapshot } from "../../diff/read.ts";
 import type { Review } from "../../comment/store.ts";
-import { comparisonOf } from "../../../../../../test/helpers/review-scope.ts";
+import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import { REVIEW_PRESETS } from "../../diff/scope.ts";
 import { comparisonLine, renderReviewPage, renderReviewProblem, reviewData } from "./page.ts";
 

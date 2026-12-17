@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { createReviewFake, fakeNode } from "../../../../../../test/helpers/fixtures/review-web.ts";
+import { createReviewFake, fakeNode } from "../../../../fixtures/review-web.ts";
 import { fitTail, fileInView, headBand, headHeight, onScroll, readingLine, reveal, spy } from "./client-reveal.ts";
 import type { RevealDeps } from "./client-reveal.ts";
 

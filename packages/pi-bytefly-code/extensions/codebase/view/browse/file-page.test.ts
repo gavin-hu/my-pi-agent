@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { localTimeMs } from "../../../../../../test/helpers/fixtures/file-browse.ts";
+import { localTimeMs } from "../../../../fixtures/file-browse.ts";
 import { CLIENT_JS } from "./client.ts";
 import { formatDate, renderErrorPage } from "./html.ts";
 import { BROWSE_CSS } from "./styles.ts";
@@ -17,7 +17,7 @@ import {
 	filePage,
 	changedFile,
 	changeSummary,
-} from "../../../../../../test/helpers/file-browse-view.ts";
+} from "../../../../fixtures/file-browse-view.ts";
 
 /**
  * The card head's boxes: the row that sits beside the file's name, the disclosure that ends it,

@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { makeClock } from "../../../../../test/helpers/clock.ts";
-import { account } from "../../../../../test/helpers/fixtures/wechat-bridge.ts";
+import { account } from "../../../fixtures/wechat-bridge.ts";
 import { settle } from "../../../../../test/helpers/process.ts";
 import type { WechatClient } from "../transport/client.ts";
 import type { ArmTimer } from "../timer.ts";

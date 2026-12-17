@@ -14,9 +14,9 @@ import type {
 	MountSource,
 	MountSpec,
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
-import { makeFixture, type Fixture } from "../../../../test/helpers/fixtures/file-browse.ts";
+import { makeFixture, type Fixture } from "../../fixtures/file-browse.ts";
 import { graceTimer } from "../../../../test/helpers/fixtures/http.ts";
-import { reviewRoute, pageToken } from "../../../../test/helpers/review-route.ts";
+import { reviewRoute, pageToken } from "../../fixtures/review-route.ts";
 import { afterAll, beforeAll } from "bun:test";
 import { heldReview, openPage, PAGE_GRACE_MS, type ReviewPart } from "./page.ts";
 import { DEFAULT_CONFIG } from "./config/browse.ts";

@@ -10,7 +10,7 @@ import type {
 	ReviewNode,
 	ReviewStyle,
 	ReviewWindow,
-} from "../../../packages/pi-bytefly-code/extensions/codebase/view/review/client-state.ts";
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/review/client-state.ts";
 
 interface FakeStyle extends ReviewStyle {
 	props: Record<string, string>;

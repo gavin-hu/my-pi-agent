@@ -20,7 +20,7 @@ import {
 	updates,
 	wechatExtension,
 	writeAccount,
-} from "../../../../test/helpers/fixtures/wechat.ts";
+} from "../../fixtures/wechat.ts";
 import { settle, waitFor } from "../../../../test/helpers/process.ts";
 import wechat from "./index.ts";
 import type { ChatTurn } from "./host/chat.ts";

@@ -10,7 +10,7 @@
 
 import { afterEach, describe, expect, test } from "bun:test";
 import { DEFAULT_CONFIG, type ServeConfig } from "../../config/browse.ts";
-import { makeFixture, type Fixture } from "../../../../../../test/helpers/fixtures/file-browse.ts";
+import { makeFixture, type Fixture } from "../../../../fixtures/file-browse.ts";
 import { handleRequest, type ServeContext } from "./router.ts";
 
 let fixture: Fixture | undefined;
