@@ -136,7 +136,7 @@ export interface BoardWord {
 	run: Runner;
 }
 
-/** The reason flag: a spot-check signed past a red run says why, and a lift records its ruling. */
+/** The reason flag: a lift records its ruling. */
 export const WHY_FLAG: BoardFlag = {
 	name: "--why",
 	arg: "rest",
@@ -399,7 +399,7 @@ export const OPEN_TAKES_NO_WORDS =
 export const BOARD_WORDS: readonly BoardWord[] = [
 	{ word: "open", strays: OPEN_TAKES_NO_WORDS, run: runOpen },
 	{ word: "close", run: runClose },
-	{ word: "sign", card: true, flags: [WHY_FLAG], run: runSign },
+	{ word: "sign", card: true, run: runSign },
 	{ word: "hold", card: true, flags: [HOLD_FLAG], run: runHold },
 	{ word: "lift", card: true, flags: [WHY_FLAG], run: runLift },
 	{ word: "land", card: true, run: runLand },

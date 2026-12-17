@@ -30,7 +30,6 @@ import { configSection, configValueAt } from "@gavin-hu/pi-bytefly/lib/host/conf
 import {
 	DEFAULT_AUTHORITY,
 	DEFAULT_TEAM_CONFIG,
-	DEFAULT_WAIVER,
 	DEFAULT_WIP,
 	MAX_WIP,
 	normalizeTeamConfig,
@@ -161,12 +160,6 @@ const AUTHORITY: readonly SettingOption[] = [
 	{ value: "lead", label: "The lead signs for itself" },
 ];
 
-/** Whether that pen may skip a spot-check, in the order a screen offers the words. */
-const WAIVER: readonly SettingOption[] = [
-	{ value: "off", label: "A check is needed" },
-	{ value: "lead", label: "The lead may waive" },
-];
-
 /**
  * How many rows the catalogue may hold.
  *
@@ -176,7 +169,7 @@ const WAIVER: readonly SettingOption[] = [
  * next preference arrives by displacing one, which is the decision the screen's shortness asks
  * for rather than a line nobody re-read.
  */
-export const MAX_SETTING_ROWS = 16;
+export const MAX_SETTING_ROWS = 15;
 
 /**
  * The catalogue, in screen order.
@@ -374,18 +367,6 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		fallback: DEFAULT_AUTHORITY,
 		options: AUTHORITY,
 		config: { section: "team", path: ["pen", "authority"] },
-	},
-	{
-		id: "team.pen.waiver",
-		group: "Team",
-		label: "Spot-check waiver",
-		description:
-			"Whether the pen may close a card nobody looked at: `off` needs a spot-check for every card, and `lead` lets a lead that holds the seat waive it per card, naming a reason the card keeps. `bytefly.json` `team.pen.waiver`.",
-		source: "bytefly",
-		kind: "enum",
-		fallback: DEFAULT_WAIVER,
-		options: WAIVER,
-		config: { section: "team", path: ["pen", "waiver"] },
 	},
 	{
 		id: "team.names",

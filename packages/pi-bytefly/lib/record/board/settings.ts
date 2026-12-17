@@ -67,28 +67,6 @@ export function normalizeAuthority(raw: unknown, base: BoardAuthority = DEFAULT_
 }
 
 /**
- * Whether the pen may excuse a spot-check: the grant a card is closed under without one.
- *
- * The file states it as `pen.waiver`, beside `who`, because both are the pen's answer and neither is
- * a lane limit. Not `who`'s word, and it does not widen it: `who` answers who holds the pen for a
- * judgement somebody made; a waiver is the pen deciding that no judgement is needed, and a board
- * that could grant that to itself in the same breath as its own signature would have one switch
- * for two claims — "I read this" and "nobody needs to". `off` is the default for the same reason
- * `DEFAULT_AUTHORITY` is: autonomy is a decision a file makes, and here it also costs one recorded
- * reason per card.
- */
-export type BoardWaiver = "off" | "lead";
-
-/** Nobody may waive a spot-check until a file says so. */
-export const DEFAULT_WAIVER: BoardWaiver = "off";
-
-/** The grant a file asks for; anything this build does not know is the safe default, not an error. */
-export function normalizeWaiver(raw: unknown, base: BoardWaiver = DEFAULT_WAIVER): BoardWaiver {
-	if (raw === "lead" || raw === "off") return raw;
-	return raw === undefined ? base : DEFAULT_WAIVER;
-}
-
-/**
  * The command a repository's own gate runs, when it says: the diagnosis a red check earns.
  *
  * Absent by default, because it is the repository's fact and not the board's guess — a board that
@@ -113,10 +91,9 @@ export function normalizeGate(raw: unknown, base: BoardGate = DEFAULT_GATE): Boa
 	return text;
 }
 
-/** Who answers the pen and whether it may waive a spot-check. */
+/** Who answers the pen. */
 export interface TeamPenConfig {
 	authority: BoardAuthority;
-	waiver: BoardWaiver;
 }
 
 /** The default each delegated check applies when a card states none. */
@@ -166,7 +143,7 @@ const MAX_AGE_MINUTES = 7 * 24 * 60;
 export const DEFAULT_TEAM_CONFIG: TeamConfig = {
 	names: ["gavin", "tom", "jack", "mike", "sam"],
 	wip: DEFAULT_WIP,
-	pen: { authority: DEFAULT_AUTHORITY, waiver: DEFAULT_WAIVER },
+	pen: { authority: DEFAULT_AUTHORITY },
 	contract: { deps: "closed", tests: "closed", paths: "closed" },
 	land: { gate: DEFAULT_GATE },
 	mail: { ttlMinutes: 1_440, unheldGraceMinutes: 60, clearOnRead: false },
@@ -196,13 +173,12 @@ export function normalizeTeamConfig(
 	};
 }
 
-/** One team's pen: each word falls back on its own and an unknown word clamps safe. */
+/** One team's pen: the word falls back on the base and an unknown word clamps safe. */
 function normalizePenConfig(raw: unknown, base: TeamPenConfig): TeamPenConfig {
 	const record = asRecord(raw);
 	if (!record) return base;
 	return {
 		authority: normalizeAuthority(record.authority, base.authority),
-		waiver: normalizeWaiver(record.waiver, base.waiver),
 	};
 }
 
@@ -257,18 +233,6 @@ export function effectiveAuthority(board: BoardAuthority, contract?: Pick<Contra
 	const stated = contract?.authority;
 	if (stated === undefined || stated === "lead") return board;
 	return "person";
-}
-
-/**
- * The waiver a card's gates may spend: the stricter of the board's and the contract's.
- *
- * An `off` board never loosens, a card's `off` disables a board's `lead` waiver, and a card that
- * states nothing keeps the board's answer.
- */
-export function effectiveWaiver(board: BoardWaiver, contract?: Pick<Contract, "waiver">): BoardWaiver {
-	if (board === "off") return "off";
-	const stated = contract?.waiver;
-	return stated === undefined || stated === "lead" ? board : "off";
 }
 
 /** The most names a team may hold: the bar compares a session's name against each one. */
