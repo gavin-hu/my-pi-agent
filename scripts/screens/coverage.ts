@@ -70,9 +70,9 @@ export interface CoverageInput {
 
 /** A shot's freshness, as the frame half would judge it. */
 function freshness(shot: Shot, input: CoverageInput): { verdict: "fresh" } | { verdict: "stale"; detail: string } {
-	// A page and a tool block are shot by their own commands and held to their own records;
-	// only a frame this tooling draws has a fingerprint here.
-	if (shot.kind === "page" || shot.kind === "tool") return { verdict: "fresh" };
+	// A page is shot by its own command and held to its own record; only a frame this tooling
+	// draws has a fingerprint here.
+	if (shot.kind === "page") return { verdict: "fresh" };
 	const screen = input.screens[shot.name];
 	if (screen === undefined) return { verdict: "stale", detail: "no frame in the registry draws it" };
 	if (!input.compare) return { verdict: "fresh" };

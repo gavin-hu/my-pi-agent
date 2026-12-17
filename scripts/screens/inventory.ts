@@ -42,9 +42,7 @@ export function draw(screen: Screen): { lines: string[]; width: number; rows: nu
 /**
  * The asset stems on disk that could be a capability's picture.
  *
- * `assets/screens` only: a block under `assets/tools/` is the tool gallery's, shot by
- * `capture:tool-pngs` and held to its own record, so asking a story to claim one would be a
- * report about the wrong thing. A derivative (`chrome.webp`) is not a picture either.
+ * `assets/screens` only: a derivative (`chrome.webp`) is not a picture either.
  */
 export function assetsOnDisk(): string[] {
 	const dir = FRAMES_DIR;
@@ -60,7 +58,7 @@ export function shownPerPage(): { byCapability: Map<string, string[]>; anywhere:
 	const anywhere = new Set<string>();
 	for (const reference of siteImages(join(REPO, "docs"))) {
 		if (!reference.path.endsWith(".png")) continue;
-		const stem = reference.path.replace(/^assets\/(?:screens|tools)\//, "").replace(/\.png$/, "");
+		const stem = reference.path.replace(/^assets\/screens\//, "").replace(/\.png$/, "");
 		anywhere.add(stem);
 		const capability = /^extensions\/(.+)\.md$/.exec(reference.page)?.[1];
 		if (capability === undefined || capability === "README") continue;
@@ -78,7 +76,7 @@ export function readCoverageInput(): CoverageInput {
 		owners: extensionOwners(REPO),
 		shown: pages.byCapability,
 		shownAnywhere: pages.anywhere,
-		exists: (shot) => existsSync(join(REPO, "assets", shot.kind === "tool" ? "tools" : "screens", `${shot.name}.png`)),
+		exists: (shot) => existsSync(join(REPO, "assets", "screens", `${shot.name}.png`)),
 		assets: assetsOnDisk(),
 		draw,
 		fingerprint: frameFingerprint,

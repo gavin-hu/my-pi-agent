@@ -14,7 +14,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { BoardDetails } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
@@ -169,20 +169,6 @@ describe("the commands and versions a fixture shows", () => {
 			.filter((version): version is string => version !== undefined);
 		expect(shipped.length).toBeGreaterThan(0);
 		expect(shipped.filter((version) => version !== MANIFEST.version)).toEqual([]);
-	});
-});
-
-describe("the tool pictures", () => {
-	test("assets/tools holds one PNG per fixture, and nothing a fixture no longer names", () => {
-		// `capture:tool-pngs` writes and never deletes, so a fixture that went away left its picture
-		// behind: thirteen of them accumulated that way, naming a `team` tool and session verbs that
-		// no longer exist. The set difference is the only thing that notices, because a stale PNG
-		// looks exactly like a fresh one.
-		const drawn = readdirSync(join(ROOT, "assets", "tools"))
-			.filter((name) => name.endsWith(".png"))
-			.map((name) => name.slice(0, -4))
-			.sort();
-		expect(drawn).toEqual(FIXTURES.map((fixture) => fixture.name).sort());
 	});
 });
 

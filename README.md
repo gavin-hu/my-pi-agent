@@ -148,9 +148,7 @@ your theme: pick one through `/settings` â†’ **Theme** (or `/bytefly settings` â
 
 Frames come from [`assets/screens/`](./assets/screens/), and the pages under
 [`docs/extensions/`](./docs/extensions/) use them where a screen shows what the
-extension does. Every tool block is one PNG under
-[`assets/tools/`](./assets/tools/): `bun run capture:tool-pngs` writes them, each
-block drawn by the renderer that ships with it.
+extension does.
 
 ## What runs on its own
 
