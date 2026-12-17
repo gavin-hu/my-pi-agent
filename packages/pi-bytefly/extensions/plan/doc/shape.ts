@@ -21,7 +21,7 @@
 import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { isFileLine, isMarkerOnly, malformedFileMarks, markedFiles, writtenFiles } from "./files.ts";
 import { extractPlanSteps } from "./projections.ts";
-import { attributeOf, FENCE, itemsOf, lineAttributeOf, sectionBodyOf, sectionRange } from "./scan.ts";
+import { attributeOf, consideredOf, FENCE, itemsOf, lineAttributeOf, sectionBodyOf, sectionRange } from "./scan.ts";
 import { type SectionId, sectionById, sectionTitle } from "./sections.ts";
 import { scanVerification } from "./verification.ts";
 
@@ -154,11 +154,8 @@ export function coalesce(faults: readonly ShapeFault[]): ShapeFault[] {
  */
 function holdsStructure(text: string): boolean {
 	if (itemsOf(text).length > 0) return true;
-	return text.split("\n").some((line) => {
-		if (FENCE.test(line)) return true;
-		if (/^\s*!\[/.test(line)) return true;
-		return lineAttributeOf(line)?.key === "none";
-	});
+	if (text.split("\n").some((line) => FENCE.test(line) || /^\s*!\[/.test(line))) return true;
+	return declaresNone(text);
 }
 
 /**
@@ -194,11 +191,11 @@ function documentLineOf(body: string, id: SectionId, relative: number, throughDe
 	return (range === undefined ? 0 : range.start + 2) + relative;
 }
 
-/** Whether a section carries the line that declares it has nothing to say. */
+/** Whether a section carries the line that declares it has nothing to say, with its reason. */
 function declaresNone(text: string): boolean {
 	return text.split("\n").some((line) => {
-		const attribute = lineAttributeOf(line);
-		return attribute?.key === "none" && attribute.text === "";
+		const attribute = lineAttributeOf(line.trim());
+		return attribute?.key === "none" && attribute.text === "" && attribute.value !== undefined;
 	});
 }
 
@@ -244,7 +241,10 @@ function risksProblems(body: string, reader: ShapeReader): ShapeFault[] {
 	if (!holdsStructure(risks)) return [fault("risks", "states no risk: a bullet each, or `— none: why`")];
 	if (reader !== "write") return [];
 	return itemsOf(risks)
-		.filter((item) => attributeOf(item.text)?.key !== "guard")
+		.filter((item) => {
+			const guard = attributeOf(item.text);
+			return guard?.key !== "guard" || guard.value === undefined;
+		})
 		.map((item) =>
 			fault(
 				"risks",
@@ -253,6 +253,30 @@ function risksProblems(body: string, reader: ShapeReader): ShapeFault[] {
 				clipText(item.raw, 60),
 			),
 		);
+}
+
+/** `## Alternatives` is optional, and when written names what was chosen over what, and why. */
+function alternativesProblems(body: string, reader: ShapeReader): ShapeFault[] {
+	if (reader !== "write") return [];
+	const alternatives = sectionBodyOf(body, "alternatives");
+	if (alternatives === undefined) return [];
+	const items = itemsOf(alternatives);
+	if (items.length === 0 && !declaresNone(alternatives)) {
+		return [fault("alternatives", "states no alternative: a bullet each, or `— none: why`")];
+	}
+	return items.flatMap((item) => {
+		const parsed = consideredOf(item.text);
+		if ((parsed.chose ?? "").trim() !== "" && (parsed.over ?? "").trim() !== "" && (parsed.because ?? "").trim() !== "")
+			return [];
+		return [
+			fault(
+				"alternatives",
+				"names the choice, what it was chosen over, and why: `- <chosen> over <rejected> — because <reason>`",
+				documentLineOf(body, "alternatives", item.line),
+				clipText(item.raw, 60),
+			),
+		];
+	});
 }
 
 /** `## Rules` is optional, and when written it owes bullets or a declared absence; a table reads as nothing. */
@@ -408,6 +432,7 @@ function taught(id: SectionId): Pick<ShapeRule, "teaches" | "specimen"> {
 export const SHAPE_RULES: readonly ShapeRule[] = [
 	{ id: "outcome", ...taught("outcome"), check: (body) => outcomeProblems(body) },
 	{ id: "context", ...taught("context"), check: contextProblems },
+	{ id: "alternatives", ...taught("alternatives"), check: alternativesProblems },
 	{ id: "rules", ...taught("rules"), check: rulesProblems },
 	{ id: "contracts", ...taught("contracts"), check: (body) => contractsProblems(body) },
 	{ id: "risks", ...taught("risks"), check: risksProblems },

@@ -10,34 +10,46 @@
  *
  * What each row carries is deliberately small: who it is (`id`), how it reads (`title`), what its body
  * owes (`rule`, with the `specimen` a writer copies), what a plan that omits it is told (`refusal`),
- * and whether it may be omitted from the body entirely (`optional`). One heading per section:
- * a spelling this build does not write is not a second row, it is a plan the refusal names. What the
- * *body* owes is still checked by `./shape.ts`, which needs the parser — this table stays readable by
- * the prompt and the refusal, so a section added here is a section the skeleton teaches.
+ * and whether it is required, optional, or composed from the surfaces' marks (`presence`). One
+ * heading per section: a spelling this build does not write is not a second row, it is a plan the
+ * refusal names; `aliases` is a stored heading a reader still accepts but no writer is taught. What
+ * the *body* owes is still checked by `./shape.ts`, which needs the parser — this table stays
+ * readable by the prompt and the refusal, so a section added here is a section the skeleton teaches.
  *
  * Value-only: the caller brings the body.
  */
 
 /** The identity of a plan's section, which outlives its heading. */
-export type SectionId = "outcome" | "context" | "rules" | "contracts" | "risks" | "verification" | "steps" | "files";
+export type SectionId =
+	| "outcome"
+	| "context"
+	| "alternatives"
+	| "rules"
+	| "contracts"
+	| "risks"
+	| "verification"
+	| "steps"
+	| "files";
+
+/** How a section participates in a plan: written and required, written and optional, or composed. */
+export type SectionPresence = "required" | "optional" | "composed";
 
 /**
  * One section a plan owes: who it is, how it reads, what its body owes, and what a missing one earns.
  *
- * Everything a section is, in one row — identity, heading, the sentence a body owes (with a specimen a
- * writer can copy rather than reconstruct), the words a plan that omits it is refused with, and the two
- * facts a reader needs to compose or draw one: whether it may be omitted from the body entirely, and
- * whether it is derived from the surfaces' marks rather than written by hand.
+ * Everything a section is, in one row — identity, heading, presence, the sentence a body owes (with a
+ * specimen a writer can copy rather than reconstruct), the words a plan that omits it is refused with,
+ * and the stored headings a reader still accepts but a writer is never taught.
  */
 export interface SectionRule {
 	/** The identity: the ledger's key, the renderer's key, the projection's key. */
 	id: SectionId;
 	/** The heading a plan writes, without its hashes: `## Goal`. */
 	title: string;
-	/** Whether a plan may omit this section from the body entirely. */
-	optional?: true;
-	/** Whether the section is derived from the surfaces' marks rather than written by the writer. */
-	composed?: true;
+	/** Whether a plan must write it, may omit it, or has it composed from the surfaces' marks. */
+	presence: SectionPresence;
+	/** Stored headings a reader still accepts, never written or taught. */
+	aliases?: readonly string[];
 	/** What the section is for, in the words the refusal a missing one names. */
 	refusal: string;
 	/** What its body owes, in one sentence: the words `write` teaches and a fault quotes. */
@@ -67,29 +79,41 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 	{
 		id: "outcome",
 		title: "Goal",
-		rule: "one paragraph: what lands, then `— not-doing:` a line each for what this leaves out",
+		presence: "required",
+		rule: "one paragraph: what lands, then `— not-doing:` a line each thing it leaves out",
 		specimen: "<what lands>\n\n— not-doing: <what this deliberately leaves out>",
 		refusal: "one paragraph: what lands, and what this deliberately does not",
 	},
 	{
 		id: "context",
 		title: "Context",
-		rule: "why now, what exists, what to mirror; one — files: ~ `<path>` · + `<path>`",
+		presence: "required",
+		rule: "why now, what exists, what to mirror; when files change, one — files: ~ `<path>` · + `<path>`",
 		specimen: "<why now, what exists, what to mirror>\n\n— files: ~ `<path>` · + `<path>`",
 		refusal: "why now, what exists, and what else was on the table",
 	},
 	{
+		id: "alternatives",
+		title: "Alternatives",
+		presence: "optional",
+		aliases: ["Considered"],
+		rule: "a bullet each: chosen `over` rejected, `— because <reason>`",
+		specimen: "- <chosen approach> over <rejected approach> — because <reason>",
+		refusal: "the approaches it chose over the ones it rejected, each with `— because <reason>`",
+	},
+	{
 		id: "rules",
 		title: "Rules",
+		presence: "optional",
 		rule: "a bullet each — invariant, `A -> B`, role, key — or `— none: why`",
 		specimen: "- <rule>",
-		optional: true,
 		refusal:
 			"the rules this change must not break: an invariant, a transition `A -> B`, a role, an idempotency key — or `— none: why` there are none",
 	},
 	{
 		id: "contracts",
 		title: "Contracts",
+		presence: "required",
 		rule: "a bullet each: type, payload, event or schema; or `— none: why`",
 		specimen: "- <contract>",
 		refusal:
@@ -98,6 +122,7 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 	{
 		id: "risks",
 		title: "Risks",
+		presence: "required",
 		rule: "each with `— guard:`, or `— none: why`",
 		specimen: "- <risk> — guard: <guard>",
 		refusal: "how it could go wrong and what would show it, or `— none: why`",
@@ -105,6 +130,7 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 	{
 		id: "verification",
 		title: "Verification",
+		presence: "required",
 		rule: "a `- [ ]` claim each, ending `— run: <command>` or `— judged`",
 		specimen: "- [ ] <claim> — run: `<command>`\n- [ ] <claim> — judged",
 		refusal:
@@ -113,6 +139,7 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 	{
 		id: "steps",
 		title: "Steps",
+		presence: "required",
 		rule: "one outcome each, ending `— gate: <command>` or `— gate: judged`",
 		specimen: "1. <step outcome> — gate: `<command>`\n2. <step outcome> — gate: judged",
 		refusal: "the steps, one outcome per top-level item, each ending `— gate:`",
@@ -120,7 +147,7 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 	{
 		id: "files",
 		title: "Files",
-		composed: true,
+		presence: "composed",
 		rule: "composed by withFileChanges from the Context marks — never hand-written",
 		specimen: "- ~ `<path>`",
 		refusal: "a marked line per file — `+` added, `~` changed, `−` removed — then the path",
@@ -143,9 +170,9 @@ export const PLAN_SECTIONS: readonly SectionRule[] = SECTION_TABLE;
  * The day a comparison asks this list where a section goes, the optional row answers `-1` and the
  * documented order is refused; that is #1572, and this sentence is why the list stays a filter.
  */
-export const REQUIRED_SECTIONS: readonly string[] = SECTION_TABLE.filter(
-	(row) => row.optional !== true && row.composed !== true,
-).map((row) => row.title);
+export const REQUIRED_SECTIONS: readonly string[] = SECTION_TABLE.filter((row) => row.presence === "required").map(
+	(row) => row.title,
+);
 
 /** One section's row, by the heading this build writes: the one spelling a plan may hold. */
 export function sectionRule(title: string): SectionRule | undefined {
@@ -172,6 +199,11 @@ export function sectionTitle(id: SectionId): string {
 export function sectionHeadings(id: SectionId): string[] {
 	const row = sectionById(id);
 	return row === undefined ? [] : [row.title];
+}
+
+/** Stored headings a reader still accepts for a section, never written or taught. */
+export function sectionAliasHeadings(id: SectionId): string[] {
+	return [...(sectionById(id)?.aliases ?? [])];
 }
 
 /** Every title, in the order a plan reads. */
@@ -220,6 +252,23 @@ export const SKELETON_TITLE = "# <short title>";
 export function planSkeleton(): string {
 	return [
 		SKELETON_TITLE,
-		...SECTION_TABLE.filter((row) => row.composed !== true).map((row) => `## ${row.title}\n${row.specimen}`),
+		...SECTION_TABLE.filter((row) => row.presence !== "composed").map((row) => `## ${row.title}\n${row.specimen}`),
 	].join("\n\n");
+}
+
+/**
+ * What the skeleton leaves out: the optional rows it may omit, and the composed row it never writes.
+ * Derived from the table so a new optional or composed section arrives with its note.
+ */
+export function skeletonNotes(): string {
+	const titles = (presence: SectionPresence): string =>
+		SECTION_TABLE.filter((row) => row.presence === presence)
+			.map((row) => `## ${row.title}`)
+			.join(", ");
+	const notes: string[] = [];
+	const optional = titles("optional");
+	if (optional !== "") notes.push(`Optional, may be omitted: ${optional}.`);
+	const composed = titles("composed");
+	if (composed !== "") notes.push(`Composed from the Context \`— files:\` marks, never hand-written: ${composed}.`);
+	return notes.join("\n");
 }
