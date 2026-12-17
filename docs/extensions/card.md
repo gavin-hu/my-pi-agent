@@ -82,10 +82,8 @@ uncommitted work, which it names by path: the gate you sign must be the tree tha
 names no directory — a branch name where the worktree's own does — is refused before anything starts, naming the path. A session may
 not sign a card it holds — it releases it first. `sign` runs nothing: the run it signs is the
 presentation's. A sign that the card has outgrown is re-made by presenting again; a sign a
-card no longer owes is refused rather than silently kept. Where `team.pen.waiver` is `lead`, the pen's `sign` with
-`waive` closes the card without a spot-check instead — a reviewer's `waive` is refused: the record says `byInstruction` and the reason,
-the presentation is left standing so the person's own look can still replace it, and the merge proof is
-what vouches for the tree.
+card no longer owes is refused rather than silently kept. A spot-check is always required to close a card; no
+setting, contract or flag waives it.
 
 **The write boundary.** While this session holds a card in `execute`, the card's `paths` bound `write`, `edit`, and
 the shell, which is judged by lane rather than by path. A card in `plan`, `blocked`, or the pool refuses those
@@ -127,8 +125,8 @@ every write, so it converges rather than serializing ([two machines, one store](
 ## Settings
 
 `team.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — lives under `team`, beside
-`team.pen.authority`, `team.pen.waiver` and `team.land.gate` ([configuration](../configuration.md#team--the-rounds-settings)).
-A contract may record five delegation fields — `authority`, `waiver`, `deps`, `tests` and `paths`: authority and waiver clamp under the board's ceiling, the three check rules are `open`, `lead` or `closed`, and all five show in `card show` and the card dialog.
+`team.pen.authority` and `team.land.gate` ([configuration](../configuration.md#team--the-rounds-settings)).
+A contract may record four delegation fields — `authority`, `deps`, `tests` and `paths`: authority clamps under the board's ceiling, the three check rules are `open`, `lead` or `closed`, and all four show in `card show` and the card dialog.
 Toggle `team` in `/bytefly` to close the round — the cards, the mail and the page are one entry since #1607, so `board` and `session-bus` are one-release aliases that still close the half each one owned. With no bus loaded the cards are the solo work list they have always been; with the bus loaded and no team, every card call is refused with the join door (`/team join <label>`).
 
 ## Learn more

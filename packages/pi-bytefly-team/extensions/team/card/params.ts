@@ -88,12 +88,6 @@ export const CardParams = Type.Object({
 			description: `\`park\`: escalation reason (${ESCALATION_REASONS.join("|")}) when the park asks the person.`,
 		}),
 	),
-	waive: Type.Optional(
-		Type.String({
-			maxLength: MAX_CONTRACT,
-			description: "`sign`: why the spot-check is excused — `team.pen.waiver` must say `lead`.",
-		}),
-	),
 	instruction: Type.Optional(
 		Type.String({
 			maxLength: MAX_CONTRACT,
@@ -140,7 +134,6 @@ export const CardParams = Type.Object({
 		}),
 	),
 	authority: Type.Optional(Type.String({ description: "`contract`: `person`/`lead`, clamped under the board." })),
-	waiver: Type.Optional(Type.String({ description: "`contract`: `off`/`lead`, clamped under the board." })),
 	deps: Type.Optional(Type.String({ description: "`contract`: `open`/`lead`/`closed`, default `closed`." })),
 	tests: Type.Optional(Type.String({ description: "`contract`: `open`/`lead`/`closed`, default `closed`." })),
 	title: Type.Optional(

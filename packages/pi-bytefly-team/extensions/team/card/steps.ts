@@ -319,7 +319,6 @@ export function contractOp(
 	// Delegation is materialized on every contract write, under the board's ceiling and defaults.
 	const delegation = delegationFor(card.contract, config, op);
 	if (delegation.authority !== card.contract?.authority) changed.authority = delegation.authority;
-	if (delegation.waiver !== card.contract?.waiver) changed.waiver = delegation.waiver;
 	if (delegation.deps !== card.contract?.deps) changed.deps = delegation.deps;
 	if (delegation.tests !== card.contract?.tests) changed.tests = delegation.tests;
 	if (delegation.paths !== card.contract?.paths) changed.paths = delegation.paths;

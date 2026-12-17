@@ -278,7 +278,7 @@ describe("bytefly panel modes", () => {
 	test("says a heading's extension is missing where it mounts the screen", async () => {
 		const frame = await settingsFrame();
 
-		expect(frame).toContain("Team (6) · not installed");
+		expect(frame).toContain("Team (5) · not installed");
 	});
 
 	test("reads both discovery views, so a facet configured in Project is installed here", async () => {
@@ -288,7 +288,7 @@ describe("bytefly panel modes", () => {
 			async () => makeDiscovery({ extensions: [], effectiveExtensions: [packageExtension("team", true)] }).discovery,
 		);
 
-		expect(frame).toContain("Team (6)");
+		expect(frame).toContain("Team (5)");
 		expect(frame).not.toContain("not installed");
 	});
 

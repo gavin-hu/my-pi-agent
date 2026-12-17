@@ -72,7 +72,7 @@ describe("the landing a round owes", () => {
 		// without it every hand-closed card would read as a landing the seat still owes.
 		const closed = signed("4", {
 			lane: "done",
-			review: { by: "gavin", at: NOW, verified: RUN, byInstruction: "the merge is the proof" },
+			review: { by: "gavin", at: NOW },
 		});
 		expect(buildRound([closed], NOW).landable).toEqual([]);
 	});
