@@ -15,12 +15,12 @@
  * What a suite cannot pin, and why. The baseline is the guard module's own evaluation, so any suite that
  * compares digests has already evaluated it: this file's own import of `stale-rule.ts` in a case would be
  * the thing a prime call is supposed to do, and deleting the call would fail nothing. What a case can
- * pin, and `stale-note.test.ts` does, is that the start *asks* — a session wrapper's `primeRules` is a
- * call a case can count. Nor can a suite make a module load fail, so "a rejected preload is not
- * remembered" is `lib/host/lazy.ts`'s rule (tested there) rather than a case here.
+ * pin is that the start *asks* — a session wrapper's `primeRules` is a call a case can count. Nor
+ * can a suite make a module load fail, so "a rejected preload is not remembered" is
+ * `lib/host/lazy.ts`'s rule (tested there) rather than a case here.
  *
- * `index.ts` loads this module with `lazy()`, so the entry's static graph — `test/dependencies.test.ts`'s
- * budget — does not move, and one failed load is not every later turn's.
+ * `index.ts` loads this module with `lazy()`, so the entry's static graph
+ * does not move, and one failed load is not every later turn's.
  */
 
 import type { BoardSession } from "./card/session.ts";

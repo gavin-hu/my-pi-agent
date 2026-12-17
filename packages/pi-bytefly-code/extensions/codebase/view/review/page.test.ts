@@ -391,7 +391,7 @@ describe("the review page", () => {
 		expect(html).toContain("no base branch found");
 		expect(html).toContain('href="/code/review/new"');
 		// The kit's empty block, not a page-local family no sheet draws — the same block the empty scope
-		// above uses, and the names `test/web-classes.test.ts` reads against the kit and the page's sheet.
+		// above uses, and the names match the kit and the page's sheet.
 		expect(html).toContain('class="bf-empty"');
 		expect(html).toContain('class="bf-empty__title"');
 		expect(html).toContain('class="bf-empty__sub"');

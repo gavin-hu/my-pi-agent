@@ -8,8 +8,8 @@
  * contents have landed.
  *
  * Deferred by every caller (`await import()` on the read that misses) rather than statically
- * imported: a module evaluated at start costs one row per entry, and `test/dependencies.test.ts`
- * holds each row to a number that may only fall. A board whose store is already where it belongs
+ * imported: a module evaluated at start costs one row per entry, and each entry's count may only
+ * fall. A board whose store is already where it belongs
  * pays nothing for this file.
  */
 

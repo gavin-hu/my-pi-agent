@@ -19,8 +19,8 @@
  * they have to interpret.
  *
  * The tables sit inside `doc/` rather than in a leaf of their own: the parser's modules are already
- * in the entry's static graph, so naming them from the entry costs no module against
- * `test/dependencies.test.ts`'s budget — and they are what the parser's sections are for.
+ * in the entry's static graph, so naming them from the entry adds no module —
+ * and they are what the parser's sections are for.
  *
  * Value-only: the caller brings the body.
  */

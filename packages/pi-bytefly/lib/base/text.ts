@@ -24,9 +24,8 @@ const NAMESPACE_CALL = /\(0, _[A-Za-z$][\w$]*\.([A-Za-z$][\w$]*)\)/g;
  *
  * This one cannot be told from the body's own name: a `_cache.value` written by the body reads
  * exactly the same, and the rewrite would leave `value` behind. So a spliced body names nothing
- * of its own with a leading underscore, and `test/spliced-bodies.test.ts` fails a body that
- * writes the `_x.member` form this eats — a page reading the wrong value is the failure, not a
- * ReferenceError, so nothing else would say so.
+ * of its own with a leading underscore, and no body may write the `_x.member` form this eats —
+ * a page reading the wrong value is the failure, not a ReferenceError, so nothing else would say so.
  *
  * The guard reads the whole source, a string literal included, because this rewrite does: a body
  * that needs to print such text builds it (`"_x" + ".member"`) rather than relying on a scan that
@@ -182,7 +181,7 @@ export function formatDuration(ms: number): string {
  * One rule for both surfaces that print an age — a card's offer in the transcript, and
  * the same card on the page — so one fact cannot read `2h ago` in a tool result and `3h`
  * on the page. Its source crosses as `FORMAT_AGE_JS`, and a spliced body may spell none of
- * `.replace`'s replacement patterns (`test/spliced-bodies.test.ts`).
+ * `.replace`'s replacement patterns.
  */
 export function formatAge(now: number, at: number): string {
 	const seconds = Math.max(0, Math.round((now - at) / 1000));
@@ -243,7 +242,7 @@ export function formatToolCount(count: number): string {
  * `1 owner`, `2 owners`.
  *
  * Its source crosses as `PLURAL_JS`, so a spliced body may spell none of `.replace`'s replacement
- * patterns (`test/spliced-bodies.test.ts`).
+ * patterns.
  */
 export function plural(count: number, noun: string): string {
 	return count + " " + noun + (count === 1 ? "" : "s");
@@ -493,8 +492,7 @@ export function formatSize(bytes: number): string {
  * A line as a terminal prints it: a command's markdown span loses its backticks, and every other
  * span is left exactly as it was written.
  *
- * The backtick is the model channel's mark, and it is what `test/command-doors.test.ts` reads to find
- * a door and hold it against the registered surface — so a string keeps its mark at the source and a
+ * The backtick is the model channel's mark, so a string keeps its mark at the source and a
  * terminal edge is where it goes. Only a span that opens with `/` is unmarked: `--why`, `all:true`
  * and a glob keep their punctuation, because to a person reading a terminal they are prose, not markup.
  */

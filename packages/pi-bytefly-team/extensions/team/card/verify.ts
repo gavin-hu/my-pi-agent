@@ -15,8 +15,8 @@
  * buffer in a card file would grow with whatever the command decided to print.
  */
 
-import { existsSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { statSync } from "node:fs";
+import { dirname } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type ChildSink, type ChildSlot, createChildSupervisor } from "@gavin-hu/pi-bytefly/lib/host/child.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
@@ -62,30 +62,6 @@ export const VERIFY_TIMEOUT_MS = 10 * 60_000;
  * asked only once the card's own check has failed, where its answer decides *whose* failure it is.
  * Nothing here spells a command: the repository states its own in `bytefly.json`.
  */
-
-/**
- * The retired pre-run: the size gates this board used to run before every card's own line.
- *
- * Kept, and unused, because the record it wrote still reaches readers — `sizeGates` on a sign, and the
- * round's `size gates: skipped (…)` clause (`extensions/team/round/round-text.ts`) — and two suites outside
- * this directory build that record from these three names. The decision that replaced it is
- * `pen.gate`'s diagnosis in `extensions/team/evidence/evidence.ts`; a card that owns the round's text can
- * take this away with the field.
- */
-export const SIZE_GATES = "bun test test/gates/";
-
-/** The file that made {@link SIZE_GATES} mean something: here, the repository keeps it. */
-export const SIZE_GATE_FILES = ["test/gates/laws.test.ts"] as const;
-
-/** Which of the size gates' files a tree lacks: none means the repository keeps them. */
-export function missingSizeGates(cwd: string, exists: (path: string) => boolean = existsSync): string[] {
-	return SIZE_GATE_FILES.filter((file) => !exists(join(cwd, file)));
-}
-
-/** The skip a sign recorded, in the one line a reader met it: the files the gate looked for, by path. */
-export function noSizeGatesSentence(missing: readonly string[]): string {
-	return `no ${missing.join(" or ")} in this repo`;
-}
 
 /** Characters of output kept for a refusal: enough for a failing assertion, not the whole log. */
 export const MAX_VERIFY_OUTPUT = 400;
