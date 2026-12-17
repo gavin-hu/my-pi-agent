@@ -305,7 +305,7 @@ describe("a delegated child", () => {
 				'the registered "subagent" tool does not support read-only delegation; explore with the structured tools instead.',
 		);
 		expect(refused).toBe(
-			'board: #928 is in plan; the registered "subagent" tool does not support read-only delegation; explore with the structured tools instead. Record it with `contract`. Approval clears it. Or `card release 928` to work without it.',
+			'board: #928 is in plan; the registered "subagent" tool does not support read-only delegation; explore with the structured tools instead. Record it with `contract`. An approval opens `execute`. Or `card release 928` to work without it.',
 		);
 	});
 
