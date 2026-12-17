@@ -188,12 +188,7 @@ export function createHost(options: HostOptions): TuiHost {
 					resolve(value);
 				};
 				try {
-					const produced = (factory as (...args: unknown[]) => unknown)(
-						screen.tui,
-						plainTheme,
-						{},
-						done,
-					);
+					const produced = (factory as (...args: unknown[]) => unknown)(screen.tui, plainTheme, {}, done);
 					Promise.resolve(produced)
 						.then((component) => {
 							if (component !== undefined && component !== null && !settled) {

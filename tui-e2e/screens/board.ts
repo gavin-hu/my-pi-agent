@@ -43,10 +43,7 @@ export class BoardScreen {
 	}
 
 	/** Call the registered `card` tool and paint its real call and result components. */
-	async callCard(
-		args: Record<string, unknown>,
-		options: { expanded?: boolean } = {},
-	): Promise<ToolExchange> {
+	async callCard(args: Record<string, unknown>, options: { expanded?: boolean } = {}): Promise<ToolExchange> {
 		const exchange = await this.host.callTool("card", args, options);
 		this.host.screen.show(new FrameStack([exchange.call, exchange.resultComponent]));
 		return exchange;
