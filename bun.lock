@@ -103,6 +103,7 @@
         "@earendil-works/pi-coding-agent": "^1.10.0",
         "@earendil-works/pi-tui": "^1.10.0",
         "@gavin-hu/pi-bytefly": "workspace:*",
+        "@gavin-hu/pi-bytefly-code": "workspace:*",
         "@gavin-hu/pi-bytefly-team": "workspace:*",
         "typebox": "^1.4.3",
       },
