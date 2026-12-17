@@ -24,7 +24,7 @@ card, and the other fifteen take an `id` — a call with an id is a card's verb,
 | Take a card | `card take 4` — into the lane its facts derive (`plan`, or `execute` with a speaking approval), owned by this session, if the lane has room |
 | Give it back | `card release 4` — to `backlog`; `from <owner>` takes back a stopped owner's |
 | Fix what it says | `card edit 4 title … paths … type … priority … dependsOn …`; `[]` clears a list and `type ""` clears the kind |
-| Move it on | `card resume 4` opens the lane its facts allow — off a park, off the shelf, or from `plan` once approved — and `card close 4` ends it in `execute`, recording the merge; the refusal names the one fact missing |
+| Move it on | `card resume 4` opens the lane its facts allow — off a park or the shelf; an approval derives `execute`, then `card present 4` asks the spot-check and only the seat lands it (`/board land 4` at a keyboard) |
 | Record what it promises | `card contract 4 path <plan file> goal … acceptance … scopeOut … verify …` |
 | Ask for the contract's signature | `card present 4` — the approval gate, then the pen signs (`/board sign 4`, or `card sign 4` on a `lead` board) |
 | Park a card | `card park 4 why "waiting on the API owner" [reason judgment] [until "30d"]` — `why` is required, and `reason` is required when the park escalates to the person (`authority`, `judgment`, `context` or `risk`) |
@@ -32,7 +32,7 @@ card, and the other fifteen take an `id` — a call with an id is a card's verb,
 | Explain something | `card note 4 "why the retry is capped at three"` |
 | Offer it to a peer | `card hand 4 to kate` — one session hears first, or `*` for every live one; nobody owns it until one claims it |
 | Re-sign after the trunk moved | `card resign 4` — drops only the spot-check, keeping the contract and its approval |
-| Sign off finished work | `card present 4` runs the contract's command, the pen or an independent reviewer signs (`card sign 4`, recorded `authority: reviewer`), then `card close 4` |
+| Sign off finished work | `card present 4` runs the contract's command, the pen or an independent reviewer signs (`card sign 4`, recorded `authority: reviewer`), and only the seat lands it (`card land 4`, or `/board land 4` at a keyboard) |
 | Put a finished card away | `card sweep 4` — one card, or every one `olderThan` clears; never one an open card still waits on, and nothing un-archives |
 | Delete one | `card drop 4` — a `backlog` or a `done` card, or one you hold |
 | Land a reviewed card | `/board land 4` at a keyboard, or `card land 4` from the seat |
@@ -59,7 +59,7 @@ rest: contract, approval, execute, review, done.
 
 **Verbs.** Fifteen, and every one reads `id` and its own fields: `show` (read), `edit`, `take`, `release`, `resume`, `park`, `note`, `contract`, `present`, `sign`, `resign`, `close`, `hand`, `drop`, `land` — plus the collection's three, which name no card but `sweep`'s. A field another verb reads is refused rather than dropped, so a `note` sent with `why` says which verb takes it.
 
-**Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person or a decision, and `done` is closed. A lane is computed from the card's facts, never stored: a merge closes it, a park on an owned card blocks it, an approval that still covers the wording and the plan's text opens `execute`, an owned card is being planned, and nobody's card is in the pool. So `resume` opens the lane the facts allow — off a park, off the shelf, or from `plan` — and `close` ends a card in `execute`, recording the merge; re-planning an executing card is `contract`, which keeps the approval as a record and stops it speaking — the digest decides. `card close` ends a card; `/board close` at the keyboard closes the page, and `land` merges and closes in one act. `execute` needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
+**Lanes and moves.** `backlog` is the pool nobody holds, `plan` is where the contract is written and approved, `execute` is where the work happens, `blocked` waits on a person or a decision, and `done` is closed. A lane is computed from the card's facts, never stored: a merge closes it, a park on an owned card blocks it, an approval that still covers the wording and the plan's text opens `execute`, an owned card is being planned, and nobody's card is in the pool. So `resume` opens the lane the facts allow — off a park or off the shelf — and an approval derives `execute`; `present` asks the spot-check, the pen signs, and only the seat lands it (`/board land` at a keyboard), which closes it. `close` ends a card in `execute`, recording the merge; re-planning an executing card is `contract`, which keeps the approval as a record and stops it speaking — the digest decides. `card close` ends a card; `/board close` at the keyboard closes the page, and `land` merges and closes in one act. `execute` needs the four contract lines, the plan file in the store, the approval, and no unfinished `dependsOn`; `done`
 needs the spot-check, a landing and the same plan, and is refused while a dependency is open. `park` records one
 `why` — there is no kind — and `resume` clears it: the lane the card returns to is the one its facts derive, so a
 card parked out of `execute` returns there and one parked out of `plan` has to be planned again. `execute` and
@@ -67,7 +67,7 @@ card parked out of `execute` returns there and one parked out of `plan` has to b
 than its holder is lifted only for that session or the person, and one a person held (`/board hold 4` at a keyboard)
 is lifted for a person alone, through `/board lift 4 [--why "keep the old schema"]` — a session's `release` and `reclaim` refuse it rather than clearing the brake, because autonomy decides around a human decision, never through it.
 
-**Take, release, hand.** `take` pulls a card into the lane its facts derive — `plan` normally, or `execute` when it still carries a speaking approval (a released or reclaimed card), with that lane's limit (`team.wip.plan`, 3 by default; `team.wip.execute`, 5) and the execute gates checked — and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `team.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take` and the move to `execute`; under an `execute` card the work runs, bounded by the paths it claimed. The tools themselves are the build's, so a session on no team holds `card` and is refused every verb of it, with the same sentence its description opens on. `release` gives it back to `backlog` and
+**Take, release, hand.** `take` pulls a card into the lane its facts derive — `plan` normally, or `execute` when it still carries a speaking approval (a released or reclaimed card), with that lane's limit (`team.wip.plan`, 3 by default; `team.wip.execute`, 5) and the execute gates checked — and only while the bus holds a live record of this session; a run with no bus loaded takes as it always has, and a card a session holds counts against `team.wip.perOwner` (1). On a team, what follows the card is admission, not the tool list (#1173): a session holding no card in `execute` is offered every tool and refused the work, in a sentence naming `take`, `contract` and `present`, whose approval opens `execute`; under an `execute` card the work runs, bounded by the paths it claimed. The tools themselves are the build's, so a session on no team holds `card` and is refused every verb of it, with the same sentence its description opens on. `release` gives it back to `backlog` and
 frees only the holder's own claims. A claim dies with the card that earned it: at each turn start a session
 releases every claim it holds that no card of its own still works in, so a card dropped, archived, handed,
 reclaimed or landed by another pane frees its paths then — not when the session stops. `from <owner>` is the reclaim: the holder itself, the seat from anyone, and a peer only
@@ -87,7 +87,7 @@ setting, contract or flag waives it.
 
 **The write boundary.** While this session holds a card in `execute`, the card's `paths` bound `write`, `edit`, and
 the shell, which is judged by lane rather than by path. A card in `plan`, `blocked`, or the pool refuses those
-writes, naming `card resume <id>`; a session holding no card writes as it always did. An `edit` that
+writes, naming the route (`contract` and `present`, whose approval opens `execute`) or `card resume <id>` to lift a park; a session holding no card writes as it always did. An `edit` that
 changes the paths of a card in `execute` claims what it added and releases what it removed, claiming first so a
 conflict releases nothing. Past twelve hints the refusal asks for the directory they share, one prefix where five
 files would have been, because the paths are a boundary before they are a list.
@@ -127,7 +127,7 @@ every write, so it converges rather than serializing ([two machines, one store](
 `team.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — lives under `team`, beside
 `team.pen.authority` and `team.land.gate` ([configuration](../configuration.md#team--the-rounds-settings)).
 A contract may record four delegation fields — `authority`, `deps`, `tests` and `paths`: authority clamps under the board's ceiling, the three check rules are `open`, `lead` or `closed`, and all four show in `card show` and the card dialog.
-Toggle `team` in `/bytefly` to close the round — the cards, the mail and the page are one entry since #1607, so `board` and `session-bus` are one-release aliases that still close the half each one owned. With no bus loaded the cards are the solo work list they have always been; with the bus loaded and no team, every call is refused with the join door (`/team join <label>`).
+Toggle `team` in `/bytefly` to close the round — the cards, the mail and the page are one entry since #1607, so `board` and `session-bus` are one-release aliases that still close the half each one owned. With no bus loaded the cards are the solo work list they have always been; with the bus loaded and no team, every card call is refused with the join door (`/team join <label>`).
 
 ## Learn more
 
