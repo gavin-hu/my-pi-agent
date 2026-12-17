@@ -10,7 +10,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
-import { busToolSession as session } from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+import { busToolSession as session } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { TeamParams } from "./tools.ts";

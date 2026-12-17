@@ -8,8 +8,8 @@
  */
 
 import { type BoardSession, openBoardSession } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
-import { writeBusRecord } from "./bus.ts";
-import { createFakePi } from "./fakes.ts";
+import { writeBusRecord } from "../../../test/helpers/bus.ts";
+import { createFakePi } from "../../../test/helpers/fakes.ts";
 import { stubDeferred } from "./board.ts";
 
 /** The clock every case in these suites reads. */

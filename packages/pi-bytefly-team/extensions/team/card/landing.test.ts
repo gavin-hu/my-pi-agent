@@ -45,7 +45,7 @@ import {
 	ROOT,
 	commit,
 	proof,
-} from "../../../../../test/helpers/fixtures/landing-chain.ts";
+} from "../../../fixtures/landing-chain.ts";
 
 /**
  * The shas a landing case reads: a base commit, the merge that carried a review, and one on top.

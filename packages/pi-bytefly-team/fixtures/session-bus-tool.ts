@@ -12,9 +12,9 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { createSessionBus, type SessionBus } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/runtime.ts";
 import { registerTools, type TeamDoors } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/tools.ts";
 import { closedDoors } from "@gavin-hu/pi-bytefly-team/extensions/team/doors.ts";
-import { fakePane } from "../bus.ts";
-import { fakeCtx } from "../context.ts";
-import { createFakePi } from "../fakes.ts";
+import { fakePane } from "../../../test/helpers/bus.ts";
+import { fakeCtx } from "../../../test/helpers/context.ts";
+import { createFakePi } from "../../../test/helpers/fakes.ts";
 
 /** The Pi surface the tool writes a label through, and reads one back from. */
 interface SessionNameSurface {

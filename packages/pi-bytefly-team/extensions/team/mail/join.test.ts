@@ -19,7 +19,7 @@ import {
 	busToolSession as session,
 	joinBusSession as joins,
 	nameDoors,
-} from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+} from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 
 const temps = makeTempTracker();

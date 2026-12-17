@@ -17,7 +17,7 @@ import {
 	ROOT,
 	commit,
 	proof,
-} from "../../../../../test/helpers/fixtures/landing-chain.ts";
+} from "../../../fixtures/landing-chain.ts";
 import { beforeExecute, resolveLanding } from "./landing.ts";
 
 /** A squashing repository's landing: one commit whose subject ends with the card's id (#440). */

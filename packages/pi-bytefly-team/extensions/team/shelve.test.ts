@@ -8,7 +8,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { tempTracker, toolsFactory } from "../../../../test/helpers/board-tools.ts";
+import { tempTracker, toolsFactory } from "../../fixtures/board-tools.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 
 const temps = tempTracker();

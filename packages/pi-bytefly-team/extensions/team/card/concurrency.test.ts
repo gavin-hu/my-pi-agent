@@ -17,7 +17,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../../../test/helpers/env.ts";
-import { advance, TEST_CONTRACT } from "../../../../../test/helpers/board-flow.ts";
+import { advance, TEST_CONTRACT } from "../../../fixtures/board-flow.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { planForExecute } from "./artifact.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";

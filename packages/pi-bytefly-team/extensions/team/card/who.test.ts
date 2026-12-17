@@ -10,7 +10,7 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { openSession, recordOnBus } from "../../../../../test/helpers/board-session.ts";
+import { openSession, recordOnBus } from "../../../fixtures/board-session.ts";
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { tempDir } from "../../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";

@@ -14,7 +14,7 @@ import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { shortId } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { ensureHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import type { BoardSession } from "./card/session.ts";
-import { boardTool, cardFile } from "../../../../test/helpers/board.ts";
+import { boardTool, cardFile } from "../../fixtures/board.ts";
 import { writeBusRecord } from "../../../../test/helpers/bus.ts";
 import { tempDir, withEnv } from "../../../../test/helpers/env.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";

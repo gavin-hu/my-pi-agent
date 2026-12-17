@@ -26,7 +26,7 @@ import {
 	signBus,
 	signPlan,
 	type Session,
-} from "../../../../test/helpers/board-signs.ts";
+} from "../../fixtures/board-signs.ts";
 
 afterAll(flushFixture);
 

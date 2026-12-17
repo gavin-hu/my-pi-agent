@@ -38,10 +38,10 @@ import {
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import type { VerifyRun } from "@gavin-hu/pi-bytefly-team/extensions/team/card/answer.ts";
-import { fakeCtx } from "./context.ts";
-import { tempDir, withEnv } from "./env.ts";
-import { writeJoinedRecord } from "./bus.ts";
-import { createFakePi, type FakePiOptions } from "./fakes.ts";
+import { fakeCtx } from "../../../test/helpers/context.ts";
+import { tempDir, withEnv } from "../../../test/helpers/env.ts";
+import { writeJoinedRecord } from "../../../test/helpers/bus.ts";
+import { createFakePi, type FakePiOptions } from "../../../test/helpers/fakes.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 
 /** What a suite may vary about the board it is given. */

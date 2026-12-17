@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
-import { requestHost as host } from "../../../../../test/helpers/session-request.ts";
+import { requestHost as host } from "../../../fixtures/session-request.ts";
 import { registeredRecord } from "../../../../../test/helpers/bus.ts";
 import {
 	busLoaded,

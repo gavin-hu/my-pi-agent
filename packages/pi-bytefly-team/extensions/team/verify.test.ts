@@ -23,7 +23,7 @@ import {
 	seal,
 	type Session,
 	signPlan as writePlan,
-} from "../../../../test/helpers/board-signs.ts";
+} from "../../fixtures/board-signs.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { tempDir, withEnv } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";

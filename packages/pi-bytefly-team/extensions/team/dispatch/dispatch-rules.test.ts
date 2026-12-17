@@ -4,7 +4,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { boardCard } from "../../../../../test/helpers/fixtures/board-cards.ts";
-import { rosterSession } from "../../../../../test/helpers/fixtures/session-roster.ts";
+import { rosterSession } from "../../../fixtures/session-roster.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { landMessage, mailBusDir } from "../../../../../test/helpers/session-mail.ts";
 import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";

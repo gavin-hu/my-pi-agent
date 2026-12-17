@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import { executableWith, signingBoard } from "../../../../../test/helpers/board-command.ts";
+import { executableWith, signingBoard } from "../../../fixtures/board-command.ts";
 import {
 	accepted,
 	applyOp,

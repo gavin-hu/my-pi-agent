@@ -13,10 +13,10 @@
 
 import { describe, expect, test } from "bun:test";
 import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { stubSession } from "../../../../test/helpers/board.ts";
+import { stubSession } from "../../fixtures/board.ts";
 import { useEnv } from "../../../../test/helpers/env.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
-import { stubWindow } from "../../../../test/helpers/team.ts";
+import { stubWindow } from "../../fixtures/team.ts";
 import team from "./index.ts";
 
 /** Everything one run of the factory puts in front of the model and the person. */

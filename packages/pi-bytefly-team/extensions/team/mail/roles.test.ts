@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { humanFileOf, readHumanQueue } from "../human/human-queue.ts";
 import { takeSeat } from "../member/seat.ts";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
-import { busToolSession, joinBusSession } from "../../../../../test/helpers/fixtures/session-bus-tool.ts";
+import { busToolSession, joinBusSession } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 
 const temps = makeTempTracker();

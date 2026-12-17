@@ -40,7 +40,7 @@ import {
 	ROOT,
 	commit,
 	proof,
-} from "../../../../../test/helpers/fixtures/landing-chain.ts";
+} from "../../../fixtures/landing-chain.ts";
 
 /**
  * The landing a card names for itself (#814's shape, #828's rule).

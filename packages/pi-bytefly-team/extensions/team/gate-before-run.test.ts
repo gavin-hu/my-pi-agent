@@ -22,8 +22,8 @@ import {
 	type Session,
 	signPlan,
 	signSession,
-} from "../../../../test/helpers/board-signs.ts";
-import { signingBoard } from "../../../../test/helpers/board-command.ts";
+} from "../../fixtures/board-signs.ts";
+import { signingBoard } from "../../fixtures/board-command.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";

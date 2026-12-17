@@ -14,7 +14,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tempDir } from "../../../../../test/helpers/env.ts";
-import { permissiveStore } from "../../../../../test/helpers/board-flow.ts";
+import { permissiveStore } from "../../../fixtures/board-flow.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";

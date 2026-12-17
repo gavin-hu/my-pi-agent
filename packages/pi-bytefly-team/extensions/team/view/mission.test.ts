@@ -20,7 +20,7 @@ import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/compone
 import { buildView } from "../card/view.ts";
 import { ownRules, boardDocument as pageOf } from "../../../../../test/helpers/board-document.ts";
 import { boardCard as cardFixture } from "../../../../../test/helpers/fixtures/board-cards.ts";
-import { named } from "../../../../../test/helpers/team-names.ts";
+import { named } from "../../../fixtures/team-names.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CLASS } from "./names.ts";
 import { BOARD_CSS } from "./styles.ts";

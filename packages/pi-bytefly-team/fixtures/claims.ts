@@ -11,7 +11,7 @@ import type { MutateResult } from "@gavin-hu/pi-bytefly-team/extensions/team/car
 import type {
 	ClaimPathsResult,
 	ReleasePathsResult,
-} from "../../packages/pi-bytefly-team/extensions/team/session/client.ts";
+} from "@gavin-hu/pi-bytefly-team/extensions/team/session/client.ts";
 
 /** The context a seam call takes, and none of the cases reads. */
 export const CLAIMS_CTX = {} as never;
