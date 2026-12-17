@@ -121,7 +121,7 @@ describe("the whole flow, two sessions", () => {
 		await board.call({ action: "add", title: "One" });
 		await board.callCard({ action: "take", id: "1" });
 		expect(boardResultText(await board.callCard({ action: "close", id: "1" }))).toContain(
-			"#1 is in plan; `resume` opens `execute` once its contract is approved.",
+			"#1 is in plan; record it with `contract` and `present`; an approval opens `execute`.",
 		);
 	});
 

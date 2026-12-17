@@ -159,7 +159,7 @@ const GIT_SNIPPET = "Inspect and change the repository without a shell.";
 const GIT_GUIDELINES = [
 	"Read the repository before reaching for a shell command.",
 	"A `commit` takes explicit `paths`; nothing stages the whole tree.",
-	"Write verbs need a card in `execute`; planning admits the readers only.",
+	"Write verbs change the tree; readers never do.",
 ];
 
 /**

@@ -358,15 +358,15 @@ interface Subject {
  */
 const NO_CARD: Subject = {
 	state: "no card of yours is open",
-	route: "`card take <id>` then `card resume <id>` opens the work.",
+	route: "`card take <id>`, then `contract` and `present`; an approval opens `execute`.",
 	exit: "Or `/team leave` to work without the round.",
 };
 
-/** The door a batch names, since there is no single card to move. */
-const RESUME_ASKS = "Resume the one you are working with `card resume <id>`";
+/** What opens a batch of cards that are still waiting for a contract. */
+const RECORD_ASKS = "Record each with `contract` and `present`; an approval opens `execute`";
 
-/** The other half of that door: one whose contract nobody approved is not movable yet. */
-const NEEDS_CONTRACT = "a card nobody approved needs `contract` first";
+/** What a batch whose contracts are already approved is owed. */
+const APPROVED_ASKS = "Each approval opens `execute`";
 
 /** The batch's escape hatch: one release per card the session is not working. */
 const RELEASE_ASKS = "Or `card release <id>` for the card you are not working.";
@@ -383,7 +383,7 @@ function subjectOf(cards: readonly Card[]): Subject {
 	const approved = cards.every((card) => speaks(card, "approve") !== undefined);
 	return {
 		state: laneClause(cards),
-		route: approved ? `${RESUME_ASKS}.` : `${RESUME_ASKS}; ${NEEDS_CONTRACT}.`,
+		route: `${approved ? APPROVED_ASKS : RECORD_ASKS}.`,
 		exit: RELEASE_ASKS,
 	};
 }
@@ -408,8 +408,9 @@ function routeSentence(card: Card): string {
 	// The sign that still speaks, not the record beside it: a re-planned contract keeps the approval
 	// and stops answering for it, and telling that session `card resume` clears it would print the
 	// contradiction the refusal exists to avoid (#1532).
-	if (speaks(card, "approve") === undefined) return `${capitalized(laneFacts(card.lane).route)} Approval clears it.`;
-	return `\`card resume ${card.id}\` clears it.`;
+	if (speaks(card, "approve") === undefined)
+		return `${capitalized(laneFacts(card.lane).route)} An approval opens \`execute\`.`;
+	return `Its approval opens \`execute\`.`;
 }
 
 /** The escape hatch: a session that is not doing this card's work releases it and writes. */
