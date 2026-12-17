@@ -75,8 +75,8 @@ export function chromeBelow(): number {
 /**
  * The rows Pi's dock keeps for itself under the editor slot: its own edge row.
  *
- * Measured, not assumed. `scripts/boards-live.ts` priced a frame at exactly the slot and found it
- * losing one row at every height — 36, 31, 30, 25 and 24 — so the loss is relative and constant, not
+ * Measured, not assumed. A live frame priced at exactly the slot lost one row at every height —
+ * 36, 31, 30, 25 and 24 — so the loss is relative and constant, not
  * a share of the terminal: a frame one row shorter than the slot keeps its closing rule, and one that
  * fills it loses the rule. That row is the dock's own chrome, and a screen cannot see it.
  */

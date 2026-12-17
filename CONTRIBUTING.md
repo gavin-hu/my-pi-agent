@@ -1,8 +1,7 @@
 # Contributing
 
-`my-pi-agent` is a Pi package of extensions, themes, skills, and shared helpers. The dev
-tooling is in [`scripts/README.md`](./scripts/README.md), and the user documentation is in
-[`docs/`](./docs/), which GitHub Pages builds.
+`my-pi-agent` is a Pi package of extensions, themes, skills, and shared helpers. The user
+documentation is in [`docs/`](./docs/), which GitHub Pages builds.
 
 ## Before you start
 
@@ -13,28 +12,25 @@ tooling is in [`scripts/README.md`](./scripts/README.md), and the user documenta
 
 ```bash
 bun install                 # once per worktree
-bun run check               # the run: format, types, this branch's tests
-bun run check:suite <path>  # localise a red, at the gate's own budget
-bun run check:all           # the full sweep: what CI and a release owe
+bun run check               # the run: format, types and the test suite
 ```
 
-Write the change whole, then run `bun run check` once: the gate selects this branch's tests
-itself, by Bun's graph, so no list to curate. A fresh worktree's first gate can be cold because
-the type check's cache is incremental, so rerun it if the first run is red there. A red names its
-step and file — `bun run check:suite <path>` confirms or clears it, and one that passes alone was
-load.
+Write the change whole, then run `bun run check` once. A fresh worktree's first gate can be cold
+because the type check's cache is incremental, so rerun it if the first run is red there. A red
+names its step and file — `bun test --timeout=60000 <path>` confirms or clears it, and one that
+passes alone was load.
 
 | Command | What it does |
 |---|---|
 | `bun run format` | Rewrite formatting with Biome |
+| `bun run check:format` | Check formatting with Biome |
 | `bun run check:types` | `tsc --noEmit`, incremental into `.pi/cache/` |
-| `bun test` | The tests alone, one file at a time |
-| `bun test <dir>` | One slice — `bun test packages/pi-bytefly/extensions/plan/` |
-| `PI_SLOW_TESTS=1 bun test` | The gated git suites: `worktree`, `rewind`, and `session-bus` |
+| `bun test --timeout=60000` | The tests alone, serially with the gate's case budget |
+| `bun test --timeout=60000 <dir>` | One slice — `bun test --timeout=60000 packages/pi-bytefly/extensions/plan/` |
+| `PI_SLOW_TESTS=1 bun test --timeout=60000` | The gated git suites: `worktree`, `rewind`, and `session-bus` |
 
-The landing gate runs format, types and this branch's suites, and widens to `check:all` for a
-runner change or an unnarrowable one. [`scripts/README.md`](./scripts/README.md) owns the dev
-surface.
+The landing gate is the direct chain `bun run check`: format, types and the whole test suite
+serially, the same command CI runs.
 
 ## Branch flow
 
@@ -184,26 +180,23 @@ Do not duplicate across these:
   Its navigation is `docs/_data/docs.json`, so a new page is a row there, and a page off
   the template fails its test.
 - `CONTRIBUTING.md` — this file: the contributor entry point and the release.
-- `lib/README.md`, `lib/surface/tui/README.md`, `lib/record/workflow/README.md`, `scripts/README.md` —
+- `lib/README.md`, `lib/surface/tui/README.md`, `lib/record/workflow/README.md` —
   the deep per-area contracts, with no copy beside the code.
 
 ## Release
 
-`main` is installable as a git Pi package, and every release is published to npm. A
-release is an annotated `vX.Y.Z` tag on `main` plus a matching GitHub release whose body
-is the changelog section.
+`main` is installable as a git Pi package. A release is an annotated `vX.Y.Z` tag on `main`
+plus a matching GitHub release whose body is the changelog section.
 
-Publishing runs in
-[`../.github/workflows/publish.yml`](./.github/workflows/publish.yml): a dispatch of the
-tag, an environment approval, the same checks CI runs, and `npm publish --provenance` for
-each name `bun run stage:packages` wrote first, since npm never packs above a package root
-([`scripts/README.md`](./scripts/README.md)). The job authenticates over OIDC, so no publish token
-is stored. Read [one-time setup](#one-time-publish-setup) first.
+The automated npm publish path — the former publish workflow and the staging script it called —
+was removed with the repository's dev tooling, so no publish workflow remains here. Publish only
+after the user approves that run — an earlier approval does not carry over — and never from a
+developer machine.
 
 1. Work on a branch in a worktree (see [the branch flow](#branch-flow)).
 2. Land the version:
-   - Push what you landed, run `bun run sync:changelog`, then read its bullets and gaps: no
-     bullet may describe a state reverted in the same window.
+   - Read the `Unreleased` bullets and gaps: no bullet may describe a state reverted in the
+     same window.
    - One subsection set in Keep a Changelog's order — `Added`, `Changed`, `Deprecated`,
      `Removed`, `Fixed`, `Security` — with nothing empty, no repeated or out-of-order or
      unknown subsection, and no second bullet opening on one scope with the same sentence as the
@@ -214,11 +207,8 @@ is stored. Read [one-time setup](#one-time-publish-setup) first.
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.
    - Bump every `@vX.Y.Z` pin in both entry READMEs in the same commit — they are the only
      docs that offer one.
-   - An `assets/cards/` poster follows its page instead — never while a feature or fix is in
-     flight — see [`scripts/README.md`](./scripts/README.md#when-an-asset-is-recaptured).
-3. Run `bun run check:all` — which installs the five tarballs into a scratch tree and loads their
-   entries, so a publish is proved before the tag — commit as `chore(release): X.Y.Z`, and merge
-   the branch into `main` without pushing it.
+3. Run `bun run check` — commit as `chore(release): X.Y.Z`, and merge the branch into `main`
+   without pushing it.
 4. Tag `main`'s HEAD and push the tag with `main` — one push, never after it:
 
    ```bash
@@ -226,59 +216,16 @@ is stored. Read [one-time setup](#one-time-publish-setup) first.
    git push origin vX.Y.Z main
    ```
 
-   A `main` that arrives without its tag is not a complete release; re-running the job after
-   the tag is pushed clears that.
-
 5. Create the GitHub release from that changelog section:
 
    ```bash
-   bun run report:notes X.Y.Z > section.md
-   gh release create vX.Y.Z --title X.Y.Z --notes-file section.md
-   rm section.md
+   gh release create vX.Y.Z --title X.Y.Z --notes-file <path-to-section>
    ```
-
-   `report:notes` exits non-zero when the version has no section, so a mistyped version fails
-   before `gh` runs.
-
-6. Dispatch the publish, only after the user approves that run — a publish is
-   irreversible and public, and approval earlier does not carry over. The
-   run then waits for the `npm` environment review:
-
-   ```bash
-   gh workflow run publish.yml -f version=X.Y.Z -f confirm=X.Y.Z -f names=<npm-name>
-   gh run watch "$(gh run list --workflow publish.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
-   ```
-
-   The run checks out `vX.Y.Z` and publishes with `--provenance`. There is no local publish
-   path: `publishConfig.provenance` is `true` in every pack, so a developer-machine publish
-   fails instead of shipping an unsigned tarball. `publishConfig.access` is `public`, and the
-   workflow names the registry.
 
 After releasing an older version, run `gh release edit vX.Y.Z --latest` on the newest tag,
 which a draft does not change.
 
 If the tagged tree is broken and nothing is published yet, move the tag onto the fix
 (`git push --force-with-lease origin vX.Y.Z`, then recreate the notes) — the tag is the
-artifact. After a dispatch the version is public, so the fix is the next version; read that
+artifact. After a publish the version is public, so the fix is the next version; read that
 window first, because one with feature bullets is a mis-numbered minor.
-
-### One-time publish setup
-
-1. **npmjs.com** → each package → Settings → Trusted publishing → GitHub Actions:
-   organization `gavin-hu`, repository `my-pi-agent`, workflow `publish.yml`, environment
-   `npm`, and tick **Allow npm publish** — an entry created after 2026-09-03 defaults to
-   stage-publish only and would reject the workflow. The first
-   publish must succeed within two days, or the entry expires and has to be recreated.
-2. **GitHub** → Settings → Environments → create `npm` and add a required reviewer. That
-   reviewer is the per-release approval, and the workflow names the version twice, so a
-   dispatch copied from the previous release fails on the confirmation.
-3. After the first successful run, set the package's access to **Require two-factor
-   authentication and disallow tokens**: trusted publishing keeps working over OIDC, and a
-   leaked token stops being a publish path. The setup needs npm CLI 11.5.1 and Node
-   22.14+, and the workflow pins Node 24 (npm 11).
-
-### When a publish fails
-
-npm checks no setup when saved: a wrong entry is a credential error
-([Troubleshooting](./docs/troubleshooting.md)). Fix it and re-dispatch: `names` selects
-packages; names already at that version skip.

@@ -71,9 +71,8 @@ Three exceptions are worth knowing:
   stay in Pi's own `/settings`.
 - **One key at a time.** The screen writes only the key you changed, preserving
   every sibling, other section, and metadata key.
-- **Metadata.** `$schema` and `version` are ignored by the loaders: `migrate:config`
-  stamps `version` when it is missing, and nothing warns about it. See
-  [Document metadata](#document-metadata).
+- **Metadata.** `$schema` and `version` are ignored by the loaders: `version` defaults to
+  `1` when it is missing, and nothing warns about it. See [Document metadata](#document-metadata).
 
 A missing or malformed document is ignored, so a broken file never blocks a
 session; the settings screen shows the defaults instead.
@@ -189,7 +188,7 @@ Each section is named for its owner or the concept it holds.
 | Key | Type | Default | Values | What it does |
 |---|---|---|---|---|
 | `$schema` | string | | | Editor-schema pointer; ignored by the loaders. |
-| `version` | integer | `1` | `1` or newer | Document schema version; `migrate:config` stamps it and no loader reads it. |
+| `version` | integer | `1` | `1` or newer | Document schema version; no loader reads it. |
 
 ## `team` — the round's settings
 
@@ -215,8 +214,8 @@ stamp of the two documents: a change lands on the board's next call, without a r
 | `mail.clearOnRead` | boolean | `false` | | A `team read` ends the notes it marked told — a `message` and an `event` — in the reader's own inbox; an `ask` and a `handoff` outlive the read either way. |
 
 The project document's section is normalized over the global one leaf by leaf, so a file may state
-only the key it changes. `migrate:config` moves the old `board`, `pen` and `session-bus` paths into
-this section and retires `board.lead`, `team.lead`, and every old `waiver` path (`board.waiver`, `pen.waiver`, `team.pen.waiver`).
+only the key it changes. Older documents' `board`, `pen` and `session-bus` paths belong in this
+section; `board.lead`, `team.lead`, and every old `waiver` path (`board.waiver`, `pen.waiver`, `team.pen.waiver`) are retired.
 
 ## `price` — cost calculation
 
@@ -517,25 +516,17 @@ The settings screen has no rows for it; every key below is a `bytefly.json` edit
 ## Migrating from older versions
 
 Before the shared document, each extension read its own `<name>.json`
-(`document.json`, `jobs.json`, `web-access.json`, …). The migration ships with the
-repository rather than with the published package — `scripts/` is not in the tarball
-`pi install npm:` unpacks — so run it from a checkout, once per machine and per
-repository:
+(`document.json`, `jobs.json`, `web-access.json`, …). The one-time migration tool that
+folded those files into `bytefly.json` shipped in the repository's dev tooling, which has
+been removed, so there is no migration command any more. A checkout still on the older
+layout has to be migrated by hand: move each legacy file into its section, rename an
+already-migrated `document` section to `file-read`, move bytefly's former top-level
+`currency`/`rates`/`peak` under `price`, move `board`, `pen` and `session-bus` into the
+one `team` section (`board.wip`, `board.teammates`, `team.pen.authority`,
+`team.land.gate`, `team.mail.ttlMinutes` and the rest), drop the `board.lead` and
+`team.lead` keys no loader reads any more, stamp `version`, and delete the legacy files.
+The loaders ignore a missing section and use its defaults.
 
-```bash
-git clone https://github.com/gavin-hu/my-pi-agent && cd my-pi-agent && bun install
-bun run migrate:config --project <repo-root>   # --dry-run previews, --keep keeps the old files
-```
-
-It moves each legacy file into its section, renames an already-migrated
-`document` section to `file-read`, moves bytefly's former top-level
-`currency`/`rates`/`peak` under `price`, moves `board`, `pen` and `session-bus`
-into the one `team` section (`board.wip`, `board.teammates`, `team.pen.authority`,
-`team.land.gate`, `team.mail.ttlMinutes` and the rest), and retires the `board.lead`
-and `team.lead` keys no loader reads any more, stamps `version`, and deletes the
-legacy files. It skips an existing section and refuses to touch a malformed document,
-so it is safe to re-run. It reads the same agent directory an installed `pi`
-writes, so the checkout migrates what the package left behind.
 ## Environment variables
 
 Three variables change how the package runs; the `PI_WORKTREE_*` ones are set by

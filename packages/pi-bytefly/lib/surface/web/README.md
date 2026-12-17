@@ -43,10 +43,9 @@ TUI theme change restyles both. What a page states for itself is what a glyph gr
 derivations below. The *shape* of the contract is what the kit keeps: one token name, one value per
 appearance, and every component reading `var(--token)`.
 
-A surface that cannot import TypeScript carries a **copy** of that palette, and a test holds it to
-the owner: the documentation site ([`docs/assets/css/site.css`](../../../../../docs/assets/css/site.css),
-`scripts/palette.test.ts`) and the posting cards
-([`assets/cards/cards.css`](../../../../../assets/cards/cards.css), `scripts/cards.test.ts`), where Pages
+A surface that cannot import TypeScript carries a **copy** of that palette: the documentation
+site ([`docs/assets/css/site.css`](../../../../../docs/assets/css/site.css)) and the posting cards
+([`assets/cards/cards.css`](../../../../../assets/cards/cards.css)), where Pages
 serves the stylesheet as written and a poster opens from `file://`. The tool blocks keep the
 terminal's theme, because their frames are the terminal.
 
