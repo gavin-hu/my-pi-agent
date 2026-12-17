@@ -32,7 +32,7 @@ still loses to a page's printed un-hide, which is an important rule in the page 
 reset layer it would have won that, and a printed review would hide the blocks it means to show.
 
 Each block appears **once**: a repeated block still renders, so only a count catches it, and every
-page suite counts its own stylesheet (`pages.test.ts`, `web.test.ts`). A page rule is namespaced
+page suite counts its own stylesheet. A page rule is namespaced
 (`review-*`, `browse-*`) and overrides a kit class rather than re-declaring it.
 
 ## Color is a role
@@ -45,18 +45,16 @@ appearance, and every component reading `var(--token)`.
 
 A surface that cannot import TypeScript carries a **copy** of that palette, and a test holds it to
 the owner: the documentation site ([`docs/assets/css/site.css`](../../../../../docs/assets/css/site.css),
-`test/theme.test.ts`) and the posting cards
+`scripts/palette.test.ts`) and the posting cards
 ([`assets/cards/cards.css`](../../../../../assets/cards/cards.css), `scripts/cards.test.ts`), where Pages
 serves the stylesheet as written and a poster opens from `file://`. The tool blocks keep the
 terminal's theme, because their frames are the terminal.
 
 **Two registries, and only one of them carries meaning.** Five roles are semantic — `--accent`
-(identity), `--accent-alt` (the mark, and nothing else), `--success`, `--warn`, `--danger` — and a law in
-[`test/gates/rules/palette-distinctness.ts`](../../../../../test/gates/rules/palette-distinctness.ts) holds
-every pair apart in both appearances: ≥10° of hue or ≥1.5:1 of luminance, ≥8 in OKLab×100 after a
-deuteranope or protanope projection unless the pair is in the law's `MARKED` table with the glyph that
-separates it, and never a status ink as a background without its own `--on-accent` ink or `--tick`
-glyph. The syntax inks (`--tok-*`: keyword, string, number) are a second registry and carry no meaning —
+(identity), `--accent-alt` (the mark, and nothing else), `--success`, `--warn`, `--danger` — and every
+pair is kept apart in both appearances: ≥10° of hue or ≥1.5:1 of luminance, ≥8 in OKLab×100 after a
+deuteranope or protanope projection unless the pair is marked with the glyph that separates it, and
+never a status ink as a background without its own `--on-accent` ink or `--tick` glyph. The syntax inks (`--tok-*`: keyword, string, number) are a second registry and carry no meaning —
 a token is a token, so a colour a reader cannot name costs nothing there. The mark is the first
 registry's special case: it is the fly on the byte, a violet that is never body text, never a status,
 never a fill behind words. A `MARKED` row is a record rather than a
@@ -75,8 +73,8 @@ What a theme cannot state, the kit derives, so no appearance can hand-pick it an
   the dark one.
 - `--tick` — the check mark a done task wears, as an image stroked in the appearance's own
   `--canvas`: a data URI cannot read a token, and the literal white it replaced measured 2.54:1 on
-  dark's `--success`. The pair table in `test/helpers/palette-contrast.ts` states the pair it is
-  made of, `canvas on success`, at the 3:1 a drawn control owes; print carries the light image
+  dark's `--success`. The pair is `canvas on success`, at the 3:1 a drawn control owes; print
+  carries the light image
   because the print block re-declares every light token, and forced colours drop it with the
   `background` shorthand.
 - `--dim` — the theme's own faint tier. Both media now ask one thing of it: a terminal wants 3:1 on a
@@ -93,8 +91,7 @@ What a theme cannot state, the kit derives, so no appearance can hand-pick it an
 `--on-accent` (the canvas colour, because a label on the accent fill is a label on the page's own
 paper), `--scrim` and `--shadow-1`/`--shadow-2` (elevation) are stated per appearance. No component
 here takes `--shadow-1`: it is the docs site's overlay step, its search results and the drawer a
-phone opens its nav in, and `test/theme.test.ts` pins the site's one `--shadow` to it because Pages
-serves that stylesheet as written. A dialog takes `--shadow-2` and the brand's `--shadow-glow`; a
+phone opens its nav in, where Pages serves that stylesheet as written. A dialog takes `--shadow-2` and the brand's `--shadow-glow`; a
 board card takes `--shadow-1` only where it lifts toward a pointer, and only under
 `prefers-reduced-motion:no-preference`. A card at rest takes neither: it is a tint and a hairline on
 the page's own plane, so nothing floats under a sheet that is part of the page. A component may name
@@ -122,13 +119,9 @@ at 1x, and the rule under it takes the same token for its width and `--space-1` 
 reader recognises those by their even spacing. A monospace button reads as a terminal key, and
 an uppercased mono label reads as one twice.
 
-Components read tokens only: no literal hex or `rgba()` in the kit, and a test fails one. Contrast
-is asserted, not assumed, and the table lives beside the suites that read it:
-[`test/helpers/palette-contrast.ts`](../../../../../test/helpers/palette-contrast.ts) states
-`AA`, `AA_LARGE`, `STEP` and `QUIET` and names every pair the kit paints in `PAIRS`, which
-`palette.test.ts` reads so no suite restates a floor — text, muted, accent and dim at 4.5:1 on
-every plane, the primary label at 4.5:1 on the accent fill, the status colours at 3:1, and `--dim`
-never closer than 0.94 to `muted`.
+Components read tokens only: no literal hex or `rgba()` in the kit. Contrast is part of the
+contract — text, muted, accent and dim at 4.5:1 on every plane, the primary label at 4.5:1 on the
+accent fill, the status colours at 3:1, and `--dim` never closer than 0.94 to `muted`.
 
 The theme layer emits the dark palette at `:root`, the explicit light override,
 the system-light fallback, the `tok-*` syntax rules, and **last** a print block
@@ -263,9 +256,8 @@ Both pages that render a document write the same class names, and they read them
 imports the table, and the review page's spliced body imports the served copy (`kit/shape.js`),
 because a browser cannot load a TypeScript module. The walk itself is
 [`../page/markdown-view.ts`](../page/markdown-view.ts): one body drawn into DOM, and the browse page's
-string emitter that the corpus in [`packages/pi-bytefly-code/extensions/codebase/view/browse/host-shape.test.ts`](../../../../pi-bytefly-code/extensions/codebase/view/browse/host-shape.test.ts) holds to it — block
-sequence, each block's primitive and its text, never the markup, which differs on the ids and wrappers
-each page owns. A page that serves the walk's vocabulary serves `MARKDOWN_WALK_SHAPE` and not the whole
+string emitter is held to it — block sequence, each block's primitive and its text, never the markup,
+which differs on the ids and wrappers each page owns. A page that serves the walk's vocabulary serves `MARKDOWN_WALK_SHAPE` and not the whole
 table: `block.wrapper` is the review's box, and a page that does not wear it must not be made to serve
 its rule.
 
@@ -274,8 +266,7 @@ measure; a page that wants one caps its own content box, and the `--measure-*` p
 (`#1522`). No API carries a width. The walk writes no width, nothing in the
 kit measures a box, and no page's client queries a document's box; `no-measure` is that law, and it
 holds the kit, every page's client and the walk at once. The table is a vocabulary and never a
-measurement — `host-shape.test.ts` proves each name has a rule in the sheet that serves it, and that
-neither host types a name again.
+measurement — each name has a rule in the sheet that serves it, and neither host types a name again.
 
 ### A fence folds at its spaces
 
@@ -351,10 +342,7 @@ the team page instead of the plan page alone). A page asks only for a target of 
 ## Tests
 
 [`web.test.ts`](./web.test.ts) pins the token anchors, each emitted block, and the layer order;
-[`palette.test.ts`](./palette.test.ts) reads the pair table in
-[`test/helpers/palette-contrast.ts`](../../../../../test/helpers/palette-contrast.ts) against both
-appearances; [`media.test.ts`](./media.test.ts), [`shell.test.ts`](./shell.test.ts),
-[`sheet.test.ts`](./sheet.test.ts),
-[`vocabulary.test.ts`](./vocabulary.test.ts) and [`app-head.test.ts`](./app-head.test.ts) hold the
-rest; the tone cascade is measured in the browser at `web-e2e/tests/codebase/tone.e2e.ts` (#1838). A page's suite adds its own: the stylesheet is shipped once, and the ids its client greps for
+[`media.test.ts`](./media.test.ts), [`sheet.test.ts`](./sheet.test.ts) and
+[`app-head.test.ts`](./app-head.test.ts) hold the rest; the tone cascade is measured in the browser
+at `web-e2e/tests/codebase/tone.e2e.ts` (#1838). A page's suite adds its own: the stylesheet is shipped once, and the ids its client greps for
 exist in the markup.

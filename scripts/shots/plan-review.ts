@@ -22,10 +22,48 @@ import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { createPlanWebReview } from "@gavin-hu/pi-bytefly/extensions/plan/web.ts";
 import { parseShotArgs, runCli } from "../cli.ts";
-import { testMountSource } from "../../test/helpers/serve.ts";
+import type { HttpMount, MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { type ServedServer, serveHttp } from "@gavin-hu/pi-bytefly/extensions/serve/serve.ts";
 import { sectionDigests } from "@gavin-hu/pi-bytefly/extensions/plan/doc/digest.ts";
 import { captureStore, draftSeed, samplePlan, storedPlan } from "./plan-review-capture.ts";
 import { type PageShotOptions, capturePage } from "../capture/page.ts";
+/** A mount source for the review page: one OS-chosen port, started on the first request. */
+function testMountSource(): MountSource {
+	let server: Promise<ServedServer> | undefined;
+	let active = 0;
+	return async (spec) => {
+		server ??= serveHttp({ ports: [0] });
+		const bound = await server;
+		const mounted = bound.mount({
+			prefix: spec.prefix,
+			handler: spec.handler,
+			...(spec.maxBodyBytes === undefined ? {} : { maxBodyBytes: spec.maxBodyBytes }),
+			...(spec.idle === undefined ? {} : { idle: spec.idle }),
+			...(spec.timer === undefined ? {} : { timer: spec.timer }),
+			...(spec.retryMs === undefined ? {} : { retryMs: spec.retryMs }),
+		});
+		if (mounted === undefined) return { kind: "refused", reason: `${spec.prefix} is already served` };
+		active += 1;
+		let released = false;
+		const mount: HttpMount = {
+			base: mounted.base,
+			origin: mounted.origin,
+			port: mounted.port,
+			release: async () => {
+				if (released) return;
+				released = true;
+				try {
+					await mounted.release();
+				} finally {
+					active -= 1;
+					if (active === 0) server = undefined;
+				}
+			},
+		};
+		return { kind: "mounted", mount };
+	};
+}
+
 /** Which role's page to capture. */
 export type ShotRole = "owner" | "viewer";
 

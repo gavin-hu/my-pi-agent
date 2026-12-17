@@ -70,7 +70,7 @@ prices   cached 2h ago   ~/.pi/agent/prices.json   1,204 models
 3. Serve the cache when it is younger than a day, before any fetch is attempted. — gate: `bun test extensions/bytefly/footer/`
 4. Refresh in the background when it is stale, cancellably, keeping the served table until the new
    one lands. — gate: `bun test extensions/bytefly/footer/`
-5. Document the file under `Configuration`, and the fallback chain it belongs to. — gate: `bun test test/`
+5. Document the file under `Configuration`, and the fallback chain it belongs to. — gate: `bun test packages/pi-bytefly/extensions/plan/`
 
 ## Files
 

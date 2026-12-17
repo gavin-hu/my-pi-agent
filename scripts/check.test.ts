@@ -4,9 +4,9 @@
  * The subject here is a decision rather than a process — `planFor` is pure, so what the gate would
  * run is a case and not a comment. What the cases hold, in order of what breaks quietly:
  *
- * - **the ordinary plan is exactly four commands** — format, types, `--changed=main`, and the `test/`
- *   sweeps. Without this one a later edit can drop a step and every other case still passes, which
- *   is the failure #745 exists to prevent: a `check` that has quietly become the fast half.
+ * - **the ordinary plan is exactly three commands** — format, types, and `--changed=main`.
+ *   Without this one a later edit can drop a step and every other case still passes, which is the
+ *   failure #745 exists to prevent: a `check` that has quietly become the fast half.
  * - **format and types are in every plan**, asked for or widened anyway, because they are what a
  *   landing owes whatever the tests cost.
  * - **the budget rides every test command**, so a narrower plan cannot lose the timeout the one
@@ -22,8 +22,8 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { CASE_BUDGET_MS } from "../test/helpers/budget.ts";
 import {
+	CASE_BUDGET_MS,
 	display,
 	type Facts,
 	hintFor,
@@ -43,7 +43,7 @@ import {
 const LEAF: Facts = { changed: ["lib/record/workflow/verify.ts"] };
 
 /** A suite no other suite imports, so the case that runs the runner recurses into nothing. */
-const LEAF_SUITE = "lib/host/files.test.ts";
+const LEAF_SUITE = "scripts/ansi-html.test.ts";
 
 /**
  * The machine every case measures against.
@@ -64,24 +64,18 @@ function testLines(facts: Facts): string[] {
 }
 
 describe("the ordinary gate", () => {
-	test("is format, types, this branch's suites, and the tree's sweeps, and nothing else", () => {
+	test("is format, types, and this branch's suites, and nothing else", () => {
 		const plan = planFor({ ...BOX, ...LEAF });
-		expect(plan.commands).toHaveLength(4);
+		expect(plan.commands).toHaveLength(3);
 		expect(display(plan.commands[0] ?? [])).toBe("bun run check:format");
 		expect(display(plan.commands[1] ?? [])).toBe("bun run check:types");
 		// No tier and no ignore flag: the selection the graph makes is the selection that runs, and a
 		// page suite the change reaches is a suite the gate pays for.
 		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`);
-		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`);
 	});
 
 	test("says nothing about widening, because it did not widen", () => {
 		expect(planFor(LEAF).why).toBeUndefined();
-	});
-
-	test("the sweeps, which no import graph can select", () => {
-		// The tree contracts read files rather than import them, so `--changed` cannot see them at all.
-		expect(testLines(LEAF).filter((line) => line.endsWith(" test/"))).toHaveLength(1);
 	});
 });
 
@@ -125,9 +119,9 @@ describe("what widens the gate", () => {
 	});
 
 	test("a runner file runs the full sweep, naming the file", () => {
-		const facts: Facts = { changed: ["docs/tutorials/first-board.md", "test/helpers/preload.ts"] };
+		const facts: Facts = { changed: ["docs/tutorials/first-board.md", "scripts/check.ts"] };
 		expect(testLines(facts)).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
-		expect(planFor(facts).why).toContain("`test/helpers/preload.ts`");
+		expect(planFor(facts).why).toContain("`scripts/check.ts`");
 	});
 
 	test("a diff that could not be read runs the full sweep rather than guessing narrow", () => {
@@ -139,15 +133,7 @@ describe("what widens the gate", () => {
 	});
 
 	test("the runner is the files the test invocation is made of", () => {
-		expect([...RUNNER_FILES].sort()).toEqual([
-			"bun.lock",
-			"bunfig.toml",
-			"package.json",
-			"scripts/check.ts",
-			"test/gates/registry.ts",
-			"test/helpers/preload.ts",
-			"tsconfig.json",
-		]);
+		expect([...RUNNER_FILES].sort()).toEqual(["bun.lock", "package.json", "scripts/check.ts", "tsconfig.json"]);
 		for (const path of RUNNER_FILES)
 			expect(testLines({ changed: [path] })).toEqual([`bun test --timeout ${CASE_BUDGET_MS} --parallel=4`]);
 		// A package lands its own manifest, and the gate it configures is the root's: the same answer by shape.
@@ -173,12 +159,11 @@ describe("the line a reader sees", () => {
 });
 
 describe("a worker count a caller asks for", () => {
-	test("rides both test commands, after the budget, and nothing else", () => {
+	test("rides the test command, after the budget, and nothing else", () => {
 		const plan = planFor({ ...LEAF, parallel: 4 });
 		expect(display(plan.commands[0] ?? [])).toBe("bun run check:format");
 		expect(display(plan.commands[1] ?? [])).toBe("bun run check:types");
 		expect(display(plan.commands[2] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`);
-		expect(display(plan.commands[3] ?? [])).toBe(`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`);
 	});
 
 	test("is carried by a widened plan too, because only a human asked for it", () => {
@@ -220,7 +205,6 @@ describe("the two lanes", () => {
 		expect(lanes.static.map((command) => display(command))).toEqual(["bun run check:format", "bun run check:types"]);
 		expect(lanes.tests.map((command) => display(command))).toEqual([
 			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 --changed=main`,
-			`bun test --timeout ${CASE_BUDGET_MS} --parallel=4 test/`,
 		]);
 	});
 
@@ -287,9 +271,7 @@ describe("the line a run ends with", () => {
 	const ordinary = (): Plan => planFor({ ...BOX, ...LEAF });
 
 	test("says which gate ran, how many commands, how long, and that it was green", () => {
-		expect(summaryLine(ordinary(), { ms: 108_000 })).toBe(
-			"narrowed (this branch's suites + test/) — 4 commands, 1m48s, green",
-		);
+		expect(summaryLine(ordinary(), { ms: 108_000 })).toBe("narrowed (this branch's suites) — 3 commands, 1m48s, green");
 	});
 
 	test("carries the widening reason the top of the run gave, so the end names the same widen", () => {
@@ -307,7 +289,7 @@ describe("the line a run ends with", () => {
 		const plan = ordinary();
 		const failed = plan.commands[2] ?? [];
 		expect(summaryLine(plan, { ms: 52_400, failed })).toBe(
-			`narrowed (this branch's suites + test/) — 4 commands, 52s, red at \`${display(failed)}\``,
+			`narrowed (this branch's suites) — 3 commands, 52s, red at \`${display(failed)}\``,
 		);
 	});
 

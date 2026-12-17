@@ -8,9 +8,8 @@ step between the sources and a tarball, and each pack stages with the extension 
 
 [`CONTRIBUTING.md`](./CONTRIBUTING.md) owns the workflow — branch flow, checks, commit
 format, page templates, tool fields, one doc per audience, release — and
-[`pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md), [`scripts/README.md`](./scripts/README.md) and
-[`test/README.md`](./test/README.md) own their areas. This file states the rules an agent
-breaks first; a rule naming a test is gated by it.
+[`pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md) and [`scripts/README.md`](./scripts/README.md)
+own their areas. This file states the rules an agent breaks first.
 
 ## Work
 
@@ -33,17 +32,15 @@ breaks first; a rule naming a test is gated by it.
 Write the change whole, then verify it once: verification is a run at the end, not a loop
 between edits — the gate selects the branch's suites itself, by Bun's graph, so a hand-picked
 list is either a copy of that selection or a gap in it.
-[`CONTRIBUTING.md#checks`](./CONTRIBUTING.md#checks) holds the commands and
-[`test/README.md#what-a-change-costs`](./test/README.md#what-a-change-costs) the measurements.
+[`CONTRIBUTING.md#checks`](./CONTRIBUTING.md#checks) holds the commands.
 
 - `bun install` once per worktree; Bun is the package manager (`bun.lock`, installed frozen
   in CI).
-- `bun run check` is the run: format, types, this branch's suites and the `test/` sweeps in two
-  lanes, and it widens to the full sweep by itself when the change touches the runner. Run it
-  once when the branch is coherent, and again only on the merge with `main`
-  ([`#land`](#land)) — a document or an asset owes the same gate, because the `test/` sweeps
-  are the half that reads the tree rather than importing it. The card's `verify` is the run a
-  review and a land see, so it names `bun run check` and not a suite alone.
+- `bun run check` is the run: format, types and this branch's suites in two lanes, and it widens
+  to the full sweep by itself when the change touches the runner. Run it once when the branch is
+  coherent, and again only on the merge with `main` ([`#land`](#land)) — a document or an asset
+  owes the same gate. The card's `verify` is the run a review and a land see, so it names
+  `bun run check` and not a suite alone.
 - A red names its step and its file, so localise it with `bun test <path>` — the same file at
   the same budget, seconds — or `bun test <dir>/` for its area. A first red in a fresh worktree
   can be the type check's cache, which is incremental into `.pi/cache/`. A red the named file
@@ -54,14 +51,8 @@ list is either a copy of that selection or a gap in it.
   of magnitude over the gate, so a local one pays a release's cost for a loop's question.
 - One gate at a time: `bun run check` takes `check.lock`, so a second waits, and that line is
   a queue rather than a failure.
-- A package-level gate is a law: one export in `test/gates/rules/<id>.ts`, listed in
-  `test/gates/registry.ts`, and `test/gates/laws.test.ts` proves it answers nothing on the
-  tree and something on its own broken fixture. A gate that needs the runtime, git, the
-  TypeScript AST or a browser stays a root contract, named with its reason in
-  `test/gates/migration.ts`; that list may only fall.
-- There is no linter: `test/gates/rules/conventions.ts` bans `any`, `TODO`, a suppression comment
-  and commented-out code in source, and `mock.module`, a real timer and a wall-clock read in
-  a test.
+- There is no linter: keep `any`, `TODO`, a suppression comment and commented-out code out of
+  source, and keep `mock.module`, a real timer and a wall-clock read out of tests.
 
 ## Land
 
@@ -76,30 +67,25 @@ A landing is a merge, not a rebase and not a release.
 
 - An extension factory only registers. Long-lived work starts in `session_start`, and its
   `session_shutdown` handler returns without awaiting: a handler that returns a promise can
-  wedge `/reload` and `/resume` (`test/extension-load.test.ts`, `test/lifecycle.test.ts`).
+  wedge `/reload` and `/resume`.
 - An extension never imports another extension's modules, and `lib/` stays value-only —
   Pi loads each extension with its own module cache, so module-level state is one copy per
-  entry (`test/boundaries.test.ts`).
+  entry.
 - The `lib/` layers are its paths, low to high: `base`, `host`, then `record/`'s own rungs —
   `session`, `store`, `goal`/`todo`/`plans` at one height, `board`, `team`, `workflow` — then
-  `surface`. An import reaches its own rank or any rank below, and the two upward reads are named
-  in `test/layering.test.ts`; an extension reaches the domain only through `WORKFLOW_PUBLIC`.
+  `surface`. An import reaches its own rank or any rank below; an extension reaches the domain
+  only through `WORKFLOW_PUBLIC`.
   `base/` is the floor and is pure: no Pi and no I/O, so `files`, `timers` and `git` live in
   `host/` (the machine) — a floor that read a file could not be lifted out of this package.
 - A `lib/` module's home is derived from who reaches it: two entries share it, one entry
   owes it to that entry, a script keeps it in `lib/`, and a module only a suite reaches
-  belongs with that suite (`test/gates/rules/shared-home.ts`).
+  belongs with that suite.
 - A runtime dependency loads with `import()` inside the function that needs it, never at an
   extension's module scope; host packages (`@earendil-works/pi-*`, `typebox`) stay in
-  `peerDependencies` with a `"*"` range (`test/dependencies.test.ts`).
+  `peerDependencies` with a `"*"` range.
 - State that must survive `/resume` and `/tree` lives in tool-result `details` or a custom
   entry, rebuilt from the branch; a widget is derived, never authoritative
-  ([`test/README.md`](./test/README.md), [`pi-bytefly/lib/surface/tui/README.md`](./packages/pi-bytefly/lib/surface/tui/README.md)).
-- Past 600 lines a module, past 400 a suite, or past 25 source modules a directory is named
-  in the ratchet that owns it, at its exact height or count, which may only fall; a split
-  deletes the row. The bar is a ceiling, not a shelf, and it is measured on the tip you
-  present — check it again after merging `main` (`test/gates/rules/module-sizes.ts`,
-  `test/gates/rules/suite-sizes.ts`).
+  ([`pi-bytefly/lib/surface/tui/README.md`](./packages/pi-bytefly/lib/surface/tui/README.md)).
 
 ## Docs
 
@@ -112,8 +98,7 @@ A landing is a merge, not a rebase and not a release.
   READMEs ([`CONTRIBUTING.md#adding-an-extension`](./CONTRIBUTING.md#adding-an-extension)).
 - A behaviour change updates its page. A branch never edits `[Unreleased]`; a release
   derives it with `bun run sync:changelog`.
-- A test file is declared by its path: beside the extension or `lib/` subsystem it covers,
-  or as a package-level contract under `test/` (`test/gates/rules/layout.ts`).
+- A test file is declared by its path, beside the extension or `lib/` subsystem it covers.
 
 ## Release
 

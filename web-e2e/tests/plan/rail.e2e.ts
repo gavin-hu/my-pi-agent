@@ -3,8 +3,8 @@
  *
  * Carries the retired browser suites `web-rail.test.ts` (its geometry/rows cases),
  * `web-column.test.ts` and `web-outline-live.test.ts` (its scroll-mark cases). The old
- * `drawnReview` stall/retry cases and `retryLine` case proved the retired `test/helpers/plan-browser.ts`
- * helper and retired with it.
+ * `drawnReview` stall/retry cases and `retryLine` case proved the retired plan-browser helper and
+ * retired with it.
  */
 
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";

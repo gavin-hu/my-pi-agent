@@ -76,7 +76,7 @@ jobs:
 
       # The tag, not the branch: what is published is what was tagged and tested.
       # `fetch-depth: 0` and `fetch-tags` bring the history and tags that the
-      # ancestry check and `test/release.test.ts` need.
+      # ancestry check needs.
       - uses: actions/checkout@v4
         with:
           ref: v${{ inputs.version }}

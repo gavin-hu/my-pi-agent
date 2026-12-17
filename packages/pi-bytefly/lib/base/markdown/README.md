@@ -48,5 +48,4 @@ so inline is the whole of it, and a block is the emitter's own half.
 ## Tests
 
 [`scan.test.ts`](./scan.test.ts) holds the boundary cases a block has — a fence, a table, a
-comment's anchor — and `test/spliced-bodies.test.ts` holds `INLINE_MARKDOWN_JS` to what a spliced
-body may spell.
+comment's anchor — and keep `INLINE_MARKDOWN_JS` to what a spliced body may spell.

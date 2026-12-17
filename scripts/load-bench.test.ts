@@ -10,8 +10,7 @@
 
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { manifestEntries } from "../test/helpers/graph.ts";
-import { reading } from "./load-bench.ts";
+import { manifestEntries, reading } from "./load-bench.ts";
 
 const ROOT = join(import.meta.dir, "..");
 
