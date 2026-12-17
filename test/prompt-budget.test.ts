@@ -188,13 +188,15 @@ const CEILINGS: readonly Ceiling[] = [
 	// 4,521 → 4,510 for #1418; 4,510 → 4,508 for #1426: fields say when a verb refuses them.
 	// 5,945 for the `reason` field the park publishes: the escalation code vocabulary in the schema.
 	// 5,945 → 5,928 for #1776: `paths` gains "`[]` clears`, paid by guideline 3's tail (322 → 246, 106 → 104).
-	{ tool: "card", max: 5_928, guidelines: 246, longest: 104 },
+	// 5,928 → 5,924 for #1841: the route and conditional round rule rewritten, paid by trimmed verb docs.
+	{ tool: "card", max: 5_924, guidelines: 239, longest: 97 },
 	// 2,095 was the reader alone: ten verbs, one path field, and a description that listed them by hand.
 	// The write half measures 3,229, and the raise is what it buys: six verbs with the doc sentence each
 	// one publishes, four bounded fields, and a description generated from the table instead of written
 	// beside it — so every word of the growth is a fact the model reads nowhere else, and deleting one
 	// here would delete a field's own sentence. Guidelines 194 (three bullets), longest 71.
-	{ tool: "git", max: 3_229, guidelines: 194, longest: 71 },
+	// 3,229 → 3,204 for #1841: the round clause left the third guideline, so guidelines fell to 169.
+	{ tool: "git", max: 3_204, guidelines: 169, longest: 65 },
 	// 3,111 before the verb list stopped being written twice; 2,349 after `claim`/`reclaim` left;
 	// 2,335 when `action` became a string enum and the bus's bounds moved into the schema.
 	// 2,135 before the parameters stopped restating the description; 2,159 after #748's bounds;
@@ -215,7 +217,8 @@ const CEILINGS: readonly Ceiling[] = [
 	// arrived, and the description, the `action` doc and the second bullet were rewritten to pay for
 	// the exchange, so the surface fell by a character rather than keeping the old number.
 	// 2,811 for the `reason` field the person-addressed send publishes: its vocabulary and condition.
-	{ tool: "team", max: 2_811, guidelines: 202, longest: 65 },
+	// 2,811 → 2,799 for #1841: the description names the off-team membership doors and `to` names the roles.
+	{ tool: "team", max: 2_799, guidelines: 184, longest: 55 },
 	// 5,575 -> 5,132 when the promise became four schema fields and the 39-line example left the
 	// description for the context injected while planning: the shape is read where it is written.
 	// 5,132 -> 3,576 at #1303: `exit` became the ask and the sign, so the paragraph describing its
@@ -306,6 +309,28 @@ describe("the always-on tool surfaces", () => {
 			}
 		}
 		expect(offenders).toEqual([]);
+	});
+});
+
+describe("the generic tool surfaces", () => {
+	test("carry no round vocabulary", async () => {
+		// `git`, `todo`, `subagent` and `worktree` are offered outside any round, so a round word
+		// in one of them teaches a door or a gate a solo session does not have.
+		const roundWord =
+			/\b(cards?|boards?|rounds?|teams?|seats?|lanes?|backlogs?|executes?|claims?|parks?|sweeps?|mails?|peers?|signs?|lands?)\b/i;
+		const offenders: string[] = [];
+		for (const name of ["git", "todo", "subagent", "worktree"]) {
+			const tool = await toolNamed(name);
+			const text = [
+				tool.description,
+				tool.promptSnippet,
+				tool.promptGuidelines.join("\n"),
+				JSON.stringify(tool.parameters ?? {}),
+			].join("\n");
+			const match = text.match(roundWord);
+			if (match !== null) offenders.push(`${name}: ${match[0]}`);
+		}
+		expect(offenders, "a generic tool must not teach the round").toEqual([]);
 	});
 });
 
