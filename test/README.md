@@ -174,9 +174,8 @@ is not on this list because it is not a cost: a file, and a queue.
 file — one `realTree()` walk is 272 ms, and a browser file pays its slot's connect and a tab (~270 ms)
 before its first case — so a suite is split when a capability needs a different fixture, and the
 400-line bar in `test/gates/rules/suite-sizes.ts` is a ceiling on one file rather than a reason to
-split it. The mirror trade does not pay either: merging the browser layer's 41 files back into
-families would save about 13 s of per-file setup against 83 s of case time, and `test/ledger/` pins
-the result anyway.
+split it. The mirror trade does not pay either: merging the browser layer's 19 files back into
+families would save per-file setup against case time, and `test/ledger/` pins the result anyway.
 
 ### A red that will not reproduce
 
@@ -246,24 +245,25 @@ then the tests this branch reaches — its own selection plus the 39 files of `t
 tree and so cannot be selected by a graph. A leaf change is ~9 s; a hub change is as long as the
 branch says. `bun run check:all` adds the full sweep: 9,468 cases in 569 files, 146 s one file at
 a time, which is why CI pays it and a landing does not. The one suite
-that used to own a fifth of that sweep is `extensions/plan/web/web-outline-live.test.ts`: 22.3 s and
-5.6 s alone, before and after it stopped waiting on frames that could not answer. The narrow gate
+that used to own a fifth of that sweep, `extensions/plan/web/web-outline-live.test.ts`, is gone:
+it read 22.3 s and 5.6 s alone before and after it stopped waiting on frames that could not
+answer, and the plan page's browser coverage now lives in `web-e2e` (#1837). The narrow gate
 widens
 to that sweep by itself when the change is the runner's, when there is no branch to narrow against,
 or when `git` cannot say — `scripts/check.ts` decides and `scripts/check.test.ts` holds each answer. So that the answer survives a reader who only sees the end of a run, the gate prints its chain before either lane starts and its own line again at the end: `narrowed` or the widen's reason, the command count, the elapsed time, and the step that went red.
 The browser layer's declaration is the one runner path that is data rather than logic: a row added
 for a suite the branch's own diff names keeps the ordinary chain, and a row removed or moved plans
-the layer it declares — the 41 declared suites as one command — because coverage moved. A change to
+the layer it declares — the 19 declared suites as one command — because coverage moved. A change to
 the registry or to `check.ts` itself still widens, since a law that never ran is worse than a slow
 sweep.
 There is no browser tier. There was — four smoke suites run locally with the layer's other 43
 ignored, one exact `--path-ignore-patterns` path apiece — and it bought a fast local gate by letting
 a suite the landing never ran go red on `main`, which is a trade a gate cannot make. The ordinary
-plan now runs whatever `--changed=main` reaches, all 41 page suites included, so a slow local gate
+plan now runs whatever `--changed=main` reaches, all 19 page suites included, so a slow local gate
 after a new page suite is a fact about the layer rather than a list to curate. `check:all` and every
 widened answer still run the full sweep, and the cost of a hub change is the cost of the layer. The
-team page's browser coverage lives in the isolated `web-e2e` package behind `bun run verify:e2e`,
-not in this layer (#1836).
+team and plan pages' browser coverage lives in the isolated `web-e2e` package behind
+`bun run verify:e2e`, not in this layer (#1836, #1837).
 
 What that used to buy, and no longer does, was a local gate that could be green while the layer was
 red: `card land` pushes before CI runs, so a landing that reaches a page watched the run and said
@@ -650,9 +650,9 @@ test/
     board-browser.ts       # that page in a browser, over a board a suite seeds
     board-dom.ts           # the DOM shape a board suite's page predicates read, and the reads over it
     board-fixture.ts       # the working board the page suites seed through the gates
-                           #   (the team page's browser coverage now lives in `bun run verify:e2e`)
+                           #   (team and plan browser coverage now lives in `bun run verify:e2e`)
     board-flow.ts          # drive a card through the board's gates, for suites about something else
-    plan-view.ts           # the plan review component at a fixed width and row count, for its two suites
+    plan-view.ts           # the plan review component at a fixed width and row count, for the TUI review suites
     tool-block.ts          # a tool drawn through bytefly's frame: the extension set, the render
                            #   context, the widths, and the COLLAPSED_ROWS ceiling table
     serve.ts               # a real server a suite mounts a shipped page on, LAN share

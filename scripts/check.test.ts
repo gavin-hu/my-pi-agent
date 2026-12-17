@@ -214,7 +214,7 @@ describe("a declaration change", () => {
 	});
 
 	test("names the layer it declares, so its command cannot drift from the law's list", () => {
-		expect([...BROWSER_SUITES].length).toBeGreaterThan(40);
+		expect([...BROWSER_SUITES].length).toBeGreaterThan(18);
 		const layer = planFor({ changed: [DECLARATION], selectionRemoved: true }).commands[3] ?? [];
 		for (const path of BROWSER_SUITES) expect(layer).toContain(path);
 	});
