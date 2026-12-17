@@ -8,8 +8,8 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { boardHarness, boardTool } from "../../../../test/helpers/board.ts";
-import { pageWithNoRecording } from "../../../../test/helpers/board-command.ts";
+import { boardHarness, boardTool } from "../../fixtures/board.ts";
+import { pageWithNoRecording } from "../../fixtures/board-command.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { numberedCard } from "../../../../test/helpers/fixtures/board-cards.ts";
@@ -17,7 +17,7 @@ import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { BoardSession } from "./card/session.ts";
 import { NEXT_CANCELLED, NEXT_COMMAND, nextRefusal, registerCommands } from "./commands.ts";
-import { stubDeferred } from "../../../../test/helpers/board.ts";
+import { stubDeferred } from "../../fixtures/board.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

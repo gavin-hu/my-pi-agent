@@ -8,8 +8,8 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { basename, dirname, join } from "node:path";
-import { NOW, offlinePi, openSession, recordOnBus } from "../../../../../test/helpers/board-session.ts";
-import { stubDeferred } from "../../../../../test/helpers/board.ts";
+import { NOW, offlinePi, openSession, recordOnBus } from "../../../fixtures/board-session.ts";
+import { stubDeferred } from "../../../fixtures/board.ts";
 import { tempDir, withEnv } from "../../../../../test/helpers/env.ts";
 import { createFakePi } from "../../../../../test/helpers/fakes.ts";
 import { billingCard } from "../../../../../test/helpers/fixtures/board-cards.ts";

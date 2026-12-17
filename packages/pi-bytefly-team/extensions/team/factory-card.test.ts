@@ -12,7 +12,7 @@ import { ENV_DISABLED_EXTENSIONS } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { PLAN_MODE_ENTRY_TYPE } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import { GLYPHS, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { BoardSession } from "./card/session.ts";
-import { stubSession } from "../../../../test/helpers/board.ts";
+import { stubSession } from "../../fixtures/board.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { tempDir, withEnv } from "../../../../test/helpers/env.ts";
 import { takeSeat } from "./card/seat-text.ts";

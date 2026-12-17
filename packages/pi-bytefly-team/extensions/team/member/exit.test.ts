@@ -11,11 +11,11 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import type { Unregistered } from "../session/client.ts";
 import { actorOf } from "../roster/who.ts";
-import { advance } from "../../../../../test/helpers/board-flow.ts";
-import { takeSeatFor } from "../../../../../test/helpers/board.ts";
+import { advance } from "../../../fixtures/board-flow.ts";
+import { takeSeatFor } from "../../../fixtures/board.ts";
 import { registeredRecord } from "../../../../../test/helpers/bus.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
-import { teamCommandHarness } from "../../../../../test/helpers/team.ts";
+import { teamCommandHarness } from "../../../fixtures/team.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

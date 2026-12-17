@@ -24,11 +24,11 @@ import type { LandSeat } from "./card/land-door.ts";
 import { landCardDoor } from "./card/land-door.ts";
 import { promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { SEAT_VERSION, type SeatNamer, type SeatRead } from "./card/seat-text.ts";
-import { bench, claimedWithContract, type Session, seal } from "../../../../test/helpers/board-signs.ts";
+import { bench, claimedWithContract, type Session, seal } from "../../fixtures/board-signs.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { execP, gitOk, makeRepo, makeTempTracker } from "../../../../test/helpers/git.ts";
-import { type Answer, BRANCH, CARD, cleanLanding, fakeGit, REVIEWED } from "../../../../test/helpers/land-git.ts";
+import { type Answer, BRANCH, CARD, cleanLanding, fakeGit, REVIEWED } from "../../fixtures/land-git.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

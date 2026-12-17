@@ -13,8 +13,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { boardHarness, boardTool } from "../../../../test/helpers/board.ts";
-import { fakeBoardPage, fakeBoardSession, runBoard as run } from "../../../../test/helpers/board-command.ts";
+import { boardHarness, boardTool } from "../../fixtures/board.ts";
+import { fakeBoardPage, fakeBoardSession, runBoard as run } from "../../fixtures/board-command.ts";
 import type { BoardStore } from "./card/door.ts";
 import type { BoardPage, StaleDrop } from "./page.ts";
 

@@ -12,12 +12,12 @@ import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { LandSeat, LandStore } from "./card/land-door.ts";
 import { landCardDoor } from "./card/land-door.ts";
 import { LEASE_MS, SEAT_VERSION, type SeatHolder, type SeatNamer, type SeatRead } from "./card/seat-text.ts";
-import { signBus } from "../../../../test/helpers/board-signs.ts";
+import { signBus } from "../../fixtures/board-signs.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
 import { boardCard } from "../../../../test/helpers/fixtures/board-cards.ts";
 import { personActor, promiseEvidence } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
-import { cleanLanding, fakeGit, REVIEWED } from "../../../../test/helpers/land-git.ts";
+import { cleanLanding, fakeGit, REVIEWED } from "../../fixtures/land-git.ts";
 
 const temps = makeTempTracker();
 afterAll(() => temps.flush());

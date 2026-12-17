@@ -8,11 +8,11 @@
  */
 
 import { afterAll, describe, expect, test } from "bun:test";
-import { claimsBus } from "../../../../test/helpers/claims.ts";
-import { LINES, writePlan } from "../../../../test/helpers/board-tools.ts";
-import { boardTool, seatedHarness, signAsPerson } from "../../../../test/helpers/board.ts";
-import { bench, claimedWithContract, flushFixture } from "../../../../test/helpers/board-signs.ts";
-import { executableWith, signingBoard } from "../../../../test/helpers/board-command.ts";
+import { claimsBus } from "../../fixtures/claims.ts";
+import { LINES, writePlan } from "../../fixtures/board-tools.ts";
+import { boardTool, seatedHarness, signAsPerson } from "../../fixtures/board.ts";
+import { bench, claimedWithContract, flushFixture } from "../../fixtures/board-signs.ts";
+import { executableWith, signingBoard } from "../../fixtures/board-command.ts";
 import { tempDir } from "../../../../test/helpers/env.ts";
 import { makeTempTracker } from "../../../../test/helpers/git.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";

@@ -12,7 +12,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import type { BoardStore } from "./card/door.ts";
-import { seatedHarness } from "../../../../test/helpers/board.ts";
+import { seatedHarness } from "../../fixtures/board.ts";
 import {
 	bench,
 	claimedWithContract,
@@ -22,8 +22,8 @@ import {
 	type Sent,
 	signBus,
 	signSession,
-} from "../../../../test/helpers/board-signs.ts";
-import { signingBoard } from "../../../../test/helpers/board-command.ts";
+} from "../../fixtures/board-signs.ts";
+import { signingBoard } from "../../fixtures/board-command.ts";
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 
 afterAll(flushFixture);

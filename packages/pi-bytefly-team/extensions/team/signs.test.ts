@@ -19,7 +19,7 @@ import {
 	PEER,
 	seal,
 	type Sent,
-} from "../../../../test/helpers/board-signs.ts";
+} from "../../fixtures/board-signs.ts";
 
 import { boardResultText } from "../../../../test/helpers/fixtures/board-cards.ts";
 
