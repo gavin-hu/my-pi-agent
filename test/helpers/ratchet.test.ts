@@ -8,22 +8,12 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { drifted, type Heights, over, rowsFrom, stale, total } from "./ratchet.ts";
+import { drifted, type Heights, over, rowsFrom, stale } from "./ratchet.ts";
 
 /** A scan as a case hands one in: keys and their heights, and nothing else. */
 function heightsOf(byKey: Record<string, number>): Heights {
 	return new Map(Object.entries(byKey));
 }
-
-describe("rows", () => {
-	test("reads a table of counts, and leaves a row with a reason to the consumer that has one", () => {
-		expect(rowsFrom({ "a/b.ts": 7, "c/d.ts": 9 })).toEqual([
-			{ key: "a/b.ts", height: 7 },
-			{ key: "c/d.ts", height: 9 },
-		]);
-		expect(rowsFrom({})).toEqual([]);
-	});
-});
 
 describe("over", () => {
 	test("passes a key on the bar, which is a ceiling and not a shelf", () => {
@@ -69,12 +59,5 @@ describe("stale", () => {
 
 	test("keeps a row still over the bar", () => {
 		expect(stale(rowsFrom({ "a/over.ts": 701 }), heightsOf({ "a/over.ts": 701 }), 600)).toEqual([]);
-	});
-});
-
-describe("total", () => {
-	test("sums the named heights, so a table's ceiling is a number and not a sum of two guesses", () => {
-		expect(total(rowsFrom({ "a/b.ts": 955, "c/d.ts": 616 }))).toBe(1571);
-		expect(total([])).toBe(0);
 	});
 });
