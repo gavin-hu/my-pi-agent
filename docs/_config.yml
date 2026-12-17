@@ -15,7 +15,7 @@ baseurl: "/my-pi-agent"
 
 # The GoatCounter account the pageviews are counted on, as a bare host: the head builds the
 # counting URL from it (`https://{{ site.goatcounter }}/count`), so an empty value would render
-# `https:///count` on every page. `test/site-docs.test.ts` holds both facts.
+# `https:///count` on every page.
 goatcounter: gavin-hu.goatcounter.com
 
 markdown: kramdown

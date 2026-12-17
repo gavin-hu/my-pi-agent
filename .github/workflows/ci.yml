@@ -33,8 +33,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      # `release.test.ts` compares the package version with the newest tag, so
-      # the checkout needs the tags a shallow clone omits.
+      # Full history so anything that reads the repository's history sees it.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -64,8 +63,7 @@ jobs:
       # The default shell per OS is intentional: forcing bash on Windows would
       # reintroduce Git-Bash path conversion, which is itself platform-specific.
       # format:check, typecheck, and the full sweep — `check:all`, because a runner
-      # pays this once and a landing pays the narrow `check`. `test/release.test.ts`
-      # matches the `bun run check` prefix, so the longer name keeps that case green.
+      # pays this once and a landing pays the narrow `check`.
       - name: Run checks
         run: bun run check:all --parallel=1
 
@@ -92,8 +90,7 @@ jobs:
   # Proves the package against the newest published Pi, not the versions the
   # lockfile pinned. Peer ranges stay "*" because the host supplies them, so this
   # job is the record of what the package was tested against: it prints the
-  # resolved peer versions before running, and `test/extension-load.test.ts` loads
-  # every extension through the fake runtime in the same run.
+  # resolved peer versions before running the gate against them.
   compat:
     name: compat (newest pi peers)
     # Deliberately not on PRs: a Pi release landing overnight must not fail a
@@ -105,7 +102,6 @@ jobs:
     # here would otherwise sit until GitHub's six-hour default.
     timeout-minutes: 20
     steps:
-      # `test/release.test.ts` compares the package version with the newest tag.
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

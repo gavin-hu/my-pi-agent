@@ -6,24 +6,196 @@
  * and the package's load cost is the sum of what each entry drags in. This script
  * asks two different questions about that cost, and keeps them apart:
  *
- * - **Deterministic, and gated:** how many local modules an entry statically
- *   evaluates, and which modules more than one entry evaluates. `test/helpers/graph.ts` walks
- *   the graph, `ENTRY_BUDGET` in `test/dependencies.test.ts` holds each entry's height, and
- *   `bun run check` fails the entry that crosses it. Nothing here gates on time.
+ * - **Deterministic, and read here:** how many local modules an entry statically
+ *   evaluates, and which modules more than one entry evaluates. This script walks the graph
+ *   itself. Nothing here gates on time.
  * - **Wall-clock, and read by a person:** what those modules cost to transform and
  *   evaluate. The host packages are warmed in the child first, because every
  *   session pays them once whatever this package does; the number that varies is
  *   the entry's own graph.
  *
  *   load-bench.ts              the tables above
- *   test/helpers/graph.ts      the walk both this and the gate read
+ *   reading() below           the walk this script reads
  */
 
 import { spawnSync } from "node:child_process";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import type { Node } from "typescript";
+import {
+	createSourceFile,
+	forEachChild,
+	isCallExpression,
+	isExportDeclaration,
+	isExternalModuleReference,
+	isImportDeclaration,
+	isImportEqualsDeclaration,
+	isNamespaceImport,
+	isStringLiteral,
+	ScriptTarget,
+	SyntaxKind,
+} from "typescript";
 import { displayPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { entryName, manifestEntries, packageOf, staticGraph, staticSpecifiers } from "../test/helpers/graph.ts";
 import { printTable } from "./cli.ts";
+
+/** The repository root this script reads. */
+const repo = join(import.meta.dir, "..");
+
+/** The package name of each manifest, for resolving workspace specifiers. */
+function packageRoots(): Array<{ name: string; root: string }> {
+	const roots: Array<{ name: string; root: string }> = [];
+	const readName = (path: string): string | undefined => {
+		try {
+			const parsed = JSON.parse(readFileSync(path, "utf-8")) as { name?: unknown };
+			return typeof parsed.name === "string" ? parsed.name : undefined;
+		} catch {
+			return undefined;
+		}
+	};
+	const rootName = readName(join(repo, "package.json"));
+	if (rootName !== undefined) roots.push({ name: rootName, root: "" });
+	const packagesDir = join(repo, "packages");
+	if (existsSync(packagesDir)) {
+		for (const dir of readdirSync(packagesDir).sort()) {
+			const name = readName(join(packagesDir, dir, "package.json"));
+			if (name !== undefined) roots.push({ name, root: `packages/${dir}` });
+		}
+	}
+	return roots;
+}
+
+/** Whether an import or re-export loads a runtime value (a bare `import "x"` does). */
+function bindsValue(node: Node): boolean {
+	if (isExportDeclaration(node)) return !node.isTypeOnly;
+	if (!isImportDeclaration(node)) return true;
+	const clause = node.importClause;
+	if (!clause) return true;
+	if (clause.isTypeOnly) return false;
+	if (clause.name) return true;
+	const named = clause.namedBindings;
+	if (!named) return false;
+	if (isNamespaceImport(named)) return true;
+	return named.elements.some((element) => !element.isTypeOnly);
+}
+
+/** One specifier a module names: where it is, what it says, and whether it loads a value. */
+interface ImportEdge {
+	line: number;
+	specifier: string;
+	loadsValue: boolean;
+	deferred: boolean;
+}
+
+/** Every specifier one module names, in source order. */
+function importEdges(file: string): ImportEdge[] {
+	const source = createSourceFile(file, readFileSync(file, "utf-8"), ScriptTarget.Latest, true);
+	const found: ImportEdge[] = [];
+	const lineOf = (node: Node): number => source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1;
+	const visit = (node: Node): void => {
+		if (isImportDeclaration(node) || isExportDeclaration(node)) {
+			const specifier = node.moduleSpecifier;
+			if (specifier && isStringLiteral(specifier))
+				found.push({ line: lineOf(node), specifier: specifier.text, loadsValue: bindsValue(node), deferred: false });
+		} else if (isImportEqualsDeclaration(node) && isExternalModuleReference(node.moduleReference)) {
+			const expression = node.moduleReference.expression;
+			if (isStringLiteral(expression))
+				found.push({ line: lineOf(node), specifier: expression.text, loadsValue: true, deferred: false });
+		} else if (isCallExpression(node) && node.expression.kind === SyntaxKind.ImportKeyword) {
+			const argument = node.arguments[0];
+			if (argument !== undefined && isStringLiteral(argument))
+				found.push({ line: lineOf(node), specifier: argument.text, loadsValue: false, deferred: true });
+		}
+		forEachChild(node, visit);
+	};
+	forEachChild(source, visit);
+	return found;
+}
+
+/** The specifiers one module loads at import time. */
+function staticSpecifiersOf(file: string): string[] {
+	return importEdges(file)
+		.filter((edge) => edge.loadsValue)
+		.map((edge) => edge.specifier);
+}
+
+/** The package a bare specifier names, or `null` for a path or a host built-in. */
+function packageOf(specifier: string): string | null {
+	if (specifier.startsWith(".") || specifier.startsWith("/")) return null;
+	if (specifier.startsWith("node:") || specifier.startsWith("bun:")) return null;
+	const parts = specifier.split("/");
+	if (specifier.startsWith("@")) return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : null;
+	return parts[0] || null;
+}
+
+let knownRoots: Array<{ name: string; root: string }> | undefined;
+
+/** The file a workspace package's own specifier names, or `null` for a host package or a stranger. */
+function resolvePackage(specifier: string): string | null {
+	const name = packageOf(specifier);
+	if (name === null) return null;
+	knownRoots ??= packageRoots();
+	const pkg = knownRoots.find((entry) => entry.name === name);
+	if (pkg === undefined) return null;
+	const rest = specifier.slice(name.length + 1);
+	if (rest === "") return null;
+	const base = pkg.root === "" ? rest : `${pkg.root}/${rest}`;
+	const at = join(repo, base);
+	for (const candidate of [at, `${at}.ts`, `${at}.tsx`, join(at, "index.ts")]) {
+		if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+	}
+	return null;
+}
+
+/** The file a relative specifier resolves to, or `null` when it is not a source file here. */
+function resolveFile(from: string, specifier: string): string | null {
+	if (!specifier.startsWith(".")) return resolvePackage(specifier);
+	const base = resolve(dirname(from), specifier);
+	for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts")]) {
+		if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
+	}
+	return null;
+}
+
+/** Every local module one entrypoint loads statically, its entry included. */
+function staticGraph(entry: string, read: (file: string) => string[] = staticSpecifiersOf): Set<string> {
+	const seen = new Set<string>();
+	const queue = [entry];
+	while (queue.length > 0) {
+		const file = queue.shift() as string;
+		if (seen.has(file)) continue;
+		seen.add(file);
+		for (const specifier of read(file)) {
+			const target = resolveFile(file, specifier);
+			if (target !== null) queue.push(target);
+		}
+	}
+	return seen;
+}
+
+/** Every entry `package.json`'s `pi` manifest declares, resolved, in manifest order. */
+export function manifestEntries(packageRoot: string): string[] {
+	const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf-8")) as {
+		pi?: { extensions?: string[] };
+	};
+	return (manifest.pi?.extensions ?? []).map((path) => resolve(packageRoot, path));
+}
+
+/** An entry's name: the directory that holds it. */
+function entryName(entry: string): string {
+	return entry.split(/[\\/]/).at(-2) ?? "";
+}
+
+/** A read of one module's static specifiers, memoised for the length of a row. */
+function cachedSpecifiers(read: (file: string) => string[] = staticSpecifiersOf): (file: string) => string[] {
+	const cache = new Map<string, string[]>();
+	return (file) => {
+		const seen = cache.get(file);
+		if (seen !== undefined) return seen;
+		const specifiers = read(file);
+		cache.set(file, specifiers);
+		return specifiers;
+	};
+}
 
 /** Children per entry. Each pays the entry's graph once, so a repeat is a new process. */
 const RUNS = 3;
@@ -85,7 +257,8 @@ function rowOf(entry: string, modules: Set<string>, packageRoot: string, times: 
 /** Every declared entry's graph, in manifest order, with the totals behind them. */
 export function reading(packageRoot: string): Reading {
 	const entries = manifestEntries(packageRoot);
-	const graphs = entries.map((entry) => [entry, staticGraph(entry)] as const);
+	const read = cachedSpecifiers();
+	const graphs = entries.map((entry) => [entry, staticGraph(entry, read)] as const);
 	// A module's count is how many entries evaluate it, which is what makes it duplication.
 	const times = new Map<string, number>();
 	const distinct = new Set<string>();
@@ -123,9 +296,10 @@ function sharedOf(times: ReadonlyMap<string, number>, packageRoot: string): Shar
  */
 export function hostSpecifiers(packageRoot: string): string[] {
 	const found = new Set<string>();
+	const read = cachedSpecifiers();
 	for (const entry of manifestEntries(packageRoot)) {
-		for (const file of staticGraph(entry)) {
-			for (const specifier of staticSpecifiers(file)) {
+		for (const file of staticGraph(entry, read)) {
+			for (const specifier of staticSpecifiersOf(file)) {
 				if (packageOf(specifier) !== null) found.add(specifier);
 			}
 		}

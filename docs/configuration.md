@@ -156,10 +156,9 @@ The sections, by what they are for:
 | Reach the world | [`web-access`](#web-access--search-and-fetch), [`serve`](#serve--the-sessions-page-server), [`codebase`](#codebase--the-trees-limits-and-the-diff-a-review-reads), [`file-read`](#file-read--document-and-spreadsheet-extraction), [`wechat`](#wechat--the-wechat-bridge) |
 | Chrome and upkeep | [`price`](#price--cost-calculation), [`notify`](#notify--os-notifications), [`chrome`](#chrome--transcript-chrome) |
 
-Every table is checked against the defaults its loader exports by
-`test/gates/rules/config-docs.ts`, so a renamed key or a changed default fails the
-suite. Each extension's own `README.md` remains the place for behaviour beyond
-the keys.
+Every table keeps the defaults its loader exports in step, so a renamed key or a
+changed default is a documentation change too. Each extension's own `README.md`
+remains the place for behaviour beyond the keys.
 
 ## Section index
 

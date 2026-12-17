@@ -4,18 +4,16 @@ Small modules imported by two or more extensions. Pi loads each extension with
 an **isolated module cache**, so these are *value-only* libraries: pure
 functions, constants, and classes. Never keep cross-extension state here — a
 module-level variable would have one copy per extension, not one shared copy.
-`test/boundaries.test.ts` fails a module-scope `let`, `var`, `Map`, `WeakMap`, or
-empty array, so this is a test and not a convention. The single exception is the
-event-bus pattern in `rails.ts`, where the state lives in the caller's closure,
-not in this module.
+Avoid a module-scope `let`, `var`, `Map`, `WeakMap`, or empty array here. The single exception is
+the event-bus pattern in `rails.ts`, where the state lives in the caller's closure, not in this
+module.
 
 This directory sits outside `extensions/` on purpose: nothing here is a
 loadable extension entrypoint, and every module is a contract shared *between*
 extensions rather than private to one. A helper used by only one extension
 belongs in that extension instead — see `extensions/web-access/http.ts` and
-`extensions/plan/plan-files.ts` — and that is a gate, not a convention:
-`test/gates/rules/shared-home.ts` derives each module's home from the roots that reach
-it and fails a module with one owner, naming the ones that still owe a move.
+`extensions/plan/plan-files.ts` — and that is the rule: each module's home is derived from
+the roots that reach it, and a module with one owner moves to it.
 
 Here the modules divide by layer, and the layer is the path. `base/` is the floor — values, text,
 paths and the escape-first tokenizers — and it is *pure*: no Pi and no I/O, so it is the one part of
@@ -29,13 +27,13 @@ the vocabulary above it (the key a record carries, the take, the retirement), an
 domain. `record/` itself has no rung: every module sits in one, so a file left directly there is in no
 layer at all — the failure a reader should see. `surface/` is what renders, serves or launches: `tui/`,
 `web/`, `page/`, `http/`, `stream/`, `diff/`, `markdown/`, `browser.ts` and `qr.ts`.
-`test/layering.test.ts` is one comparison over those paths plus the two upward reads the tree keeps by
-name, so a module's import direction is its own location rather than a row in a table.
+The layers are the paths themselves, so a module's import direction is its own location rather than
+a row in a table.
 
 | Module | Responsibility |
 |---|---|
 | [`surface/browser.ts`](./surface/browser.ts) | Opening a page in the default browser: `browserCommand`, `openPageInBrowser`, `urlLauncher`, `launchDetached`, `$BROWSER`. |
-| [`base/`](./base/) | The floor: values, text and paths. No Pi, no I/O, no domain word, no surface; `test/layering.test.ts` holds the rungs. |
+| [`base/`](./base/) | The floor: values, text and paths. No Pi, no I/O, no domain word, no surface; the layer order holds the rungs. |
 | [`base/copy.ts`](./base/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
 | [`base/colour.ts`](./base/colour.ts) | Colour arithmetic: `mix`, `withAlpha`, `ratio`, `hue`/`hueGap`, `oklab`/`distance`, and `simulate` for a deuteranope or protanope reader. |
 | [`base/theme.ts`](./base/theme.ts) | A theme document and its resolution: `Appearance`, `SHIPPED_THEMES`, `ThemeDocument`/`ThemeFile`, `asThemeDocument`, `resolve`, `ink`, `inkOn`, `isHex`. |
@@ -148,12 +146,10 @@ name, so a module's import direction is its own location rather than a row in a 
   glyph and the `setStatus` key are one contract, not two literals. Tool names
   shared by an orchestrating tool and the tool it calls — and parameter names
   one extension probes on another — live in `tool-names.ts`.
-- **A helper that exists here must be imported, not redefined.**
-  `test/shared-helpers.test.ts` fails a top-level extension declaration whose
-  name is also exported by `lib/`, and a body copied from `lib/` or from any
-  other file — a second extension, a sibling module, or `lib/` itself. A
-  deliberate wrapper goes on that test's reasoned exception list; a copy belongs
-  here with its declared capability suite.
+- **A helper that exists here must be imported, not redefined.** Keep a top-level
+  extension declaration from repeating a name exported by `lib/`, and keep a body copied
+  from `lib/` or another file out; a deliberate wrapper belongs where it is and a copy
+  belongs here with its declared capability suite.
 - **An export is a promise to another module.** A value only its own file reads stays
   private, and when its last importer moves away the `export` goes with it: its row in
   the table above names what another module can reach, not what the file happens to

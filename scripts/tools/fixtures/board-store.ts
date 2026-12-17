@@ -12,8 +12,8 @@
  * Shared by the page's own suites and the tool gallery's fixture, so the page and the gallery
  * cannot drift apart. Nothing here names a real checkout: the store is a temporary directory, and
  * a plan is proved against the plan store on this machine because the gate stats the file the
- * record names. The page itself is served by `test/helpers/board-page.ts`, so this module only
- * holds the cards and the sessions.
+ * record names. This module only holds the cards and the sessions; the page is served by the
+ * gallery and each fixture's own runner.
  */
 
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
