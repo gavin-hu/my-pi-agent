@@ -14,12 +14,7 @@ import { cardFile } from "../../fixtures/board.ts";
 import { writeBusRecord } from "../../../../test/helpers/bus.ts";
 import { fakeCtx } from "../../../../test/helpers/context.ts";
 import { createFakePi } from "../../../../test/helpers/fakes.ts";
-import {
-	executableWith,
-	fakeBoardSession,
-	pageWithNoRecording,
-	signingBoard,
-} from "../../fixtures/board-command.ts";
+import { executableWith, fakeBoardSession, pageWithNoRecording, signingBoard } from "../../fixtures/board-command.ts";
 import type { BoardSession } from "./card/session.ts";
 import { PERSON_SIGN } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { noSizeGatesSentence, SIZE_GATE_FILES } from "./card/verify.ts";

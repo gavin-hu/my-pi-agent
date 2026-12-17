@@ -17,14 +17,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { JOIN_LABEL, ROUND_CLOSED } from "../round/round.ts";
 import { JOIN_DOORS, notOnTeam } from "../roster/join.ts";
-import {
-	CARD_VERB_NAMES,
-	joinBus,
-	LEAD,
-	LEAD_ID,
-	tempTracker,
-	toolsFactory,
-} from "../../../fixtures/board-tools.ts";
+import { CARD_VERB_NAMES, joinBus, LEAD, LEAD_ID, tempTracker, toolsFactory } from "../../../fixtures/board-tools.ts";
 import { boardResultText } from "../../../../../test/helpers/fixtures/board-cards.ts";
 import { doorContext } from "../board-context.ts";
 import { CARD_DESCRIPTION } from "../tools.ts";

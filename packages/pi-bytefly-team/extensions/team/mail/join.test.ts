@@ -15,11 +15,7 @@
 
 import { afterAll, describe, expect, test } from "bun:test";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
-import {
-	busToolSession as session,
-	joinBusSession as joins,
-	nameDoors,
-} from "../../../fixtures/session-bus-tool.ts";
+import { busToolSession as session, joinBusSession as joins, nameDoors } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 
 const temps = makeTempTracker();

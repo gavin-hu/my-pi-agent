@@ -15,10 +15,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { MAX_DETAIL_CHARS } from "@gavin-hu/pi-bytefly/lib/record/session/details.ts";
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
-import {
-	busToolSession as session,
-	joinBusSession as joins,
-} from "../../../fixtures/session-bus-tool.ts";
+import { busToolSession as session, joinBusSession as joins } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { createSessionBus } from "./runtime.ts";
 import { createBusStore } from "./store.ts";

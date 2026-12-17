@@ -16,10 +16,7 @@ import { readRoster } from "@gavin-hu/pi-bytefly/lib/record/session/roster-read.
 import { fakeCtx } from "../../../../../test/helpers/context.ts";
 import { scratchDir } from "../../../../../test/helpers/env.ts";
 import { createFakePi, emit, emitFirst } from "../../../../../test/helpers/fakes.ts";
-import {
-	joinBusSession as joins,
-	busToolSession as session,
-} from "../../../fixtures/session-bus-tool.ts";
+import { joinBusSession as joins, busToolSession as session } from "../../../fixtures/session-bus-tool.ts";
 import { makeTempTracker } from "../../../../../test/helpers/git.ts";
 import { mountDrain } from "../../../../../test/helpers/pending.ts";
 import { registerMail as sessionBus } from "./register.ts";
