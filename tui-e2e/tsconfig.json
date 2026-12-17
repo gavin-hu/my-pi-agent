@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "types": ["bun"]
+  },
+  "include": ["config.ts", "fixtures", "harness", "screens", "tests", "preload.ts"]
+}

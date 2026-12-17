@@ -210,7 +210,7 @@ export const scriptsSurface: Law = {
 				);
 				continue;
 			}
-			if (target !== undefined && !/^[a-z][a-z-]*$/.test(target)) {
+			if (target !== undefined && !/^[a-z][a-z0-9-]*$/.test(target)) {
 				problems.push(`package.json: \`${name}\` has the target "${target}", which is not lowercase kebab`);
 			}
 		}
