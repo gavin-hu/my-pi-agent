@@ -4,7 +4,9 @@
   "type": "module",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "web-e2e",
+    "tui-e2e"
   ],
   "packageManager": "bun@1.4.2",
   "engines": {
@@ -55,6 +57,7 @@
     "check:types": "tsc --noEmit",
     "format": "biome format --write .",
     "verify:boards": "bun run scripts/boards-live.ts",
+    "verify:e2e": "bun run scripts/e2e.ts",
     "verify:screens": "bun run scripts/screens-audit.ts",
     "bench:browser": "bun run scripts/browser-bench.ts",
     "bench:load": "bun run scripts/load-bench.ts",
