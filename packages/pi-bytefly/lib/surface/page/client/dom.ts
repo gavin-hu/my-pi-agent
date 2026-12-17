@@ -138,7 +138,7 @@ export interface DrawKeyedOptions {
  *
  * Its helpers are written inside, because a page receives this body alone: `pageSource` splices one
  * function, so a module-scope constant or a sibling helper beside it is a name nothing defines on
- * the page (`test/spliced-bodies.test.ts` is that rule).
+ * the page.
  */
 export function drawKeyed<T>(
 	list: ClientNode,

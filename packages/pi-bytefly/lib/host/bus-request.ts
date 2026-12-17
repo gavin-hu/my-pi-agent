@@ -34,8 +34,8 @@ export const ANSWER_BOUND_MS = 10_000;
  *
  * `lib/timer.ts`'s `defaultTimer` is the canonical seam for an armed one-shot, and this module
  * would normally take it. It cannot: `session-tool.ts` imports this file and is in every entry's
- * registration graph, so a value import here puts `timer.ts` into each of those graphs — board's
- * went from 61 modules to 62 against a row that may only fall (`test/dependencies.test.ts`). The
+ * registration graph, so a value import here puts `timer.ts` into each of those graphs — an extra
+ * module against a budget that may only fall. The
  * seam is taken as a *type* instead, and its production value is this one helper: a deliberate
  * duplicate of four lines, not an accident, and the first thing to delete if a budget ever has
  * room for the import.

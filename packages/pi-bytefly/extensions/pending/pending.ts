@@ -21,7 +21,7 @@
  * Value-only, as `lib/` must be: the notice is a pure function of the bursts.
  *
  * The lines are punctuation rather than `lib/surface/tui/glyphs.ts`'s `SEPARATORS`: the
- * platform is below the surfaces and reaches none of them (`test/layering.test.ts`),
+ * platform is below the surfaces and reaches none of them,
  * so a shared glyph is not this module's to borrow.
  */
 

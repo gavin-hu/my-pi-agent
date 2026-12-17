@@ -9,7 +9,7 @@
  *
  * Reached with `import()` from the call that lists, the way `archive.ts` is: none of it is needed
  * before a `list` arrives, so a session that never lists pays nothing for it and the board's entry
- * keeps the static graph `test/dependencies.test.ts` measures.
+ * keeps its static graph small.
  */
 
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";

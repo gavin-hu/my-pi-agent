@@ -35,8 +35,8 @@ export const SHIPPED_THEMES: readonly { readonly appearance: Appearance; readonl
 /**
  * A theme document, as far as anything here reads it.
  *
- * `vars` is a colour by name and this pack's two files state hex throughout — the same rule
- * `test/theme.test.ts` holds them to. A token is not the same thing: Pi's schema lets one be a
+ * `vars` is a colour by name and this pack's two files state hex throughout. A token is not the
+ * same thing: Pi's schema lets one be a
  * 256-colour index (0-255), which the terminal picks and no ratio can measure, so `colors` admits the
  * number and the resolution reports it rather than guessing at a colour.
  */

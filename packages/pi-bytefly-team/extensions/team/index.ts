@@ -8,7 +8,7 @@
  * are registered from here rather than from three `index.ts` files.
  *
  * This file only registers, and it is the one place that may wire the halves: an area imports `lib/`
- * or its own area and never a sibling (`test/boundaries.test.ts`), so the parts that reach across —
+ * or its own area and never a sibling, so the parts that reach across —
  * the site, the page, the seat and the lane gate — are `round.ts`'s, beside this file.
  *
  * `PI_DISABLED_EXTENSIONS=team` closes the whole round. `board` and `session-bus` are one-release

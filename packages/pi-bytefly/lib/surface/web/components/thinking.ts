@@ -4,8 +4,8 @@
  * Pi's `thinkingOff`…`thinkingMax` are a *scale* rather than seven roles, and a scale is the one
  * shape a page may draw as a pill: the ends are a half of its own height, so a level never reads as
  * a chip (the badge's 4px) or an action (a button's box). The inks are the theme's own, exposed as
- * `--thinking-<level>`, and a neighbouring pair is held at least eight OKLab steps apart by
- * `test/gates/rules/theme-ramp.ts` — a scale whose steps a reader cannot see is one step.
+ * `--thinking-<level>`, and a neighbouring pair is held at least eight OKLab steps apart —
+ * a scale whose steps a reader cannot see is one step.
  *
  * `high` is the only filled level: it is the one the design page draws as the brand's own fill, so a
  * session on it is legible at a glance. Every other level is an ink on the chip plane.
