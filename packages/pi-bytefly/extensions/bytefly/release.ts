@@ -50,7 +50,7 @@ export const PACKS: readonly Pack[] = [
  */
 export const ALL_IN_ONE = "@gavin-hu/my-pi-agent";
 
-/** The five npm names one dispatch publishes, in the table's order. */
+/** The five npm names one tag publishes, in the table's order. */
 export const NAMES: readonly string[] = [...PACKS.map((pack) => pack.name), ALL_IN_ONE];
 
 /**
