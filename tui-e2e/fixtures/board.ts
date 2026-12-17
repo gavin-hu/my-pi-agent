@@ -6,8 +6,7 @@
  * the frame is a real `pi-tui` `TuiAltScreen` over the terminal double.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
@@ -24,6 +23,7 @@ import { registerMail } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/reg
 import { createSessionBus } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/runtime.ts";
 import { createHost, type TuiHost } from "../harness/host.ts";
 import { HeadlessScreen } from "../harness/screen.ts";
+import { openTuiWorkspace } from "../harness/workspace.ts";
 import { BoardScreen } from "../screens/board.ts";
 
 /** The fixed clock every seed and frame reads. */
@@ -193,13 +193,10 @@ export interface TuiBoardOptions {
 
 /** Build one isolated terminal board session and register the real team factories over it. */
 export async function openTuiBoard(options: TuiBoardOptions = {}): Promise<TuiBoardFixture> {
-	const base = mkdtempSync(join(tmpdir(), "tui-e2e-"));
-	const repo = join(base, "repo");
-	const agentDir = join(base, "agent");
-	mkdirSync(join(repo, CONFIG_DIR_NAME), { recursive: true });
-	mkdirSync(agentDir, { recursive: true });
-	writeFileSync(
-		join(repo, CONFIG_DIR_NAME, SHARED_CONFIG_FILE),
+	const workspace = await openTuiWorkspace({ git: false });
+	const { repo, agentDir } = workspace;
+	workspace.write(
+		join(CONFIG_DIR_NAME, SHARED_CONFIG_FILE),
 		JSON.stringify({
 			team: {
 				names: [CORE.label],
@@ -219,6 +216,7 @@ export async function openTuiBoard(options: TuiBoardOptions = {}): Promise<TuiBo
 			sessionId: SESSION_ID,
 			sessionName: CORE.label,
 			now,
+			exec: workspace.exec,
 		});
 		const session = openBoardSession(host.pi, {
 			defer: createDeferred(),
@@ -277,12 +275,12 @@ export async function openTuiBoard(options: TuiBoardOptions = {}): Promise<TuiBo
 				if (closed) return;
 				closed = true;
 				screen.close();
-				rmSync(base, { recursive: true, force: true });
+				workspace.close();
 			},
 		};
 	} catch (error) {
 		screen.close();
-		rmSync(base, { recursive: true, force: true });
+		workspace.close();
 		throw error;
 	}
 }
