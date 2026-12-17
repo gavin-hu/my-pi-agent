@@ -42,7 +42,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 	 *
 	 * Every assertion reads the shipped ids and classes, so a rewrite of the template strings
 	 * that keeps the contract keeps this green. Where the machine has no browser the suite
-	 * skips, naming `PI_CHROME`, so `bun run check` stays green without Chrome.
+	 * skips, naming `PI_CHROME`, so a run stays green without Chrome.
 	 */
 
 	let browser: TestBrowser;

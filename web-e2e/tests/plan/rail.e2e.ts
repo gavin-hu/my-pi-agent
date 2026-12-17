@@ -40,8 +40,8 @@ closePlanPagesAfterEach();
 	 * `web-switch.test.ts` gives: `web-behaviour.test.ts` and `web-page.test.ts` are named at their
 	 * height in `LONG_SUITES`, and lines there may only fall.
 	 *
-	 * Where the machine has no browser the driving suite skips, naming `PI_CHROME`, so `bun run check`
-	 * stays green there; the rules themselves are read without a document, because a missing
+	 * Where the machine has no browser the driving suite skips, naming `PI_CHROME`, so a run stays
+	 * green without Chrome; the rules themselves are read without a document, because a missing
 	 * `repeating-linear-gradient` is a case no browser would reach by clicking.
 	 */
 
@@ -712,8 +712,8 @@ closePlanPagesAfterEach();
 	 * The second half is the mark after a jump: End and a scrollbar dragged to the bottom both deliver one
 	 * scroll to the pane's end, which is the movement an observer never reports.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check` stays green
-	 * there.
+	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
+	 * without Chrome.
 	 */
 
 	/** The pane and its box, as a page expression reaches them; the page is a string, so members are named. */

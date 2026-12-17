@@ -40,8 +40,8 @@ closePlanPagesAfterEach();
 	 * that wraps rather than scrolls — and because the band's cases are about a surface the desk
 	 * never draws, which is the last case here: the desk's rail must be the one #731 landed.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check` stays
-	 * green without Chrome and still says why nothing ran.
+	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
+	 * without Chrome and still says why nothing ran.
 	 */
 
 	/** What one case reads off the served page, measured rather than described by a class. */
@@ -382,8 +382,8 @@ closePlanPagesAfterEach();
 	 * 122-character line cleared the box by 7% here and fitted it on Windows, where the wait
 	 * could never come true. This line is 202 characters: 32% wider than the box even at 0.45 em.
 	 *
-	 * It needs a browser. Where the machine has none the suite skips, naming `PI_CHROME`, so
-	 * `bun run check` stays green on a runner without Chrome and still says why nothing ran.
+	 * It needs a browser. Where the machine has none the suite skips, naming `PI_CHROME`, so a
+	 * run stays green without Chrome and still says why nothing ran.
 	 */
 
 	/** A command's target: 202 characters, with no spaces, which outgrows a 1280 panel at any advance. */

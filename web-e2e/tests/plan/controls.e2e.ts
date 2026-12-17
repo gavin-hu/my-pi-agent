@@ -33,8 +33,8 @@ closePlanPagesAfterEach();
 	 * reads as a list, the targets meet 24px, and add/edit/resolve/delete put focus on the card
 	 * that changed (or the block's control once the thread is empty).
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check`
-	 * stays green there.
+	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
+	 * without Chrome.
 	 */
 
 	let browser: TestBrowser;
@@ -251,8 +251,8 @@ closePlanPagesAfterEach();
 	 * content keys, and the `?` sheet's Keyboard shortcuts row persists off across a reload while
 	 * the buttons and `?` keep working.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check`
-	 * stays green there.
+	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
+	 * without Chrome.
 	 */
 
 	let browser: TestBrowser;

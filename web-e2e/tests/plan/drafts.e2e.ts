@@ -34,8 +34,8 @@ closePlanPagesAfterEach();
 	 * fields: the text survives a repaint, one draft at a time, Escape peels the editor, and a
 	 * write puts the tab stop on the card it changed.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so `bun run check`
-	 * stays green there.
+	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
+	 * without Chrome.
 	 */
 
 	let browser: TestBrowser;
