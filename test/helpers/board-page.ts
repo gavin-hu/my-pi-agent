@@ -1,12 +1,12 @@
 /**
  * The shipped board page, served over a fixture store the way `/board` serves it.
  *
- * Two callers drive this page from outside the extension: the browser suite, which proves
- * what a reader can do on it, and the screenshot script, which photographs it for the docs.
- * Both used to state the same two things separately — the server's four options and the
- * snapshot's fields — so a field added to `buildView` had two homes, and the picture could
- * show a page the suite never drove. This is that one statement: the store, the clock, and
- * what the page prints are the caller's; the wiring is not.
+ * Two callers drive this page from outside the extension: the root contract suites, which prove
+ * what the page prints, and the screenshot script, which photographs it for the docs. Both used to
+ * state the same two things separately — the server's four options and the snapshot's fields — so
+ * a field added to `buildView` had two homes, and the picture could show a page no suite drove.
+ * This is that one statement: the store, the clock, and what the page prints are the caller's;
+ * the wiring is not.
  *
  * A caller that seeds a bus passes `roster`, because the page draws the bus's records as
  * data and a fixture with no bus is a different page from one with an empty bus.
@@ -44,9 +44,9 @@ export function servedPage(start: PageStart): { port: number; url: string } {
  *
  * A case that writes a card waits for the frame that write pushes, and the window is most of that
  * wait: measured 2026-12-11, a write reached the page in 123-132 ms behind the window and in 14 ms
- * once the page already had one — over 176 cases' worth of writes in the browser layer, which is the
- * one cost of a page case that is not the page. A suite reads the same frame either way, and the one
- * thing it no longer proves is the product's cadence for a burst: that is
+ * once the page already had one — the one cost of a page case that is not the page. A suite reads
+ * the same frame either way, and the one thing it no longer proves is the product's cadence for a
+ * burst: that is
  * `extensions/team/transport/watch.test.ts`'s, asserted against this seam directly rather than
  * through a page. A caller that means to assert the window passes `watch`.
  */

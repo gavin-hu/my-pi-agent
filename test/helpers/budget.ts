@@ -23,8 +23,8 @@
  * 55.11 s spawn above happened beside a second gate, which `scripts/gate-lock.ts` now makes
  * impossible, and the worst case measured with the lock in place is 25.6 s. So 60 s is ~2.3x
  * headroom, and the bound that stops it climbing back is not this comment — `test/gates/rules/
- * case-budget.ts` refuses a budget above a minute or below the 30 s the browser layer's own hooks
- * already ask for.
+ * case-budget.ts` refuses a budget above a minute or below the 30 s floor the tree keeps for a
+ * sparse case.
  */
 export const CASE_BUDGET_MS = 60_000;
 

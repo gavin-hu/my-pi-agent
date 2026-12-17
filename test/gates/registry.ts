@@ -11,7 +11,6 @@
  */
 
 import type { Law } from "./law.ts";
-import { browserBudget } from "./rules/browser-budget.ts";
 import { caseBudget } from "./rules/case-budget.ts";
 import { changelogNotes } from "./rules/changelog-notes.ts";
 import { configDocs } from "./rules/config-docs.ts";
@@ -22,7 +21,6 @@ import { docLinks } from "./rules/doc-links.ts";
 import { docsRowText } from "./rules/docs-row-text.ts";
 import { docTables } from "./rules/doc-tables.ts";
 import { docsParity } from "./rules/docs-parity.ts";
-import { domReads } from "./rules/dom-reads.ts";
 import { drift } from "./rules/drift.ts";
 import { entryBudget } from "./rules/entry-budget.ts";
 import { fixtures } from "./rules/fixtures.ts";
@@ -61,7 +59,6 @@ import { tuiToolBudget } from "./rules/tui-tool-budget.ts";
 
 /** Every law, sorted by id. */
 export const LAWS: readonly Law[] = [
-	browserBudget,
 	caseBudget,
 	changelogNotes,
 	configDocs,
@@ -72,7 +69,6 @@ export const LAWS: readonly Law[] = [
 	docTables,
 	docsParity,
 	docsRowText,
-	domReads,
 	drift,
 	entryBudget,
 	fixtures,
