@@ -1,31 +1,30 @@
 /**
  * The shipped code review page in a browser, over a snapshot a case can move.
  *
- * The page's rules are DOM facts after an interaction — a draft restored into a composer, a
- * filter that leaves the diff readable, a selection that follows a key — and none of them is
- * visible to a string assertion. This boots the reader's side: a headless Chrome, a mount of
- * the shipped router under its own prefix, and a stub reader whose fingerprint a case moves
- * the way a committed edit would.
- *
- * A machine with no browser has `REVIEW_CHROME === undefined`, which a suite hands to
- * `describe.skipIf` so `bun run check` stays green there and still says why nothing ran.
+ * The e2e package owns its fixture surface: one loopback server per case, the shipped router under
+ * its own prefix, a fresh page per case, and the stream sinks a case can write a frame into. No
+ * `test/` import — the fixture is rebuilt from the product's own exports.
  */
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Page } from "playwright-core";
-import { findChrome } from "../../scripts/capture/chrome.ts";
+import type { Browser, Page } from "@playwright/test";
 import type { DiffLine } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/parse.ts";
 import type { ReviewSnapshot } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/read.ts";
+import {
+	presetScope,
+	type ReviewPreset,
+	type ReviewScope,
+} from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/scope.ts";
 import type { ReviewCurrent } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/current.ts";
-import { comparisonOf } from "./review-scope.ts";
 import { createReviewStore } from "@gavin-hu/pi-bytefly-code/extensions/codebase/comment/store.ts";
 import { heldReview, openPage } from "@gavin-hu/pi-bytefly-code/extensions/codebase/page.ts";
 import { DEFAULT_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/browse.ts";
 import { presetHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/links.ts";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import { clearTabStore, suiteTab, type TestBrowser } from "./browser.ts";
+import { VIEWPORT } from "../playwright.config.ts";
+import { findChrome, launchChrome } from "./chrome.ts";
 import { testMountSource } from "./serve.ts";
 
 /** The browser this machine has; absent means a browser suite is skipped, naming `PI_CHROME`. */
@@ -33,6 +32,16 @@ export const REVIEW_CHROME = findChrome();
 
 /** How long a page gets to paint, or to answer after an interaction. */
 export const REVIEW_PAINT_MS = 10_000;
+
+/** A browser case pays a load, an interaction and a read. */
+export const CASE_MS = 30_000;
+
+/** The comparison a preset names, against a resolved default branch — `main` unless a case says otherwise. */
+export function comparisonOf(preset: ReviewPreset, defaultRef = "main"): ReviewScope {
+	const named = presetScope(preset, defaultRef);
+	if (named === undefined) throw new Error(`the ${preset} preset has no default to resolve`);
+	return named;
+}
 
 /**
  * One file: a hunk head, then `lines` context rows and one added line. With `lines` absent it
@@ -91,10 +100,7 @@ export interface SnapshotOptions {
 	lines?: number;
 	/** How many files; overrides `second` when given. */
 	files?: number;
-	/**
-	 * How far the new numbering runs ahead of the old one, as an earlier hunk's insertion leaves it:
-	 * the old and new columns of one context row then name different numbers. Absent is zero.
-	 */
+	/** How far the new numbering runs ahead of the old one, as an earlier hunk's insertion leaves it. */
 	skew?: number;
 }
 
@@ -129,53 +135,18 @@ function reviewSnapshot(fingerprint: string, options: SnapshotOptions = {}): Rev
 /** One served review page: where it is, how a case moves it, and the close it owns. */
 export interface ReviewPageFixture {
 	url: string;
-	/**
-	 * The same page at the fixture's own comparison plus a query a case adds.
-	 *
-	 * A case that appends `?file=…` to `url` would spell the second `?` by hand, and the address now
-	 * names its comparison (#1640), so the fixture builds the one it means.
-	 */
 	at(query: Record<string, string>): string;
-	/** Move the fingerprint, as a committed edit would; the page's next write sees it. */
 	move(): void;
-	/**
-	 * Rearrange the diff, as a commit that moves its hunks does: the lines drawn change and the
-	 * fingerprint moves with them, which `move()` alone does not do.
-	 */
 	reshape(next: SnapshotOptions): void;
-	/** The fingerprint the reader answers with now. */
 	rev(): string;
-	/**
-	 * End the server's page, as closing it from the session does while a tab is still open: the
-	 * next write answers `NO_PAGE`, and the page a reviewer is looking at is refused, not lost.
-	 */
 	closePage(): void;
-	/** Close the listener; the case owns it, the way `serve` hands one out. */
 	close(): Promise<void>;
-	/**
-	 * How many times the mount decided the page was abandoned.
-	 *
-	 * Only meaningful when the fixture was given a grace: the bare-handler mount has no registry,
-	 * so no tab's departure can end its page, and this stays 0.
-	 */
 	abandoned(): number;
-	/**
-	 * Whether a closed-tab grace is armed and not yet stood down.
-	 *
-	 * The grace's timer is the fixture's own seam, so it never fires on its own: a case waits for
-	 * this fact and then fires it, rather than sleeping for long enough to hope.
-	 */
 	gracePending(): boolean;
-	/** Fire the armed grace now, as the clock would; a stood-down grace does nothing. */
 	fireGrace(): void;
 }
 
-/**
- * One comment a case starts the page with.
- *
- * Written through the store before the page is served, so a case can read the state a reviewer
- * reaches when a diff moves: a comment on a line an earlier render drew, and this one does not.
- */
+/** One comment a case starts the page with. */
 export interface SeedComment {
 	rel: string;
 	line: number;
@@ -183,24 +154,11 @@ export interface SeedComment {
 	body: string;
 }
 
-/**
- * Serve one review page over a stub reader and the real store and routes.
- *
- * `testMountSource()` is the server `serve` runs, so the prefix stripping, the body cap and
- * the close path are the real ones; only the diff is a fixture.
- */
-async function mountReviewPage(
+/** Serve one review page over a stub reader and the real store and routes. */
+export async function mountReviewPage(
 	options: SnapshotOptions = {},
 	seed: readonly SeedComment[] = [],
-	/** The whole-file answer the file view reads; empty by default, as a review page never asks. */
 	fileText: DiffLine[] = [],
-	/**
-	 * Mount over the shipping path instead of the bare handler, with this closed-tab grace.
-	 *
-	 * Absent is today's fixture: one handler on one prefix, no registry, no grace — the shape
-	 * every review suite mounts. Given, the page is `createReviewPage`'s, so a tab that leaves is
-	 * a grace a case can watch and a stream a page can hold.
-	 */
 	lifetime?: { graceMs: number },
 ): Promise<ReviewPageFixture> {
 	let fingerprint = "rev-1";
@@ -239,8 +197,6 @@ async function mountReviewPage(
 	};
 	let abandoned = 0;
 	let pendingGrace: (() => void) | undefined;
-	// The grace's timer is a seam the case drives: nothing fires until it says so, which is what
-	// makes "the file view held the page" an assertion instead of a race against a real clock.
 	const schedule: ArmTimer = (_ms, run) => {
 		let live = true;
 		pendingGrace = () => {
@@ -254,15 +210,11 @@ async function mountReviewPage(
 			pendingGrace = undefined;
 		};
 	};
-	// The shipping page, mounted on the real one: one address, one stream, one grace. The diff is
-	// the fixture's; everything around it is what a person's browser would meet.
-	// The tree half of the page needs a directory that exists, even when the case only ever looks at
-	// the diff: the page resolves its root before anything is served.
 	const tree = mkdtempSync(join(tmpdir(), "pi-review-page-"));
-	const page = await openPage({
+	const opened = await openPage({
 		root: tree,
 		config: { ...DEFAULT_CONFIG, live: false },
-		session: "review-browser",
+		session: "web-e2e-review",
 		mount: testMountSource(),
 		dropGraceMs: lifetime?.graceMs ?? 1500,
 		schedule,
@@ -271,13 +223,10 @@ async function mountReviewPage(
 		},
 		review: heldReview({ store, current }),
 	});
-	if (page.kind === "refused") throw new Error(page.reason);
-	// The fixture holds a `branch` page, so its address says `branch`. A bare `/code/review` means the
-	// whole change in every session — an address cannot depend on what a session holds (#1640) — so a
-	// fixture that asked for it would be asserting a comparison it does not hold.
-	const url = `${page.page.origin}${presetHref("branch")}`;
+	if (opened.kind === "refused") throw new Error(opened.reason);
+	const url = `${opened.page.origin}${presetHref("branch")}`;
 	const close = async () => {
-		await page.page.close();
+		await opened.page.close();
 		rmSync(tree, { recursive: true, force: true });
 	};
 	return {
@@ -303,41 +252,15 @@ async function mountReviewPage(
 	};
 }
 
-/**
- * The page's own first paint: the chrome and the diff the server rendered, in the document.
- *
- * The page is one script that reads the `#rv-data` island and restores drafts from
- * `sessionStorage` before it returns, so `load` — which waits for that script — is already the
- * readiness fact. `networkidle` added five hundred milliseconds of silence on top of it and
- * nothing else: it is Playwright's idle floor, not the page's condition.
- */
+/** The page's own first paint: the filter control of the server-rendered chrome. */
 async function drawn(page: Page): Promise<void> {
 	await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
-}
-
-/** Open the fixture's page in the suite's tab, and wait for its rail to be drawn. */
-async function openReviewPage(
-	browser: TestBrowser,
-	fixture: ReviewPageFixture,
-	options: { stream?: boolean } = {},
-): Promise<Page> {
-	const page = await suiteTab(browser);
-	// The explicit half of the reset the new origin gives: a fixture that ever reused a port must
-	// not hand a draft to the next case, and a blocked store is not this case's failure.
-	await clearTabStore(page);
-	// Installed before the page's script runs, so the bundle that only a case opts into is the one
-	// it gets. Every other suite opens a page with no stream at all, exactly as before.
-	if (options.stream === true) await page.addInitScript(STREAM_STUB);
-	await page.goto(fixture.url, { waitUntil: "load" });
-	await drawn(page);
-	return page;
 }
 
 /** The two ways a case touches the page's drafts: read them, and seed an older shape of one. */
 export async function storedDrafts(page: Page): Promise<Record<string, Record<string, unknown>>> {
 	return page.evaluate(() =>
 		JSON.parse(
-			// `client.ts`'s `DRAFT_KEY`: the store is this tab's, and a case is the only other reader.
 			(globalThis as unknown as { sessionStorage: { getItem(key: string): string | null } }).sessionStorage.getItem(
 				"rv-review-drafts",
 			) ?? "{}",
@@ -361,15 +284,7 @@ export async function reloadReview(page: Page): Promise<void> {
 	await drawn(page);
 }
 
-/**
- * The page's stream, stood in for: an `EventSource` that opens nothing and takes its frames from a
- * case.
- *
- * The alternative — a fixture whose handler carries a registry — would give every suite a real
- * socket from a page that is otherwise served from a string. A stub that never asks for a URL
- * crosses neither: the client's own state machine is the subject here, and the transport's route
- * is `transport/stream.test.ts`'s to prove.
- */
+/** The page's stream, stood in for: an `EventSource` that opens nothing and takes its frames from a case. */
 const STREAM_STUB = `(() => {
   const streams = [];
   globalThis.__reviewStreams = streams;
@@ -381,7 +296,6 @@ const STREAM_STUB = `(() => {
     this.onmessage = null;
     this.addEventListener = (name, run) => listeners.push({ name, run });
     this.close = () => { this.closed = true; };
-    // What a real source does on connect, so a case can tell the chip is following a stream at all.
     this.open = () => { if (this.onopen) this.onopen({ type: "open" }); };
     this.send = (name, event) => {
       const handler = name === "message" ? this.onmessage : null;
@@ -393,13 +307,7 @@ const STREAM_STUB = `(() => {
   };
 })();`;
 
-/**
- * Hand one frame to every open stream, the way the socket would.
- *
- * A case pushes rather than waits, so "this landed while the box was open" is a fact the case
- * controls instead of a race it hopes for. The frame is the payload alone: the `data: …` framing is
- * the registry's, on the server, and never reaches the page.
- */
+/** Hand one frame to every open stream, the way the socket would. */
 export async function pushFrame(page: Page, frame: unknown): Promise<void> {
 	await page.evaluate(
 		(data) => {
@@ -414,25 +322,37 @@ export async function pushFrame(page: Page, frame: unknown): Promise<void> {
 	);
 }
 
-/** A browser case pays a launch, a load, and an interaction. */
-export const CASE_MS = 30_000;
+/** The fixture's page opened in a fresh tab, waited on its first paint. */
+async function openReviewPage(
+	browser: Browser,
+	fixture: ReviewPageFixture,
+	options: { stream?: boolean } = {},
+): Promise<Page> {
+	const page = await browser.newPage({ viewport: VIEWPORT, reducedMotion: "reduce" });
+	await page
+		.evaluate(() => {
+			const view = globalThis as unknown as {
+				sessionStorage?: { clear(): void };
+				localStorage?: { clear(): void };
+			};
+			view.sessionStorage?.clear();
+			view.localStorage?.clear();
+		})
+		.catch(() => undefined);
+	if (options.stream === true) await page.addInitScript(STREAM_STUB);
+	await page.goto(fixture.url, { waitUntil: "load" });
+	await drawn(page);
+	return page;
+}
 
-/**
- * One fixture and the suite's tab: the document is replaced for the case, the fixture is not kept.
- *
- * Two suites drive this page — the reading (cursor, place, keys, spill) and the chrome (filter,
- * switch, band, wrap) — so the launch and the ownership live here rather than in either of them. The tab
- * outlives the case and `browser.close()` takes it; a case never closes it, because the next one
- * in the file would pay a fresh context for it.
- */
+/** One fixture and a fresh tab: the page is closed with the fixture when the case ends. */
 export async function withReviewPage(
-	browser: TestBrowser,
+	browser: Browser,
 	run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 	options: SnapshotOptions = {},
 	seed: readonly SeedComment[] = [],
 	live = false,
 	fileText: DiffLine[] = [],
-	/** Mount over the shipping page with this grace, so a case can watch a tab's departure. */
 	lifetime?: { graceMs: number },
 ): Promise<void> {
 	const fixture = await mountReviewPage(options, seed, fileText, lifetime);
@@ -440,30 +360,17 @@ export async function withReviewPage(
 	try {
 		await run(page, fixture);
 	} finally {
+		await page.close().catch(() => undefined);
 		await fixture.close();
 	}
 }
 
-/**
- * What a whole-file address carries beyond the path: the side it draws, and the line it lands on.
- *
- * A bag rather than a third positional, because two optional fields in a row is how a case passes
- * one where it meant the other.
- */
 interface FileAddressOptions {
-	/** The side to draw, when the case wants the other end of the comparison. */
 	side?: string;
-	/** The line the mode lands on. */
 	line?: number;
 }
 
-/**
- * The address of one file's whole text, on the origin the review page was served from.
- *
- * The mode rides the page's own address, so what a case adds is a selection and a mode to the URL
- * the fixture already opened — the comparison, the preset and any token stay exactly as they were.
- * That is the difference the card is about: no second document, and no credentials on a link.
- */
+/** The address of one file's whole text, on the origin the review page was served from. */
 export function fileAddress(pageUrl: string, rel: string, extra: FileAddressOptions = {}): string {
 	const url = new URL(pageUrl);
 	url.searchParams.set("file", rel);
@@ -486,32 +393,18 @@ export async function islandToken(page: Page): Promise<string> {
 	});
 }
 
-/** What a whole-file case may say about the page it wants. */
 interface FilePageOptions {
-	/** The whole-file answer the mode reads. */
 	fileText: DiffLine[];
-	/** The file the mode draws; `a.ts` by default. */
 	rel?: string;
-	/** The line the address names, so the mode lands on it. */
 	line?: number;
-	/** The side to draw, when the case wants the other end of the comparison. */
 	side?: string;
-	/** Comments written through the store before the page is served, so a thread has a line to land under. */
 	comments?: readonly SeedComment[];
-	/** Mount over the shipping page with this grace, as `withReviewPage` does. */
 	lifetime?: { graceMs: number };
 }
 
-/**
- * The fixture's whole-file mode: the page opened, its whole mode drawn, and the case run.
- *
- * The review page is opened first, because the mode is an address *on* that page: the comparison and
- * the island are the ones the fixture already mounted, and the visit is a navigation to the same page
- * with a selection and a mode on it. The ownership is `withReviewPage`'s, so a case cannot leave a
- * fixture or a listener behind.
- */
+/** The fixture's whole-file mode: the page opened, its whole mode drawn, and the case run. */
 export async function withFilePage(
-	browser: TestBrowser,
+	browser: Browser,
 	run: (page: Page, fixture: ReviewPageFixture, token: string) => Promise<void>,
 	options: FilePageOptions,
 ): Promise<void> {
@@ -526,7 +419,6 @@ export async function withFilePage(
 				}),
 				{ waitUntil: "load" },
 			);
-			// The pane is the kit's counted panel, and a state with no text draws a note instead.
 			await page.waitForSelector("pre.bf-code--numbered, .rv-file__note", { timeout: REVIEW_PAINT_MS });
 			await run(page, fixture, token);
 		},
@@ -545,20 +437,22 @@ export async function startComment(page: Page, text: string): Promise<void> {
 	await page.locator(".bf-textarea").fill(text);
 }
 
-/**
- * The sliver of the document a case's predicate reads, reached by name inside its own body.
- *
- * This project's TypeScript has no DOM lib — the client is a string, so nothing here ever
- * compiled against one — and a predicate handed to Playwright is serialized into the page, so
- * it cannot close over a helper. It cannot be a string either: the page answers with
- * `script-src 'self'`, and a string predicate is evaluated, which that policy refuses. Hence a
- * function per wait, and this shape for what it reads.
- *
- * Not `dom.ts`'s `Doc`, and deliberately: this is a view of `globalThis` — the document plus
- * `location.hash` for the place and `getComputedStyle` for a rule a case proves — where a `Doc`
- * is a view of the document alone. Folding the two would give every predicate a capability none
- * of them reads (`Doc` has no `location`), so the two shapes stay two.
- */
+/** Wait until a fixture predicate holds, within a budget: a condition the case names, not a sleep. */
+export async function waitFor(predicate: () => boolean, budgetMs: number = REVIEW_PAINT_MS): Promise<void> {
+	const started = Date.now();
+	while (!predicate()) {
+		if (Date.now() - started >= budgetMs) throw new Error("waitFor timeout");
+		await new Promise<void>((resolve) => setTimeout(resolve, 5));
+	}
+}
+
+/** The browser a review suite drives. */
+export async function launchReviewBrowser(): Promise<Browser> {
+	if (REVIEW_CHROME === undefined) throw new Error("no browser on this machine: PI_CHROME names one");
+	return launchChrome(REVIEW_CHROME);
+}
+
+/** The sliver of the document a case's predicate reads. */
 export interface ReviewDom {
 	document: {
 		querySelector(selector: string): ReviewNode | null;
@@ -566,7 +460,6 @@ export interface ReviewDom {
 		getElementById(id: string): ReviewNode | null;
 	};
 	location: { hash: string };
-	/** A rule as the browser computed it, for a case that proves a stylesheet rather than markup. */
 	getComputedStyle(node: ReviewNode): { borderLeftWidth: string; borderTopWidth: string; paddingBottom: string };
 }
 
@@ -585,16 +478,8 @@ interface ReviewNode {
 	querySelector(selector: string): ReviewNode | null;
 	getAttribute(name: string): string | null;
 	getBoundingClientRect(): ReviewBox;
-	/** The text the row shows, which #817 asserts does *not* change when a file is marked. */
 	textContent: string | null;
-	/**
-	 * Whether the node is out of the flow by attribute.
-	 *
-	 * `hidden` rather than removed: a zero count sets it, and a case that measures a row with and
-	 * without its count proves the attribute beats the rule's own `display` (#817).
-	 */
 	hidden: boolean;
-	/** Content wider than the box it was given: the clipped row a geometry case reads. */
 	scrollWidth: number;
 	clientWidth: number;
 	offsetHeight: number;
