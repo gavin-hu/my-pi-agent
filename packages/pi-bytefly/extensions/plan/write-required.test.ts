@@ -182,14 +182,14 @@ describe("a body that spells the ledger's frame", () => {
 
 	test("the opener this build writes is refused, at the line it sits on", () => {
 		const message = refusalOf({ content: withLine(LEDGER_MARKER) });
-		expect(message).toContain("`content` line 7 spells the ledger's frame opener");
+		expect(message).toContain("`body` line 7 spells the ledger's frame opener");
 		expect(message).toContain("Nothing was written");
 	});
 
 	test("the opener a previous build wrote is refused the same way", () => {
 		// A second opener is a second string a writer can type that no build writes any more.
 		expect(refusalOf({ content: withLine(LEGACY_LEDGER_MARKER) })).toContain(
-			"`content` line 7 spells the ledger's frame opener",
+			"`body` line 7 spells the ledger's frame opener",
 		);
 	});
 
@@ -200,7 +200,7 @@ describe("a body that spells the ledger's frame", () => {
 		// constant instead of spelling it, which is what the refusal says.
 		const message = refusalOf({ content: withLine(["```text", LEDGER_MARKER, "```"].join("\n")) });
 		// Line 8, not 7: the refusal names the line the opener sits on, fence line included.
-		expect(message).toContain("`content` line 8 spells the ledger's frame opener");
+		expect(message).toContain("`body` line 8 spells the ledger's frame opener");
 		expect(message).toContain("`LEDGER_SENTINEL`");
 	});
 

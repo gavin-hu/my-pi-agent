@@ -11,7 +11,8 @@ import { planConsent, planEnterOptions, READ_ONLY_SUMMARY } from "@gavin-hu/pi-b
 import { failedResult, type ToolFailure } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { planSkeleton } from "../doc/sections.ts";
+import { planSkeleton, skeletonNotes } from "../doc/sections.ts";
+import { PLAN_APPROVAL_SENTENCE, PLAN_WRITE_INPUTS } from "../doc/verbs.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { EnterPlanModeDetails } from "../types.ts";
 
@@ -21,13 +22,13 @@ import type { EnterPlanModeDetails } from "../types.ts";
  * The skeleton is the point of the answer — a writer who is told to save a plan gets the plan's
  * shape rather than a sentence describing it, and the shape is the table's, not a copy.
  */
-function enteredText(): string {
+export function enteredText(): string {
 	return [
-		"You are now in plan mode. Explore read-only, then save the full plan with `plan` action `write` (a short title and the " +
-			"markdown) and call `plan` action `present` with the returned file, then sign the user's answer with `approve`.",
+		`You are now in plan mode. Explore read-only, then ${PLAN_APPROVAL_SENTENCE}; \`write\` takes a short \`${PLAN_WRITE_INPUTS.title}\` and the markdown \`${PLAN_WRITE_INPUTS.body}\`, and \`present\` takes the returned file.`,
 		`While planning, ${READ_ONLY_SUMMARY}.`,
 		"The plan's sections, in the order a reviewer settles them — each line is the shape its body takes, to replace:",
 		planSkeleton(),
+		skeletonNotes(),
 	].join("\n\n");
 }
 

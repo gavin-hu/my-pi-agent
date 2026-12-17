@@ -45,39 +45,11 @@ import type {
 export const PLAN_TOOL = PLAN_TOOL_NAME;
 
 /**
- * The verbs of the one `plan` tool, in the order the schema offers them.
- *
- * One action tool rather than five tools, so every verb shares a name and a
- * registration; the order is the one the description walks them in. `present` asks, and signs the
- * answer the person gives — one verb, because a second call to record an answer already given is a
- * window in which the plan can move.
+ * The verbs and fields are `doc/verbs.ts`'s, re-exported here so the schema, guard and prompts read
+ * one table. `present` asks and signs the answer the person gives — one verb, because a second call
+ * to record an answer already given is a window in which the plan can move.
  */
-export const PLAN_ACTIONS = ["enter", "write", "present", "exit"] as const;
-
-/** One verb of the `plan` tool. */
-export type PlanAction = (typeof PLAN_ACTIONS)[number];
-
-/**
- * The fields each action reads.
- *
- * The parameters are one flat object, so every field is published to every action at once and
- * only this table stops one reaching an action that would drop it — a `title` on `enter`, a
- * `file` on `exit`. It lives beside the action list so a new verb adds its row where the
- * verb is declared; `lib/host/stray-fields.ts` words the refusal, and `stray-field.test.ts`
- * holds the other direction, so a published field cannot go unclaimed.
- *
- * The four promise fields schema 1 published are absent, not refused here: the schema does not
- * offer them, and `promiseFieldRefusal` answers a caller that sends one anyway with one sentence for
- * all four — the body is the retry, and no field is translated to a section.
- *
- * `enter` and `exit` read none: their executors are handed no params.
- */
-export const PLAN_FIELDS: Record<PlanAction, readonly string[]> = {
-	enter: [],
-	write: ["title", "body", "file", "answers"],
-	present: ["file"],
-	exit: [],
-};
+export { PLAN_ACTIONS, PLAN_FIELDS, type PlanAction } from "./doc/verbs.ts";
 /** Custom-entry type used for plan-mode state. */
 export const STATE_TYPE = PLAN_MODE_ENTRY_TYPE;
 /** Custom-entry type used for a plan's review baseline. */
