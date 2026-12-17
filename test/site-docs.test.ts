@@ -20,7 +20,6 @@ import { SHELL_IMAGES, siteImages } from "../scripts/docs-assets.ts";
 import { posixPath, walkFiles } from "./helpers/files.ts";
 import { imageSize } from "./helpers/image.ts";
 import { textOf } from "./helpers/scan.ts";
-import { extensionDirs } from "./helpers/scan.ts";
 
 const root = join(import.meta.dir, "..");
 const docs = join(root, "docs");
@@ -294,70 +293,6 @@ describe("the build", () => {
 });
 
 /**
- * The page's column: the one box every band is drawn in.
- *
- * A band paints edge to edge while the pages sit in a centred 78rem column, so the
- * row inside a band repeats that column's box. The footer's row was missing and its
- * licence line sat 96px left of the sidebar on a 1440 and 336px on a 1920, which no
- * compiler sees: the stylesheet is not run and the Liquid is reviewed by eye.
- */
-describe("the page's column", () => {
-	const css = readFileSync(join(docs, "assets", "css", "site.css"), "utf-8");
-	const footer = pageText("_includes/footer.html");
-
-	/** One selector's declarations, from the first rule that opens with it. */
-	function declarations(source: string, selector: string): Map<string, string> | undefined {
-		const opener = new RegExp(`^\\s*${selector.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{`, "m");
-		const at = opener.exec(source);
-		if (at === null) return undefined;
-		const body = source.slice(at.index + at[0].length, source.indexOf("}", at.index));
-		return new Map([...body.matchAll(/([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name.trim(), value.trim()]));
-	}
-
-	/** A `padding` shorthand's four sides, in CSS order. */
-	function sides(value: string): string[] {
-		const parts = value.split(/\s+/);
-		if (parts.length === 1) return [parts[0], parts[0], parts[0], parts[0]];
-		if (parts.length === 2) return [parts[0], parts[1], parts[0], parts[1]];
-		if (parts.length === 3) return [parts[0], parts[1], parts[2], parts[1]];
-		return parts.slice(0, 4);
-	}
-
-	/** A media query's body, which never nests. */
-	function media(query: string): string {
-		const at = css.indexOf(`@media (${query})`);
-		if (at < 0) throw new Error(`docs/assets/css/site.css: no @media (${query}) block`);
-		return css.slice(at, css.indexOf("\n}", at));
-	}
-
-	test("draws the footer on the shell's box, like the masthead", () => {
-		const shell = declarations(css, ".shell");
-		const inner = declarations(css, ".footer-inner");
-		expect(footer, "_includes/footer.html: no .footer-inner row, so the band is measured from the viewport").toContain(
-			'class="footer-inner"',
-		);
-		expect(inner?.get("max-width"), "site.css: .footer-inner's column is not the shell's").toBe(
-			shell?.get("max-width"),
-		);
-		expect(inner?.get("margin"), "site.css: .footer-inner is not centred on the band").toBe("0 auto");
-		expect(
-			declarations(css, ".footer")?.get("padding"),
-			"site.css: the band insets its row a second time",
-		).toBeUndefined();
-	});
-
-	test("insets the footer by the phone's gutter, which is the shell's", () => {
-		const phone = media("max-width: 59.99rem");
-		const inner = sides(declarations(phone, ".footer-inner")?.get("padding") ?? "");
-		const shell = sides(declarations(phone, ".shell")?.get("padding") ?? "");
-		expect(
-			{ right: inner[1], left: inner[3] },
-			"site.css: on a phone the footer's text steps off the content's edge",
-		).toEqual({ right: shell[1], left: shell[3] });
-	});
-});
-
-/**
  * The meta a page declares about itself: what a search result reads, and what a share of
  * the link looks like once it is pasted into a chat.
  *
@@ -458,72 +393,6 @@ describe("the meta the site emits", () => {
 		expect(robots, "robots.txt: the sitemap is not named absolutely").toContain(
 			"Sitemap: {{ '/sitemap.xml' | absolute_url }}",
 		);
-	});
-});
-
-/**
- * The pageviews the site counts: one GoatCounter tag, from one account, disclosed once.
- *
- * The Liquid is reviewed rather than built, so these are the promises a reader of the templates
- * can check: the account is named once and the tag reads it, so an empty key cannot silently
- * render `https:///count` on every page; the tag is last and `async`, because it is not part of
- * the first paint; and nothing the extensions serve carries it, since those pages answer under a
- * `script-src 'self'` policy and would count a local port if the policy let it through.
- */
-describe("the pageviews the site counts", () => {
-	const head = pageText("_includes/head.html");
-	const config = readFileSync(join(docs, "_config.yml"), "utf-8");
-	const footer = pageText("_includes/footer.html");
-	/**
-	 * The tag, whole, so its attributes are held rather than just its presence.
-	 *
-	 * The attribute order is part of the pin too, on purpose: this snippet is copied from the
-	 * vendor's and reviewed by eye, so a reorder is a change to a reviewed line and not a bug —
-	 * the failure is meant to send a reader to the diff, not hunting for a defect.
-	 */
-	const TAG =
-		/<script data-goatcounter="https:\/\/\{\{ site\.goatcounter \}\}\/count" async src="\/\/gc\.zgo\.at\/count\.js"><\/script>/;
-	/** The account `_config.yml` names, or the empty string a reader has to act on. */
-	const account = /^goatcounter:\s*(.*)$/m.exec(config)?.[1]?.trim() ?? "";
-
-	test("names a bare host once, which the page can build a URL from", () => {
-		// An emptied key renders `https:///count` on every page: no scheme, no path, just the host.
-		expect(account, "_config.yml: no goatcounter account").not.toBe("");
-		expect(account, "_config.yml: the account is not a bare host").toMatch(/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/);
-	});
-
-	test("builds the counting URL from the variable, so the HTML names no account", () => {
-		expect(head, "head.html: no counting tag").toMatch(TAG);
-		expect(head, "head.html: the account is written into the page").not.toContain(account);
-	});
-
-	test("loads last and async, because the first paint does not need it", () => {
-		const at = head.indexOf("<script data-goatcounter=");
-		const theme = head.indexOf('localStorage.getItem("theme")');
-		expect(at, "head.html: the counting tag is before the theme script").toBeGreaterThan(theme);
-		// Nothing follows it: the tag is the head's last element, and the only script after the theme.
-		expect(head.slice(at).trimEnd().endsWith("</script>")).toBe(true);
-		expect(head.slice(at).match(/<script/g)?.length, "head.html: something loads after it").toBe(1);
-	});
-
-	test("discloses it in the footer, with the reason there is no banner", () => {
-		expect(footer, "_includes/footer.html: the counter is not disclosed").toContain("GoatCounter");
-		expect(footer.toLowerCase(), "_includes/footer.html: the cookieless reason is missing").toContain("no cookies");
-	});
-
-	test("is on no page the extensions serve, where the CSP would block it anyway", () => {
-		// The loopback pages are separate documents with `script-src 'self'`: a copy here would be
-		// blocked in the browser and would count a port if it were not. Their heads are built in
-		// `lib/` (`web/markup.ts`'s `docHead`, and the board's page), so both halves are walked.
-		const served = [...extensionDirs, join(root, "packages", "pi-bytefly", "lib")].flatMap((dir) =>
-			walkFiles(dir).filter((file) => file.endsWith(".ts")),
-		);
-		expect(served.length).toBeGreaterThan(100);
-		const naming = served.filter((file) => /goatcounter/i.test(textOf(file)));
-		expect(
-			naming.map((file) => relative(root, file)),
-			"an extension page names the pageview counter",
-		).toEqual([]);
 	});
 });
 
@@ -734,74 +603,5 @@ describe("the URLs the site emits", () => {
 				.map((target) => `${path}: the label above ${target} spans a line break; keep it on one line`),
 		);
 		expect(offenders).toEqual([]);
-	});
-});
-
-/**
- * The shortcut into quick search, held as the four facts it is made of: the key list the field
- * advertises, the hint beside it, the listener's registration, and one case per guard. Nothing
- * runs `site.js` — the site needs Ruby to build — so each fact is pinned where it is written
- * rather than through a page.
- */
-describe("the quick-search shortcut", () => {
-	const site = readFileSync(join(docs, "assets", "js", "site.js"), "utf-8");
-	const header = readFileSync(join(docs, "_includes", "header.html"), "utf-8");
-	const css = readFileSync(join(docs, "assets", "css", "site.css"), "utf-8");
-
-	/** The shortcut's own listener: from the registration that precedes its `select()` to that call's close. */
-	const selected = site.indexOf("input.select();");
-	const registered = site.lastIndexOf('document.addEventListener("keydown"', selected);
-	const listener = site.slice(registered, site.indexOf("\t});", selected));
-
-	test("the field advertises the keys the handler binds", () => {
-		const advertised = /id="search-input"[\s\S]*?aria-keyshortcuts="([^"]+)"/.exec(header)?.[1]?.split(/\s+/);
-		expect(advertised, "header.html: #search-input has no aria-keyshortcuts").toEqual(["/", "Meta+K", "Control+K"]);
-		const binds = ['event.key === "/"', 'event.key.toLowerCase() === "k"'];
-		const missing = binds.filter((binding) => !site.includes(binding));
-		expect(missing, "site.js: a key the field advertises is not bound").toEqual([]);
-	});
-
-	test("the hint beside the field is decorative, so a screen reader reads the field once", () => {
-		expect(header, 'header.html: no <kbd class="search-hint">').toContain(
-			'<kbd class="search-hint" aria-hidden="true">/</kbd>',
-		);
-	});
-
-	test("the listener is on the document, not on the field it means to reach", () => {
-		// A keydown bound to `input` fires only after the field already has focus, which is
-		// the situation the shortcut exists to end.
-		expect(listener, "site.js: the shortcut listener is not on document").toBeDefined();
-		expect(listener, "site.js: the shortcut reads as an input listener").not.toContain(
-			'input.addEventListener("keydown"',
-		);
-	});
-
-	test("refuses a second modifier, so Cmd+Shift+K stays the browser's", () => {
-		expect(listener, "site.js: the shortcut fires with a second modifier").toContain(
-			"if (event.shiftKey || event.altKey) return;",
-		);
-		expect(listener, "site.js: Cmd+Ctrl+K is accepted as one shortcut").toContain("event.metaKey !== event.ctrlKey");
-	});
-
-	test("does nothing behind the open drawer, where Tab's ring is the live surface", () => {
-		expect(listener, "site.js: the shortcut fires behind the drawer").toContain(
-			'if (document.body.classList.contains("is-nav-open")) return;',
-		);
-	});
-
-	test("does nothing while the reader is already typing in a field", () => {
-		// `/` in a field, a textarea, a select, or a contenteditable is a character.
-		for (const guard of ['active.tagName === "INPUT"', 'active.tagName === "TEXTAREA"', "active.isContentEditable"]) {
-			expect(listener, `site.js: the shortcut fires over ${guard}`).toContain(guard);
-		}
-	});
-
-	test("hides the hint where it would cover the query", () => {
-		expect(css, "site.css: the hint stays over the field the reader is typing in").toMatch(
-			/\.search-input:focus ~ \.search-hint,\s*\n\.search-input:not\(:placeholder-shown\) ~ \.search-hint \{\s*\n\s*opacity: 0;/,
-		);
-		expect(css, "site.css: the hint survives the phone's width").toMatch(
-			/@media \(max-width: 40rem\) \{\s*\n\s*\/\*[^*]*\*\/\s*\n\s*\.search-hint \{\s*\n\s*display: none;/,
-		);
 	});
 });

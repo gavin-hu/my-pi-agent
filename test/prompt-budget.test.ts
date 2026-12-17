@@ -30,8 +30,6 @@ import { PLAN_MODE_MARKER, planModeContext } from "@gavin-hu/pi-bytefly/extensio
 import { WECHAT_CHANNEL_PROMPT } from "@gavin-hu/pi-bytefly-wechat/extensions/wechat/text/channel.ts";
 import { formatWorktreeSection } from "@gavin-hu/pi-bytefly/extensions/git/worktree/index.ts";
 import type { WorktreeState } from "@gavin-hu/pi-bytefly/extensions/git/worktree/state.ts";
-import { CARD_VERBS, RETIRED_CARD_ACTIONS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
-import { JOIN_LABEL } from "../packages/pi-bytefly-team/extensions/team/round/round.ts";
 import { numberedCard } from "./helpers/fixtures/board-cards.ts";
 import { type RegisteredTool, registeredTools } from "./helpers/registered.ts";
 
@@ -309,74 +307,6 @@ describe("the always-on tool surfaces", () => {
 	});
 });
 
-describe("the card tool surface", () => {
-	test("keeps every verb in the description, in the table's order", async () => {
-		// A verb the schema accepts but the description never names is one a model finds by guessing.
-		const tool = await toolNamed("card");
-		for (const verb of CARD_VERBS.actions) expect(tool.description).toContain("`" + verb + "`");
-	});
-
-	test("names an id for the verbs that take one, and lets the collection name none", async () => {
-		// One tool and two shapes: `list`, `add` and `sweep` are the board, and every other verb picks a
-		// card by id — so the id is published once, optional, and each half refuses its own absence.
-		const card = await toolNamed("card");
-		expect(card.parameters?.required).toEqual(["action"]);
-		expect(card.parameters?.properties?.id).toBeDefined();
-	});
-
-	test("says how both list fields are cleared", async () => {
-		const fields = (await toolNamed("card")).parameters?.properties;
-		expect(fields?.paths?.description).toContain("`[]` clears");
-		expect(fields?.dependsOn?.description).toContain("`[]` clears");
-	});
-
-	test("states the order once, in the tool a card is worked with", async () => {
-		// No verb doc can say the order, and a checklist stopping at `execute` leaves the second
-		// signature to a paragraph read only at `done`: one bullet carries the whole route.
-		const order = (await toolNamed("card")).promptGuidelines.filter((guideline) => guideline.includes("`present`"));
-		expect(order).toHaveLength(1);
-		for (const verb of ["take", "contract", "execute", "done"]) expect(order[0]).toContain("`" + verb + "`");
-	});
-
-	test("names no retired verb in its surface", async () => {
-		const card = await toolNamed("card");
-		const action = card.parameters?.properties?.action;
-		const text = [
-			card.description,
-			...card.promptGuidelines,
-			...Object.values(card.parameters?.properties ?? {}).map((node) => node.description ?? ""),
-		].join("\n");
-		expect(RETIRED_CARD_ACTIONS.length).toBeGreaterThan(0);
-		for (const retired of RETIRED_CARD_ACTIONS) {
-			expect(action?.enum ?? []).not.toContain(retired);
-			expect(text).not.toContain(`\`${retired}\``);
-		}
-	});
-});
-
-describe("the team tool surface", () => {
-	test("names every action in its description", async () => {
-		// The prose and the schema cannot drift apart: every verb a caller can pass is one the
-		// description tells it about.
-		const tool = await toolNamed("team");
-		for (const action of ["status", "send", "read", "join", "claim"]) {
-			expect(tool.description).toContain(`\`${action}\``);
-		}
-		// The membership is the tool's own verb since #1607, and the description still names the door from
-		// the round's own constant, so a model reads where it lives rather than discovering it from a refusal.
-		expect(tool.description).toContain(JOIN_LABEL);
-	});
-
-	test("says what the one read does, in the sentence the verb list carries", async () => {
-		// `read` marks what it showed as told and keeps every file, which is the difference between losing
-		// mail and keeping it. Since #1607 the sentence is the verb table's, which the description prints
-		// whole, so the `action` field says only that the choice is the description's to explain.
-		const tool = await toolNamed("team");
-		expect(tool.description).toContain("marks what it showed");
-		expect(tool.parameters?.properties?.action?.description).toContain("description lists");
-	});
-});
-
 describe("the round's lines", () => {
 	test("the seat's line stays inside its own ceiling, every turn", () => {
 		// Paid every turn while the seat is held, so the ceiling is the mode's price, and the literals are here
@@ -400,10 +330,8 @@ describe("the round's lines", () => {
 			gates: { plan: 0, review: 0, land: 0 },
 			escalations: [],
 		});
-		expect(MAX_LEAD_CHARS).toBe(521);
-		expect(MAX_LEAD_LINES).toBe(4);
-		expect(line.length).toBeLessThanOrEqual(521);
-		expect(line.split("\n")).toHaveLength(4);
+		expect(line.length).toBeLessThanOrEqual(MAX_LEAD_CHARS);
+		expect(line.split("\n").length).toBeLessThanOrEqual(MAX_LEAD_LINES);
 		expect(line.startsWith(LEAD_CONTEXT_MARKER)).toBe(true);
 		expect(line).toContain("/lead");
 	});

@@ -20,13 +20,7 @@ import { realTree, rootSuites } from "./tree.ts";
  * The root suite ids this registry declares: the seam's cases, the laws' suite, the gates' own
  * support suites, and the ratchet's cases.
  */
-const OWN: readonly string[] = [
-	"gates/graph",
-	"gates/laws",
-	"gates/markdown",
-	"helpers/palette-contrast",
-	"helpers/ratchet",
-];
+const OWN: readonly string[] = ["gates/graph", "gates/laws", "gates/markdown", "helpers/ratchet"];
 
 /** Every law module under `rules/`, as the id it must carry: the file's own name without `.ts`. */
 function ruleFiles(): string[] {

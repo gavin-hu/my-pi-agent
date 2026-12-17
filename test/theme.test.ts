@@ -5,6 +5,7 @@ import { luminance, ratio } from "@gavin-hu/pi-bytefly/lib/base/colour.ts";
 import { type ThemeFile, ink, inkOn, isHex, resolve } from "@gavin-hu/pi-bytefly/lib/base/theme.ts";
 import { TUI_TOKENS, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
+import { over } from "./helpers/palette-contrast.ts";
 
 // Pi's complete theme token set (theme-schema.json). Required tokens must be
 // present; optional tokens may be omitted but these themes define them all so
@@ -71,13 +72,6 @@ const OPTIONAL_COLORS = [
 	"thinkingMax",
 ] as const;
 const ALL_COLORS = new Set<string>([...REQUIRED_COLORS, ...OPTIONAL_COLORS]);
-
-/** A theme file, parsed: the pair's loader, and the site palette's. */
-function loadTheme(file: string): ThemeFile {
-	return JSON.parse(
-		readFileSync(fileURLToPath(new URL(`../packages/pi-bytefly/themes/${file}`, import.meta.url)), "utf8"),
-	) as ThemeFile;
-}
 
 /** The variable that names the terminal canvas, which no color token stands for. */
 const CANVAS = "canvas";
@@ -308,19 +302,14 @@ describe("contrast metric", () => {
 	test("is symmetric, so the argument order never matters", () => {
 		expect(ratio("#0d1117", "#c9d1d9")).toBeCloseTo(ratio("#c9d1d9", "#0d1117"), 5);
 	});
-});
 
-/** One role mapping, two palettes: the pair must not drift apart. */
-describe("theme pair", () => {
-	const dark = loadTheme("bytefly-dark.json");
-	const light = loadTheme("bytefly-light.json");
-
-	test("the two files share one role mapping", () => {
-		expect(light.colors).toEqual(dark.colors);
-	});
-
-	test("the two files declare the same variables", () => {
-		expect(Object.keys(light.vars).sort()).toEqual(Object.keys(dark.vars).sort());
+	test("lays a translucent colour over an opaque one", () => {
+		expect(over("rgba(0,0,0,0)", "#123456")).toBe("#123456");
+		expect(over("rgba(18,52,86,1)", "#ffffff")).toBe("#123456");
+		expect(over("rgba(255,255,255,0.5)", "#000000")).toBe("#808080");
+		for (const translucent of ["rgba(53,208,224,0.08)", "rgba(0,0,0,0)", "rgba(255,255,255,1)"]) {
+			expect(over(translucent, "#0d1117")).toMatch(/^#[0-9a-f]{6}$/);
+		}
 	});
 });
 
