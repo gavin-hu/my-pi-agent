@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun test --timeout=15000 ./tests/**/*.e2e.ts"
+    "test": "node --test --test-concurrency=1 './tests/**/*.e2e.ts'"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "^1.10.0",
@@ -13,5 +13,8 @@
     "@gavin-hu/pi-bytefly-code": "workspace:*",
     "@gavin-hu/pi-bytefly-team": "workspace:*",
     "typebox": "^1.4.3"
+  },
+  "devDependencies": {
+    "@microsoft/tui-test": "0.1.1"
   }
 }

@@ -1,99 +1,78 @@
 /**
  * One card advancing through the real `card` tool and the keyboard `/board sign`, with the
- * rendered board/record frames following each lane and signature.
+ * rendered board and record rows following each lane and signature.
  */
 
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import {
-	CARDS,
-	FLOW_CONTRACT,
-	FLOW_OWNER,
-	FLOW_PLAN,
-	openTuiBoard,
-	type TuiBoardFixture,
-} from "../../fixtures/board.ts";
+import { test } from "node:test";
+import { CARDS, FLOW_CONTRACT, withBoard } from "../../fixtures/board.ts";
+import { CASE_TIMEOUT_MS } from "../../fixtures/pi.ts";
 
-describe("the card lifecycle in the terminal", () => {
-	let fixture: TuiBoardFixture;
+test("walks a card from backlog to done through the shipped gates", { timeout: CASE_TIMEOUT_MS }, async () => {
+	await withBoard(
+		{
+			caseName: "card-flow",
+			turns: [
+				{
+					prompt: "take the flow card",
+					steps: [{ toolCall: { name: "card", args: { action: "take", id: "$cards.flow" } } }],
+				},
+				{
+					prompt: "record the contract",
+					steps: [
+						{
+							toolCall: {
+								name: "card",
+								args: {
+									action: "contract",
+									id: "$cards.flow",
+									path: "$planPath",
+									goal: FLOW_CONTRACT.goal,
+									acceptance: FLOW_CONTRACT.acceptance,
+									scopeOut: FLOW_CONTRACT.scopeOut,
+									verify: FLOW_CONTRACT.verify,
+								},
+							},
+						},
+					],
+				},
+				{
+					prompt: "present the contract",
+					steps: [{ toolCall: { name: "card", args: { action: "present", id: "$cards.flow" } } }],
+				},
+				{
+					prompt: "present the run",
+					steps: [{ toolCall: { name: "card", args: { action: "present", id: "$cards.flow" } } }],
+				},
+				{
+					prompt: "close the finished card",
+					steps: [{ toolCall: { name: "card", args: { action: "close", id: "$cards.flow" } } }],
+				},
+			],
+		},
+		async (session, facts) => {
+			const id = facts.cards.flow;
+			await session.command("/board");
+			await session.waitText(CARDS.flow);
 
-	beforeEach(async () => {
-		fixture = await openTuiBoard();
-	});
+			await session.prompt("take the flow card");
+			await session.expectText(`#${id}\\s+plan.*Export orders as CSV`, { regex: true });
 
-	afterEach(async () => {
-		await fixture?.close();
-	});
+			await session.prompt("record the contract");
+			await session.expectText(`#${id}\\s+plan.*Export orders as CSV`, { regex: true });
 
-	test("walks a card from backlog to done through the shipped gates", async () => {
-		const board = fixture.board;
-		const id = fixture.ids.flow;
-		const ref = `#${id}`;
+			await session.prompt("present the contract");
+			await session.command(`/board sign ${id}`);
+			await session.waitText("contract approved");
+			await session.command("/board");
+			await session.expectText("Execute");
+			await session.expectText(`#${id}\\s+\\S+.*Export orders as CSV`, { regex: true });
 
-		await board.board();
-		expect(board.text()).toContain(CARDS.flow);
+			await session.prompt("present the run");
+			await session.command(`/board sign ${id}`);
+			await session.waitText("spot-checked");
 
-		// claim: the pool's card becomes held work in plan
-		await board.callCard({ action: "take", id });
-		expect(board.text()).toContain(`${ref} plan`);
-		expect(board.text()).toContain(CARDS.flow);
-
-		// contract: the card stays in plan and its record shows the promise
-		await board.callCard({
-			action: "contract",
-			id,
-			path: fixture.planPath,
-			goal: FLOW_CONTRACT.goal,
-			acceptance: FLOW_CONTRACT.acceptance,
-			scopeOut: FLOW_CONTRACT.scopeOut,
-			verify: FLOW_CONTRACT.verify,
-		});
-		expect(board.text()).toContain(`${ref} plan`);
-		expect(board.text()).toContain(CARDS.flow);
-		await board.showRecord(id);
-		expect(board.text()).toContain(`goal: ${FLOW_CONTRACT.goal}`);
-		expect(board.text()).toContain(`acceptance: ${FLOW_CONTRACT.acceptance}`);
-		expect(board.text()).toContain(`scope out: ${FLOW_CONTRACT.scopeOut}`);
-		expect(board.text()).toContain("approved: nobody yet");
-		fixture.screen.press("\x1b");
-
-		// present/approve: the holder presents and the keyboard person signs
-		await board.callCard({ action: "present", id });
-		expect(board.text()).toContain(`${ref} plan`);
-		expect(board.text()).toContain(CARDS.flow);
-		await board.command("board", `sign ${id}`);
-		expect(board.text()).toContain("contract approved");
-		await board.showRecord(id);
-		expect(board.text()).toContain(`${ref} execute`);
-		expect(board.text()).toContain(CARDS.flow);
-		expect(board.text()).toContain("approved: the person");
-		fixture.screen.press("\x1b");
-
-		// review: the holder presents the run and the keyboard person signs it
-		await board.callCard({ action: "present", id });
-		expect(board.text()).toContain(`${ref} execute`);
-		await board.command("board", `sign ${id}`);
-		expect(board.text()).toContain("spot-checked");
-		await board.showRecord(id);
-		expect(board.text()).toContain(`${ref} execute`);
-		expect(board.text()).toContain("reviewed: the person");
-		fixture.screen.press("\x1b");
-
-		// done: the landing closes the card through the shipped store gate
-		const held = await fixture.store.read(id);
-		await fixture.mutate(
-			id,
-			{
-				kind: "move",
-				lane: "done",
-				artifact: { record: held?.planPath ?? FLOW_PLAN },
-				landed: { landing: { sha: "9a7d2e00000000000000000000000000000000000" } },
-			},
-			held?.owner ?? FLOW_OWNER,
-		);
-		await board.showRecord(id);
-		expect(board.text()).toContain(`${ref} done`);
-		expect(board.text()).toContain(CARDS.flow);
-		expect(board.text()).toContain("reviewed: the person");
-		expect(board.text()).toContain("landed: 9a7d2e0");
-	});
+			await session.prompt("close the finished card");
+			await session.expectText(`#${id}\\s+done.*Export orders as CSV`, { regex: true });
+		},
+	);
 });

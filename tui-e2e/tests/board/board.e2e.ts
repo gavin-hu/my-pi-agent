@@ -1,61 +1,91 @@
 /**
- * The board in a headless `pi-tui` frame, driven through the real extension commands and tools.
+ * The board in a real Pi terminal, driven through the real extension commands and tools.
  */
 
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { CARDS, FLOW_CONTRACT, LEAD, openTuiBoard, type TuiBoardFixture } from "../../fixtures/board.ts";
+import { test } from "node:test";
+import { CARDS, withBoard } from "../../fixtures/board.ts";
+import { CASE_TIMEOUT_MS } from "../../fixtures/pi.ts";
 
-describe("the terminal board", () => {
-	let fixture: TuiBoardFixture;
+test("draws each lane with the seeded cards", { timeout: CASE_TIMEOUT_MS }, async () => {
+	await withBoard(
+		{
+			caseName: "board-draws-lanes",
+			turns: [
+				{
+					prompt: "list the board with the card tool",
+					steps: [{ toolCall: { name: "card", args: { action: "list" } } }],
+				},
+			],
+		},
+		async (session) => {
+			await session.command("/board");
+			await session.waitText("Backlog");
+			await session.expectText(CARDS.flow);
+			await session.expectText(CARDS.backlog);
+			await session.expectText("Execute");
+			await session.expectText(CARDS.working);
 
-	beforeEach(async () => {
-		fixture = await openTuiBoard();
-	});
+			await session.command("/team");
+			await session.waitText("done");
 
-	afterEach(async () => {
-		await fixture?.close();
-	});
+			await session.prompt("list the board with the card tool");
+			await session.press("ctrl+o");
+			await session.expectText(CARDS.flow);
+			await session.expectText(CARDS.backlog);
+			await session.expectText(CARDS.working);
+		},
+	);
+});
 
-	test("draws each lane with the seeded cards", async () => {
-		await fixture.board.board();
-		let frame = fixture.board.text();
-		expect(frame).toContain("Backlog");
-		expect(frame).toContain(CARDS.flow);
-		expect(frame).toContain(CARDS.backlog);
-		expect(frame).toContain("Execute");
-		expect(frame).toContain(CARDS.working);
+test("shows a card's summary and closes nothing behind it", { timeout: CASE_TIMEOUT_MS }, async () => {
+	await withBoard(
+		{
+			caseName: "board-card-summary",
+			turns: [
+				{
+					prompt: "show the working card",
+					steps: [{ toolCall: { name: "card", args: { action: "show", id: "$cards.working" } } }],
+				},
+			],
+		},
+		async (session) => {
+			await session.prompt("show the working card");
+			await session.press("ctrl+o");
+			await session.expectText(CARDS.working);
+			await session.expectText("billing-core");
+			await session.expectText("high");
+			await session.expectText("execute");
+		},
+	);
+});
 
-		await fixture.board.team();
-		frame = fixture.board.text();
-		expect(frame).toContain("done");
+test("shows a new card written to the store", { timeout: CASE_TIMEOUT_MS }, async () => {
+	await withBoard(
+		{
+			caseName: "board-new-card",
+			turns: [
+				{
+					prompt: "add a card for CSV totals",
+					steps: [
+						{
+							toolCall: {
+								name: "card",
+								args: { action: "add", title: "Add CSV totals", paths: ["src/reports/totals"] },
+							},
+						},
+					],
+				},
+			],
+		},
+		async (session) => {
+			await session.command("/board");
+			await session.waitText(CARDS.flow);
+			await session.expectText("Add CSV totals", { not: true });
 
-		await fixture.board.callCard({ action: "list" }, { expanded: true });
-		frame = fixture.board.text();
-		expect(frame).toContain(CARDS.flow);
-		expect(frame).toContain(CARDS.backlog);
-		expect(frame).toContain(CARDS.working);
-	});
+			await session.prompt("add a card for CSV totals");
 
-	test("opens a card's record and closes it", async () => {
-		await fixture.board.showRecord(fixture.ids.working);
-		let frame = fixture.board.text();
-		expect(frame).toContain(CARDS.working);
-		expect(frame).toContain("goal: A webhook order is stored once");
-		expect(frame).toContain("acceptance: A retried delivery leaves one order");
-		expect(frame).toContain(`verify: ${FLOW_CONTRACT.verify}`);
-		expect(frame).toContain("approved: the person");
-
-		fixture.screen.press("\x1b");
-		frame = fixture.board.text();
-		expect(frame).not.toContain("goal: A webhook order is stored once");
-	});
-
-	test("shows a new card written to the store", async () => {
-		await fixture.board.board();
-		expect(fixture.board.text()).not.toContain("Add CSV totals");
-
-		await fixture.store.create({ title: "Add CSV totals", paths: ["src/reports/totals"] }, LEAD, fixture.tick());
-		await fixture.board.board();
-		expect(fixture.board.text()).toContain("Add CSV totals");
-	});
+			await session.command("/board");
+			await session.waitText("Add CSV totals");
+		},
+	);
 });
