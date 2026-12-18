@@ -10,7 +10,7 @@
  * that never types `/team` pays for no store, no roster and no seat.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
@@ -44,13 +44,31 @@ export interface TeamDeps {
 	repo?: StoreRepo;
 }
 
-export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): void {
+/** What the entry wires into the other halves: immediate activation after a join or a take lands. */
+export interface MemberRegistration {
+	activate(ctx: ExtensionContext): Promise<void>;
+}
+
+export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberRegistration {
 	// Its own enable name, and the only gate this entry has: with `team` off, a session still holds and
 	// lands cards, and with `board` off, this still answers who is here (#1182).
-	if (!isExtensionEnabled("team")) return;
+	if (!isExtensionEnabled("team")) return { activate: async () => {} };
 	const deferred = createDeferred();
 	const session =
 		deps.window ?? teamWindowFor(pi, { defer: deferred, ...(deps.repo === undefined ? {} : { repo: deps.repo }) });
+	// The model's tool list is membership's (#1869): reconcile it at every run boundary from the live
+	// set, never from a cached flag. A join activates immediately through `activate`; a leave or lapse
+	// waits for the next boundary so an in-flight response cannot name a tool the process just removed.
+	const tools = joinModule.createMemberTools(pi, session);
+	pi.on("session_start", async (_event, ctx) => {
+		await tools.sync(ctx);
+	});
+	pi.on("session_tree", async (_event, ctx) => {
+		await tools.sync(ctx);
+	});
+	pi.on("before_agent_start", async (_event, ctx) => {
+		await tools.sync(ctx);
+	});
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to the
 	// same team, and the command is a request over `pi.events` because it cannot call a tool.
 	const register = createRegister(pi);
@@ -63,5 +81,12 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 		const { TEAMMATE_CHANNEL } = await events.get();
 		pi.events.emit(TEAMMATE_CHANNEL, undefined);
 	};
-	registerCommands(pi, session, { team: register, leave, announce, defer: deferred });
+	registerCommands(pi, session, {
+		team: register,
+		leave,
+		announce,
+		activate: tools.activate,
+		defer: deferred,
+	});
+	return { activate: tools.activate };
 }
