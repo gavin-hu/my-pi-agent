@@ -93,8 +93,10 @@ describe("the pane's whole-file mode", () => {
 		expect(drawn).toContain(`<pre class="bf-code bf-code--numbered bf-code--wrap" data-path="${REL}"`);
 		expect([...drawn.matchAll(/class="bf-code__line"/g)]).toHaveLength(2);
 		expect(drawn).toContain("mount(prefix, grace);");
+		expect(drawn).not.toContain("browse-diff-no");
 		expect(drawn).not.toContain("browse-diff-sign");
 		expect(drawn).not.toContain("rv-diff");
+		expect(html.match(/<pre class="bf-code bf-code--numbered/g)).toHaveLength(1);
 	});
 
 	test("names the mode and the side, and offers the other side of the same file", () => {
@@ -161,9 +163,14 @@ describe("the pane's whole-file mode", () => {
 	});
 
 	test("makes the text a named tab stop, so the scroll region is reachable", () => {
-		const drawn = section(page());
+		const html = page();
+		const drawn = section(html);
 		expect(drawn).toContain('tabindex="0"');
 		expect(drawn).toContain(`aria-label="${REL}"`);
+		// The page's own keys control and sheet ship with the mode, and no diff wrap control does.
+		expect(html.match(/id="keys-open"/g)).toHaveLength(1);
+		expect(html).toContain('id="keys-dialog"');
+		expect(html).not.toContain('id="rv-wrap"');
 	});
 
 	test("draws the diff when the comparison does not list the file, not a mode over nothing", () => {
