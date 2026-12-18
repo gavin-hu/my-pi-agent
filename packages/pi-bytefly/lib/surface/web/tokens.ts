@@ -16,8 +16,8 @@
  * Value-only: the CSS is a constant computed at module load, with no state.
  */
 
-import darkTheme from "../../../themes/bytefly-dark.json";
-import lightTheme from "../../../themes/bytefly-light.json";
+import darkTheme from "../../../themes/bytefly-dark.json" with { type: "json" };
+import lightTheme from "../../../themes/bytefly-light.json" with { type: "json" };
 import { mix, withAlpha } from "../../base/colour.ts";
 import type { Appearance, ThemeDocument } from "../../base/theme.ts";
 

@@ -10,17 +10,13 @@
  * rename one case makes never reaches the next.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
-import { type Browser, expect, type Page } from "@playwright/test";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { NOW, openTeamBoard, type TeamBoardSession } from "../../fixtures/board.ts";
 import { advance, CORE, LEAD, seedWorkingBoard, TEST_CONTRACT } from "../../fixtures/board-fixture.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { type ElementLike, focusedId } from "../../fixtures/dom.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-
-const chrome = findChrome();
 
 /** How long a visible fact the page owes may take to appear. */
 const WAIT_MS = 10_000;
@@ -195,7 +191,7 @@ async function changed(page: Page): Promise<string[]> {
 
 /** Wait until exactly these cards wear the mark, on the attribute rather than on a sleep. */
 async function marks(page: Page, ids: readonly string[]): Promise<void> {
-	await expect.poll(() => changed(page), { timeout: WAIT_MS, intervals: [20, 20, 50, 100, 200] }).toEqual(ids);
+	await expect.poll(() => changed(page), { timeout: WAIT_MS }).toEqual(ids);
 }
 
 /** One card row's computed ring and paper, read for the ring case. */
@@ -230,34 +226,20 @@ async function readStyle(page: Page, selector: string): Promise<RingStyle> {
 	});
 }
 
-describe.skipIf(chrome === undefined)("a frame holds and repaints the team board", () => {
-	let browser: Browser;
-
-	beforeAll(async () => {
-		browser = await launchChrome(chrome ?? "");
-	}, HOOK_TIMEOUT_MS);
-
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
+describe("a frame holds and repaints the team board", () => {
 	describe("what a frame leaves alone", () => {
 		let session: TeamBoardSession;
 		let names: Map<string, string>;
 
 		beforeEach(async () => {
 			names = new Map([[CORE.label, "kate"]]);
-			session = await openTeamBoard(browser, {
+			session = await openTeamBoard({
 				now: () => NOW,
 				seed: seedWorkingBoard,
 				roster,
 				names,
 			});
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("repaints a renamed holder's word with no write to the card", async () => {
 			const page = session.page.page;
@@ -366,16 +348,12 @@ describe.skipIf(chrome === undefined)("a frame holds and repaints the team board
 		let session: TeamBoardSession;
 
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, {
+			session = await openTeamBoard({
 				now: () => NOW,
 				seed: seedRepaintBoard,
 				periods: SHORT_PERIODS,
 			});
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("repaints a card that gains a card waiting on it", async () => {
 			const page = session.page.page;
@@ -507,7 +485,6 @@ describe.skipIf(chrome === undefined)("a frame holds and repaints the team board
 			await expect
 				.poll(async () => (await readStyle(page, selector)).outlineStyle, {
 					timeout: WAIT_MS,
-					intervals: [20, 20, 50, 100, 200],
 				})
 				.toBe("none");
 			const resting = await readStyle(page, selector);
@@ -528,7 +505,6 @@ describe.skipIf(chrome === undefined)("a frame holds and repaints the team board
 			await expect
 				.poll(async () => (await readStyle(page, selector)).outlineStyle, {
 					timeout: WAIT_MS,
-					intervals: [20, 50, 100, 200],
 				})
 				.toBe("none");
 			await expect(page.locator(selector)).not.toHaveAttribute("data-changed", "true");

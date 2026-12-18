@@ -6,16 +6,12 @@
  * markup and CSS cases stay in their own suites.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
 import { UNTOUCHED_MS } from "@gavin-hu/pi-bytefly-team/extensions/team/board/round.ts";
-import { type Browser, expect, type Page } from "@playwright/test";
-import { NOW, openTeamBoard, serveTeamBoard, type TeamBoardSession } from "../../fixtures/board.ts";
+import type { Page } from "@playwright/test";
+import { NOW, openTeamBoard, type TeamBoardSession } from "../../fixtures/board.ts";
 import { LEAD, seedWorkingBoard, untouchedExecution } from "../../fixtures/board-fixture.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { drawn, typeFilter } from "../../fixtures/dom.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-
-const chrome = findChrome();
 
 /** A long paint budget, kept for the browser-geometry waits the old suites held. */
 const PAINT_MS = 10_000;
@@ -148,17 +144,8 @@ async function readLanes(page: Page, fraction: number): Promise<Lanes> {
 	}, fraction);
 }
 
-describe.skipIf(chrome === undefined)("the board chrome — chrome, tabs, header-behaviour, lane-heads and foot", () => {
-	let browser: Browser;
+describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and foot", () => {
 	let session: TeamBoardSession;
-
-	beforeAll(async () => {
-		browser = await launchChrome(chrome ?? "");
-	}, HOOK_TIMEOUT_MS);
-
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
 
 	describe("a dropped stream", () => {
 		const display = {
@@ -168,38 +155,24 @@ describe.skipIf(chrome === undefined)("the board chrome — chrome, tabs, header
 		};
 
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, { display });
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+			session = await openTeamBoard({ display, retryMs: 50 });
+		});
 
 		test("offers the one action it leaves, and names the state", async () => {
-			const served = await serveTeamBoard({
-				store: session.store,
-				now: session.now,
-				retryMs: 50,
-				display,
-			});
-			try {
-				const board = await session.tab(served.url);
-				// A stream that is arriving offers no reload: the page it drew is still true.
-				await expect(board.status()).toContainText("live");
-				await expect(board.reloadHint()).toBeHidden();
-				await expect(board.status()).toHaveClass(/bf-tone--success/);
+			const board = session.page;
+			// A stream that is arriving offers no reload: the page it drew is still true.
+			await expect(board.status()).toContainText("live");
+			await expect(board.reloadHint()).toBeHidden();
+			await expect(board.status()).toHaveClass(/bf-tone--success/);
 
-				await served.close();
-				// A stream that did not come back is where the page stops being true: the chip ends
-				// at `offline` in the danger tone and the reload appears beside it.
-				await expect(board.reloadHint()).toBeVisible({ timeout: PAINT_MS });
-				await expect(board.status()).toContainText("offline");
-				await expect(board.status()).toHaveClass(/bf-tone--danger/);
-				await expect(board.reloadHint()).toHaveText("⟳reload");
-				await expect(board.reloadHint()).toHaveAttribute("title", "Run /board again if this does not clear");
-			} finally {
-				await served.close();
-			}
+			await session.stop();
+			// A stream that did not come back is where the page stops being true: the chip ends
+			// at `offline` in the danger tone and the reload appears beside it.
+			await expect(board.reloadHint()).toBeVisible({ timeout: PAINT_MS });
+			await expect(board.status()).toContainText("offline");
+			await expect(board.status()).toHaveClass(/bf-tone--danger/);
+			await expect(board.reloadHint()).toHaveText("⟳reload");
+			await expect(board.reloadHint()).toHaveAttribute("title", "Run /board again if this does not clear");
 		});
 	});
 
@@ -211,12 +184,8 @@ describe.skipIf(chrome === undefined)("the board chrome — chrome, tabs, header
 		};
 
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, { display });
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+			session = await openTeamBoard({ display });
+		});
 
 		test("is shown on the works and absent on the mails desk", async () => {
 			const board = session.page;
@@ -238,12 +207,8 @@ describe.skipIf(chrome === undefined)("the board chrome — chrome, tabs, header
 		};
 
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, { display });
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+			session = await openTeamBoard({ display });
+		});
 
 		test("opens the Mails tab a ?view=mail link names, and writes the tab's own name back", async () => {
 			const board = await session.tab(`${session.url}&view=mail`);
@@ -342,12 +307,8 @@ describe.skipIf(chrome === undefined)("the board chrome — chrome, tabs, header
 		};
 
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, { display });
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+			session = await openTeamBoard({ display });
+		});
 
 		test("gives the title the row, and keeps the close inside the panel at both widths", async () => {
 			const board = session.page;
@@ -457,7 +418,7 @@ describe.skipIf(chrome === undefined)("the board chrome — chrome, tabs, header
 		};
 
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, {
+			session = await openTeamBoard({
 				display,
 				now: () => NOW,
 				seed: async (store, at) => {
@@ -473,11 +434,7 @@ describe.skipIf(chrome === undefined)("the board chrome — chrome, tabs, header
 					}
 				},
 			});
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("rides the pane's edge while a long lane scrolls past it", async () => {
 			const page = session.page.page;
@@ -602,18 +559,14 @@ describe.skipIf(chrome === undefined)("the board chrome — chrome, tabs, header
 
 	describe("a lane's foot", () => {
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, {
+			session = await openTeamBoard({
 				seed: async (store, at) => {
 					await seedWorkingBoard(store, at);
 					// A claimed card that has gone quiet past the bound: the one fault a foot raises.
 					await untouchedExecution(store, { label: LEAD.label }, at - UNTOUCHED_MS - 6 * 60_000);
 				},
 			});
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		const executeFoot = (page: Page) => page.locator('.board-lane[data-lane="execute"] .board-lane__foot');
 

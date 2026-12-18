@@ -7,27 +7,21 @@
  * retired with it.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import { reviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-payload.ts";
 import {
-	closePlanPagesAfterEach,
 	drawnReview,
 	islandOf,
-	launchPlanBrowser,
 	mountReview,
 	openPlanTab,
 	openReview,
-	PLAN_CHROME,
 	REVIEW_MOUNT_BASE,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	reviewNote,
 } from "../../fixtures/plan.ts";
-
-closePlanPagesAfterEach();
 
 {
 	/**
@@ -40,12 +34,9 @@ closePlanPagesAfterEach();
 	 * `web-switch.test.ts` gives: `web-behaviour.test.ts` and `web-page.test.ts` are named at their
 	 * height in `LONG_SUITES`, and lines there may only fall.
 	 *
-	 * Where the machine has no browser the driving suite skips, naming `PI_CHROME`, so a run stays
-	 * green without Chrome; the rules themselves are read without a document, because a missing
+	 * Playwright's pinned Chromium is a prerequisite, so a missing browser fails loudly; the rules themselves are read without a document, because a missing
 	 * `repeating-linear-gradient` is a case no browser would reach by clicking.
 	 */
-
-	let browser: TestBrowser;
 
 	/** The contrast of two painted colours, which the page reports as rgb()/rgba() strings. */
 	function contrastOf(colour: string, background: string): number {
@@ -64,21 +55,13 @@ closePlanPagesAfterEach();
 		return Math.round(((high + 0.05) / (low + 0.05)) * 100) / 100;
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the rail's geometry and colours", () => {
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the rail's geometry and colours", () => {
 		test("leads with the state, on one geometry, under a parted head", async () => {
 			// The fixture is the owner's page: one step of three ticked, one stored comment. Ratios are
 			// floors — 4.5 for a label, 3 for a graphic — which hold in either theme; the light theme
 			// measures 5.19 for the pressed label.
 			const review = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, review.url);
+			const page = await openReview(review.url);
 			try {
 				// A string expression evaluates to `unknown`; this is the shape the page returns, and
 				// the assertions below are what hold it to that.
@@ -168,7 +151,7 @@ closePlanPagesAfterEach();
 			// evaluation that sees the hover: the outline is repainted as the reader scrolls, so a read
 			// in a second call can land on the resting row and report a transparent plane.
 			const review = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, review.url);
+			const page = await openReview(review.url);
 			try {
 				await page.waitForSelector('#outline-list a[aria-current="true"]', { timeout: REVIEW_PAINT_MS });
 				const resting = page.locator('#outline-list a:not([aria-current="true"])').first();
@@ -203,7 +186,7 @@ closePlanPagesAfterEach();
 			// both roles' rails are one order, and only the facts differ.
 			for (const role of ["viewer"] as const) {
 				const review = await mountReview({ ...REVIEW_PAGE, role, canApprove: false });
-				const page = await openReview(browser, review.url);
+				const page = await openReview(review.url);
 				try {
 					expect(await page.textContent("#review-view-label")).toBe("Show in the plan");
 					expect(await page.$eval("#review-view", (node) => node.getAttribute("aria-labelledby"))).toBe(
@@ -263,12 +246,10 @@ closePlanPagesAfterEach();
 		return out;
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the rail's rows", () => {
-		let spineBrowser: TestBrowser;
+	describe("the rail's rows", () => {
 		let spine: Awaited<ReturnType<typeof mountReview>>;
 
-		beforeAll(async () => {
-			spineBrowser = await launchPlanBrowser();
+		beforeEach(async () => {
 			spine = await mountReview(
 				reviewPageData({
 					base: REVIEW_MOUNT_BASE,
@@ -279,15 +260,10 @@ closePlanPagesAfterEach();
 					canApprove: true,
 				}),
 			);
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await spineBrowser?.close();
-			await spine?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("draws every row at one height at the desk and keeps the size printed", async () => {
-			const page = await openPlanTab(spineBrowser, spine.url, { width: 1440, height: 900 });
+			const page = await openPlanTab(spine.url, { width: 1440, height: 900 });
 			const drawn = await page.evaluate(spineRows);
 			// The island counts the section's content: Short's one paragraph, Long's three — the heading at
 			// the section's own line is its name, so it is not a block of its own (#1723).
@@ -300,7 +276,7 @@ closePlanPagesAfterEach();
 
 		test("draws the same one height in the folded band", async () => {
 			// The band keeps its 44px touch rows: one height there too, and the number is still printed.
-			const page = await openPlanTab(spineBrowser, spine.url, { width: 1100, height: 900 });
+			const page = await openPlanTab(spine.url, { width: 1100, height: 900 });
 			await page.locator("#review-sections > summary").click();
 			const drawn = await page.evaluate(spineRows);
 			expect(drawn.map((row) => row.size)).toEqual(["1", "3"]);
@@ -321,15 +297,6 @@ closePlanPagesAfterEach();
 	 * the column's top, and a column a wheel could desync — plus the stacked row, where there is one box
 	 * and the reader owns it.
 	 */
-
-	let browser: TestBrowser;
-
-	beforeAll(async () => {
-		browser = await launchPlanBrowser();
-	}, HOOK_TIMEOUT_MS);
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
 
 	/** One viewport state of the page: where each thread and its block sit, and what the column shows. */
 	interface ColumnState {
@@ -453,7 +420,7 @@ closePlanPagesAfterEach();
 	/** Notes the fixture carries, which is the Comments view's block count. */
 	const NOTED_COUNT = NOTED.notes.length;
 
-	describe.skipIf(PLAN_CHROME === undefined)("the column beside the plan", () => {
+	describe("the column beside the plan", () => {
 		for (const width of [1440, 1280, 1000]) {
 			test(`keeps every card beside its block at ${width}`, async () => {
 				// The bug this replaces: the pad was clamped at 0, so once a block scrolled above the column's
@@ -461,7 +428,7 @@ closePlanPagesAfterEach();
 				// notes did not. A card is now either on its block's line, or as close as a pad that cannot be
 				// negative allows, and it keeps moving with the plan either way.
 				const tall = await mountReview(TALL);
-				const page = await openPlanTab(browser, tall.url, { width, height: 900 });
+				const page = await openPlanTab(tall.url, { width, height: 900 });
 				try {
 					await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 					const rows = (await page.evaluate(states(SCROLLS))) as ColumnState[];
@@ -497,7 +464,7 @@ closePlanPagesAfterEach();
 			// anywhere else — the reader's wheel on a page that still had one, a focus move — is overwritten
 			// by the next plan scroll, so two views of one document cannot disagree.
 			const tall = await mountReview(TALL);
-			const page = await openPlanTab(browser, tall.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(tall.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 				const after = (await page.evaluate(`(function () {
@@ -539,7 +506,7 @@ closePlanPagesAfterEach();
 		for (const width of [1440, 1280]) {
 			test(`forwards a wheel over the column to the plan at ${width}`, async () => {
 				const tall = await mountReview(TALL);
-				const page = await openPlanTab(browser, tall.url, { width, height: 900 });
+				const page = await openPlanTab(tall.url, { width, height: 900 });
 				try {
 					await pointAtColumn(page);
 					await page.mouse.wheel(0, 300);
@@ -559,7 +526,7 @@ closePlanPagesAfterEach();
 			// A mouse in Chromium sends pixels, so lines reach the page only as an event it dispatches
 			// itself — and that event must come back prevented: the plan moved, not a box under the pointer.
 			const tall = await mountReview(TALL);
-			const page = await openPlanTab(browser, tall.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(tall.url, { width: 1280, height: 900 });
 			try {
 				const after = (await page.evaluate(`(function () {
 				var plan = document.getElementById("plan");
@@ -582,7 +549,7 @@ closePlanPagesAfterEach();
 			// is off: the wheel scrolls the row it points at, and the plan behind it does not move. The
 			// fixture is the noted one, because a row of three cards is too short to scroll at all.
 			const noted = await mountReview(NOTED);
-			const page = await openPlanTab(browser, noted.url, { width: 390, height: 900 });
+			const page = await openPlanTab(noted.url, { width: 390, height: 900 });
 			try {
 				await pointAtColumn(page);
 				await page.mouse.wheel(0, 300);
@@ -604,7 +571,7 @@ closePlanPagesAfterEach();
 			// switch lives in the band, and shutting the band is what brings the drawer back.
 			for (const width of [1280, 1000]) {
 				const tall = await mountReview(NOTED);
-				const page = await openPlanTab(browser, tall.url, { width, height: 900 });
+				const page = await openPlanTab(tall.url, { width, height: 900 });
 				try {
 					await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 					if (width <= 1180) await page.click("#review-sections > summary");
@@ -677,7 +644,7 @@ closePlanPagesAfterEach();
 			// and the reader scrolls the row. The layout predicate is the column's left edge against the
 			// plan's, which is why this width is the one that clears instead of writing.
 			const tall = await mountReview(TALL);
-			const page = await openPlanTab(browser, tall.url, { width: 390, height: 900 });
+			const page = await openPlanTab(tall.url, { width: 390, height: 900 });
 			try {
 				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 				const rows = (await page.evaluate(states([0, 600]))) as ColumnState[];
@@ -712,8 +679,7 @@ closePlanPagesAfterEach();
 	 * The second half is the mark after a jump: End and a scrollbar dragged to the bottom both deliver one
 	 * scroll to the pane's end, which is the movement an observer never reports.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
-	 * without Chrome.
+	 * Playwright's pinned Chromium is a prerequisite, so a missing browser fails loudly.
 	 */
 
 	/** The pane and its box, as a page expression reaches them; the page is a string, so members are named. */
@@ -749,9 +715,6 @@ closePlanPagesAfterEach();
 
 	/** Every section the rail marks as the pane walks to its end, in the order it marked them. */
 	const SECTIONS = ["s-0", "s-11", "s-22", "s-33", "s-44", "s-55"];
-
-	/** How long one case may take: a boot, a six-section walk, and the trip back to the top. */
-	const CASE_MS = 30_000;
 
 	/**
 	 * The two budgets a retry can print, told apart from the line alone and without a browser.
@@ -875,21 +838,11 @@ closePlanPagesAfterEach();
 		return seen;
 	}
 
-	let browser: TestBrowser;
-
-	describe.skipIf(PLAN_CHROME === undefined)("the rail's current-section mark", () => {
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the rail's current-section mark", () => {
 		/** Jump to the end of the plan at one size, and read the one section the rail marks there. */
 		async function jumped(width: number, height: number): Promise<string> {
 			const local = await mountReview(longPlan());
-			const page = await openPlanTab(browser, local.url, { width, height });
+			const page = await openPlanTab(local.url, { width, height });
 			try {
 				await drawnReview(page);
 				return await jumpToEnd(page);
@@ -903,7 +856,7 @@ closePlanPagesAfterEach();
 		/** Walk the plan at one size, then read the mark after the reader returns to the top. */
 		async function walked(width: number, height: number): Promise<string[]> {
 			const local = await mountReview(longPlan());
-			const page = await openPlanTab(browser, local.url, { width, height });
+			const page = await openPlanTab(local.url, { width, height });
 			try {
 				await drawnReview(page);
 				const seen = await walkDown(page);
@@ -923,13 +876,9 @@ closePlanPagesAfterEach();
 			// A short pane is the other half of the old band's range, and a reader scrolls it the same way.
 			[1280, 400],
 		] as const) {
-			test(
-				`marks every section as the reader scrolls at ${width}x${height}`,
-				async () => {
-					expect(await walked(width, height)).toEqual(SECTIONS);
-				},
-				CASE_MS,
-			);
+			test(`marks every section as the reader scrolls at ${width}x${height}`, async () => {
+				expect(await walked(width, height)).toEqual(SECTIONS);
+			});
 		}
 
 		for (const [width, height] of [
@@ -937,13 +886,9 @@ closePlanPagesAfterEach();
 			[900, 844],
 			[1280, 400],
 		] as const) {
-			test(
-				`marks the last section when a jump reaches the end at ${width}x${height}`,
-				async () => {
-					expect(await jumped(width, height)).toBe(SECTIONS[SECTIONS.length - 1] ?? "");
-				},
-				CASE_MS,
-			);
+			test(`marks the last section when a jump reaches the end at ${width}x${height}`, async () => {
+				expect(await jumped(width, height)).toBe(SECTIONS[SECTIONS.length - 1] ?? "");
+			});
 		}
 	});
 }

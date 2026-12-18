@@ -4,30 +4,16 @@
  * Carries the retired browser suites `file-chrome.test.ts` and `file-place.test.ts`.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser } from "@playwright/test";
+import { describe, expect, test } from "../../fixtures/test.ts";
 import type { DiffLine } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/parse.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
 import {
 	fileAddress,
 	islandToken,
-	launchReviewBrowser,
-	REVIEW_CHROME,
 	REVIEW_PAINT_MS,
 	withFilePage,
 	withReviewPage,
 	waitFor,
 } from "../../fixtures/code-review.ts";
-
-let browser: TestBrowser;
-
-beforeAll(async () => {
-	if (REVIEW_CHROME !== undefined) browser = await launchReviewBrowser();
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
 
 const TEXT: DiffLine[] = [
 	{ kind: "ctx", text: "const one = 1;", oldNo: 1, newNo: 1 },
@@ -36,10 +22,9 @@ const TEXT: DiffLine[] = [
 
 const GRACE_MS = 500;
 
-describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's chrome", () => {
+describe("the whole-file mode's chrome", () => {
 	test("the theme toggle reaches the page's own client", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				await page.click("#theme-toggle");
 				expect(await page.locator("html").getAttribute("data-theme")).toMatch(/^(light|dark)$/);
@@ -50,7 +35,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's chrome", () 
 
 	test("draws its panel wrapped, and offers no control that could unwrap it", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				const wrap = () =>
 					page.locator("pre.bf-code").evaluate((element) => element.classList.contains("bf-code--wrap"));
@@ -63,7 +47,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's chrome", () 
 
 	test("on a phone the panel wraps there too, with no control to turn it off", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				await page.setViewportSize({ width: 390, height: 900 });
 				await page.reload({ waitUntil: "load" });
@@ -91,7 +74,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's chrome", () 
 
 	test("a whole file draws one numbered row per line, with no sign and no pick", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				expect(await page.locator("pre.bf-code--numbered").count()).toBe(1);
 				expect(await page.locator(".bf-code__line").count()).toBe(TEXT.length);
@@ -104,7 +86,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's chrome", () 
 
 	test("the page offers every control it wires, and the sheet it serves", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				expect(await page.locator("#keys-open").count()).toBe(1);
 				await page.locator("pre.bf-code").focus();
@@ -122,7 +103,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's chrome", () 
 
 	test("a visit to a file keeps the review open, and the page's token with it", async () => {
 		await withReviewPage(
-			browser,
 			async (page, fixture) => {
 				const token = await islandToken(page);
 				const streamed = page.waitForResponse((response) => response.url().includes("/events?token="), {
@@ -149,7 +129,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's chrome", () 
 
 	test("a tab that leaves for somewhere else still ends the review", async () => {
 		await withFilePage(
-			browser,
 			async (page, fixture) => {
 				await page.goto("about:blank", { waitUntil: "load" });
 				await waitFor(() => fixture.gracePending(), REVIEW_PAINT_MS);
@@ -161,7 +140,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's chrome", () 
 	});
 });
 
-describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's place", () => {
+describe("the whole-file mode's place", () => {
 	const LINE = 150;
 	const LONG: DiffLine[] = Array.from({ length: 220 }, (_, index) => ({
 		kind: "ctx" as const,
@@ -172,7 +151,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's place", () =
 
 	test("lands on the line the address names, marked and in view, at both widths", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				const landed = () =>
 					page
@@ -208,7 +186,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's place", () =
 
 	test("the head's link follows the cursor, and leaves the other files' alone", async () => {
 		await withReviewPage(
-			browser,
 			async (page) => {
 				const head = (rel: string) =>
 					page.locator(`.rv-file[data-path="${rel}"] .rv-file__acts a[href*="whole=1"]`).getAttribute("href");
@@ -235,7 +212,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's place", () =
 
 	test("leaves the mode for the full review at the line, from the rail's own link", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				await page.click("#rv-all-files");
 				await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
@@ -251,7 +227,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's place", () =
 
 	test("returns to the diff of the same file, from the head's own mode switch", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				await page.click(`.rv-file[data-path="a.ts"] .rv-file__acts a[title="Back to this file's diff"]`);
 				await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
@@ -267,7 +242,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's place", () =
 
 	test("places a comment's thread under its own line of the whole file", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				expect(await page.locator(".rv-file .rv-thread").count()).toBe(1);
 				expect(await page.locator("#rv-orphans").isHidden()).toBe(true);
@@ -291,7 +265,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's place", () =
 
 	test("w has no panel to speak for here, and Esc stays on the mode", async () => {
 		await withFilePage(
-			browser,
 			async (page) => {
 				const wrapped = () =>
 					page.locator("pre.bf-code").evaluate((panel) => panel.classList.contains("bf-code--wrap"));
@@ -313,7 +286,6 @@ describe.skipIf(REVIEW_CHROME === undefined)("the whole-file mode's place", () =
 			{ kind: "ctx", text: "const two = 2;", oldNo: 2, newNo: 2 },
 		];
 		await withReviewPage(
-			browser,
 			async (page) => {
 				const offered = async () =>
 					(await page.locator('.rv-file[data-path="a.ts"] .rv-file__acts a[data-mode]').getAttribute("href")) ?? "";
