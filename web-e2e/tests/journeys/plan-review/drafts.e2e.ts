@@ -1,0 +1,245 @@
+/**
+ * The plan review's comment drafts and pinning, driven in headless Chrome over the review page
+ * object.
+ *
+ * Carries the retired browser suite `web-drafts.test.ts` (its browser describe; the in-gate
+ * `storeDraft` cases moved to `web-draft-store.test.ts`), migrated from
+ * `tests/plan/drafts.e2e.ts`.
+ */
+
+import { describe, expect, test } from "../../../fixtures/test.ts";
+import {
+	mountReview,
+	openPlanTab,
+	openReview,
+	REVIEW_PAGE,
+	REVIEW_PAINT_MS,
+	reviewNote,
+} from "../../../fixtures/plan.ts";
+import { ReviewPage } from "../../../pages/review.page.ts";
+
+/** A plan long enough that the pane scrolls well past a screen: a note's words can leave it. */
+const LONG = {
+	...REVIEW_PAGE,
+	blocks: Array.from({ length: 60 }, (_, index) => ({
+		start: index,
+		end: index,
+		...(index === 0
+			? { kind: "heading" as const, level: 1, text: "Part one", lines: [] }
+			: { kind: "paragraph" as const, lines: [`Line ${index + 1} of a plan long enough to scroll.`] }),
+		section: "context",
+	})),
+	outline: [{ id: "s-0", line: 0, level: 1, text: "Part one" }],
+};
+
+async function reviewed(url: string, size?: { width: number; height: number }): Promise<ReviewPage> {
+	return new ReviewPage(await openPlanTab(url, size));
+}
+
+{
+	/**
+	 * The review's comment drafts, driven the way a reader uses them.
+	 *
+	 * A comment is written in one of two fields — the composer under a block, or the editor a
+	 * card's Edit opens — and either is text the page has not committed. The composer had its
+	 * guards; the editor did not, so Escape closed the review over it, a card action repainted
+	 * it away, and a live frame dropped it. These cases drive the shipped page through both
+	 * fields: the text survives a repaint, one draft at a time, Escape peels the editor, and a
+	 * write puts the tab stop on the card it changed.
+	 *
+	 * Playwright's pinned Chromium is a prerequisite, so a missing browser fails loudly.
+	 */
+
+	describe("the review's comment drafts", () => {
+		test("cancelling an edit puts the comment back and keeps nothing", async () => {
+			// The editor writes through on every keystroke so a reload cannot lose the text; Cancel is
+			// the way back, so it restores the body the editor opened on rather than leaving the
+			// draft with a half-edited note.
+			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
+			const review = await reviewed(local.url, { width: 1280, height: 900 });
+			try {
+				await expect(review.comments().first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await review.clickEdit(0);
+				await review.fillEdit("after");
+				await review.clickCancelEdit(0);
+				await expect(review.commentBody()).toHaveText("before");
+				await expect(review.editTextarea()).toHaveCount(0);
+			} finally {
+				// Park the tab before the case's review slot is cleared.
+				await review.park();
+				await local.close();
+			}
+		});
+
+		test("a card action over a half-written comment refuses and leaves it alone", async () => {
+			// Resolve and Delete repaint the thread they sit in, which would take the composer with
+			// it: both refuse while the draft exists rather than resolving over a note nobody sent.
+			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
+			const review = await reviewed(local.url, { width: 1280, height: 900 });
+			try {
+				await expect(review.comments().first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await review.clickAdd(4);
+				await review.fillComposer("half a thought");
+				await review.clickResolve(0);
+				await expect(review.status()).toContainText("Add or discard the comment you are writing.");
+				await expect(review.resolvedComments()).toHaveCount(0);
+				await review.clickDelete(0);
+				await expect(review.status()).toContainText("Add or discard the comment you are writing.");
+				await expect(review.comments()).toHaveCount(1);
+				expect(await review.composerTextValue()).toBe("half a thought");
+			} finally {
+				// Park the tab before the case's review slot is cleared.
+				await review.park();
+				await local.close();
+			}
+		});
+
+		test("one draft at a time: an editor and a composer refuse each other", async () => {
+			// Edit replaces a card, so it is a repaint too; and the composer refuses over an edit, which
+			// is the same guard read from the other side once both fields count as a draft.
+			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
+			const review = await reviewed(local.url, { width: 1280, height: 900 });
+			try {
+				await expect(review.comments().first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await review.clickAdd(4);
+				await review.fillComposer("half a thought");
+				await review.clickEdit(0);
+				await expect(review.status()).toContainText("Add or discard the comment you are writing.");
+				await expect(review.editTextarea()).toHaveCount(0);
+				expect(await review.composerTextValue()).toBe("half a thought");
+
+				// Close the composer, edit the note, and a second composer is refused the same way.
+				await review.cancelComposer();
+				await review.clickEdit(0);
+				await review.fillEdit("edited");
+				await review.clickAdd(4);
+				await expect(review.status()).toContainText("Add or discard the comment you are writing.");
+				expect(await review.editTextValue()).toBe("edited");
+				await expect(review.composer()).toHaveCount(0);
+			} finally {
+				// Park the tab before the case's review slot is cleared.
+				await review.park();
+				await local.close();
+			}
+		});
+
+		test("the open card rides its words, and pins at the edge they leave", async () => {
+			// The bug: the card is placed from its words' viewport rect into a layer that does not scroll, so
+			// a scroll left it over text it was not about. It rides them now, and when they leave the pane it
+			// pins to that edge with a line saying which way they went — closing would drop the half-written
+			// note, which is the one thing this page does not do on its own.
+			const local = await mountReview(LONG);
+			const review = await reviewed(local.url, { width: 1280, height: 900 });
+			try {
+				await review.clickAdd(12);
+				await expect(review.layerComposer()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await review.fillComposer("half a thought");
+				const at = await review.cardState();
+				const card = review.layerComposer();
+				const cardStyle = await card.getAttribute("style");
+
+				// The words are half a screen down; a scroll takes them up, and the card with them.
+				await review.setPlanScrollTop(200);
+				await expect(card).not.toHaveAttribute("style", cardStyle ?? "", { timeout: REVIEW_PAINT_MS });
+				const moved = await review.cardState();
+				expect(moved.blockTop, "the words moved, so this case is not vacuous").toBeLessThan(at.blockTop);
+				expect(
+					Math.abs(moved.cardTop - at.cardTop - (moved.blockTop - at.blockTop)),
+					"the card moved by what its words moved by",
+				).toBeLessThanOrEqual(1);
+				expect(moved.pinned, "the words are still on the pane").toBeNull();
+
+				// Past the pane's top: the card waits at that edge and says so, and the note is not dropped.
+				await review.scrollPlanToEnd();
+				await expect(review.layerComposer()).toHaveAttribute("data-pinned", "above", {
+					timeout: REVIEW_PAINT_MS,
+				});
+				const gone = await review.cardState();
+				expect(gone.pinned).toBe("above");
+				expect(gone.line).toContain("above");
+				expect(Math.abs(gone.cardTop - (gone.paneTop + 8)), "the card is at the pane's top edge").toBeLessThanOrEqual(
+					1,
+				);
+				expect(await review.composerTextValue(), "the note being written is still here").toBe("half a thought");
+
+				// Back to the top: the card is over its words again, and the line is gone.
+				await review.scrollPlanToTop();
+				await expect(review.layerComposer()).not.toHaveAttribute("data-pinned", "above", {
+					timeout: REVIEW_PAINT_MS,
+				});
+				const back = await review.cardState();
+				expect(back.pinned).toBeNull();
+				expect(back.line).toBe("");
+				expect(Math.abs(back.cardTop - at.cardTop), "and it came back to where it was").toBeLessThanOrEqual(1);
+			} finally {
+				// Park the tab before the case's review slot is cleared.
+				await review.park();
+				await local.close();
+			}
+		});
+
+		test("Escape cancels an edit before the composer and the review", async () => {
+			// The old order asked only whether a composer was open, so Escape in an editor fell through
+			// to the review's close and took the edit with it. One Escape now restores the note.
+			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
+			const review = await reviewed(local.url, { width: 1280, height: 900 });
+			try {
+				await expect(review.comments().first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await review.clickEdit(0);
+				await review.fillEdit("after");
+				await review.press("Escape");
+				await expect(review.editTextarea()).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
+				await expect(review.commentBody()).toHaveText("before");
+				await expect(review.plan()).toBeAttached();
+				await expect(review.save()).toBeEnabled();
+			} finally {
+				// Park the tab before the case's review slot is cleared.
+				await review.park();
+				await local.close();
+			}
+		});
+
+		test("a reload puts the card back on the same words, not just the same block", async () => {
+			// The draft keeps the selection as offsets into the block's text as well as its line: two
+			// selections on one line are two anchors, and a card that came back under the block would be
+			// pointing at words the reader had not picked.
+			const local = await mountReview(REVIEW_PAGE);
+			const review = new ReviewPage(await openReview(local.url));
+			try {
+				await review.selectBlockText(1, 10);
+				await review.clickAdd(1);
+				await expect(review.offsetLayerComposer()).toBeAttached({
+					timeout: REVIEW_PAINT_MS,
+				});
+				const offsets = await review.layerComposerOffset();
+				await review.fillComposer("half a thought");
+				await review.reload();
+				await expect(review.layerComposer()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				expect(await review.layerComposerOffset()).toBe(offsets);
+				expect(await review.composerTextValue()).toBe("half a thought");
+			} finally {
+				await review.park();
+				await local.close();
+			}
+		});
+
+		test("adding a comment leaves focus on the new comment", async () => {
+			// The composer used to close before the repaint, so the field the reader was in was gone
+			// when the frame read focus and every add dropped the caret to the document. The frame
+			// closes it now, and the write's hint puts the tab stop on the new card.
+			const local = await mountReview(REVIEW_PAGE);
+			const review = new ReviewPage(await openReview(local.url));
+			try {
+				await review.clickAdd(1);
+				await review.fillComposer("a committed note");
+				await review.press("Enter");
+				await expect(review.composer()).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
+				expect(await review.focusedCardText()).toContain("a committed note");
+			} finally {
+				// Park the tab before the case's review slot is cleared.
+				await review.park();
+				await local.close();
+			}
+		});
+	});
+}
