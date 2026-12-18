@@ -10,7 +10,6 @@ import { MAX_COMMENTS } from "@gavin-hu/pi-bytefly-code/extensions/codebase/comm
 import {
 	reloadReview,
 	REVIEW_PAINT_MS,
-	type ReviewDom,
 	type ReviewPageFixture,
 	type SeedComment,
 	type SnapshotOptions,
@@ -22,7 +21,7 @@ describe("the review page's comment faces", () => {
 	async function openComposer(page: Page): Promise<void> {
 		await page.locator(".bf-diff-line--add .browse-diff-no").filter({ hasText: /^\d+$/ }).first().click();
 		await page.locator("#rv-sel-comment").click();
-		await page.waitForSelector(".bf-textarea", { timeout: REVIEW_PAINT_MS });
+		await expect(page.locator(".bf-textarea")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 	}
 
 	async function faceOf(page: Page, selector: string): Promise<string> {
@@ -83,7 +82,7 @@ describe("the review page's comment faces", () => {
 		await withReviewPage(async (page) => {
 			expect(await seedQuotedComment(page), "the page's own route took the comment").toBe(200);
 			await reloadReview(page);
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 
 			const prose = await faceOf(page, "body");
 			const thread = await faceOf(page, ".rv-thread .bf-comment__body");
@@ -98,7 +97,7 @@ describe("the review page's comment faces", () => {
 			expect(thread, "and the prose beside it is not").not.toBe(code);
 
 			await page.locator("#rv-send").click();
-			await page.waitForSelector(".bf-option__text", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".bf-option__text")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			expect(await faceOf(page, ".bf-option__text"), "the dialog's comment is prose").toBe(prose);
 			expect(await faceOf(page, ".bf-option__ref"), "the path it names is code").toBe(code);
 			await page.locator("#rv-send-close").click();
@@ -124,24 +123,16 @@ describe("the review page's threads", () => {
 		await withPage(async (page) => {
 			await startComment(page, "older");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			await startComment(page, "newer");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 2,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".rv-thread")).toHaveCount(2, { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".rv-thread .bf-comment__body").allTextContents()).toEqual(["older", "newer"]);
 
 			await page.locator(".rv-thread", { hasText: "older" }).locator("button", { hasText: "reply" }).click();
 			await page.locator(".bf-textarea").fill("answering older");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 3,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".rv-thread")).toHaveCount(3, { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".rv-thread .bf-comment__body").allTextContents()).toEqual([
 				"older",
 				"answering older",
@@ -157,26 +148,15 @@ describe("the review page's threads", () => {
 		await withPage(async (page) => {
 			await startComment(page, "older");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			await startComment(page, "typed as a comment");
 			expect(await page.locator(".bf-composer__head").textContent()).toContain("comment on a.ts:3");
 
 			await page.locator(".rv-thread").first().locator("button", { hasText: "reply" }).click();
-			await page.waitForFunction(
-				() =>
-					(globalThis as unknown as ReviewDom).document
-						.querySelector(".bf-composer__head")
-						?.textContent?.startsWith("reply on") === true,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".bf-composer__head")).toHaveText(/^reply on/, { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".bf-composer__head").textContent()).toContain("reply on a.ts:3");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread[data-parent]").length === 1,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".rv-thread[data-parent]")).toHaveCount(1, { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".rv-thread[data-parent] .bf-comment__body").textContent()).toBe("typed as a comment");
 		});
 	});
@@ -185,23 +165,15 @@ describe("the review page's threads", () => {
 		await withPage(async (page) => {
 			await startComment(page, "older");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			await page.locator(".rv-thread").first().locator("button", { hasText: "reply" }).click();
 			await page.locator(".bf-textarea").fill("answering older");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 2,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".rv-thread")).toHaveCount(2, { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".rv-thread[data-parent]").count()).toBe(1);
 
 			await page.locator(".rv-thread").first().locator("button", { hasText: "delete" }).click();
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 1,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".rv-thread")).toHaveCount(1, { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".rv-thread .bf-comment__body").textContent()).toBe("answering older");
 			expect(await page.locator(".rv-thread[data-parent]").count()).toBe(0);
 
@@ -215,14 +187,10 @@ describe("the review page's threads", () => {
 		await withPage(async (page) => {
 			await startComment(page, "older");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			await startComment(page, "newer");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 2,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".rv-thread")).toHaveCount(2, { timeout: REVIEW_PAINT_MS });
 			const labels: Array<string | null> = [];
 			for (let index = 0; index < 4; index += 1) {
 				labels.push(await page.locator(".rv-thread .bf-comment__row button").nth(index).getAttribute("aria-label"));
@@ -253,23 +221,14 @@ describe("the review page's threads", () => {
 			await rows.nth(0).locator(".browse-diff-no").nth(1).click();
 			await page.keyboard.press("Shift+ArrowDown");
 			await page.keyboard.press("Enter");
-			await page.locator(".rv-compose").waitFor({ timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-compose")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".rv-compose").getAttribute("data-end-line")).toBe("2");
 			expect(await page.locator(".bf-composer__head").textContent()).toContain("a.ts:1-2");
 			await rows.nth(0).locator(".browse-diff-no").nth(1).click();
 			await page.keyboard.press("c");
-			await page.waitForFunction(
-				() =>
-					(
-						globalThis as unknown as {
-							document: { querySelector(selector: string): { getAttribute(name: string): string | null } | null };
-						}
-					).document
-						.querySelector(".rv-compose")
-						?.getAttribute("data-end-line") === null,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".rv-compose")).not.toHaveAttribute("data-end-line", /.*/, {
+				timeout: REVIEW_PAINT_MS,
+			});
 			expect(await page.locator(".rv-compose").count()).toBe(1);
 			expect(await page.locator(".bf-composer__head").textContent()).toContain("a.ts:1");
 			expect(await page.locator(".bf-composer__head").textContent()).not.toContain("-2");
@@ -291,7 +250,7 @@ describe("the review page's writes", () => {
 			fixture.move();
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
 
-			await page.waitForSelector("#reload-hint", { state: "visible", timeout: REVIEW_PAINT_MS });
+			await expect(page.locator("#reload-hint")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 			expect(await page.locator("#rv-toast").textContent()).toContain("reload");
 			expect(await page.locator(".bf-textarea").inputValue()).toBe("stale note");
 		});
@@ -301,7 +260,7 @@ describe("the review page's writes", () => {
 		await withPage(async (page) => {
 			await startComment(page, "saved one");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 
 			await page
 				.locator(".bf-diff-line")
@@ -315,24 +274,14 @@ describe("the review page's writes", () => {
 			expect(await page.locator("#rv-send").textContent()).toBe("Send feedback 2");
 
 			await page.locator("#rv-send").click();
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.querySelector("#rv-send-dialog")?.hidden === false,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-send-dialog")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 			expect(await page.locator("#rv-send-list .bf-option__text").allTextContents()).toEqual([
 				"saved one",
 				"still typing this",
 			]);
 
 			await page.locator("#rv-send-confirm").click();
-			await page.waitForFunction(
-				() =>
-					(globalThis as unknown as ReviewDom).document.querySelector("#rv-toast")?.textContent?.includes("sent") ===
-					true,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-toast")).toContainText("sent", { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".rv-compose").count()).toBe(0);
 			await reloadReview(page);
 			expect(await page.locator(".rv-compose").count()).toBe(0);
@@ -363,14 +312,9 @@ describe("the review page's writes", () => {
 				expect(await page.locator("#rv-send").textContent()).toBe(`Send feedback ${MAX_COMMENTS + 1}`);
 
 				await page.locator("#rv-send").click();
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document
-							.querySelector("#rv-toast")
-							?.textContent?.includes("at most 200 comments") === true,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-toast")).toContainText("at most 200 comments", {
+					timeout: REVIEW_PAINT_MS,
+				});
 				expect(await page.locator("#rv-send-dialog").isVisible()).toBe(false);
 				expect(await page.locator(".rv-compose").count()).toBe(1);
 				expect(await page.locator(".bf-textarea").inputValue()).toBe("over the cap");
@@ -402,17 +346,13 @@ describe("the review page's writes", () => {
 				expect(await page.locator(".bf-composer__head").textContent()).toContain("comment on a.ts:17-19");
 				await page.locator(".bf-textarea").fill("these three");
 				await page.locator(".bf-composer__row .bf-btn--primary").click();
-				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 
 				expect(await page.locator(".rv-thread .bf-comment__quote").textContent()).toBe(
 					"const one = 1;\nconst two = 2;\nconst three = 3;",
 				);
 				await page.locator("#rv-send").click();
-				await page.waitForFunction(
-					() => (globalThis as unknown as ReviewDom).document.querySelector("#rv-send-dialog")?.hidden === false,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-send-dialog")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("#rv-send-list .bf-option__ref").textContent()).toBe("a.ts:17-19");
 
 				await reloadReview(page);
@@ -432,14 +372,9 @@ describe("the review page's writes", () => {
 					.first()
 					.click({ modifiers: ["Shift"] });
 				await page.keyboard.press("c");
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document
-							.querySelector("#rv-toast")
-							?.textContent?.includes("A range stays on one side of the diff") === true,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-toast")).toContainText("A range stays on one side of the diff", {
+					timeout: REVIEW_PAINT_MS,
+				});
 				expect(await page.locator(".rv-compose").count()).toBe(0);
 			},
 			{ start: 17, paired: true },
@@ -487,7 +422,7 @@ describe("the review page's writes", () => {
 			async (page) => {
 				await startComment(page, "one");
 				await page.locator(".bf-composer__row .bf-btn--primary").click();
-				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const facts = await page.locator("#cb-facts").textContent();
 				expect(facts).toContain("main...HEAD");
 				expect(facts).not.toContain("draft");
@@ -495,11 +430,7 @@ describe("the review page's writes", () => {
 
 				await startComment(page, "two");
 				await page.locator(".bf-composer__row .bf-btn--primary").click();
-				await page.waitForFunction(
-					() => (globalThis as unknown as ReviewDom).document.querySelectorAll(".rv-thread").length === 2,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator(".rv-thread")).toHaveCount(2, { timeout: REVIEW_PAINT_MS });
 				expect(await page.locator(".rv-thread").count()).toBe(2);
 				expect(await page.locator("#rv-send").textContent()).toBe("Send feedback 2");
 			},
@@ -516,11 +447,7 @@ describe("the review page's writes", () => {
 				expect(await page.locator("#rv-send").textContent()).toBe("Send feedback 1");
 
 				await page.locator(".rv-orphans__item .bf-btn").click();
-				await page.waitForFunction(
-					() => (globalThis as unknown as ReviewDom).document.querySelector("#rv-orphans")?.hidden === true,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-orphans")).toBeHidden({ timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("#rv-send").textContent()).toBe("Send feedback 0");
 				expect(await page.locator(".rv-orphans__item").count()).toBe(0);
 			},
@@ -533,14 +460,9 @@ describe("the review page's writes", () => {
 		await withPage(async (page, fixture) => {
 			fixture.closePage();
 			await page.locator("[data-reviewed='a.ts']").click();
-			await page.waitForFunction(
-				() =>
-					(globalThis as unknown as ReviewDom).document
-						.querySelector("#rv-toast")
-						?.textContent?.includes("no review page open") === true,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-toast")).toContainText("no review page open", {
+				timeout: REVIEW_PAINT_MS,
+			});
 			expect(await page.locator("[data-reviewed='a.ts']").isChecked()).toBe(false);
 		});
 	});
