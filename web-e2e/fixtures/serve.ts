@@ -1,9 +1,9 @@
 /**
  * The loopback mount source an e2e fixture serves the shipped pages from.
  *
- * Rebuilt from the product's own `serveHttp` and `MountSource`: the server binds on the first
- * request and one mount source lives for a whole Playwright worker. Mounts are released per test;
- * the socket closes with its last mount, matching `serve`'s own registry.
+ * Rebuilt from the product's own `serveHttp` and `MountSource`: one mount source lives for a
+ * whole Playwright worker and its socket stays bound until the worker ends. Surface fixtures
+ * hold their prefix for the worker's whole life; only the worker fixture closes the host.
  */
 
 import { type HttpMount, type MountSource, type MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
@@ -15,11 +15,9 @@ export interface MountHost {
 	close(): Promise<void>;
 }
 
-/** A mount source backed by one lazily-bound loopback listener per active set of mounts. */
+/** A mount source backed by one loopback listener that lives until the worker closes it. */
 export function createMountSource(): MountHost {
 	let server: Promise<ServedServer> | undefined;
-	/** Prefixes the current socket holds; its last release closes it, as serve's registry owns. */
-	let active = 0;
 	const mount: MountSource = async (spec: MountSpec) => {
 		server ??= serveHttp({ ports: [0] });
 		const bound = await server;
@@ -32,10 +30,8 @@ export function createMountSource(): MountHost {
 			...(spec.retryMs === undefined ? {} : { retryMs: spec.retryMs }),
 		});
 		if (mounted === undefined) {
-			if (active === 0) server = undefined;
 			return { kind: "refused", reason: `${spec.prefix} is already served` };
 		}
-		active += 1;
 		let released = false;
 		const handle: HttpMount = {
 			base: mounted.base,
@@ -44,12 +40,7 @@ export function createMountSource(): MountHost {
 			release: async () => {
 				if (released) return;
 				released = true;
-				try {
-					await mounted.release();
-				} finally {
-					active -= 1;
-					if (active === 0) server = undefined;
-				}
+				await mounted.release();
 			},
 		};
 		return { kind: "mounted", mount: handle };
@@ -59,7 +50,6 @@ export function createMountSource(): MountHost {
 		async close() {
 			const pending = server;
 			server = undefined;
-			active = 0;
 			if (pending === undefined) return;
 			const bound = await pending.catch(() => undefined);
 			await bound?.close().catch(() => undefined);

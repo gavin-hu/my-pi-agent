@@ -1,14 +1,11 @@
 /**
  * The shipped code review page in a browser, over a snapshot a case can move.
  *
- * The e2e package owns its fixture surface: one loopback server per case, the shipped router under
- * its own prefix, a fresh page per case, and the stream sinks a case can write a frame into. No
- * `test/` import — the fixture is rebuilt from the product's own exports.
+ * The e2e package owns its fixture surface: the worker's one `/code` page mount, a fresh page per
+ * case with the shared stream stub, and the per-test review store/current seeded through the
+ * mount's mutable seam. A frame is pushed straight into the page's stub stream.
  */
 
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import type { DiffLine } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/parse.ts";
 import type { ReviewSnapshot } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/read.ts";
@@ -19,12 +16,15 @@ import {
 } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/scope.ts";
 import type { ReviewCurrent } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/current.ts";
 import { createReviewStore } from "@gavin-hu/pi-bytefly-code/extensions/codebase/comment/store.ts";
-import { heldReview, openPage } from "@gavin-hu/pi-bytefly-code/extensions/codebase/page.ts";
 import { DEFAULT_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/browse.ts";
 import { presetHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/links.ts";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { VIEWPORT } from "../playwright.config.ts";
-import { harness } from "./test.ts";
+import { type CodeActive, codeSlot, resetCodeRoot } from "./browse.ts";
+import { awaitTrackedStream } from "./stream.ts";
+import { expect, harness } from "./test.ts";
+
+export { pushFrame } from "./stream.ts";
 
 /** How long a page gets to paint, or to answer after an interaction. */
 export const REVIEW_PAINT_MS = 10_000;
@@ -136,6 +136,8 @@ export interface ReviewPageFixture {
 	close(): Promise<void>;
 	abandoned(): number;
 	gracePending(): boolean;
+	/** The grace seam's event: resolves when the server arms the closed-tab grace. */
+	graceDue(): Promise<void>;
 	fireGrace(): void;
 }
 
@@ -147,13 +149,16 @@ export interface SeedComment {
 	body: string;
 }
 
-/** Serve one review page over a stub reader and the real store and routes. */
+/** Serve one review page over the worker `/code` mount, resetting its slot for this test. */
 export async function mountReviewPage(
 	options: SnapshotOptions = {},
 	seed: readonly SeedComment[] = [],
 	fileText: DiffLine[] = [],
-	lifetime?: { graceMs: number },
+	_lifetime?: { graceMs: number },
 ): Promise<ReviewPageFixture> {
+	const slot = await codeSlot();
+	const tree = resetCodeRoot();
+	Object.assign(slot.config, { ...DEFAULT_CONFIG, live: false });
 	let fingerprint = "rev-1";
 	let shape = options;
 	let minted = 0;
@@ -190,41 +195,49 @@ export async function mountReviewPage(
 	};
 	let abandoned = 0;
 	let pendingGrace: (() => void) | undefined;
+	let cancelPending: (() => void) | undefined;
+	const waiters: Array<() => void> = [];
 	const schedule: ArmTimer = (_ms, run) => {
 		let live = true;
-		pendingGrace = () => {
+		const fire = () => {
 			if (!live) return;
 			live = false;
 			pendingGrace = undefined;
+			cancelPending = undefined;
 			run();
 		};
-		return () => {
+		pendingGrace = fire;
+		const cancel = () => {
 			live = false;
 			pendingGrace = undefined;
+			if (cancelPending === cancel) cancelPending = undefined;
 		};
+		cancelPending = cancel;
+		for (const resolve of waiters.splice(0)) resolve();
+		return cancel;
 	};
-	const tree = mkdtempSync(join(tmpdir(), "pi-review-page-"));
-	const bound = harness();
-	bound.register(() => rmSync(tree, { recursive: true, force: true }));
-	const opened = await openPage({
-		root: tree,
-		config: { ...DEFAULT_CONFIG, live: false },
-		session: "web-e2e-review",
-		mount: bound.mount,
-		dropGraceMs: lifetime?.graceMs ?? 1500,
-		schedule,
+	const active: CodeActive = {
+		part: { store, current },
 		onAbandoned: () => {
 			abandoned += 1;
 		},
-		review: heldReview({ store, current }),
-	});
-	if (opened.kind === "refused") throw new Error(opened.reason);
-	const url = `${opened.page.origin}${presetHref("branch")}`;
-	const close = async () => {
-		await opened.page.close();
-		rmSync(tree, { recursive: true, force: true });
+		schedule,
+		cancelGrace: () => {
+			cancelPending?.();
+		},
 	};
-	bound.register(close);
+	slot.active = active;
+	slot.page.reroot(tree);
+	const url = `${slot.page.origin}${presetHref("branch")}`;
+	let closed = false;
+	const close = async () => {
+		if (closed) return;
+		closed = true;
+		if (slot.active === active) {
+			active.cancelGrace?.();
+			slot.active = undefined;
+		}
+	};
 	return {
 		url,
 		at: (query) => {
@@ -244,13 +257,15 @@ export async function mountReviewPage(
 		close,
 		abandoned: () => abandoned,
 		gracePending: () => pendingGrace !== undefined,
+		graceDue: () =>
+			pendingGrace !== undefined ? Promise.resolve() : new Promise<void>((resolve) => waiters.push(resolve)),
 		fireGrace: () => pendingGrace?.(),
 	};
 }
 
 /** The page's own first paint: the filter control of the server-rendered chrome. */
 async function drawn(page: Page): Promise<void> {
-	await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+	await expect(page.locator("#cb-filter")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 }
 
 /** The two ways a case touches the page's drafts: read them, and seed an older shape of one. */
@@ -280,47 +295,9 @@ export async function reloadReview(page: Page): Promise<void> {
 	await drawn(page);
 }
 
-/** The page's stream, stood in for: an `EventSource` that opens nothing and takes its frames from a case. */
-const STREAM_STUB = `(() => {
-  const streams = [];
-  globalThis.__reviewStreams = streams;
-  globalThis.EventSource = function EventSource(url) {
-    const listeners = [];
-    this.url = url;
-    this.onopen = null;
-    this.onerror = null;
-    this.onmessage = null;
-    this.addEventListener = (name, run) => listeners.push({ name, run });
-    this.close = () => { this.closed = true; };
-    this.open = () => { if (this.onopen) this.onopen({ type: "open" }); };
-    this.send = (name, event) => {
-      const handler = name === "message" ? this.onmessage : null;
-      if (handler) handler(event);
-      for (const entry of listeners) if (entry.name === name) entry.run(event);
-    };
-    streams.push(this);
-    queueMicrotask(this.open);
-  };
-})();`;
-
-/** Hand one frame to every open stream, the way the socket would. */
-export async function pushFrame(page: Page, frame: unknown): Promise<void> {
-	await page.evaluate(
-		(data) => {
-			const streams = (
-				globalThis as unknown as {
-					__reviewStreams?: ReadonlyArray<{ send?: (name: string, event: { data: string }) => void }>;
-				}
-			).__reviewStreams;
-			for (const stream of streams ?? []) stream.send?.("message", { data });
-		},
-		typeof frame === "string" ? frame : JSON.stringify(frame),
-	);
-}
-
-/** The fixture's page opened in a fresh tab, waited on its first paint. */
-async function openReviewPage(fixture: ReviewPageFixture, options: { stream?: boolean } = {}): Promise<Page> {
-	const page = await harness().newPage({ viewport: VIEWPORT, reducedMotion: "reduce" });
+/** The fixture's page opened in a fresh tab, waited on its first paint and stream attach. */
+async function openReviewPage(fixture: ReviewPageFixture): Promise<Page> {
+	const page = await harness().newPage({ viewport: VIEWPORT, reducedMotion: "reduce" }, { trackStreams: true });
 	await page
 		.evaluate(() => {
 			const view = globalThis as unknown as {
@@ -331,9 +308,9 @@ async function openReviewPage(fixture: ReviewPageFixture, options: { stream?: bo
 			view.localStorage?.clear();
 		})
 		.catch(() => undefined);
-	if (options.stream === true) await page.addInitScript(STREAM_STUB);
 	await page.goto(fixture.url, { waitUntil: "load" });
 	await drawn(page);
+	await awaitTrackedStream(page);
 	return page;
 }
 
@@ -342,12 +319,12 @@ export async function withReviewPage(
 	run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 	options: SnapshotOptions = {},
 	seed: readonly SeedComment[] = [],
-	live = false,
+	_live = false,
 	fileText: DiffLine[] = [],
 	lifetime?: { graceMs: number },
 ): Promise<void> {
 	const fixture = await mountReviewPage(options, seed, fileText, lifetime);
-	const page = await openReviewPage(fixture, { stream: live });
+	const page = await openReviewPage(fixture);
 	try {
 		await run(page, fixture);
 	} finally {
@@ -408,7 +385,10 @@ export async function withFilePage(
 				}),
 				{ waitUntil: "load" },
 			);
-			await page.waitForSelector("pre.bf-code--numbered, .rv-file__note", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator("pre.bf-code--numbered, .rv-file__note").first()).toBeAttached({
+				timeout: REVIEW_PAINT_MS,
+			});
+			await awaitTrackedStream(page);
 			await run(page, fixture, token);
 		},
 		{},
@@ -424,15 +404,6 @@ export async function startComment(page: Page, text: string): Promise<void> {
 	await page.locator(".bf-diff-line--add .browse-diff-no").filter({ hasText: /^\d+$/ }).first().click();
 	await page.locator("#rv-sel-comment").click();
 	await page.locator(".bf-textarea").fill(text);
-}
-
-/** Wait until a fixture predicate holds, within a budget: a condition the case names, not a sleep. */
-export async function waitFor(predicate: () => boolean, budgetMs: number = REVIEW_PAINT_MS): Promise<void> {
-	const started = Date.now();
-	while (!predicate()) {
-		if (Date.now() - started >= budgetMs) throw new Error("waitFor timeout");
-		await new Promise<void>((resolve) => setTimeout(resolve, 5));
-	}
 }
 
 /** The sliver of the document a case's predicate reads. */

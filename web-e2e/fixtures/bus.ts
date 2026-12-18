@@ -10,6 +10,7 @@ import { createBusStore } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/s
 import type { BusMessage } from "@gavin-hu/pi-bytefly-team/extensions/team/mail/types.ts";
 import { MAIL_DIR_NAME, MEMBERS_DIR_NAME, storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import { LEAD } from "./board-fixture.ts";
+import { notifyFixtureChange, notifyFixtureChangeSoon } from "./notify.ts";
 
 /** The fields a suite varies; everything else in the file is the bus's own shape. */
 export interface BusRecord {
@@ -31,6 +32,7 @@ export function writeBusRecord(busDir: string, record: BusRecord): string {
 	const file = join(dir, `${record.id}.json`);
 	const full = { ...DEFAULTS, cwd: busDir, repoRoot: busDir, ...record };
 	writeFileSync(file, JSON.stringify(full), "utf-8");
+	notifyFixtureChangeSoon();
 	return file;
 }
 
@@ -68,6 +70,7 @@ export async function landMessage(busDir: string, message: BusMessage, at: numbe
 	const store = createBusStore({ dir: busDir });
 	await store.writeMessage(message.to, message);
 	await utimes(join(busDir, MAIL_DIR_NAME, storedName(message.to), `${message.id}.json`), at / 1000, at / 1000);
+	await notifyFixtureChange();
 }
 
 /** One message as a desk suite files it: from the lead, at the stamp the suite's clock names. */
