@@ -6,24 +6,17 @@
  * Each case gets its own board, server and page in a single browser process per file.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
-import { type Browser, expect, type Page } from "@playwright/test";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { laneSince } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { NOW, type PageDisplay, type TeamBoardSession, openTeamBoard } from "../../fixtures/board.ts";
 import { advance, CORE, LEAD, seatFor, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
 import { type Doc, type ElementLike, typeFilter } from "../../fixtures/dom.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-
-const chrome = findChrome();
 
 /** How long a visible fact the page owes may take to appear. */
 const WAIT_MS = 10_000;
-
-/** How long one case may take: a boot, a reload, a viewport change, and a read of the faces. */
-const CASE_MS = 30_000;
 
 /** How long before the read the working session's turn began. */
 const TURN_MS = 120_000;
@@ -264,343 +257,296 @@ interface VacancyPill {
 	querySelector(selector: string): { getAttribute(name: string): string | null } | null;
 }
 
-let browser: Browser;
-
-beforeAll(async () => {
-	if (chrome !== undefined) browser = await launchChrome(chrome);
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
-
-describe.skipIf(chrome === undefined)("the card face", () => {
+describe("the card face", () => {
 	let session: TeamBoardSession;
 
 	beforeEach(async () => {
-		session = await openTeamBoard(browser, {
+		session = await openTeamBoard({
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: DISPLAY_FACE,
 		});
-	}, HOOK_TIMEOUT_MS);
+	});
 
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+	test("draws a card as tall as its content, and never taller", async () => {
+		const page = session.page.page;
+		await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
+		// Four cards in one lane, differing in exactly one thing each: a title that needs its second
+		// line, a path list, and a note that runs on.
+		const short = await session.store.create({ title: "Short one", paths: ["src/a"] }, LEAD, clock.now());
+		const long = await session.store.create(
+			{
+				title: "A title long enough to need the second line it is allowed, and then enough words to fill it",
+				paths: ["src/a"],
+			},
+			LEAD,
+			clock.now(),
+		);
+		const bare = await session.store.create({ title: "Short one", paths: [] }, LEAD, clock.now());
+		const noted = await session.store.create(
+			{ title: "Short one", paths: ["src/a"], note: "why this card waits. ".repeat(20) },
+			LEAD,
+			clock.now(),
+		);
+		await session.reload();
+		await expect(page.locator(`.board-row[data-card="${noted.id}"]`)).toBeVisible({ timeout: WAIT_MS });
+		const height = async (id: string) => (await faceOf(page, id)).height;
+		// The height follows the content: a title taking both its lines is a taller note, and a card
+		// with no hints is a shorter one.
+		expect(await height(long.id)).toBeGreaterThan(await height(short.id));
+		expect(await height(bare.id)).toBeLessThan(await height(short.id));
+		// A note is prose and is not drawn, so twenty sentences are the same height as none.
+		expect(await height(noted.id)).toBe(await height(short.id));
+		// The row clips, so nothing may need more room than the card gives it — at either width.
+		expect(clipped(await faces(page))).toEqual([]);
+		await page.setViewportSize({ width: 860, height: 900 });
+		// The narrow layout swaps the five lanes for the picker: wait for that visible switch.
+		await expect(page.locator("#board-picker")).toBeVisible({ timeout: WAIT_MS });
+		expect(clipped(await faces(page))).toEqual([]);
+	});
 
-	test(
-		"draws a card as tall as its content, and never taller",
-		async () => {
-			const page = session.page.page;
-			await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
-			// Four cards in one lane, differing in exactly one thing each: a title that needs its second
-			// line, a path list, and a note that runs on.
-			const short = await session.store.create({ title: "Short one", paths: ["src/a"] }, LEAD, clock.now());
-			const long = await session.store.create(
-				{
-					title: "A title long enough to need the second line it is allowed, and then enough words to fill it",
-					paths: ["src/a"],
-				},
-				LEAD,
-				clock.now(),
-			);
-			const bare = await session.store.create({ title: "Short one", paths: [] }, LEAD, clock.now());
-			const noted = await session.store.create(
-				{ title: "Short one", paths: ["src/a"], note: "why this card waits. ".repeat(20) },
-				LEAD,
-				clock.now(),
-			);
-			await session.reload();
-			await expect(page.locator(`.board-row[data-card="${noted.id}"]`)).toBeVisible({ timeout: WAIT_MS });
-			const height = async (id: string) => (await faceOf(page, id)).height;
-			// The height follows the content: a title taking both its lines is a taller note, and a card
-			// with no hints is a shorter one.
-			expect(await height(long.id)).toBeGreaterThan(await height(short.id));
-			expect(await height(bare.id)).toBeLessThan(await height(short.id));
-			// A note is prose and is not drawn, so twenty sentences are the same height as none.
-			expect(await height(noted.id)).toBe(await height(short.id));
-			// The row clips, so nothing may need more room than the card gives it — at either width.
-			expect(clipped(await faces(page))).toEqual([]);
-			await page.setViewportSize({ width: 860, height: 900 });
-			// The narrow layout swaps the five lanes for the picker: wait for that visible switch.
-			await expect(page.locator("#board-picker")).toBeVisible({ timeout: WAIT_MS });
-			expect(clipped(await faces(page))).toEqual([]);
-		},
-		CASE_MS,
-	);
-
-	test(
-		"draws a state row on every card, and keeps a note's words for the description",
-		async () => {
-			const page = session.page.page;
-			await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
-			const nothing = await session.store.create({ title: "Nothing owed", paths: [] }, LEAD, clock.now());
-			await session.reload();
-			await expect(page.locator(`.board-row[data-card="${nothing.id}"]`)).toBeVisible({ timeout: WAIT_MS });
-			// One read of one card's row: its box, its words, and how those words are drawn.
-			const rowOf = (id: string) =>
-				page.locator(`.board-row[data-card="${id}"] .bf-row__reason`).evaluate((node: unknown) => {
-					const line = node as unknown as Boxed & { scrollWidth: number; clientWidth: number };
-					const frame = line.getBoundingClientRect();
-					const inner = line.firstElementChild;
-					return {
-						height: Math.round(frame.height),
-						prose: line.textContent ?? "",
-						hover: line.getAttribute("title") ?? "",
-						innerWidth: inner === null ? 0 : Math.round(inner.getBoundingClientRect().width),
-						// What the sentence needs and what the row gives it: equal unless the row clips.
-						scroll: Math.round(line.scrollWidth),
-						client: Math.round(line.clientWidth),
-					};
-				});
-			// #3 owes a spot-check: the row draws the sentence, on one line.
-			const owed = await rowOf("3");
-			expect(owed.height).toBeGreaterThan(12);
-			expect(owed.prose.length).toBeGreaterThan(10);
-			expect(owed.hover).toBe(owed.prose);
-			// #1's reason is its last note: the row is still there, and the prose inside it is a
-			// one-pixel span — the hover and the description read it, the face does not.
-			const noted = await rowOf("1");
-			expect(noted.height).toBeGreaterThan(12);
-			expect(noted.prose.length).toBeGreaterThan(10);
-			expect(noted.hover).toBe(noted.prose);
-			expect(noted.innerWidth).toBeLessThanOrEqual(1);
-			// A card that owes nothing reserves the same row and says nothing in it: no words, no hover,
-			// and nothing to describe the title with. The row is as tall as the sentence it draws, so a
-			// blank one is never taller than the card that owes somebody something.
-			const blank = await rowOf(nothing.id);
-			expect(blank.height).toBeLessThanOrEqual(owed.height);
-			expect(blank.prose).toBe("");
-			expect(blank.hover).toBe("");
-			const described = await page
-				.locator(`.bf-row[data-card="${nothing.id}"] .bf-row__title`)
-				.evaluate((node: unknown) => (node as unknown as ElementLike).getAttribute("aria-describedby") ?? "");
-			expect(described).not.toContain(`card-reason-${nothing.id}`);
-			// The two rows that do say something describe the title with the same words they draw or hide.
-			const owedDescribed = await page
-				.locator('.bf-row[data-card="3"] .bf-row__title')
-				.evaluate((node: unknown) => (node as unknown as ElementLike).getAttribute("aria-describedby") ?? "");
-			expect(owedDescribed).toContain("card-reason-3");
-			const notedDescribed = await page
-				.locator('.bf-row[data-card="1"] .bf-row__title')
-				.evaluate((node: unknown) => (node as unknown as ElementLike).getAttribute("aria-describedby") ?? "");
-			expect(notedDescribed).toContain("card-reason-1");
-		},
-		CASE_MS,
-	);
-
-	test(
-		"lets a state row finish its sentence instead of ellipsising it",
-		async () => {
-			const page = session.page.page;
-			await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
-			// The failure this rule exists for (#1327): the row was one line with an ellipsis, so a
-			// blocked card's obligation read "waiting on the gateway owner to …" at the card's width.
-			const why =
-				"the gateway owner has not answered the retry question, and the fixture cannot be pinned until they do";
-			const heldCard = await session.store.create({ title: "Held on a schema", paths: [] }, LEAD, clock.now());
-			// A pool card is nobody's, and only an owned card parks: claim it, then set it aside.
-			await session.mutate(heldCard.id, { kind: "claim" }, LEAD, clock.now());
-			await session.mutate(heldCard.id, { kind: "move", lane: "blocked", why, reason: "judgment" }, LEAD, clock.now());
-			await session.reload();
-			const reason = page.locator(`.board-row[data-card="${heldCard.id}"] .bf-row__reason`);
-			await expect(reason).toBeVisible({ timeout: WAIT_MS });
-			const row = await reason.evaluate((node: unknown) => {
-				const line = node as unknown as {
-					textContent: string | null;
-					getBoundingClientRect(): { height: number };
-					scrollWidth: number;
-					clientWidth: number;
-					getAttribute(name: string): string | null;
-				};
+	test("draws a state row on every card, and keeps a note's words for the description", async () => {
+		const page = session.page.page;
+		await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
+		const nothing = await session.store.create({ title: "Nothing owed", paths: [] }, LEAD, clock.now());
+		await session.reload();
+		await expect(page.locator(`.board-row[data-card="${nothing.id}"]`)).toBeVisible({ timeout: WAIT_MS });
+		// One read of one card's row: its box, its words, and how those words are drawn.
+		const rowOf = (id: string) =>
+			page.locator(`.board-row[data-card="${id}"] .bf-row__reason`).evaluate((node: unknown) => {
+				const line = node as unknown as Boxed & { scrollWidth: number; clientWidth: number };
+				const frame = line.getBoundingClientRect();
+				const inner = line.firstElementChild;
 				return {
-					height: Math.round(line.getBoundingClientRect().height),
+					height: Math.round(frame.height),
 					prose: line.textContent ?? "",
 					hover: line.getAttribute("title") ?? "",
-					scroll: line.scrollWidth,
-					client: line.clientWidth,
+					innerWidth: inner === null ? 0 : Math.round(inner.getBoundingClientRect().width),
+					// What the sentence needs and what the row gives it: equal unless the row clips.
+					scroll: Math.round(line.scrollWidth),
+					client: Math.round(line.clientWidth),
 				};
 			});
-			// The record's words, whole: the holder, the kind of hand, and the reason it is parked.
-			expect(row.prose).toBe("held by " + LEAD.label + " (a session): " + why);
-			expect(row.hover).toBe(row.prose);
-			// Nothing is hidden: the row gives the sentence every column it asks for, which is the fact an
-			// ellipsis would break, and the card that holds it is still never taller than its content.
-			expect(row.scroll).toBeLessThanOrEqual(row.client + 1);
-			expect(clipped(await faces(page))).toEqual([]);
-		},
-		CASE_MS,
-	);
+		// #3 owes a spot-check: the row draws the sentence, on one line.
+		const owed = await rowOf("3");
+		expect(owed.height).toBeGreaterThan(12);
+		expect(owed.prose.length).toBeGreaterThan(10);
+		expect(owed.hover).toBe(owed.prose);
+		// #1's reason is its last note: the row is still there, and the prose inside it is a
+		// one-pixel span — the hover and the description read it, the face does not.
+		const noted = await rowOf("1");
+		expect(noted.height).toBeGreaterThan(12);
+		expect(noted.prose.length).toBeGreaterThan(10);
+		expect(noted.hover).toBe(noted.prose);
+		expect(noted.innerWidth).toBeLessThanOrEqual(1);
+		// A card that owes nothing reserves the same row and says nothing in it: no words, no hover,
+		// and nothing to describe the title with. The row is as tall as the sentence it draws, so a
+		// blank one is never taller than the card that owes somebody something.
+		const blank = await rowOf(nothing.id);
+		expect(blank.height).toBeLessThanOrEqual(owed.height);
+		expect(blank.prose).toBe("");
+		expect(blank.hover).toBe("");
+		const described = await page
+			.locator(`.bf-row[data-card="${nothing.id}"] .bf-row__title`)
+			.evaluate((node: unknown) => (node as unknown as ElementLike).getAttribute("aria-describedby") ?? "");
+		expect(described).not.toContain(`card-reason-${nothing.id}`);
+		// The two rows that do say something describe the title with the same words they draw or hide.
+		const owedDescribed = await page
+			.locator('.bf-row[data-card="3"] .bf-row__title')
+			.evaluate((node: unknown) => (node as unknown as ElementLike).getAttribute("aria-describedby") ?? "");
+		expect(owedDescribed).toContain("card-reason-3");
+		const notedDescribed = await page
+			.locator('.bf-row[data-card="1"] .bf-row__title')
+			.evaluate((node: unknown) => (node as unknown as ElementLike).getAttribute("aria-describedby") ?? "");
+		expect(notedDescribed).toContain("card-reason-1");
+	});
 
-	test(
-		"reads ready for a pool card that met its last dependency, and yields to a shelf and an offer",
-		async () => {
-			const page = session.page.page;
-			await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
-			const finished = await session.store.create({ title: "Landed first", paths: [] }, LEAD, clock.now());
-			await advance(session.store, finished.id, "done", { owner: LEAD }, clock.now());
-			const met = await session.store.create(
-				{ title: "Next one", paths: [], note: "a note the order outranks" },
-				LEAD,
-				clock.now(),
-			);
-			await session.mutate(met.id, { kind: "edit", dependsOn: [finished.id] }, LEAD, clock.now());
-			// One read of one card's row: its words, its hover, and the tone it wears.
-			const rowOf = (id: string) =>
-				page.locator(`.board-row[data-card="${id}"] .bf-row__reason`).evaluate((node: unknown) => {
-					const line = node as unknown as ElementLike;
-					return {
-						words: line.textContent ?? "",
-						hover: line.getAttribute("title") ?? "",
-						tone: line.getAttribute("data-tone") ?? "",
-					};
-				});
-			const reload = async () => {
-				await session.reload();
-				await expect(page.locator(`.board-row[data-card="${met.id}"] .bf-row__reason`)).toBeVisible({
-					timeout: WAIT_MS,
-				});
+	test("lets a state row finish its sentence instead of ellipsising it", async () => {
+		const page = session.page.page;
+		await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
+		// The failure this rule exists for (#1327): the row was one line with an ellipsis, so a
+		// blocked card's obligation read "waiting on the gateway owner to …" at the card's width.
+		const why = "the gateway owner has not answered the retry question, and the fixture cannot be pinned until they do";
+		const heldCard = await session.store.create({ title: "Held on a schema", paths: [] }, LEAD, clock.now());
+		// A pool card is nobody's, and only an owned card parks: claim it, then set it aside.
+		await session.mutate(heldCard.id, { kind: "claim" }, LEAD, clock.now());
+		await session.mutate(heldCard.id, { kind: "move", lane: "blocked", why, reason: "judgment" }, LEAD, clock.now());
+		await session.reload();
+		const reason = page.locator(`.board-row[data-card="${heldCard.id}"] .bf-row__reason`);
+		await expect(reason).toBeVisible({ timeout: WAIT_MS });
+		const row = await reason.evaluate((node: unknown) => {
+			const line = node as unknown as {
+				textContent: string | null;
+				getBoundingClientRect(): { height: number };
+				scrollWidth: number;
+				clientWidth: number;
+				getAttribute(name: string): string | null;
 			};
+			return {
+				height: Math.round(line.getBoundingClientRect().height),
+				prose: line.textContent ?? "",
+				hover: line.getAttribute("title") ?? "",
+				scroll: line.scrollWidth,
+				client: line.clientWidth,
+			};
+		});
+		// The record's words, whole: the holder, the kind of hand, and the reason it is parked.
+		expect(row.prose).toBe("held by " + LEAD.label + " (a session): " + why);
+		expect(row.hover).toBe(row.prose);
+		// Nothing is hidden: the row gives the sentence every column it asks for, which is the fact an
+		// ellipsis would break, and the card that holds it is still never taller than its content.
+		expect(row.scroll).toBeLessThanOrEqual(row.client + 1);
+		expect(clipped(await faces(page))).toEqual([]);
+	});
 
-			await reload();
-			// The dependency is named the way the waiting line names one, and the note gives up the row
-			// to it: readiness is the decision, a note is history. Muted, because it asks nothing.
-			const ready = await rowOf(met.id);
-			expect(ready.words).toBe(`ready \u2014 waited on #${finished.id}`);
-			expect(ready.hover).toBe(ready.words);
-			expect(ready.tone).toBe("muted");
-
-			// The two decisions the record puts ahead of it keep their own sentence.
-			await session.mutate(met.id, { kind: "shelve", note: "after the release" }, LEAD, clock.now());
-			await reload();
-			expect((await rowOf(met.id)).words).toBe("shelved \u2014 after the release");
-			await session.mutate(met.id, { kind: "unshelve" }, LEAD, clock.now());
-			await session.mutate(met.id, { kind: "offer" }, LEAD, clock.now());
-			await reload();
-			const offered = await rowOf(met.id);
-			expect(offered.words).toContain("offered");
-			expect(offered.words).not.toContain("ready");
-		},
-		CASE_MS,
-	);
-
-	test(
-		"names the holder once on a closed card, and not at all on a pool card",
-		async () => {
-			const page = session.page.page;
-			await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
-			// A closed card: the meta line carries the name, and the state row above it says only that the
-			// card is done — it used to say "done by <the same name>", two lines apart on one card.
-			await page.click("#lane-head-done");
-			const closedCard = page.locator('#lane-done .bf-row[data-card="6"]');
-			await expect(closedCard).toBeVisible({ timeout: WAIT_MS });
-			const closed = await closedCard.evaluate((node: unknown) => {
-				const card = node as unknown as Boxed;
+	test("reads ready for a pool card that met its last dependency, and yields to a shelf and an offer", async () => {
+		const page = session.page.page;
+		await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
+		const finished = await session.store.create({ title: "Landed first", paths: [] }, LEAD, clock.now());
+		await advance(session.store, finished.id, "done", { owner: LEAD }, clock.now());
+		const met = await session.store.create(
+			{ title: "Next one", paths: [], note: "a note the order outranks" },
+			LEAD,
+			clock.now(),
+		);
+		await session.mutate(met.id, { kind: "edit", dependsOn: [finished.id] }, LEAD, clock.now());
+		// One read of one card's row: its words, its hover, and the tone it wears.
+		const rowOf = (id: string) =>
+			page.locator(`.board-row[data-card="${id}"] .bf-row__reason`).evaluate((node: unknown) => {
+				const line = node as unknown as ElementLike;
 				return {
-					owner: card.querySelector(".board-row__owner")?.textContent ?? "",
-					reason: card.querySelector(".bf-row__reason")?.textContent ?? "",
+					words: line.textContent ?? "",
+					hover: line.getAttribute("title") ?? "",
+					tone: line.getAttribute("data-tone") ?? "",
 				};
 			});
-			expect(closed.owner).toBe("billing-core");
-			expect(closed.reason).toBe("\u2713 done");
-			// The pool: no holder word at all, because the lane is the one that says nobody holds it — and
-			// every card in it wore the same word. Every other lane holds a card somebody took.
-			expect(await page.locator("#lane-backlog .board-row .board-row__owner").count()).toBe(0);
-			await expect(page.locator("#lane-execute .board-row .board-row__owner")).toHaveText("billing-core");
-		},
-		CASE_MS,
-	);
-
-	test(
-		"dates a card from the lane it entered, and dates the last note beside it",
-		async () => {
-			// A card claimed three days ago and noted five minutes ago: the write age reads 5m and looks fresh.
-			const now = clock.now();
-			const aged = await session.store.create({ title: "Sitting in plan", paths: [] }, LEAD, now - 3 * 86_400_000);
-			await session.store.mutate(aged.id, { kind: "claim" }, LEAD, now - 3 * 86_400_000);
-			await session.store.mutate(aged.id, { kind: "note", text: "still waiting on the review" }, LEAD, now - 300_000);
+		const reload = async () => {
 			await session.reload();
-			const page = session.page.page;
-			const row = page.locator(`.board-row[data-card="${aged.id}"]`);
-			await expect(row).toBeVisible({ timeout: WAIT_MS });
-			const face = await row.evaluate((node: unknown) => {
-				const card = node as unknown as Boxed;
-				const stamp = card.querySelector(".bf-row__meta [data-at]");
-				return {
-					at: Number(stamp?.getAttribute("data-at") ?? "0"),
-					wording: stamp?.getAttribute("data-at-title") ?? "",
-					notes: card.querySelector(".board-row__notes")?.textContent ?? "",
-					noteWording: card.querySelector(".board-row__notes [data-at]")?.getAttribute("data-at-title") ?? "",
-				};
+			await expect(page.locator(`.board-row[data-card="${met.id}"] .bf-row__reason`)).toBeVisible({
+				timeout: WAIT_MS,
 			});
-			const record = await session.store.read(aged.id);
-			// The lane's moment, not the write's: the stamp is the transition this card entered its lane on,
-			// in the dialog's own words, so one fact has one phrase on both surfaces.
-			expect(face.wording).toBe("in this lane {age}");
-			expect(face.at).toBe(laneSince(record as NonNullable<typeof record>) ?? -1);
-			expect(face.at).not.toBe(record?.updatedAt);
-			// And the note is a different fact, so it appears beside it rather than replacing it: the count's own
-			// stamp names the note's age, and its hover says whose note it was.
-			expect(face.notes).toContain("1 note");
-			expect(face.noteWording.startsWith("last note {age} by ")).toBe(true);
-		},
-		CASE_MS,
-	);
+		};
 
-	test(
-		"leads with the title, and sets the rank back beside it",
-		async () => {
-			const page = session.page.page;
-			const execRow = page.locator("#lane-execute .board-row");
-			await expect(execRow).toBeVisible({ timeout: WAIT_MS });
-			// One face carries both: the seeded execute card has a priority and a title.
-			const face = await execRow.evaluate((node: unknown) => {
-				const card = node as unknown as Boxed;
-				const computed = (globalThis as unknown as { getComputedStyle(n: unknown): Record<string, string> })
-					.getComputedStyle;
-				// A type step is two facts a reader sees at once, so the two are read together: a
-				// title larger than its rank at a lighter weight would still leave the rank leading.
-				const step = (selector: string) => {
-					const found = card.querySelector(selector);
-					if (found === null) return null;
-					const style = computed(found);
-					return {
-						size: Number.parseFloat(style.fontSize ?? "0"),
-						weight: Number.parseInt(style.fontWeight ?? "0", 10),
-					};
-				};
+		await reload();
+		// The dependency is named the way the waiting line names one, and the note gives up the row
+		// to it: readiness is the decision, a note is history. Muted, because it asks nothing.
+		const ready = await rowOf(met.id);
+		expect(ready.words).toBe(`ready \u2014 waited on #${finished.id}`);
+		expect(ready.hover).toBe(ready.words);
+		expect(ready.tone).toBe("muted");
+
+		// The two decisions the record puts ahead of it keep their own sentence.
+		await session.mutate(met.id, { kind: "shelve", note: "after the release" }, LEAD, clock.now());
+		await reload();
+		expect((await rowOf(met.id)).words).toBe("shelved \u2014 after the release");
+		await session.mutate(met.id, { kind: "unshelve" }, LEAD, clock.now());
+		await session.mutate(met.id, { kind: "offer" }, LEAD, clock.now());
+		await reload();
+		const offered = await rowOf(met.id);
+		expect(offered.words).toContain("offered");
+		expect(offered.words).not.toContain("ready");
+	});
+
+	test("names the holder once on a closed card, and not at all on a pool card", async () => {
+		const page = session.page.page;
+		await expect(page.locator(".board-row").first()).toBeVisible({ timeout: WAIT_MS });
+		// A closed card: the meta line carries the name, and the state row above it says only that the
+		// card is done — it used to say "done by <the same name>", two lines apart on one card.
+		await page.click("#lane-head-done");
+		const closedCard = page.locator('#lane-done .bf-row[data-card="6"]');
+		await expect(closedCard).toBeVisible({ timeout: WAIT_MS });
+		const closed = await closedCard.evaluate((node: unknown) => {
+			const card = node as unknown as Boxed;
+			return {
+				owner: card.querySelector(".board-row__owner")?.textContent ?? "",
+				reason: card.querySelector(".bf-row__reason")?.textContent ?? "",
+			};
+		});
+		expect(closed.owner).toBe("billing-core");
+		expect(closed.reason).toBe("\u2713 done");
+		// The pool: no holder word at all, because the lane is the one that says nobody holds it — and
+		// every card in it wore the same word. Every other lane holds a card somebody took.
+		expect(await page.locator("#lane-backlog .board-row .board-row__owner").count()).toBe(0);
+		await expect(page.locator("#lane-execute .board-row .board-row__owner")).toHaveText("billing-core");
+	});
+
+	test("dates a card from the lane it entered, and dates the last note beside it", async () => {
+		// A card claimed three days ago and noted five minutes ago: the write age reads 5m and looks fresh.
+		const now = clock.now();
+		const aged = await session.store.create({ title: "Sitting in plan", paths: [] }, LEAD, now - 3 * 86_400_000);
+		await session.store.mutate(aged.id, { kind: "claim" }, LEAD, now - 3 * 86_400_000);
+		await session.store.mutate(aged.id, { kind: "note", text: "still waiting on the review" }, LEAD, now - 300_000);
+		await session.reload();
+		const page = session.page.page;
+		const row = page.locator(`.board-row[data-card="${aged.id}"]`);
+		await expect(row).toBeVisible({ timeout: WAIT_MS });
+		const face = await row.evaluate((node: unknown) => {
+			const card = node as unknown as Boxed;
+			const stamp = card.querySelector(".bf-row__meta [data-at]");
+			return {
+				at: Number(stamp?.getAttribute("data-at") ?? "0"),
+				wording: stamp?.getAttribute("data-at-title") ?? "",
+				notes: card.querySelector(".board-row__notes")?.textContent ?? "",
+				noteWording: card.querySelector(".board-row__notes [data-at]")?.getAttribute("data-at-title") ?? "",
+			};
+		});
+		const record = await session.store.read(aged.id);
+		// The lane's moment, not the write's: the stamp is the transition this card entered its lane on,
+		// in the dialog's own words, so one fact has one phrase on both surfaces.
+		expect(face.wording).toBe("in this lane {age}");
+		expect(face.at).toBe(laneSince(record as NonNullable<typeof record>) ?? -1);
+		expect(face.at).not.toBe(record?.updatedAt);
+		// And the note is a different fact, so it appears beside it rather than replacing it: the count's own
+		// stamp names the note's age, and its hover says whose note it was.
+		expect(face.notes).toContain("1 note");
+		expect(face.noteWording.startsWith("last note {age} by ")).toBe(true);
+	});
+
+	test("leads with the title, and sets the rank back beside it", async () => {
+		const page = session.page.page;
+		const execRow = page.locator("#lane-execute .board-row");
+		await expect(execRow).toBeVisible({ timeout: WAIT_MS });
+		// One face carries both: the seeded execute card has a priority and a title.
+		const face = await execRow.evaluate((node: unknown) => {
+			const card = node as unknown as Boxed;
+			const computed = (globalThis as unknown as { getComputedStyle(n: unknown): Record<string, string> })
+				.getComputedStyle;
+			// A type step is two facts a reader sees at once, so the two are read together: a
+			// title larger than its rank at a lighter weight would still leave the rank leading.
+			const step = (selector: string) => {
+				const found = card.querySelector(selector);
+				if (found === null) return null;
+				const style = computed(found);
 				return {
-					title: step(".bf-row__title"),
-					rank: step(".board-row__priority"),
-					overflow: card.scrollHeight - card.clientHeight,
+					size: Number.parseFloat(style.fontSize ?? "0"),
+					weight: Number.parseInt(style.fontWeight ?? "0", 10),
 				};
-			});
-			expect(face.rank).not.toBeNull();
-			expect(face.title).toEqual({ size: 15, weight: 500 });
-			expect(face.rank).toEqual({ size: 12, weight: 400 });
-			expect(face.title?.size ?? 0).toBeGreaterThan(face.rank?.size ?? 0);
-			expect(face.title?.weight ?? 0).toBeGreaterThanOrEqual(face.rank?.weight ?? 999);
-			expect(face.overflow).toBeLessThanOrEqual(1);
-		},
-		CASE_MS,
-	);
+			};
+			return {
+				title: step(".bf-row__title"),
+				rank: step(".board-row__priority"),
+				overflow: card.scrollHeight - card.clientHeight,
+			};
+		});
+		expect(face.rank).not.toBeNull();
+		expect(face.title).toEqual({ size: 15, weight: 500 });
+		expect(face.rank).toEqual({ size: 12, weight: 400 });
+		expect(face.title?.size ?? 0).toBeGreaterThan(face.rank?.size ?? 0);
+		expect(face.title?.weight ?? 0).toBeGreaterThanOrEqual(face.rank?.weight ?? 999);
+		expect(face.overflow).toBeLessThanOrEqual(1);
+	});
 });
 
-describe.skipIf(chrome === undefined)("the kind on the served page", () => {
+describe("the kind on the served page", () => {
 	let session: TeamBoardSession;
 
 	beforeEach(async () => {
-		session = await openTeamBoard(browser, {
+		session = await openTeamBoard({
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: DISPLAY_KIND,
 		});
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+	});
 
 	test("labels the executing card with its kind, and breaks it inside the label", async () => {
 		const page = session.page.page;
@@ -648,21 +594,17 @@ describe.skipIf(chrome === undefined)("the kind on the served page", () => {
 	});
 });
 
-describe.skipIf(chrome === undefined)("a card's ring", () => {
+describe("a card's ring", () => {
 	let session: TeamBoardSession;
 
 	beforeEach(async () => {
-		session = await openTeamBoard(browser, {
+		session = await openTeamBoard({
 			now: clock.now,
 			seed: seedWorkingBoard,
 			roster: RING_SESSIONS,
 			display: DISPLAY_RING,
 		});
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+	});
 
 	/** Every lane's cards, as the page drew them. */
 	async function rings(page: Page): Promise<Ring[]> {
@@ -725,21 +667,17 @@ describe.skipIf(chrome === undefined)("a card's ring", () => {
 	});
 });
 
-describe.skipIf(chrome === undefined)("the mark a shared path hint wears", () => {
+describe("the mark a shared path hint wears", () => {
 	let session: TeamBoardSession;
 
 	beforeEach(async () => {
-		session = await openTeamBoard(browser, {
+		session = await openTeamBoard({
 			now: clock.now,
 			seed: async () => {},
 			roster: PATH_SESSIONS,
 			display: DISPLAY_PATHS,
 		});
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+	});
 
 	test("marks a nested hint on both faces, and names the card on the other side", async () => {
 		const mine = await held(session, "Surface table", ["lib/surface"], ROW);
@@ -807,21 +745,17 @@ describe.skipIf(chrome === undefined)("the mark a shared path hint wears", () =>
 	});
 });
 
-describe.skipIf(chrome === undefined)("a session's activity word", () => {
+describe("a session's activity word", () => {
 	let session: TeamBoardSession;
 
 	beforeEach(async () => {
-		session = await openTeamBoard(browser, {
+		session = await openTeamBoard({
 			now: clock.now,
 			seed: seedWorkingBoard,
 			roster: AGE_SESSIONS,
 			display: DISPLAY_AGE,
 		});
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+	});
 
 	test("says how long the turn has run, on a stamp the ticker owns", async () => {
 		const page = session.page.page;
@@ -1030,11 +964,11 @@ describe.skipIf(chrome === undefined)("a session's activity word", () => {
 	});
 });
 
-describe.skipIf(chrome === undefined)("the seat with nobody in it", () => {
+describe("the seat with nobody in it", () => {
 	let session: TeamBoardSession;
 
 	beforeEach(async () => {
-		session = await openTeamBoard(browser, {
+		session = await openTeamBoard({
 			now: clock.now,
 			// Taken long enough ago that the lease is over: a lapse is the ordinary case — ten minutes
 			// after the holder stops renewing — and it was the one the column drew as silence (#1329).
@@ -1045,11 +979,7 @@ describe.skipIf(chrome === undefined)("the seat with nobody in it", () => {
 			roster: AGE_SESSIONS,
 			display: DISPLAY_AGE,
 		});
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+	});
 
 	test("says the office is free, where the lead's row would have been", async () => {
 		const page = session.page.page;

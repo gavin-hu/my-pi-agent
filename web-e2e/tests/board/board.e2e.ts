@@ -2,33 +2,15 @@
  * The board page, served over a fresh fixture store and driven in headless Chrome.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
-import { expect, type Browser } from "@playwright/test";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { type BoardSession, CARDS, FLOW_CONTRACT, LEAD, openBoardSession } from "../../fixtures/board.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
 
-const chrome = findChrome();
-
-describe.skipIf(chrome === undefined)("the shipped board page", () => {
-	let browser: Browser;
+describe("the shipped board page", () => {
 	let session: BoardSession;
 
-	beforeAll(async () => {
-		browser = await launchChrome(chrome ?? "");
-	}, HOOK_TIMEOUT_MS);
-
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
 	beforeEach(async () => {
-		session = await openBoardSession(browser);
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+		session = await openBoardSession();
+	});
 
 	test("draws each lane with the seeded cards", async () => {
 		const board = session.page;

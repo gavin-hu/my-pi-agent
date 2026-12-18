@@ -5,22 +5,9 @@
  * `web-focus.test.ts` (their Chrome-driven cases; the markup/rail-numbers cases moved in-gate).
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
-import { CASE_TIMEOUT_MS, HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-import {
-	type Doc,
-	closePlanPagesAfterEach,
-	launchPlanBrowser,
-	mountReview,
-	openReview,
-	PLAN_CHROME,
-	REVIEW_PAGE,
-	REVIEW_PAINT_MS,
-	reviewNote,
-} from "../../fixtures/plan.ts";
-
-closePlanPagesAfterEach();
+import { describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
+import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, reviewNote } from "../../fixtures/plan.ts";
 
 {
 	/**
@@ -33,29 +20,18 @@ closePlanPagesAfterEach();
 	 * reads as a list, the targets meet 24px, and add/edit/resolve/delete put focus on the card
 	 * that changed (or the block's control once the thread is empty).
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
-	 * without Chrome.
+	 * Playwright's pinned Chromium is a prerequisite, so a missing browser fails loudly.
 	 */
-
-	let browser: TestBrowser;
 
 	/** The card a write's focus hint should have landed on, by its text. */
 	async function focusedCard(page: Page): Promise<string> {
 		return page.$eval(".bf-comment:focus", (node) => node.textContent ?? "");
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the review's controls", () => {
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the review's controls", () => {
 		test("names each control by its block, and the count by its number", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const labels = await page.$$eval(".bf-block__add", (nodes) =>
 					nodes.map((node) => node.getAttribute("aria-label")),
@@ -79,7 +55,7 @@ closePlanPagesAfterEach();
 
 		test("meets 24px on the rail and the card actions", async () => {
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const add = await page.$eval(".bf-block__add", (node) => {
 					const box = node.getBoundingClientRect();
@@ -100,7 +76,7 @@ closePlanPagesAfterEach();
 		test("spaces the header's actions evenly, the pair in a group included", async () => {
 			// The row's gap sits between flex items, so every pair of actions is 8px apart.
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const gaps = await page.$$eval("#approve, #refine, #save, #cancel", (nodes) =>
 					nodes.slice(1).map((node, index) => {
@@ -120,7 +96,7 @@ closePlanPagesAfterEach();
 				...REVIEW_PAGE,
 				notes: [reviewNote(1, "first"), reviewNote(1, "second")],
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const thread = await page.$eval('.bf-comments[data-line="1"]', (node) => ({
 					role: node.getAttribute("role"),
@@ -144,7 +120,7 @@ closePlanPagesAfterEach();
 
 		test("focuses the new comment after an add", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "a committed note");
@@ -167,7 +143,7 @@ closePlanPagesAfterEach();
 				canApprove: false,
 				notes: [reviewNote(1, "hers")],
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				expect(await page.$$eval(".bf-comment__actions", (nodes) => nodes.length)).toBe(0);
 			} finally {
@@ -177,7 +153,7 @@ closePlanPagesAfterEach();
 
 		test("keeps focus on the card after Resolve and after an edit", async () => {
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine to settle")] });
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click(".bf-comment__actions button:nth-of-type(1)");
 				expect(await page.$eval(".bf-comment--resolved", (node) => node.className)).toContain("bf-comment--resolved");
@@ -198,7 +174,7 @@ closePlanPagesAfterEach();
 				...REVIEW_PAGE,
 				notes: [reviewNote(1, "first"), reviewNote(1, "second")],
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const del = ".bf-comment__actions button:nth-of-type(3)";
 				await page.click(`.bf-comments[data-line="1"] .bf-comment:nth-child(1) ${del}`);
@@ -218,7 +194,7 @@ closePlanPagesAfterEach();
 			// The page's fourth door: a direction is the round's own words, so it is a dialog rather than
 			// the composer — no block, no kind row, no card in the notes column, and nothing kept (§1685).
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const before = await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length);
 				await page.click("#refine");
@@ -251,11 +227,8 @@ closePlanPagesAfterEach();
 	 * content keys, and the `?` sheet's Keyboard shortcuts row persists off across a reload while
 	 * the buttons and `?` keep working.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
-	 * without Chrome.
+	 * Playwright's pinned Chromium is a prerequisite, so a missing browser fails loudly.
 	 */
-
-	let browser: TestBrowser;
 
 	/** Wait until the status line reads something matching `pattern`. */
 	async function awaitStatus(page: Page, pattern: RegExp): Promise<void> {
@@ -313,18 +286,10 @@ closePlanPagesAfterEach();
 		});
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the review's deliberate endings", () => {
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the review's deliberate endings", () => {
 		test("Save asks first while a comment is unsaved, and Keep reviewing keeps it", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await addComment(page);
 				await page.click("#save");
@@ -361,7 +326,7 @@ closePlanPagesAfterEach();
 					return { ok: true, rev: "rev-1" };
 				},
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await addComment(page);
 				await page.click("#save");
@@ -400,7 +365,7 @@ closePlanPagesAfterEach();
 
 		test("Back to Pi asks first, and leaving discards the tab's draft", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await addComment(page);
 				await page.click("#cancel");
@@ -424,7 +389,7 @@ closePlanPagesAfterEach();
 
 		test("Escape opens the same prompt while comments are unsaved", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await addComment(page);
 				await page.keyboard.press("Escape");
@@ -439,7 +404,7 @@ closePlanPagesAfterEach();
 
 		test("a clean review saves without asking", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click("#save");
 				expect(await page.isVisible("#confirm-dialog")).toBe(false);
@@ -453,7 +418,7 @@ closePlanPagesAfterEach();
 
 		test("a modal owns the keyboard, including ?", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await addComment(page);
 				await page.click("#save");
@@ -478,7 +443,7 @@ closePlanPagesAfterEach();
 
 		test("the shortcut toggle turns the content keys off and survives a reload", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click("#keys-open");
 				await page.uncheck("#shortcuts-toggle");
@@ -521,38 +486,34 @@ closePlanPagesAfterEach();
 			}
 		});
 
-		test(
-			"the door's confirmation expires, and the page's own word comes back",
-			async () => {
-				// A confirmation nobody asked for must not outlive its press: the tick is the door's for
-				// DOOR_WORDS_MS and then the label is the page's again. The sentence it replaced stays in the
-				// tooltip and the announce region, so the rev proof is still there after the word has gone (#1739).
-				const local = await mountReview(REVIEW_PAGE);
-				const page = await openReview(browser, local.url);
-				try {
-					await page.click("#save");
-					await awaitDoor(page, "#save");
-					expect(await page.$eval("#save", (node) => node.getAttribute("title"))).toContain("Filed into rev");
-					expect(await page.textContent("#review-announce")).toContain("Filed into rev");
-					// The chip carries the turn and the plan's count, never the tab's unsent notes.
-					expect(await page.textContent("#review-state")).not.toContain("unsaved");
-					await page.waitForFunction(
-						() => {
-							const word = (globalThis as unknown as { document: Doc }).document.querySelector(
-								"#save .review-door__word",
-							);
-							return word !== null && !/\u2713/.test(word.textContent ?? "");
-						},
-						undefined,
-						{ timeout: REVIEW_PAINT_MS },
-					);
-					expect(await page.textContent("#save .review-door__word")).toBe("Save feedback");
-				} finally {
-					await local.close();
-				}
-			},
-			CASE_TIMEOUT_MS,
-		);
+		test("the door's confirmation expires, and the page's own word comes back", async () => {
+			// A confirmation nobody asked for must not outlive its press: the tick is the door's for
+			// DOOR_WORDS_MS and then the label is the page's again. The sentence it replaced stays in the
+			// tooltip and the announce region, so the rev proof is still there after the word has gone (#1739).
+			const local = await mountReview(REVIEW_PAGE);
+			const page = await openReview(local.url);
+			try {
+				await page.click("#save");
+				await awaitDoor(page, "#save");
+				expect(await page.$eval("#save", (node) => node.getAttribute("title"))).toContain("Filed into rev");
+				expect(await page.textContent("#review-announce")).toContain("Filed into rev");
+				// The chip carries the turn and the plan's count, never the tab's unsent notes.
+				expect(await page.textContent("#review-state")).not.toContain("unsaved");
+				await page.waitForFunction(
+					() => {
+						const word = (globalThis as unknown as { document: Doc }).document.querySelector(
+							"#save .review-door__word",
+						);
+						return word !== null && !/\u2713/.test(word.textContent ?? "");
+					},
+					undefined,
+					{ timeout: REVIEW_PAINT_MS },
+				);
+				expect(await page.textContent("#save .review-door__word")).toBe("Save feedback");
+			} finally {
+				await local.close();
+			}
+		});
 	});
 }
 
@@ -563,10 +524,7 @@ closePlanPagesAfterEach();
 	 *
 	 * The `web-*.test.ts` suites hold the router and the bundle as text; this drives the shipped
 	 * page in a real browser so the native `showModal()` contract is exercised rather than described.
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`.
 	 */
-
-	let browser: TestBrowser;
 
 	/** The sliver of a modal document this suite reads: a node's tag, containment and attributes. */
 	interface FocusElement {
@@ -630,18 +588,10 @@ closePlanPagesAfterEach();
 		}, id);
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the plan review's modal focus", () => {
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the plan review's modal focus", () => {
 		test("a pointer-opened dialog keeps focus inside after a click, and returns it on close", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "a note");
@@ -672,7 +622,7 @@ closePlanPagesAfterEach();
 
 		test("a keyboard-opened dialog shows a ring on its initial focus and returns to a safe target", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.keyboard.press("a");
 				await page.waitForSelector("#approve-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });
@@ -704,7 +654,7 @@ closePlanPagesAfterEach();
 
 		test("the shared key sheet opens as a native dialog with Close focused", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.keyboard.press("?");
 				await page.waitForSelector("#keys-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });

@@ -4,26 +4,20 @@
  * Carries the retired browser suites `web-live.test.ts` and `web-diff.test.ts`.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import { sectionDigests } from "@gavin-hu/pi-bytefly/extensions/plan/doc/digest.ts";
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import { reviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-payload.ts";
 import {
 	type Doc,
-	closePlanPagesAfterEach,
-	launchPlanBrowser,
 	mountReview,
 	openPlanTab,
 	openReview,
-	PLAN_CHROME,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	reviewNote,
 } from "../../fixtures/plan.ts";
-
-closePlanPagesAfterEach();
 
 {
 	/**
@@ -36,11 +30,8 @@ closePlanPagesAfterEach();
 	 * saying why never appeared. These cases drive the frame the server would broadcast, which
 	 * is a `renderFacts()` away from green in any other suite.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
-	 * without Chrome.
+	 * Playwright's pinned Chromium is a prerequisite, so a missing browser fails loudly.
 	 */
-
-	let browser: TestBrowser;
 
 	/**
 	 * Wait until the page's own stream is open.
@@ -71,15 +62,7 @@ closePlanPagesAfterEach();
 		);
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the live review", () => {
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the live review", () => {
 		test("a plan frame draws the new version and says the plan changed on disk", async () => {
 			// The refetch is the page's update path: it re-reads the island and repaints the body,
 			// the facts, and the header chip. It then called `renderFacts()` with no arguments
@@ -87,7 +70,7 @@ closePlanPagesAfterEach();
 			// that ends the refetch ate it: the new body arrived and nothing said why.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await awaitLive(page);
 				// The model rewrote the plan under the review: one block more, and a step ticked
@@ -115,7 +98,7 @@ closePlanPagesAfterEach();
 			// written into the nodes of the list that was gone.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await awaitLive(page);
 				expect(await page.textContent('#outline-list a[href="#s-0"] .bf-outline__label')).toBe("Add rate limiting");
@@ -155,7 +138,7 @@ closePlanPagesAfterEach();
 			// costs no press, and the plan that arrived is the one on screen.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await awaitLive(page);
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
@@ -178,7 +161,7 @@ closePlanPagesAfterEach();
 			// cannot take it: it stays open, keeps its text, and keeps the anchor it was placed from.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await awaitLive(page);
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
@@ -203,7 +186,7 @@ closePlanPagesAfterEach();
 			// guessed anything — there is no "moved" flag left to claim with.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await awaitLive(page);
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
@@ -237,7 +220,7 @@ closePlanPagesAfterEach();
 			// An edit's text is not in the island: the card it replaces is drawn from the annotation, so
 			// a repaint would put the saved words back. That one field waits for the reader.
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine to edit")] });
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await awaitLive(page);
 				await page.click(".bf-comment__actions button:nth-of-type(2)");
@@ -255,7 +238,7 @@ closePlanPagesAfterEach();
 			// tab's draft, so a reload keeps it where the reader left it. It must not come back as a
 			// composer too — captureComposer reads the composer alone, and the edit already lives in `mine`.
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click(".bf-comment__actions button:nth-of-type(2)");
 				await page.fill(".bf-comment textarea", "after");
@@ -278,7 +261,7 @@ closePlanPagesAfterEach();
 			// for the plan element it never passed and read the line off the wrong element, so
 			// no draft ever held any text.
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "half a thought");
@@ -302,7 +285,6 @@ closePlanPagesAfterEach();
 	 * a reader who has not asked came for. Both halves travel in the island and are drawn by the client's
 	 * own markdown half, so this suite reads the DOM a real page made rather than a rendered string.
 	 *
-	 * A machine with no browser has `PLAN_CHROME === undefined`, which the suite skips with its reason.
 	 */
 
 	/** The text the last review showed, and the text this review draws: one paragraph moved. */
@@ -400,22 +382,15 @@ closePlanPagesAfterEach();
 		);
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the old half of a moved block", () => {
-		let browser: Awaited<ReturnType<typeof launchPlanBrowser>>;
+	describe("the old half of a moved block", () => {
 		let mount: Awaited<ReturnType<typeof mountReview>>;
 
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
+		beforeEach(async () => {
 			mount = await mountReview(ISLAND);
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-			await mount?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("is drawn struck above the block it replaced, in the Changed view", async () => {
-			const page = await openPlanTab(browser, mount.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(mount.url, { width: 1280, height: 900 });
 			await view(page, "Changed");
 			const read = await page.evaluate(halves);
 
@@ -429,7 +404,7 @@ closePlanPagesAfterEach();
 		});
 
 		test("is hidden in the All view, which keeps the height it had", async () => {
-			const page = await openPlanTab(browser, mount.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(mount.url, { width: 1280, height: 900 });
 			await view(page, "All");
 			const read = await page.evaluate(halves);
 
@@ -441,7 +416,7 @@ closePlanPagesAfterEach();
 		});
 
 		test("survives a frame that repaints the document", async () => {
-			const page = await openPlanTab(browser, mount.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(mount.url, { width: 1280, height: 900 });
 			await view(page, "Changed");
 			mount.push("plan");
 			// The repaint rebuilds the document from a refetched island; the frame is drawn once the
@@ -468,9 +443,10 @@ closePlanPagesAfterEach();
 		});
 
 		test("marks without drawing a diff when the baseline kept only its digests", async () => {
+			await mount.close();
 			const bare = await mountReview(DIGESTS_ONLY);
 			try {
-				const page = await openPlanTab(browser, bare.url, { width: 1280, height: 900 });
+				const page = await openPlanTab(bare.url, { width: 1280, height: 900 });
 				const read = await page.evaluate(halves);
 				// Nothing to draw, and nothing invented: no old half at all.
 				expect(read.drawn).toBe(0);
@@ -492,7 +468,7 @@ closePlanPagesAfterEach();
 		});
 
 		test("holds at the narrow floor, where the rail folds to a band", async () => {
-			const page = await openPlanTab(browser, mount.url, { width: 900, height: 900 });
+			const page = await openPlanTab(mount.url, { width: 900, height: 900 });
 			// The switch lives behind the band's fold below 1180.
 			await page.locator("#review-sections > summary").click();
 			await view(page, "Changed");

@@ -6,13 +6,10 @@
  * dialog's focus exits, and the rail row's measured height and edges.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
+import { describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import { REVIEW_NARROW_PX } from "@gavin-hu/pi-bytefly-code/extensions/codebase/view/review/styles.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
 import {
-	launchReviewBrowser,
-	REVIEW_CHROME,
 	REVIEW_PAINT_MS,
 	type ReviewDom,
 	type ReviewPageFixture,
@@ -22,22 +19,12 @@ import {
 	withReviewPage,
 } from "../../fixtures/code-review.ts";
 
-let browser: TestBrowser;
-
-beforeAll(async () => {
-	if (REVIEW_CHROME !== undefined) browser = await launchReviewBrowser();
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
-
-describe.skipIf(REVIEW_CHROME === undefined)("the review page's chrome", () => {
+describe("the review page's chrome", () => {
 	const withPage = (
 		run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 		options: SnapshotOptions = {},
 		seed: readonly SeedComment[] = [],
-	): Promise<void> => withReviewPage(browser, run, options, seed);
+	): Promise<void> => withReviewPage(run, options, seed);
 
 	test("a filter that matches nothing leaves the diff readable and offers a clear", async () => {
 		await withPage(async (page) => {
@@ -314,11 +301,11 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review page's chrome", () => {
 	});
 });
 
-describe.skipIf(REVIEW_CHROME === undefined)("the rail's row", () => {
+describe("the rail's row", () => {
 	const withPage = (
 		run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 		options: SnapshotOptions = {},
-	): Promise<void> => withReviewPage(browser, run, options);
+	): Promise<void> => withReviewPage(run, options);
 
 	test("a row's state takes no line of its own, and no rule marks its left edge", async () => {
 		await withPage(

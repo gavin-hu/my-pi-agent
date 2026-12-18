@@ -8,22 +8,17 @@
  * `afterEach`; one browser process is shared by the file and closed in `afterAll`.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { beforeEach, describe, expect, tempDir, test } from "../../fixtures/test.ts";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Browser, expect, type Locator, type Page } from "@playwright/test";
+import { type Locator, type Page } from "@playwright/test";
 import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
 import { NOW, openTeamBoard, type TeamBoardSession } from "../../fixtures/board.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
 import { filedAt, filedBy, landMessage, writeBusRecord } from "../../fixtures/bus.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { focusedClass } from "../../fixtures/dom.ts";
 import { DeskPage } from "../../pages/desk.page.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-
-const chrome = findChrome();
 
 /** A fixed clock: the list is ordered by arrival, and a wall clock would reorder it under the case. */
 const clock = { now: () => NOW };
@@ -188,22 +183,12 @@ async function paneLines(page: Page): Promise<string[]> {
 		);
 }
 
-let browser: Browser;
-
-beforeAll(async () => {
-	if (chrome !== undefined) browser = await launchChrome(chrome);
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
-
-describe.skipIf(chrome === undefined)("the desk's geometry, over a real bus", () => {
+describe("the desk's geometry, over a real bus", () => {
 	let session: TeamBoardSession;
 	let bus = "";
 
 	beforeEach(async () => {
-		bus = mkdtempSync(join(tmpdir(), "web-e2e-desk-pane-"));
+		bus = tempDir("web-e2e-desk-pane-");
 		const now = clock.now();
 		for (const member of [LEAD, CORE]) {
 			writeBusRecord(bus, { id: idOf(member), label: member.label, lastSeen: now });
@@ -249,14 +234,8 @@ describe.skipIf(chrome === undefined)("the desk's geometry, over a real bus", ()
 				now - 90_000 - index * 1_000,
 			);
 		}
-		session = await openTeamBoard(browser, { now: clock.now, seed: seedWorkingBoard, bus });
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-		if (bus !== "") rmSync(bus, { recursive: true, force: true });
-		bus = "";
-	}, HOOK_TIMEOUT_MS);
+		session = await openTeamBoard({ now: clock.now, seed: seedWorkingBoard, bus });
+	});
 
 	test("draws two columns, and the reading one is the wider", async () => {
 		const page = session.page.page;
@@ -315,12 +294,12 @@ describe.skipIf(chrome === undefined)("the desk's geometry, over a real bus", ()
 	});
 });
 
-describe.skipIf(chrome === undefined)("the desk's place, over a real bus", () => {
+describe("the desk's place, over a real bus", () => {
 	let session: TeamBoardSession;
 	let bus = "";
 
 	beforeEach(async () => {
-		bus = mkdtempSync(join(tmpdir(), "web-e2e-desk-place-"));
+		bus = tempDir("web-e2e-desk-place-");
 		const now = clock.now();
 		for (const member of [LEAD, CORE]) {
 			writeBusRecord(bus, { id: idOf(member), label: member.label, lastSeen: now });
@@ -364,14 +343,8 @@ describe.skipIf(chrome === undefined)("the desk's place, over a real bus", () =>
 				now - 90_000 - index * 1_000,
 			);
 		}
-		session = await openTeamBoard(browser, { now: clock.now, seed: seedWorkingBoard, bus });
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-		if (bus !== "") rmSync(bus, { recursive: true, force: true });
-		bus = "";
-	}, HOOK_TIMEOUT_MS);
+		session = await openTeamBoard({ now: clock.now, seed: seedWorkingBoard, bus });
+	});
 
 	test("keeps the thread the reader is on when a peer writes", async () => {
 		const page = session.page.page;
@@ -438,12 +411,12 @@ describe.skipIf(chrome === undefined)("the desk's place, over a real bus", () =>
 	});
 });
 
-describe.skipIf(chrome === undefined)("the desk's thread list, over a real bus", () => {
+describe("the desk's thread list, over a real bus", () => {
 	let session: TeamBoardSession;
 	let bus = "";
 
 	beforeEach(async () => {
-		bus = mkdtempSync(join(tmpdir(), "web-e2e-desk-query-"));
+		bus = tempDir("web-e2e-desk-query-");
 		const now = clock.now();
 		for (const member of [LEAD, CORE]) {
 			writeBusRecord(bus, { id: idOf(member), label: member.label, lastSeen: now });
@@ -500,14 +473,8 @@ describe.skipIf(chrome === undefined)("the desk's thread list, over a real bus",
 				now - 90_000 - index * 1_000,
 			);
 		}
-		session = await openTeamBoard(browser, { now: clock.now, seed: seedWorkingBoard, bus });
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-		if (bus !== "") rmSync(bus, { recursive: true, force: true });
-		bus = "";
-	}, HOOK_TIMEOUT_MS);
+		session = await openTeamBoard({ now: clock.now, seed: seedWorkingBoard, bus });
+	});
 
 	test("draws one row a thread, and its caption counts threads", async () => {
 		const page = session.page.page;
@@ -574,12 +541,12 @@ describe.skipIf(chrome === undefined)("the desk's thread list, over a real bus",
 	});
 });
 
-describe.skipIf(chrome === undefined)("the desk with only unheld mail", () => {
+describe("the desk with only unheld mail", () => {
 	let session: TeamBoardSession;
 	let bus = "";
 
 	beforeEach(async () => {
-		bus = mkdtempSync(join(tmpdir(), "web-e2e-desk-unheld-"));
+		bus = tempDir("web-e2e-desk-unheld-");
 		const now = clock.now();
 		for (const member of [LEAD, CORE]) {
 			writeBusRecord(bus, { id: idOf(member), label: member.label, lastSeen: now });
@@ -597,14 +564,8 @@ describe.skipIf(chrome === undefined)("the desk with only unheld mail", () => {
 			}),
 			now - 10_000,
 		);
-		session = await openTeamBoard(browser, { now: clock.now, seed: seedWorkingBoard, bus });
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-		if (bus !== "") rmSync(bus, { recursive: true, force: true });
-		bus = "";
-	}, HOOK_TIMEOUT_MS);
+		session = await openTeamBoard({ now: clock.now, seed: seedWorkingBoard, bus });
+	});
 
 	test("names the unheld mail instead of calling the desk empty, and repaints when it changes", async () => {
 		const page = session.page.page;
@@ -644,12 +605,12 @@ describe.skipIf(chrome === undefined)("the desk with only unheld mail", () => {
 	});
 });
 
-describe.skipIf(chrome === undefined)("the Team tab's mail, over a real bus", () => {
+describe("the Team tab's mail, over a real bus", () => {
 	let session: TeamBoardSession;
 	let bus = "";
 
 	beforeEach(async () => {
-		bus = mkdtempSync(join(tmpdir(), "web-e2e-team-mail-"));
+		bus = tempDir("web-e2e-team-mail-");
 		const now = clock.now();
 		writeBusRecord(bus, { id: idOf(LEAD), label: LEAD.label, lastSeen: now });
 		writeBusRecord(bus, { id: idOf(CORE), label: CORE.label, lastSeen: now });
@@ -673,14 +634,8 @@ describe.skipIf(chrome === undefined)("the Team tab's mail, over a real bus", ()
 			message({ id: "m-hand", to: idOf(CORE), toLabel: CORE.label, kind: "handoff" }),
 			now - 30_000,
 		);
-		session = await openTeamBoard(browser, { now: clock.now, seed: seedWorkingBoard, bus });
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-		if (bus !== "") rmSync(bus, { recursive: true, force: true });
-		bus = "";
-	}, HOOK_TIMEOUT_MS);
+		session = await openTeamBoard({ now: clock.now, seed: seedWorkingBoard, bus });
+	});
 
 	test("counts every untold file on its card and lists each send once", async () => {
 		const page = session.page.page;

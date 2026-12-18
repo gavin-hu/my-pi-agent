@@ -18,11 +18,10 @@
  * page, and a temp bus directory of its own is removed after the case.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
-import { type Browser, expect, type Page } from "@playwright/test";
+import { beforeEach, describe, expect, tempDir, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import {
 	BUS_DIR_NAME,
@@ -43,12 +42,8 @@ import {
 	untouchedExecution,
 } from "../../fixtures/board-fixture.ts";
 import { filedBy, landMessage, writeBusRecord } from "../../fixtures/bus.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { type Doc, type ElementLike, drawn } from "../../fixtures/dom.ts";
 import { TeamPage } from "../../pages/team.page.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-
-const chrome = findChrome();
 
 /** A node with the children the ask-row reads query. */
 interface AskNode extends ElementLike {
@@ -205,33 +200,19 @@ const INK_DISPLAY: PageDisplay = {
 	where: "~/.pi/agent/board/team-ink",
 };
 
-describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
-	let browser: Browser;
-
-	beforeAll(async () => {
-		browser = await launchChrome(chrome ?? "");
-	}, HOOK_TIMEOUT_MS);
-
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
+describe("the Team tab in headless Chrome", () => {
 	describe("the Team tab's ink", () => {
 		let session: TeamBoardSession;
 
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, {
+			session = await openTeamBoard({
 				now: () => NOW,
 				seed: seedWorkingBoard,
 				roster: INK_ROSTER,
 				names: new Map([["billing-peer", "tom"]]),
 				display: INK_DISPLAY,
 			});
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("reads a session by the team's word, and keeps its address as the title", async () => {
 			const page = session.page.page;
@@ -248,9 +229,9 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 			);
 			// The heading is the name a person knows, and the address is a hover away: `team send`
 			// answers the address whatever the team calls the session, so neither word can be dropped.
-			expect(names).toContainEqual(["tom", "Addressed as billing-peer on the bus."]);
+			expect(names).toEqual(expect.arrayContaining([["tom", "Addressed as billing-peer on the bus."]]));
 			// A row with no slot keeps the address it was handed, and claims no second spelling of it.
-			expect(names).toContainEqual(["billing-core-renamed", null]);
+			expect(names).toEqual(expect.arrayContaining([["billing-core-renamed", null]]));
 			// Five name rows: the three sessions, the dead label the fixture leaves holding a card, and the
 			// vacant office. The renamed session appears once — a card that kept the label its claim wrote
 			// would draw a sixth, as an owner nothing answers to.
@@ -426,7 +407,7 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 		let session: TeamBoardSession;
 
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, {
+			session = await openTeamBoard({
 				now: () => NOW,
 				seed: seedWorkingBoard,
 				roster,
@@ -436,11 +417,7 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 					where: "~/.pi/agent/board/roster",
 				},
 			});
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("says what a parked card waits on, and says nothing for a card that is only unsigned", async () => {
 			const why = "the schema owner has not answered the retry question";
@@ -512,10 +489,9 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 		const HOUR = 60 * 60 * 1_000;
 		const BUS_NOW = 1_700_000_000_000;
 		let session: TeamBoardSession;
-		let busRoot = "";
 
 		function busWithStudio(now: number): { root: string; bus: string } {
-			const root = mkdtempSync(join(tmpdir(), "web-e2e-machines-"));
+			const root = tempDir("web-e2e-machines-");
 			const bus = join(root, BUS_DIR_NAME);
 			mkdirSync(join(bus, MEMBERS_DIR_NAME), { recursive: true });
 			mkdirSync(join(bus, MAIL_DIR_NAME), { recursive: true });
@@ -548,26 +524,13 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 
 		beforeEach(async () => {
 			const built = busWithStudio(BUS_NOW);
-			busRoot = built.root;
-			try {
-				session = await openTeamBoard(browser, {
-					now: () => BUS_NOW,
-					seed: seedWorkingBoard,
-					bus: built.bus,
-					host: HERE,
-				});
-			} catch (error) {
-				rmSync(busRoot, { recursive: true, force: true });
-				busRoot = "";
-				throw error;
-			}
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-			if (busRoot !== "") rmSync(busRoot, { recursive: true, force: true });
-			busRoot = "";
-		}, HOOK_TIMEOUT_MS);
+			session = await openTeamBoard({
+				now: () => BUS_NOW,
+				seed: seedWorkingBoard,
+				bus: built.bus,
+				host: HERE,
+			});
+		});
 
 		test("says which machine a session is on, and keeps the machine off the roster", async () => {
 			const page = session.page.page;
@@ -588,48 +551,34 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 		const NAME = "kate";
 		const ADDRESS = CORE.label;
 		let session: TeamBoardSession;
-		let busRoot = "";
 		let heldByName = "";
 
 		beforeEach(async () => {
 			heldByName = "";
-			busRoot = mkdtempSync(join(tmpdir(), "web-e2e-names-"));
-			try {
-				writeBusRecord(busRoot, { id: String(LEAD.id ?? LEAD.label), label: LEAD.label, lastSeen: NOW });
-				writeBusRecord(busRoot, { id: String(CORE.id ?? CORE.label), label: ADDRESS, lastSeen: NOW });
-				const message = filedBy(LEAD, NOW - 60_000, {
-					id: "m-hand",
-					to: CORE.id ?? ADDRESS,
-					toLabel: ADDRESS,
-					kind: "handoff",
-					text: "the gateway is yours",
-				});
-				await landMessage(busRoot, message, NOW - 60_000);
-				session = await openTeamBoard(browser, {
-					now: () => NOW,
-					seed: async (store, at) => {
-						await seedWorkingBoard(store, at);
-						const card = await store.create({ title: "Claimed by name", paths: ["src/named"] }, LEAD, at);
-						const claimed = await store.mutate(card.id, { kind: "claim" }, { label: NAME }, at);
-						if (!claimed.ok) throw new Error(claimed.error);
-						heldByName = card.id;
-					},
-					names: new Map([[ADDRESS, NAME]]),
-					bus: busRoot,
-				});
-			} catch (error) {
-				rmSync(busRoot, { recursive: true, force: true });
-				busRoot = "";
-				throw error;
-			}
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-			if (busRoot !== "") rmSync(busRoot, { recursive: true, force: true });
-			busRoot = "";
-			heldByName = "";
-		}, HOOK_TIMEOUT_MS);
+			const busRoot = tempDir("web-e2e-names-");
+			writeBusRecord(busRoot, { id: String(LEAD.id ?? LEAD.label), label: LEAD.label, lastSeen: NOW });
+			writeBusRecord(busRoot, { id: String(CORE.id ?? CORE.label), label: ADDRESS, lastSeen: NOW });
+			const message = filedBy(LEAD, NOW - 60_000, {
+				id: "m-hand",
+				to: CORE.id ?? ADDRESS,
+				toLabel: ADDRESS,
+				kind: "handoff",
+				text: "the gateway is yours",
+			});
+			await landMessage(busRoot, message, NOW - 60_000);
+			session = await openTeamBoard({
+				now: () => NOW,
+				seed: async (store, at) => {
+					await seedWorkingBoard(store, at);
+					const card = await store.create({ title: "Claimed by name", paths: ["src/named"] }, LEAD, at);
+					const claimed = await store.mutate(card.id, { kind: "claim" }, { label: NAME }, at);
+					if (!claimed.ok) throw new Error(claimed.error);
+					heldByName = card.id;
+				},
+				names: new Map([[ADDRESS, NAME]]),
+				bus: busRoot,
+			});
+		});
 
 		test("draws the lane row's holder by the team's name, with the address on the hover", async () => {
 			const page = session.page.page;
@@ -690,7 +639,7 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 
 		beforeEach(async () => {
 			seeded = { quiet: "", signing: "", dead: "" };
-			session = await openTeamBoard(browser, {
+			session = await openTeamBoard({
 				now: () => NOW,
 				roster,
 				names,
@@ -714,11 +663,7 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 					seeded = { quiet: quiet.id, signing: plan.id, dead: gone.id };
 				},
 			});
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("does not chase a holder the page knows by name, and draws the row's state beside it", async () => {
 			const page = session.page.page;
@@ -751,7 +696,7 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 		beforeEach(async () => {
 			planned = "";
 			executing = "";
-			session = await openTeamBoard(browser, {
+			session = await openTeamBoard({
 				now: () => NOW,
 				seed: async (store, now) => {
 					const card = await store.create({ title: "Presented for approval", paths: ["src/plan"] }, HOLDER, now);
@@ -774,11 +719,7 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 					if (!reviewed.ok) throw new Error(reviewed.error);
 				},
 			});
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("prints the reason's sentence in both lanes a request is made in", async () => {
 			const page = session.page.page;
@@ -833,16 +774,12 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 			let session: TeamBoardSession;
 
 			beforeEach(async () => {
-				session = await openTeamBoard(browser, {
+				session = await openTeamBoard({
 					now: () => NOW,
 					roster,
 					seed: seedWorkingBoard,
 				});
-			}, HOOK_TIMEOUT_MS);
-
-			afterEach(async () => {
-				await session?.close();
-			}, HOOK_TIMEOUT_MS);
+			});
 
 			test("draws each ask once, under one caption and one list", async () => {
 				const page = session.page.page;
@@ -948,7 +885,7 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 			let session: TeamBoardSession;
 
 			beforeEach(async () => {
-				session = await openTeamBoard(browser, {
+				session = await openTeamBoard({
 					now: () => NOW,
 					seed: async (store, now) => {
 						await store.create({ title: "Pool card one", paths: ["src/pool"] }, LEAD, now);
@@ -963,11 +900,7 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 						if (!claimed.ok) throw new Error(claimed.error);
 					},
 				});
-			}, HOOK_TIMEOUT_MS);
-
-			afterEach(async () => {
-				await session?.close();
-			}, HOOK_TIMEOUT_MS);
+			});
 
 			test("says a column with nothing to sign in one sentence", async () => {
 				const page = session.page.page;
@@ -989,16 +922,12 @@ describe.skipIf(chrome === undefined)("the Team tab in headless Chrome", () => {
 		let session: TeamBoardSession;
 
 		beforeEach(async () => {
-			session = await openTeamBoard(browser, {
+			session = await openTeamBoard({
 				now: () => NOW,
 				seed: seedWorkingBoard,
 				roster,
 			});
-		}, HOOK_TIMEOUT_MS);
-
-		afterEach(async () => {
-			await session?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		for (const width of [1280, 1440] as const) {
 			test(`sets one type on the facts line at ${width}`, async () => {
