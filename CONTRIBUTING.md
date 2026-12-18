@@ -27,15 +27,27 @@ passes alone was load.
 | `bun run check:types` | `tsc --noEmit` for the root and both e2e projects, incremental into `.pi/cache/` |
 | `bun test --timeout=60000` | The tests alone, serially with the gate's case budget |
 | `bun test --timeout=60000 <dir>` | One slice — `bun test --timeout=60000 packages/pi-bytefly/extensions/plan/` |
+| `bun run --filter web-e2e install:browsers` | Install Playwright's pinned Chromium (`--with-deps` on Linux adds its system libraries) |
 | `bun run e2e` | Both e2e suites — headless TUI and Playwright-driven web |
 | `bun run e2e:tui` | The headless terminal suite in `tui-e2e/` |
-| `bun run e2e:web` | The browser suite in `web-e2e/` (needs Playwright Chromium: `bun run --filter web-e2e install:browsers`) |
+| `bun run e2e:web` | The whole browser suite in `web-e2e/` |
+| `bun run e2e:web -- --shard=1/4` | One shard of the browser suite (CI runs shards 1–4) |
+| `bun run e2e:web -- tests/plan/layout.e2e.ts` | One browser spec by path |
+| `bun run e2e:web -- --grep <pattern>` | Browser cases whose title matches a pattern |
+| `bun run e2e:web -- --workers=2` | Pin the worker count (Playwright's default is half the CPUs) |
+| `bun run e2e:web -- --ui` | Playwright UI mode; use `--debug` or `--headed` for one headed case |
 
 The landing gate is the direct chain `bun run check`: format, types and the whole test suite
 serially, the same command CI runs. The e2e suites are named `*.e2e.ts`, outside `bun run
-check`'s discovery, and run as a separate ubuntu CI job; `e2e:tui` needs no browser, while
-`e2e:web` needs Playwright's pinned Chromium installed with `bun run --filter web-e2e
-install:browsers` and fails loudly when it is absent.
+check`'s discovery, and run as separate ubuntu CI jobs: `e2e tui` needs no browser, while `e2e
+web` runs the browser suite as four `--shard=<n>/4` matrix jobs, each installing Playwright's
+pinned Chromium with `bun run --filter web-e2e install:browsers --with-deps`. The web suite
+fails loudly when Chromium is absent.
+
+Playwright runs web cases fully parallel and retries a failed case once in CI (none locally),
+recording a trace on the first retry and a screenshot on failure under `web-e2e/test-results/`.
+Each failing `e2e web` shard uploads that directory as an artifact; locally, add
+`--retries=1` to a failing spec to capture its trace.
 
 ## Branch flow
 
