@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { PLAN_SECTIONS } from "../doc/sections.ts";
+import { PLAN_SECTIONS } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import {
 	type Primitive,
 	primitiveFor,

@@ -19,8 +19,8 @@ import { truncateToWidth } from "@earendil-works/pi-tui";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { sectionById, type SectionId } from "../doc/sections.ts";
-import type { PlanNote } from "../ledger.ts";
+import { sectionById, type SectionId } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { NoteDraft } from "./note-composer.ts";
 /**
  * What became of one note, in the column every row starts with.

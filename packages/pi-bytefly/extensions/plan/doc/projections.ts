@@ -11,8 +11,8 @@
  * job is to say what it holds.
  */
 
-import type { LedgerError, PlanLedger, PlanNote } from "../ledger.ts";
-import { readPlanFile } from "../plan-file.ts";
+import type { LedgerError, PlanLedger, PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
+import { readPlanFile } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
 import { claimDigest } from "./sum.ts";
 import { kindOf, scanVerification, type PlanKind, type Readings } from "./verification.ts";
 import {
@@ -27,7 +27,7 @@ import {
 	itemsOf,
 	type DocItem,
 } from "./scan.ts";
-import { sectionAliasHeadings, sectionHeadings, sectionTitle } from "./sections.ts";
+import { sectionAliasHeadings, sectionHeadings, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 
 /** Who approved a plan, and what that approval covered: one digest per signed section. */
 export interface DocumentApproval {

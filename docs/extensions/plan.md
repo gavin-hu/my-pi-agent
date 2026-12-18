@@ -28,7 +28,10 @@ plan present 2026-10-09-1809-add-rate-limiting
 ```
 
 `present` is the ask and the signature: the person's approve stamps the ledger, ends plan mode, hands write
-access back, and puts the plan's steps into `/todos`, after any items already there.
+access back, and puts the plan's steps into `/todos`, after any items already there. Only an approved
+plan can be recorded on a card: `card` action `contract` refuses an unsigned, closed or unreadable
+plan and names `plan` action `present` with the file — distinct from `card present`, which asks the
+contract's signature.
 ## Reference
 
 | Action | What it does |

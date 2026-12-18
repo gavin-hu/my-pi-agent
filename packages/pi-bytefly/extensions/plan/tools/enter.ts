@@ -11,7 +11,7 @@ import { planConsent, planEnterOptions, READ_ONLY_SUMMARY } from "@gavin-hu/pi-b
 import { failedResult, type ToolFailure } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { planSkeleton, skeletonNotes } from "../doc/sections.ts";
+import { planSkeleton, skeletonNotes } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { PLAN_APPROVAL_SENTENCE, PLAN_WRITE_INPUTS } from "../doc/verbs.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { EnterPlanModeDetails } from "../types.ts";

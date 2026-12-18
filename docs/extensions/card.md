@@ -48,8 +48,8 @@ result carries `#1`. Then:
 Claim card 1 and design it before writing anything.
 ```
 
-It calls `card({ action: "take", id: "1" })`, which puts the card in `plan` and names the next step: record the plan
-with `card`, save it, then the contract that points at it — while a card carrying a speaking approval enters `execute` and names `card present` for the spot-check instead. The card is yours until you release it, and `/board sign 1`
+It calls `card({ action: "take", id: "1" })`, which puts the card in `plan` and names the next step: write the plan
+with `plan` action `write`, approve it with `plan` action `present` (the plan's review, not `card present`), then record the contract that points at the approved plan — while a card carrying a speaking approval enters `execute` and names `card present` for the spot-check instead. `contract` refuses a plan whose ledger is unsigned, closed or unreadable, and a card whose plan is already approved accepts it. The card is yours until you release it, and `/board sign 1`
 refuses until a plan file in this repository's store is named. [Work a board](../tutorials/first-board.md) walks the
 rest: contract, approval, execute, review, done.
 
@@ -85,7 +85,7 @@ setting, contract or flag waives it.
 
 **The write boundary.** While this session holds a card in `execute`, the card's `paths` bound `write`, `edit`, and
 the shell, which is judged by lane rather than by path. A card in `plan`, `blocked`, or the pool refuses those
-writes, naming the route (`contract` and `present`, whose approval opens `execute`) or `card resume <id>` to lift a park; a session holding no card writes as it always did. An `edit` that
+writes, naming the route (`plan` action `write`, `plan` action `present`, `contract` and `card present`, whose approval opens `execute`) or `card resume <id>` to lift a park; a session holding no card writes as it always did. An `edit` that
 changes the paths of a card in `execute` claims what it added and releases what it removed, claiming first so a
 conflict releases nothing. Past twelve hints the refusal asks for the directory they share, one prefix where five
 files would have been, because the paths are a boundary before they are a list.

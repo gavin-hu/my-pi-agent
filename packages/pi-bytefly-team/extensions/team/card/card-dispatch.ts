@@ -292,7 +292,7 @@ async function closeCard(call: CardCall, raw: string, args: CardArgs): Promise<C
 		const ref = cardRef(card.id);
 		const route =
 			card.lane === "plan"
-				? "record it with `contract` and `present`; an approval opens `execute`"
+				? "write the plan with `plan` action `write`, approve it with `plan` action `present`, then record it with `contract` and `card present`; an approval opens `execute`"
 				: card.lane === "blocked"
 					? "`resume` lifts it first"
 					: card.lane === "backlog"

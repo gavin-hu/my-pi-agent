@@ -39,7 +39,7 @@ import { ranClause } from "../round/round-text.ts";
 export function claimNext(card: Pick<Card, "lane">): string {
 	return card.lane === "execute"
 		? "  next: `card present` for the spot-check the merge needs"
-		: "  next: design it in plan mode, `plan` action `write`, then `contract` with the path it returned";
+		: "  next: design it in plan mode, `plan` action `write`, `plan` action `present` for the plan's approval (not `card present`), then `contract` with the path `write` returned";
 }
 
 /**

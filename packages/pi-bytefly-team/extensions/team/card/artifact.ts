@@ -17,15 +17,17 @@
  * plan path is. And a third at `contract`, asked of the cards rather than the store: whether
  * the file is already some other card's — {@link planCollision}.
  *
- * The board still never reads a plan. A `stat` is the whole check, which is why this module
- * is the only place the board touches the plan store.
+ * The board reads a plan only for its machine ledger's state, through the plan extension's own
+ * `stateOf` reader (`lib/record/plans/plan-file.ts`), so `contract` cannot record an unsigned,
+ * closed or unreadable plan. It still never parses the plan's words: the ledger's `approved` state
+ * is the whole check, and this module is the only place the board touches the plan store.
  *
  * What the card keeps is the plan's name inside the store, not the path this host resolved it
  * to: a store lives under this host's agent directory, so a path is a fact about one machine,
  * while a name is the half another host can join to its own store.
  */
 
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { isAbsolute, relative } from "node:path";
 import { sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
@@ -36,6 +38,7 @@ import {
 	legacyPlanStore,
 	resolvePlanArg,
 } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import { stateOf } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { ArtifactCheck, ArtifactProof } from "./answer.ts";
@@ -153,7 +156,35 @@ export function planForContract(planDir: string, rawPath: string): ArtifactCheck
 	}
 	if (!found.file)
 		return { error: `${at(found.path)} is not a file; record the markdown file \`plan\` action \`write\` saves.` };
-	return { record: storeName(planDir, found.path) };
+	let content: string;
+	try {
+		content = readFileSync(found.path, "utf8");
+	} catch (error) {
+		const why = sanitizeLine(error instanceof Error ? error.message : String(error));
+		return {
+			error: `${at(found.path)} could not be read (${why}); \`plan\` action \`write\` saves the plan, then \`plan\` action \`present\` approves it before \`contract\`.`,
+		};
+	}
+	const read = stateOf(content);
+	switch (read.state) {
+		case "approved":
+			return { record: storeName(planDir, found.path) };
+		case "unsigned":
+			return {
+				error: `${at(found.path)} is unsigned; call \`plan\` action \`present\` with ${at(found.path)} to approve the plan (not \`card present\`), then \`contract\` — approval precedes \`contract\`.`,
+			};
+		case "closed":
+			return {
+				error: `${at(found.path)} is closed; a closed plan cannot be recorded — \`plan\` action \`write\` saves a new plan, then \`plan\` action \`present\` approves it.`,
+			};
+		case "unrecorded": {
+			const error = read.record;
+			const where = error === undefined ? "" : ` (line ${error.line}: ${sanitizeLine(error.message)})`;
+			return {
+				error: `${at(found.path)} has no readable plan ledger${where}; \`plan\` action \`write\` saves the plan, then \`plan\` action \`present\` approves it before \`contract\`.`,
+			};
+		}
+	}
 }
 
 /**

@@ -216,8 +216,10 @@ export const CARD_VERBS: Verbs<CardAction> = {
 		resume: "opens the lane its facts allow — off a park or shelf",
 		park: "sets it aside, out of the lane and the pool count",
 		note: "appends to its history",
-		contract: "records the plan file and the card's four promises, and drops any approval",
-		present: "asks the signature its lane owes — contract in `plan`, the run past `execute`",
+		contract:
+			"records the approved plan file (after `plan` action `present`) and the card's four promises, and drops any approval",
+		present:
+			"asks the signature its lane owes — the contract's approval in `plan` (the plan is reviewed by `plan` action `present`), the run past `execute`",
 		sign: "writes the signature its gate owes, as the pen allows",
 		resign: "drops the spot-check a moved trunk outgrew, keeping contract and approval",
 		close: "ends a card in `execute`, recording the merge the caller names",

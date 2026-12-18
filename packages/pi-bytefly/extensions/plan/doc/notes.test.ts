@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { PlanNote } from "../ledger.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { placeNotes } from "./notes.ts";
 
 /** A note as the page files one, over the fields a placement reads. */

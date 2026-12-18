@@ -15,13 +15,18 @@
  *   re-types a promise into a body, and a file signed as four fields keeps no signature as a document.
  */
 
-import { LEDGER_SCHEMA, renderLedger, spellsOpener, type LedgerClose } from "./ledger.ts";
-import { opensPromiseBlock, readPlanFile } from "./plan-file.ts";
+import {
+	LEDGER_SCHEMA,
+	renderLedger,
+	spellsOpener,
+	type LedgerClose,
+} from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
+import { opensPromiseBlock, readPlanFile } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
 import { HEADING, lineAttributeOf, normalizeHeadingText, sectionBodyOf, sectionRange } from "./doc/scan.ts";
 import { markedFiles } from "./doc/files.ts";
 import { sectionProblems } from "./doc/contract.ts";
 import { signatureMap, signaturesAgree } from "./signature.ts";
-import { sectionTitle } from "./doc/sections.ts";
+import { sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 
 /** What `write` was given, and what it found on disk. */
 export interface ComposeInput {

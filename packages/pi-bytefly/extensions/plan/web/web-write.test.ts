@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
+import { LEDGER_SCHEMA, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { StoredPlan } from "../plans.ts";
 import { planWatch } from "./web-write.ts";
 

@@ -5,7 +5,7 @@
  * `write` hands back, and the review's gap row above the document — and each reads these rows instead
  * of spelling a copy.
  *
- * The rows themselves live in `./sections.ts`, which is the only place a section exists: its `id` is
+ * The rows themselves live in `lib/record/plans/sections.ts`, which is the only place a section exists: its `id` is
  * what a reader asks for and its `title` is what a plan writes. This module answers the questions a
  * body asks of them — which section a heading is, which are missing, and whether they read in the
  * order a reviewer settles them — against `SHAPE_RULES` in `./shape.ts`, which answers *what each
@@ -27,8 +27,13 @@
 
 import type { PlanDocument, PlanPromise } from "./projections.ts";
 import { hasSection, scanDoc } from "./scan.ts";
-import { PLAN_SECTIONS, sectionOrderText, sectionRank, sectionRule } from "./sections.ts";
-import type { SectionRule } from "./sections.ts";
+import {
+	PLAN_SECTIONS,
+	sectionOrderText,
+	sectionRank,
+	sectionRule,
+} from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
+import type { SectionRule } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { faultText, shapeFaults, type ShapeFault, type ShapeReader } from "./shape.ts";
 import { PLAN_WRITE_INPUTS } from "./verbs.ts";
 
@@ -48,7 +53,7 @@ export {
 	type SectionId,
 	type SectionPresence,
 	type SectionRule,
-} from "./sections.ts";
+} from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 export {
 	KIND_KEYS,
 	type PlanKind,

@@ -10,7 +10,7 @@
  * the note record, the refusal wording or the poll has one file to land in.
  */
 
-import type { PlanNote } from "../ledger.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { NoteRefused, withDraftNote } from "../plan-note.ts";
 import { readPlanDocument } from "../doc/projections.ts";
 import { pageRevision, reviewText } from "../doc/digest.ts";

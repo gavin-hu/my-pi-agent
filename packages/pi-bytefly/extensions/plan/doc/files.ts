@@ -12,7 +12,7 @@
  */
 
 import { itemsOf, lineAttributeOf, sectionBodyOf } from "./scan.ts";
-import { sectionTitle } from "./sections.ts";
+import { sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 
 /**
  * A `## File changes` line: the marker, then the path — backticked, or the first run of non-space.

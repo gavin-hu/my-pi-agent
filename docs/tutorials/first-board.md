@@ -70,8 +70,9 @@ The card is yours, in `plan` — and "yours" means this session's. Ownership is 
 session id, so a session that ends leaves a card another session can take back once
 its record reads `quiet` or `gone`, and the seat takes one back from anyone; a
 reclaim keeps a spot-check the reclaimer did not sign. A claim also names the next
-step: design the change in plan mode, save the plan, then record what the card
-promises.
+step: design the change in plan mode, save the plan (`plan` action `write`), present
+it for the plan's approval (`plan` action `present`, not `card present`), then record
+what the card promises.
 
 ```text
 /plan add the webhook endpoint and its signature check
@@ -100,7 +101,10 @@ the tree the merge carries — format, `tsc` and this branch's suites — and th
 spot-check runs nothing else.
 
 `path` is the file `plan` action `write` returned — not one retyped from another
-repository's store. It must be in this repository's plan store, and it must still
+repository's store. Its ledger must be `approved` by `plan` action `present` before
+`contract` records it: an unsigned, closed or unreadable plan is refused, naming
+`plan` action `present` with that file (not `card present`, which asks the
+contract's signature). It must be in this repository's plan store, and it must still
 be there when the card moves to `execute`: a plan deleted after it was recorded
 refuses the move.
 
