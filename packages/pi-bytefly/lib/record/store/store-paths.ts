@@ -22,10 +22,10 @@ import { type RepoKey, repoIdFor, repoKeyFor, repoStoreDir, storeIdOf } from "./
 /**
  * The repository shape a store needs: where it is, its key, and whether git answered.
  *
- * `fromGit` is optional because one caller passes a seam (`session-bus`'s `options.repo`) that a
- * suite builds by hand and never asks that question of.
+ * `fromGit` and `settingsRoot` are optional because a caller may pass a seam a suite builds by
+ * hand (`{ root, key, fromGit: false }`) and never ask that question of git.
  */
-export type StoreRepo = Pick<RepoKey, "root" | "key"> & { fromGit?: boolean };
+export type StoreRepo = Pick<RepoKey, "root" | "key"> & Partial<Pick<RepoKey, "fromGit" | "settingsRoot">>;
 
 /** What one attempt did, which is also what a caller may report. */
 export type MigrationOutcome =
@@ -108,7 +108,8 @@ export async function repoStoreDirFor(
 	} = {},
 ): Promise<StoreLocation> {
 	const repo = options.repo ?? (await repoKeyFor(pi, cwd));
-	const id = storeIdOf(await repoIdFor(pi, cwd), repo.key);
+	// A seam that says `fromGit: false` is outside git by construction: no identity probe to spawn.
+	const id = storeIdOf(repo.fromGit === false ? {} : await repoIdFor(pi, cwd, repo), repo.key);
 	const dir = repoStoreDir(agentDir, id, concept);
 	await migrateStoreDir(legacy(repo), dir);
 	return { dir, id, repo };
