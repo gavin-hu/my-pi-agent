@@ -271,10 +271,17 @@ const NEEDS_PERSON = (verb: string, door: string): string =>
 /** When the list has no free name: the draw answers nothing rather than inventing a word. */
 const UNNAMED = "no name in `team.names` is free — `/team join <label>`, typed by a person, names one.";
 
-export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoors): void {
+export function registerTools(
+	pi: ExtensionAPI,
+	bus: SessionBus,
+	doors?: TeamDoors,
+	activate?: (ctx: ExtensionContext) => Promise<void>,
+): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Team",
+		// Registered inactive until this session is on the team; a solo board never activates it (#1869).
+		defaultActive: false,
 		description: TEAM_DESCRIPTION,
 		promptSnippet: TEAM_SNIPPET,
 		promptGuidelines: TEAM_GUIDELINES,
@@ -320,6 +327,8 @@ export function registerTools(pi: ExtensionAPI, bus: SessionBus, doors?: TeamDoo
 							wake: true,
 							...(picked === undefined ? {} : { details: teamPatch(picked) }),
 						});
+						// The record has landed: the member's tools enter the active list before the answer returns.
+						await activate?.(ctx).catch(() => undefined);
 						const word = picked ?? record.label ?? record.id.slice(-6);
 						const why = picked === undefined ? `${SEPARATORS.item}no free name in \`team.names\`` : "";
 						return textResult(`Joined as \`${word}\`${why}${SEPARATORS.item}mail wakes this session.`, {

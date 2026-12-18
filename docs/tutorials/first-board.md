@@ -18,8 +18,8 @@ its cards and takes one, and neither is a shell command.
 ```
 
 A card's owner is the name this session joined under, and with the session bus
-loaded — how the pack ships — the `board` and `card` tools are offered only to a
-session on the team. A bare `/team join` draws the first free name from
+loaded — how the pack ships — the `card` and `team` tools are hidden until the
+session joins the team; a solo board with no bus keeps `card`. A bare `/team join` draws the first free name from
 `team.names`; the label is what a peer addresses and what a card prints as its
 owner. `/team leave` ends it.
 

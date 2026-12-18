@@ -12,7 +12,7 @@
  * `import()` that no turn but `/team`'s pays for.
  */
 
-import type { ExtensionAPI, ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { TeamDeferred } from "./window.ts";
 import { labelKey } from "@gavin-hu/pi-bytefly/lib/record/session/who.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -75,6 +75,8 @@ export function registerCommands(
 		leave?: Unregister;
 		deliver?: Deliver;
 		announce?: Announce;
+		/** Activate the member's tools immediately after `/team join` lands its record (#1869). */
+		activate?: (ctx: ExtensionContext) => Promise<void>;
 		/** The entry's record, so this half's modules load through one memo apiece (#1208). */
 		defer: TeamDeferred;
 	},
@@ -180,6 +182,9 @@ export function registerCommands(
 					ctx.ui.notify(plainDoor(joinedLine(joined, wordOf(me))), "warning");
 					return;
 				}
+				// The record has landed, so the member's tools arrive before the person is told; a join that
+				// cannot update the list still reports the join it made.
+				await deps.activate?.(ctx).catch(() => undefined);
 				// After the record is written and before the person is told: the bar reads the standing, so its
 				// announcement has to come from a file that already holds this name.
 				await announce(ctx);

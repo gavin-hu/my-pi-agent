@@ -26,7 +26,7 @@
  *   cannot answer is `undefined`, which a caller draws differently from an empty team.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import {
@@ -56,7 +56,11 @@ import type { SessionStatus } from "./types.ts";
 /** One status row, as the roster reads it. */
 type StatusRow = SessionStatus["sessions"][number];
 
-export function registerRequests(pi: ExtensionAPI, bus: SessionBus): void {
+export function registerRequests(
+	pi: ExtensionAPI,
+	bus: SessionBus,
+	activate?: (ctx: ExtensionContext) => Promise<void>,
+): void {
 	answerOn(pi, SESSION_REGISTER_REQUEST, register);
 	answerOn<Unregistered, UnregisterRequest>(pi, SESSION_UNREGISTER_REQUEST, unregister);
 	answerOn(pi, SESSION_SEND_REQUEST, send);
@@ -67,7 +71,10 @@ export function registerRequests(pi: ExtensionAPI, bus: SessionBus): void {
 	async function register(request: RegisterRequest): Promise<Registered> {
 		try {
 			await bus.start(request.ctx);
-			return { ok: true, record: await bus.register(request.input) };
+			const record = await bus.register(request.input);
+			// The member's tools follow the record: a join request that landed activates immediately.
+			await activate?.(request.ctx).catch(() => undefined);
+			return { ok: true, record };
 		} catch (error) {
 			return { ok: false, error: messageOf(error) };
 		}
