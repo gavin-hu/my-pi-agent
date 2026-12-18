@@ -5,5 +5,5 @@
     "incremental": false,
     "types": ["bun"]
   },
-  "include": ["config.ts", "fixtures", "harness", "screens", "tests", "preload.ts"]
+  "include": ["config.ts", "driver", "fixtures", "tests"]
 }

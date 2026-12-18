@@ -1,21 +1,11 @@
 /**
- * The terminal plan fixture: one isolated temp repository and agent directory, the real goal,
- * todo and plan extensions registered against the host, and one headless frame.
- *
- * Every case gets its own repository, agent store, session branch and frame, cleaned in `close()`;
- * the plan store reads `PI_CODING_AGENT_DIR`, which the workspace binds for the case's life.
+ * The terminal plan fixture: one isolated temp workspace with the plan template, the real goal,
+ * todo and plan extensions in a real Pi session, and the driver scripting model turns.
  */
 
-import { initTheme } from "@earendil-works/pi-coding-agent";
-import goal from "@gavin-hu/pi-bytefly/extensions/goal/index.ts";
-import planMode from "@gavin-hu/pi-bytefly/extensions/plan/index.ts";
-import todo from "@gavin-hu/pi-bytefly/extensions/todo/index.ts";
-import { createHost, type TuiHost } from "../harness/host.ts";
-import { HeadlessScreen } from "../harness/screen.ts";
-import { openTuiWorkspace, type TuiWorkspace } from "../harness/workspace.ts";
-import { PlanScreen } from "../screens/plan.ts";
+import { openWorkspace } from "./workspace.ts";
+import { withPi, type DriverTurn, type PiSession } from "./pi.ts";
 
-/** The fixed clock every host action and notice reads. */
 export const PLAN_NOW = 1_760_000_000_000;
 
 export interface PlanBodyOptions {
@@ -26,7 +16,7 @@ export interface PlanBodyOptions {
 	verification?: string;
 }
 
-/** A schema-3 plan body that passes the write shape gate, with one editable sentence per section. */
+/** A plan body that passes the write shape gate, with one editable sentence per section. */
 export function planBody(options: PlanBodyOptions = {}): string {
 	const title = options.title ?? "Test plan";
 	const goal = options.goal ?? "The change lands.";
@@ -62,64 +52,38 @@ export function planBody(options: PlanBodyOptions = {}): string {
 	].join("\n");
 }
 
-export interface TuiPlanFixture {
-	readonly host: TuiHost;
-	readonly screen: HeadlessScreen;
-	readonly plan: PlanScreen;
-	readonly workspace: TuiWorkspace;
-	readonly repo: string;
-	readonly agentDir: string;
-	readonly now: () => number;
-	tick: (ms?: number) => number;
-	close: () => Promise<void>;
+export interface PlanOptions {
+	readonly turns: DriverTurn[];
+	readonly caseName: string;
+	readonly sessionId?: string;
 }
 
-/** Build one isolated terminal plan session with the real extensions and their session start. */
-export async function openTuiPlan(): Promise<TuiPlanFixture> {
-	const workspace = await openTuiWorkspace({ files: { "src/app.ts": "export const one = 1;\n" } });
-	// The review screen renders plan markdown through Pi's markdown theme, which needs its global
-	// theme initialized before the headless frame paints a plan.
-	initTheme();
-	const screen = new HeadlessScreen();
-	let clock = PLAN_NOW;
-	const now = () => clock;
-	let closed = false;
+export interface PlanFacts {
+	readonly repo: string;
+	readonly agentDir: string;
+}
+
+export async function withPlan<T>(
+	options: PlanOptions,
+	fn: (session: PiSession, facts: PlanFacts) => Promise<T>,
+): Promise<T> {
+	const workspace = openWorkspace({ template: "plan" });
 	try {
-		const host = createHost({
-			screen,
-			cwd: workspace.repo,
-			sessionId: "s-plan",
-			sessionName: "plan-e2e",
-			now,
-			exec: workspace.exec,
-		});
-		goal(host.pi);
-		todo(host.pi);
-		planMode(host.pi);
-		await host.emit("session_start", { reason: "startup" });
-		return {
-			host,
-			screen,
-			plan: new PlanScreen(host),
-			workspace,
-			repo: workspace.repo,
-			agentDir: workspace.agentDir,
-			now,
-			tick: (ms = 1000) => {
-				clock += ms;
-				return clock;
+		return await withPi(
+			{
+				cwd: workspace.repo,
+				agentDir: workspace.agentDir,
+				statePath: workspace.statePath,
+				specPath: workspace.specPath,
+				caseName: options.caseName,
+				extensions: ["goal", "todo", "plan"],
+				spec: { turns: options.turns },
 			},
-			close: async () => {
-				if (closed) return;
-				closed = true;
-				await host.emit("session_shutdown", {});
-				screen.close();
-				workspace.close();
+			async (session) => {
+				return await fn(session, { repo: workspace.repo, agentDir: workspace.agentDir });
 			},
-		};
-	} catch (error) {
-		screen.close();
+		);
+	} finally {
 		workspace.close();
-		throw error;
 	}
 }

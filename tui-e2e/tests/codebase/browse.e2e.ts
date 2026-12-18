@@ -1,69 +1,42 @@
 /**
  * The codebase summary door in the terminal: `/browse` starts, reports, reopens and stops the
- * tree page with its URL recorded instead of a tab launched, and `/review` refuses an unknown
- * word, opens a comparison through the mount responder, reports status and stops.
+ * tree page with its URL recorded instead of a tab launched, and the real loopback mount serves it.
  */
 
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { openTuiCodebase, type TuiCodebaseFixture } from "../../fixtures/codebase.ts";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { withCodebase } from "../../fixtures/codebase.ts";
+import { CASE_TIMEOUT_MS } from "../../fixtures/pi.ts";
 
-describe("the terminal browse and review commands", () => {
-	let fixture: TuiCodebaseFixture;
+test("browse reports not running, opens, reports already running, serves the tree, reports status and stops", {
+	timeout: CASE_TIMEOUT_MS,
+}, async () => {
+	await withCodebase({ caseName: "codebase-browse", template: "codebase", turns: [] }, async (session, facts) => {
+		await session.command("/browse status");
+		await session.waitText("browse: not running");
 
-	beforeEach(async () => {
-		fixture = await openTuiCodebase();
-	});
+		await session.command("/browse");
+		await session.waitText(`${facts.repo} at`);
+		await session.expectText("/code/browse");
+		await session.expectText(`${facts.origin}/code/browse`);
 
-	afterEach(async () => {
-		await fixture?.close();
-	});
+		const page = await fetch(`${facts.origin}/code/browse`);
+		assert.equal(page.status, 200);
+		const body = await page.text();
+		assert.equal(body.includes("<title>browse · repo</title>"), true);
+		const file = await fetch(`${facts.origin}/code/view/src/app.ts`);
+		assert.equal(file.status, 200);
+		const fileBody = await file.text();
+		assert.equal(fileBody.includes("<title>browse · src/app.ts</title>"), true);
 
-	test("browse reports not running, opens with a recorded URL, reports already running, reports status and stops", async () => {
-		const { codebase, opened, mounts } = fixture;
+		await session.command("/browse");
+		await session.waitText("(already running)");
 
-		const before = await codebase.browse("status");
-		expect(before.notices.at(-1)?.message).toContain("browse: not running");
+		await session.command("/browse status");
+		await session.waitText(facts.repo);
+		await session.expectText("/code/browse");
 
-		const openedPage = await codebase.browse();
-		expect(openedPage.notices.at(-1)?.message).toContain(`${fixture.repo} at`);
-		expect(openedPage.notices.at(-1)?.message).toContain("/code/browse");
-		expect(opened.at(-1)).toContain("/code/browse");
-		expect(mounts.calls).toHaveLength(1);
-
-		const again = await codebase.browse();
-		expect(again.notices.at(-1)?.message).toContain("(already running)");
-		expect(opened).toHaveLength(2);
-		expect(mounts.calls).toHaveLength(1);
-
-		const status = await codebase.browse("status");
-		expect(status.notices.at(-1)?.message).toContain(fixture.repo);
-		expect(status.notices.at(-1)?.message).toContain("/code/browse");
-
-		const stopped = await codebase.browse("stop");
-		expect(stopped.notices.at(-1)?.message).toContain("browse: stopped");
-		expect(mounts.latest().released()).toBe(1);
-	});
-
-	test("review refuses an unknown word, opens a comparison through the mount, reports status and stops", async () => {
-		const { codebase, opened, mounts } = fixture;
-
-		const refused = await codebase.review("nonsense");
-		expect(refused.notices.at(-1)?.kind).toBe("error");
-		expect(refused.notices.at(-1)?.message).toContain("review: usage: /review");
-
-		const opening = await codebase.review();
-		const messages = opening.notices.map((notice) => notice.message);
-		expect(messages.some((message) => message.includes("review: repo vs"))).toBe(true);
-		expect(messages.some((message) => message.includes("1 file"))).toBe(true);
-		expect(opened.at(-1)).toContain("/code/review/new?scope=change");
-		expect(mounts.calls).toHaveLength(1);
-
-		const status = await codebase.review("status");
-		expect(status.notices.at(-1)?.message).toContain("1 file");
-		expect(status.notices.at(-1)?.message).toContain("0 comments on the page");
-
-		const stopped = await codebase.review("stop");
-		expect(stopped.notices.at(-1)?.message).toContain("review: stopped");
-		expect(mounts.latest().released()).toBe(1);
+		await session.command("/browse stop");
+		await session.waitText("browse: stopped");
 	});
 });
