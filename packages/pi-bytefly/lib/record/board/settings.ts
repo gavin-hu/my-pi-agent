@@ -91,6 +91,18 @@ export function normalizeGate(raw: unknown, base: BoardGate = DEFAULT_GATE): Boa
 	return text;
 }
 
+/** Which trunk a landing publishes to: auto picks remote when origin exists, local otherwise. */
+export type LandingMode = "auto" | "remote" | "local";
+
+/** Auto when nobody said: an origin lands remotely, a repository without one lands locally. */
+export const DEFAULT_LANDING_MODE: LandingMode = "auto";
+
+/** A landing mode a file asks for; missing keeps the base, and an unknown word clamps to auto. */
+export function normalizeLandingMode(raw: unknown, base: LandingMode = DEFAULT_LANDING_MODE): LandingMode {
+	if (raw === "auto" || raw === "remote" || raw === "local") return raw;
+	return raw === undefined ? base : DEFAULT_LANDING_MODE;
+}
+
 /** Who answers the pen. */
 export interface TeamPenConfig {
 	authority: BoardAuthority;
@@ -103,9 +115,10 @@ export interface TeamContractConfig {
 	paths: ContractRule;
 }
 
-/** The repository's own merge gate, stated once under the round's land rule. */
+/** The repository's own merge gate and the trunk mode, stated under the round's land rule. */
 export interface TeamLandConfig {
 	gate?: BoardGate;
+	mode: LandingMode;
 }
 
 /** How long mail is kept, and whether a read ends the notes it told. */
@@ -145,7 +158,7 @@ export const DEFAULT_TEAM_CONFIG: TeamConfig = {
 	wip: DEFAULT_WIP,
 	pen: { authority: DEFAULT_AUTHORITY },
 	contract: { deps: "closed", tests: "closed", paths: "closed" },
-	land: { gate: DEFAULT_GATE },
+	land: { gate: DEFAULT_GATE, mode: DEFAULT_LANDING_MODE },
 	mail: { ttlMinutes: 1_440, unheldGraceMinutes: 60, clearOnRead: false },
 };
 
@@ -199,11 +212,14 @@ function normalizeRule(raw: unknown, base: ContractRule): ContractRule {
 	return raw === undefined ? base : "closed";
 }
 
-/** One team's land rule: a gate line, or absent. */
+/** One team's land rule: a gate line and its landing mode. */
 function normalizeLandConfig(raw: unknown, base: TeamLandConfig): TeamLandConfig {
 	const record = asRecord(raw);
 	if (!record) return base;
-	return { gate: normalizeGate(record.gate, base.gate) };
+	return {
+		gate: normalizeGate(record.gate, base.gate),
+		mode: normalizeLandingMode(record.mode, base.mode),
+	};
 }
 
 /** One team's mail: two clamped ages and a switch that turns on only at the literal true. */

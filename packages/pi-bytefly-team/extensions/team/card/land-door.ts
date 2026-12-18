@@ -27,7 +27,7 @@ import type { BoardSession } from "./session.ts";
 import type { CardOp } from "./answer.ts";
 import type { BoardConfig } from "./config.ts";
 import type { BoardStore, MutateResult } from "./door.ts";
-import { LAND_BRANCH, LAND_REMOTE, type LandPhase } from "./land.ts";
+import type { LandPhase } from "./land.ts";
 import type { LandRow } from "./git-call.ts";
 import { loadLandingVerb } from "./verb.ts";
 import { deliverNotice } from "./notices.ts";
@@ -383,6 +383,7 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		reviewed,
 		run: createExecRunner(pi),
 		verb: loaded.verb,
+		mode: config?.landMode ?? "auto",
 		...(options.phase === undefined ? {} : { phase: options.phase }),
 		// The one board write a landing makes, and `landCard` places it after the fence and immediately before
 		// the push: a process that dies after the push leaves the reviewed commit on the card, so the close
@@ -404,14 +405,14 @@ export async function landCardDoor(options: LandDoorOptions): Promise<LandDoorAn
 		// A crash between the push and the close: the card recorded the reviewed tree, and the fetched
 		// trunk already carries a merge the chain declares. Closing that merge is the whole retry — no
 		// arena, no second merge, no second push. A chain read that failed refuses rather than guesses.
-		resume: async () => {
+		resume: async (trunk) => {
 			if (card.landing?.sha !== reviewed.sha || card.landing.branch !== reviewed.branch) return undefined;
 			const proof = await landedChain(
 				{ read: store.read, root: () => resolveEffectiveCwd(ctx.cwd) },
 				card.id,
 				pi,
 				undefined,
-				`${LAND_REMOTE}/${LAND_BRANCH}`,
+				trunk.mode === "remote" ? trunk.ref : trunk.branch,
 			).catch((error: unknown) => (error instanceof Error ? error : new Error(String(error))));
 			if (proof instanceof Error) return { error: messageOf(proof) };
 			if (proof === undefined) return undefined;

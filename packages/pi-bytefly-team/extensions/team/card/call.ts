@@ -302,7 +302,7 @@ async function verifiedFor(
 		cwd,
 		run: call.deps.verify ?? module.defaultVerifyRun(),
 		now: () => call.runtime.now(),
-		tree: module.treeOf(call.pi),
+		tree: module.treeOf(call.pi, call.store.config().landMode),
 		// The pair rule's second question, asked in the same tree the run was made in, so a commit's own tree
 		// is read from the slice the sign names rather than from whatever the session was opened on.
 		treeOfSha: module.treeOfSha(call.pi, cwd),
