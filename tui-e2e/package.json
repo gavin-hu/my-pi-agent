@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --test-concurrency=1 './tests/**/*.e2e.ts'"
+    "test": "node --test --test-concurrency=1 './tests/*/*.e2e.ts'",
+    "test:real-git": "node --test --test-concurrency=1 './tests/real-git.e2e.ts'"
   },
   "dependencies": {
     "@earendil-works/pi-coding-agent": "^1.10.0",
