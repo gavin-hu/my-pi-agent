@@ -13,7 +13,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import type { PlanState } from "./ledger.ts";
+import type { PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { PlanIndexComponent } from "./plan-index.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { PlanRuntime } from "./runtime.ts";

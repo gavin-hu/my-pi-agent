@@ -8,7 +8,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { LEDGER_MARKER, LEDGER_SCHEMA, type PlanLedger, renderLedger } from "./ledger.ts";
-import { readPlanFile } from "./plan-file.ts";
+import { readPlanFile, stateOf } from "./plan-file.ts";
 
 const BODY = "# Add rate limiting\n\n## Goal\nThe API answers 429.\n";
 
@@ -62,6 +62,45 @@ describe("the one shape a file is read as", () => {
 		expect(read.ok).toBe(true);
 		if (!read.ok) return;
 		expect(read.file.body).toContain("after a rule");
+	});
+});
+
+describe("the state the one reader reports", () => {
+	test("a plan with no ledger and a promise block are both unrecorded, naming why", () => {
+		const bare = stateOf("# A plan\n\nNo ledger.");
+		expect(bare.state).toBe("unrecorded");
+		expect(bare.record?.line).toBe(1);
+		expect(bare.record?.message).toContain("holds none");
+		const legacy = stateOf(V1);
+		expect(legacy.state).toBe("unrecorded");
+		expect(legacy.record?.message).toContain("schema-1");
+	});
+
+	test("a ledger without an approval is unsigned, and one with it is approved", () => {
+		const unsigned = stateOf(`${BODY}\n${renderLedger(LEDGER)}`);
+		expect(unsigned).toEqual({ state: "unsigned" });
+		const approved = stateOf(
+			`${BODY}\n${renderLedger({
+				...LEDGER,
+				approved: { at: "2026-12-03T02:59:50.816Z", sections: LEDGER.sections },
+			})}`,
+		);
+		expect(approved).toEqual({ state: "approved" });
+	});
+
+	test("a close outranks the approval, and carries the merge and the unproven count", () => {
+		const closed = stateOf(
+			`${BODY}\n${renderLedger({
+				...LEDGER,
+				approved: { at: "2026-12-03T02:59:50.816Z", sections: LEDGER.sections },
+				closed: {
+					at: "2026-12-03T18:20:00.000Z",
+					merge: "a1b2c3d",
+					unproven: ["d4e5f60", "0123456"],
+				},
+			})}`,
+		);
+		expect(closed).toEqual({ state: "closed", close: { merge: "a1b2c3d", unproven: 2 } });
 	});
 });
 

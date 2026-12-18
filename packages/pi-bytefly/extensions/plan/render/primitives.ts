@@ -51,9 +51,9 @@ export interface PrimitiveRule {
 	readonly narrow: Narrow;
 }
 
-import { sectionIdOf } from "../doc/sections.ts";
-import { PLAN_SECTIONS } from "../doc/sections.ts";
-import type { SectionId } from "../doc/sections.ts";
+import { sectionIdOf } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
+import { PLAN_SECTIONS } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
+import type { SectionId } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 
 /**
  * The table, keyed by `PLAN_SECTIONS`' ids.

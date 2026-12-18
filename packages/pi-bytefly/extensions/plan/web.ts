@@ -25,7 +25,7 @@ import {
 import { type ArmTimer, defaultInterval, defaultTimer, type RepeatTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import type { InteractionLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { createTeardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
-import type { PlanNote } from "./ledger.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { PlanStore, StoredPlan } from "./plans.ts";
 import { pageRevision, SectionDigest } from "./doc/digest.ts";
 import { ReviewFrame } from "./types.ts";

@@ -303,7 +303,7 @@ export function contractOp(
 	if (!holds(card, actor)) return { error: `${heldBy(card, op.ownerLabel)} Only its owner records a plan.` };
 	if (op.artifact === undefined) {
 		return {
-			error: `contract needs the plan file ${cardRef(card.id)} is executed against: pass \`path\` as \`plan\` action \`write\` returned it.`,
+			error: `contract needs the approved plan file ${cardRef(card.id)} is executed against: pass \`path\` as \`plan\` action \`write\` returned it, after \`plan\` action \`present\` approves it.`,
 		};
 	}
 	const fields: Partial<Card> = {};

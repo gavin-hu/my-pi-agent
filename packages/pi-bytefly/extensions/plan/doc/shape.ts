@@ -22,7 +22,7 @@ import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { isFileLine, isMarkerOnly, malformedFileMarks, markedFiles, writtenFiles } from "./files.ts";
 import { extractPlanSteps } from "./projections.ts";
 import { attributeOf, consideredOf, FENCE, itemsOf, lineAttributeOf, sectionBodyOf, sectionRange } from "./scan.ts";
-import { type SectionId, sectionById, sectionTitle } from "./sections.ts";
+import { type SectionId, sectionById, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { scanVerification } from "./verification.ts";
 
 export { KIND_KEYS, type PlanKind, type Readings, readingsOf } from "./verification.ts";

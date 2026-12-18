@@ -264,7 +264,7 @@ export function planDeferred(): PlanDeferred {
 	return {
 		planFiles: lazy(() => import("./plan-files.ts")),
 		planCompose: lazy(() => import("./plan-compose.ts")),
-		planFile: lazy(() => import("./plan-file.ts")),
+		planFile: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts")),
 		prune: lazy(() => import("./prune.ts")),
 		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
 		planConfig: lazy(() => import("./config.ts")),

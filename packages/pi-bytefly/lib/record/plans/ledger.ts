@@ -21,9 +21,9 @@
  * it — so the first opener in a stored file is always the frame's.
  */
 
-import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH, noteRecord, readNote } from "./doc/notes.ts";
-import type { NoteIntent, NoteOutcome, NoteScope } from "./doc/notes.ts";
-import { PLAN_SECTIONS, type SectionId, sectionById } from "./doc/sections.ts";
+import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH, noteRecord, readNote } from "./note.ts";
+import type { NoteIntent, NoteOutcome, NoteScope } from "./note.ts";
+import { PLAN_SECTIONS, type SectionId, sectionById } from "./sections.ts";
 
 /**
  * The one schema whose plan file this build writes.
@@ -55,7 +55,7 @@ export const LEDGER_MARKER = `<!-- ${LEDGER_SENTINEL}`;
 export const LEGACY_LEDGER_MARKER = "<!-- plan-ledger: machine-written, do not edit -->";
 
 /**
- * A note's bounds, and the record's own reader, live with its placement (`doc/notes.ts`): one table
+ * A note's bounds, and the record's own reader, live beside it (`lib/record/plans/note.ts`): one table
  * reads a note from a page's body and from a file, so the limits sit beside the rules that apply them.
  * Re-exported here because a page's payload and the save route read them as the ledger's.
  */
@@ -67,7 +67,7 @@ export { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH };
  * A note names a section and quotes the words it is about, so it survives every rewrite the plan can
  * take: a section's id outlives its heading, and a line number and a promise row do not. The quote is
  * what the reader was looking at, kept so a card can say what it was about after the words changed;
- * where it is *drawn* is derived on every read (`doc/notes.ts`) and never stored, so a rewrite can
+ * where it is *drawn* is derived on every read (`extensions/plan/doc/notes.ts`) and never stored, so a rewrite can
  * never leave a placement behind that nothing can check.
  */
 export interface PlanNote {
@@ -352,7 +352,7 @@ function deviationsOf(value: unknown): LedgerDeviation[] | string | undefined {
  *
  * A page posts the list it holds on every save, so an absent `notes` key is a page that wrote none.
  * The bound is the request's: how many notes one save may carry. Each note is read by the one table
- * (`doc/notes.ts`), on its weaker surface — a quote that is empty is a note on the section rather than
+ * (`lib/record/plans/note.ts`), on its weaker surface — a quote that is empty is a note on the section rather than
  * on words, and is dropped there. Whether the *plan* holds a note's section is the write's question
  * (`plan-note.ts`).
  */
@@ -376,7 +376,7 @@ export function coerceNotes(value: unknown): PlanNote[] | undefined {
  * refused rather than carried — a note nothing can place is a note nothing can draw. `quote` is
  * optional because a note on a whole section has no words to name. The ledger checks the shape of a
  * note and nothing about the body: whether the plan still holds that section, and whether the quote
- * still lands on a block, is each reader's question (`plan-note.ts`, `doc/notes.ts`).
+ * still lands on a block, is each reader's question (`plan-note.ts`, `extensions/plan/doc/notes.ts`).
  */
 function notesOf(value: unknown): PlanNote[] | string | undefined {
 	if (value === undefined) return undefined;

@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import { contractBullets, shapeProblems } from "./contract.ts";
 import { SECTION_RULES } from "./contract.ts";
 import { SHAPE_RULES, shapeFaults } from "./shape.ts";
-import { planSkeleton, sectionTitle } from "./sections.ts";
+import { planSkeleton, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { readPlanDocument } from "./projections.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";
 import { DESCRIPTION } from "../tools.ts";

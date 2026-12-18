@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { readPlanDocument } from "./projections.ts";
-import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
+import { LEDGER_SCHEMA, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 
 /** A schema-2 file with the same words, in sections. */
 const V2_BODY = [

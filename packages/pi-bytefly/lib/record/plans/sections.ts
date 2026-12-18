@@ -13,7 +13,7 @@
  * and whether it is required, optional, or composed from the surfaces' marks (`presence`). One
  * heading per section: a spelling this build does not write is not a second row, it is a plan the
  * refusal names; `aliases` is a stored heading a reader still accepts but no writer is taught. What
- * the *body* owes is still checked by `./shape.ts`, which needs the parser — this table stays
+ * the *body* owes is still checked by `extensions/plan/doc/shape.ts`, which needs the parser — this table stays
  * readable by the prompt and the refusal, so a section added here is a section the skeleton teaches.
  *
  * Value-only: the caller brings the body.

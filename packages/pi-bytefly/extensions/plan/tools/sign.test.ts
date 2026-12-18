@@ -9,7 +9,7 @@ import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import type { PlanRuntime } from "../runtime.ts";
 import type { StoredPlan } from "../plans.ts";
-import { LEDGER_SCHEMA, renderLedger } from "../ledger.ts";
+import { LEDGER_SCHEMA, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { signApproved } from "./sign.ts";
 
 const BODY = [
