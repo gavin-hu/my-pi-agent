@@ -31,7 +31,19 @@ const NAMESPACE_CALL = /\(0, _[A-Za-z$][\w$]*\.([A-Za-z$][\w$]*)\)/g;
  * that needs to print such text builds it (`"_x" + ".member"`) rather than relying on a scan that
  * skipped quotes, which would bless the one form this still breaks.
  */
-const NAMESPACE_READ = /(?<![\w$.])_[A-Za-z$][\w$]*\.([A-Za-z$][\w$]*)/g;
+const NAMESPACE_READ = /(?<![\w$.])(_[A-Za-z$][\w$]*)\.([A-Za-z$][\w$]*)/g;
+
+/** Names the transpiler declared inside a spliced body: never an import namespace. */
+function localNames(source: string): ReadonlySet<string> {
+	const names = new Set<string>();
+	for (const match of source.matchAll(/\b(?:var|let|const)\s+([^;]+);/g)) {
+		for (const part of (match[1] ?? "").split(",")) {
+			const name = /^\s*(_[A-Za-z$][\w$]*)\s*(?:=|$)/.exec(part)?.[1];
+			if (name !== undefined) names.add(name);
+		}
+	}
+	return names;
+}
 
 /** A default import through one, whose local name the transpiler did not keep. */
 const NAMESPACE_DEFAULT = /(?<![\w$.])_[A-Za-z$][\w$]*\.default\b/;
@@ -73,6 +85,11 @@ export function holeIn(source: string): string | undefined {
  *
  * And a body may not spell a page's hole (`holeIn`): the host fills its own tokens, and a
  * token that arrives inside a body is text, which nothing fills again.
+ *
+ * A transpiler that downlevels an optional chain declares a temp like `var _ref;` and then reads
+ * `_ref.call(...)` or `_ref.key` — a shape this rewrite would otherwise eat, leaving a bare
+ * `call(...)` or `key` and a ReferenceError in the page. A body may not declare a leading-underscore
+ * name, so any `_x` the body itself declares is the transpiler's temp and is left alone.
  */
 export function pageSource(fn: (...args: never[]) => unknown): string {
 	const source = String(fn);
@@ -85,7 +102,10 @@ export function pageSource(fn: (...args: never[]) => unknown): string {
 			`a spliced body may not spell \`${hole}\`: the page's template fills that token, a body is not one`,
 		);
 	}
-	return source.replace(NAMESPACE_CALL, "$1").replace(NAMESPACE_READ, "$1");
+	const locals = localNames(source);
+	return source
+		.replace(NAMESPACE_CALL, "$1")
+		.replace(NAMESPACE_READ, (whole, ident: string, member: string) => (locals.has(ident) ? whole : member));
 }
 
 /**

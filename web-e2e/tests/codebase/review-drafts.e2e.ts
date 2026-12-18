@@ -5,13 +5,10 @@
  * Carries the retired browser suite `drafts.test.ts`.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import {
-	launchReviewBrowser,
 	reloadReview,
-	REVIEW_CHROME,
 	REVIEW_PAINT_MS,
 	type ReviewDom,
 	type ReviewPageFixture,
@@ -23,22 +20,12 @@ import {
 	withReviewPage,
 } from "../../fixtures/code-review.ts";
 
-let browser: TestBrowser;
-
-beforeAll(async () => {
-	if (REVIEW_CHROME !== undefined) browser = await launchReviewBrowser();
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
-
-describe.skipIf(REVIEW_CHROME === undefined)("the review page's drafts", () => {
+describe("the review page's drafts", () => {
 	const withPage = (
 		run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 		options: SnapshotOptions = {},
 		seed: readonly SeedComment[] = [],
-	): Promise<void> => withReviewPage(browser, run, options, seed);
+	): Promise<void> => withReviewPage(run, options, seed);
 
 	test("an unsent draft survives the diff moving, and saves on a current line", async () => {
 		await withPage(async (page, fixture) => {

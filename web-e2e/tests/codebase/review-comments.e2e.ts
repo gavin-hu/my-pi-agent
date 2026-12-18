@@ -4,14 +4,11 @@
  * Carries the retired browser suites `face.test.ts`, `threads.test.ts` and `writes.test.ts`.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
+import { describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import { MAX_COMMENTS } from "@gavin-hu/pi-bytefly-code/extensions/codebase/comment/store.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
 import {
-	launchReviewBrowser,
 	reloadReview,
-	REVIEW_CHROME,
 	REVIEW_PAINT_MS,
 	type ReviewDom,
 	type ReviewPageFixture,
@@ -21,17 +18,7 @@ import {
 	withReviewPage,
 } from "../../fixtures/code-review.ts";
 
-let browser: TestBrowser;
-
-beforeAll(async () => {
-	if (REVIEW_CHROME !== undefined) browser = await launchReviewBrowser();
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
-
-describe.skipIf(REVIEW_CHROME === undefined)("the review page's comment faces", () => {
+describe("the review page's comment faces", () => {
 	async function openComposer(page: Page): Promise<void> {
 		await page.locator(".bf-diff-line--add .browse-diff-no").filter({ hasText: /^\d+$/ }).first().click();
 		await page.locator("#rv-sel-comment").click();
@@ -93,7 +80,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review page's comment faces", 
 	}
 
 	test("a comment's thread is prose in the page's face, and the code it quotes stays code", async () => {
-		await withReviewPage(browser, async (page) => {
+		await withReviewPage(async (page) => {
 			expect(await seedQuotedComment(page), "the page's own route took the comment").toBe(200);
 			await reloadReview(page);
 			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
@@ -126,12 +113,12 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review page's comment faces", 
 	});
 });
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review page's threads", () => {
+describe("the review page's threads", () => {
 	const withPage = (
 		run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 		options: SnapshotOptions = {},
 		seed: readonly SeedComment[] = [],
-	): Promise<void> => withReviewPage(browser, run, options, seed);
+	): Promise<void> => withReviewPage(run, options, seed);
 
 	test("comments on one line read oldest first, and a reply sits under its comment", async () => {
 		await withPage(async (page) => {
@@ -291,12 +278,12 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review page's threads", () => 
 	});
 });
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review page's writes", () => {
+describe("the review page's writes", () => {
 	const withPage = (
 		run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 		options: SnapshotOptions = {},
 		seed: readonly SeedComment[] = [],
-	): Promise<void> => withReviewPage(browser, run, options, seed);
+	): Promise<void> => withReviewPage(run, options, seed);
 
 	test("a write against a moved diff reveals the reload chip and keeps the text", async () => {
 		await withPage(async (page, fixture) => {

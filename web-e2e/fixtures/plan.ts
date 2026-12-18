@@ -6,8 +6,8 @@
  * a frame into. No `test/` import — the fixture is rebuilt from the product's own exports.
  */
 
-import { afterEach } from "bun:test";
-import type { Browser, Page } from "@playwright/test";
+import type { HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { Page } from "@playwright/test";
 import {
 	handleReviewRequest,
 	type ReviewContext,
@@ -16,12 +16,8 @@ import {
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import type { PlacedNote } from "@gavin-hu/pi-bytefly/extensions/plan/doc/notes.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/extensions/plan/ledger.ts";
-import { serveHttp } from "@gavin-hu/pi-bytefly/extensions/serve/serve.ts";
 import { VIEWPORT } from "../playwright.config.ts";
-import { findChrome, launchChrome } from "./chrome.ts";
-
-/** The browser this machine has; absent means a plan browser suite is skipped, naming `PI_CHROME`. */
-export const PLAN_CHROME = findChrome();
+import { harness } from "./test.ts";
 
 /** How long a page gets to paint what its fixture holds. */
 export const REVIEW_PAINT_MS = 10_000;
@@ -99,44 +95,20 @@ function context(page: () => ReviewPageData): ReviewContext {
 	};
 }
 
-/** Pages opened against one mount, so closing the mount closes what it served. */
-const pagesByOrigin = new Map<string, Set<Page>>();
-
-/** Close every page a case opened, for a suite whose mounts live across cases. */
-export function closePlanPagesAfterEach(): void {
-	afterEach(async () => {
-		for (const pages of pagesByOrigin.values()) {
-			for (const page of pages) await page.close().catch(() => undefined);
-			pages.clear();
-		}
-	});
-}
-
-/** One fresh page on a mount's origin, tracked for the mount's close. */
-export async function openPlanTab(
-	browser: Browser,
-	url: string,
-	size?: { width: number; height: number },
-): Promise<Page> {
-	const page = await browser.newPage({
+/** One fresh test-scoped page on a mount's origin. */
+export async function openPlanTab(url: string, size?: { width: number; height: number }): Promise<Page> {
+	const page = await harness().newPage({
 		viewport: size ?? VIEWPORT,
 		reducedMotion: "reduce",
 	});
-	const origin = new URL(url).origin;
-	let pages = pagesByOrigin.get(origin);
-	if (pages === undefined) {
-		pages = new Set<Page>();
-		pagesByOrigin.set(origin, pages);
-	}
-	pages.add(page);
 	await page.goto(url, { waitUntil: "load" });
 	await drawnReview(page);
 	return page;
 }
 
 /** One fresh tab on the served review at the default size. */
-export async function openReview(browser: Browser, url: string): Promise<Page> {
-	return openPlanTab(browser, url);
+export async function openReview(url: string): Promise<Page> {
+	return openPlanTab(url);
 }
 
 /** The state the gate polls: the document finished and the rail's blocks in it. */
@@ -152,7 +124,7 @@ export async function drawnReview(page: Page, budgetMs: number = REVIEW_PAINT_MS
 	await page.waitForFunction(drawnState, undefined, { timeout: budgetMs });
 }
 
-/** One review on a loopback port: where it is, how a case writes a frame, and the close it owns. */
+/** One review mounted for the current test: where it is, how a case writes a frame, and its close. */
 export async function mountReview(
 	page: ReviewPageData | (() => ReviewPageData),
 	overrides: Partial<ReviewContext> = {},
@@ -160,8 +132,9 @@ export async function mountReview(
 	const current = typeof page === "function" ? page : () => page;
 	const ctx = { ...context(current), ...overrides };
 	const sinks = new Set<{ write(frame: string): void }>();
-	const server = await serveHttp({ ports: [0] });
-	const mounted = server.mount({
+	const bound = harness();
+	const outcome = await bound.mount({
+		session: "web-e2e-plan",
 		prefix: REVIEW_MOUNT_BASE,
 		maxBodyBytes: 1024 * 1024,
 		async handler(request) {
@@ -176,34 +149,27 @@ export async function mountReview(
 			};
 		},
 	});
-	if (mounted === undefined) throw new Error(`${REVIEW_MOUNT_BASE} is already served`);
+	if (outcome.kind === "refused") throw new Error(outcome.reason);
+	const mounted: HttpMount = outcome.mount;
 	const origin = mounted.origin;
 	const base = mounted.base;
-	pagesByOrigin.set(origin, new Set<Page>());
 	let closed = false;
+	const close = async (): Promise<void> => {
+		if (closed) return;
+		closed = true;
+		sinks.clear();
+		await mounted.release().catch(() => undefined);
+	};
+	bound.register(close);
 	return {
 		origin,
 		url: `${origin}${base}/?token=tok`,
-		close: async () => {
-			if (closed) return;
-			closed = true;
-			const pages = pagesByOrigin.get(origin) ?? new Set<Page>();
-			pagesByOrigin.delete(origin);
-			for (const page of pages) await page.close().catch(() => undefined);
-			await mounted.release().catch(() => undefined);
-			await server.close().catch(() => undefined);
-		},
+		close,
 		push: (kind, facts) => {
 			const frame = facts === undefined ? kind : JSON.stringify({ kind, ...facts });
 			for (const sink of sinks) sink.write(`data: ${frame}\n\n`);
 		},
 	};
-}
-
-/** The browser a plan review suite drives. */
-export async function launchPlanBrowser(): Promise<Browser> {
-	if (PLAN_CHROME === undefined) throw new Error("no browser on this machine: PI_CHROME names one");
-	return launchChrome(PLAN_CHROME);
 }
 
 /** A phone page's three rows, and the two boxes a clipped column takes away first. */
@@ -216,8 +182,8 @@ interface ReviewRows {
 }
 
 /** One served review at a phone's width, measured and closed. */
-export async function reviewRowsAt(browser: Browser, url: string, width: number): Promise<ReviewRows> {
-	const page = await openPlanTab(browser, url, { width, height: 844 });
+export async function reviewRowsAt(url: string, width: number): Promise<ReviewRows> {
+	const page = await openPlanTab(url, { width, height: 844 });
 	try {
 		return (await page.evaluate(`(function () {
 			function box(selector) { var node = document.querySelector(selector); return node ? node.getBoundingClientRect() : null; }

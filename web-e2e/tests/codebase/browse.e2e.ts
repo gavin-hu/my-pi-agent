@@ -7,38 +7,24 @@
  * `tree-marks.test.ts`. The Chrome-free claims from `opening` and `palette` stay in gate suites.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { describe, expect, test, harness } from "../../fixtures/test.ts";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { DEFAULT_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/config/browse.ts";
 import type { GitDiffProvider } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/repo.ts";
 import type { ChangedFile } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/status.ts";
 import { BROWSE, viewHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/shell/views.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
 import { type BrowseServer, browseRoot, BROWSE_PAINT_MS, mountBrowse, openBrowseTab } from "../../fixtures/browse.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { focusedId, holds, rowBox, textOf } from "../../fixtures/dom.ts";
 import { BrowsePage } from "../../pages/browse.page.ts";
-
-const CHROME = findChrome();
-
-let browser: TestBrowser;
-
-beforeAll(async () => {
-	if (CHROME !== undefined) browser = await launchChrome(CHROME);
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
 
 const KEY = "codebase-view";
 const TREE = "nav.bf-tree";
 
-describe.skipIf(CHROME === undefined)("the bare landing", () => {
+describe("the bare landing", () => {
 	async function openLanding(address: string, stored: string | undefined): Promise<{ path: string; tree: number }> {
-		const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+		const page = await harness().newPage({ viewport: { width: 1280, height: 900 } });
 		try {
 			if (stored !== undefined) {
 				await page.addInitScript(
@@ -100,7 +86,7 @@ describe.skipIf(CHROME === undefined)("the bare landing", () => {
 	});
 });
 
-describe.skipIf(CHROME === undefined)("the card head's menu", () => {
+describe("the card head's menu", () => {
 	const PHONE = 390;
 	const AT = 1;
 	const TRIGGER = "#file-menu-trigger";
@@ -116,7 +102,7 @@ describe.skipIf(CHROME === undefined)("the card head's menu", () => {
 	test("opens from the keyboard, and lands the panel inside the control row", async () => {
 		const fixture = browseRoot("pi-browse-head-menu-", headFiles());
 		const server = await mountBrowse(fixture.root);
-		const page = await browser.newPage({ viewport: { width: PHONE, height: 800 }, deviceScaleFactor: 1 });
+		const page = await harness().newPage({ viewport: { width: PHONE, height: 800 }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(new URL("view/README.md", server.url).toString(), { waitUntil: "load" });
 			await page.waitForSelector(TRIGGER, { state: "visible" });
@@ -148,12 +134,12 @@ describe.skipIf(CHROME === undefined)("the card head's menu", () => {
 	test("gives the disclosure a thumb's width on a finger, and the mouse's box under a mouse", async () => {
 		const fixture = browseRoot("pi-browse-head-menu-", headFiles());
 		const server = await mountBrowse(fixture.root);
-		const finger = await browser.newPage({
+		const finger = await harness().newPage({
 			viewport: { width: PHONE, height: 800 },
 			deviceScaleFactor: 1,
 			hasTouch: true,
 		});
-		const desk = await browser.newPage({ viewport: { width: PHONE, height: 800 }, deviceScaleFactor: 1 });
+		const desk = await harness().newPage({ viewport: { width: PHONE, height: 800 }, deviceScaleFactor: 1 });
 		try {
 			const url = new URL("view/README.md", server.url).toString();
 			await finger.goto(url, { waitUntil: "load" });
@@ -177,7 +163,7 @@ describe.skipIf(CHROME === undefined)("the card head's menu", () => {
 	});
 });
 
-describe.skipIf(CHROME === undefined)("the palette's empty state", () => {
+describe("the palette's empty state", () => {
 	interface Status {
 		text: string;
 		clipped: boolean;
@@ -185,7 +171,7 @@ describe.skipIf(CHROME === undefined)("the palette's empty state", () => {
 	}
 
 	async function statusAt(server: BrowseServer, query: string): Promise<Status> {
-		const page: Page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+		const page: Page = await harness().newPage({ viewport: { width: 1280, height: 800 } });
 		try {
 			await page.goto(server.url, { waitUntil: "load" });
 			const browse = new BrowsePage(page);
@@ -210,26 +196,24 @@ describe.skipIf(CHROME === undefined)("the palette's empty state", () => {
 		}
 	}
 
-	/** One palette root: a dirty one with both refused directories, and a clean one with neither. */
-	async function withRoots(run: (roots: { dirty: BrowseServer; clean: BrowseServer }) => Promise<void>): Promise<void> {
-		const dirtyRoot = browseRoot("pi-palette-dirty-", { "README.md": "# dirty\n" });
-		mkdirSync(join(dirtyRoot.root, ".git"), { recursive: true });
-		mkdirSync(join(dirtyRoot.root, "node_modules"), { recursive: true });
-		const cleanRoot = browseRoot("pi-palette-clean-", { "README.md": "# clean\n" });
-		const dirty = await mountBrowse(dirtyRoot.root);
-		const clean = await mountBrowse(cleanRoot.root);
+	/** One palette root: a dirty one with both refused directories, or a clean one with neither. */
+	async function withRoot(kind: "dirty" | "clean", run: (root: BrowseServer) => Promise<void>): Promise<void> {
+		const root = browseRoot(`pi-palette-${kind}-`, { "README.md": `# ${kind}\n` });
+		if (kind === "dirty") {
+			mkdirSync(join(root.root, ".git"), { recursive: true });
+			mkdirSync(join(root.root, "node_modules"), { recursive: true });
+		}
+		const server = await mountBrowse(root.root);
 		try {
-			await run({ dirty, clean });
+			await run(server);
 		} finally {
-			await dirty.close();
-			await clean.close();
-			dirtyRoot.remove();
-			cleanRoot.remove();
+			await server.close();
+			root.remove();
 		}
 	}
 
 	test("names the folders the index refused, and how many files it did search", async () => {
-		await withRoots(async ({ dirty }) => {
+		await withRoot("dirty", async (dirty) => {
 			const status = await statusAt(dirty, "zzzz");
 			expect(status.text).toBe("No matches in 1 file; .git and node_modules not searched.");
 			expect(status.clipped).toBe(false);
@@ -237,7 +221,7 @@ describe.skipIf(CHROME === undefined)("the palette's empty state", () => {
 	});
 
 	test("says a query for an excluded folder is not indexed, rather than No matches", async () => {
-		await withRoots(async ({ dirty }) => {
+		await withRoot("dirty", async (dirty) => {
 			expect((await statusAt(dirty, "node_modules/react")).text).toBe(
 				"Not indexed: node_modules — open it from the tree.",
 			);
@@ -246,14 +230,14 @@ describe.skipIf(CHROME === undefined)("the palette's empty state", () => {
 	});
 
 	test("keeps the words it had for a root with nothing refused", async () => {
-		await withRoots(async ({ clean }) => {
+		await withRoot("clean", async (clean) => {
 			expect((await statusAt(clean, "zzzz")).text).toBe("No matches");
 		});
 	});
 
 	test("reports the palette's state on the button that opens it", async () => {
-		await withRoots(async ({ clean }) => {
-			const page: Page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+		await withRoot("clean", async (clean) => {
+			const page: Page = await harness().newPage({ viewport: { width: 1280, height: 800 } });
 			try {
 				await page.goto(clean.url, { waitUntil: "load" });
 				const browse = new BrowsePage(page);
@@ -270,7 +254,7 @@ describe.skipIf(CHROME === undefined)("the palette's empty state", () => {
 	});
 });
 
-describe.skipIf(CHROME === undefined)("the sidebar's reveal", () => {
+describe("the sidebar's reveal", () => {
 	const WIDE = 1280;
 	const HEIGHT = 900;
 	const BAND = 840;
@@ -326,7 +310,7 @@ describe.skipIf(CHROME === undefined)("the sidebar's reveal", () => {
 	}
 
 	async function placeOf(server: BrowseServer, rel: string, width: number, box: string): Promise<Place> {
-		const page = await browser.newPage({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 1 });
+		const page = await harness().newPage({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(new URL(`view/${rel}`, server.url).toString(), { waitUntil: "load" });
 			await page.waitForSelector(ROW, { state: "attached" });
@@ -378,7 +362,7 @@ describe.skipIf(CHROME === undefined)("the sidebar's reveal", () => {
 
 	test("reveals the row in the sidebar's own box once the band opens", async () => {
 		await withRevealServer(async (server) => {
-			const page = await browser.newPage({ viewport: { width: BAND, height: HEIGHT }, deviceScaleFactor: 1 });
+			const page = await harness().newPage({ viewport: { width: BAND, height: HEIGHT }, deviceScaleFactor: 1 });
 			try {
 				await page.goto(new URL("view/sub/zzz.txt", server.url).toString(), { waitUntil: "load" });
 				await page.waitForSelector(ROW, { state: "attached" });
@@ -403,14 +387,14 @@ describe.skipIf(CHROME === undefined)("the sidebar's reveal", () => {
 	});
 });
 
-describe.skipIf(CHROME === undefined)("the tree's change marks", () => {
+describe("the tree's change marks", () => {
 	const CHANGED: ChangedFile = { rel: "sub/a.txt", index: " ", worktree: "M", untracked: false };
 	const DIFF: GitDiffProvider = {
 		list: () => Promise.resolve({ mode: "head", files: [CHANGED], stat: "", insertions: 1, deletions: 0 }),
 	};
 
 	async function expandRow(server: BrowseServer, folder: string, child: string): Promise<Page> {
-		const page = await openBrowseTab(browser, server.url, { width: 1280, height: 800 });
+		const page = await openBrowseTab(server.url, { width: 1280, height: 800 });
 		await page.waitForSelector("#live-state", { state: "visible" });
 		await new BrowsePage(page).expandFolder(folder, child);
 		return page;

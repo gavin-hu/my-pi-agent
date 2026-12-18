@@ -7,21 +7,9 @@
  * Chrome-free session/wire and CSS cases live in the in-gate suites beside the source).
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-import {
-	closePlanPagesAfterEach,
-	launchPlanBrowser,
-	mountReview,
-	openReview,
-	PLAN_CHROME,
-	REVIEW_PAGE,
-	REVIEW_PAINT_MS,
-	reviewNote,
-} from "../../fixtures/plan.ts";
-
-closePlanPagesAfterEach();
+import { describe, expect, test } from "../../fixtures/test.ts";
+import { mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, reviewNote } from "../../fixtures/plan.ts";
+import { harness } from "../../fixtures/test.ts";
 
 {
 	/**
@@ -35,19 +23,10 @@ closePlanPagesAfterEach();
 	 * save replaces the plan's list with the page's.
 	 */
 
-	let browser: TestBrowser;
-
-	beforeAll(async () => {
-		browser = await launchPlanBrowser();
-	}, HOOK_TIMEOUT_MS);
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
-	describe.skipIf(PLAN_CHROME === undefined)("a note written on the page", () => {
+	describe("a note written on the page", () => {
 		test("files under the block's section, quoting the selection, and redraws after a repaint", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				// The composer takes the quote the reader had selected when they pressed `+`.
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
@@ -77,7 +56,7 @@ closePlanPagesAfterEach();
 
 		test("the card is a layer over the words, not a child of the document", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
 				await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
@@ -97,7 +76,7 @@ closePlanPagesAfterEach();
 			// border while its cards were indented 16. It is a row now, on the cards' own edge, and its
 			// count is painted from the list rather than typed once in the markup.
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const shape = (await page.evaluate(`(function () {
 				function box(selector) {
@@ -144,7 +123,7 @@ closePlanPagesAfterEach();
 
 		test("a selection anchors the card to its words, and the block does not move", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				// Select the words of the block the note will be about, as a reader dragging across them does.
 				// Written as a string so the browser's own globals stay the browser's: this suite's
@@ -177,7 +156,7 @@ closePlanPagesAfterEach();
 
 		test("the column's own control opens a card at the reading line", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click("#note-add");
 				await page.waitForSelector(".bf-layer .bf-composer[data-line]", { timeout: REVIEW_PAINT_MS });
@@ -191,7 +170,7 @@ closePlanPagesAfterEach();
 
 		test("c opens on the selected words, with the quote, whatever the keyboard cursor says", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				// Nothing has been focused, so `activeIndex` is -1: the selection is the only target.
 				await page.evaluate(`(() => {
@@ -217,7 +196,7 @@ closePlanPagesAfterEach();
 
 		test("a thread in the column is spaced to its block and carries the arm back to it", async () => {
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(4, "name the ceiling")] });
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				// The spacer is the match to the block above it: a thread that started at the column's top
 				// would read as a margin note on the first block whatever block it was written on.
@@ -237,7 +216,7 @@ closePlanPagesAfterEach();
 
 		test("print carries the threads inline and takes the copies away afterwards", async () => {
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(4, "name the ceiling")] });
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.waitForSelector("#review-notes .bf-comments", { timeout: REVIEW_PAINT_MS });
 				await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
@@ -258,7 +237,7 @@ closePlanPagesAfterEach();
 				...REVIEW_PAGE,
 				notes: [reviewNote(3, "needs a rollback step", { intent: "refine", scope: "plan" })],
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				expect(await page.textContent("#review-notes .bf-note__intent"), "the stored reach is named").toBe(
 					"REFINE \u00b7 this plan",
@@ -287,7 +266,7 @@ closePlanPagesAfterEach();
 			}
 		});
 	});
-	describe.skipIf(PLAN_CHROME === undefined)("a finger's targets", () => {
+	describe("a finger's targets", () => {
 		interface Finger {
 			add: { h: number; up: boolean };
 			actions: number;
@@ -314,8 +293,8 @@ closePlanPagesAfterEach();
 		test("gives every control a thumb's width at 390, and leaves a mouse at 24", async () => {
 			// `pointer:coarse` is what the fix rides on, so the tab is a touch context, not a narrow one.
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(3, "name the ceiling")] });
-			const touch = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
-			const desk = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+			const touch = await harness().newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+			const desk = await harness().newPage({ viewport: { width: 1280, height: 900 } });
 			try {
 				await touch.goto(local.url, { waitUntil: "load" });
 				await touch.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
@@ -369,25 +348,16 @@ closePlanPagesAfterEach();
 	 * arrows move the choice, and they stay on one line at a phone's width.
 	 */
 
-	let browser: TestBrowser;
-
-	beforeAll(async () => {
-		browser = await launchPlanBrowser();
-	}, HOOK_TIMEOUT_MS);
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
 	/** The composer's row, opened on the first block of the fixture plan. */
 	async function openRow(page: Awaited<ReturnType<typeof openReview>>): Promise<void> {
 		await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 		await page.waitForSelector(".bf-composer .bf-intents", { timeout: REVIEW_PAINT_MS });
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the row that says what a note is", () => {
+	describe("the row that says what a note is", () => {
 		test("opens on a note, and the kind's own words are on the button and in the field", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await openRow(page);
 				// The gloss is the table's clause for a note, not a second copy of it.
@@ -411,7 +381,7 @@ closePlanPagesAfterEach();
 
 		test("pressing the other kind repaints the gloss, the button and the hint", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await openRow(page);
 				// A question says what it wants back.
@@ -435,7 +405,7 @@ closePlanPagesAfterEach();
 
 		test("is one radio group: the chosen answer holds the tab stop and the arrows move it", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await openRow(page);
 				expect(await page.$eval(".bf-composer .bf-intents__kinds", (node) => node.getAttribute("role"))).toBe(
@@ -462,7 +432,7 @@ closePlanPagesAfterEach();
 
 		test("keeps the two answers on one line, and the gloss under them, at a phone's width", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.setViewportSize({ width: 360, height: 720 });
 				await openRow(page);
@@ -492,16 +462,7 @@ closePlanPagesAfterEach();
 	 * asked nothing.
 	 */
 
-	let browser: TestBrowser;
-
-	beforeAll(async () => {
-		browser = await launchPlanBrowser();
-	}, HOOK_TIMEOUT_MS);
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
-	describe.skipIf(PLAN_CHROME === undefined)("what became of a note", () => {
+	describe("what became of a note", () => {
 		test("a refine says what it is and how far it reaches, and a decline keeps its reason", async () => {
 			const local = await mountReview({
 				...REVIEW_PAGE,
@@ -513,7 +474,7 @@ closePlanPagesAfterEach();
 					}),
 				],
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const chip = "#review-notes .bf-notes__card .bf-note__intent, #review-notes .bf-note__intent";
 				await page.waitForSelector(chip, { timeout: REVIEW_PAINT_MS });
@@ -538,7 +499,7 @@ closePlanPagesAfterEach();
 					}),
 				],
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.waitForSelector(".bf-note__outcome", { timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(".bf-note__intent")).toBe("ASK");
@@ -561,7 +522,7 @@ closePlanPagesAfterEach();
 					reviewNote(3, "and say what it answers with"),
 				],
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.waitForSelector(".bf-note__outcome", { timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(".bf-note__outcome")).toBe("applied in rev 3");
@@ -586,16 +547,7 @@ closePlanPagesAfterEach();
 	 * delete and a settlement is a record.
 	 */
 
-	let browser: TestBrowser;
-
-	beforeAll(async () => {
-		browser = await launchPlanBrowser();
-	}, HOOK_TIMEOUT_MS);
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
-	describe.skipIf(PLAN_CHROME === undefined)("the note a save stores", () => {
+	describe("the note a save stores", () => {
 		test("draws a note under the heading its section opens on, quote and all", async () => {
 			// The plan no longer holds the words where the reader saw them: the island places the note on
 			// the section's heading, and the card still says what it was about.
@@ -603,7 +555,7 @@ closePlanPagesAfterEach();
 				...REVIEW_PAGE,
 				notes: [reviewNote(3, "needs a rollback step", { quote: "Ship behind a flag." })],
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const body = '#review-notes .bf-comments[data-line="3"] .bf-comment__body';
 				await page.waitForSelector(body, { timeout: REVIEW_PAINT_MS });
@@ -619,7 +571,7 @@ closePlanPagesAfterEach();
 				...REVIEW_PAGE,
 				notes: [{ note: { at: "2026-12-09T10:00:00.000Z", section: "verification", text: "ten pass?" } }],
 			});
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				const box = ".bf-comments--orphans .bf-comment__body";
 				await page.waitForSelector(box, { timeout: REVIEW_PAINT_MS });
@@ -632,7 +584,7 @@ closePlanPagesAfterEach();
 
 		test("offers no control on a block above the first section, because a note names one", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				// The plan's own H1 carries no section, so it carries no `+`.
 				expect(await page.$$eval('#plan .bf-block[data-line="0"] .bf-block__add', (nodes) => nodes.length)).toBe(0);

@@ -8,19 +8,14 @@
  * reaches the next.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
-import { expect, type Browser } from "@playwright/test";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { openTeamBoard, type PageDisplay, type TeamBoardSession } from "../../fixtures/board.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { type ElementLike, focusedClass, focusedId } from "../../fixtures/dom.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-
-const chrome = findChrome();
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
 const NOW = 1_760_000_000_000;
@@ -33,29 +28,16 @@ const DISPLAY: PageDisplay = {
 	where: "~/.pi/agent/board/dialog",
 };
 
-describe.skipIf(chrome === undefined)("the card dialog in a browser", () => {
-	let browser: Browser;
+describe("the card dialog in a browser", () => {
 	let session: TeamBoardSession;
 
-	beforeAll(async () => {
-		browser = await launchChrome(chrome ?? "");
-	}, HOOK_TIMEOUT_MS);
-
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
 	beforeEach(async () => {
-		session = await openTeamBoard(browser, {
+		session = await openTeamBoard({
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: DISPLAY,
 		});
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+	});
 
 	test("keeps j and k inside the keys sheet, as it already keeps / and t", async () => {
 		const page = session.page.page;

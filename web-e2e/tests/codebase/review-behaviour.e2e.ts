@@ -6,12 +6,9 @@
  * and the two keys' filename scopes.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import {
-	launchReviewBrowser,
-	REVIEW_CHROME,
 	REVIEW_PAINT_MS,
 	type ReviewDom,
 	type ReviewPageFixture,
@@ -20,21 +17,11 @@ import {
 	withReviewPage,
 } from "../../fixtures/code-review.ts";
 
-let browser: TestBrowser;
-
-beforeAll(async () => {
-	if (REVIEW_CHROME !== undefined) browser = await launchReviewBrowser();
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
-
-describe.skipIf(REVIEW_CHROME === undefined)("the review page's reading", () => {
+describe("the review page's reading", () => {
 	const withPage = (
 		run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 		options: SnapshotOptions = {},
-	): Promise<void> => withReviewPage(browser, run, options);
+	): Promise<void> => withReviewPage(run, options);
 
 	test("a rail click moves the file without selecting a line", async () => {
 		await withPage(
@@ -291,7 +278,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review page's reading", () => 
 	});
 });
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review page's place", () => {
+describe("the review page's place", () => {
 	interface Place {
 		scroll: number;
 		max: number;
@@ -367,7 +354,7 @@ describe.skipIf(REVIEW_CHROME === undefined)("the review page's place", () => {
 	const withPage = (
 		run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 		options: SnapshotOptions = {},
-	): Promise<void> => withReviewPage(browser, run, options);
+	): Promise<void> => withReviewPage(run, options);
 
 	test("a deep link lands the row on the reading line, with its file's lines above it", async () => {
 		await withPage(

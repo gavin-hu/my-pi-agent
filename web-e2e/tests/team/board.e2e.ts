@@ -8,17 +8,12 @@
  * seeded board and session; the browser is shared by the file.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
-import { expect, type Browser } from "@playwright/test";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
 import { join } from "node:path";
 import { rmSync, writeFileSync } from "node:fs";
 import { CORE, LEAD, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
 import { type TeamBoardSession, openTeamBoard } from "../../fixtures/board.ts";
 import { type Doc, type ElementLike, drawn, focusedClass, focusedId, hidden } from "../../fixtures/dom.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-
-const chrome = findChrome();
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
 const NOW = 1_760_000_000_000;
@@ -28,29 +23,16 @@ const WHERE = "~/.pi/agent/board/behaviour";
 const ROOT = "/Users/someone/my-pi-agent";
 const REPO = "my-pi-agent";
 
-describe.skipIf(chrome === undefined)("the served page", () => {
-	let browser: Browser;
+describe("the served page", () => {
 	let session: TeamBoardSession;
 
-	beforeAll(async () => {
-		browser = await launchChrome(chrome ?? "");
-	}, HOOK_TIMEOUT_MS);
-
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
 	beforeEach(async () => {
-		session = await openTeamBoard(browser, {
+		session = await openTeamBoard({
 			now: clock.now,
 			seed: seedWorkingBoard,
 			display: { repo: REPO, root: ROOT, where: WHERE },
 		});
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+	});
 
 	test("draws each lane with the rows the store holds", async () => {
 		const board = session.page;
