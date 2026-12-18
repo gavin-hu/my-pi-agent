@@ -22,12 +22,13 @@ interface Answers {
 
 function fakePi(root: string, answers: Answers = {}): { pi: Pi; calls: string[][] } {
 	const calls: string[][] = [];
-	const ok = (stdout: string) => ({ stdout, stderr: "", code: 0 });
-	const fail = { stdout: "", stderr: "", code: 1 };
+	const ok = (stdout: string) => ({ stdout, stderr: "", code: 0, killed: false, truncated: false });
+	const fail = { stdout: "", stderr: "", code: 1, killed: false, truncated: false };
 	const pi: Pi = {
 		exec: async (command, args) => {
 			calls.push([command, ...args]);
-			if (command !== "git") return { stdout: "", stderr: `${command}: not found`, code: 127 };
+			if (command !== "git")
+				return { stdout: "", stderr: `${command}: not found`, code: 127, killed: false, truncated: false };
 			const joined = args.join(" ");
 			if (joined === "rev-parse --show-toplevel") return ok(`${root}\n`);
 			if (args[0] === "rev-parse" && args.includes("--git-common-dir")) return ok(`${join(root, ".git")}\n`);

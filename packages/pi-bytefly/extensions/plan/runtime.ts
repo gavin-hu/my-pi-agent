@@ -27,6 +27,7 @@ import { toolResultDetails } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts"
 import { GIT_TOOL, PLAN_TOOL as PLAN_TOOL_NAME } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { createToolSetNarrowings } from "./tools/tool-set.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { createPlanStore, type PlanStore } from "./plans.ts";
 import { sameSections, reviewText, sectionDigests, type SectionDigest } from "./doc/digest.ts";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -112,6 +113,8 @@ export interface PlanRuntime {
 	restore(ctx: ExtensionContext): void;
 	/** Plan-file storage for the `write` and `present` actions. */
 	plans: PlanStore;
+	/** The repository seam this runtime forwards to its store and sweeps, when one was supplied. */
+	readonly repo?: StoreRepo;
 	/**
 	 * The four modules a call needs and registration does not: one loader each, so a target has
 	 * one `import()` literal and every site shares its first load.
@@ -271,7 +274,7 @@ export function planDeferred(): PlanDeferred {
 export function createPlanRuntime(
 	pi: ExtensionAPI,
 	policy: Pick<Policy, "allows">,
-	options: { entryPath?: string } = {},
+	options: { entryPath?: string; repo?: StoreRepo } = {},
 ): PlanRuntime {
 	let enabled = false;
 	/** The person's grant for this session's `enter`, replayed from the branch (#1455). */
@@ -286,7 +289,7 @@ export function createPlanRuntime(
 	/** The steps each approval appended, so the next approval can replace its own leftovers. */
 	const seededPlans = new Map<string, string[]>();
 	const deferred = planDeferred();
-	const plans = createPlanStore(pi, { deferred });
+	const plans = createPlanStore(pi, { deferred, ...(options.repo === undefined ? {} : { repo: options.repo }) });
 	// What plan mode hides is the registry's, and only names it hid itself come back: a list kept here
 	// would be a second memory of a set that has one owner (#1154).
 	const tools = createToolSetNarrowings(pi);
@@ -401,6 +404,7 @@ export function createPlanRuntime(
 			if (ctx) setStatus(ctx);
 		},
 		plans,
+		...(options.repo === undefined ? {} : { repo: options.repo }),
 		deferred,
 		isOwnTool,
 		lastPlanPath: () => lastPlanPath,

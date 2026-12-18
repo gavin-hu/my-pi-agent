@@ -26,6 +26,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { PLANS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import { readHostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
@@ -241,6 +242,8 @@ export interface BoardSessionOptions {
 	fingerprint?: () => string | undefined;
 	/** Test seam: the process whose bus record this session serves, so a suite drives a `/new`. */
 	pid?: number;
+	/** Test seam: the repository identity the board and bus open under, instead of asking git. */
+	repo?: StoreRepo;
 }
 
 /**
@@ -318,6 +321,7 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 				defer: options.defer,
 				...(agentDir === undefined ? {} : { agentDir }),
 				...(options.fingerprint === undefined ? {} : { fingerprint: options.fingerprint }),
+				...(options.repo === undefined ? {} : { repo: options.repo }),
 			}));
 	const session: BoardSession = {
 		defer: options.defer,
@@ -357,7 +361,10 @@ export function openBoardSession(pi: ExtensionAPI, options: BoardSessionOptions)
 			// this entry that defers the open, so two `import()`s cannot read a half-initialised namespace
 			// (#1193). It is not the store itself: a store that cannot open must not cost a session its
 			// roster.
-			return rememberLoad(busDirs, cwd, async () => (await openRound(pi, cwd, agentDir ?? getAgentDir())).dir);
+			return rememberLoad(busDirs, cwd, async () => {
+				const repo = options.repo === undefined ? {} : { repo: options.repo };
+				return (await openRound(pi, cwd, agentDir ?? getAgentDir(), repo)).dir;
+			});
 		},
 		async roster(cwd) {
 			// Loaded where it is read, like every other read here: a static import of the record

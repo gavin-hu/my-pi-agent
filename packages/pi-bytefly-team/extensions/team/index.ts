@@ -20,6 +20,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { registerMail, type SessionBusDeps } from "./mail/register.ts";
 import { registerMember, type TeamDeps } from "./member/register.ts";
 import { type BoardDeps, registerRound } from "./round.ts";
@@ -37,6 +38,8 @@ export interface TeamEntryDeps {
 	mail?: SessionBusDeps;
 	/** The membership: a window of its own. */
 	member?: TeamDeps;
+	/** Test seam: the repository identity every half opens under, instead of asking git. */
+	repo?: StoreRepo;
 }
 
 export default function team(pi: ExtensionAPI, deps: TeamEntryDeps = {}): void {
@@ -47,7 +50,8 @@ export default function team(pi: ExtensionAPI, deps: TeamEntryDeps = {}): void {
 	// The cards half first, because it is the one that hands the other its seam: `state` reads the seat,
 	// and the mail half publishes the verb that names it (#1607). Each half still reads its own old name
 	// inside its own gate, so switching one off closes exactly what it closed before.
-	const round = registerRound(pi, deps.board ?? {});
+	const repo = deps.repo === undefined ? {} : { repo: deps.repo };
+	const round = registerRound(pi, { ...(deps.board ?? {}), ...repo });
 	registerMail(pi, { ...(deps.mail ?? {}), doors: round.doors });
-	registerMember(pi, deps.member ?? {});
+	registerMember(pi, { ...(deps.member ?? {}), ...repo });
 }

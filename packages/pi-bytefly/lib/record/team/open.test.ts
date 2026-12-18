@@ -18,7 +18,7 @@ function countingPi(): { pi: Pi; calls: number } {
 	const pi: Pi = {
 		exec: async () => {
 			state.calls += 1;
-			return { stdout: "", stderr: "", code: 1 };
+			return { stdout: "", stderr: "", code: 1, killed: false, truncated: false };
 		},
 	};
 	return {

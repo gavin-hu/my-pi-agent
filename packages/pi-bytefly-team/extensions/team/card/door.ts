@@ -35,7 +35,8 @@ import { readFile, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
-import type { TeamLocation, TeamRepo } from "@gavin-hu/pi-bytefly/lib/record/team/open.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
+import type { TeamLocation } from "@gavin-hu/pi-bytefly/lib/record/team/open.ts";
 import type { BoardDeferred } from "../round.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -172,7 +173,7 @@ export async function openRound(
 	pi: Pick<ExtensionAPI, "exec">,
 	cwd: string,
 	agentDir: string,
-	options: { repo?: TeamRepo } = {},
+	options: { repo?: StoreRepo } = {},
 ): Promise<TeamLocation> {
 	const { openTeamStore } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
 	return openTeamStore(pi, cwd, agentDir, options);
@@ -187,19 +188,25 @@ export async function openRound(
 export async function openBoard(
 	pi: Pick<ExtensionAPI, "exec">,
 	cwd: string,
-	options: { agentDir?: string; fingerprint?: () => string | undefined; defer: BoardDeferred },
+	options: {
+		agentDir?: string;
+		fingerprint?: () => string | undefined;
+		defer: BoardDeferred;
+		/** A repository a caller already resolved, or a seam that says `fromGit: false`. */
+		repo?: StoreRepo;
+	},
 ): Promise<BoardStore> {
 	const agentDir = options.agentDir ?? getAgentDir();
 	// The identity two machines agree on, the one root the round files its state in, and any store an
 	// older build left under either earlier spelling taken across once — shared with the bus, the
 	// round's window and the footer (`lib/record/team/open.ts`).
 	const base = resolveEffectiveCwd(cwd);
-	const repo = await repoKeyFor(pi, base);
+	const repo = options.repo ?? (await repoKeyFor(pi, base));
 	const located = await openRound(pi, base, agentDir, { repo });
 	// Read at the call, not once per store: a setting written while this session runs has to be obeyed
 	// by the next board call. It is rooted at the repository's *checkout*: a worktree's `.pi/` holds no
 	// `bytefly.json`, so the settings a repository states are the ones both trees share.
-	const config = boardConfigReader(repo.settingsRoot, { agentDir });
+	const config = boardConfigReader(repo.settingsRoot ?? repo.root, { agentDir });
 	// The key is handed on rather than read off the directory it named: the bus files this repository's
 	// records under the same key, so the two must not disagree about it.
 	return createStore(located.dir, {
