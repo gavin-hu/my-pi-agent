@@ -27,7 +27,7 @@
 
 import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { attributeOf, FENCE, type DocItem, lineAttributeOf, scanDoc, sectionRange, topLevel } from "./scan.ts";
-import { sectionHeadings } from "./sections.ts";
+import { sectionHeadings } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import type { ShapeReader } from "./shape.ts";
 
 /** The keys a plan's opener may carry, and what each declares. */

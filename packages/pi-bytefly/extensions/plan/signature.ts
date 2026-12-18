@@ -18,9 +18,9 @@
 
 import { createHash } from "node:crypto";
 import { type DocSection, scanDoc } from "./doc/scan.ts";
-import { type SectionId, sectionIdOf, sectionTitle } from "./doc/sections.ts";
+import { type SectionId, sectionIdOf, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { sectionWords } from "./doc/words.ts";
-import { DIGEST_LENGTH } from "./ledger.ts";
+import { DIGEST_LENGTH } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 
 /** One section's text as the signature reads it: its author's words, by the plan's own parser. */
 export function signableText(section: DocSection): string {
@@ -42,7 +42,7 @@ export function sectionsOf(body: string): DocSection[] {
 /**
  * One digest per section, keyed by the section's id.
  *
- * The id and not the heading, which is the whole point of `doc/sections.ts`: a rename, a re-wrap or
+ * The id and not the heading, which is the whole point of `lib/record/plans/sections.ts`: a rename, a re-wrap or
  * a heading's inline markup cannot move a signature, and an approval taken before a rename still
  * covers the words it was taken over. A heading that is nobody's section — the writer's own `## Notes`
  * — is not signed, because an approval covers the sections a plan owes.

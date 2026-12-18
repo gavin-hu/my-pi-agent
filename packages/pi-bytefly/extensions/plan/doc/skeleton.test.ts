@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { planSkeleton, skeletonNotes, SKELETON_TITLE } from "./sections.ts";
-import { SECTION_TABLE } from "./sections.ts";
+import { planSkeleton, skeletonNotes, SKELETON_TITLE } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
+import { SECTION_TABLE } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 
 const SKELETON = planSkeleton();
 

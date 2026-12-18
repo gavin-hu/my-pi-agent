@@ -16,7 +16,7 @@ import { fenceLanguage, highlightLines } from "@gavin-hu/pi-bytefly/lib/base/hig
 import { codeBody, fenceInfo, planBlocks, type PlanBlock } from "../blocks.ts";
 import { beforeByBlock } from "../doc/diff.ts";
 import { type BandLine } from "../doc/contract.ts";
-import { sectionIdOf } from "../doc/sections.ts";
+import { sectionIdOf } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import {
 	blockChangeMarks,
 	pageRevision,
@@ -26,7 +26,7 @@ import {
 	taskMarker,
 } from "../doc/digest.ts";
 import type { PlacedNote } from "../doc/notes.ts";
-import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH } from "../ledger.ts";
+import { MAX_NOTE_LENGTH, MAX_NOTES, MAX_QUOTE_LENGTH } from "@gavin-hu/pi-bytefly/lib/record/plans/note.ts";
 import type { ApprovalEffects } from "../types.ts";
 import { planTitle } from "../plans.ts";
 import { FILE_GROUPS, type Primitive, groupOf, primitiveFor, rowOf } from "../render/primitives.ts";

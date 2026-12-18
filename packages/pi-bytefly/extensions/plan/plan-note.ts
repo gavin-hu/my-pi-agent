@@ -1,9 +1,9 @@
 /**
  * Plan notes: the one list a review writes, filed under the plan's own sections (pure).
  *
- * A note is not a comment in the margin. It names a section — the identity `doc/sections.ts` gives a
+ * A note is not a comment in the margin. It names a section — the identity `lib/record/plans/sections.ts` gives a
  * plan's parts, which outlives the heading — and, when the reader had words selected, the quote they
- * were looking at. The record lives in the plan's ledger (`PlanNote` in `./ledger.ts`), so the body
+ * were looking at. The record lives in the plan's ledger (`PlanNote` in `lib/record/plans/ledger.ts`), so the body
  * stays the plan's words: nothing a reviewer writes lands between the paragraphs it is about, and
  * every digest, signature and diff reads one text.
  *
@@ -20,11 +20,16 @@
  */
 
 import { hasSection } from "./doc/scan.ts";
-import { PLAN_SECTIONS, sectionById, sectionHeadings, type SectionId } from "./doc/sections.ts";
-import { type PlanNote, renderLedger } from "./ledger.ts";
+import {
+	PLAN_SECTIONS,
+	sectionById,
+	sectionHeadings,
+	type SectionId,
+} from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
+import { type PlanNote, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
+import { readPlanFile } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
 import type { NoteOutcomeState } from "./doc/notes.ts";
 import { noteKindOf, outcomeStatesFor } from "./doc/notes.ts";
-import { readPlanFile } from "./plan-file.ts";
 
 /** Why a note was refused: one sentence a caller shows, and the plan untouched. */
 export class NoteRefused extends Error {

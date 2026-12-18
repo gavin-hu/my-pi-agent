@@ -39,7 +39,7 @@ import {
 	tabPlaces,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
-import type { PlanState } from "./ledger.ts";
+import type { PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
 import type { SweepAnswer } from "./store-actions.ts";

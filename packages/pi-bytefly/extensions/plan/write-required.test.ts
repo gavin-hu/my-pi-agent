@@ -8,7 +8,12 @@
 
 import { describe, expect, test } from "bun:test";
 import { sectionProblems } from "./doc/contract.ts";
-import { LEGACY_LEDGER_MARKER, LEDGER_MARKER, LEDGER_SCHEMA, readLedger } from "./ledger.ts";
+import {
+	LEGACY_LEDGER_MARKER,
+	LEDGER_MARKER,
+	LEDGER_SCHEMA,
+	readLedger,
+} from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { composeSchemaTwo, type ComposeInput } from "./plan-compose.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { signatureMap } from "./signature.ts";

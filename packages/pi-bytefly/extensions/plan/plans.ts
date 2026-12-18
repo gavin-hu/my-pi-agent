@@ -19,7 +19,7 @@
  */
 
 import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
-import type { LedgerClose } from "./ledger.ts";
+import type { LedgerClose } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { join } from "node:path";
 import {
 	CONFIG_DIR_NAME,
@@ -40,7 +40,7 @@ import {
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
 import { extractChecks, extractPlanSteps, setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts";
-import type { PlanNote, PlanState } from "./ledger.ts";
+import type { PlanNote, PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { NoteOutcomeClaim } from "./plan-note.ts";
 import type { PlanDeferred } from "./types.ts";
 

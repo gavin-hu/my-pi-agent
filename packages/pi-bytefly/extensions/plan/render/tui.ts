@@ -48,7 +48,7 @@ import { plainRule, titleRule } from "@gavin-hu/pi-bytefly/lib/surface/tui/rules
 import { editorTheme, paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { taskMarker } from "../doc/digest.ts";
 import { actionHints, endingHints, type PlanViewMode, SCROLL_HINTS, SECTION_HINTS } from "./hints.ts";
-import { sectionIdOf } from "../doc/sections.ts";
+import { sectionIdOf } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import type { ReviewModel } from "../review/model.ts";
 import type { ApprovalEffects } from "../types.ts";
