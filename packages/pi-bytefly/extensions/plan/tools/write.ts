@@ -37,7 +37,7 @@ export interface WritePlanArgs {
 }
 
 export async function executeWrite(
-	pi: ExtensionAPI,
+	_pi: ExtensionAPI,
 	runtime: PlanRuntime,
 	args: WritePlanArgs,
 	ctx: ExtensionToolContext,
@@ -113,13 +113,10 @@ export async function executeWrite(
 		const moved = runtime.plans.takeNotice();
 		if (moved) ctx.ui.notify(moved, "info");
 		// The store's bound is kept here, not in `plans.ts`: a saved plan must not fail because a
-		// sweep did, so the pass is best-effort, bounded, and silent about itself.
-		await (await deferred.prune.get())
-			.sweepQuietly(pi, ctx.cwd, {
-				deferred,
-				...(runtime.repo === undefined ? {} : { repo: runtime.repo }),
-			})
-			.catch(() => undefined);
+		// sweep did, so the pass is best-effort, bounded, and silent about itself. The directory is
+		// the one `write` just resolved (a cache hit in the store), so this never re-asks git.
+		const storeDir = await runtime.plans.dirFor(ctx.cwd);
+		await (await deferred.prune.get()).sweepQuietly(storeDir, { cwd: ctx.cwd }).catch(() => undefined);
 		// A refinement says where the text it replaced went: a reviewer's comment that was
 		// carried to a block that moved can be checked against what she actually read.
 		const kept =
