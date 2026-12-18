@@ -27,11 +27,11 @@ import { renderCardCall, renderCardResult } from "./render.ts";
 /**
  * The card's description: what the noun is, and the verbs that act on it.
  *
- * It opens with the round's rule (`extensions/team/round/round.ts`), because the tools are registered in every session
- * and the one thing a session on no team must know is that the surface is closed and where the door is.
- * The rule is stated in the description and answered at the call (`card/call.ts`), from the same
- * sentence, so a model that plans against the text and a call that arrives without it are told the same
- * thing twice rather than two different things once.
+ * It opens with the round's rule (`extensions/team/round/round.ts`), because the tool is registered
+ * inactive on a loaded bus until this session joins and a stale call still meets the closed surface.
+ * The rule is stated in the description and answered at the call (`card/call.ts`) from the same
+ * sentence, so a model that plans against the text and a call that arrives without it are told the
+ * same thing twice rather than two different things once.
  *
  * Exported, with the guidelines and snippet, so the surface budget can
  * measure the text that is really registered instead of a second copy of it. The verbs are stated once,
@@ -78,9 +78,9 @@ export function registerTools(
 	pi.registerTool({
 		name: CARD_TOOL,
 		label: "Card",
-		// Registered active, like every tool this pack ships: the list answers whether the build has the
-		// surface, never whether this session may use it. What closes it is the sentence in the
-		// description and the refusal in `card/call.ts`, which share their words.
+		// Registered inactive: membership activates `card` on a solo board or after a join (#1869), and
+		// the description and `card/call.ts` refuse a stale call in the same words.
+		defaultActive: false,
 		description: CARD_DESCRIPTION,
 		promptSnippet: CARD_SNIPPET,
 		promptGuidelines: CARD_GUIDELINES,
