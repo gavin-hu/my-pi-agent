@@ -4,57 +4,62 @@
  * still holds a card in plan or execute.
  */
 
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { CARDS, openTuiBoard, type TuiBoardFixture } from "../../fixtures/board.ts";
+import { test } from "node:test";
+import { CARDS, withBoard } from "../../fixtures/board.ts";
+import { CASE_TIMEOUT_MS } from "../../fixtures/pi.ts";
 
-describe("the person's pen on the terminal board", () => {
-	let fixture: TuiBoardFixture;
+test("holds a card with the person's reason and lifts it back to its derived lane", {
+	timeout: CASE_TIMEOUT_MS,
+}, async () => {
+	await withBoard(
+		{
+			caseName: "board-hold-lift",
+			turns: [
+				{
+					prompt: "take the flow card",
+					steps: [{ toolCall: { name: "card", args: { action: "take", id: "$cards.flow" } } }],
+				},
+			],
+		},
+		async (session, facts) => {
+			const id = facts.cards.flow;
+			const why = "waiting on legal";
+			await session.prompt("take the flow card");
 
-	beforeEach(async () => {
-		fixture = await openTuiBoard();
-	});
+			await session.command(`/board hold ${id} --why ${why}`);
+			await session.waitText(`board: #${id} is held`);
 
-	afterEach(async () => {
-		await fixture?.close();
-	});
+			await session.command("/board");
+			await session.waitText(`blocked: ${why}`);
+			await session.expectText(CARDS.flow);
 
-	test("holds a card with the person's reason and lifts it back to its derived lane", async () => {
-		const board = fixture.board;
-		const id = fixture.ids.flow;
-		const why = "waiting on legal";
-		await board.callCard({ action: "take", id });
+			await session.command(`/board lift ${id}`);
+			await session.waitText(`board: #${id} is lifted — back in plan.`);
 
-		const held = await board.hold(id, why);
-		expect(held.notices.at(-1)?.message).toContain(`board: #${id} is held`);
-		expect(board.text()).toContain(`board: #${id} is held`);
+			await session.command("/board");
+			await session.waitText(CARDS.flow);
+			await session.expectText(`blocked: ${why}`, { not: true });
+		},
+	);
+});
 
-		await board.showRecord(id);
-		let frame = board.text();
-		expect(frame).toContain(`#${id} blocked`);
-		expect(frame).toContain(CARDS.flow);
-		expect(frame).toContain(`blocked: ${why}`);
-		board.closeRecord();
-
-		const lifted = await board.lift(id);
-		expect(lifted.notices.at(-1)?.message).toContain(`board: #${id} is lifted — back in plan.`);
-		expect(board.text()).toContain(`board: #${id} is lifted — back in plan.`);
-
-		await board.showRecord(id);
-		frame = board.text();
-		expect(frame).toContain(`#${id} plan`);
-		expect(frame).toContain(CARDS.flow);
-		expect(frame).not.toContain(`blocked: ${why}`);
-	});
-
-	test("/next refuses while this session holds a card in plan", async () => {
-		const board = fixture.board;
-		const id = fixture.ids.flow;
-
-		await board.callCard({ action: "take", id });
-		await board.next();
-
-		const frame = board.text();
-		expect(frame).toContain(`next: #${id} in plan is still yours`);
-		expect(frame).toContain(`card release ${id}`);
-	});
+test("/next refuses while this session holds a card in plan", { timeout: CASE_TIMEOUT_MS }, async () => {
+	await withBoard(
+		{
+			caseName: "board-next-refuses",
+			turns: [
+				{
+					prompt: "take the flow card",
+					steps: [{ toolCall: { name: "card", args: { action: "take", id: "$cards.flow" } } }],
+				},
+			],
+		},
+		async (session, facts) => {
+			const id = facts.cards.flow;
+			await session.prompt("take the flow card");
+			await session.command("/next");
+			await session.waitText(`next: #${id} in plan is still yours`);
+			await session.expectText(`card release ${id}`);
+		},
+	);
 });

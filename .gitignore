@@ -30,3 +30,5 @@ Desktop.ini
 # Playwright Test output: failure screenshots and first-retry traces
 test-results/
 playwright-report/
+# tui-e2e failure artifacts and traces
+tui-e2e/artifacts/

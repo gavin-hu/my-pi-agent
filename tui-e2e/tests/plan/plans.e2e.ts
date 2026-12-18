@@ -1,74 +1,90 @@
 /**
- * The `/plans` store screen in a headless `pi-tui` frame: the lane list, Enter into a read-only
- * view with no signing keys, Esc back to the list, and `d` deleting only after its y/N confirm.
+ * The `/plans` store screen in a real Pi terminal: the lane list, Enter into a read-only view with
+ * no signing keys, Esc back to the list, and `d` deleting only after its y/N confirm.
  */
 
+import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { PLAN_ENTER_ONCE } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
-import { openTuiPlan, planBody, type TuiPlanFixture } from "../../fixtures/plan.ts";
-import type { ToolExchange } from "../../harness/host.ts";
+import { test } from "node:test";
+import { CASE_TIMEOUT_MS } from "../../fixtures/pi.ts";
+import { planBody, withPlan } from "../../fixtures/plan.ts";
 
-function pathOf(exchange: ToolExchange): string {
-	const details = exchange.result.details as { path?: string };
-	if (details.path === undefined) throw new Error(`the plan write answered no path: ${exchange.text}`);
-	return details.path;
-}
+test("opens the lane list, reads a plan without signing keys, and deletes only after its confirm", {
+	timeout: CASE_TIMEOUT_MS,
+}, async () => {
+	await withPlan(
+		{
+			caseName: "plans-store",
+			turns: [
+				{
+					prompt: "enter plan mode",
+					steps: [{ toolCall: { name: "plan", args: { action: "enter" } } }],
+				},
+				{
+					prompt: "write the alpha plan",
+					steps: [
+						{
+							toolCall: {
+								name: "plan",
+								args: { action: "write", title: "Alpha plan", body: planBody({ title: "Alpha plan" }) },
+							},
+						},
+					],
+				},
+				{
+					prompt: "leave plan mode",
+					steps: [{ toolCall: { name: "plan", args: { action: "exit" } } }],
+				},
+			],
+		},
+		async (session) => {
+			const entered = await session.startPrompt("enter plan mode");
+			await session.waitText("Allow once");
+			await session.press("Enter");
+			await session.ack(entered);
 
-describe("the terminal plans store", () => {
-	let fixture: TuiPlanFixture;
+			await session.prompt("write the alpha plan");
+			await session.waitText("Saved plan");
+			const path = session.state.vars().lastPlan;
+			assert.equal(typeof path, "string");
+			if (typeof path !== "string") throw new Error("the plan write recorded no path");
 
-	beforeEach(async () => {
-		fixture = await openTuiPlan();
-	});
+			await session.prompt("leave plan mode");
+			assert.equal(existsSync(path), true);
 
-	afterEach(async () => {
-		await fixture?.close();
-	});
+			await session.command("/plans");
+			await session.waitText("Plans · Unsigned");
+			await session.expectText("Alpha plan");
 
-	test("opens the lane list, reads a plan without signing keys, and deletes only after its confirm", async () => {
-		const { host, plan } = fixture;
-		host.setSelect(PLAN_ENTER_ONCE);
-		await plan.enter();
-		const written = await plan.write("Alpha plan", planBody({ title: "Alpha plan" }));
-		const path = pathOf(written);
-		await plan.exit();
-		expect(existsSync(path)).toBe(true);
+			await session.press("Enter");
+			await session.waitText("Plan · alpha-plan");
+			await session.expectText("The change lands.");
+			await session.expectText("Esc back");
+			await session.expectText("w browser");
+			await session.expectText("a approve", { not: true });
+			await session.expectText("r refine", { not: true });
+			await session.expectText("x exit plan", { not: true });
+			await session.press("a");
+			await session.expectText("Plan · alpha-plan");
 
-		const running = plan.startCommand("plans");
-		await plan.waitFor("Plans · Unsigned");
-		expect(plan.text()).toContain("Alpha plan");
+			await session.press("Escape");
+			await session.waitText("Plans · Unsigned");
+			await session.expectText("Alpha plan");
 
-		plan.press("\r");
-		await plan.waitFor("Plan · alpha-plan");
-		expect(plan.text()).toContain("Alpha plan");
-		expect(plan.text()).toContain("The change lands.");
-		expect(plan.text()).toContain("Esc back");
-		expect(plan.text()).toContain("w browser");
-		expect(plan.text()).not.toContain("a approve");
-		expect(plan.text()).not.toContain("r refine");
-		expect(plan.text()).not.toContain("x exit plan");
-		plan.press("a");
-		expect(plan.text()).toContain("Plan · alpha-plan");
+			await session.press("d");
+			await session.waitText("? y/N");
+			await session.expectText("Delete ");
+			await session.press("n");
+			assert.equal(existsSync(path), true);
+			await session.expectText("Alpha plan");
 
-		plan.press("\x1b");
-		await plan.waitFor("Plans · Unsigned");
-		expect(plan.text()).toContain("Alpha plan");
+			await session.press("d");
+			await session.waitText("? y/N");
+			await session.press("y");
+			await session.waitText("No plans yet");
+			assert.equal(existsSync(path), false);
 
-		plan.press("d");
-		await plan.waitFor("? y/N");
-		expect(plan.text()).toContain("Delete ");
-		plan.press("n");
-		expect(existsSync(path)).toBe(true);
-		expect(plan.text()).toContain("Alpha plan");
-
-		plan.press("d");
-		await plan.waitFor("? y/N");
-		plan.press("y");
-		await plan.waitFor("No plans yet");
-		expect(existsSync(path)).toBe(false);
-
-		plan.press("\x1b");
-		await running;
-	});
+			await session.press("Escape");
+		},
+	);
 });
