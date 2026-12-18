@@ -8,7 +8,7 @@
 
 import { describe, expect, test, harness } from "../../fixtures/test.ts";
 import type { Page } from "@playwright/test";
-import { type BrowseServer, browseRoot, mountBrowse } from "../../fixtures/browse.ts";
+import { type BrowseServer, browseRoot, BROWSE_PAINT_MS, mountBrowse } from "../../fixtures/browse.ts";
 import { boxLeft, contentLeft, lineLefts, type Reading, rowBox, subjectReading } from "../../fixtures/dom.ts";
 
 describe("the frame's breakpoints", () => {
@@ -88,19 +88,21 @@ describe("the frame's breakpoints", () => {
 			const viewed = globalThis as unknown as { document: { fonts?: { ready: Promise<unknown> } } };
 			return viewed.document.fonts === undefined ? true : viewed.document.fonts.ready.then(() => true);
 		});
-		await page.waitForFunction(
-			() => {
-				const viewed = globalThis as unknown as Viewed;
-				const root = viewed.document.documentElement;
-				const height = root.scrollHeight;
-				const last = Number(root.dataset.settleHeight ?? -1);
-				root.dataset.settleHeight = String(height);
-				root.dispatchEvent(new viewed.Event("resize"));
-				return height === last;
-			},
-			undefined,
-			{ polling: 120, timeout: 10_000 },
-		);
+		await expect
+			.poll(
+				() =>
+					page.evaluate(() => {
+						const viewed = globalThis as unknown as Viewed;
+						const root = viewed.document.documentElement;
+						const height = root.scrollHeight;
+						const last = Number(root.dataset.settleHeight ?? -1);
+						root.dataset.settleHeight = String(height);
+						root.dispatchEvent(new viewed.Event("resize"));
+						return height === last;
+					}),
+				{ timeout: 10_000, intervals: [120] },
+			)
+			.toBe(true);
 	}
 
 	function readFrame(): Frame {
@@ -145,7 +147,7 @@ describe("the frame's breakpoints", () => {
 		const page = await harness().newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(url, { waitUntil: "load" });
-			await page.waitForSelector(".bf-pane__column", { state: "visible" });
+			await expect(page.locator(".bf-pane__column")).toBeVisible({ timeout: BROWSE_PAINT_MS });
 			await untilStable(page);
 			return await page.evaluate(readFrame);
 		} finally {
@@ -252,7 +254,7 @@ describe("the frame's breakpoints", () => {
 			const page = await harness().newPage({ viewport: { width: WIDE, height: 900 }, deviceScaleFactor: 1 });
 			try {
 				await page.goto(new URL("view/README.md", server.url).toString(), { waitUntil: "load" });
-				await page.waitForSelector(".bf-md > pre code", { state: "visible" });
+				await expect(page.locator(".bf-md > pre code")).toBeVisible({ timeout: BROWSE_PAINT_MS });
 				await untilStable(page);
 				const paragraph = await rowBox(page, ".bf-md > p");
 				const fence = await contentLeft(page, ".bf-md > pre code");
@@ -280,7 +282,7 @@ describe("a folded code row", () => {
 		const page = await harness().newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(new URL("view/src/long.ts", server.url).toString(), { waitUntil: "load" });
-			await page.waitForSelector(ROW, { state: "attached" });
+			await expect(page.locator(ROW).first()).toBeAttached({ timeout: BROWSE_PAINT_MS });
 			return await lineLefts(page, ROW);
 		} finally {
 			await page.close();
@@ -326,7 +328,7 @@ describe("the identity row's subject", () => {
 		const page = await harness().newPage({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(server.url, { waitUntil: "load" });
-			await page.waitForSelector(SUBJECT, { state: "visible" });
+			await expect(page.locator(SUBJECT)).toBeVisible({ timeout: BROWSE_PAINT_MS });
 			return await subjectReading(page, SUBJECT);
 		} finally {
 			await page.close();

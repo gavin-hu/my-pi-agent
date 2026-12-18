@@ -23,7 +23,14 @@ const KEY = "codebase-view";
 const TREE = "nav.bf-tree";
 
 describe("the bare landing", () => {
-	async function openLanding(address: string, stored: string | undefined): Promise<{ path: string; tree: number }> {
+	type LandingKind = "tree" | "review";
+
+	async function openLanding(
+		address: string,
+		stored: string | undefined,
+		path: string,
+		kind: LandingKind,
+	): Promise<{ path: string; tree: number }> {
 		const page = await harness().newPage({ viewport: { width: 1280, height: 900 } });
 		try {
 			if (stored !== undefined) {
@@ -32,7 +39,9 @@ describe("the bare landing", () => {
 				);
 			}
 			await page.goto(address, { waitUntil: "load" });
-			await page.waitForSelector("h1", { state: "attached", timeout: 2000 }).catch(() => undefined);
+			await expect(page).toHaveURL((url) => url.pathname === path, { timeout: BROWSE_PAINT_MS });
+			if (kind === "tree") await expect(page.locator(TREE)).toHaveCount(1, { timeout: BROWSE_PAINT_MS });
+			else await expect(page.locator(TREE)).toHaveCount(0, { timeout: BROWSE_PAINT_MS });
 			return { path: new URL(page.url()).pathname, tree: await page.locator(TREE).count() };
 		} finally {
 			await page.close();
@@ -53,7 +62,7 @@ describe("the bare landing", () => {
 	test("a reader with nothing stored lands on the tree", async () => {
 		await withServer(async (server) => {
 			const landing = new URL(`${viewHref(BROWSE)}/`, server.origin).toString();
-			const at = await openLanding(`${landing}?opening=none`, undefined);
+			const at = await openLanding(`${landing}?opening=none`, undefined, "/code/", "tree");
 			expect(at.path).toBe("/code/");
 			expect(at.tree).toBe(1);
 		});
@@ -62,7 +71,7 @@ describe("the bare landing", () => {
 	test("a reader whose last view was the diff lands on the diff, without the tree", async () => {
 		await withServer(async (server) => {
 			const landing = new URL(`${viewHref(BROWSE)}/`, server.origin).toString();
-			const at = await openLanding(`${landing}?opening=stored`, "review");
+			const at = await openLanding(`${landing}?opening=stored`, "review", "/code/review", "review");
 			expect(at.path).toBe("/code/review");
 			expect(at.tree).toBe(0);
 		});
@@ -71,7 +80,7 @@ describe("the bare landing", () => {
 	test("a reader whose last view was the tree lands on the tree's own door", async () => {
 		await withServer(async (server) => {
 			const landing = new URL(`${viewHref(BROWSE)}/`, server.origin).toString();
-			const at = await openLanding(`${landing}?opening=browse`, "browse");
+			const at = await openLanding(`${landing}?opening=browse`, "browse", "/code/browse", "tree");
 			expect(at.path).toBe("/code/browse");
 			expect(at.tree).toBe(1);
 		});
@@ -79,7 +88,12 @@ describe("the bare landing", () => {
 
 	test("an address that already names a view is left alone", async () => {
 		await withServer(async (server) => {
-			const at = await openLanding(new URL("review?opening=asked", server.url).toString(), "browse");
+			const at = await openLanding(
+				new URL("review?opening=asked", server.url).toString(),
+				"browse",
+				"/code/review",
+				"review",
+			);
 			expect(at.path).toBe("/code/review");
 			expect(at.tree).toBe(0);
 		});
@@ -105,13 +119,13 @@ describe("the card head's menu", () => {
 		const page = await harness().newPage({ viewport: { width: PHONE, height: 800 }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(new URL("view/README.md", server.url).toString(), { waitUntil: "load" });
-			await page.waitForSelector(TRIGGER, { state: "visible" });
+			await expect(page.locator(TRIGGER)).toBeVisible({ timeout: BROWSE_PAINT_MS });
 			const row = await rowBox(page, ".browse-head-actions");
 			expect(row.clipped).toBe(0);
 
 			await page.focus(TRIGGER);
 			await page.keyboard.press("Enter");
-			await page.waitForSelector(PANEL, { state: "visible" });
+			await expect(page.locator(PANEL)).toBeVisible({ timeout: BROWSE_PAINT_MS });
 
 			const panel = await rowBox(page, PANEL);
 			const bar = await rowBox(page, ".bf-app__ctl");
@@ -143,13 +157,13 @@ describe("the card head's menu", () => {
 		try {
 			const url = new URL("view/README.md", server.url).toString();
 			await finger.goto(url, { waitUntil: "load" });
-			await finger.waitForSelector(TRIGGER, { state: "visible" });
+			await expect(finger.locator(TRIGGER)).toBeVisible({ timeout: BROWSE_PAINT_MS });
 			const touched = await finger.locator(TRIGGER).boundingBox();
 			expect(Math.round(touched?.width ?? 0), "a thumb gets 44 across").toBeGreaterThanOrEqual(44);
 			expect(Math.round(touched?.height ?? 0), "and 44 down").toBeGreaterThanOrEqual(44);
 
 			await desk.goto(url, { waitUntil: "load" });
-			await desk.waitForSelector(TRIGGER, { state: "visible" });
+			await expect(desk.locator(TRIGGER)).toBeVisible({ timeout: BROWSE_PAINT_MS });
 			const moused = await desk.locator(TRIGGER).boundingBox();
 			expect(Math.round(moused?.width ?? 0), "a mouse keeps a box under the finger's 44").toBeLessThan(44);
 		} finally {
@@ -178,17 +192,9 @@ describe("the palette's empty state", () => {
 			await browse.openPalette();
 			const before = await textOf(page, ".bf-dialog__status");
 			await browse.search(query);
-			await page.waitForFunction(
-				(previous) => {
-					const doc = (
-						globalThis as unknown as { document: { querySelector(s: string): { textContent: string } | null } }
-					).document;
-					const text = doc.querySelector(".bf-dialog__status")?.textContent ?? "";
-					return text !== "" && !text.startsWith("Searching") && text !== previous;
-				},
-				before,
-				{ timeout: BROWSE_PAINT_MS },
-			);
+			const status = page.locator(".bf-dialog__status");
+			await expect(status).not.toHaveText(before, { timeout: BROWSE_PAINT_MS });
+			await expect(status).toHaveText(/^(?!Searching)[\s\S]+$/, { timeout: BROWSE_PAINT_MS });
 			const [text, row] = await Promise.all([textOf(page, ".bf-dialog__status"), rowBox(page, ".bf-dialog__status")]);
 			return { text, clipped: row.clipped > 1, height: Math.round(row.height) };
 		} finally {
@@ -278,7 +284,6 @@ describe("the sidebar's reveal", () => {
 		open?: boolean;
 		scrollTop: number;
 	}
-	type Box = { document: { querySelector(selector: string): Laid | null } };
 
 	function readPlace(box: string): string {
 		return `(function () {
@@ -313,7 +318,7 @@ describe("the sidebar's reveal", () => {
 		const page = await harness().newPage({ viewport: { width, height: HEIGHT }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(new URL(`view/${rel}`, server.url).toString(), { waitUntil: "load" });
-			await page.waitForSelector(ROW, { state: "attached" });
+			await expect(page.locator(ROW)).toBeAttached({ timeout: BROWSE_PAINT_MS });
 			return (await page.evaluate(readPlace(box))) as Place;
 		} finally {
 			await page.close();
@@ -365,16 +370,13 @@ describe("the sidebar's reveal", () => {
 			const page = await harness().newPage({ viewport: { width: BAND, height: HEIGHT }, deviceScaleFactor: 1 });
 			try {
 				await page.goto(new URL("view/sub/zzz.txt", server.url).toString(), { waitUntil: "load" });
-				await page.waitForSelector(ROW, { state: "attached" });
+				await expect(page.locator(ROW)).toBeAttached({ timeout: BROWSE_PAINT_MS });
 				await page.click(SUMMARY);
-				await page.waitForFunction(
-					(selector: string) => {
-						const box = (globalThis as unknown as Box).document.querySelector(selector);
-						return box !== null && box.open === true && box.scrollTop > 0;
-					},
-					SIDEBAR,
-					{ timeout: 5_000 },
-				);
+				const sidebar = page.locator(SIDEBAR);
+				await expect(sidebar).toHaveJSProperty("open", true, { timeout: 5_000 });
+				await expect
+					.poll(() => sidebar.evaluate((node) => (node as unknown as Laid).scrollTop), { timeout: 5_000 })
+					.toBeGreaterThan(0);
 				const place = (await page.evaluate(readPlace(SIDEBAR))) as Place;
 				expect(place.open).toBe(true);
 				expect(place.boxHeight).toBeGreaterThan(0);
@@ -395,7 +397,7 @@ describe("the tree's change marks", () => {
 
 	async function expandRow(server: BrowseServer, folder: string, child: string): Promise<Page> {
 		const page = await openBrowseTab(server.url, { width: 1280, height: 800 });
-		await page.waitForSelector("#live-state", { state: "visible" });
+		await expect(page.locator("#live-state")).toBeVisible({ timeout: BROWSE_PAINT_MS });
 		await new BrowsePage(page).expandFolder(folder, child);
 		return page;
 	}

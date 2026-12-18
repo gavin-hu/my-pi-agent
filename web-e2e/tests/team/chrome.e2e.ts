@@ -11,7 +11,7 @@ import { UNTOUCHED_MS } from "@gavin-hu/pi-bytefly-team/extensions/team/board/ro
 import type { Page } from "@playwright/test";
 import { NOW, openTeamBoard, type TeamBoardSession } from "../../fixtures/board.ts";
 import { LEAD, seedWorkingBoard, untouchedExecution } from "../../fixtures/board-fixture.ts";
-import { drawn, typeFilter } from "../../fixtures/dom.ts";
+import { typeFilter } from "../../fixtures/dom.ts";
 
 /** A long paint budget, kept for the browser-geometry waits the old suites held. */
 const PAINT_MS = 10_000;
@@ -155,7 +155,7 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 		};
 
 		beforeEach(async () => {
-			session = await openTeamBoard({ display, retryMs: 50 });
+			session = await openTeamBoard({ display });
 		});
 
 		test("offers the one action it leaves, and names the state", async () => {
@@ -326,17 +326,6 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 			// At 620 the meta has to wrap under the title; the title still may not clip, and the
 			// pinned close still belongs to the panel.
 			await page.setViewportSize({ width: 620, height: 900 });
-			await page.waitForFunction(
-				(previous) => {
-					const doc = globalThis as unknown as {
-						document: { querySelector(selector: string): { clientWidth: number } | null };
-					};
-					const panel = doc.document.querySelector(".board-dialog__panel");
-					return panel !== null && panel.clientWidth < previous;
-				},
-				wide.panel.clientWidth,
-				{ timeout: PAINT_MS },
-			);
 			const narrow = await page.evaluate(BOXES);
 			expect(narrow.title.scrollWidth).toBeLessThanOrEqual(narrow.title.clientWidth);
 			expect(narrow.close.right).toBeLessThanOrEqual(narrow.panel.right);
@@ -390,7 +379,6 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 			await page.setViewportSize({ width: 320, height: 720 });
 			await typeFilter(page, "invoice");
 			await expect(board.filterClear()).toBeVisible();
-			await drawn(page);
 			const field = await boxOf(page, "#board-quick-open");
 			const clear = await boxOf(page, "#board-filter-clear");
 			// One line, by the boxes: their tops are within a box of each other, and the × starts
@@ -487,7 +475,6 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 			// The frame is injected rather than seeded: the clauses only read `view.round`, and the
 			// branch this proves is the drawing, not the round. Two pools and three sweepable cards.
 			const page = session.page.page;
-			await drawn(page);
 			const read = await page.evaluate(() => {
 				const dom = globalThis as unknown as {
 					document: { querySelectorAll(selector: string): ArrayLike<unknown> };
@@ -572,7 +559,6 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 
 		test("says what is wrong with the lane, and stays quiet about a healthy one", async () => {
 			const page = session.page.page;
-			await drawn(page);
 			await expect(executeFoot(page)).toContainText(/\d+ stranded/);
 			// The pool is a pool: its count is the head's, and unowned cards are not a fault.
 			await expect(page.locator('.board-lane[data-lane="backlog"] .board-lane__foot')).toBeHidden();
@@ -580,13 +566,13 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 
 		test("a lane with nothing wrong draws no paragraph, rather than an empty one", async () => {
 			const page = session.page.page;
-			await drawn(page);
+			await expect(executeFoot(page)).toContainText(/\d+ stranded/);
 			expect(await page.locator(".board-lane__foot[hidden]").count()).toBeGreaterThan(0);
 		});
 
 		test("the count carries the ink and the word beside it is muted", async () => {
 			const page = session.page.page;
-			await drawn(page);
+			await expect(executeFoot(page)).toContainText(/\d+ stranded/);
 			const colours = await page.evaluate(() => {
 				const dom = globalThis as unknown as {
 					document: {
@@ -606,7 +592,7 @@ describe("the board chrome — chrome, tabs, header-behaviour, lane-heads and fo
 
 		test("the foot's text sits on the cards' text edge", async () => {
 			const page = session.page.page;
-			await drawn(page);
+			await expect(executeFoot(page)).toContainText(/\d+ stranded/);
 			const x = await page.evaluate(() => {
 				const dom = globalThis as unknown as {
 					document: {

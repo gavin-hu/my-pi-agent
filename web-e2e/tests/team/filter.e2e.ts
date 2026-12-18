@@ -5,14 +5,13 @@
  * `packages/pi-bytefly-team/extensions/team/view/filter-behaviour.test.ts`: the bar's prompt line
  * opens the palette, `/` and Ctrl/Cmd+K open it, a query narrows the lanes and ranks the list, Enter
  * opens a card in a hidden or folded lane, Esc keeps the query and clears it on the next press, and
- * the same query filters the desk on the mails tab. Each case gets a fresh seeded board and session;
+ * the same query filters the desk on the mails tab. Each case gets a freshly seeded board and session;
  * the browser is shared by the file.
  */
 
 import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
 import { seedWorkingBoard } from "../../fixtures/board-fixture.ts";
 import { type TeamBoardSession, openTeamBoard } from "../../fixtures/board.ts";
-import { drawn } from "../../fixtures/dom.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
 const NOW = 1_760_000_000_000;
@@ -98,7 +97,7 @@ describe("the quick open", () => {
 	test("opens the card under the cursor, from a lane the narrow layout is hiding", async () => {
 		const board = session.page;
 		await board.page.setViewportSize({ width: 860, height: 900 });
-		await drawn(board.page);
+		await expect(board.picker()).toBeVisible();
 		// One lane at a time below the picker's width, and the board opens on Backlog: the card
 		// this query names is drawn nowhere until the reveal puts its lane in front of the reader.
 		await filterTo(board, "webhook");

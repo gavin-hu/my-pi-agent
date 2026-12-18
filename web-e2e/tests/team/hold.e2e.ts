@@ -6,13 +6,14 @@
  * "a frame that never comes reds on the frame's own count, not on the paint budget" retires with
  * the old `awaitFrame`/`frames` frame-counter helper and is not carried here.
  *
- * Each case opens its own board, server and page in one browser process per file, so a write or a
- * rename one case makes never reaches the next.
+ * Each case opens its own seeded board and page over the worker mount in one browser process per
+ * file, so a write or a rename one case makes never reaches the next.
  */
 
 import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
 import type { Page } from "@playwright/test";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
+import { CHANGE_MS } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { NOW, openTeamBoard, type TeamBoardSession } from "../../fixtures/board.ts";
 import { advance, CORE, LEAD, seedWorkingBoard, TEST_CONTRACT } from "../../fixtures/board-fixture.ts";
@@ -20,9 +21,6 @@ import { type ElementLike, focusedId } from "../../fixtures/dom.ts";
 
 /** How long a visible fact the page owes may take to appear. */
 const WAIT_MS = 10_000;
-
-/** The short clock pair repaint.test.ts drove the page on: the mark leaves in half a second. */
-const SHORT_PERIODS = { changeMs: 500, ageTickMs: 100 } as const;
 
 /** The card the working fixture leaves in `execute`, held by `billing-core`. */
 const HELD = '[data-card="3"]';
@@ -180,18 +178,14 @@ async function isolated(page: Page): Promise<boolean> {
 	});
 }
 
-/** The ids wearing the change mark, in the order the page draws them. */
-async function changed(page: Page): Promise<string[]> {
-	return page
-		.locator("#board-lanes [data-changed]")
-		.evaluateAll((nodes) =>
-			Array.from(nodes as unknown as ArrayLike<ElementLike>, (node) => node.getAttribute("data-card") ?? ""),
-		);
-}
-
 /** Wait until exactly these cards wear the mark, on the attribute rather than on a sleep. */
 async function marks(page: Page, ids: readonly string[]): Promise<void> {
-	await expect.poll(() => changed(page), { timeout: WAIT_MS }).toEqual(ids);
+	await expect(page.locator("#board-lanes [data-changed]")).toHaveCount(ids.length, { timeout: WAIT_MS });
+	for (const id of ids) {
+		await expect(page.locator(`#board-lanes .bf-row[data-card="${id}"]`)).toHaveAttribute("data-changed", "true", {
+			timeout: WAIT_MS,
+		});
+	}
 }
 
 /** One card row's computed ring and paper, read for the ring case. */
@@ -268,7 +262,8 @@ describe("a frame holds and repaints the team board", () => {
 			const notesBefore = await page.textContent('[data-card="1"] .board-row__notes');
 			await session.mutate("1", { kind: "note", text: "read by a peer" }, LEAD, NOW + 2_000);
 			// The written card's own face says the frame landed: its note count moved.
-			await expect.poll(() => page.textContent('[data-card="1"] .board-row__notes')).not.toBe(notesBefore);
+			await expect(page.locator('[data-card="1"] .board-row__notes')).toContainText("2 notes", { timeout: WAIT_MS });
+			expect(notesBefore).toBe("1 note");
 			// The neighbour is the node it was, and the reader's selection is still on it.
 			expect(await heldTitle(page, "2")).toBe(true);
 			expect(await selectedText(page)).toBe(before);
@@ -303,7 +298,8 @@ describe("a frame holds and repaints the team board", () => {
 			// the reader is on is the node it was.
 			const notesBefore = await page.textContent('[data-card="2"] .board-row__notes');
 			await session.mutate("2", { kind: "note", text: "read by a peer" }, LEAD, NOW + 4_000);
-			await expect.poll(() => page.textContent('[data-card="2"] .board-row__notes')).not.toBe(notesBefore);
+			await expect(page.locator('[data-card="2"] .board-row__notes')).toContainText("2 notes", { timeout: WAIT_MS });
+			expect(notesBefore).toBe("1 note");
 			expect(await railHeld(page)).toBe(true);
 			// A card arrives in the pool: the count moves, the rail is rebuilt, and the focus comes back
 			// to the place the reader was on rather than to the top of the page.
@@ -335,7 +331,8 @@ describe("a frame holds and repaints the team board", () => {
 			// A note on another card is the board's news, not this record's.
 			const notesBefore = await page.textContent('[data-card="1"] .board-row__notes');
 			await session.mutate("1", { kind: "note", text: "read by a peer" }, LEAD, NOW + 6_000);
-			await expect.poll(() => page.textContent('[data-card="1"] .board-row__notes')).not.toBe(notesBefore);
+			await expect(page.locator('[data-card="1"] .board-row__notes')).toContainText("2 notes", { timeout: WAIT_MS });
+			expect(notesBefore).toBe("1 note");
 			expect(await dialogHeld(page)).toBe(true);
 			expect(await selectedText(page)).toBe(before);
 			// A note on the open card is the record's own: the panel follows it.
@@ -351,7 +348,6 @@ describe("a frame holds and repaints the team board", () => {
 			session = await openTeamBoard({
 				now: () => NOW,
 				seed: seedRepaintBoard,
-				periods: SHORT_PERIODS,
 			});
 		});
 
@@ -465,6 +461,7 @@ describe("a frame holds and repaints the team board", () => {
 			await session.store.create({ title: "Settle refunds nightly", paths: [] }, LEAD, NOW + 11_000);
 			await marks(page, ["6"]);
 			// The window is a breath, not a state: the board goes quiet and the mark leaves.
+			await page.clock.fastForward(CHANGE_MS);
 			await marks(page, []);
 		});
 
@@ -480,13 +477,10 @@ describe("a frame holds and repaints the team board", () => {
 			await advance(session.store, executing.id, "execute", { owner: CORE }, NOW + 39_500);
 			const selector = card.replace("%s", executing.id);
 			await expect(page.locator(selector)).toBeVisible();
-			// The card arrived a moment ago, so it is news itself: wait for its ring to go, so what this
-			// case reads is the card at rest rather than the mark it was born with.
-			await expect
-				.poll(async () => (await readStyle(page, selector)).outlineStyle, {
-					timeout: WAIT_MS,
-				})
-				.toBe("none");
+			// The card arrived a moment ago, so it is news itself: fast-forward its window away,
+			// so what this case reads is the card at rest rather than the mark it was born with.
+			await page.clock.fastForward(CHANGE_MS);
+			await expect(page.locator(selector)).not.toHaveAttribute("data-changed", "true");
 			const resting = await readStyle(page, selector);
 			// The note is the holder's: a card in a lane with an owner refuses anyone else's, and this card
 			// was walked to Execute by billing-core.
@@ -502,11 +496,7 @@ describe("a frame holds and repaints the team board", () => {
 			expect(marked.outlineColor).not.toBe(marked.background);
 			expect(marked.offset).toBe("-2px");
 			// And the state leaves no ring behind once the window closes.
-			await expect
-				.poll(async () => (await readStyle(page, selector)).outlineStyle, {
-					timeout: WAIT_MS,
-				})
-				.toBe("none");
+			await page.clock.fastForward(CHANGE_MS);
 			await expect(page.locator(selector)).not.toHaveAttribute("data-changed", "true");
 			expect((await readStyle(page, selector)).outline).toBe(resting.outline);
 		});

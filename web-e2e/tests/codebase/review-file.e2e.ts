@@ -6,14 +6,8 @@
 
 import { describe, expect, test } from "../../fixtures/test.ts";
 import type { DiffLine } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/parse.ts";
-import {
-	fileAddress,
-	islandToken,
-	REVIEW_PAINT_MS,
-	withFilePage,
-	withReviewPage,
-	waitFor,
-} from "../../fixtures/code-review.ts";
+import { fileAddress, islandToken, REVIEW_PAINT_MS, withFilePage, withReviewPage } from "../../fixtures/code-review.ts";
+import { awaitTrackedStream, streamUrls } from "../../fixtures/stream.ts";
 
 const TEXT: DiffLine[] = [
 	{ kind: "ctx", text: "const one = 1;", oldNo: 1, newNo: 1 },
@@ -50,7 +44,7 @@ describe("the whole-file mode's chrome", () => {
 			async (page) => {
 				await page.setViewportSize({ width: 390, height: 900 });
 				await page.reload({ waitUntil: "load" });
-				await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("pre.bf-code--numbered")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const lineWhiteSpace = () =>
 					page
 						.locator(".bf-code__line")
@@ -105,18 +99,17 @@ describe("the whole-file mode's chrome", () => {
 		await withReviewPage(
 			async (page, fixture) => {
 				const token = await islandToken(page);
-				const streamed = page.waitForResponse((response) => response.url().includes("/events?token="), {
-					timeout: REVIEW_PAINT_MS,
-				});
 				await page.goto(fileAddress(fixture.url, "a.ts"), { waitUntil: "load" });
-				await streamed;
-				await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("pre.bf-code--numbered")).toBeVisible({ timeout: REVIEW_PAINT_MS });
+				await awaitTrackedStream(page);
+				const urls = await streamUrls(page);
+				expect(urls.some((url) => url.includes(`/events?token=${token}`))).toBe(true);
 
 				fixture.fireGrace();
 				expect(fixture.abandoned()).toBe(0);
 
 				await page.goto(fixture.url, { waitUntil: "load" });
-				await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#cb-filter")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await islandToken(page)).toBe(token);
 			},
 			{},
@@ -131,7 +124,7 @@ describe("the whole-file mode's chrome", () => {
 		await withFilePage(
 			async (page, fixture) => {
 				await page.goto("about:blank", { waitUntil: "load" });
-				await waitFor(() => fixture.gracePending(), REVIEW_PAINT_MS);
+				await fixture.graceDue();
 				fixture.fireGrace();
 				expect(fixture.abandoned()).toBe(1);
 			},
@@ -173,7 +166,7 @@ describe("the whole-file mode's place", () => {
 				for (const width of [1440, 390]) {
 					await page.setViewportSize({ width, height: 900 });
 					await page.reload({ waitUntil: "load" });
-					await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
+					await expect(page.locator("pre.bf-code--numbered")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 					const at = await landed();
 					expect(at.marked).toBe(true);
 					expect(at.inView).toBe(true);
@@ -214,7 +207,7 @@ describe("the whole-file mode's place", () => {
 		await withFilePage(
 			async (page) => {
 				await page.click("#rv-all-files");
-				await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#cb-filter")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const url = new URL(page.url());
 				expect(url.searchParams.get("scope")).toBe("branch");
 				expect(url.searchParams.get("file")).toBeNull();
@@ -229,7 +222,7 @@ describe("the whole-file mode's place", () => {
 		await withFilePage(
 			async (page) => {
 				await page.click(`.rv-file[data-path="a.ts"] .rv-file__acts a[title="Back to this file's diff"]`);
-				await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#cb-filter")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const url = new URL(page.url());
 				expect(url.searchParams.get("file")).toBe("a.ts");
 				expect(url.searchParams.get("whole")).toBeNull();
@@ -293,14 +286,14 @@ describe("the whole-file mode's place", () => {
 				expect(diffSide.searchParams.get("whole")).toBe("1");
 
 				await page.keyboard.press("v");
-				await page.waitForSelector("pre.bf-code--numbered", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("pre.bf-code--numbered")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const wholeSide = new URL(page.url());
 				expect(wholeSide.searchParams.get("whole")).toBe("1");
 				expect(wholeSide.searchParams.get("file")).toBe("a.ts");
 				expect(wholeSide.searchParams.get("scope")).toBe(diffSide.searchParams.get("scope"));
 
 				await page.keyboard.press("v");
-				await page.waitForSelector(".rv-diff", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".rv-diff")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(new URL(page.url()).searchParams.get("whole")).toBeNull();
 			},
 			{ second: true },

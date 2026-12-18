@@ -1,41 +1,119 @@
 /**
- * The browser e2e suite's Playwright Test fixtures: one browser and one app mount source per
- * worker, a test-scoped context/page, and automatic per-test cleanup of pages, mounts and temp
- * files the fixtures opened.
+ * The browser e2e suite's Playwright Test fixtures: one browser and one persistent mount source
+ * per worker, a test-scoped context/page, and a per-test reset of the surface slots and worker
+ * temp roots.
  *
- * Every spec imports `test`, `expect` and the Playwright hooks from here; nothing launches a browser
- * itself. The worker's `app` owns the single loopback mount source, while each test
- * owns its own pages, contexts and mounts through the built-in `browser`, `context` and `page`
- * fixtures.
+ * Every spec imports `test`, `expect` and the Playwright hooks from here; nothing launches a
+ * browser itself. The worker's `app` owns the single loopback mount source, its temp roots and
+ * the reset registry; every page a fixture opens gets the shared stream stub and a fake clock
+ * installed before its first navigation.
  */
 
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test as base, expect } from "@playwright/test";
 import type { Browser, BrowserContext, BrowserContextOptions, Page } from "@playwright/test";
-import type { MountOutcome, MountSource, MountSpec, HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { VIEWPORT } from "../playwright.config.ts";
 import { createMountSource, type MountHost } from "./serve.ts";
+import { STREAM_STUB_INIT, TRACKED_STREAM_STUB_INIT } from "./stream.ts";
+
+/** The fixed clock every page and fixture defaults to. */
+export const DEFAULT_CLOCK_TIME = 1_760_000_000_000;
 
 /** The worker-scoped app harness every spec shares within one Playwright worker. */
 export interface WorkerApp {
 	readonly mount: MountSource;
+	/** One worker temp root for a named surface, cleared in place between tests. */
+	root(name: string): string;
+	/** A lazily created worker-scoped slot (one per surface fixture). */
+	slot<T>(name: string, init: () => T | Promise<T>): Promise<T>;
+	/** Register a per-test reset for a surface slot. */
+	onReset(reset: () => void | Promise<void>): void;
+	/** Register a worker-teardown callback. */
+	onTeardown(run: () => void | Promise<void>): void;
+	/** Clear every slot and every worker temp root in place. */
+	reset(): Promise<void>;
+	/** Release the worker's surfaces and temp roots. */
+	close(): Promise<void>;
+}
+
+function clearDir(dir: string): void {
+	let entries: string[] = [];
+	try {
+		entries = readdirSync(dir);
+	} catch {
+		return;
+	}
+	for (const entry of entries) rmSync(join(dir, entry), { recursive: true, force: true });
+}
+
+function createWorkerApp(host: MountHost): WorkerApp {
+	const workerRoot = mkdtempSync(join(tmpdir(), "web-e2e-worker-"));
+	const roots = new Map<string, string>();
+	const slots = new Map<string, Promise<unknown>>();
+	const resets: Array<() => void | Promise<void>> = [];
+	const teardowns: Array<() => void | Promise<void>> = [];
+	return {
+		mount: host.mount,
+		root(name) {
+			const safe = name.replace(/[^A-Za-z0-9._-]/g, "_");
+			const existing = roots.get(safe);
+			if (existing !== undefined) return existing;
+			const dir = join(workerRoot, safe);
+			mkdirSync(dir, { recursive: true });
+			roots.set(safe, dir);
+			return dir;
+		},
+		async slot<T>(name: string, init: () => T | Promise<T>): Promise<T> {
+			const existing = slots.get(name);
+			if (existing !== undefined) return existing as Promise<T>;
+			const created = Promise.resolve().then(init);
+			slots.set(name, created);
+			try {
+				return await created;
+			} catch (error) {
+				slots.delete(name);
+				throw error;
+			}
+		},
+		onReset(reset) {
+			resets.push(reset);
+		},
+		onTeardown(run) {
+			teardowns.push(run);
+		},
+		async reset() {
+			for (const reset of [...resets].reverse()) await reset();
+			for (const dir of roots.values()) clearDir(dir);
+		},
+		async close() {
+			for (const run of [...teardowns].reverse()) await run();
+			for (const dir of roots.values()) clearDir(dir);
+			rmSync(workerRoot, { recursive: true, force: true });
+		},
+	};
 }
 
 /** Options a fixture page may ask for, matching Playwright's `browser.newPage`. */
 export type NewPageOptions = BrowserContextOptions;
 
+/** Per-page fixture wiring: an explicit clock origin and whether the stream registers a server sink. */
+export interface NewPageSetup {
+	clockTime?: number;
+	trackStreams?: boolean;
+}
+
 /**
- * One test's bound harness: pages and contexts are test-scoped, mounts and temp files are released
- * automatically at teardown even when a case closes or removes nothing.
+ * One test's bound harness: pages and contexts are test-scoped; surface slots, mounts and worker
+ * temp roots are reset automatically at teardown even when a case closes or removes nothing.
  */
 export class TestHarness {
 	readonly browser: Browser;
 	readonly context: BrowserContext;
 	readonly page: Page;
-	private readonly app: WorkerApp;
-	private readonly mounts = new Set<HttpMount>();
+	readonly app: WorkerApp;
 	private readonly contexts = new Set<BrowserContext>();
 	private readonly cleanups: Array<() => void | Promise<void>> = [];
 	private readonly pages = new Set<Page>();
@@ -49,28 +127,7 @@ export class TestHarness {
 		this.page = page;
 	}
 
-	/** Mount one prefix for this test; the release runs again at test end (idempotently). */
-	readonly mount: MountSource = async (spec: MountSpec): Promise<MountOutcome> => {
-		const outcome = await this.app.mount(spec);
-		if (outcome.kind !== "mounted") return outcome;
-		const inner = outcome.mount;
-		let released = false;
-		const handle: HttpMount = {
-			base: inner.base,
-			origin: inner.origin,
-			port: inner.port,
-			release: async () => {
-				if (released) return;
-				released = true;
-				this.mounts.delete(handle);
-				await inner.release().catch(() => undefined);
-			},
-		};
-		this.mounts.add(handle);
-		return { kind: "mounted", mount: handle };
-	};
-
-	/** Register a cleanup (temp dir, extra listener); runs at test end in reverse order. */
+	/** Register a cleanup (extra listener); runs at test end in reverse order. */
 	register(cleanup: () => void | Promise<void>): void {
 		this.cleanups.push(cleanup);
 	}
@@ -80,28 +137,34 @@ export class TestHarness {
 	 * any page with its own options or any later page gets a fresh tracked context, closed at test
 	 * end. This mirrors `browser.newPage(options)` while keeping every page test-scoped.
 	 */
-	async newPage(options: NewPageOptions = {}): Promise<Page> {
+	async newPage(options: NewPageOptions = {}, setup: NewPageSetup = {}): Promise<Page> {
 		const keys = Object.keys(options);
 		const defaultable = keys.every((key) => key === "viewport" || key === "reducedMotion");
+		const clockTime = setup.clockTime ?? DEFAULT_CLOCK_TIME;
+		const script = setup.trackStreams === true ? TRACKED_STREAM_STUB_INIT : STREAM_STUB_INIT;
 		if (!this.builtInUsed && defaultable) {
 			this.builtInUsed = true;
+			await this.page.clock.install({ time: clockTime });
+			await this.page.addInitScript(script);
 			if (options.viewport !== undefined && options.viewport !== null)
 				await this.page.setViewportSize(options.viewport);
 			return this.page;
 		}
-		const context = await this.newContext(options);
+		const context = await this.newContext(options, { clockTime, trackStreams: setup.trackStreams });
 		const page = await context.newPage();
 		this.pages.add(page);
 		return page;
 	}
 
 	/** Open a tracked extra context for this test; closed automatically at teardown. */
-	async newContext(options: NewPageOptions = {}): Promise<BrowserContext> {
+	async newContext(options: NewPageOptions = {}, setup: NewPageSetup = {}): Promise<BrowserContext> {
 		const context = await this.browser.newContext({
 			viewport: VIEWPORT,
 			reducedMotion: "reduce",
 			...options,
 		});
+		await context.clock.install({ time: setup.clockTime ?? DEFAULT_CLOCK_TIME });
+		await context.addInitScript(setup.trackStreams === true ? TRACKED_STREAM_STUB_INIT : STREAM_STUB_INIT);
 		this.contexts.add(context);
 		return context;
 	}
@@ -114,8 +177,7 @@ export class TestHarness {
 		this.pages.clear();
 		for (const context of [...this.contexts].reverse()) await context.close().catch(() => undefined);
 		this.contexts.clear();
-		for (const mount of [...this.mounts].reverse()) await mount.release().catch(() => undefined);
-		this.mounts.clear();
+		await this.app.reset().catch(() => undefined);
 		for (const cleanup of this.cleanups.reverse()) {
 			try {
 				await cleanup();
@@ -136,24 +198,25 @@ export function harness(): TestHarness {
 	return current;
 }
 
-/** Create a temp dir for this test and remove it in the automatic teardown. */
+/** A temp dir for this test: a reset-in-place worker subdir reused by the same prefix. */
 export function tempDir(prefix: string): string {
-	const dir = mkdtempSync(join(tmpdir(), prefix));
-	harness().register(() => rmSync(dir, { recursive: true, force: true }));
-	return dir;
+	return harness().app.root(prefix.replace(/-+$/, ""));
 }
 
 export const test = base.extend<{ _harness: void }, { app: WorkerApp }>({
 	app: [
 		async ({}, use) => {
 			const host: MountHost = createMountSource();
-			await use({ mount: host.mount });
+			const app = createWorkerApp(host);
+			await use(app);
+			await app.close().catch(() => undefined);
 			await host.close();
 		},
 		{ scope: "worker" },
 	],
 	_harness: [
 		async ({ app, browser, context, page }, use) => {
+			await app.reset();
 			const bound = new TestHarness(app, browser, context, page);
 			current = bound;
 			try {

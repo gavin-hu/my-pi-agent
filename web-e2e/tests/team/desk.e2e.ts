@@ -4,8 +4,8 @@
  * desk-place.test.ts (2 cases), desk-query.test.ts (5 cases, including the
  * "desk with only unheld mail" describe), and team-mail.test.ts (8 cases).
  *
- * Each case gets its own temp bus directory, board, server and page, all cleaned in
- * `afterEach`; one browser process is shared by the file and closed in `afterAll`.
+ * Each case gets its own bus directory and freshly seeded board over the worker mount, all
+ * reset in place after the case; one browser process is shared by the file.
  */
 
 import { beforeEach, describe, expect, tempDir, test } from "../../fixtures/test.ts";
@@ -17,7 +17,6 @@ import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts
 import { NOW, openTeamBoard, type TeamBoardSession } from "../../fixtures/board.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
 import { filedAt, filedBy, landMessage, writeBusRecord } from "../../fixtures/bus.ts";
-import { focusedClass } from "../../fixtures/dom.ts";
 import { DeskPage } from "../../pages/desk.page.ts";
 
 /** A fixed clock: the list is ordered by arrival, and a wall clock would reorder it under the case. */
@@ -283,12 +282,12 @@ describe("the desk's geometry, over a real bus", () => {
 		expect(narrow).toBeLessThan(400);
 		// The width is the measure, not a clock: the viewport grows, and the list's own box follows it.
 		await page.setViewportSize({ width: 1700, height: 900 });
-		await expect.poll(listWidth, { timeout: WAIT_MS }).toBeGreaterThan(narrow + 100);
+		expect(await listWidth()).toBeGreaterThan(narrow + 100);
 		const wide = await listWidth();
 		expect(wide).toBeGreaterThan(650);
 		expect(wide).toBeLessThan(760);
 		await page.setViewportSize({ width: 2400, height: 900 });
-		await expect.poll(listWidth, { timeout: WAIT_MS }).toBe(704);
+		expect(await listWidth()).toBe(704);
 		// A third card column would take the list past 44rem, and the index would outgrow its pane.
 		expect(await listWidth()).toBe(wide);
 	});
@@ -406,7 +405,7 @@ describe("the desk's place, over a real bus", () => {
 		// A thread the reader moved to is a new place, and a new place starts at the top — a local repaint,
 		// so the fact is waited for rather than a frame.
 		await desk.showThread("none");
-		await expect.poll(() => paneScroll(page), { timeout: WAIT_MS }).toBe(0);
+		await expect(page.locator("#board-desk-read")).toHaveJSProperty("scrollTop", 0);
 		expect(await paneScroll(page)).toBe(0);
 	});
 });
@@ -528,7 +527,7 @@ describe("the desk's thread list, over a real bus", () => {
 		const desk = new DeskPage(page);
 		await desk.open();
 		await desk.showThread("3");
-		await expect.poll(() => new URL(page.url()).searchParams.get("card"), { timeout: WAIT_MS }).toBe("3");
+		await expect(page).toHaveURL(/[?&]card=3(&|$)/);
 		// The address's `who` is a word this page no longer reads, and it is deleted rather than copied.
 		expect(new URL(page.url()).searchParams.get("who")).toBe(null);
 		// A reload lands on the same thread: it is the desk's own state.
@@ -537,7 +536,7 @@ describe("the desk's thread list, over a real bus", () => {
 		await expect(desk.selectedThread()).toHaveAttribute("data-thread", "3");
 		// Escape drops the thread the address pinned, so a link cannot leave a reader with no way back.
 		await page.keyboard.press("Escape");
-		await expect.poll(() => new URL(page.url()).searchParams.get("card"), { timeout: WAIT_MS }).toBe(null);
+		await expect(page).not.toHaveURL(/[?&]card=/);
 	});
 });
 
@@ -675,10 +674,10 @@ describe("the Team tab's mail, over a real bus", () => {
 		await page.keyboard.press("l");
 		const first = await desk.selectedThread().getAttribute("data-thread");
 		await page.keyboard.press("j");
-		await expect.poll(() => desk.selectedThread().getAttribute("data-thread"), { timeout: WAIT_MS }).not.toBe(first);
+		await expect(desk.selectedThread()).not.toHaveAttribute("data-thread", first ?? "");
 		// h goes back to the list, which is entered at the row the reader is on.
 		await page.keyboard.press("h");
-		await expect.poll(() => focusedClass(page)).toContain("board-desk__thread");
+		await expect(page.locator(":focus")).toHaveClass(/board-desk__thread/);
 		await page.keyboard.press("j");
 		await expect(desk.selectedThread()).toBeVisible({ timeout: WAIT_MS });
 		// The pane follows the step: the thread it reads is the row the list selected.
@@ -826,6 +825,6 @@ describe("the Team tab's mail, over a real bus", () => {
 		await expect(row).toHaveAttribute("aria-selected", "true");
 		// And Escape gives the pin up, so a link cannot leave a reader on one thread with no way back.
 		await page.keyboard.press("Escape");
-		await expect.poll(() => new URL(page.url()).searchParams.get("card"), { timeout: WAIT_MS }).toBe(null);
+		await expect(page).not.toHaveURL(/[?&]card=/);
 	});
 });

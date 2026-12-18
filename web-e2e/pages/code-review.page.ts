@@ -226,8 +226,4 @@ export class CodeReviewPage {
 	async openSendDialog(): Promise<void> {
 		await this.sendButton().click();
 	}
-
-	async waitDrawn(): Promise<void> {
-		await this.page.waitForSelector("#cb-filter", { timeout: 10_000 });
-	}
 }
