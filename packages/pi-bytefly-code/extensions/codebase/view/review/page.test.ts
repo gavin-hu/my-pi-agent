@@ -4,6 +4,7 @@ import type { Review } from "../../comment/store.ts";
 import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import { REVIEW_PRESETS } from "../../diff/scope.ts";
 import { comparisonLine, renderReviewPage, renderReviewProblem, reviewData } from "./page.ts";
+import { REVIEW_CSS } from "./styles.ts";
 
 /** A two-file snapshot with a hunk, a context row, and a deleted line. */
 function snapshot(overrides: Partial<ReviewSnapshot> = {}): ReviewSnapshot {
@@ -316,6 +317,36 @@ describe("the review page", () => {
 		// reviewed, which is the row that used to spend a line saying so).
 		expect(html).toContain('title="lib/surface/http/mount.ts — 1 comment"');
 		expect(html).toContain('title="docs/serve.md — marked reviewed"');
+	});
+
+	test("puts a row's state in its title and paper, not a third line or a left rule", () => {
+		const html = renderReviewPage(input({ review: review() }));
+		// The notes cell is inline with the name and carries only the count; the state rides the title.
+		expect(html).toContain(
+			'<span class="cb-rail-row__text"><span class="cb-rail-row__name">mount.ts</span><span class="cb-rail-row__notes">1 comment</span></span>',
+		);
+		expect(html).toContain('title="lib/surface/http/mount.ts — 1 comment"');
+		expect(html).toContain('title="docs/serve.md — marked reviewed"');
+		// State is painted on the row's paper and role, never as a left-only rule.
+		expect(REVIEW_CSS).toContain('.cb-rail-row[data-state="commented"]{--paper:var(--search-soft);--role:var(--warn)}');
+		expect(REVIEW_CSS).not.toMatch(/\.cb-rail-row[^{}]*\{[^}]*border-left/);
+	});
+
+	test("gives threads and send options the page's prose face and quoted lines the code face", () => {
+		const html = renderReviewPage(input({ review: review() }));
+		// Thread prose and the composer share the UI face; only a quoted line is mono.
+		expect(REVIEW_CSS).toContain(
+			".rv-thread{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;background:var(--raised);border-left:2px solid var(--accent);border-radius:var(--radius-md);font-family:var(--font-ui);white-space:normal}",
+		);
+		expect(REVIEW_CSS).toContain(".rv-thread .bf-comment__quote{font-family:var(--font-mono)}");
+		expect(REVIEW_CSS).toContain(
+			".rv-compose{display:block;margin:0 var(--space-4) var(--space-1) calc(var(--diff-gutter) + var(--space-6));max-width:820px;font-family:var(--font-ui);white-space:normal}",
+		);
+		// The dialog's option is text in the prose face with its path reference in mono.
+		expect(html).toContain(".bf-option__ref{");
+		expect(html).toContain(".bf-option__text{");
+		// At the phone fold the thread keeps the page's width, not the diff's.
+		expect(REVIEW_CSS).toContain(".rv-thread,.rv-compose{margin-left:var(--space-4);max-width:100%}");
 	});
 
 	test("draws one file when the address names it, with one rail row and the way back", () => {
