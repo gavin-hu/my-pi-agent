@@ -1,149 +1,209 @@
 /**
- * The plan review screen in a headless `pi-tui` frame: consent, save, present, and the keys that
- * answer the review — approve (`a` then `y`), keep (`Esc`), exit (`x`), a sent note (`c`/Enter/`s`),
- * a typed direction (`r`), and the changed-section mark on the next present.
+ * The plan review screen in a real Pi terminal: consent, save, present, and the keys that answer
+ * the review — approve (`a` then `y`), keep (`Esc`), exit (`x`), a sent note (`c`/Enter/`s`), a
+ * typed direction (`r`), and the changed-section mark on the next present.
  */
 
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { PLAN_ENTER_ONCE } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
-import { openTuiPlan, planBody, type TuiPlanFixture } from "../../fixtures/plan.ts";
-import type { ToolExchange } from "../../harness/host.ts";
+import { test } from "node:test";
+import { CASE_TIMEOUT_MS, type PiSession } from "../../fixtures/pi.ts";
+import { planBody, withPlan } from "../../fixtures/plan.ts";
 
-interface PlanDetailsView {
-	path?: string;
-	answer?: string;
-	signed?: boolean;
-	refinement?: string;
+async function enterPlan(session: PiSession, turn: number): Promise<void> {
+	await session.waitText("Allow once");
+	await session.press("Enter");
+	await session.ack(turn);
 }
 
-function detailsOf(exchange: ToolExchange): PlanDetailsView {
-	return exchange.result.details as PlanDetailsView;
+async function openReview(session: PiSession, prompt: string): Promise<number> {
+	const turn = await session.startPrompt(prompt);
+	await session.waitText("Where do you want to review it?");
+	await session.press("Enter");
+	await session.waitText("Plan Review");
+	return turn;
 }
 
-function pathOf(exchange: ToolExchange): string {
-	const path = detailsOf(exchange).path;
-	if (path === undefined) throw new Error(`the plan write answered no path: ${exchange.text}`);
-	return path;
-}
+const WRITE_STEP = {
+	toolCall: {
+		name: "plan",
+		args: { action: "write", title: "Test plan", body: planBody() },
+	},
+};
 
-describe("the terminal plan review", () => {
-	let fixture: TuiPlanFixture;
+test("enters with consent, saves, and approves through a then y", { timeout: CASE_TIMEOUT_MS }, async () => {
+	await withPlan(
+		{
+			caseName: "plan-review-approve",
+			turns: [
+				{ prompt: "enter plan mode", steps: [{ toolCall: { name: "plan", args: { action: "enter" } } }] },
+				{ prompt: "write the plan", steps: [WRITE_STEP] },
+				{
+					prompt: "present the plan",
+					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
+				},
+				{ prompt: "leave plan mode", steps: [{ toolCall: { name: "plan", args: { action: "exit" } } }] },
+			],
+		},
+		async (session) => {
+			const entered = await session.startPrompt("enter plan mode");
+			await enterPlan(session, entered);
+			await session.expectText("≡ plan");
 
-	beforeEach(async () => {
-		fixture = await openTuiPlan();
-	});
+			await session.prompt("write the plan");
+			await session.expectText("Saved plan");
 
-	afterEach(async () => {
-		await fixture?.close();
-	});
+			const presenting = await openReview(session, "present the plan");
+			await session.expectText("The change lands.");
+			await session.press("a");
+			await session.waitText("Approve & run the plan?");
+			await session.press("y");
+			await session.ack(presenting);
+			await session.expectText("Plan approved");
+			await session.press("ctrl+o");
+			await session.expectText("The change lands.");
 
-	test("enters with consent, saves, and approves through a then y", async () => {
-		const { host, plan } = fixture;
-		host.setSelect(PLAN_ENTER_ONCE);
-		const entered = await plan.enter();
-		expect(entered.text).toContain("You are now in plan mode");
+			await session.prompt("leave plan mode");
+			await session.expectText("Not in plan mode");
+		},
+	);
+});
 
-		const written = await plan.write("Test plan", planBody());
-		expect(written.text).toContain("Wrote the plan to");
-		const path = pathOf(written);
+test("keeps the plan on Esc and exits without a stamp on x", { timeout: CASE_TIMEOUT_MS }, async () => {
+	await withPlan(
+		{
+			caseName: "plan-review-keep-exit",
+			turns: [
+				{ prompt: "enter plan mode", steps: [{ toolCall: { name: "plan", args: { action: "enter" } } }] },
+				{ prompt: "write the plan", steps: [WRITE_STEP] },
+				{
+					prompt: "keep the plan",
+					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
+				},
+				{
+					prompt: "exit plan mode from review",
+					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
+				},
+				{ prompt: "leave plan mode", steps: [{ toolCall: { name: "plan", args: { action: "exit" } } }] },
+			],
+		},
+		async (session) => {
+			const entered = await session.startPrompt("enter plan mode");
+			await enterPlan(session, entered);
+			await session.prompt("write the plan");
 
-		const pending = plan.startPresent(path);
-		await plan.waitFor("Plan Review");
-		expect(plan.text()).toContain("The change lands.");
-		plan.press("a");
-		await plan.waitFor("Approve & run the plan?");
-		plan.press("y");
-		const approved = await pending.settle();
+			const kept = await openReview(session, "keep the plan");
+			await session.press("Escape");
+			await session.ack(kept);
+			await session.expectText("Plan not approved");
 
-		expect(detailsOf(approved)).toMatchObject({ action: "present", answer: "approved", signed: true });
-		expect(approved.text).toContain("Plan approved");
-		expect(approved.text).toContain("The change lands.");
+			const exited = await openReview(session, "exit plan mode from review");
+			await session.press("x");
+			await session.ack(exited);
+			await session.expectText("Plan mode off — plan not approved");
 
-		const executed = host.executeToolCalls.map((call) => call.name);
-		expect(executed).toContain("todo");
-		expect(executed).toContain("goal");
-		const goalCall = host.executeToolCalls.find((call) => call.name === "goal");
-		expect(goalCall?.args.objective).toBe("The change lands.");
-		const todoCall = host.executeToolCalls.find((call) => call.name === "todo");
-		expect(JSON.stringify(todoCall?.args)).toContain("Do the first thing");
+			await session.prompt("leave plan mode");
+			await session.expectText("Not in plan mode");
+		},
+	);
+});
 
-		const exit = await plan.call({ action: "exit" });
-		expect(exit.text).toContain("Not in plan mode");
-	});
+test("sends a note as a refinement and types a direction", { timeout: CASE_TIMEOUT_MS }, async () => {
+	await withPlan(
+		{
+			caseName: "plan-review-refine",
+			turns: [
+				{ prompt: "enter plan mode", steps: [{ toolCall: { name: "plan", args: { action: "enter" } } }] },
+				{ prompt: "write the plan", steps: [WRITE_STEP] },
+				{
+					prompt: "present the plan for a note",
+					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
+				},
+				{
+					prompt: "present the plan for a direction",
+					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
+				},
+			],
+		},
+		async (session) => {
+			const entered = await session.startPrompt("enter plan mode");
+			await enterPlan(session, entered);
+			await session.prompt("write the plan");
 
-	test("keeps the plan on Esc and exits without a stamp on x", async () => {
-		const { host, plan } = fixture;
-		host.setSelect(PLAN_ENTER_ONCE);
-		await plan.enter();
-		const path = pathOf(await plan.write("Test plan", planBody()));
+			const noting = await openReview(session, "present the plan for a note");
+			await session.press("c");
+			await session.waitText("Enter add");
+			await session.type("tighten the steps");
+			await session.press("Enter");
+			await session.press("G");
+			await session.waitText("tighten the steps");
+			await session.expectText("NOTES");
+			await session.press("s");
+			await session.ack(noting);
+			await session.expectText("Refining the plan");
 
-		const kept = plan.startPresent(path);
-		await plan.waitFor("Plan Review");
-		plan.press("\x1b");
-		const keptExchange = await kept.settle();
-		expect(detailsOf(keptExchange)).toMatchObject({ action: "present", answer: "kept" });
-		expect(keptExchange.text).toContain("Stay in plan mode");
+			const directing = await openReview(session, "present the plan for a direction");
+			await session.press("r");
+			await session.waitText("Refine the plan:");
+			await session.type("add a rollback step");
+			await session.press("Enter");
+			await session.ack(directing);
+			await session.expectText("Refining the plan");
+			await session.expectText("add a rollback step");
+		},
+	);
+});
 
-		const exited = plan.startPresent(path);
-		await plan.waitFor("Plan Review");
-		plan.press("x");
-		const exitedExchange = await exited.settle();
-		expect(detailsOf(exitedExchange)).toMatchObject({ action: "present", answer: "cancelled" });
-		expect(exitedExchange.text).toContain("Plan mode is off");
+test("marks a changed section on the next present", { timeout: CASE_TIMEOUT_MS }, async () => {
+	await withPlan(
+		{
+			caseName: "plan-review-changed",
+			turns: [
+				{ prompt: "enter plan mode", steps: [{ toolCall: { name: "plan", args: { action: "enter" } } }] },
+				{ prompt: "write the plan", steps: [WRITE_STEP] },
+				{
+					prompt: "keep the first plan",
+					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
+				},
+				{
+					prompt: "revise the plan",
+					steps: [
+						{
+							toolCall: {
+								name: "plan",
+								args: {
+									action: "write",
+									title: "Test plan",
+									file: "$lastPlan",
+									body: planBody({ goal: "The change lands sooner." }),
+								},
+							},
+						},
+					],
+				},
+				{
+					prompt: "present the changed plan",
+					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
+				},
+			],
+		},
+		async (session) => {
+			const entered = await session.startPrompt("enter plan mode");
+			await enterPlan(session, entered);
+			await session.prompt("write the plan");
 
-		const leave = await plan.call({ action: "exit" });
-		expect(leave.text).toContain("Not in plan mode");
-	});
+			const first = await openReview(session, "keep the first plan");
+			await session.press("Escape");
+			await session.ack(first);
+			await session.expectText("Plan not approved");
 
-	test("sends a note as a refinement and types a direction", async () => {
-		const { host, plan } = fixture;
-		host.setSelect(PLAN_ENTER_ONCE);
-		await plan.enter();
-		const path = pathOf(await plan.write("Test plan", planBody()));
+			await session.prompt("revise the plan");
+			await session.waitText("Saved plan");
 
-		const noting = plan.startPresent(path);
-		await plan.waitFor("Plan Review");
-		plan.press("c");
-		await plan.waitFor("Enter add");
-		plan.type("tighten the steps");
-		plan.press("\r");
-		plan.press("G");
-		await plan.waitFor("tighten the steps");
-		expect(plan.text()).toContain("NOTES");
-		plan.press("s");
-		const noted = await noting.settle();
-		expect(detailsOf(noted)).toMatchObject({ action: "present", answer: "refined" });
-		expect(detailsOf(noted).refinement).toContain("tighten the steps");
-
-		const directing = plan.startPresent(path);
-		await plan.waitFor("Plan Review");
-		plan.press("r");
-		await plan.waitFor("Refine the plan:");
-		plan.type("add a rollback step");
-		plan.press("\r");
-		const directed = await directing.settle();
-		expect(detailsOf(directed)).toMatchObject({ action: "present", answer: "refined" });
-		expect(detailsOf(directed).refinement).toContain("add a rollback step");
-	});
-
-	test("marks a changed section on the next present", async () => {
-		const { host, plan } = fixture;
-		host.setSelect(PLAN_ENTER_ONCE);
-		await plan.enter();
-		const path = pathOf(await plan.write("Test plan", planBody()));
-
-		const first = plan.startPresent(path);
-		await plan.waitFor("Plan Review");
-		plan.press("\x1b");
-		const firstExchange = await first.settle();
-		expect(detailsOf(firstExchange)).toMatchObject({ action: "present", answer: "kept" });
-
-		await plan.write("Test plan", planBody({ goal: "The change lands sooner." }), path);
-		const changed = plan.startPresent(path);
-		await plan.waitFor(/1 section changed since your last review/);
-		expect(plan.text()).toContain("The change lands sooner.");
-		plan.press("\x1b");
-		const changedExchange = await changed.settle();
-		expect(detailsOf(changedExchange)).toMatchObject({ action: "present", answer: "kept" });
-	});
+			const changed = await openReview(session, "present the changed plan");
+			await session.waitText("1 section changed since your last review");
+			await session.expectText("The change lands sooner.");
+			await session.press("Escape");
+			await session.ack(changed);
+			await session.expectText("Plan not approved");
+		},
+	);
 });
