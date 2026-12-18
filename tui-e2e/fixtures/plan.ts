@@ -95,7 +95,7 @@ export async function openTuiPlan(): Promise<TuiPlanFixture> {
 		});
 		goal(host.pi);
 		todo(host.pi);
-		planMode(host.pi);
+		planMode(host.pi, { startSweeps: "await" });
 		await host.emit("session_start", { reason: "startup" });
 		return {
 			host,
