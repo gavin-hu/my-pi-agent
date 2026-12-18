@@ -10,115 +10,85 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- `team`: leave asks a person and refuses while a card or the seat is held, and join takes a name `team.names` states
+- `team`: mail addresses resolve roles — `lead`, `reviewer` and `person` — at send time, with explicit hit or vacancy lines; person mail lands in the shared human queue.
 
-- `plan`: plan review draws Verification claims as task checkboxes and mutes the proof column
+- `team`: sessions can leave the round, and join takes a name `team.names` states; a held card or seat refuses the leave.
 
-- `packages`: landing shows a live chat phase line at both doors, present gives honest advice after a moved trunk, and a worktree-held branch names the cleanup commands
+- `team`: the seat is stateless — its holder holds no card and the seat survives `/new`.
 
-- `packages`: `/board sign` reads as an outcome — title, gate word, passed gate with a short tree, who was told and the next step — and `ranClause` prints the same way everywhere
+- `team`: an independent reviewer can sign the review gate as `authority: reviewer`, apart from the seat's pen.
 
-- `team`: debt dispatch wakes one idle qualified session per ready card, unanswered ask or owed review, or leaves an unservable debt in the person's NEEDS YOU queue
+- `team`: debt dispatch wakes one idle qualified session per ready card, unanswered ask or owed review; unservable debt waits in the person's Needs You queue.
 
-- `team`: escalations record a fixed reason code and why the previous level could not decide, and team state counts structural human gates separately from agent escalations
+- `team`: escalations record a fixed reason code and why the prior level could not decide; team state counts structural human gates separately from agent escalations.
 
-- `team`: the seat is stateless — its holder holds no card in either direction, and the seat resumes across `/new`
+- `team`: the round reads one `team` section of `bytefly.json` (names, wip, pen, contract, land, mail), and contracts record delegation under a conservative authority ceiling.
 
-- `team`: an independent reviewer signs the review gate as `authority: reviewer`, apart from the seat's pen; approval, `pen.authority` and landing gates behave as today
+- `plan`: an optional `## Alternatives` section records the chosen option over rejected ones and why, with prompts, skeleton and write refusals derived from one section contract table.
 
-- `team`: mail addresses resolve roles at send time — lead, reviewer and person — with explicit hit or vacancy lines, and person mail lands in the shared human queue
+- `plan`: plan review draws Verification claims as task checkboxes and mutes the proof column.
 
-- `team`: the round reads one top-level `team` section of bytefly.json — names, wip, pen, contract, land and mail — and contracts record delegation under a conservative authority ceiling
+- `packages`: landing and `present` show a live phase line and honest moved-trunk advice, and a worktree-held branch names its cleanup commands.
 
-- `packages`: the Markdown view reads flat — no card frame, border, background or path-row rule, for rendered and raw drawings, with hierarchy from ink, weight, space and rules under captions and items
+- `packages`: `/board sign` reports an outcome — title, gate, passed gate, who was told and the next step — and `ranClause` prints the same way everywhere.
 
-- `plan`: an optional `## Alternatives` section records the chosen option over the rejected ones and why, and the prompts, skeleton and write refusals derive from one section contract table
+- `packages`: the Markdown view reads flat — no card frame, border, background or path-row rule — with hierarchy from ink, weight, space and rules under captions.
 
-- `packages`: paired `web-e2e` and `tui-e2e` workspaces carry the browser and terminal end-to-end suites
+- `packages`: paired `web-e2e` and `tui-e2e` workspaces carry the browser and terminal end-to-end suites.
 
-- `ci`: the GitHub publish workflow returns — a confirmed tag dispatch waits on the `npm` environment review, runs `bun run check`, stages the five names beside it and publishes them with provenance
+- `ci`: the GitHub publish workflow returns, waiting on the `npm` environment review, running `bun run check` and publishing the five names with provenance.
 
 ### Changed
 
-- `team`: the dead `archiveSweep` and a duplicate roster/name deferred key are removed
+- **Breaking:** `team`: standby seat election is removed; the seat is taken only by hand, and the vacancy line states the board's real pen authority.
 
-- `lib`: shared lib shrinks to its seams — team-only record code, the serve HTTP runtime and gate-owed single-owner modules move into the extensions that reach them
+- `plan`: one `## Context` `— files:` line is the authored file list, `## Files` is composed from it, and the template refuses guardless risks, gateless steps, unstructured rules and malformed Context marks.
 
-- `file-read`: XLSX extraction moves from exceljs to tabularjs, dropping the deprecated transitive tree
+- `card`: `paths: []` now clears, matching `dependsOn`.
 
-- `test`: package-only fixtures move beside their packs and the root browser suites retire into the paired e2e workspaces
+- `file-read`: XLSX extraction moves from `exceljs` to `tabularjs`, dropping the deprecated transitive tree.
 
-- `card`: `paths` now says `[]` clears, as `dependsOn` does
+- `lib`: shared lib shrinks to its seams — team-only record code, the serve HTTP runtime and gate-owed single-owner modules move into the extensions that reach them.
 
-- `kit`: the browse, review compare, plan revision and plan more menus become one `bf-menu` component and one `menu()` atom, with each page keeping only its anchor and width
-
-- `kit`: the code review composer and thread use `bf-composer` and `bf-comment`, and the comment family gains head, note and pin slots
-
-- `kit`: the plan review outline uses the kit's `bf-outline` and one `outline()` atom, and the page-level review-nav shape goes
-
-- `kit`: one `bf-notice` callout with warn, danger and accent tones replaces the code review's three banner recipes
-
-- `kit`: one `bf-option` dialog row serves the review send list and the board quick-open
-
-- `web`: one `liveBadge` component and one `liveBind` own the live chip's paint, stale reveal and reload click across all four served pages
-
-- `plan`: one `## Context` `— files:` line is the authored file list, `## Files` is composed from it, and the skeleton, prompt, refusals and docs teach the canonical grammar
-
-- `plan`: the plan template enforces what it teaches — guardless risks, gateless steps, unstructured rules and malformed Context marks are refused, while a stored Verification opener still parses
-
-- `team`: the seat is taken only by hand — standby election is removed, and the vacancy line states the board's real pen authority
+- `packages`: browse, review, plan and board menus share `bf-menu`; the review composer and comments use `bf-composer` and `bf-comment`; plan review uses `bf-outline`; one `bf-notice`, one `bf-option` and one live badge replace the older recipes across served pages.
 
 ### Removed
 
-- `team`: `team.pen.waiver`, contract waiver delegation and the sign `waive` path are removed, so a spot-check is always required to close a card
+- **Breaking:** `team`: `team.pen.waiver`, contract waiver delegation and the sign `waive` path are removed; a spot-check is always required to close a card.
 
-- `test`: the root `test/` tree and its shared test helpers are deleted
+- **Breaking:** `test`: the root `test/` tree, shared test helpers, root browser infrastructure and slot leases are removed; package-only fixtures move beside their packs.
 
-- `test`: the root browser infrastructure and slot leases are retired
+- **Breaking:** `scripts`: the root `scripts/` dev-tooling tree and its package commands are deleted; the gate runs Biome, `tsc` and `bun test` directly.
 
-- `scripts`: the root `scripts/` dev-tooling tree and its package commands are deleted, and the gate runs Biome, `tsc` and `bun test` directly
-
-- `assets`: the screenshot directories and their capture tooling are deleted, leaving the committed posters
+- **Breaking:** `assets`: the screenshot directories and capture tooling are removed, leaving the committed posters.
 
 ### Fixed
 
-- `card`: an approved released pool card claims into `execute` against execute's WIP limit and gates, and `take` and `offer` read the lane the card will actually enter
+- `card`: an approved released pool card claims into `execute` against its WIP limit and gates, and `take` and `offer` read the lane the card will actually enter.
 
-- `team`: every turn start runs the stale check, claim reconciliation and dead-owner sweep, so a peer that dies after the first turn is swept and the seat sweeps too
+- `card`: every card verb accepts every documented id spelling — `#4`, `0004`, `' 4 '` — by canonicalizing the id once at the tool boundary.
 
-- `card`: every card verb accepts every documented id spelling — `#4`, `0004`, `' 4 '` — by canonicalizing the id once at the tool boundary
+- `card`: every lane-changing write drives bus path claims and releases from the cards before and after the move.
 
-- `card`: every lane-changing write drives bus path claims and releases from the cards before and after the move, instead of a per-call-site `cross` opt-in
+- `card`: the review-sign notice tells the holder not to land and names the pen's two doors — `/board land <id>` or the seat's `card` action `land`.
 
-- `team`: user-facing hints name `card list`, `card add` and `team send` instead of the verbs the tool fold retired
+- `team`: every turn start runs the stale check, claim reconciliation and dead-owner sweep, including the seat; moving calls refresh the gate's membership cache with the held-cards cache.
 
-- `team`: the seat chip is drawn from the effective seat state, so stand-down, failed renewal and a refused drop clear a stale lead chip
+- `team`: the seat chip, seat context and model `join`/`name` resolve from the served roster row, so `/new`, stand-down, failed renewal, a refused drop and rename keep the seat, mail and watch state correct.
 
-- `team`: `/lead hand` refuses a target whose record is stopped, resolving its state from the machine-named roster
+- `team`: `/lead hand` refuses a stopped target, and a person's hold survives session release or reclaim and lifts only via `/board lift`.
 
-- `team`: moving calls refresh the gate's membership cache with the held-cards cache, so a mid-turn join is leashed and a leave is not falsely refused
+- `team`: user-facing hints name `card list`, `card add` and `team send`; a repeated review of an untold spot-check resends its notice.
 
-- `team`: seat context resolves from the served row id, so a seated session after `/new` keeps its seat, mail and Needs-you view
+- `team`: resolved dispatch escalations leave the Needs You band while manual person mail stays; the Mails desk names unheld mail even when no held threads exist and repaints when that changes.
 
-- `team`: model `join` and `name` resolve the session against its own roster row, and rename preserves the mail watch mode
+- `serve`: one socket owner per mount generation, so closing a page or racing mounts cannot stop the shared loopback port.
 
-- `team`: a repeated review of an untold spot-check resends its notice
+- `bytefly`: the mode editor is preloaded at extension load, so the footer and editor swap in one frame.
 
-- `team`: a person's hold survives every session release or reclaim and is lifted only through `/board lift`
+- `codebase`: every file view is flat — no record card, border or raised plane — with Markdown's pane head and control-row actions.
 
-- `serve`: one socket owner per mount generation, so closing one page or racing mounts cannot stop the shared loopback port
-
-- `team`: resolved dispatch escalations leave the NEEDS YOU band while manual person mail stays, and the ending door names `team discard <ids>`
-
-- `bytefly`: the mode editor is preloaded at extension load, so the footer and editor swap in one frame
-
-- `codebase`: every file view is flat — no record card, border or raised plane, with Markdown's pane head and control-row actions
-
-- `card`: the review-sign notice tells the holder not to land and names the pen's two doors — the person's `/board land <id>` or the seat's `card` action `land` when a seat holds the board
-
-- `team`: the Mails desk names unheld mail even when no held threads exist, and repaints when that notice changes
-
-- `plan`: plan review dialogs are native modals with visible focus kept inside and returned safely
+- `plan`: plan review dialogs are native modals with visible focus kept inside and returned safely.
 
 ## [0.35.1] - 2026-12-14
 
@@ -310,9 +280,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
-- `board`: `next` leaves the board, so four words remain
+- **Breaking:** `board`: `next` leaves the board, so four words remain
 
-- `capability`: the printed tool roster goes, and the refusal hints stay
+- **Breaking:** `capability`: the printed tool roster goes, and the refusal hints stay
 
 ### Fixed
 
@@ -506,7 +476,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
-- `skills`: `design`'s `references/doc.md` and `example.md` are gone — the HTML template and its body fragment answer both questions now, and a Markdown reference would be a second copy of the shape the pass returns
+- **Breaking:** `skills`: `design`'s `references/doc.md` and `example.md` are gone — the HTML template and its body fragment answer both questions now, and a Markdown reference would be a second copy of the shape the pass returns
 
 ### Fixed
 
@@ -628,11 +598,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
-- `bytefly`: the doctor, entirely — its tool, its command, its notice, its panel verdicts, its prerequisites table, and the per-extension doctor commands
+- **Breaking:** `bytefly`: the doctor, entirely — its tool, its command, its notice, its panel verdicts, its prerequisites table, and the per-extension doctor commands
 
-- `subagent`: background runs and `/agents` are removed, and the live-child pool owns every child
+- **Breaking:** `subagent`: background runs and `/agents` are removed, and the live-child pool owns every child
 
-- `board`: the `team` tool is gone, and membership is the `session` tool's
+- **Breaking:** `board`: the `team` tool is gone, and membership is the `session` tool's
 
 ### Fixed
 
@@ -922,7 +892,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
-- `board`: the re-seat-by-label path is gone — `reseat` and the turn-start sweep's branch that reached
+- **Breaking:** `board`: the re-seat-by-label path is gone — `reseat` and the turn-start sweep's branch that reached
   it. Its premise was a `/resume` that mints a new id under the same name, which no longer happens: a
   resume keeps the id it carries, and a `/new` keeps the record. A card whose owner's record reads `gone`
   is pooled instead, whether the card names that owner by id or by a label alone, so nothing here is
@@ -1471,21 +1441,21 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
-- `bytefly`: the session spend guardrail leaves whole — the `price.budget` key, its **Session budget** row, the footer's
+- **Breaking:** `bytefly`: the session spend guardrail leaves whole — the `price.budget` key, its **Session budget** row, the footer's
   `spent/limit` form, and the one warning and OS notification a crossing raised. A file that still states `price.budget`
   is ignored, and a project that stated one now gets no warning at all: there is no ceiling left to cross, and nothing
   replaces it. **Currency** is the third **Setup** row — read when the session starts, applied on reload — and a Global
   setting now, so Project lists it to read and refuses the write; the **Price** heading goes with the row that named it.
 
-- `board`: `/board exit`, the second word that let a seated session drop the seat and keep the page. `stop` is the one
+- **Breaking:** `board`: `/board exit`, the second word that let a seated session drop the seat and keep the page. `stop` is the one
   word now: it ends the page and the seat together, so leaving the seat costs the live round, and `/board` takes both
   back in one keystroke; a session whose branch restored the seat stops it with no page left to close.
 
-- `file-browse`: the **changes** tag's link, a changed file's **changes** action, and `/files/diff`
+- **Breaking:** `file-browse`: the **changes** tag's link, a changed file's **changes** action, and `/files/diff`
   with its `?mode=`. The tag stays — a dot, the count and the `+`/`−` totals — as a plain chip, so
   the page is whole with `code-review` switched off.
 
-- `code-review`: **download** from a file's head, and every inbound link to `?file=<path>`. A page
+- **Breaking:** `code-review`: **download** from a file's head, and every inbound link to `?file=<path>`. A page
   now names only its own prefix — `/files` nowhere in the review, `/review` nowhere in the browse
   page — which is what stops a cross-link from 404ing on a route the other page never mounted.
   `lib/http/prefixes.ts` (`FILES_BASE`, `REVIEW_BASE`, `reviewHref`) is gone with them: each prefix
@@ -1994,7 +1964,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
-- `file-browse`: the tree keeps its header — the branch, the change totals, and the marker on each row they
+- **Breaking:** `file-browse`: the tree keeps its header — the branch, the change totals, and the marker on each row they
   name — and stops drawing a diff of its own. The two diff pages, the per-file git read behind them, and
   the client's hunk navigation (`n`/`p` are the review page's) leave with the route. A `gitDiff: false`
   page keeps the tags hidden, and one thing is new to state: the changes tag needs `code-review` serving,
@@ -2682,7 +2652,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
-- `check`: `bun run check` runs one test file at a time, and `--serial` is gone with it — the flag
+- **Breaking:** `check`: `bun run check` runs one test file at a time, and `--serial` is gone with it — the flag
   picked between two shapes and only one of them exists now, so every gate, every CI job and
   `publish.yml` run the same command. That includes the line `AGENTS.md` gained and the CI step that
   made it true, so a reader who learned `--serial` this week is the one this bullet is for. Measured
@@ -3716,7 +3686,7 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `docs`: the contributor guides are retired; the conventions, the page template, and the
+- **Breaking:** `docs`: the contributor guides are retired; the conventions, the page template, and the
   release steps live in `CONTRIBUTING.md`, and the command table in `scripts/README.md`.
 
 ### Fixed
@@ -4150,14 +4120,14 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `wechat`: `/new` is no longer a chat command. It was the one entry that only refused — the chat is
+- **Breaking:** `wechat`: `/new` is no longer a chat command. It was the one entry that only refused — the chat is
   the Pi session it would replace — so the registry now answers `/stop`, `/cancel`, `/status`,
   `/history`, and `/help` alone, and a `/new` typed into the chat is ordinary text that reaches the
   agent like any other unknown spelling instead of a bridge bubble. The terminal's `/wechat new` still
   starts a fresh session, and the `newHost` and `newBusy` notices, both of which named an inbound
   `/new`, go with the command.
 
-- `wechat`: the per-sender machinery is gone — a Pi session per sender, `PEER_CONCURRENCY` and its fair
+- **Breaking:** `wechat`: the per-sender machinery is gone — a Pi session per sender, `PEER_CONCURRENCY` and its fair
   queue, the per-peer interaction-channel registry, `allowedPeers`, `peers[].tools`, and
   `remotePrompts`, plus the peer argument on every verb. Only the account's owner is answered;
   `/wechat allow` and `/wechat reset` are gone, `/wechat stop` stops the bridge, `/wechat history [n]`
@@ -4165,35 +4135,35 @@ so the queue reads as the one thing somebody owes an answer to.
   control screen is one conversation: account, connection, queued, the running turn, refusals, and
   the waiting prompt.
 
-- `wechat`: `/wechat pause` and `/wechat resume` are gone, replaced by the hand start and stop on a
+- **Breaking:** `wechat`: `/wechat pause` and `/wechat resume` are gone, replaced by the hand start and stop on a
   bound session. The `paused` bridge state, its warning chip, and the control screen's `p` key go with
   them; the screen's `t` key starts or stops the bridge, `credentials.json`'s account map and
   `activeAccount` pointer become the one stored account, and `/wechat stop` stops the bridge.
 
-- `wechat`: the chat's command registry is commands only — the `snippet` kind, `expandSnippet`, and the
+- **Breaking:** `wechat`: the chat's command registry is commands only — the `snippet` kind, `expandSnippet`, and the
   branch that expanded a body into the turn are gone, since none had a registered user, and so is
   `ownerOnly`, which could never fire: admission answers the account's owner or nobody, before a
   command is parsed. `/help` lists the commands without an “(owner only)” marker as a result.
 
-- `rewind`: the `/review` command is gone — the latest-turn changed-file list, the per-file diff, the
+- **Breaking:** `rewind`: the `/review` command is gone — the latest-turn changed-file list, the per-file diff, the
   file/batch revert, and the hunk checklist — with the modules only it read (`commands/review.ts`,
   `view/review-tui.ts`, `view/hunk-picker.ts`, `text/patch.ts`, and the runtime's `patch`,
   `numStat`, and `revertHunks` operations). `/rewind` keeps the timeline, the scopes, the path
   checklist, and the subset restore, so a revert is still one `/rewind` selection; a hunk-level
   revert no longer exists. Breaking for anyone who scripted the command.
-- `check`: the extension is retired — `run_check`, `/check`, its live run and failure screens, and
+- **Breaking:** `check`: the extension is retired — `run_check`, `/check`, its live run and failure screens, and
   the `check` section of `bytefly.json`. Breaking: a project that relied on detection or on
   `check.command` runs its check with `bash` (`bun run check`, `make check`), and a long-lived
   process belongs to `job`, which already owns attachment and a bounded log. The detection,
   parsing, and screen modules go with it rather than staying as a stub, so no tool name, command,
   or config key is reserved.
-- `board`: a finished card no longer records a commit it "landed" as — the `landed` field, the
+- **Breaking:** `board`: a finished card no longer records a commit it "landed" as — the `landed` field, the
   search of `HEAD` for a message naming the card, the record's landing row, and `logGrep` in
   `lib/git/` all go. A message that cites a card is a citation, not proof: a later `review #266 nit`
   was recorded over the merge that closed it. `done` still reads `✓ done by <owner>`, or
   `· closed by instruction`, and a card file that still carries `landed` keeps reading.
 
-- `plan`: `/plan share` and `/plan cancel` are gone, leaving `list` and `review` as the only reserved
+- **Breaking:** `plan`: `/plan share` and `/plan cancel` are gone, leaving `list` and `review` as the only reserved
   words. Sharing is the review page's — **Share**, **New link**, **Revoke** — and leaving without
   approving is `plan` action `cancel`, bare `/plan`, or `Shift+Tab`; both commands restated a control
   that already existed, and `/plan share` needed a review open on the local machine. Breaking: a line
@@ -4858,7 +4828,7 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `subagent`: four built-in agents nothing in this repository's workflow reached for —
+- **Breaking:** `subagent`: four built-in agents nothing in this repository's workflow reached for —
   `tester`, `debugger`, `documenter`, and `researcher` — leaving `explorer`, `planner`,
   `reviewer`, and `worker`. Each restated a surface the session already has: `tester` and
   `documenter` are `worker` with a sentence, `debugger` is `reviewer`'s read-plus-bash
@@ -4867,7 +4837,7 @@ so the queue reads as the one thing somebody owes an answer to.
   agents instead of eight. Nothing is lost for a caller who wants one back: a user or project
   agent file of the same name merges over the built-ins (`agentScope`), which the External
   agents section of the extension's page describes.
-- `subagent`: the optional transcript store. `transcripts`, `retentionDays`, and `maxRuns`
+- **Breaking:** `subagent`: the optional transcript store. `transcripts`, `retentionDays`, and `maxRuns`
   are gone with `transcripts.ts` and the session-start prune: a run's output already lives in
   the tool result and in the session's own record, nothing else read `<agent-dir>/subagents/`,
   and the store was off by default. The config keeps `timeoutMs` and `backgroundMax`.
@@ -5600,14 +5570,14 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `skills`: the `project-docs` skill is deleted — its `SKILL.md`, its five reference
+- **Breaking:** `skills`: the `project-docs` skill is deleted — its `SKILL.md`, its five reference
   modes, and the `scripts/state.ts` it shipped, together with `test/project-docs-skill.test.ts`,
   its `ROOT_TEST_FILES` entry, and the `test/README.md` row. The two entry READMEs drop
   its row and count three packaged skills, `docs/README.md` says three workflows, and
   `next` no longer hands a doc-truth question to a sibling: a changelog bullet, a release
   section, and the front door remain the same edits, made by hand against
   `docs/development.md` and `docs/architecture.md`, which are where the rules live.
-- `docs`: `docs/user-guide/` is deleted — twelve chapters and its reference tables. Of
+- **Breaking:** `docs`: `docs/user-guide/` is deleted — twelve chapters and its reference tables. Of
   the four guards that read it, one went with it and three were trimmed:
   `test/reference-coverage.test.ts` had no other subject, while `test/doc-counts.test.ts`,
   `test/settings-coverage.test.ts`, and `test/extension-load.test.ts` keep the claims that
@@ -6268,7 +6238,7 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `board`: the page no longer changes a card. `/board` serves a live view of the board and
+- **Breaking:** `board`: the page no longer changes a card. `/board` serves a live view of the board and
   nothing else — the `board` and `team` tools are the only writers — because a browser is
   not an identity: every page write was made as the page's seat, and a page `assign` had to
   record "no handoff was sent". What went with it is a second copy of the card rules in the
@@ -6834,7 +6804,7 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `plan`: an approval no longer takes `units`, and no longer writes or removes a
+- **Breaking:** `plan`: an approval no longer takes `units`, and no longer writes or removes a
   `## Team` section. A plan is approved as one flow, and a table an older
   approval left in a plan file is ordinary prose: nothing reads it, `write_plan`
   accepts it, and `set_plan_steps` ticks its steps like any other section. The
@@ -6842,18 +6812,18 @@ so the queue reads as the one thing somebody owes an answer to.
   shared file, no lead — went with the parameter that fed them, and so did the
   roster card `exit_plan_mode` printed.
 
-- `session-bus`: the tool's `join` no longer takes a unit — a session cannot hold
+- **Breaking:** `session-bus`: the tool's `join` no longer takes a unit — a session cannot hold
   one — and `leave`, the `team` parameter, and the `units n/m` line in `status`
   went with it. A session claims the paths it means to edit and releases them when
   the work merges: `release` takes a path list, and ending the session is what
   frees everything else. `join` is the membership verb now: it puts this session on
   the bus under a label, listening.
 
-- `plan`: the `plan.team` row is gone from `/bytefly settings`, and the key is no
+- **Breaking:** `plan`: the `plan.team` row is gone from `/bytefly settings`, and the key is no
   longer read from `bytefly.json`. A project that still sets it keeps an inert
   key, and the screen lists twelve preferences instead of thirteen.
 
-- `skills`: the `parallel-dev` skill is withdrawn: `/skill:parallel-dev` no
+- **Breaking:** `skills`: the `parallel-dev` skill is withdrawn: `/skill:parallel-dev` no
   longer resolves, and nothing replaces it. Its mechanism — a lead and a team of
   sessions sharing one approved plan — was the part the package could not carry:
   a lead cannot start a peer's turn, so every round cost the user a switch per
@@ -6861,7 +6831,7 @@ so the queue reads as the one thing somebody owes an answer to.
   keeps the coordination that does not need one: labels, `send`/`inbox`, path
   claims, and the inbox watch.
 
-- dev: `assets/cards/parallel-dev.html`, its PNG, and the `terminal.css` it alone
+- **Breaking:** dev: `assets/cards/parallel-dev.html`, its PNG, and the `terminal.css` it alone
   linked are deleted, and the posting-cards capture takes `flow` or `graphic`.
   The two `lib/` directories the feature had hoisted — `lib/plans/`
   (the `## Team` codec, the split rules, the `plan.team` switch, the plans
@@ -7278,7 +7248,7 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `plan`: the goal prompt is gone. Approving a plan in a session with no goal
+- **Breaking:** `plan`: the goal prompt is gone. Approving a plan in a session with no goal
   records the plan's objective without asking, and `/bytefly settings` drops the
   **Offer the session goal** row. `plan.goalPrompt` is no longer read; the `plan`
   section now holds only `split`.
@@ -7847,10 +7817,10 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `file-browse`: the **On this page** outline is gone. Headings keep their stable
+- **Breaking:** `file-browse`: the **On this page** outline is gone. Headings keep their stable
   anchor ids, so in-document `#anchor` links still work.
 
-- `plan`: the `/init` wrapper command is gone. Use `/skill:init` to start the
+- **Breaking:** `plan`: the `/init` wrapper command is gone. Use `/skill:init` to start the
   packaged `init` skill; the skill enters plan mode itself.
 
 ### Fixed
@@ -9316,7 +9286,7 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `bytefly`: the `/bytefly header`, `/bytefly footer`, and `/bytefly status`
+- **Breaking:** `bytefly`: the `/bytefly header`, `/bytefly footer`, and `/bytefly status`
   subcommands and the master chrome toggle. The header, footer, and turn rule
   are always installed in interactive (`tui`) sessions now; disable the bytefly
   extension through `pi config` to remove its chrome.
@@ -9431,7 +9401,7 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- `wechat`: `/wechat start` and `/wechat stop`. The stored account now controls
+- **Breaking:** `wechat`: `/wechat start` and `/wechat stop`. The stored account now controls
   the bridge lifecycle; `/wechat logout` is the only way to stop polling.
 
 ### Fixed
@@ -9643,20 +9613,20 @@ so the queue reads as the one thing somebody owes an answer to.
 
 ### Removed
 
-- Removed the `scripts/` development checks. `transpile`, `smoke`, and
+- **Breaking:** Removed the `scripts/` development checks. `transpile`, `smoke`, and
   `prompt-budget` no longer exist, and `bun run check` now runs `format:check`,
   `typecheck`, and `test`. The real-runtime package load, the per-extension
   lifecycle smoke run, and the tool-prompt size budget are gone;
   `test/prompt-budget.test.ts` still covers the injected-context ceilings.
-- `bytefly`: the `chrome.json` migration and read fallback are gone; the footer
+- **Breaking:** `bytefly`: the `chrome.json` migration and read fallback are gone; the footer
   reads only `bytefly.json`. Rename an existing `chrome.json` to `bytefly.json`
   to keep a saved price configuration.
-- `turn-separator`: absorbed into `bytefly`, which now draws the labeled turn
+- **Breaking:** `turn-separator`: absorbed into `bytefly`, which now draws the labeled turn
   rule itself. The rule renders the `bytefly-separator` entry type, so
   separators recorded as `turn-separator` no longer render, and
   `PI_DISABLED_EXTENSIONS=turn-separator` no longer suppresses the rule; use
   `bytefly` instead.
-- `extension-picker`: absorbed into `bytefly`, which now owns the
+- **Breaking:** `extension-picker`: absorbed into `bytefly`, which now owns the
   `/extensions` command and the picker's discovery, toggle, and dock screen.
   The retired `PI_DISABLED_EXTENSIONS=extension-picker` name no longer has an
   effect; use `bytefly`, `/bytefly`, or `pi config`.
@@ -9820,7 +9790,7 @@ rendering, so model-authored control characters cannot reach the terminal.
 
 ### Removed
 
-- `prompt`: removed the extension. Ordinary user prompts are no longer refined,
+- **Breaking:** `prompt`: removed the extension. Ordinary user prompts are no longer refined,
   and the structured question/answer flow and `prompt.json` are gone; prompt
   refinement now happens only for `/goal <prompt>`.
 
@@ -9891,16 +9861,16 @@ rendering, so model-authored control characters cannot reach the terminal.
 
 ### Removed
 
-- `web-access`: the optional `playwright` JavaScript-rendering path in
+- **Breaking:** `web-access`: the optional `playwright` JavaScript-rendering path in
   `web_fetch`. The `render` parameter, the `renderJs`, `renderTimeoutMs`,
   `renderWaitUntil`, `renderMinChars`, and `renderExecutablePath` config keys,
   the `rendered` output field, and the `playwright` prerequisite `doctor`
   reported are gone; `unpdf` PDF extraction, paging, `find`, and the page cache
   are unchanged.
-- The `keep-awake` extension. It held a transient OS inhibitor (`caffeinate` /
+- **Breaking:** The `keep-awake` extension. It held a transient OS inhibitor (`caffeinate` /
   `systemd-inhibit` / `SetThreadExecutionState`) with a `/keep-awake` command and
   a `✦` status chip; the feature is no longer used.
-- The `lib/wake-hold.ts` cross-extension wake-hold contract, along with the
+- **Breaking:** The `lib/wake-hold.ts` cross-extension wake-hold contract, along with the
   holds the WeChat bridge announced on it — `keep-awake` was the only subscriber,
   so the mechanism had nothing left to drive.
 
@@ -9926,7 +9896,7 @@ rendering, so model-authored control characters cannot reach the terminal.
 
 ### Removed
 
-- npm publish configuration (`.npmignore` and `publishConfig`). Distribution is
+- **Breaking:** npm publish configuration (`.npmignore` and `publishConfig`). Distribution is
   git-only through `pi install git:github.com/gavin-hu/my-pi-agent@vX.Y.Z`, and
   a release is an annotated `vX.Y.Z` tag plus a GitHub release.
 
@@ -10203,32 +10173,32 @@ one installable Pi package.
 [0.23.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.21.0...v0.22.0
 [0.21.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.20.0...v0.21.0
-[0.20.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.20.0
-[0.19.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.19.0
-[0.18.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.18.0
-[0.17.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.17.0
-[0.16.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.16.0
-[0.15.1]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.15.1
-[0.15.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.15.0
-[0.14.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.14.0
-[0.13.1]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.13.1
-[0.13.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.13.0
-[0.12.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.12.0
-[0.11.4]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.11.4
-[0.11.3]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.11.3
-[0.11.2]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.11.2
-[0.11.1]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.11.1
-[0.10.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.10.0
-[0.9.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.9.0
-[0.8.1]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.8.1
-[0.8.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.8.0
-[0.7.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.7.0
-[0.6.1]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.6.1
-[0.6.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.6.0
-[0.5.1]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.5.1
-[0.5.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.5.0
-[0.4.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.4.0
-[0.3.1]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.3.1
-[0.3.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.3.0
-[0.2.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.2.0
+[0.20.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.19.0...v0.20.0
+[0.19.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.18.0...v0.19.0
+[0.18.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.17.0...v0.18.0
+[0.17.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.16.0...v0.17.0
+[0.16.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.15.1...v0.16.0
+[0.15.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.15.0...v0.15.1
+[0.15.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.13.1...v0.14.0
+[0.13.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.13.0...v0.13.1
+[0.13.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.12.0...v0.13.0
+[0.12.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.11.4...v0.12.0
+[0.11.4]: https://github.com/gavin-hu/my-pi-agent/compare/v0.11.3...v0.11.4
+[0.11.3]: https://github.com/gavin-hu/my-pi-agent/compare/v0.11.2...v0.11.3
+[0.11.2]: https://github.com/gavin-hu/my-pi-agent/compare/v0.11.1...v0.11.2
+[0.11.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.10.0...v0.11.1
+[0.10.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.8.1...v0.9.0
+[0.8.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.8.0...v0.8.1
+[0.8.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.6.1...v0.7.0
+[0.6.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.6.0...v0.6.1
+[0.6.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.5.1...v0.6.0
+[0.5.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/gavin-hu/my-pi-agent/releases/tag/v0.1.0
