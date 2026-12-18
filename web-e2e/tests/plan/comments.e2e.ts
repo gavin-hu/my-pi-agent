@@ -30,11 +30,11 @@ import { harness } from "../../fixtures/test.ts";
 			try {
 				// The composer takes the quote the reader had selected when they pressed `+`.
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
-				await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-composer textarea").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.fill(".bf-composer textarea", "say which flag");
 				await page.click(".bf-composer__row .bf-btn--primary");
 				const card = '#review-notes .bf-comments[data-line="4"] .bf-comment__body';
-				await page.waitForSelector(card, { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(card).first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(card)).toBe("say which flag");
 				// The column owns the thread, and the document keeps no copy of it: the card is drawn
 				// beside its block, not in the flow under it.
@@ -45,7 +45,7 @@ import { harness } from "../../fixtures/test.ts";
 
 				// A repaint keeps it: the frame draws the page's list, so a note cannot be lost to one.
 				await page.keyboard.press("v");
-				await page.waitForSelector(card, { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(card).first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(card)).toBe("say which flag");
 				// The tab's unsent notes are the Save door's mark, not a word in the chip (#1739).
 				expect(await page.isVisible("#save .review-save__dot")).toBe(true);
@@ -59,7 +59,7 @@ import { harness } from "../../fixtures/test.ts";
 			const page = await openReview(local.url);
 			try {
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
-				await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-layer .bf-composer").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				// The document holds no copy of the card: it is the pane's layer, beside the blocks, and
 				// the layer is the only box that floats — a click on a word under it still reaches the word.
 				expect(await page.$$eval("#plan .bf-composer", (nodes) => nodes.length)).toBe(0);
@@ -105,17 +105,10 @@ import { harness } from "../../fixtures/test.ts";
 				expect(shape.count, "the head counts the stored note").toBe("1");
 				// A note written here counts too: the head reads the list, not a one-time number.
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
-				await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-composer textarea").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.fill(".bf-composer textarea", "a second note");
 				await page.click(".bf-composer__row .bf-btn--primary");
-				await page.waitForFunction(() => {
-					const doc = (
-						globalThis as unknown as {
-							document: { getElementById(id: string): { textContent: string | null } | null };
-						}
-					).document;
-					return doc.getElementById("notes-count")?.textContent === "2";
-				});
+				await expect(page.locator("#notes-count")).toHaveText("2", { timeout: REVIEW_PAINT_MS });
 			} finally {
 				await local.close();
 			}
@@ -143,7 +136,9 @@ import { harness } from "../../fixtures/test.ts";
 				expect(picked.trim()).not.toBe("");
 				const before = (await page.locator('#plan .bf-block[data-line="4"]').boundingBox())?.y ?? 0;
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
-				await page.waitForSelector(".bf-layer .bf-composer[data-offset]", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-layer .bf-composer[data-offset]").first()).toBeAttached({
+					timeout: REVIEW_PAINT_MS,
+				});
 				const after = (await page.locator('#plan .bf-block[data-line="4"]').boundingBox())?.y ?? 0;
 				// The quote is the words the reader picked, and the anchor names them by offsets, not by line.
 				expect(await page.textContent(".bf-quote-chip")).toContain(picked.trim());
@@ -159,7 +154,9 @@ import { harness } from "../../fixtures/test.ts";
 			const page = await openReview(local.url);
 			try {
 				await page.click("#note-add");
-				await page.waitForSelector(".bf-layer .bf-composer[data-line]", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-layer .bf-composer[data-line]").first()).toBeAttached({
+					timeout: REVIEW_PAINT_MS,
+				});
 				// A note is filed under a section, so the card never lands on the plan's own H1.
 				const line = Number(await page.getAttribute(".bf-layer .bf-composer", "data-line"));
 				expect(line).toBeGreaterThan(0);
@@ -186,7 +183,7 @@ import { harness } from "../../fixtures/test.ts";
 			})()`);
 				const picked = String((await page.evaluate("window.getSelection().toString()")) ?? "");
 				await page.keyboard.press("c");
-				await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-layer .bf-composer").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.getAttribute(".bf-layer .bf-composer", "data-line")).toBe("4");
 				expect(await page.textContent(".bf-quote-chip")).toContain(picked);
 			} finally {
@@ -200,7 +197,7 @@ import { harness } from "../../fixtures/test.ts";
 			try {
 				// The spacer is the match to the block above it: a thread that started at the column's top
 				// would read as a margin note on the first block whatever block it was written on.
-				await page.waitForSelector("#review-notes .bf-notes__pad", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#review-notes .bf-notes__pad").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const height = await page.evaluate(
 					'parseFloat(document.querySelector("#review-notes .bf-notes__pad").style.height || "0")',
 				);
@@ -218,7 +215,7 @@ import { harness } from "../../fixtures/test.ts";
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(4, "name the ceiling")] });
 			const page = await openReview(local.url);
 			try {
-				await page.waitForSelector("#review-notes .bf-comments", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#review-notes .bf-comments").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.evaluate("window.dispatchEvent(new Event('beforeprint'))");
 				// The column is hidden on paper, so each thread is drawn under its own block for the job.
 				expect(await page.$$eval('#plan [data-printed="1"] .bf-comment__body', (nodes) => nodes.length)).toBe(1);
@@ -243,7 +240,9 @@ import { harness } from "../../fixtures/test.ts";
 					"REFINE \u00b7 this plan",
 				);
 				await page.click("#review-notes .bf-comment__actions button:nth-child(2)");
-				await page.waitForSelector("#review-notes .bf-comment .bf-intents", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#review-notes .bf-comment .bf-intents").first()).toBeAttached({
+					timeout: REVIEW_PAINT_MS,
+				});
 				expect(
 					await page.$$eval("#review-notes .bf-comment .bf-intent", (nodes) =>
 						nodes.map((node) => node.getAttribute("data-intent")),
@@ -253,13 +252,8 @@ import { harness } from "../../fixtures/test.ts";
 				// Cancel puts the note back exactly as it was, scope and all: an edit the reader abandoned is
 				// not a save, and the stored kind is not the composer's to lose.
 				await page.click("#review-notes .bf-comment .bf-comment__row .bf-btn");
-				await page.waitForFunction(() => {
-					const doc = (
-						globalThis as unknown as {
-							document: { querySelector(selector: string): { textContent: string | null } | null };
-						}
-					).document;
-					return doc.querySelector("#review-notes .bf-note__intent")?.textContent === "REFINE \u00b7 this plan";
+				await expect(page.locator("#review-notes .bf-note__intent")).toHaveText("REFINE \u00b7 this plan", {
+					timeout: REVIEW_PAINT_MS,
 				});
 			} finally {
 				await local.close();
@@ -297,7 +291,7 @@ import { harness } from "../../fixtures/test.ts";
 			const desk = await harness().newPage({ viewport: { width: 1280, height: 900 } });
 			try {
 				await touch.goto(local.url, { waitUntil: "load" });
-				await touch.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				await expect(touch.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				// The view switch lives in the fold, which is shut at boot on a phone.
 				await touch.click("#review-sections > summary");
 				const finger = (await touch.evaluate(MEASURE)) as Finger;
@@ -317,7 +311,7 @@ import { harness } from "../../fixtures/test.ts";
 				expect(finger.theme.w, "and so is the theme's").toBeGreaterThanOrEqual(44);
 				// The same page with a mouse is the page it was: 24px ink, 24px buttons, no ring.
 				await desk.goto(local.url, { waitUntil: "load" });
-				await desk.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				await expect(desk.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const mouse = (await desk.evaluate(MEASURE)) as Finger;
 				expect(mouse.add.h, "a mouse keeps the 24px disc").toBe(24);
 				expect(mouse.add.up, "and no ring: the gutter is the sentence's").toBe(false);
@@ -351,7 +345,7 @@ import { harness } from "../../fixtures/test.ts";
 	/** The composer's row, opened on the first block of the fixture plan. */
 	async function openRow(page: Awaited<ReturnType<typeof openReview>>): Promise<void> {
 		await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
-		await page.waitForSelector(".bf-composer .bf-intents", { timeout: REVIEW_PAINT_MS });
+		await expect(page.locator(".bf-composer .bf-intents").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 	}
 
 	describe("the row that says what a note is", () => {
@@ -477,7 +471,7 @@ import { harness } from "../../fixtures/test.ts";
 			const page = await openReview(local.url);
 			try {
 				const chip = "#review-notes .bf-notes__card .bf-note__intent, #review-notes .bf-note__intent";
-				await page.waitForSelector(chip, { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(chip).first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(chip)).toBe("REFINE \u00b7 this section");
 				expect(await page.textContent(".bf-note__outcome")).toBe("declined in rev 3: would drop the fallback path");
 				// The state is on the card as a fact, so a rule can paint it and a reader can find it.
@@ -501,7 +495,7 @@ import { harness } from "../../fixtures/test.ts";
 			});
 			const page = await openReview(local.url);
 			try {
-				await page.waitForSelector(".bf-note__outcome", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-note__outcome").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(".bf-note__intent")).toBe("ASK");
 				expect(await page.textContent(".bf-note__outcome")).toBe("answered in rev 4: ten tokens, the burst case");
 				expect(await page.$$eval('#review-notes .bf-note[data-outcome="answered"]', (nodes) => nodes.length)).toBe(1);
@@ -524,7 +518,7 @@ import { harness } from "../../fixtures/test.ts";
 			});
 			const page = await openReview(local.url);
 			try {
-				await page.waitForSelector(".bf-note__outcome", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-note__outcome").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(".bf-note__outcome")).toBe("applied in rev 3");
 				// The header said who wrote it: a plain note carries no intent chip and no outcome line.
 				expect(await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length)).toBe(2);
@@ -558,7 +552,7 @@ import { harness } from "../../fixtures/test.ts";
 			const page = await openReview(local.url);
 			try {
 				const body = '#review-notes .bf-comments[data-line="3"] .bf-comment__body';
-				await page.waitForSelector(body, { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(body).first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(body)).toBe("needs a rollback step");
 				expect(await page.textContent(".bf-comment__quote")).toBe("\u201cShip behind a flag.\u201d");
 			} finally {
@@ -574,7 +568,7 @@ import { harness } from "../../fixtures/test.ts";
 			const page = await openReview(local.url);
 			try {
 				const box = ".bf-comments--orphans .bf-comment__body";
-				await page.waitForSelector(box, { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(box).first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(box)).toBe("ten pass?");
 				expect(await page.textContent(".bf-comments--orphans > p")).toContain("no longer has");
 			} finally {

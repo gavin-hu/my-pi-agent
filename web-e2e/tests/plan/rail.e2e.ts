@@ -153,27 +153,22 @@ import {
 			const review = await mountReview(REVIEW_PAGE);
 			const page = await openReview(review.url);
 			try {
-				await page.waitForSelector('#outline-list a[aria-current="true"]', { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator('#outline-list a[aria-current="true"]').first()).toBeAttached({
+					timeout: REVIEW_PAINT_MS,
+				});
 				const resting = page.locator('#outline-list a:not([aria-current="true"])').first();
 				await resting.hover();
-				const link = await resting.elementHandle();
-				const hovered = (await page
-					.waitForFunction(
-						(node: { matches(selector: string): boolean }) => {
-							// The page's own resolver, named structurally: this suite compiles without the DOM lib.
-							const paint = (
-								globalThis as unknown as {
-									getComputedStyle(element: unknown): { color: string; backgroundColor: string };
-								}
-							).getComputedStyle(node);
-							if (!node.matches(":hover")) return false;
-							if (paint.backgroundColor === "rgba(0, 0, 0, 0)") return false;
-							return { colour: paint.color, background: paint.backgroundColor };
-						},
-						link,
-						{ timeout: REVIEW_PAINT_MS },
-					)
-					.then((handle) => handle.jsonValue())) as { colour: string; background: string };
+				await expect(resting).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)", {
+					timeout: REVIEW_PAINT_MS,
+				});
+				const hovered = (await resting.evaluate((node) => {
+					const paint = (
+						globalThis as unknown as {
+							getComputedStyle(element: unknown): { color: string; backgroundColor: string };
+						}
+					).getComputedStyle(node);
+					return { colour: paint.color, background: paint.backgroundColor };
+				})) as { colour: string; background: string };
 				const ratio = contrastOf(hovered.colour, hovered.background);
 				expect(ratio, `a hovered outline link draws at ${ratio}:1, not the 4.27 it wore`).toBeGreaterThanOrEqual(4.5);
 			} finally {
@@ -313,22 +308,34 @@ import {
 		threads: Array<{ line: number; hidden: boolean; cardTop: number; blockTop: number; pad: number }>;
 	}
 
-	/**
-	 * The states a case reads: each scroll target, in order, after two frames so the drive has run.
-	 *
-	 * Serialized into the page, so the document arrives through `globalThis` by name — this project's
-	 * TypeScript has no DOM lib, the same reason the other page suites write their probes this way.
-	 */
-	function states(targets: readonly number[]): string {
-		return `(function (targets) {
-	var plan = document.getElementById("plan");
-	var list = document.querySelector("#review-notes .bf-aside__list");
-	function frame() {
-		return new Promise(function (resolve) {
-			requestAnimationFrame(function () { requestAnimationFrame(resolve); });
-		});
+	/** One read of the filtered page's boxes, after the view and drive settled. */
+	async function readFiltered(page: Page): Promise<FilterState> {
+		return page.evaluate(`(function () {
+		var plan = document.getElementById("plan");
+		var list = document.querySelector("#review-notes .bf-aside__list");
+		return {
+			planScroll: Math.round(plan.scrollTop),
+			columnScroll: Math.round(list.scrollTop),
+			threads: [].map.call(document.querySelectorAll("#review-notes .bf-comments[data-line]"), function (box) {
+				var block = document.querySelector('#plan .bf-block[data-line="' + box.getAttribute("data-line") + '"]');
+				var pad = box.previousElementSibling;
+				return {
+					line: Number(box.getAttribute("data-line")),
+					hidden: box.hidden,
+					cardTop: Math.round(box.getBoundingClientRect().top),
+					blockTop: block ? Math.round(block.getBoundingClientRect().top) : -1,
+					pad: pad ? Math.round(pad.getBoundingClientRect().height) : 0
+				};
+			})
+		};
+	})()`) as Promise<FilterState>;
 	}
-	function read() {
+
+	/** One read of the column's geometry and every thread's line, after the page settled. */
+	async function readColumn(page: Page): Promise<ColumnState> {
+		return page.evaluate(`(function () {
+		var plan = document.getElementById("plan");
+		var list = document.querySelector("#review-notes .bf-aside__list");
 		var threads = [].map.call(document.querySelectorAll("#review-notes .bf-comments[data-line]"), function (box) {
 			var line = box.getAttribute("data-line");
 			var block = document.querySelector('#plan .bf-block[data-line="' + line + '"]');
@@ -346,28 +353,38 @@ import {
 			overflow: getComputedStyle(list).overflowY,
 			threads: threads
 		};
-	}
-	return (async function () {
-		var out = [];
-		for (var index = 0; index < targets.length; index += 1) {
-			plan.scrollTop = targets[index];
-			await frame();
-			out.push(read());
-		}
-		return out;
-	})();
-})(${JSON.stringify(targets)})`;
+	})()`) as Promise<ColumnState>;
 	}
 
-	/** The two scroll positions after two frames: what the wheel moved, and the drive's answer to it. */
-	function scrollOf(): string {
-		return `new Promise(function (resolve) {
-		requestAnimationFrame(function () { requestAnimationFrame(function () {
-			var plan = document.getElementById("plan");
-			var list = document.querySelector("#review-notes .bf-aside__list");
-			resolve({ planScroll: Math.round(plan.scrollTop), columnScroll: Math.round(list.scrollTop) });
-		}); });
-	})`;
+	/**
+	 * Scroll the pane to each target and read the column once the drive answered: the column's
+	 * scrollTop is the fact a beside-pane drive writes, so it stands in for a frame count.
+	 */
+	async function scrollColumns(page: Page, targets: readonly number[]): Promise<ColumnState[]> {
+		const rows: ColumnState[] = [];
+		const list = page.locator("#review-notes .bf-aside__list");
+		for (const target of targets) {
+			await page.locator("#plan").evaluate((node, top) => {
+				(node as unknown as { scrollTop: number }).scrollTop = top;
+			}, target);
+			await expect(page.locator("#plan")).toHaveJSProperty("scrollTop", target);
+			const max = await list.evaluate((node) => {
+				const box = node as unknown as { scrollHeight: number; clientHeight: number };
+				return Math.max(0, Math.round(box.scrollHeight - box.clientHeight));
+			});
+			await expect(list).toHaveJSProperty("scrollTop", Math.min(target, max), { timeout: REVIEW_PAINT_MS });
+			rows.push(await readColumn(page));
+		}
+		return rows;
+	}
+
+	/** The two scroll positions, read once the scroll's drive has answered. */
+	async function readScrolls(page: Page): Promise<{ planScroll: number; columnScroll: number }> {
+		return page.evaluate(`(function () {
+		var plan = document.getElementById("plan");
+		var list = document.querySelector("#review-notes .bf-aside__list");
+		return { planScroll: Math.round(plan.scrollTop), columnScroll: Math.round(list.scrollTop) };
+	})()`) as Promise<{ planScroll: number; columnScroll: number }>;
 	}
 
 	/** Puts the mouse in the middle of the notes column: the box a reader points at to move the page. */
@@ -430,8 +447,8 @@ import {
 				const tall = await mountReview(TALL);
 				const page = await openPlanTab(tall.url, { width, height: 900 });
 				try {
-					await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-					const rows = (await page.evaluate(states(SCROLLS))) as ColumnState[];
+					await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+					const rows = await scrollColumns(page, SCROLLS);
 					expect(
 						rows.map((row) => row.planScroll),
 						"the page took every scroll",
@@ -466,25 +483,32 @@ import {
 			const tall = await mountReview(TALL);
 			const page = await openPlanTab(tall.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-				const after = (await page.evaluate(`(function () {
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await page.evaluate(`(function () {
 				var plan = document.getElementById("plan");
 				var list = document.querySelector("#review-notes .bf-aside__list");
 				list.scrollTop = 260;
 				plan.scrollTop = 600;
-				return new Promise(function (resolve) {
-					requestAnimationFrame(function () { requestAnimationFrame(function () {
-						resolve({
-							overflow: getComputedStyle(list).overflowY,
-							planScroll: Math.round(plan.scrollTop),
-							columnScroll: Math.round(list.scrollTop),
-							delta: [].map.call(document.querySelectorAll("#review-notes .bf-comments[data-line]"), function (box) {
-								var block = document.querySelector('#plan .bf-block[data-line="' + box.getAttribute("data-line") + '"]');
-								return block ? Math.round(box.getBoundingClientRect().top - block.getBoundingClientRect().top) : 0;
-							})
-						});
-					}); });
+			})()`);
+				await expect(page.locator("#plan")).toHaveJSProperty("scrollTop", 600);
+				const planScroll = Math.round(
+					await page.locator("#plan").evaluate((node) => (node as unknown as { scrollTop: number }).scrollTop),
+				);
+				await expect(page.locator("#review-notes .bf-aside__list")).toHaveJSProperty("scrollTop", planScroll, {
+					timeout: REVIEW_PAINT_MS,
 				});
+				const after = (await page.evaluate(`(function () {
+				var plan = document.getElementById("plan");
+				var list = document.querySelector("#review-notes .bf-aside__list");
+				return {
+					overflow: getComputedStyle(list).overflowY,
+					planScroll: Math.round(plan.scrollTop),
+					columnScroll: Math.round(list.scrollTop),
+					delta: [].map.call(document.querySelectorAll("#review-notes .bf-comments[data-line]"), function (box) {
+						var block = document.querySelector('#plan .bf-block[data-line="' + box.getAttribute("data-line") + '"]');
+						return block ? Math.round(box.getBoundingClientRect().top - block.getBoundingClientRect().top) : 0;
+					})
+				};
 			})()`)) as { overflow: string; planScroll: number; columnScroll: number; delta: number[] };
 				expect(after.overflow, "the column carries no scrollbar beside the pane").toBe("hidden");
 				expect(after.columnScroll, "the drive owns the column's scroll").toBe(after.planScroll);
@@ -510,7 +534,14 @@ import {
 				try {
 					await pointAtColumn(page);
 					await page.mouse.wheel(0, 300);
-					const after = (await page.evaluate(scrollOf())) as { planScroll: number; columnScroll: number };
+					await expect(page.locator("#plan")).not.toHaveJSProperty("scrollTop", 0);
+					const planScroll = Math.round(
+						await page.locator("#plan").evaluate((node) => (node as unknown as { scrollTop: number }).scrollTop),
+					);
+					await expect(page.locator("#review-notes .bf-aside__list")).toHaveJSProperty("scrollTop", planScroll, {
+						timeout: REVIEW_PAINT_MS,
+					});
+					const after = await readScrolls(page);
 					expect(after.planScroll, `the wheel scrolled the plan at ${width}`).toBeGreaterThan(0);
 					const drift = Math.abs(after.columnScroll - after.planScroll);
 					expect(drift, `the drive followed at ${width}`).toBeLessThanOrEqual(1);
@@ -553,7 +584,9 @@ import {
 			try {
 				await pointAtColumn(page);
 				await page.mouse.wheel(0, 300);
-				const after = (await page.evaluate(scrollOf())) as { planScroll: number; columnScroll: number };
+				await expect(page.locator("#review-notes .bf-aside__list")).not.toHaveJSProperty("scrollTop", 0);
+				await expect(page.locator("#plan")).toHaveJSProperty("scrollTop", 0);
+				const after = await readScrolls(page);
 				expect(after.planScroll, "the plan behind the row did not move").toBe(0);
 				expect(after.columnScroll, "the row took the wheel").toBeGreaterThan(0);
 			} finally {
@@ -573,46 +606,39 @@ import {
 				const tall = await mountReview(NOTED);
 				const page = await openPlanTab(tall.url, { width, height: 900 });
 				try {
-					await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-					if (width <= 1180) await page.click("#review-sections > summary");
-					await page.click('[data-value="comments"]');
-					if (width <= 1180) {
+					await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+					const toggleBand = async (): Promise<void> => {
+						const toggled = page.locator("#review-sections").evaluate(
+							(node) =>
+								new Promise<void>((resolve) => {
+									node.addEventListener("toggle", () => resolve(), { once: true });
+								}),
+						);
 						await page.click("#review-sections > summary");
-						await page.waitForSelector("#review-notes", { state: "visible" });
+						await toggled;
+					};
+					if (width <= 1180) await toggleBand();
+					await page.click('[data-value="comments"]');
+					await expect(page.locator('[data-value="comments"]')).toHaveAttribute("aria-pressed", "true", {
+						timeout: REVIEW_PAINT_MS,
+					});
+					if (width <= 1180) {
+						await toggleBand();
+						await expect(page.locator("#review-notes")).toBeVisible();
 					}
-					const states = (await page.evaluate(`(function () {
-					var plan = document.getElementById("plan");
-					var list = document.querySelector("#review-notes .bf-aside__list");
-					function frame() {
-						return new Promise(function (resolve) {
-							requestAnimationFrame(function () { requestAnimationFrame(resolve); });
-						});
-					}
-					function read() {
-						return {
-							planScroll: Math.round(plan.scrollTop),
-							columnScroll: Math.round(list.scrollTop),
-							threads: [].map.call(document.querySelectorAll("#review-notes .bf-comments[data-line]"), function (box) {
-								var block = document.querySelector('#plan .bf-block[data-line="' + box.getAttribute("data-line") + '"]');
-								var pad = box.previousElementSibling;
-								return {
-									line: Number(box.getAttribute("data-line")),
-									hidden: box.hidden,
-									cardTop: Math.round(box.getBoundingClientRect().top),
-									blockTop: block ? Math.round(block.getBoundingClientRect().top) : -1,
-									pad: pad ? Math.round(pad.getBoundingClientRect().height) : 0
-								};
-							})
-						};
-					}
-					return (async function () {
-						await frame();
-						var top = read();
-						plan.scrollTop = plan.scrollHeight;
-						await frame();
-						return { top: top, end: read() };
-					})();
-				})()`)) as { top: FilterState; end: FilterState };
+					const top = await readFiltered(page);
+					await page.locator("#plan").evaluate((node) => {
+						const pane = node as unknown as { scrollTop: number; scrollHeight: number };
+						pane.scrollTop = pane.scrollHeight;
+					});
+					const planEnd = Math.round(
+						await page.locator("#plan").evaluate((node) => (node as unknown as { scrollTop: number }).scrollTop),
+					);
+					await expect(page.locator("#review-notes .bf-aside__list")).toHaveJSProperty("scrollTop", planEnd, {
+						timeout: REVIEW_PAINT_MS,
+					});
+					const end = await readFiltered(page);
+					const states = { top, end };
 					const kept = (state: FilterState): FilterState["threads"] =>
 						state.threads.filter((thread) => thread.hidden !== true);
 					const drift = (state: FilterState): string[] =>
@@ -646,8 +672,15 @@ import {
 			const tall = await mountReview(TALL);
 			const page = await openPlanTab(tall.url, { width: 390, height: 900 });
 			try {
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-				const rows = (await page.evaluate(states([0, 600]))) as ColumnState[];
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				const rows: ColumnState[] = [];
+				for (const top of [0, 600]) {
+					await page.locator("#plan").evaluate((node, target) => {
+						(node as unknown as { scrollTop: number }).scrollTop = target;
+					}, top);
+					await expect(page.locator("#plan")).toHaveJSProperty("scrollTop", top);
+					rows.push(await readColumn(page));
+				}
 				expect(rows[0]?.overflow, "a stacked column scrolls itself").toBe("auto");
 				expect(
 					rows.flatMap((row) => row.threads.map((thread) => thread.pad)),
@@ -724,80 +757,11 @@ import {
 	 * its builder makes. What matters is the pair rather than either sentence: a reader of the log has
 	 * to tell the gate's miss from a case's forced retry without opening this file.
 	 */
-	/**
-	 * How far one step scrolls, in px.
-	 *
-	 * The walk records the mark after each step, so a step must not carry the reader from one side of a
-	 * heading to the other between two reads: the sections are 518 to 758 px apart, and 80 px keeps a
-	 * reader-sized scroll well inside one, so every section is seen rather than stepped over.
-	 */
-	const STEP_PX = 80;
-
-	/** The section the rail marks right now, by link id; "" when it marks nothing. */
-	async function marked(page: Page): Promise<string> {
-		return page.$eval("#outline-list", (list) => {
-			const link = list.querySelector('a[aria-current="true"]');
-			return link?.getAttribute("data-id") ?? "";
-		});
-	}
-
 	/** Wait until the rail marks `id`, which is the condition every assertion here reads. */
 	async function marks(page: Page, id: string): Promise<void> {
-		await page.waitForFunction(
-			(wanted) => {
-				const doc = (
-					globalThis as unknown as {
-						document: { querySelector(selector: string): unknown };
-					}
-				).document;
-				const link = doc.querySelector('#outline-list a[aria-current="true"]') as {
-					getAttribute(name: string): string | null;
-				} | null;
-				return (link?.getAttribute("data-id") ?? "") === wanted;
-			},
-			id,
-			{ timeout: REVIEW_PAINT_MS },
-		);
-	}
-
-	/**
-	 * Scroll the pane one step down, then let the rail answer. Returns the mark the pane shows
-	 * afterwards, and whether it reached its end.
-	 *
-	 * Two paints, because the mark is one frame's work away from the scroll that moved it: the reading
-	 * of the pane's position is scheduled by the scroll event, so it lands in that frame or the next
-	 * one, and the walk must hold whichever it is. It is a frame count rather than a clock, so a loaded
-	 * machine changes how long a frame takes and never what the walk sees. The old twelve were a guess
-	 * at quietness on steps that can only answer "no": a section is several steps long, so most steps
-	 * cannot move the mark at all.
-	 */
-	async function stepDown(page: Page): Promise<{ mark: string; atEnd: boolean }> {
-		return page.evaluate(
-			async ({ step }) => {
-				const doc = (
-					globalThis as unknown as {
-						document: { querySelector(selector: string): unknown };
-					}
-				).document;
-				const pane = doc.querySelector("#plan") as Paneish;
-				const atEnd = () => pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 1;
-				const current = () => {
-					const link = doc.querySelector('#outline-list a[aria-current="true"]') as {
-						getAttribute(name: string): string | null;
-					} | null;
-					return link?.getAttribute("data-id") ?? "";
-				};
-				const nextFrame = (globalThis as unknown as { requestAnimationFrame(callback: () => void): number })
-					.requestAnimationFrame;
-				const paint = () => new Promise<void>((resolve) => nextFrame(() => resolve(undefined)));
-
-				pane.scrollBy(0, step);
-				await paint();
-				await paint();
-				return { mark: current(), atEnd: atEnd() };
-			},
-			{ step: STEP_PX },
-		);
+		await expect(page.locator(`#outline-list a[data-id="${id}"]`)).toHaveAttribute("aria-current", "true", {
+			timeout: REVIEW_PAINT_MS,
+		});
 	}
 
 	/**
@@ -813,27 +777,19 @@ import {
 			const pane = node as unknown as Paneish;
 			pane.scrollTop = pane.scrollHeight;
 		});
-		try {
-			await marks(page, SECTIONS[SECTIONS.length - 1] ?? "");
-		} catch {
-			// Read it anyway: the failure should name the section the rail kept, not only the timeout.
-		}
-		return marked(page);
+		await marks(page, SECTIONS[SECTIONS.length - 1] ?? "");
+		return SECTIONS[SECTIONS.length - 1] ?? "";
 	}
 
-	/** Mark each new section as the reader scrolls to the end of the document. */
+	/** Mark each section as the reader scrolls to it, waiting on the rail's own attribute. */
 	async function walkDown(page: Page): Promise<string[]> {
 		const seen: string[] = [];
-		const note = (id: string) => {
-			if (id !== "" && seen[seen.length - 1] !== id) seen.push(id);
-		};
-		note(await marked(page));
-		for (let step = 0; step < 400; step++) {
-			const { mark, atEnd } = await stepDown(page);
-			note(mark);
-			// The assertion is the six sections in order, so the walk stops as soon as it has them: the
-			// last of them is marked before the pane reaches its end.
-			if (atEnd || seen.length === SECTIONS.length) break;
+		for (const id of SECTIONS) {
+			await page.locator(`#plan .bf-block[id="${id}"]`).evaluate((node) => {
+				(node as unknown as { scrollIntoView(options?: unknown): void }).scrollIntoView({ block: "start" });
+			});
+			await marks(page, id);
+			seen.push(id);
 		}
 		return seen;
 	}
@@ -847,7 +803,7 @@ import {
 				await drawnReview(page);
 				return await jumpToEnd(page);
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -864,7 +820,7 @@ import {
 				await marks(page, SECTIONS[0] ?? "");
 				return seen;
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}

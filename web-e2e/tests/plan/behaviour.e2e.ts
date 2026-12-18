@@ -10,15 +10,7 @@ import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
 import type { Page } from "@playwright/test";
 import type { ReviewCaller } from "@gavin-hu/pi-bytefly/extensions/plan/types.ts";
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
-import {
-	type Doc,
-	mountReview,
-	openPlanTab,
-	openReview,
-	REVIEW_PAGE,
-	REVIEW_PAINT_MS,
-	reviewNote,
-} from "../../fixtures/plan.ts";
+import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, reviewNote } from "../../fixtures/plan.ts";
 import { harness } from "../../fixtures/test.ts";
 
 const VIEWER: ReviewCaller = { role: "viewer" };
@@ -65,7 +57,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				if (message.type() === "error") errors.push(message.text());
 			});
 			try {
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(errors).toEqual([]);
 
 				// `j` walks the blocks the page drew, and `k` walks back: the two keys that read the
@@ -95,7 +87,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				// the click gets the same clean-console assertion the boot did.
 				expect(errors).toEqual([]);
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -113,7 +105,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			});
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.click('[data-value="changed"]');
 				expect(await page.$eval("#review-notes .bf-comments", (node) => node.hidden)).toBe(true);
 
@@ -129,7 +121,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				await page.keyboard.press("j");
 				expect(await page.$eval(active, (node) => node.getAttribute("data-line"))).toBe("3");
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -151,12 +143,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			await page.click("#approve");
 			await page.click("#approve-confirm");
 			// The review ends without returning to the terminal, because the stub answers the post.
-			await page.waitForFunction(
-				() =>
-					(globalThis as unknown as { document: Doc }).document.querySelectorAll("#plan .bf-block__add").length === 0,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#plan .bf-block__add")).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
 			expect(await page.textContent("#review-state")).toContain("approved");
 			expect(await page.textContent("#status")).toContain("Approved");
 
@@ -171,7 +158,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			const pressed = async (): Promise<string> =>
 				page.$eval('[data-value][aria-pressed="true"]', (node) => node.getAttribute("data-value") ?? "");
 			try {
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await pressed()).toBe("all");
 				await page.keyboard.press("v");
 				expect(await pressed()).toBe("changed");
@@ -198,7 +185,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				expect(await page.inputValue(".bf-composer textarea")).toBe("half a thought");
 				expect(await page.textContent("#status")).toContain("Add or discard the comment you are writing.");
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -217,7 +204,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			const active = async (): Promise<string | null> =>
 				page.$eval("#plan .bf-block--active", (node) => node.getAttribute("data-line"));
 			try {
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.keyboard.press("v");
 				await page.keyboard.press("n");
 				expect(await active()).toBe("0");
@@ -229,7 +216,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				await page.keyboard.press("N");
 				expect(await active()).toBe("0");
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -242,7 +229,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			});
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector("#review-notes .bf-comment", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#review-notes .bf-comment").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent("#comment-total")).toBe("2");
 				// The owner writes every note, so each carries its own actions.
 				expect(await page.$$eval(".bf-comment__actions", (nodes) => nodes.length)).toBe(2);
@@ -264,7 +251,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				expect(await page.$eval(".bf-comment", (node) => node.className)).not.toContain("bf-comment--resolved");
 				expect(await page.textContent("#comment-total")).toBe("2");
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -279,7 +266,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			});
 			const page = await openPlanTab(local.url, { width: 390, height: 844 });
 			try {
-				await page.waitForSelector("#review-notes .bf-comment", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#review-notes .bf-comment").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent("#band-steps")).toBe("1/3 steps");
 				expect(await page.textContent("#band-comments")).toBe("3 open");
 				expect(await page.textContent("#comment-total")).toBe("3");
@@ -307,16 +294,12 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			const page = await openReview((await mountReview(REVIEW_PAGE)).url);
 			// The control is one per block and is what a reader clicks; it is inside the rail.
 			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
-			await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".bf-composer textarea").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			await page.fill(".bf-composer textarea", "add a retry cap");
 			// Escape closes the composer and nothing else: the review is still open, so a
 			// second Escape would be the one that leaves it.
 			await page.keyboard.press("Escape");
-			await page.waitForFunction(
-				() => (globalThis as unknown as { document: Doc }).document.querySelector(".bf-composer") === null,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".bf-composer")).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
 			expect(await page.$$eval(".bf-composer", (nodes) => nodes.length)).toBe(0);
 			expect(await page.$eval("#plan", (node) => node.isConnected)).toBe(true);
 		});
@@ -346,14 +329,14 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			});
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-comment").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.$eval('#plan .bf-block[data-line="3"]', (node) => node.className)).toContain(
 					"bf-block--commented",
 				);
 				expect(await page.textContent(".bf-comment__quote")).toBe("\u201cShip behind a flag.\u201d");
 				expect(await page.textContent(".bf-comment__body")).toBe("needs a rollback step");
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -467,7 +450,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			const local = await mountReview(RUN);
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector("#plan li.task", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan li.task").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const items = await page.$$eval("#plan ul li, #plan ol li", (nodes) =>
 					nodes.map((node) => {
 						const box = node.querySelector("input.md-check") as unknown as {
@@ -515,7 +498,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			const local = await mountReview(RUN);
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector("#plan li", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan li").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const run = await page.evaluate(() => {
 					// The page's own globals, named rather than assumed: there is no DOM lib here.
 					const view = globalThis as unknown as PageRuntime; // allow:interface-cast — the page's globals, not a PageRuntime this file builds
@@ -571,27 +554,12 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				await links.nth(1).click();
 				// The arrival: a link scrolls the pane and leaves focus where it was, so the client puts
 				// the keyboard on the block it named — the fact a screen reader reads as the section.
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as { document: { activeElement: { id: string } | null } }).document.activeElement
-							?.id === "s-3",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#s-3")).toBeFocused({ timeout: REVIEW_PAINT_MS });
 				// And the mark still names it after the focus arrives: a focus that scrolled the pane
 				// would move the reading line and leave the previous section marked.
-				await page.waitForFunction(
-					() =>
-						(
-							globalThis as unknown as {
-								document: { querySelector: (selector: string) => { textContent: string | null } | null };
-							}
-						).document
-							.querySelector('#outline-list a[aria-current="true"]')
-							?.textContent?.includes("Rollout") ?? false,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator('#outline-list a[aria-current="true"]')).toContainText("Rollout", {
+					timeout: REVIEW_PAINT_MS,
+				});
 			} finally {
 			}
 		});
@@ -659,13 +627,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				const real = await openReview(tall.url);
 				try {
 					await real.locator("#outline-list a").nth(1).click();
-					await real.waitForFunction(
-						() =>
-							(globalThis as unknown as { document: { activeElement: { id: string } | null } }).document.activeElement
-								?.id === "s-20",
-						undefined,
-						{ timeout: REVIEW_PAINT_MS },
-					);
+					await expect(real.locator("#s-20")).toBeFocused({ timeout: REVIEW_PAINT_MS });
 					expect(await paneTop(real)).toBe(anchorOnly);
 				} finally {
 					await real.close();
@@ -699,7 +661,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				if (message.type() === "error") errors.push(message.text());
 			});
 			await page.goto(viewUrl, { waitUntil: "load" });
-			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 
 			// The document is the review's: the same blocks, outline, and facts a reader came for.
 			expect(await page.locator("#plan .bf-block").count()).toBe(4);

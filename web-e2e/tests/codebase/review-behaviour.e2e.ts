@@ -85,7 +85,7 @@ describe("the review page's reading", () => {
 			async (page) => {
 				await page.keyboard.press("j");
 				await page.keyboard.press("m");
-				await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator('.cb-rail-row[data-state="reviewed"]')).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("[data-reviewed='a.ts']").isChecked()).toBe(true);
 				expect(await page.locator("[data-reviewed='a.ts']").getAttribute("aria-label")).toBe("Mark a.ts reviewed");
 			},
@@ -97,14 +97,9 @@ describe("the review page's reading", () => {
 		await withPage(
 			async (page) => {
 				await page.evaluate('document.querySelectorAll(".rv-file")[1].scrollIntoView({ block: "start" })');
-				await page.waitForFunction(
-					() => {
-						const rail = (globalThis as unknown as ReviewDom).document.querySelectorAll(".cb-rail-row");
-						return rail[1]?.getAttribute("aria-current") === "true";
-					},
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator(".cb-rail-row").nth(1)).toHaveAttribute("aria-current", "true", {
+					timeout: REVIEW_PAINT_MS,
+				});
 				expect(await page.locator(".cb-rail-row").nth(1).getAttribute("aria-current")).toBe("true");
 				expect(await page.locator(".cb-rail-row").nth(0).getAttribute("aria-current")).toBe("false");
 			},
@@ -117,24 +112,14 @@ describe("the review page's reading", () => {
 			async (page, fixture) => {
 				await page.goto(`${fixture.url}#rv-file-21:840`, { waitUntil: "load" });
 				await page.reload({ waitUntil: "load" });
-				await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document.getElementById("rv-selbar-ref")?.textContent === "f22.ts:840",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#cb-filter")).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#rv-selbar-ref")).toHaveText("f22.ts:840", { timeout: REVIEW_PAINT_MS });
 				await page.keyboard.press("j");
 				await page.keyboard.press("j");
 				await page.keyboard.press("j");
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document
-							.querySelector('.cb-rail-row[aria-current="true"]')
-							?.getAttribute("data-path") === "f23.ts",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator('.cb-rail-row[aria-current="true"]')).toHaveAttribute("data-path", "f23.ts", {
+					timeout: REVIEW_PAINT_MS,
+				});
 				const row = (await page.evaluate(`(function () {
 					var rail = Array.prototype.filter.call(document.querySelectorAll(".cb-rail-row"), function (r) {
 						return r.getAttribute("aria-current") === "true";
@@ -162,13 +147,8 @@ describe("the review page's reading", () => {
 				await page.keyboard.press("j");
 				expect(await page.locator("#rv-selbar-ref").textContent()).toBe("a.ts:17");
 				await page.reload({ waitUntil: "load" });
-				await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document.getElementById("rv-selbar-ref")?.textContent === "a.ts:17",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#cb-filter")).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#rv-selbar-ref")).toHaveText("a.ts:17", { timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("#rv-selbar-ref").textContent()).toBe("a.ts:17");
 				expect(await page.locator("[data-picked='true']").count()).toBe(1);
 			},
@@ -181,11 +161,7 @@ describe("the review page's reading", () => {
 			async (page, fixture) => {
 				await page.goto(`${fixture.url}#rv-file-9`, { waitUntil: "load" });
 				await page.reload({ waitUntil: "load" });
-				await page.waitForFunction(
-					() => (globalThis as unknown as ReviewDom).location.hash === "#rv-file-0",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page).toHaveURL(/#rv-file-0$/, { timeout: REVIEW_PAINT_MS });
 				expect((await page.evaluate("location.hash")) as string).toBe("#rv-file-0");
 				expect(await page.locator(".cb-rail-row").first().getAttribute("aria-current")).toBe("true");
 			},
@@ -234,9 +210,9 @@ describe("the review page's reading", () => {
 	test("? opens the shortcut sheet, and Escape closes it", async () => {
 		await withPage(async (page) => {
 			await page.keyboard.type("?");
-			await page.locator("#keys-dialog").waitFor({ state: "visible", timeout: REVIEW_PAINT_MS });
+			await expect(page.locator("#keys-dialog")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 			await page.keyboard.press("Escape");
-			await page.locator("#keys-dialog").waitFor({ state: "hidden", timeout: REVIEW_PAINT_MS });
+			await expect(page.locator("#keys-dialog")).toBeHidden({ timeout: REVIEW_PAINT_MS });
 		});
 	});
 
@@ -245,7 +221,7 @@ describe("the review page's reading", () => {
 			async (page) => {
 				await startComment(page, "is this ceiling right?");
 				await page.locator("#rv-send").click();
-				await page.locator("#rv-send-dialog").waitFor({ state: "visible", timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#rv-send-dialog")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 				expect((await page.evaluate("document.activeElement.id")) as string).toBe("rv-send-confirm");
 				const hash = (await page.evaluate("location.hash")) as string;
 				const picked = await page.locator("[data-picked='true']").count();
@@ -256,20 +232,9 @@ describe("the review page's reading", () => {
 				expect(await page.locator("[data-picked='true']").count()).toBe(picked);
 				expect((await page.evaluate("document.activeElement.id")) as string).toBe("rv-send-confirm");
 				await page.keyboard.press("Escape");
-				await page.locator("#rv-send-dialog").waitFor({ state: "hidden", timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#rv-send-dialog")).toBeHidden({ timeout: REVIEW_PAINT_MS });
 				await page.keyboard.press("j");
-				await page.waitForFunction(
-					() =>
-						(
-							globalThis as unknown as {
-								document: {
-									getElementById(id: string): { textContent: string | null } | null;
-								};
-							}
-						).document.getElementById("rv-selbar-ref")?.textContent === "b.ts:40",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-selbar-ref")).toHaveText("b.ts:40", { timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("[data-reviewed='a.ts']").isChecked()).toBe(false);
 				expect(await page.locator(".rv-compose").count()).toBe(0);
 			},
@@ -337,18 +302,9 @@ describe("the review page's place", () => {
 		};
 	}
 
-	function nextPlace(page: Page): Promise<void> {
-		return page
-			.waitForFunction(
-				() => {
-					const doc = (globalThis as unknown as ReviewDom).document;
-					const row = doc.querySelector("[data-picked='true']");
-					return row !== null && (doc.getElementById("rv-selbar-ref")?.textContent ?? "") !== "";
-				},
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			)
-			.then(() => undefined);
+	async function nextPlace(page: Page): Promise<void> {
+		await expect(page.locator("[data-picked='true']").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+		await expect(page.locator("#rv-selbar-ref")).not.toHaveText("", { timeout: REVIEW_PAINT_MS });
 	}
 
 	const withPage = (
@@ -404,23 +360,13 @@ describe("the review page's place", () => {
 				expect(first.path, "the rail follows the jump").toBe("f2.ts");
 
 				await page.keyboard.press("]");
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document.getElementById("rv-selbar-ref")?.textContent === "f3.ts:120",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-selbar-ref")).toHaveText("f3.ts:120", { timeout: REVIEW_PAINT_MS });
 				const last = await placeOf(page);
 				expect(last.path).toBe("f3.ts");
 				expect(last.changed).toBe(true);
 
 				await page.keyboard.press("]");
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document.getElementById("rv-toast")?.textContent === "No more changes",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-toast")).toHaveText("No more changes", { timeout: REVIEW_PAINT_MS });
 				const after = await placeOf(page);
 				expect(after.ref).toBe("f3.ts:120");
 				expect(after.hash).toBe("#rv-file-2:120");
@@ -437,24 +383,15 @@ describe("the review page's place", () => {
 				expect((await placeOf(page)).ref).toBe("f2.ts:80");
 
 				await page.keyboard.press("n");
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document.getElementById("rv-toast")?.textContent ===
-						"No more changes in f2.ts",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-toast")).toHaveText("No more changes in f2.ts", {
+					timeout: REVIEW_PAINT_MS,
+				});
 				const inside = await placeOf(page);
 				expect(inside.ref, "the place did not move past its file").toBe("f2.ts:80");
 				expect(inside.path).toBe("f2.ts");
 
 				await page.keyboard.press("]");
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document.getElementById("rv-selbar-ref")?.textContent === "f3.ts:120",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-selbar-ref")).toHaveText("f3.ts:120", { timeout: REVIEW_PAINT_MS });
 				expect((await placeOf(page)).path, "the review-wide key crossed the file").toBe("f3.ts");
 			},
 			{ files: 3, lines: 40 },
@@ -465,12 +402,7 @@ describe("the review page's place", () => {
 		await withPage(
 			async (page) => {
 				await page.evaluate('location.hash = "#rv-file-1:60"');
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as ReviewDom).document.getElementById("rv-selbar-ref")?.textContent === "f2.ts:60",
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-selbar-ref")).toHaveText("f2.ts:60", { timeout: REVIEW_PAINT_MS });
 				const place = await placeOf(page);
 				expect(place.offset).toBeGreaterThanOrEqual(-1);
 				expect(place.offset).toBeLessThanOrEqual(1);
@@ -485,7 +417,7 @@ describe("the review page's place", () => {
 			async (page, fixture) => {
 				await page.keyboard.press("j");
 				await page.keyboard.press("Enter");
-				await page.locator(".bf-textarea").waitFor({ timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-textarea")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 				await page.keyboard.type("unsent note");
 				await page.addInitScript(() => {
 					const host = globalThis as unknown as AnchorDom;
@@ -515,19 +447,21 @@ describe("the review page's place", () => {
 		await withPage(
 			async (page) => {
 				await page.setViewportSize({ width: 390, height: 844 });
-				await page.waitForFunction(
-					() => {
-						const doc = (globalThis as unknown as ReviewDom).document;
-						const side = doc.querySelector("details.bf-app__sidebar");
-						if (side !== null && side.getAttribute("open") !== null) return false;
-						const section = doc.querySelector(".rv-file");
-						const head = section?.querySelector(".rv-file__head");
-						if (section === null || head === null || head === undefined) return false;
-						return section.style.getPropertyValue("--diff-head-h") === `${head.offsetHeight}px`;
-					},
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect
+					.poll(
+						async () =>
+							page.evaluate(() => {
+								const doc = (globalThis as unknown as ReviewDom).document;
+								const side = doc.querySelector("details.bf-app__sidebar");
+								if (side !== null && side.getAttribute("open") !== null) return false;
+								const section = doc.querySelector(".rv-file");
+								const head = section?.querySelector(".rv-file__head");
+								if (section === null || head === null || head === undefined) return false;
+								return section.style.getPropertyValue("--diff-head-h") === `${head.offsetHeight}px`;
+							}),
+						{ timeout: REVIEW_PAINT_MS },
+					)
+					.toBe(true);
 				await page.keyboard.press("]");
 				await nextPlace(page);
 				const place = await placeOf(page);
@@ -544,7 +478,7 @@ describe("the review page's place", () => {
 	test("a crossing's line in the query places the cursor when the hash names nothing", async () => {
 		await withPage(async (page, fixture) => {
 			await page.goto(fixture.at({ file: "a.ts", line: "2" }), { waitUntil: "load" });
-			await page.waitForSelector('[data-picked="true"]', { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator('[data-picked="true"]')).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			expect((await page.evaluate("location.hash")) as string).toBe("#rv-file-0:2");
 		}, {});
 	});

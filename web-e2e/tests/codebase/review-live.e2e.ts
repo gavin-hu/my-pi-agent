@@ -10,7 +10,6 @@ import type { Page } from "@playwright/test";
 import {
 	pushFrame,
 	REVIEW_PAINT_MS,
-	type ReviewDom,
 	type ReviewPageFixture,
 	startComment,
 	withReviewPage,
@@ -49,7 +48,9 @@ describe("the review page's live frames", () => {
 
 	test("a frame that lands under an open composer is held, and closing the box draws it", async () => {
 		await withLivePage(async (page) => {
-			await page.waitForSelector('#rv-live[data-state], .bf-live:has-text("live")', { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator('#rv-live[data-state], .bf-live:has-text("live")')).toBeAttached({
+				timeout: REVIEW_PAINT_MS,
+			});
 
 			await startComment(page, "hold this");
 			const area = page.locator(".bf-textarea");
@@ -62,7 +63,7 @@ describe("the review page's live frames", () => {
 			expect(await page.locator(".rv-compose").count()).toBe(1);
 
 			await page.locator(".bf-composer__row .bf-btn--ghost").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".rv-thread .bf-comment__body").textContent()).toBe("from another tab");
 			expect(await page.locator("#rv-send").textContent()).toBe("Send feedback 1");
 			expect(await page.locator(".rv-compose").count()).toBe(0);
@@ -73,11 +74,7 @@ describe("the review page's live frames", () => {
 		await withLivePage(async (page, fixture) => {
 			fixture.move();
 			await pressComment(page);
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.getElementById("reload-hint")?.hidden === false,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#reload-hint")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".rv-compose").count()).toBe(0);
 			expect(await page.locator("#rv-toast").textContent()).toContain("the diff moved");
 		});
@@ -86,7 +83,7 @@ describe("the review page's live frames", () => {
 	test("a press on a page that still draws the line opens the box", async () => {
 		await withLivePage(async (page) => {
 			await pressComment(page);
-			await page.waitForSelector(".bf-textarea", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".bf-textarea")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			expect(await page.locator("#reload-hint").isHidden()).toBe(true);
 		});
 	});
@@ -95,7 +92,7 @@ describe("the review page's live frames", () => {
 		await withLivePage(async (page, fixture) => {
 			fixture.closePage();
 			await pressComment(page);
-			await page.waitForSelector(".bf-textarea", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".bf-textarea")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 		});
 	});
 
@@ -103,32 +100,20 @@ describe("the review page's live frames", () => {
 		await withLivePage(async (page) => {
 			await startComment(page, "one note");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			await page.locator("#rv-send").click();
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.getElementById("rv-send-dialog")?.hidden === false,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-send-dialog")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 			expect(await page.locator("#rv-send-list .bf-option").count()).toBe(1);
 
 			await pushFrame(page, TWO_DRAFTS);
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.querySelectorAll("#rv-send-list .bf-option").length === 2,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-send-list .bf-option")).toHaveCount(2, { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator("#rv-send-title").textContent()).toContain("2 comments");
 			expect(await page.locator("#rv-send-dialog").isVisible()).toBe(true);
 
 			await pushFrame(page, NO_DRAFTS);
-			await page.waitForFunction(
-				() =>
-					(globalThis as unknown as ReviewDom).document.getElementById("rv-send-title")?.textContent ===
-					"Nothing left to send",
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-send-title")).toHaveText("Nothing left to send", {
+				timeout: REVIEW_PAINT_MS,
+			});
 			expect(await page.locator("#rv-send-dialog").isVisible()).toBe(true);
 			expect(await page.locator("#rv-send-confirm").isDisabled()).toBe(true);
 		});

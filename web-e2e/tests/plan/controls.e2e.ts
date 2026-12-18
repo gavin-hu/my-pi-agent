@@ -7,7 +7,10 @@
 
 import { describe, expect, test } from "../../fixtures/test.ts";
 import type { Page } from "@playwright/test";
-import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, reviewNote } from "../../fixtures/plan.ts";
+import { mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, reviewNote } from "../../fixtures/plan.ts";
+
+/** The door's confirmation window, mirrored from the product's `web-chrome.ts` (no product edit). */
+const DOOR_WORDS_MS = 2500;
 
 {
 	/**
@@ -125,11 +128,7 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "a committed note");
 				await page.keyboard.press("Enter");
-				await page.waitForFunction(
-					() => (globalThis as unknown as { document: Doc }).document.querySelector(".bf-composer") === null,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator(".bf-composer")).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
 				expect(await focusedCard(page)).toContain("a committed note");
 			} finally {
 				await local.close();
@@ -198,7 +197,7 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 			try {
 				const before = await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length);
 				await page.click("#refine");
-				await page.waitForSelector("#refine-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#refine-dialog:not([hidden])")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 				// It is the page's own modal: the field is inside it, and no composer opened beside it.
 				expect(await page.$$eval("#refine-dialog .bf-dialog__body textarea", (nodes) => nodes.length)).toBe(1);
 				expect(await page.$$eval(".bf-composer", (nodes) => nodes.length)).toBe(0);
@@ -208,7 +207,7 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 				// Cancel is not a save: no note was added, and the field is empty for the next opening.
 				expect(await page.$$eval("#review-notes .bf-comment", (nodes) => nodes.length)).toBe(before);
 				await page.click("#refine");
-				await page.waitForSelector("#refine-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#refine-dialog:not([hidden])")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 				expect(await page.inputValue("#refine-text")).toBe("");
 			} finally {
 				await local.close();
@@ -232,14 +231,7 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 
 	/** Wait until the status line reads something matching `pattern`. */
 	async function awaitStatus(page: Page, pattern: RegExp): Promise<void> {
-		await page.waitForFunction(
-			(source) => {
-				const text = (globalThis as unknown as { document: Doc }).document.querySelector("#status")?.textContent ?? "";
-				return new RegExp(source).test(text);
-			},
-			pattern.source,
-			{ timeout: REVIEW_PAINT_MS },
-		);
+		await expect(page.locator("#status")).toHaveText(pattern, { timeout: REVIEW_PAINT_MS });
 	}
 
 	/**
@@ -249,16 +241,9 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 	 * line a reader reads for a state stays empty, because a success is not a state (#1739).
 	 */
 	async function awaitDoor(page: Page, selector: string): Promise<void> {
-		await page.waitForFunction(
-			(target) => {
-				const word = (globalThis as unknown as { document: Doc }).document.querySelector(
-					`${target} .review-door__word`,
-				);
-				return word !== null && /\u2713/.test(word.textContent ?? "");
-			},
-			selector,
-			{ timeout: REVIEW_PAINT_MS },
-		);
+		await expect(page.locator(`${selector} .review-door__word`)).toHaveText(/\u2713/, {
+			timeout: REVIEW_PAINT_MS,
+		});
 	}
 
 	/** Add one comment on block 1, which leaves the review's tab dirty. */
@@ -266,11 +251,7 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 		await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 		await page.fill(".bf-composer textarea", "a note");
 		await page.click(".bf-composer .bf-btn--primary");
-		await page.waitForFunction(
-			() => (globalThis as unknown as { document: Doc }).document.querySelector(".bf-composer") === null,
-			undefined,
-			{ timeout: REVIEW_PAINT_MS },
-		);
+		await expect(page.locator(".bf-composer")).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
 	}
 
 	/** The chip's turn mark, as the browser draws it: the kit's ring, on or off. */
@@ -469,7 +450,7 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 				);
 
 				await page.reload({ waitUntil: "load" });
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(
 					await page.$eval("#keys-dialog .bf-keys", (node) => (node as unknown as { className: string }).className),
 				).toContain("bf-keys--off");
@@ -498,18 +479,11 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 				expect(await page.$eval("#save", (node) => node.getAttribute("title"))).toContain("Filed into rev");
 				expect(await page.textContent("#review-announce")).toContain("Filed into rev");
 				// The chip carries the turn and the plan's count, never the tab's unsent notes.
-				expect(await page.textContent("#review-state")).not.toContain("unsaved");
-				await page.waitForFunction(
-					() => {
-						const word = (globalThis as unknown as { document: Doc }).document.querySelector(
-							"#save .review-door__word",
-						);
-						return word !== null && !/\u2713/.test(word.textContent ?? "");
-					},
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
-				expect(await page.textContent("#save .review-door__word")).toBe("Save feedback");
+				await expect(page.locator("#review-state")).not.toContainText("unsaved");
+				await page.clock.fastForward(DOOR_WORDS_MS);
+				await expect(page.locator("#save .review-door__word")).toHaveText("Save feedback", {
+					timeout: REVIEW_PAINT_MS,
+				});
 			} finally {
 				await local.close();
 			}
@@ -596,9 +570,9 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "a note");
 				await page.click(".bf-composer .bf-btn--primary");
-				await page.waitForSelector(".bf-composer", { state: "detached", timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-composer")).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
 				await page.click("#save");
-				await page.waitForSelector("#confirm-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#confirm-dialog:not([hidden])")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 				expect(await dialogTag(page, "confirm-dialog")).toBe("DIALOG");
 				expect(await modality(page)).toBe("pointer");
 				// Keep reviewing is the safe default the runtime focuses.
@@ -625,7 +599,7 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 			const page = await openReview(local.url);
 			try {
 				await page.keyboard.press("a");
-				await page.waitForSelector("#approve-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#approve-dialog:not([hidden])")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 				expect(await modality(page)).toBe("keyboard");
 				expect(await activeId(page)).toBe("approve-cancel");
 				const ring = await ringOfActive(page);
@@ -639,7 +613,7 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 
 				// Refine puts focus in its textarea, also ringed while the reader is on the keyboard.
 				await page.keyboard.press("r");
-				await page.waitForSelector("#refine-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#refine-dialog:not([hidden])")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 				expect(await activeId(page)).toBe("refine-text");
 				const textRing = await ringOfActive(page);
 				expect(textRing.style).toBe("solid");
@@ -657,7 +631,7 @@ import { type Doc, mountReview, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, review
 			const page = await openReview(local.url);
 			try {
 				await page.keyboard.press("?");
-				await page.waitForSelector("#keys-dialog:not([hidden])", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#keys-dialog:not([hidden])")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 				expect(await dialogTag(page, "keys-dialog")).toBe("DIALOG");
 				expect(await activeId(page)).toBe("keys-close");
 				expect(await modality(page)).toBe("keyboard");

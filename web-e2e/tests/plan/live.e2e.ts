@@ -9,15 +9,7 @@ import type { Page } from "@playwright/test";
 import { sectionDigests } from "@gavin-hu/pi-bytefly/extensions/plan/doc/digest.ts";
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import { reviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-payload.ts";
-import {
-	type Doc,
-	mountReview,
-	openPlanTab,
-	openReview,
-	REVIEW_PAGE,
-	REVIEW_PAINT_MS,
-	reviewNote,
-} from "../../fixtures/plan.ts";
+import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, reviewNote } from "../../fixtures/plan.ts";
 
 {
 	/**
@@ -42,24 +34,12 @@ import {
 	async function awaitLive(page: Page): Promise<void> {
 		// The chip's word lives in its text half: the glyph beside it is a character, so the whole
 		// node's text starts with the mark rather than with the state it names.
-		await page.waitForFunction(
-			() =>
-				(globalThis as unknown as { document: Doc }).document
-					.querySelector("#review-state .bf-live__text")
-					?.textContent?.startsWith("live") ?? false,
-			undefined,
-			{ timeout: REVIEW_PAINT_MS },
-		);
+		await expect(page.locator("#review-state .bf-live__text")).toHaveText(/^live/, { timeout: REVIEW_PAINT_MS });
 	}
 
 	/** Wait until the status line reads `text`: the page's own sentence, not a rule. */
 	async function awaitStatus(page: Page, text: string): Promise<void> {
-		await page.waitForFunction(
-			(wanted) =>
-				(globalThis as unknown as { document: Doc }).document.querySelector("#status")?.textContent === wanted,
-			text,
-			{ timeout: REVIEW_PAINT_MS },
-		);
+		await expect(page.locator("#status")).toHaveText(text, { timeout: REVIEW_PAINT_MS });
 	}
 
 	describe("the live review", () => {
@@ -202,7 +182,7 @@ import {
 				local.push("plan");
 				await awaitStatus(page, "The plan changed on disk; showing the new version.");
 				const thread = '#review-notes .bf-comments[data-line="1"]';
-				await page.waitForSelector(`${thread} .bf-comment__body`, { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(`${thread} .bf-comment__body`).first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(`${thread} .bf-comment__body`)).toContain("worth a word");
 				// A frame that rewords the block under the note keeps the note, and the tab still holds it
 				// unsent: the mark is the Save door's, and the chip says only whose the turn is (#1739).
@@ -243,7 +223,7 @@ import {
 				await page.click(".bf-comment__actions button:nth-of-type(2)");
 				await page.fill(".bf-comment textarea", "after");
 				await page.reload({ waitUntil: "load" });
-				await page.waitForSelector(".bf-comment__body", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-comment__body").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(".bf-comment__body")).toBe("after");
 				expect(
 					await page.$eval("#save .review-save__dot", (node) => (node as unknown as { hidden: boolean }).hidden),
@@ -266,7 +246,7 @@ import {
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "half a thought");
 				await page.reload({ waitUntil: "load" });
-				await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-composer textarea").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.inputValue(".bf-composer textarea")).toBe("half a thought");
 			} finally {
 				await local.close();
@@ -366,20 +346,9 @@ import {
 	 */
 	async function view(page: Page, name: "All" | "Changed"): Promise<void> {
 		await page.getByRole("button", { name }).first().click();
-		await page.waitForFunction(
-			(wanted: string) => {
-				const doc = globalThis as unknown as {
-					document: {
-						querySelectorAll(selector: string): { length: number } & Record<number, { hidden: boolean } | undefined>;
-					};
-				};
-				const nodes = doc.document.querySelectorAll(".bf-diff--old");
-				if (nodes.length === 0) return false;
-				return nodes[0]?.hidden === (wanted === "All");
-			},
-			name,
-			{ timeout: 10_000 },
-		);
+		const old = page.locator(".bf-diff--old").first();
+		if (name === "All") await expect(old).toBeHidden({ timeout: 10_000 });
+		else await expect(old).toBeVisible({ timeout: 10_000 });
 	}
 
 	describe("the old half of a moved block", () => {
@@ -421,20 +390,7 @@ import {
 			mount.push("plan");
 			// The repaint rebuilds the document from a refetched island; the frame is drawn once the
 			// halves are back, which is the fact this case is about.
-			await page.waitForFunction(
-				() => {
-					const doc = globalThis as unknown as {
-						document: {
-							querySelectorAll(selector: string): { length: number } & Record<number, { hidden: boolean } | undefined>;
-						};
-					};
-					const nodes = doc.document.querySelectorAll(".bf-diff--old");
-					if (nodes.length === 0) return false;
-					return nodes[0]?.hidden === false;
-				},
-				undefined,
-				{ timeout: 10_000 },
-			);
+			await expect(page.locator(".bf-diff--old").first()).toBeVisible({ timeout: 10_000 });
 
 			const read = await page.evaluate(halves);
 			expect(read.drawn).toBe(1);
@@ -454,12 +410,7 @@ import {
 				// The mark the page has always drawn is still there, which is the half of the answer a
 				// reader is owed when the words themselves are gone.
 				await page.getByRole("button", { name: "Changed" }).first().click();
-				await page.waitForFunction(() => {
-					const doc = globalThis as unknown as {
-						document: { querySelectorAll(selector: string): { length: number } };
-					};
-					return doc.document.querySelectorAll('.bf-block[data-changed="1"]').length > 0;
-				});
+				await expect(page.locator('.bf-block[data-changed="1"]')).not.toHaveCount(0);
 				expect((await page.evaluate(halves)).drawn).toBe(0);
 				await page.close();
 			} finally {
