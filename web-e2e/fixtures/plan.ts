@@ -1,9 +1,10 @@
 /**
- * The shipped plan review page in a browser, with its stream in the case's hands.
+ * The shipped plan review page in a browser, over one worker-persistent `/plan/probe` mount.
  *
- * The e2e package owns its fixture surface: one loopback server per case, the shipped router
- * answering over it, a fresh page at the requested viewport, and the stream sinks a case can write
- * a frame into. No `test/` import — the fixture is rebuilt from the product's own exports.
+ * The e2e package owns its fixture surface: the shipped router answers over the worker's socket,
+ * a fresh page is opened at the requested viewport with the shared stream stub, and the per-test
+ * review data and overrides live in the mount's mutable slot. A frame is pushed straight into the
+ * tabs opened for the slot; closing a review clears the slot and never releases the mount.
  */
 
 import type { HttpMount } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
@@ -17,7 +18,8 @@ import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/we
 import type { PlacedNote } from "@gavin-hu/pi-bytefly/extensions/plan/doc/notes.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/extensions/plan/ledger.ts";
 import { VIEWPORT } from "../playwright.config.ts";
-import { harness } from "./test.ts";
+import { pushToPages } from "./stream.ts";
+import { expect, harness } from "./test.ts";
 
 /** How long a page gets to paint what its fixture holds. */
 export const REVIEW_PAINT_MS = 10_000;
@@ -73,7 +75,7 @@ export const REVIEW_PAGE: ReviewPageData = {
 	rev: "rev-1",
 };
 
-/** One review on a loopback port: where it is, how a case writes a frame, and the close it owns. */
+/** One review on the worker mount: where it is, how a case writes a frame, and the close it owns. */
 export interface ReviewMount {
 	origin: string;
 	url: string;
@@ -95,12 +97,67 @@ function context(page: () => ReviewPageData): ReviewContext {
 	};
 }
 
+/** One test's review slot over the worker mount. */
+interface PlanSlot {
+	readonly mounted: HttpMount;
+	readonly origin: string;
+	readonly base: string;
+	ctx?: ReviewContext;
+	tabs: Set<Page>;
+}
+
+/** Create (once per worker) the `/plan/probe` mount every plan test shares. */
+async function planSlot(): Promise<PlanSlot> {
+	const app = harness().app;
+	return app.slot<PlanSlot>("plan", async () => {
+		const slot: PlanSlot = {
+			mounted: { base: "", origin: "", port: 0, release: async () => {} },
+			origin: "",
+			base: REVIEW_MOUNT_BASE,
+			tabs: new Set(),
+		};
+		const outcome = await app.mount({
+			session: "web-e2e-plan",
+			prefix: REVIEW_MOUNT_BASE,
+			maxBodyBytes: 1024 * 1024,
+			async handler(request) {
+				if (slot.ctx === undefined) {
+					return { result: { status: 503, headers: {}, body: "no active review" } };
+				}
+				const answer = await handleReviewRequest(slot.ctx, request.method, request.url, request.headers, request.body);
+				if (!answer.stream) return { result: answer };
+				return { result: answer, openSink: () => () => {} };
+			},
+		});
+		if (outcome.kind === "refused") throw new Error(outcome.reason);
+		Object.assign(slot, {
+			mounted: outcome.mount,
+			origin: outcome.mount.origin,
+			base: outcome.mount.base,
+		});
+		app.onReset(() => {
+			slot.ctx = undefined;
+			slot.tabs.clear();
+		});
+		app.onTeardown(() => outcome.mount.release());
+		return slot;
+	});
+}
+
+/** Wait until the page has drawn the rail's blocks. */
+export async function drawnReview(page: Page, budgetMs: number = REVIEW_PAINT_MS): Promise<void> {
+	await expect(page.locator("#plan .bf-block[id]").first()).toBeAttached({ timeout: budgetMs });
+}
+
 /** One fresh test-scoped page on a mount's origin. */
 export async function openPlanTab(url: string, size?: { width: number; height: number }): Promise<Page> {
+	const slot = await planSlot();
 	const page = await harness().newPage({
 		viewport: size ?? VIEWPORT,
 		reducedMotion: "reduce",
 	});
+	slot.tabs.add(page);
+	page.on("close", () => slot.tabs.delete(page));
 	await page.goto(url, { waitUntil: "load" });
 	await drawnReview(page);
 	return page;
@@ -111,63 +168,35 @@ export async function openReview(url: string): Promise<Page> {
 	return openPlanTab(url);
 }
 
-/** The state the gate polls: the document finished and the rail's blocks in it. */
-function drawnState(): boolean {
-	const page = globalThis as unknown as {
-		document: { readyState: string; querySelectorAll(selector: string): { length: number } };
-	};
-	return page.document.readyState === "complete" && page.document.querySelectorAll("#plan .bf-block[id]").length > 0;
-}
-
-/** Wait until the page has drawn the rail. */
-export async function drawnReview(page: Page, budgetMs: number = REVIEW_PAINT_MS): Promise<void> {
-	await page.waitForFunction(drawnState, undefined, { timeout: budgetMs });
-}
-
 /** One review mounted for the current test: where it is, how a case writes a frame, and its close. */
 export async function mountReview(
 	page: ReviewPageData | (() => ReviewPageData),
 	overrides: Partial<ReviewContext> = {},
 ): Promise<ReviewMount> {
+	const slot = await planSlot();
 	const current = typeof page === "function" ? page : () => page;
 	const ctx = { ...context(current), ...overrides };
-	const sinks = new Set<{ write(frame: string): void }>();
-	const bound = harness();
-	const outcome = await bound.mount({
-		session: "web-e2e-plan",
-		prefix: REVIEW_MOUNT_BASE,
-		maxBodyBytes: 1024 * 1024,
-		async handler(request) {
-			const answer = await handleReviewRequest(ctx, request.method, request.url, request.headers, request.body);
-			if (!answer.stream) return { result: answer };
-			return {
-				result: answer,
-				openSink: (sink) => {
-					sinks.add(sink);
-					return () => sinks.delete(sink);
-				},
-			};
-		},
-	});
-	if (outcome.kind === "refused") throw new Error(outcome.reason);
-	const mounted: HttpMount = outcome.mount;
-	const origin = mounted.origin;
-	const base = mounted.base;
+	slot.tabs.clear();
+	slot.ctx = ctx;
+	const mountState = ctx;
+	const origin = slot.origin;
+	const base = slot.base;
 	let closed = false;
 	const close = async (): Promise<void> => {
 		if (closed) return;
 		closed = true;
-		sinks.clear();
-		await mounted.release().catch(() => undefined);
+		if (slot.ctx === mountState) {
+			slot.ctx = undefined;
+			slot.tabs.clear();
+		}
 	};
-	bound.register(close);
 	return {
 		origin,
 		url: `${origin}${base}/?token=tok`,
 		close,
 		push: (kind, facts) => {
 			const frame = facts === undefined ? kind : JSON.stringify({ kind, ...facts });
-			for (const sink of sinks) sink.write(`data: ${frame}\n\n`);
+			void pushToPages(slot.tabs, frame).catch(() => undefined);
 		},
 	};
 }
