@@ -29,9 +29,11 @@ loaded rather than waiting.
 2. **Put the work on the board.** `card add` lands a card in `backlog`, where nobody holds it.
 3. **Take one card.** `card take 4` moves it to `plan` for this session, or the lead hands it
    over with `card hand 4 to billing-core`.
-4. **Design, present, then sign.** The owner records the plan and its contract, then presents
-   them with `card present 4`; a card reaches `execute` only when a person signs that ask with
-   `/board sign 4`, typed at the keyboard.
+4. **Design, present, then sign.** The owner writes the plan (`plan` action `write`), has it
+   approved with `plan` action `present` (the plan's review, not `card present`), records the
+   contract that points at the approved plan, then presents the contract with `card present 4`;
+   a card reaches `execute` only when a person signs that ask with `/board sign 4`, typed at the
+   keyboard.
 5. **Claim the files before editing.** The approval that opens `execute` claims the `paths` the
    card names. A claim batch is taken whole or not at all, and the board asks again with what was
    free, so the move's own line says what it took and who holds the rest.

@@ -16,7 +16,7 @@ import {
 } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-router.ts";
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import type { PlacedNote } from "@gavin-hu/pi-bytefly/extensions/plan/doc/notes.ts";
-import type { PlanNote } from "@gavin-hu/pi-bytefly/extensions/plan/ledger.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { VIEWPORT } from "../playwright.config.ts";
 import { pushToPages } from "./stream.ts";
 import { expect, harness } from "./test.ts";

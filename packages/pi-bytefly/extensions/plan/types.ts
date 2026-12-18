@@ -3,7 +3,7 @@
  */
 
 import { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
-import type { PlanNote } from "./ledger.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { SectionDigest } from "./doc/digest.ts";
 import { PlanAction } from "./runtime.ts";
 
@@ -22,7 +22,7 @@ export interface PlanDeferred {
 	/** The schema-2 rules: composing a first write, and stamping an approval into one. */
 	planCompose: Lazy<typeof import("./plan-compose.ts")>;
 	/** The one reader of a plan file's shape: the store's lane, and the close that rewrites one. */
-	planFile: Lazy<typeof import("./plan-file.ts")>;
+	planFile: Lazy<typeof import("@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts")>;
 	/** The pruning passes, and the sentence a person's pass prints. */
 	prune: Lazy<typeof import("./prune.ts")>;
 	/** The store's directory, resolved by the one body every owner shares. */

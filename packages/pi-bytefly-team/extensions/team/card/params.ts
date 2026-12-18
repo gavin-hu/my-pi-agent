@@ -109,7 +109,8 @@ export const CardParams = Type.Object({
 	path: Type.Optional(
 		Type.String({
 			maxLength: MAX_PLAN,
-			description: "`contract`, required: the plan file, as `plan` returned it.",
+			description:
+				"`contract`, required: the approved plan file, as `plan` action `write` returned it after `plan` action `present` approved it.",
 		}),
 	),
 	goal: Type.Optional(

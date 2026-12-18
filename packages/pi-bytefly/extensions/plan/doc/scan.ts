@@ -33,7 +33,7 @@
  * Value-only: no host, no store, no theme.
  */
 
-import { sectionHeadings, type SectionId } from "./sections.ts";
+import { sectionHeadings, type SectionId } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { plainInline } from "./words.ts";
 
 /** The dash a person types before an attribute: em, en, or the keyboard's hyphen. */

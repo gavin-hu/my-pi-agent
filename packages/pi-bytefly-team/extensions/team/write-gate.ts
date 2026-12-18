@@ -356,12 +356,14 @@ interface Subject {
  */
 const NO_CARD: Subject = {
 	state: "no card of yours is open",
-	route: "`card take <id>`, then `contract` and `present`; an approval opens `execute`.",
+	route:
+		"`card take <id>`, then `plan` action `write`, `plan` action `present` (not `card present`), `contract` and `card present`; an approval opens `execute`.",
 	exit: "Or `/team leave` to work without the round.",
 };
 
 /** What opens a batch of cards that are still waiting for a contract. */
-const RECORD_ASKS = "Record each with `contract` and `present`; an approval opens `execute`";
+const RECORD_ASKS =
+	"Record each with `plan` action `write`, `plan` action `present`, then `contract` and `card present`; an approval opens `execute`";
 
 /** What a batch whose contracts are already approved is owed. */
 const APPROVED_ASKS = "Each approval opens `execute`";

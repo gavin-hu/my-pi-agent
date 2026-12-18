@@ -6,7 +6,12 @@
 import { describe, expect, test } from "bun:test";
 import { contractBullets, contractSentence, REQUIRED_SECTIONS, sectionGaps } from "./contract.ts";
 import { shapeProblems } from "./shape.ts";
-import { PLAN_SECTIONS, planSkeleton, sectionOrderText, skeletonNotes } from "./sections.ts";
+import {
+	PLAN_SECTIONS,
+	planSkeleton,
+	sectionOrderText,
+	skeletonNotes,
+} from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { PLAN_FIELDS, PLAN_WRITE_INPUTS } from "./verbs.ts";
 import { planModeContext } from "../index.ts";
 import { composeSchemaTwo } from "../plan-compose.ts";

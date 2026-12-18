@@ -13,6 +13,7 @@ import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent"
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall } from "@earendil-works/pi-ai";
 import { DEFAULT_WIP, MAX_WIP } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import { LEDGER_SCHEMA, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { openBoardSession } from "@gavin-hu/pi-bytefly-team/extensions/team/card/session.ts";
 import { createDeferred } from "@gavin-hu/pi-bytefly-team/extensions/team/round.ts";
@@ -302,7 +303,16 @@ export default function driver(pi: ExtensionAPI): void {
 				const planDir = state.vars.planDir as string;
 				mkdirSync(planDir, { recursive: true });
 				const planPath = join(planDir, FLOW_PLAN);
-				writeFileSync(planPath, "# Export orders\n");
+				writeFileSync(
+					planPath,
+					`# Export orders\n\n${renderLedger({
+						schema: LEDGER_SCHEMA,
+						revision: 1,
+						sections: {},
+						approved: { at: "2026-10-26T11:05:00.000Z", sections: {} },
+						deviations: [],
+					})}`,
+				);
 				state.vars.planPath = planPath;
 			}
 

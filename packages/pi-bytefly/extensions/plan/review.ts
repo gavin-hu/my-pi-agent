@@ -22,7 +22,7 @@ import {
 	isRemoteTurn,
 } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { FULL_SCREEN_OVERLAY } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
-import type { PlanNote } from "./ledger.ts";
+import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { briefNotes, noteKindOf } from "./doc/notes.ts";
 import { readPlanDocument } from "./doc/projections.ts";
 import { pageRevision } from "./doc/digest.ts";
