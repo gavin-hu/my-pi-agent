@@ -28,6 +28,7 @@ import {
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import {
 	isContainedPlan,
@@ -225,7 +226,10 @@ export function stamp(date: Date): string {
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}-${pad(date.getHours())}${pad(date.getMinutes())}`;
 }
 
-export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; deferred: PlanDeferred }): PlanStore {
+export function createPlanStore(
+	pi: ExtensionAPI,
+	options: { now?: () => Date; deferred: PlanDeferred; repo?: StoreRepo },
+): PlanStore {
 	const now = options.now ?? (() => new Date());
 	// The store's own record: `saveFeedback` has an `options` of that call's, so this is held here.
 	const deferred = options.deferred;
@@ -261,8 +265,13 @@ export function createPlanStore(pi: ExtensionAPI, options: { now?: () => Date; d
 		// The store is filed under the identity two machines agree on, inside the one layout, and a
 		// store an older build wrote at the flat spelling is taken across once — one body shared
 		// with every other owner, so the five cannot disagree about what that means.
-		const { dir, repo } = await repoStoreDirFor(pi, base, agentDir, PLANS_DIR_NAME, (found) =>
-			plansDirFor(agentDir, found),
+		const { dir, repo } = await repoStoreDirFor(
+			pi,
+			base,
+			agentDir,
+			PLANS_DIR_NAME,
+			(found) => plansDirFor(agentDir, found),
+			options.repo === undefined ? {} : { repo: options.repo },
 		);
 		dirCache.set(base, { dir, root: repo.fromGit ? repo.root : undefined });
 		if (repo.fromGit) {

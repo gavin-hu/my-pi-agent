@@ -11,6 +11,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import { lazy, type Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
@@ -21,6 +22,8 @@ import { registerReviewTool } from "../tools.ts";
 import { createPageHolder, type PageHolder } from "./browse.ts";
 
 export interface CodeReviewDeps {
+	/** Test seam: skip git readers outside a repository or when a suite says so. */
+	repo?: RepoHint;
 	/** Record the tab a page asks for, instead of launching one (tests). */
 	open?: (url: string) => void;
 	/** Drive the launcher to a failure, so a case sees the notice (tests). */
@@ -85,6 +88,7 @@ export function reviewDoor(pi: ExtensionAPI, deps: CodeReviewDeps = {}, pages: P
 				pi,
 				ctx: context,
 				page: pages,
+				...(deps.repo === undefined ? {} : { repo: deps.repo }),
 				...(deps.open === undefined ? {} : { open: deps.open }),
 				...(deps.launch === undefined ? {} : { launch: deps.launch }),
 				onSent: (comments, id) => {
