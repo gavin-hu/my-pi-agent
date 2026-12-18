@@ -9,11 +9,11 @@
  * reads this team and names the door (#1053). Every other door asks
  * `onTeam` first, so a card is claimed inside a team or not at all.
  *
- * What membership no longer decides is which tools exist (#1621). It is a fact about *reach* — mail,
- * claims, the seat, a card's owner — and a tool a session may not use is registered anyway and closed
- * by a sentence (`extensions/team/round/round.ts`), answered at the call (`extensions/team/card/call.ts`). The
- * list this module used to write every turn is the build's, so a reload, a resume and a crash cannot
- * disagree about what the model was told it had.
+ * Membership decides which tools exist again (#1869): `card` stays active as the solo work list with
+ * no bus loaded, `team` only for a member, and on a loaded bus neither reaches the model until this
+ * session is on the team. What is offered is derived from the live active set on every boundary —
+ * never cached — so plan mode, `/tools`, a resume and a crash cannot leave a stale list behind. The
+ * call gates stay: a stale in-flight call is refused by the same sentence the description carries.
  *
  * Being on the team is read from the bus's record, never from the standing alone: a standing
  * says a join once answered `ok`, and stays true after the bus stops, after the TTL prunes the
@@ -38,9 +38,11 @@
  * for the tools — and nothing here keeps per-process memory in a module variable.
  */
 
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { JOIN_DOORS } from "../round/round.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { isPlanModeEnabled } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
+import { CARD_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import {
 	type Membership,
 	type MembershipSeams,
@@ -48,7 +50,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/record/session/membership.ts";
 import { type RosterSession, rosterStateOf } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { teammateOf } from "./name.ts";
-import { NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
+import { busLoaded, NO_BUS_ERROR, type Register, type Registered, type RegisterInput } from "../session/client.ts";
 import { stateOfRecord, type TeamState, type TeamStanding } from "./who.ts";
 import type { NamePool, Wearer } from "./name.ts";
 import { type Retirement } from "./retirement.ts";
@@ -278,6 +280,88 @@ async function ask(team: Register, ctx: ExtensionContext, input: RegisterInput):
  */
 export async function onTeam(session: JoinSession, ctx: ExtensionContext): Promise<boolean> {
 	return (await membershipAt(session, ctx)).kind === "member";
+}
+
+/** One tool whose availability membership decides, and whether a bus-less solo board keeps it. */
+export interface MemberToolSpec {
+	readonly name: string;
+	/** Offer the name even with no bus loaded: the board is a work list before it is a team. */
+	readonly solo: boolean;
+}
+
+/** The round's two tools: `card` survives a solo board, `team` exists only inside a team. */
+export const MEMBER_TOOL_SPECS: readonly MemberToolSpec[] = [
+	{ name: CARD_TOOL, solo: true },
+	{ name: TEAM_TOOL, solo: false },
+];
+
+/** What the model's tool list is offered: a boundary reconcile, and an additions-only join hook. */
+export interface MemberTools {
+	/**
+	 * Reconcile the active list with membership at a run boundary (`session_start`, `session_tree`,
+	 * `before_agent_start`): add what membership allows, withdraw what it does not, and never add
+	 * while plan mode is engaged. The live set is the input, so a writer that removed a name while
+	 * membership stands is repaired, and a write happens only when the list actually moves.
+	 */
+	sync(ctx: ExtensionContext): Promise<void>;
+	/**
+	 * Add the member's tools after a successful join lands, additions-only and never while planning.
+	 * A leave or lapse waits for the next boundary `sync` so an in-flight response cannot lose a tool.
+	 */
+	activate(ctx: ExtensionContext): Promise<void>;
+}
+
+/**
+ * The one place membership writes the model's tool list.
+ *
+ * No cached `offered` flag: every call asks membership, `getAllTools()` and the live
+ * `getActiveTools()`, derives the desired set and writes once only when that set differs. The
+ * surviving order is kept; missing names are appended in the specs' order. Plan mode stays
+ * authoritative — it is asked from the branch on every call, and nothing is activated while it is on.
+ */
+export function createMemberTools(
+	pi: Pick<ExtensionAPI, "getActiveTools" | "setActiveTools" | "getAllTools">,
+	session: JoinSession,
+	specs: readonly MemberToolSpec[] = MEMBER_TOOL_SPECS,
+): MemberTools {
+	const registered = (): Set<string> => new Set(pi.getAllTools().map((tool) => tool.name));
+	const write = (next: readonly string[]): void => {
+		const active = pi.getActiveTools();
+		if (next.length === active.length && next.every((name, index) => name === active[index])) return;
+		pi.setActiveTools([...next]);
+	};
+	return {
+		async sync(ctx) {
+			const bus = busLoaded(pi);
+			const member = bus ? await onTeam(session, ctx).catch(() => false) : false;
+			const names = registered();
+			const planning = isPlanModeEnabled(ctx.sessionManager.getBranch());
+			const wanted = (spec: MemberToolSpec): boolean => (spec.solo && !bus) || member;
+			const active = pi.getActiveTools();
+			const drop = new Set(specs.filter((spec) => names.has(spec.name) && !wanted(spec)).map((spec) => spec.name));
+			const next = active.filter((name) => !drop.has(name));
+			if (!planning) {
+				for (const spec of specs) {
+					if (!names.has(spec.name) || !wanted(spec) || next.includes(spec.name)) continue;
+					next.push(spec.name);
+				}
+			}
+			write(next);
+		},
+		async activate(ctx) {
+			if (isPlanModeEnabled(ctx.sessionManager.getBranch())) return;
+			const names = registered();
+			const bus = busLoaded(pi);
+			const active = pi.getActiveTools();
+			const next = [...active];
+			for (const spec of specs) {
+				if (!names.has(spec.name) || next.includes(spec.name)) continue;
+				if (!bus && !spec.solo) continue;
+				next.push(spec.name);
+			}
+			write(next);
+		},
+	};
 }
 
 /**

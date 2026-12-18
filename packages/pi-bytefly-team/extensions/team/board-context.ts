@@ -23,7 +23,6 @@ import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { type Card, holds } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { ROUND_CLOSED } from "./round/round.ts";
 import { laneFacts } from "./card/view.ts";
 import { reasonFor } from "./card/reason.ts";
 import { actorOf, type BoardSession } from "./card/session.ts";
@@ -43,22 +42,6 @@ export const MAX_BULLET_CHARS = 200;
 
 /** Room kept for the `and N more` line, so a bullet never pushes it past the ceiling. */
 const MORE_RESERVE = "\n- and 99 more".length;
-
-/**
- * What a turn says while this session is on no team.
- *
- * The tools are registered in every session (#1621), so this line is not what tells a model the
- * surface exists — the description does, in the same words. What it adds is the fact the description
- * cannot know: *this* session is on no team, on *this* turn. Without it a model reads a refusal as a
- * broken tool, and a reader who never looks at `/team` never learns there is a round at all.
- *
- * It prints `ROUND_CLOSED` verbatim — the sentence the description opens with and the refusal
- * answers with — so a closed surface cannot be described one way where a model plans and another
- * where it is refused. One line, inside the message's own ceiling.
- */
-export function doorContext(): string {
-	return `${BOARD_CONTEXT_MARKER} ${ROUND_CLOSED}`;
-}
 
 /** The cards this session holds and has not finished, in lane order and then by id. */
 export async function heldCards(
@@ -105,8 +88,8 @@ export async function ownedCards(
  * — a path it could not take, the cards it released — one bullet each inside the same ceiling,
  * so one sentence cannot push the line past it.
  *
- * Nothing is hidden any more (#1173), so the line has no narrow to explain: it names the cards this
- * session holds and the writes a turn start made, and the gate says the rest when a call asks.
+ * Membership hides the tools themselves (#1869), so the line has no narrow to explain: it names the
+ * cards this session holds and the writes a turn start made, and the gate says the rest when a call asks.
  */
 export function buildBoardContext(held: readonly Card[], notes: readonly string[] = []): string | undefined {
 	// Nothing held and nothing swept is no message at all.

@@ -16,7 +16,7 @@
  * Load with:  pi --extension ./extensions/session-bus
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { registerPendingChannel } from "@gavin-hu/pi-bytefly/lib/host/pending-source.ts";
@@ -37,6 +37,8 @@ export interface SessionBusDeps {
 	 * pass it. Absent, a build with the cards off, and the tool says so in its own sentence.
 	 */
 	doors?: TeamDoors;
+	/** Activate the member's tools immediately after a join request lands (#1869). */
+	activate?: (ctx: ExtensionContext) => Promise<void>;
 }
 
 export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void {
@@ -54,12 +56,12 @@ export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void 
 		void bus.turnSettled().catch(() => {});
 	});
 
-	registerTools(pi, bus, deps.doors);
+	registerTools(pi, bus, deps.doors, deps.activate);
 	registerCommands(pi, bus, deps.doors?.afterSend);
 	// `board` and `team` reach the bus only through these channels: their commands cannot call a
 	// tool, and the user's surface for the team is theirs, not this extension's. Joining, leaving,
 	// sending, the roster, and the claim/release pair are the six doors of it.
-	registerRequests(pi, bus);
+	registerRequests(pi, bus, deps.activate);
 
 	registerPendingChannel(pi, {
 		source: "session-bus",
