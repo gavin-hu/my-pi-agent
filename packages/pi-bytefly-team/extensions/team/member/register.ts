@@ -50,8 +50,7 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	if (!isExtensionEnabled("team")) return;
 	const deferred = createDeferred();
 	const session =
-		deps.window ??
-		teamWindowFor(pi, { defer: deferred, ...(deps.repo === undefined ? {} : { repo: deps.repo }) });
+		deps.window ?? teamWindowFor(pi, { defer: deferred, ...(deps.repo === undefined ? {} : { repo: deps.repo }) });
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to the
 	// same team, and the command is a request over `pi.events` because it cannot call a tool.
 	const register = createRegister(pi);

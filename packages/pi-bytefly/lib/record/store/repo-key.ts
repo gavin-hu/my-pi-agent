@@ -141,20 +141,12 @@ function noGitKey(cwd: string): RepoKey {
  * the identity — which is what a caller outside a repository wants anyway. A root with no `.git`
  * ancestor and no `fromGit: true` hint never spawns git, and `fromGit: false` skips every spawn.
  */
-export async function repoKeyFor(
-	pi: Pick<ExtensionAPI, "exec">,
-	cwd: string,
-	hint?: RepoHint,
-): Promise<RepoKey> {
+export async function repoKeyFor(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint?: RepoHint): Promise<RepoKey> {
 	const memo = memoOf(pi);
 	return remember(memo.keys, memoKey(cwd, hint), () => resolveKey(pi, cwd, hint));
 }
 
-async function resolveKey(
-	pi: Pick<ExtensionAPI, "exec">,
-	cwd: string,
-	hint: RepoHint | undefined,
-): Promise<RepoKey> {
+async function resolveKey(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint: RepoHint | undefined): Promise<RepoKey> {
 	if (hint?.fromGit === false) return noGitKey(cwd);
 	try {
 		const { createExecRunner, gitCommonDir, insideRepository, repoRoot } = await import("../../host/git/index.ts");
@@ -252,11 +244,7 @@ export interface RepoIdentity {
  * Memoized per host and canonical root, and gated by the same probe as `repoKeyFor`: a directory
  * outside a repository, or a seam saying `fromGit: false`, answers `none` with no git spawn.
  */
-export async function repoIdFor(
-	pi: Pick<ExtensionAPI, "exec">,
-	cwd: string,
-	hint?: RepoHint,
-): Promise<RepoIdentity> {
+export async function repoIdFor(pi: Pick<ExtensionAPI, "exec">, cwd: string, hint?: RepoHint): Promise<RepoIdentity> {
 	const memo = memoOf(pi);
 	return remember(memo.ids, memoKey(cwd, hint), () => resolveId(pi, cwd, hint));
 }

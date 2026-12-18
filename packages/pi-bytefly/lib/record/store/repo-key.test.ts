@@ -32,7 +32,8 @@ function fakePi(root: string, answers: Answers = {}): { pi: Pi; calls: string[][
 			const joined = args.join(" ");
 			if (joined === "rev-parse --show-toplevel") return ok(`${root}\n`);
 			if (args[0] === "rev-parse" && args.includes("--git-common-dir")) return ok(`${join(root, ".git")}\n`);
-			if (joined === "config --get remote.origin.url") return answers.remote === undefined ? fail : ok(`${answers.remote}\n`);
+			if (joined === "config --get remote.origin.url")
+				return answers.remote === undefined ? fail : ok(`${answers.remote}\n`);
 			if (joined === "rev-list --max-parents=0 HEAD")
 				return answers.rootCommit === undefined ? fail : ok(`${answers.rootCommit}\n`);
 			return fail;
@@ -108,14 +109,9 @@ describe("repository key memo", () => {
 	test("repoStoreDirFor skips repoIdFor when the supplied seam says fromGit: false", async () => {
 		const agentDir = join(base, "agent");
 		const { pi, calls } = fakePi(root, { remote: "git@host:owner/repo.git" });
-		const located = await repoStoreDirFor(
-			pi,
-			root,
-			agentDir,
-			"plans",
-			() => join(base, "legacy-plans"),
-			{ repo: { root, key: "e2e", fromGit: false } },
-		);
+		const located = await repoStoreDirFor(pi, root, agentDir, "plans", () => join(base, "legacy-plans"), {
+			repo: { root, key: "e2e", fromGit: false },
+		});
 		expect(located.id).toBe("local-e2e");
 		expect(located.dir).toBe(join(agentDir, "repos", "local-e2e", "plans"));
 		expect(calls).toHaveLength(0);
