@@ -8,6 +8,7 @@
  */
 
 import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { lastSegment } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
 import type { ReviewConfig } from "../../config/review.ts";
 import { createReviewReader, type ReviewReader, type SnapshotOutcome } from "../../diff/read.ts";
@@ -17,6 +18,8 @@ import { NO_PAGE, type ReviewPageState, type ReviewStore } from "../../comment/s
 /** What the seam needs of the session it serves. */
 export interface ReviewCurrentDeps {
 	store: ReviewStore;
+	/** Test seam: skip git readers outside a repository or when a suite says so. */
+	repo?: RepoHint;
 	/** The host's exec, for the reader's git calls. */
 	exec: Parameters<typeof createReviewReader>[0];
 	/** The config to read with, until an open names its own base. */
@@ -70,6 +73,7 @@ export function createReviewCurrent(deps: ReviewCurrentDeps): ReviewCurrent {
 					context: config.diffContext,
 					maxLines: config.maxDiffLines,
 					maxFiles: config.maxFiles,
+					...(deps.repo === undefined ? {} : { repo: deps.repo }),
 				}),
 			};
 		}

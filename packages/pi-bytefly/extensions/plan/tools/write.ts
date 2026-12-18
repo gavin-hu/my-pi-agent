@@ -114,7 +114,12 @@ export async function executeWrite(
 		if (moved) ctx.ui.notify(moved, "info");
 		// The store's bound is kept here, not in `plans.ts`: a saved plan must not fail because a
 		// sweep did, so the pass is best-effort, bounded, and silent about itself.
-		await (await deferred.prune.get()).sweepQuietly(pi, ctx.cwd, { deferred }).catch(() => undefined);
+		await (await deferred.prune.get())
+			.sweepQuietly(pi, ctx.cwd, {
+				deferred,
+				...(runtime.repo === undefined ? {} : { repo: runtime.repo }),
+			})
+			.catch(() => undefined);
 		// A refinement says where the text it replaced went: a reviewer's comment that was
 		// carried to a block that moved can be checked against what she actually read.
 		const kept =

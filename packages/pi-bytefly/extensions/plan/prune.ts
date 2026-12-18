@@ -23,6 +23,7 @@ import { readdir, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatSize, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import {
 	isContainedPlan,
 	PLANS_DIR_NAME,
@@ -108,7 +109,7 @@ export type SweepScope = "store" | "machine";
 export async function sweepQuietly(
 	pi: ExtensionAPI,
 	cwd: string,
-	options: { nowMs?: number; deferred: PlanDeferred },
+	options: { nowMs?: number; deferred: PlanDeferred; repo?: StoreRepo },
 ): Promise<void> {
 	const config = loadPlanConfig(cwd);
 	if (!config.enabled) return;
@@ -119,8 +120,13 @@ export async function sweepQuietly(
 	const agentDir = getAgentDir();
 	// The store the tool writes, resolved by the one body every owner shares — a second resolver of
 	// the same directory is what left this pass sweeping a tree nothing wrote (#789).
-	const { dir } = await repoStoreDirFor(pi, resolveEffectiveCwd(cwd), agentDir, PLANS_DIR_NAME, (found) =>
-		plansDirFor(agentDir, found),
+	const { dir } = await repoStoreDirFor(
+		pi,
+		resolveEffectiveCwd(cwd),
+		agentDir,
+		PLANS_DIR_NAME,
+		(found) => plansDirFor(agentDir, found),
+		options.repo === undefined ? {} : { repo: options.repo },
 	);
 	// The store is read even when the count is small: `maxAgeDays` is a deletion trigger of its
 	// own, so skipping a short store would leave a stale one to the person's pass.
