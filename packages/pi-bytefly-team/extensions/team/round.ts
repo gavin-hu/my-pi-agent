@@ -24,6 +24,7 @@ import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { busLoaded, createDeliver } from "./session/client.ts";
 import { CARD_TOOL, PLAN_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import type { Claims } from "../team/card/claims.ts";
 import { type BoardSession, actorOf, openBoardSession } from "../team/card/session.ts";
 /** The round's one open: the entry hosts the loader so no area needs a second `import()` of it. */
@@ -41,6 +42,8 @@ import type { TeamDoors } from "../team/mail/tools.ts";
 export interface BoardDeps {
 	/** Test seam: a session with a temp agent directory and a fixed clock. */
 	session?: BoardSession;
+	/** Test seam: the repository identity the session opens under, instead of asking git. */
+	repo?: StoreRepo;
 	/** Test seam: the page lifecycle, so a test drives it without a socket. */
 	page?: BoardPage;
 	/**
@@ -108,6 +111,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		openBoardSession(pi, {
 			defer: deferred,
 			...(deps.claims === undefined ? {} : { claims: deps.claims }),
+			...(deps.repo === undefined ? {} : { repo: deps.repo }),
 		});
 	// The bus seam a seat owes the team: the notice a displacement sends. One construction, so every
 	// door reaches the bus the same way.

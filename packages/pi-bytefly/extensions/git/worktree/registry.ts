@@ -17,6 +17,7 @@ import { type ExtensionAPI, getAgentDir } from "@earendil-works/pi-coding-agent"
 import { writeJsonFile } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { commitsAhead, commitsBehind, isStaleLock, type ManagedWorktree, statusEntries } from "./git.ts";
 
 const REGISTRY_VERSION = 1;
@@ -85,11 +86,20 @@ export const REGISTRY_FILE_NAME = "worktrees.json";
  * checkouts are not moved — relocating a live `git worktree` is `git worktree move`, with its own
  * failure cases — so `worktree.dir` keeps its meaning and its default.
  */
-export async function registryFileFor(pi: ExtensionAPI, cwd: string): Promise<string> {
+export async function registryFileFor(
+	pi: ExtensionAPI,
+	cwd: string,
+	options: { repo?: StoreRepo } = {},
+): Promise<string> {
 	const agentDir = getAgentDir();
 	const { repoStoreDirFor } = await import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts");
-	const { dir } = await repoStoreDirFor(pi, resolveEffectiveCwd(cwd), agentDir, REGISTRY_FILE_NAME, (repo) =>
-		join(repo.root, ".pi", "worktrees", "index.json"),
+	const { dir } = await repoStoreDirFor(
+		pi,
+		resolveEffectiveCwd(cwd),
+		agentDir,
+		REGISTRY_FILE_NAME,
+		(repo) => join(repo.root, ".pi", "worktrees", "index.json"),
+		options.repo === undefined ? {} : { repo: options.repo },
 	);
 	return dir;
 }

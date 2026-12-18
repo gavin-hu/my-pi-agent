@@ -11,6 +11,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { type Launch, openPageFor } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
+import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { MountOutcome, MountSpec } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts";
 import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { loadReviewConfig } from "../config/review.ts";
@@ -75,6 +76,8 @@ export interface ReviewSession {
 export interface ReviewSessionDeps {
 	/** The session's one page, shared with the tree's door. */
 	page?: PageHolder;
+	/** Test seam: skip git readers outside a repository or when a suite says so. */
+	repo?: RepoHint;
 	pi: Pick<ExtensionAPI, "exec" | "events">;
 	ctx: ExtensionContext;
 	/** A tab opener a case drives instead of the OS launcher. */
@@ -113,6 +116,7 @@ export function createReviewSession(deps: ReviewSessionDeps): ReviewSession {
 		exec: deps.pi,
 		config: loadReviewConfig(ctx.cwd),
 		cwd: () => ctx.cwd,
+		...(deps.repo === undefined ? {} : { repo: deps.repo }),
 	});
 
 	/**

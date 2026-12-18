@@ -12,10 +12,13 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { browseDoor, type FileBrowserDeps } from "./doors/browse.ts";
 import { reviewDoor, type CodeReviewDeps } from "./doors/review.ts";
 
 export interface CodebaseDeps {
+	/** Test seam: what the caller already knows about repository presence, for both doors. */
+	repo?: RepoHint;
 	/** The tree door's seams (tests). */
 	browse?: FileBrowserDeps;
 	/** The diff door's seams (tests). */
@@ -26,6 +29,7 @@ export default function codebase(pi: ExtensionAPI, deps: CodebaseDeps = {}): voi
 	if (!isExtensionEnabled("codebase")) return;
 	// One page for the session: the tree's door makes the holder (the page itself is loaded lazily,
 	// so registration pays nothing for it) and the diff's door is handed the same one.
-	const pages = browseDoor(pi, deps.browse ?? {});
-	reviewDoor(pi, deps.review ?? {}, pages);
+	const repo = deps.repo === undefined ? {} : { repo: deps.repo };
+	const pages = browseDoor(pi, { ...(deps.browse ?? {}), ...repo });
+	reviewDoor(pi, { ...(deps.review ?? {}), ...repo }, pages);
 }

@@ -8,7 +8,7 @@
  * network.
  */
 
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -28,8 +28,8 @@ export interface TuiWorkspace {
 	readonly agentDir: string;
 	/** The `pi.exec` seam: git in the temp repository or a requested working directory. */
 	exec: ExecSeam;
-	/** Run one git command synchronously, throwing on a non-zero exit. */
-	git(args: string[], options?: WorkspaceGitOptions): ExecResult;
+	/** Run one git command, throwing on a non-zero exit. */
+	git(args: string[], options?: WorkspaceGitOptions): Promise<ExecResult>;
 	/** Write one repository-relative file, creating its parent directories. */
 	write(rel: string, content: string): void;
 	/** Remove the temp tree and restore the environment the case found. */
@@ -58,45 +58,43 @@ export async function openTuiWorkspace(options: WorkspaceOptions = {}): Promise<
 	delete process.env.PI_WORKTREE_ROOT;
 	delete process.env.PI_WORKTREE_MAIN;
 
-	const run = (command: string, args: string[], cwd: string): ExecResult => {
-		const result = spawnSync(command, args, {
-			cwd,
-			encoding: "utf8",
-			env: {
-				...process.env,
-				GIT_AUTHOR_DATE: FIXED_DATE,
-				GIT_COMMITTER_DATE: FIXED_DATE,
-				GIT_TERMINAL_PROMPT: "0",
-			},
+	const run = (command: string, args: string[], cwd: string, extraEnv?: Record<string, string>): Promise<ExecResult> =>
+		new Promise((resolve) => {
+			const child = spawn(command, args, {
+				cwd,
+				env: {
+					...process.env,
+					GIT_AUTHOR_DATE: FIXED_DATE,
+					GIT_COMMITTER_DATE: FIXED_DATE,
+					GIT_TERMINAL_PROMPT: "0",
+					...(extraEnv ?? {}),
+				},
+			});
+			const out: Buffer[] = [];
+			const err: Buffer[] = [];
+			child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
+			child.stderr.on("data", (chunk: Buffer) => err.push(chunk));
+			child.on("error", (error) =>
+				resolve({
+					stdout: Buffer.concat(out).toString("utf8"),
+					stderr: Buffer.concat(err).toString("utf8") || error.message,
+					code: 1,
+				}),
+			);
+			child.on("close", (code) =>
+				resolve({
+					stdout: Buffer.concat(out).toString("utf8"),
+					stderr: Buffer.concat(err).toString("utf8"),
+					code: code ?? 1,
+				}),
+			);
 		});
-		return {
-			stdout: result.stdout ?? "",
-			stderr: result.stderr ?? "",
-			code: result.status ?? 1,
-		};
-	};
 
-	const git = (args: string[], gitOptions: WorkspaceGitOptions = {}): ExecResult => {
-		const result = spawnSync("git", args, {
-			cwd: gitOptions.cwd ?? repo,
-			encoding: "utf8",
-			env: {
-				...process.env,
-				GIT_AUTHOR_DATE: FIXED_DATE,
-				GIT_COMMITTER_DATE: FIXED_DATE,
-				GIT_TERMINAL_PROMPT: "0",
-				...(gitOptions.env ?? {}),
-			},
-		});
-		return {
-			stdout: result.stdout ?? "",
-			stderr: result.stderr ?? "",
-			code: result.status ?? 1,
-		};
-	};
+	const git = (args: string[], gitOptions: WorkspaceGitOptions = {}): Promise<ExecResult> =>
+		run("git", args, gitOptions.cwd ?? repo, gitOptions.env);
 
-	const gitOrThrow = (args: string[], gitOptions: WorkspaceGitOptions = {}): ExecResult => {
-		const result = git(args, gitOptions);
+	const gitOrThrow = async (args: string[], gitOptions: WorkspaceGitOptions = {}): Promise<ExecResult> => {
+		const result = await git(args, gitOptions);
 		if (result.code !== 0) {
 			throw new Error(`git ${args.join(" ")} failed (${result.code}): ${result.stderr.trim()}`);
 		}
@@ -110,14 +108,14 @@ export async function openTuiWorkspace(options: WorkspaceOptions = {}): Promise<
 	};
 
 	if (options.git !== false) {
-		gitOrThrow(["init", "-q"]);
-		gitOrThrow(["symbolic-ref", "HEAD", "refs/heads/main"]);
-		gitOrThrow(["config", "user.email", "tui-e2e@example.test"]);
-		gitOrThrow(["config", "user.name", "TUI E2E"]);
+		await gitOrThrow(["init", "-q"]);
+		await gitOrThrow(["symbolic-ref", "HEAD", "refs/heads/main"]);
+		await gitOrThrow(["config", "user.email", "tui-e2e@example.test"]);
+		await gitOrThrow(["config", "user.name", "TUI E2E"]);
 		const files = options.files ?? { "README.md": "# tui e2e repository\n" };
 		for (const [rel, content] of Object.entries(files)) write(rel, content);
-		gitOrThrow(["add", "--", "."]);
-		gitOrThrow(["commit", "-q", "-m", "initial commit"]);
+		await gitOrThrow(["add", "--", "."]);
+		await gitOrThrow(["commit", "-q", "-m", "initial commit"]);
 	}
 
 	let closed = false;
