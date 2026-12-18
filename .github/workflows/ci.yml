@@ -54,11 +54,11 @@ jobs:
       - name: Run checks
         run: bun run check
 
-  # The rendered TUI and browser suites stay out of the three-OS check matrix:
-  # tui-e2e drives a headless frame, web-e2e drives Playwright's pinned Chromium,
-  # and the pair takes minutes. One Linux runner covers both.
-  e2e:
-    name: e2e (ubuntu-latest)
+  # The rendered TUI suite stays out of the three-OS check matrix: it drives a
+  # headless frame and takes minutes. One Linux runner covers it, with no browser
+  # install.
+  e2e-tui:
+    name: e2e tui (ubuntu-latest)
     if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -74,11 +74,48 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      - name: Run e2e suite
+        run: bun run e2e:tui
+
+  # The browser suite is sharded across four runners, each installing the pinned
+  # Chromium (`--with-deps` pulls the system libraries the runner lacks). A shard's
+  # `test-results/` holds the failure screenshots and first-retry traces, so it is
+  # uploaded when the job reds.
+  e2e-web:
+    name: e2e web (${{ matrix.shard }}/4)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.2"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
       - name: Install Playwright Chromium
         run: bun run --filter web-e2e install:browsers --with-deps
 
-      - name: Run e2e suites
-        run: bun run e2e
+      - name: Run web e2e shard
+        run: bun run e2e:web -- --shard=${{ matrix.shard }}/4
+
+      - name: Upload web e2e test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e-results-${{ matrix.shard }}
+          path: web-e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Proves the package against the newest published Pi, not the versions the
   # lockfile pinned. Peer ranges stay "*" because the host supplies them, so this
