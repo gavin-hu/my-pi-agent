@@ -49,17 +49,6 @@ export async function focusedClass(page: Page): Promise<string> {
 	);
 }
 
-/** Wait until the page has painted twice: once for the change just made, once for the layout behind it. */
-export async function drawn(page: Page): Promise<void> {
-	await page.evaluate(
-		() =>
-			new Promise<void>((resolve) => {
-				const frame = (globalThis as unknown as { requestAnimationFrame(run: () => void): void }).requestAnimationFrame;
-				frame(() => frame(() => resolve()));
-			}),
-	);
-}
-
 /** Type into the quick open and close it, keeping the query: the narrowed board every assertion reads. */
 export async function typeFilter(page: Page, text: string): Promise<void> {
 	const open = await page.evaluate(

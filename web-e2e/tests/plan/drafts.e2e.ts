@@ -6,15 +6,7 @@
  */
 
 import { describe, expect, test } from "../../fixtures/test.ts";
-import {
-	type Doc,
-	mountReview,
-	openPlanTab,
-	openReview,
-	REVIEW_PAGE,
-	REVIEW_PAINT_MS,
-	reviewNote,
-} from "../../fixtures/plan.ts";
+import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, reviewNote } from "../../fixtures/plan.ts";
 
 {
 	/**
@@ -79,14 +71,14 @@ import {
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-comment").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.click(".bf-comment__actions button:nth-of-type(2)");
 				await page.fill(".bf-comment textarea", "after");
 				await page.click(".bf-comment__row button");
 				expect(await page.textContent(".bf-comment__body")).toBe("before");
 				expect(await page.$$eval(".bf-comment textarea", (nodes) => nodes.length)).toBe(0);
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -98,7 +90,7 @@ import {
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-comment").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "half a thought");
 				await page.click(".bf-comment__actions button:nth-of-type(1)");
@@ -109,7 +101,7 @@ import {
 				expect(await page.$$eval(".bf-comment", (nodes) => nodes.length)).toBe(1);
 				expect(await page.inputValue(".bf-composer textarea")).toBe("half a thought");
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -121,7 +113,7 @@ import {
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-comment").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "half a thought");
 				await page.click(".bf-comment__actions button:nth-of-type(2)");
@@ -138,7 +130,7 @@ import {
 				expect(await page.inputValue(".bf-comment textarea")).toBe("edited");
 				expect(await page.$$eval(".bf-composer", (nodes) => nodes.length)).toBe(0);
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -153,23 +145,15 @@ import {
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.click('#plan .bf-block[data-line="12"] .bf-block__add');
-				await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-layer .bf-composer").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.fill(".bf-composer textarea", "half a thought");
 				const at = (await page.evaluate(cardState())) as CardState;
+				const cardLocator = page.locator(".bf-layer .bf-composer");
+				const cardStyle = await cardLocator.getAttribute("style");
 
 				// The words are half a screen down; a scroll takes them up, and the card with them.
 				await page.evaluate('document.getElementById("plan").scrollTop = 200');
-				await page.waitForFunction(
-					(top: number) => {
-						const doc = (globalThis as unknown as { document: Doc }).document;
-						const card = doc.querySelector(".bf-layer .bf-composer") as unknown as {
-							getBoundingClientRect(): { top: number };
-						} | null;
-						return card !== null && Math.round(card.getBoundingClientRect().top) !== top;
-					},
-					at.cardTop,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(cardLocator).not.toHaveAttribute("style", cardStyle ?? "", { timeout: REVIEW_PAINT_MS });
 				const moved = (await page.evaluate(cardState())) as CardState;
 				expect(moved.blockTop, "the words moved, so this case is not vacuous").toBeLessThan(at.blockTop);
 				expect(
@@ -180,15 +164,9 @@ import {
 
 				// Past the pane's top: the card waits at that edge and says so, and the note is not dropped.
 				await page.evaluate('document.getElementById("plan").scrollTop = document.getElementById("plan").scrollHeight');
-				await page.waitForFunction(
-					() => {
-						const doc = (globalThis as unknown as { document: Doc }).document;
-						const card = doc.querySelector(".bf-layer .bf-composer");
-						return card !== null && card.getAttribute("data-pinned") === "above";
-					},
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator(".bf-layer .bf-composer")).toHaveAttribute("data-pinned", "above", {
+					timeout: REVIEW_PAINT_MS,
+				});
 				const gone = (await page.evaluate(cardState())) as CardState;
 				expect(gone.pinned).toBe("above");
 				expect(gone.line).toContain("above");
@@ -201,20 +179,15 @@ import {
 
 				// Back to the top: the card is over its words again, and the line is gone.
 				await page.evaluate('document.getElementById("plan").scrollTop = 0');
-				await page.waitForFunction(
-					() =>
-						(globalThis as unknown as { document: Doc }).document.querySelector(
-							".bf-layer .bf-composer[data-pinned]",
-						) === null,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator(".bf-layer .bf-composer")).not.toHaveAttribute("data-pinned", "above", {
+					timeout: REVIEW_PAINT_MS,
+				});
 				const back = (await page.evaluate(cardState())) as CardState;
 				expect(back.pinned).toBeNull();
 				expect(back.line).toBe("");
 				expect(Math.abs(back.cardTop - at.cardTop), "and it came back to where it was").toBeLessThanOrEqual(1);
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -226,20 +199,16 @@ import {
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
 			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
-				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-comment").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.click(".bf-comment__actions button:nth-of-type(2)");
 				await page.fill(".bf-comment textarea", "after");
 				await page.keyboard.press("Escape");
-				await page.waitForFunction(
-					() => (globalThis as unknown as { document: Doc }).document.querySelector(".bf-comment textarea") === null,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator(".bf-comment textarea")).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent(".bf-comment__body")).toBe("before");
 				expect(await page.$eval("#plan", (node) => node.isConnected)).toBe(true);
 				expect(await page.$eval("#save", (node) => (node as unknown as { disabled: boolean }).disabled)).toBe(false);
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}
@@ -264,11 +233,13 @@ import {
 				selection.addRange(range);
 			})()`);
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
-				await page.waitForSelector(".bf-layer .bf-composer[data-offset]", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-layer .bf-composer[data-offset]").first()).toBeAttached({
+					timeout: REVIEW_PAINT_MS,
+				});
 				const offsets = await page.getAttribute(".bf-layer .bf-composer", "data-offset");
 				await page.fill(".bf-composer textarea", "half a thought");
 				await page.reload();
-				await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".bf-layer .bf-composer").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.getAttribute(".bf-layer .bf-composer", "data-offset")).toBe(offsets);
 				expect(await page.inputValue(".bf-layer .bf-composer textarea")).toBe("half a thought");
 			} finally {
@@ -287,14 +258,10 @@ import {
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "a committed note");
 				await page.keyboard.press("Enter");
-				await page.waitForFunction(
-					() => (globalThis as unknown as { document: Doc }).document.querySelector(".bf-composer") === null,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator(".bf-composer")).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
 				expect(await page.$eval(".bf-comment:focus", (node) => node.textContent)).toContain("a committed note");
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await local.close();
 			}

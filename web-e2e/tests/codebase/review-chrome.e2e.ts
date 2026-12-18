@@ -29,7 +29,7 @@ describe("the review page's chrome", () => {
 	test("a filter that matches nothing leaves the diff readable and offers a clear", async () => {
 		await withPage(async (page) => {
 			await page.fill("#cb-filter", "zzz");
-			await page.waitForSelector("#rv-rail-empty", { state: "visible", timeout: REVIEW_PAINT_MS });
+			await expect(page.locator("#rv-rail-empty")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 			expect(await page.locator("#rv-rail-empty-text").textContent()).toBe('No files match "zzz"');
 			expect(await page.locator("#cb-count").textContent()).toBe("0 of 1 files");
 			expect(await page.locator(".rv-file").isVisible()).toBe(true);
@@ -48,7 +48,7 @@ describe("the review page's chrome", () => {
 		await withPage(
 			async (page, fixture) => {
 				await page.goto(fixture.at({ file: "a.ts" }), { waitUntil: "load" });
-				await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#cb-filter")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("#cb-count").textContent()).toBe("1 of 2 files");
 
 				await page.locator("#cb-filter-mode-commented").click();
@@ -68,25 +68,11 @@ describe("the review page's chrome", () => {
 		await withPage(async (page) => {
 			const mark = page.locator("[data-reviewed='a.ts']");
 			await mark.click();
-			await page.waitForFunction(
-				() =>
-					(globalThis as unknown as ReviewDom).document
-						.querySelector("#rv-toast")
-						?.textContent?.includes("Marked reviewed") === true,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-toast")).toContainText("Marked reviewed", { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator("#rv-toast").textContent()).toBe("Marked reviewed — a.ts");
 
 			await mark.click();
-			await page.waitForFunction(
-				() =>
-					(globalThis as unknown as ReviewDom).document
-						.querySelector("#rv-toast")
-						?.textContent?.includes("no comment") === true,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-toast")).toContainText("no comment", { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator("#rv-toast").textContent()).toBe("no comment — a.ts");
 		});
 	});
@@ -105,7 +91,7 @@ describe("the review page's chrome", () => {
 
 			await startComment(page, "one note");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 
 			await page.locator("#cb-filter-mode-commented").click();
 			expect(await page.locator("#cb-count").textContent()).toBe("1 of 1 files");
@@ -137,13 +123,9 @@ describe("the review page's chrome", () => {
 
 			await page.setViewportSize({ width: 760, height: 900 });
 			await page.reload({ waitUntil: "load" });
-			await page.waitForFunction(
-				() =>
-					(globalThis as unknown as ReviewDom).document.getElementById("rv-wrap")?.getAttribute("aria-pressed") ===
-					"true",
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-wrap")).toHaveAttribute("aria-pressed", "true", {
+				timeout: REVIEW_PAINT_MS,
+			});
 			expect(await rowWrap()).toBe("pre-wrap");
 			await page.locator("#rv-wrap").click();
 			expect(await rowWrap()).toBe("pre");
@@ -156,16 +138,8 @@ describe("the review page's chrome", () => {
 			expect(await page.locator(".bf-app__sidebar .bf-panel__summary").isHidden()).toBe(true);
 
 			await page.setViewportSize({ width: REVIEW_NARROW_PX, height: 800 });
-			await page.waitForFunction(
-				() => {
-					const doc = (globalThis as unknown as ReviewDom).document;
-					const bar = doc.querySelector(".bf-app__sidebar");
-					const sum = doc.querySelector(".bf-app__sidebar .bf-panel__summary");
-					return bar !== null && sum !== null && bar.getAttribute("open") === null && sum.offsetHeight > 0;
-				},
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator(".bf-app__sidebar .bf-panel__summary")).toBeVisible({ timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".bf-app__sidebar")).not.toHaveAttribute("open", /.*/, { timeout: REVIEW_PAINT_MS });
 			expect(await page.locator(".bf-app__sidebar .bf-panel__summary").isVisible()).toBe(true);
 			const sidebarOpen = async () => (await page.locator(".bf-app__sidebar").getAttribute("open")) !== null;
 			expect(await sidebarOpen(), "the band starts shut below the fold").toBe(false);
@@ -187,7 +161,7 @@ describe("the review page's chrome", () => {
 		await withPage(async (page) => {
 			await startComment(page, "one note");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			const boxes = await page.evaluate(() => {
 				const doc = (globalThis as unknown as ReviewDom).document;
 				const bar = doc.querySelector("#rv-selbar");
@@ -212,15 +186,11 @@ describe("the review page's chrome", () => {
 		await withPage(async (page) => {
 			await startComment(page, "one note");
 			await page.locator(".bf-composer__row .bf-btn--primary").click();
-			await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 
 			const openDialog = async () => {
 				await page.locator("#rv-send").click();
-				await page.waitForFunction(
-					() => (globalThis as unknown as ReviewDom).document.getElementById("rv-send-dialog")?.hidden === false,
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-send-dialog")).toBeVisible({ timeout: REVIEW_PAINT_MS });
 			};
 			const active = async () =>
 				(await page.evaluate("document.activeElement && document.activeElement.id")) as string | null;
@@ -228,11 +198,7 @@ describe("the review page's chrome", () => {
 			await openDialog();
 			expect(await active()).toBe("rv-send-confirm");
 			await page.keyboard.press("Escape");
-			await page.waitForFunction(
-				() => (globalThis as unknown as ReviewDom).document.getElementById("rv-send-dialog")?.hidden === true,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-send-dialog")).toBeHidden({ timeout: REVIEW_PAINT_MS });
 			expect(await active(), "Escape returns to the Send button").toBe("rv-send");
 			expect(await page.locator("#rv-selbar").getAttribute("data-open"), "one layer closes").toBe("true");
 
@@ -246,13 +212,7 @@ describe("the review page's chrome", () => {
 
 			await openDialog();
 			await page.locator("#rv-send-confirm").click();
-			await page.waitForFunction(
-				() =>
-					(globalThis as unknown as ReviewDom).document.querySelector("#rv-toast")?.textContent?.includes("sent") ===
-					true,
-				undefined,
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect(page.locator("#rv-toast")).toContainText("sent", { timeout: REVIEW_PAINT_MS });
 			expect(await active(), "the diff takes focus once Send is disabled").toBe("rv-main");
 		});
 	});
@@ -261,19 +221,12 @@ describe("the review page's chrome", () => {
 		await withPage(
 			async (page) => {
 				await page.keyboard.press("j");
-				await page.waitForFunction(
-					() => {
-						const doc = globalThis as unknown as ReviewDom;
-						const section = doc.document.querySelector(".rv-file:last-child");
-						if (section === null) return false;
-						return (
-							doc.document.getElementById("rv-selbar")?.getAttribute("data-open") === "true" &&
-							Number.parseFloat(doc.getComputedStyle(section).paddingBottom) > 0
-						);
-					},
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator("#rv-selbar")).toHaveAttribute("data-open", "true", {
+					timeout: REVIEW_PAINT_MS,
+				});
+				await expect(page.locator(".rv-file:last-child")).toHaveCSS("padding-bottom", /^(?!0(?:\.0+)?px$)[\d.]+px$/, {
+					timeout: REVIEW_PAINT_MS,
+				});
 				const ends = await page.evaluate(() => {
 					const doc = (globalThis as unknown as ReviewDom).document;
 					const main = doc.getElementById("rv-main");
@@ -286,15 +239,9 @@ describe("the review page's chrome", () => {
 				});
 				expect(ends.row, "the last row ends above the bar, not in it").toBeLessThanOrEqual(ends.barTop);
 				await page.locator("#rv-sel-clear").click();
-				await page.waitForFunction(
-					() => {
-						const doc = globalThis as unknown as ReviewDom;
-						const section = doc.document.querySelector(".rv-file:last-child");
-						return section !== null && doc.getComputedStyle(section).paddingBottom === "0px";
-					},
-					undefined,
-					{ timeout: REVIEW_PAINT_MS },
-				);
+				await expect(page.locator(".rv-file:last-child")).toHaveCSS("padding-bottom", "0px", {
+					timeout: REVIEW_PAINT_MS,
+				});
 			},
 			{ lines: 60 },
 		);
@@ -346,7 +293,7 @@ describe("the rail's row", () => {
 			async (page) => {
 				const before = await page.locator(".cb-rail-row").first().textContent();
 				await page.locator("[data-reviewed]").first().check();
-				await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator('.cb-rail-row[data-state="reviewed"]')).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const row = page.locator(".cb-rail-row").first();
 				expect(await row.textContent()).toBe(before);
 				expect(await row.getAttribute("title")).toContain("marked reviewed");
@@ -360,7 +307,7 @@ describe("the rail's row", () => {
 			async (page) => {
 				await startComment(page, "one note");
 				await page.locator(".bf-composer__row .bf-btn--primary").click();
-				await page.waitForSelector(".rv-thread", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator(".rv-thread")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.setViewportSize({ width: 420, height: 844 });
 				const measured = await page.evaluate(() => {
 					const dom = globalThis as unknown as ReviewDom;
@@ -391,7 +338,7 @@ describe("the rail's row", () => {
 				expect(await page.locator("#cb-progress").textContent()).toContain("0 of ");
 				await page.keyboard.press("j");
 				await page.keyboard.press("m");
-				await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator('.cb-rail-row[data-state="reviewed"]')).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("#cb-progress").textContent()).toContain("1 of ");
 				expect(await page.locator("#cb-facts").textContent()).toBe(facts);
 			},
@@ -403,7 +350,7 @@ describe("the rail's row", () => {
 		await withPage(
 			async (page, fixture) => {
 				await page.goto(fixture.at({ file: "a.ts" }), { waitUntil: "load" });
-				await page.waitForSelector("#cb-filter", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#cb-filter")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.locator("#cb-filter").fill("zzz");
 				expect(await page.locator("#cb-count").textContent()).toBe("0 of 2 files");
 				await page.locator("#cb-filter").fill("");
@@ -414,7 +361,7 @@ describe("the rail's row", () => {
 					.first()
 					.click();
 				await page.keyboard.press("m");
-				await page.waitForSelector('.cb-rail-row[data-state="reviewed"]', { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator('.cb-rail-row[data-state="reviewed"]')).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				expect(await page.locator("#cb-progress").textContent()).toBe("1 of 2 reviewed");
 			},
 			{ second: true },

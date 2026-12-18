@@ -118,7 +118,7 @@ import {
 		/** The suite's tab on the served review at one width, with its blocks painted. */
 		async function open(width: number, height = 900): Promise<Page> {
 			const page = await openPlanTab((await shared()).url, { width, height });
-			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			return page;
 		}
 
@@ -181,7 +181,7 @@ import {
 			});
 			const page = await openPlanTab(tall.url, { width: 390, height: 700 });
 			try {
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.click("#review-sections > summary");
 				const shape = await band(page);
 				expect(shape.sectionsOpen).toBe(true);
@@ -209,7 +209,7 @@ import {
 					"the row stays at the band's top",
 				).toBeLessThanOrEqual(2);
 			} finally {
-				// The tab outlives this case's mount: park it before the server goes.
+				// Park the tab before the case's review slot is cleared.
 				await page.goto("about:blank");
 				await tall.close();
 			}
@@ -411,18 +411,25 @@ import {
 	 */
 	async function measured(page: Page, at: number, relation: "fits" | "outgrows"): Promise<void> {
 		try {
-			await page.waitForFunction(
-				({ index, want }) => {
-					const nodes = (
-						globalThis as unknown as { document: { querySelectorAll(selector: string): ArrayLike<Panel> } }
-					).document.querySelectorAll("#plan .bf-block pre");
-					const node = Array.from(nodes)[index];
-					if (node === undefined) return false;
-					return want === "fits" ? node.scrollWidth <= node.clientWidth : node.scrollWidth > node.clientWidth;
-				},
-				{ index: at, want: relation },
-				{ timeout: REVIEW_PAINT_MS },
-			);
+			await expect
+				.poll(
+					async () =>
+						page.evaluate(
+							({ index, want }) => {
+								const nodes = (
+									globalThis as unknown as {
+										document: { querySelectorAll(selector: string): ArrayLike<Panel> };
+									}
+								).document.querySelectorAll("#plan .bf-block pre");
+								const node = Array.from(nodes)[index];
+								if (node === undefined) return false;
+								return want === "fits" ? node.scrollWidth <= node.clientWidth : node.scrollWidth > node.clientWidth;
+							},
+							{ index: at, want: relation },
+						),
+					{ timeout: REVIEW_PAINT_MS },
+				)
+				.toBe(true);
 		} catch (cause) {
 			// A wait that never lands is usually a fixture this machine's font cannot satisfy, so the
 			// box that was measured is worth more than the timeout on its own.
@@ -485,7 +492,7 @@ import {
 		/** The suite's tab on the served review, at one width, with its blocks painted. */
 		async function open(width: number): Promise<Page> {
 			const page = await openPlanTab(mount.url, { width, height: 900 });
-			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			return page;
 		}
 
@@ -549,7 +556,7 @@ import {
 		/** The suite's tab on the served review at one width, with its blocks painted. */
 		async function open(width: number): Promise<Page> {
 			const page = await openPlanTab((await shared()).url, { width, height: 900 });
-			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			return page;
 		}
 
@@ -656,7 +663,7 @@ import {
 		test("sets a comment field at 16px, so a phone does not zoom on focus", async () => {
 			const page = await open(420);
 			await page.click("#plan .bf-block .bf-block__add", { timeout: REVIEW_PAINT_MS });
-			await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
+			await expect(page.locator(".bf-composer textarea").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 			const size = await page.evaluate(() => {
 				const { document: doc, getComputedStyle } = globalThis as unknown as DomGlobals;
 				const area = doc.querySelector(".bf-composer textarea");
@@ -765,10 +772,10 @@ import {
 			const page = await harness().newPage({ viewport: { width: 360, height: 720 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				// Reading to the end puts a section under the line; the pass is one frame per scroll.
 				await page.evaluate('document.getElementById("plan").scrollTop = 4000');
-				await page.waitForFunction('document.getElementById("reading-section").textContent !== ""');
+				await expect(page.locator("#reading-section")).not.toBeEmpty();
 				const state = await page.evaluate(`(function () {
 				var current = document.querySelector("#outline-list a[aria-current='true']");
 				var label = document.getElementById("reading-section");
@@ -817,8 +824,8 @@ import {
 			const page = await harness().newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
-				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
-				await page.waitForFunction('document.getElementById("reading-section").textContent !== ""');
+				await expect(page.locator("#plan .bf-block").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#reading-section")).not.toBeEmpty();
 				const width = await page.evaluate('document.getElementById("reading-section").getBoundingClientRect().width');
 				expect(Number(width), "the line is wider than the cap it used to wear").toBeGreaterThan(173);
 			} finally {
@@ -872,7 +879,7 @@ import {
 			const page = await harness().newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
-				await page.waitForSelector("#plan .bf-row", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-row").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const measured = (await page.evaluate(`(function () {
 				var rows = document.querySelectorAll("#plan .bf-row");
 				var box = function (node) {
@@ -933,7 +940,7 @@ import {
 			const page = await harness().newPage({ viewport: { width: 1920, height: 1000 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
-				await page.waitForSelector("#plan .bf-block p", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-block p").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const measured = (await page.evaluate(EDGES)) as Record<
 					"band" | "prose" | "block" | "pane",
 					{ x: number; w: number }
@@ -982,7 +989,7 @@ import {
 			const page = await harness().newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
-				await page.waitForSelector("#plan .bf-row .md-check", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-row .md-check").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				const drawn = (await page.evaluate(`(function () {
 				var rows = document.querySelectorAll("#plan .bf-row");
 				var open = rows[0];
@@ -1046,7 +1053,7 @@ import {
 			const page = await harness().newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
-				await page.waitForSelector("#plan .bf-block p", { timeout: REVIEW_PAINT_MS });
+				await expect(page.locator("#plan .bf-block p").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
 				await page.emulateMedia({ media: "print" });
 				const printed = (await page.evaluate(EDGES)) as Record<"band" | "prose", { x: number; w: number }>;
 				expect(printed.band.x, "the band prints on the paragraph's edge").toBe(printed.prose.x);

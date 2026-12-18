@@ -3,6 +3,7 @@
  */
 
 import type { Locator, Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 export class BrowsePage {
 	constructor(readonly page: Page) {}
@@ -81,9 +82,13 @@ export class BrowsePage {
 	}
 
 	async paletteReady(): Promise<void> {
-		await this.page.waitForFunction(
-			() => typeof (globalThis as unknown as { bfPalette?: { open?: unknown } }).bfPalette?.open === "function",
-		);
+		await expect
+			.poll(async () =>
+				this.page.evaluate(
+					() => typeof (globalThis as unknown as { bfPalette?: { open?: unknown } }).bfPalette?.open === "function",
+				),
+			)
+			.toBe(true);
 	}
 
 	async openPalette(): Promise<void> {

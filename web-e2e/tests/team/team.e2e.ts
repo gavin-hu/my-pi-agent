@@ -14,8 +14,8 @@
  *   - `queue.test.ts` (all five cases);
  *   - `queue-row-facts.test.ts` (all seven cases, both width loops and the fact rows).
  *
- * One browser is shared by the file; every case gets its own freshly seeded board, server and
- * page, and a temp bus directory of its own is removed after the case.
+ * One browser is shared by the file; every case gets its own freshly seeded board and page over
+ * the worker mount, and a temp bus directory of its own reset after the case.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -42,7 +42,7 @@ import {
 	untouchedExecution,
 } from "../../fixtures/board-fixture.ts";
 import { filedBy, landMessage, writeBusRecord } from "../../fixtures/bus.ts";
-import { type Doc, type ElementLike, drawn } from "../../fixtures/dom.ts";
+import { type Doc, type ElementLike } from "../../fixtures/dom.ts";
 import { TeamPage } from "../../pages/team.page.ts";
 
 /** A node with the children the ask-row reads query. */
@@ -247,7 +247,6 @@ describe("the Team tab in headless Chrome", () => {
 			await expect(team.agents().first()).toBeVisible();
 			await expect(team.queueRows().first()).toBeVisible();
 			await expect(page.locator("#board-lanes .board-row").first()).toBeVisible();
-			await drawn(page);
 			const census = await page.evaluate(() => {
 				const document = (globalThis as unknown as { document: Doc }).document;
 				const computed = (
@@ -302,7 +301,6 @@ describe("the Team tab in headless Chrome", () => {
 			await session.page.switchView("works");
 			await expect(page.locator(".board-lane .board-row").first()).toBeVisible();
 			await expect(team.queueCaption()).toBeVisible();
-			await drawn(page);
 			const lanes = await heads(page, ".board-lane .bf-lane__head");
 			expect(lanes).toHaveLength(5);
 			const laneBelow = await below(page, '.board-lane[data-lane="backlog"] .bf-lane__head');
@@ -311,7 +309,6 @@ describe("the Team tab in headless Chrome", () => {
 			await session.page.switchView("mails");
 			await expect(session.page.viewPanel("mails")).toBeVisible();
 			await expect(page.locator("#board-view-panel-mails:not([hidden]) #board-desk-list")).toBeVisible();
-			await drawn(page);
 			expect(BOARD_CSS).toContain(".board-desk__head{position:sticky;top:0;");
 			expect(BOARD_CSS).toContain("border-bottom:2px solid var(--lane-role,var(--border))");
 			expect(new Set(lanes.map((head) => JSON.stringify(head))).size, "the lane heads disagree").toBe(1);
@@ -328,7 +325,6 @@ describe("the Team tab in headless Chrome", () => {
 			await session.page.switchView("works");
 			await expect(team.queueRows().first()).toBeVisible();
 			await expect(page.locator("#board-lanes .bf-lane .board-row").first()).toBeVisible();
-			await drawn(page);
 			const paint = await page.evaluate(() => {
 				const document = (globalThis as unknown as { document: Doc }).document;
 				const computed = (globalThis as unknown as { getComputedStyle(node: ElementLike): { backgroundColor: string } })
@@ -934,7 +930,6 @@ describe("the Team tab in headless Chrome", () => {
 				const page = session.page.page;
 				await expect(page.locator("#board-band .board-queue__row").first()).toBeVisible();
 				await page.setViewportSize({ width, height: 900 });
-				await drawn(page);
 				const rows = await factsOf(page);
 				expect(rows.length).toBeGreaterThan(1);
 				for (const row of rows) {
@@ -957,7 +952,6 @@ describe("the Team tab in headless Chrome", () => {
 				const page = session.page.page;
 				await expect(page.locator("#board-band .board-queue__row").first()).toBeVisible();
 				await page.setViewportSize({ width, height: 900 });
-				await drawn(page);
 				const xs = (await factsOf(page)).flatMap((row) => (row.why === null ? [] : [row.why.x]));
 				expect(xs.length).toBeGreaterThanOrEqual(2);
 				expect(Math.max(...xs) - Math.min(...xs), `reason starts at ${width}`).toBeLessThanOrEqual(4);
@@ -1026,7 +1020,6 @@ describe("the Team tab in headless Chrome", () => {
 			const page = session.page.page;
 			await expect(page.locator("#board-band .board-queue__row").first()).toBeVisible();
 			await page.setViewportSize({ width: 420, height: 900 });
-			await drawn(page);
 			const rows = await factsOf(page);
 			const withReason = rows.filter((row) => row.why !== null);
 			expect(withReason.length).toBeGreaterThan(1);
@@ -1040,7 +1033,6 @@ describe("the Team tab in headless Chrome", () => {
 		test("names the lane its card is in, in that lane's own word and colour", async () => {
 			const page = session.page.page;
 			await expect(page.locator("#board-band .board-queue__row").first()).toBeVisible();
-			await drawn(page);
 			const read = await page.evaluate(() => {
 				const dom = globalThis as unknown as {
 					document: Doc;
