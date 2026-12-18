@@ -26,11 +26,13 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import type { LandingMode } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { posixPath } from "@gavin-hu/pi-bytefly/lib/base/path.ts";
-import { gitCommonDir } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
+import { gitCommonDir, remoteUrl, worktrees } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
 import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { askGit, gitTranscript } from "@gavin-hu/pi-bytefly/lib/host/git/runner.ts";
+import { dirtyTree } from "../git/facts.ts";
 import { type Call, firstLine, type LandRow, parseNumstat } from "./git-call.ts";
 import { baseMovedPast } from "./landing.ts";
 import type { LandingVerb } from "./verb.ts";
@@ -40,6 +42,63 @@ export const LAND_BRANCH = "main";
 
 /** The remote a landing reads and publishes to. Fixed for the same reason the branch is. */
 export const LAND_REMOTE = "origin";
+
+/** The trunk a landing publishes to, resolved from the configured landing mode and the remote it finds. */
+export interface LandTrunk {
+	/** The mode the landing actually runs: remote with an origin, local without one. */
+	mode: "remote" | "local";
+	/** The branch a landing publishes. */
+	branch: string;
+	/** The ref git resolves for the trunk: `origin/main` remotely, `refs/heads/main` locally. */
+	ref: string;
+	/** How the landing's answer names the published trunk: `origin main` or `local main`. */
+	label: string;
+}
+
+/** The trunk resolution answer: the mode and ref, or the sentence refusing an explicit remote with no origin. */
+export type TrunkAnswer = { trunk: LandTrunk } | { error: string };
+
+/**
+ * Resolve the landing trunk from `team.land.mode` and the repository's own remote.
+ *
+ * `auto` takes the remote path when an `origin` remote exists and the local path otherwise; an
+ * explicit `local` always takes the local path; an explicit `remote` refuses without an origin. The
+ * local path is a first-class landing trunk, not a fallback: the arena is cut from local `main` and
+ * publication advances it with a compare-and-swap.
+ */
+export async function resolveLandingTrunk(
+	run: RunGit,
+	cwd: string,
+	requested: LandingMode = "auto",
+): Promise<TrunkAnswer> {
+	const origin = await remoteUrl(run, cwd).catch(() => undefined);
+	const hasOrigin = origin !== undefined && origin.trim() !== "";
+	if (requested === "remote" && !hasOrigin) {
+		return {
+			error:
+				"`team.land.mode` is `remote`, and this repository has no `origin` remote: add one, or set `team.land.mode` to `local`.",
+		};
+	}
+	const mode = requested === "local" ? "local" : hasOrigin ? "remote" : "local";
+	if (mode === "remote") {
+		return {
+			trunk: {
+				mode,
+				branch: LAND_BRANCH,
+				ref: `${LAND_REMOTE}/${LAND_BRANCH}`,
+				label: `${LAND_REMOTE} ${LAND_BRANCH}`,
+			},
+		};
+	}
+	return {
+		trunk: {
+			mode,
+			branch: LAND_BRANCH,
+			ref: `refs/heads/${LAND_BRANCH}`,
+			label: `local ${LAND_BRANCH}`,
+		},
+	};
+}
 
 /** How long one git command may take before the seam gives up on it. */
 export const LAND_TIMEOUT_MS = 120_000;
@@ -52,7 +111,7 @@ export const LAND_TIMEOUT_MS = 120_000;
  * that draws them cannot show a step the landing has not run — the defect the old toast shipped, four
  * nouns including a "proof" that ran at `present`.
  */
-export type LandPhase = "fetch" | "arena" | "merge" | "push";
+export type LandPhase = "fetch" | "arena" | "merge" | "publish";
 
 /** What a landing needs: the card, the tree that locates the repository, and the git seam. */
 export interface LandOptions {
@@ -75,6 +134,8 @@ export interface LandOptions {
 	reviewed: { sha: string; branch: string; tree?: string };
 	/** The git seam: `createExecRunner` in production, a fake in a suite. */
 	run: RunGit;
+	/** The configured landing mode (`team.land.mode`), defaulting to auto. */
+	mode?: LandingMode;
 	/**
 	 * A landing already on the published trunk, checked after the fetch and before the arena.
 	 *
@@ -82,7 +143,7 @@ export interface LandOptions {
 	 * recorded the tree, and there is nothing to merge again. `undefined` is a landing that still
 	 * needs the arena; `{ error }` is a chain read that failed, which refuses rather than guessing.
 	 */
-	resume?: () => Promise<{ merge: string; subject: string } | { error: string } | undefined>;
+	resume?: (trunk: LandTrunk) => Promise<{ merge: string; subject: string } | { error: string } | undefined>;
 	/**
 	 * The verb this landing runs: the subject and the scope check, loaded from disk at this call
 	 * rather than held since the process imported them.
@@ -137,7 +198,7 @@ export type LandAnswer =
 			subject: string;
 			/** Its numstat, so the caller can print what moved. */
 			rows: LandRow[];
-			/** The ref that now carries the merge, as `origin main`. */
+			/** The ref that now carries the merge, as `origin main` or `local main`. */
 			published: string;
 			/**
 			 * What became of the branch the merge landed: the deletion it made, or the reason it stood.
@@ -162,32 +223,36 @@ export type LandAnswer =
  */
 export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	const { card, cwd, reviewed, run, verb } = options;
-	const remote = LAND_REMOTE;
 	const branch = LAND_BRANCH;
 	// The card's own record, before any command: a scope that names a module is the record's defect
 	// rather than the checkout's, and a card the door would write `merge(lib)` for is refused while
 	// the branch is still untouched.
 	const unnamed = verb.landScopeProblem(card);
 	if (unnamed !== undefined) return { error: unnamed };
+	const resolved = await resolveLandingTrunk(run, cwd, options.mode ?? "auto");
+	if ("error" in resolved) return { error: resolved.error };
+	const { trunk } = resolved;
 	const call =
 		(where: string) =>
 		(args: string[]): Promise<Call> =>
 			callAt(run, where, args);
-	options.phase?.("fetch");
-	const fetched = await call(cwd)(["fetch", remote]);
-	if (!fetched.ok) {
-		return { error: `could not fetch ${remote} (${firstLine(fetched.out)}) — \`/lead take\` and land by hand.` };
+	if (trunk.mode === "remote") {
+		options.phase?.("fetch");
+		const fetched = await call(cwd)(["fetch", LAND_REMOTE]);
+		if (!fetched.ok) {
+			return { error: `could not fetch ${LAND_REMOTE} (${firstLine(fetched.out)}) — \`/lead take\` and land by hand.` };
+		}
 	}
 	// The retry after a crash between the push and the close: the card recorded the reviewed tree, and
 	// the fetched trunk already carries the merge the chain declares. The arena would merge nothing.
-	const resumed = options.resume === undefined ? undefined : await options.resume();
+	const resumed = options.resume === undefined ? undefined : await options.resume(trunk);
 	if (resumed !== undefined) {
 		if ("error" in resumed) return { error: resumed.error };
 		return {
 			merge: resumed.merge,
 			subject: resumed.subject,
 			rows: [],
-			published: `${remote} ${branch}`,
+			published: trunk.label,
 			branch: await dropBranch({ run, cwd, branch: reviewed.branch }),
 			resumed: true,
 		};
@@ -195,8 +260,7 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 	const opened = await openArena({
 		cwd,
 		run,
-		remote,
-		branch,
+		baseRef: trunk.ref,
 		token: options.token ?? randomUUID(),
 		timeoutMs: LAND_TIMEOUT_MS,
 	});
@@ -223,7 +287,14 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		// The sign covers only the branch: a trunk past it makes a merge nobody read — the tree #1655 shipped.
 		const parted = await at(["merge-base", arena.base, reviewed.sha]);
 		if (firstLine(parted.out) !== arena.base) {
-			return { error: baseMovedPast(`${remote}/${branch}`, reviewed.branch, reviewed.sha, card.id) };
+			return {
+				error: baseMovedPast(
+					trunk.mode === "remote" ? trunk.ref : trunk.branch,
+					reviewed.branch,
+					reviewed.sha,
+					card.id,
+				),
+			};
 		}
 		const recordedTree = reviewed.tree;
 		// The sign's tree is the tree this commit carries: a record written against another tree is evidence
@@ -287,8 +358,11 @@ export async function landCard(options: LandOptions): Promise<LandAnswer> {
 		// the push is the only shared mutation, and it is the next command.
 		const recorded = options.record === undefined ? undefined : await options.record(subject);
 		if (recorded !== undefined) return { error: recorded };
-		options.phase?.("push");
-		const published = await publish({ arena, run, remote, branch, timeoutMs: LAND_TIMEOUT_MS });
+		options.phase?.("publish");
+		const published =
+			trunk.mode === "remote"
+				? await publish({ arena, run, remote: LAND_REMOTE, branch, timeoutMs: LAND_TIMEOUT_MS })
+				: await publishLocalTrunk({ run, cwd: arena.path, branch, base: arena.base, merge });
 		if ("error" in published) return { error: published.error };
 		// After the push, before the close: the branch has served its purpose, and a landing that dies
 		// between the two leaves a merge the card can resolve rather than a ref nobody remembers.
@@ -335,8 +409,7 @@ type ArenaAnswer = { arena: Arena } | { error: string };
 interface ArenaOpen {
 	cwd: string;
 	run: RunGit;
-	remote: string;
-	branch: string;
+	baseRef: string;
 	/** The attempt's own name under the root: two landings cannot address one directory. */
 	token: string;
 	timeoutMs: number;
@@ -356,7 +429,7 @@ interface PublishOptions {
 	timeoutMs: number;
 }
 
-type PublishAnswer = { published: string } | { error: string };
+export type PublishAnswer = { published: string } | { error: string };
 
 /**
  * Open this attempt's arena under `<main checkout>/.pi/landing`, cut from `<remote>/<branch>`.
@@ -370,7 +443,7 @@ type PublishAnswer = { published: string } | { error: string };
  * is still registered, and `rmSync` clears a plain directory.
  */
 async function openArena(options: ArenaOpen): Promise<ArenaAnswer> {
-	const { cwd, run, remote, branch, token } = options;
+	const { cwd, run, baseRef, token } = options;
 	const common = await gitCommonDir(run, cwd).catch(() => undefined);
 	if (common === undefined) {
 		return { error: "could not find the repository's git directory: a landing needs a checkout." };
@@ -385,7 +458,7 @@ async function openArena(options: ArenaOpen): Promise<ArenaAnswer> {
 	await sweepArenas({ root, repo, run, token });
 	await callAt(run, repo, ["worktree", "remove", "--force", path]);
 	if (existsSync(path)) rmSync(path, { recursive: true, force: true });
-	const added = await callAt(run, repo, ["worktree", "add", "--detach", path, `${remote}/${branch}`]);
+	const added = await callAt(run, repo, ["worktree", "add", "--detach", path, baseRef]);
 	if (!added.ok) {
 		return {
 			error: `could not open the landing arena at ${path} (${firstLine(added.out)}) — the branch is untouched.`,
@@ -489,6 +562,71 @@ async function publish(options: PublishOptions): Promise<PublishAnswer> {
 	const said = firstLine(answer.out);
 	return {
 		error: `the push to ${remote} ${branch} was refused${said === "" ? "" : ` (${said})`}: nothing shared changed — the branch and the remote are as they were.`,
+	};
+}
+
+/** What a local publication needs: the repository seam, the arena as its tree, and the pinned base. */
+export interface LocalPublishOptions {
+	/** The git seam. */
+	run: RunGit;
+	/** A tree in the repository whose local trunk is advanced (the arena). */
+	cwd: string;
+	/** The branch the landing publishes. */
+	branch: string;
+	/** The trunk tip the arena was cut from: the local branch must still be at it. */
+	base: string;
+	/** The merge commit that becomes the trunk. */
+	merge: string;
+}
+
+/**
+ * Advance the local trunk to the merge in the arena, with the same compare-and-swap the push lease gives a remote.
+ *
+ * When the branch is checked out somewhere, the ref alone cannot move without leaving that checkout's
+ * worktree and index stale: the clean tree at the pinned base is fast-forwarded there (`merge --ff-only`),
+ * and a dirty tree, a moved tip, or a branch held by more than one worktree refuses rather than
+ * overwriting anything. When it is not checked out, `update-ref <new> <old>` is the atomic swap. Either
+ * path refuses a trunk that moved under the proof, and nothing is published until the swap succeeds.
+ */
+export async function publishLocalTrunk(options: LocalPublishOptions): Promise<PublishAnswer> {
+	const { run, cwd, branch, base, merge } = options;
+	const holders = (await worktrees(run, cwd)).filter((entry) => entry.bare !== true && entry.branch === branch);
+	if (holders.length > 1) {
+		const where = holders.map((entry) => entry.path).join(", ");
+		return {
+			error: `\`${branch}\` is checked out in more than one worktree (${where}): checkout it in one tree and land again; nothing was published.`,
+		};
+	}
+	const holder = holders[0];
+	if (holder === undefined) {
+		const updated = await callAt(run, cwd, ["update-ref", `refs/heads/${branch}`, merge, base]);
+		if (updated.ok) return { published: `local ${branch}` };
+		const said = firstLine(updated.out);
+		return {
+			error: `could not advance local \`${branch}\` with a compare-and-swap${said === "" ? "" : ` (${said})`}: nothing was published — the trunk is as it was.`,
+		};
+	}
+	const tip = await callAt(run, holder.path, ["rev-parse", `refs/heads/${branch}`]);
+	const current = tip.ok ? tip.out : firstLine(tip.out);
+	if (!tip.ok || current !== base) {
+		return {
+			error: `\`${branch}\` moved to ${tip.ok ? short(current) : current} at ${holder.path}, not the pinned ${short(base)}: nothing was published — land again.`,
+		};
+	}
+	const dirty = await dirtyTree(run, holder.path);
+	if (dirty !== undefined && dirty.length > 0) {
+		const shown = dirty.slice(0, 5).join(", ");
+		const rest = dirty.length > 5 ? ` and ${dirty.length - 5} more` : "";
+		const count = dirty.length === 1 ? "1 uncommitted change" : `${dirty.length} uncommitted changes`;
+		return {
+			error: `\`${branch}\` is checked out at ${holder.path} with ${count} — ${shown}${rest}: commit or revert them there and land again; nothing was published.`,
+		};
+	}
+	const fastForward = await callAt(run, holder.path, ["merge", "--ff-only", merge]);
+	if (fastForward.ok) return { published: `local ${branch}` };
+	const said = firstLine(fastForward.out);
+	return {
+		error: `could not fast-forward local \`${branch}\` at ${holder.path}${said === "" ? "" : ` (${said})`}: nothing was published — the trunk is as it was.`,
 	};
 }
 

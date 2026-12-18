@@ -194,8 +194,8 @@ Each section is named for its owner or the concept it holds.
 
 The round reads one section: the team's names, the lanes' limits, who answers the pen, what a card
 delegates, the repository's gate, and mail retention. `/bytefly settings` edits `team.names`, the
-three `team.wip` rows and the pen's authority under `Team`; the delegated checks, `team.land.gate`
-and `team.mail` are `bytefly.json` edits. The section is read at the call that spends it, through a
+three `team.wip` rows and the pen's authority under `Team`; the delegated checks, `team.land.gate`,
+`team.land.mode` and `team.mail` are `bytefly.json` edits. The section is read at the call that spends it, through a
 stamp of the two documents: a change lands on the board's next call, without a restart.
 
 | Key | Type | Default | Values | What it does |
@@ -209,6 +209,7 @@ stamp of the two documents: a change lands on the board's next call, without a r
 | `contract.tests` | string | `"closed"` | `open`, `lead`, `closed` | The rule a card records for test checks when its own contract states none; read and shown, never executed automatically. |
 | `contract.paths` | string | `"closed"` | `open`, `lead`, `closed` | The rule a card records for path checks when its own contract states none; read and shown, never executed automatically. |
 | `land.gate` | string | absent | one line, ≤ 200 chars | The command this repository's own merge gate runs — `bun run check` here. A review runs the card's check once and never this; a *failed* check runs it once to diagnose the tree. Absent means a failure is always the card's; a value that is not one line is no gate at all. |
+| `land.mode` | string | `"auto"` | `auto`, `remote`, `local` | Which trunk a landing publishes to: `auto` uses the remote path when an `origin` remote exists and the local path otherwise; `remote` requires an origin and refuses without one; `local` cuts the arena from local `main` and advances it with a compare-and-swap (or a clean `--ff-only` in the worktree holding `main`), refusing a dirty or moved trunk. An unknown word is `auto`. |
 | `mail.ttlMinutes` | integer | `1440` | `1`–`10080` | Age past which a message ends, in the inbox it was sent to and in those no record holds. |
 | `mail.unheldGraceMinutes` | integer | `60` | `0`–`10080` | Grace after the record that could read an inbox dies: its `message` and `event` mail ends when this lapses, while an `ask`, a `handoff` and a file this build cannot parse wait for `mail.ttlMinutes`. |
 | `mail.clearOnRead` | boolean | `false` | | A `team read` ends the notes it marked told — a `message` and an `event` — in the reader's own inbox; an `ask` and a `handoff` outlive the read either way. |

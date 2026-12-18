@@ -18,11 +18,13 @@
 
 import {
 	DEFAULT_AUTHORITY,
+	DEFAULT_LANDING_MODE,
 	DEFAULT_TEAM_CONFIG,
 	DEFAULT_WIP,
 	readTeamConfig,
 	type BoardAuthority,
 	type BoardGate,
+	type LandingMode,
 	type TeamContractConfig,
 	type WipLimits,
 } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
@@ -38,6 +40,8 @@ export interface BoardConfig {
 	authority: BoardAuthority;
 	/** The command the repository's own gate runs, absent until a file states it: a red check's diagnosis. */
 	gate?: BoardGate;
+	/** Which trunk the landing publishes to: auto picks remote with origin, local without. */
+	landMode: LandingMode;
 	/** The rule each delegated check applies when a card states none. */
 	contract: TeamContractConfig;
 }
@@ -47,6 +51,7 @@ export const DEFAULT_BOARD_CONFIG: BoardConfig = {
 	names: DEFAULT_TEAM_CONFIG.names,
 	wip: DEFAULT_WIP,
 	authority: DEFAULT_AUTHORITY,
+	landMode: DEFAULT_LANDING_MODE,
 	contract: DEFAULT_TEAM_CONFIG.contract,
 };
 
@@ -68,6 +73,7 @@ export function boardConfigNow(cwd: string, options: { agentDir?: string } = {})
 		wip: team.wip,
 		authority: team.pen.authority,
 		gate: team.land.gate,
+		landMode: team.land.mode,
 		contract: team.contract,
 	};
 }

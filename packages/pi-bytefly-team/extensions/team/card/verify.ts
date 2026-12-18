@@ -30,6 +30,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import type { Verification } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
+import type { LandingMode } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { commitAndTree, pairRefusal, treeOfCommit, type TreeOfSha } from "../board/pair.ts";
 import { planEvidence, type RecordedRun, reusedEvidence } from "../evidence/evidence.ts";
 import { short } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
@@ -219,7 +220,11 @@ export async function verifiedCommand(
  * rest of the repository — whose parent is the checkout, which is how a worktree is told from the
  * tree everything lands in without naming a branch anybody's project may spell differently.
  */
-export function treeOf(pi: Pick<ExtensionAPI, "exec">, paths: TreePaths = PLATFORM_PATHS): TreeReader {
+export function treeOf(
+	pi: Pick<ExtensionAPI, "exec">,
+	mode: LandingMode = "auto",
+	paths: TreePaths = PLATFORM_PATHS,
+): TreeReader {
 	const runGit = createExecRunner(pi);
 	return async (cwd) => {
 		const [snapshot, dirty, branch, common, base] = await Promise.all([
@@ -237,7 +242,7 @@ export function treeOf(pi: Pick<ExtensionAPI, "exec">, paths: TreePaths = PLATFO
 		// Both ends, or no answer: a tree whose commit git cannot name has nothing to compare, and a
 		// base it cannot name is no evidence either — the same rule as a roster that would not read.
 		const carries = base === undefined || sha === undefined ? undefined : await carriedPast(runGit, cwd, base);
-		const behind = base === undefined ? undefined : await behindBase(runGit, cwd, base);
+		const behind = base === undefined ? undefined : await behindBase(runGit, cwd, base, mode);
 		// Asked only about the two trees the landing would merge, and only once they are known to be two: a
 		// conflict is a fact this presentation owes, and silence is the answer when git will not say.
 		const clean = behind === undefined ? undefined : await mergeClean(runGit, cwd, behind.sha);
