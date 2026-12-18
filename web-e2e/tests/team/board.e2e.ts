@@ -4,8 +4,8 @@
  * Carries the retired browser suite
  * `packages/pi-bytefly-team/extensions/team/view/behaviour.test.ts`: lane contents and fold, tab
  * title and icon, keyboard tabs, the filter, lane counts, card fields, notes and Markdown, reader
- * marks, the phone layout, live writes, the footer, and refused files. Each case gets a fresh
- * seeded board and session; the browser is shared by the file.
+ * marks, the phone layout, live writes, the footer, and refused files. Each case gets a freshly seeded board
+ * over the worker store directory; the browser is shared by the file.
  */
 
 import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { rmSync, writeFileSync } from "node:fs";
 import { CORE, LEAD, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
 import { type TeamBoardSession, openTeamBoard } from "../../fixtures/board.ts";
-import { type Doc, type ElementLike, drawn, focusedClass, focusedId, hidden } from "../../fixtures/dom.ts";
+import { type Doc, type ElementLike, focusedClass, focusedId, hidden } from "../../fixtures/dom.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
 const NOW = 1_760_000_000_000;
@@ -145,7 +145,6 @@ describe("the served page", () => {
 		const board = session.page;
 		const page = board.page;
 		await page.setViewportSize({ width: 860, height: 900 });
-		await drawn(page);
 		await expect(board.picker()).toBeVisible();
 		// The rail is one button per lane, and it names the lane it is showing through aria-pressed; the other lanes are out of the document's flow:
 		// one column, one lane.
@@ -385,7 +384,7 @@ describe("the served page", () => {
 		// 320px: the five lane buttons wrap, so none of them — least of all the pressed one — is out of reach without a sideways scroll nobody can
 		// see. The picker is the Board tab's, so this stays on it rather than leaving the tab switch for a tab that has no picker.
 		await page.setViewportSize({ width: 320, height: 720 });
-		await drawn(page);
+		await expect(board.picker()).toBeVisible();
 		const picker = await page.evaluate(() => {
 			const box = (globalThis as unknown as { document: Doc }).document.getElementById("board-picker");
 			return { scrollWidth: box?.scrollWidth ?? 0, clientWidth: box?.clientWidth ?? 0 };
@@ -466,6 +465,7 @@ describe("the served page", () => {
 		// fact a reader cannot act on.
 		const unreadable = join(session.store.dir, "cards", "0099.json");
 		writeFileSync(unreadable, JSON.stringify({ v: 2, id: "99", title: "From a newer build" }));
+		await session.sync();
 		try {
 			await expect(footer).toContainText("could not be read");
 			await expect(footer).toContainText("1 file could not be read");

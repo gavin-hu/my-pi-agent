@@ -3,13 +3,14 @@
  * `extensions/team/view/face.test.ts`, the browser half of `kind.test.ts`, `card-ring.test.ts`,
  * `path-holds.test.ts`, and `agent-age.test.ts`, carried on the web e2e fixture.
  *
- * Each case gets its own board, server and page in a single browser process per file.
+ * Each case gets its own seeded board and page over the worker mount, in one browser process per file.
  */
 
 import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
 import type { Page } from "@playwright/test";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { laneSince } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
+import { AGE_TICK_MS } from "@gavin-hu/pi-bytefly-team/extensions/team/view/client.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { NOW, type PageDisplay, type TeamBoardSession, openTeamBoard } from "../../fixtures/board.ts";
 import { advance, CORE, LEAD, seatFor, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
@@ -952,7 +953,8 @@ describe("a session's activity word", () => {
 			// case chose, which is what a fixed wall clock could not promise on a loaded machine.
 			stamp?.setAttribute("data-at", String(Number(stamp.getAttribute("data-at")) - 90 * 24 * 3_600_000));
 		});
-		// The ticker's next pass rewrites the drawn age: wait for that visible text to move.
+		// The ticker's next pass rewrites the drawn age: advance one age tick and read the text move.
+		await page.clock.fastForward(AGE_TICK_MS);
 		await expect(workingPill).not.toHaveText(before?.text ?? "", { timeout: WAIT_MS });
 		const after = (await pills(page)).find((pill) => pill.text.startsWith("working"));
 		// The drawn age moved, and the spoken one moved with it: a label written once at build keeps the
