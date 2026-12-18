@@ -1,5 +1,5 @@
 /**
- * The board page, served over a fresh fixture store and driven in headless Chrome.
+ * The board page, served over a freshly reset fixture store and driven in headless Chrome.
  */
 
 import { type BoardSession, CARDS, FLOW_CONTRACT, LEAD, openBoardSession } from "../../fixtures/board.ts";

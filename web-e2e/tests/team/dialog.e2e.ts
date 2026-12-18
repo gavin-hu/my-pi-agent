@@ -4,8 +4,8 @@
  * fields-behaviour.test.ts (2 cases), plan-row-behaviour.test.ts (1 case), and
  * run-row-behaviour.test.ts (2 cases).
  *
- * A fresh board, server and page are opened for every case, so a mutation one case makes never
- * reaches the next.
+ * A fresh board and page are opened for every case over the worker mount, so a mutation one
+ * case makes never reaches the next.
  */
 
 import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
@@ -15,7 +15,7 @@ import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { openTeamBoard, type PageDisplay, type TeamBoardSession } from "../../fixtures/board.ts";
 import { CORE, LEAD, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
-import { type ElementLike, focusedClass, focusedId } from "../../fixtures/dom.ts";
+import { type ElementLike } from "../../fixtures/dom.ts";
 
 /** A fixed clock: the page prints ages, and a test that read the wall clock would drift. */
 const NOW = 1_760_000_000_000;
@@ -45,7 +45,7 @@ describe("the card dialog in a browser", () => {
 		await expect(page.locator("#keys-dialog")).toBeVisible();
 		// The sheet is modal for the keyboard: a key that walks the board does not reach behind it.
 		await page.keyboard.press("j");
-		await expect.poll(() => focusedClass(page)).toContain("bf-btn");
+		await expect(page.locator(":focus")).toHaveClass(/bf-btn/);
 		await page.keyboard.press("Escape");
 		await expect(page.locator("#keys-dialog")).toBeHidden();
 	});
@@ -67,17 +67,17 @@ describe("the card dialog in a browser", () => {
 		const page = session.page.page;
 		await page.locator("#lane-execute .bf-row__title").click();
 		await expect(page.locator("#board-card-dialog")).toBeVisible();
-		await expect.poll(() => focusedClass(page)).toContain("board-dialog__panel");
+		await expect(page.locator(":focus")).toHaveClass(/board-dialog__panel/);
 		await page.locator("#card-dialog-title").click();
-		await expect.poll(() => focusedClass(page)).toContain("board-dialog__panel");
+		await expect(page.locator(":focus")).toHaveClass(/board-dialog__panel/);
 		await page.keyboard.press("Tab");
-		await expect.poll(() => focusedId(page)).toBe("card-dialog-close");
+		await expect(page.locator("#card-dialog-close")).toBeFocused();
 		await page.keyboard.press("Shift+Tab");
-		await expect.poll(() => focusedId(page)).toBe("card-dialog-close");
+		await expect(page.locator("#card-dialog-close")).toBeFocused();
 		await expect(page.locator("#board-card-dialog")).toBeVisible();
 		await page.keyboard.press("Escape");
 		await expect(page.locator("#board-card-dialog")).toBeHidden();
-		await expect.poll(() => focusedId(page)).toBe("card-title-3");
+		await expect(page.locator("#card-title-3")).toBeFocused();
 	});
 
 	test("keeps the board's own keys out of a dialog", async () => {
@@ -92,7 +92,7 @@ describe("the card dialog in a browser", () => {
 		// above a field the reader was typing into.
 		await page.keyboard.press("/");
 		await expect(page.locator("#board-filter")).toHaveValue("");
-		await expect.poll(() => focusedClass(page)).toContain("board-dialog__panel");
+		await expect(page.locator(":focus")).toHaveClass(/board-dialog__panel/);
 
 		// `t` used to switch the tab underneath an open record.
 		await page.keyboard.press("t");
