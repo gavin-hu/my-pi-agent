@@ -26,3 +26,7 @@ Desktop.ini
 .pi/mcp.json
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
+
+# Playwright Test output: failure screenshots and first-retry traces
+test-results/
+playwright-report/
