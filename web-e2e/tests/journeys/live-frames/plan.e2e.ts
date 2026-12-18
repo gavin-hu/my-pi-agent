@@ -4,12 +4,19 @@
  * Carries the retired browser suites `web-live.test.ts` and `web-diff.test.ts`.
  */
 
-import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
-import type { Page } from "@playwright/test";
+import { beforeEach, describe, expect, test } from "../../../fixtures/test.ts";
 import { sectionDigests } from "@gavin-hu/pi-bytefly/extensions/plan/doc/digest.ts";
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import { reviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-payload.ts";
-import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, reviewNote } from "../../fixtures/plan.ts";
+import {
+	mountReview,
+	openPlanTab,
+	openReview,
+	REVIEW_PAGE,
+	REVIEW_PAINT_MS,
+	reviewNote,
+} from "../../../fixtures/plan.ts";
+import { ReviewPage } from "../../../pages/review.page.ts";
 
 {
 	/**
@@ -31,28 +38,28 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 	 * A frame goes to the sinks the mount holds, so one pushed before the browser connected
 	 * lands nowhere: the state chip's `live` is the page saying it is listening.
 	 */
-	async function awaitLive(page: Page): Promise<void> {
+	async function awaitLive(review: ReviewPage): Promise<void> {
 		// The chip's word lives in its text half: the glyph beside it is a character, so the whole
 		// node's text starts with the mark rather than with the state it names.
-		await expect(page.locator("#review-state .bf-live__text")).toHaveText(/^live/, { timeout: REVIEW_PAINT_MS });
+		await expect(review.liveText()).toHaveText(/^live/, { timeout: REVIEW_PAINT_MS });
 	}
 
 	/** Wait until the status line reads `text`: the page's own sentence, not a rule. */
-	async function awaitStatus(page: Page, text: string): Promise<void> {
-		await expect(page.locator("#status")).toHaveText(text, { timeout: REVIEW_PAINT_MS });
+	async function awaitStatus(review: ReviewPage, text: string): Promise<void> {
+		await expect(review.status()).toHaveText(text, { timeout: REVIEW_PAINT_MS });
 	}
 
 	describe("the live review", () => {
-		test("a plan frame draws the new version and says the plan changed on disk", async () => {
+		test("a plan frame draws the new version and says the plan changed on disk @smoke", async () => {
 			// The refetch is the page's update path: it re-reads the island and repaints the body,
 			// the facts, and the header chip. It then called `renderFacts()` with no arguments
 			// beside a four-argument declaration, so it threw on its first line and the `.catch`
 			// that ends the refetch ate it: the new body arrived and nothing said why.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(local.url);
+			const review = new ReviewPage(await openReview(local.url));
 			try {
-				await awaitLive(page);
+				await awaitLive(review);
 				// The model rewrote the plan under the review: one block more, and a step ticked
 				// off, which is the fact the facts row counts.
 				current.blocks = [
@@ -62,10 +69,10 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 				current.steps = { done: 2, total: 4 };
 				current.rev = "rev-2";
 				local.push("plan");
-				await awaitStatus(page, "The plan changed on disk; showing the new version.");
-				expect(await page.$$eval("#plan .bf-block", (nodes) => nodes.length)).toBe(5);
+				await awaitStatus(review, "The plan changed on disk; showing the new version.");
+				await expect(review.blocks()).toHaveCount(5);
 				// The step meter is gone; a frame still repaints the facts the page can measure.
-				expect(await page.textContent("#fact-size")).toContain("blocks");
+				await expect(review.factSize()).toContainText("blocks");
 			} finally {
 				await local.close();
 			}
@@ -78,10 +85,10 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 			// written into the nodes of the list that was gone.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(local.url);
+			const review = new ReviewPage(await openReview(local.url));
 			try {
-				await awaitLive(page);
-				expect(await page.textContent('#outline-list a[href="#s-0"] .bf-outline__label')).toBe("Add rate limiting");
+				await awaitLive(review);
+				await expect(review.outlineLabel("s-0")).toHaveText("Add rate limiting");
 				// The model renamed the first heading and added a section a teammate commented in.
 				current.blocks = [
 					{ start: 0, end: 0, kind: "heading", lines: ["# Add rate limiting now"] },
@@ -100,13 +107,13 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 				current.notes = [...REVIEW_PAGE.notes, reviewNote(6, "why ten?")];
 				current.rev = "rev-2";
 				local.push("plan");
-				await awaitStatus(page, "The plan changed on disk; showing the new version.");
-				expect(
-					await page.$$eval("#outline-list .bf-outline__label", (nodes) => nodes.map((node) => node.textContent)),
-				).toEqual(["Add rate limiting now", "Rollout", "Limits"]);
+				await awaitStatus(review, "The plan changed on disk; showing the new version.");
+				await expect(review.outlineLabel("s-0")).toHaveText("Add rate limiting now");
+				await expect(review.outlineLabel("s-3")).toHaveText("Rollout");
+				await expect(review.outlineLabel("s-5")).toHaveText("Limits");
 				// The comment counts in the section the reader can see, not in a detached link.
-				expect(await page.textContent('#outline-list a[href="#s-5"] .review-outline__count')).toBe("1");
-				expect(await page.isVisible('#outline-list a[href="#s-5"] .review-outline__count')).toBe(true);
+				await expect(review.outlineCount("s-5")).toHaveText("1");
+				await expect(review.outlineCount("s-5")).toBeVisible();
 			} finally {
 				await local.close();
 			}
@@ -118,19 +125,19 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 			// costs no press, and the plan that arrived is the one on screen.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(local.url);
+			const review = new ReviewPage(await openReview(local.url));
 			try {
-				await awaitLive(page);
-				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
-				await page.fill(".bf-composer textarea", "half a thought");
+				await awaitLive(review);
+				await review.clickAdd(1);
+				await review.fillComposer("half a thought");
 				// The model adds a paragraph below the reader's block, which is a new revision.
 				current.blocks = [...REVIEW_PAGE.blocks, { start: 5, end: 5, kind: "paragraph", lines: ["A new tail."] }];
 				current.rev = "rev-2";
 				local.push("plan");
-				await awaitStatus(page, "The plan changed on disk; showing the new version.");
-				expect(await page.inputValue(".bf-composer textarea")).toBe("half a thought");
+				await awaitStatus(review, "The plan changed on disk; showing the new version.");
+				await expect(review.composerText()).toHaveValue("half a thought");
 				// The paragraph is on screen, so the change and the draft are both true at once.
-				expect(await page.textContent("#plan")).toContain("A new tail.");
+				await expect(review.plan()).toContainText("A new tail.");
 			} finally {
 				await local.close();
 			}
@@ -141,19 +148,19 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 			// cannot take it: it stays open, keeps its text, and keeps the anchor it was placed from.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(local.url);
+			const review = new ReviewPage(await openReview(local.url));
 			try {
-				await awaitLive(page);
-				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
-				await page.fill(".bf-composer textarea", "half a thought");
-				const offsets = await page.getAttribute(".bf-layer .bf-composer", "data-offset");
+				await awaitLive(review);
+				await review.clickAdd(1);
+				await review.fillComposer("half a thought");
+				const offsets = await review.layerComposerOffset();
 				current.blocks = [...REVIEW_PAGE.blocks, { start: 5, end: 5, kind: "paragraph", lines: ["A new tail."] }];
 				current.rev = "rev-2";
 				local.push("plan");
-				await awaitStatus(page, "The plan changed on disk; showing the new version.");
-				expect(await page.inputValue(".bf-layer .bf-composer textarea")).toBe("half a thought");
-				expect(await page.getAttribute(".bf-layer .bf-composer", "data-offset")).toBe(offsets);
-				expect(await page.$$eval("#plan .bf-composer", (nodes) => nodes.length)).toBe(0);
+				await awaitStatus(review, "The plan changed on disk; showing the new version.");
+				expect(await review.composerTextValue()).toBe("half a thought");
+				expect(await review.layerComposerOffset()).toBe(offsets);
+				await expect(review.planComposer()).toHaveCount(0);
 			} finally {
 				await local.close();
 			}
@@ -166,12 +173,12 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 			// guessed anything — there is no "moved" flag left to claim with.
 			const current: ReviewPageData = { ...REVIEW_PAGE };
 			const local = await mountReview(() => current);
-			const page = await openReview(local.url);
+			const review = new ReviewPage(await openReview(local.url));
 			try {
-				await awaitLive(page);
-				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
-				await page.fill(".bf-composer textarea", "worth a word");
-				await page.click(".bf-composer__row .bf-btn--primary");
+				await awaitLive(review);
+				await review.clickAdd(1);
+				await review.fillComposer("worth a word");
+				await review.submitComposer();
 				// The paragraph the note was written on is rewritten under the page, and the island that
 				// arrives places the plan's own notes; this tab's unsaved one keeps the line it was
 				// written under, because the tab still holds it.
@@ -180,17 +187,14 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 				);
 				current.rev = "rev-2";
 				local.push("plan");
-				await awaitStatus(page, "The plan changed on disk; showing the new version.");
-				const thread = '#review-notes .bf-comments[data-line="1"]';
-				await expect(page.locator(`${thread} .bf-comment__body`).first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
-				expect(await page.textContent(`${thread} .bf-comment__body`)).toContain("worth a word");
+				await awaitStatus(review, "The plan changed on disk; showing the new version.");
+				await expect(review.threadBody(1)).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await expect(review.threadBody(1)).toContainText("worth a word");
 				// A frame that rewords the block under the note keeps the note, and the tab still holds it
 				// unsent: the mark is the Save door's, and the chip says only whose the turn is (#1739).
-				expect(
-					await page.$eval("#save .review-save__dot", (node) => (node as unknown as { hidden: boolean }).hidden),
-				).toBe(false);
-				expect(await page.textContent("#review-state")).not.toContain("unsaved");
-				expect(await page.$$eval(".bf-comment__moved", (nodes) => nodes.length)).toBe(0);
+				expect(await review.saveDotHidden()).toBe(false);
+				await expect(review.liveChip()).not.toContainText("unsaved");
+				await expect(review.movedComments()).toHaveCount(0);
 			} finally {
 				await local.close();
 			}
@@ -200,14 +204,14 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 			// An edit's text is not in the island: the card it replaces is drawn from the annotation, so
 			// a repaint would put the saved words back. That one field waits for the reader.
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine to edit")] });
-			const page = await openReview(local.url);
+			const review = new ReviewPage(await openReview(local.url));
 			try {
-				await awaitLive(page);
-				await page.click(".bf-comment__actions button:nth-of-type(2)");
-				await page.fill(".bf-comment textarea", "edited but not saved");
+				await awaitLive(review);
+				await review.clickEdit();
+				await review.fillEdit("edited but not saved");
 				local.push("comment");
-				await awaitStatus(page, "A change arrived; finish or discard the comment you are editing to see it.");
-				expect(await page.inputValue(".bf-comment textarea")).toBe("edited but not saved");
+				await awaitStatus(review, "A change arrived; finish or discard the comment you are editing to see it.");
+				expect(await review.editTextValue()).toBe("edited but not saved");
 			} finally {
 				await local.close();
 			}
@@ -218,18 +222,16 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 			// tab's draft, so a reload keeps it where the reader left it. It must not come back as a
 			// composer too — captureComposer reads the composer alone, and the edit already lives in `mine`.
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
-			const page = await openReview(local.url);
+			const review = new ReviewPage(await openReview(local.url));
 			try {
-				await page.click(".bf-comment__actions button:nth-of-type(2)");
-				await page.fill(".bf-comment textarea", "after");
-				await page.reload({ waitUntil: "load" });
-				await expect(page.locator(".bf-comment__body").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
-				expect(await page.textContent(".bf-comment__body")).toBe("after");
-				expect(
-					await page.$eval("#save .review-save__dot", (node) => (node as unknown as { hidden: boolean }).hidden),
-				).toBe(false);
-				expect(await page.textContent("#review-state")).not.toContain("unsaved");
-				expect(await page.$$eval(".bf-composer", (nodes) => nodes.length)).toBe(0);
+				await review.clickEdit();
+				await review.fillEdit("after");
+				await review.reload();
+				await expect(review.threadBody(1)).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await expect(review.threadBody(1)).toHaveText("after");
+				expect(await review.saveDotHidden()).toBe(false);
+				await expect(review.liveChip()).not.toContainText("unsaved");
+				await expect(review.composer()).toHaveCount(0);
 			} finally {
 				await local.close();
 			}
@@ -241,13 +243,13 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 			// for the plan element it never passed and read the line off the wrong element, so
 			// no draft ever held any text.
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(local.url);
+			const review = new ReviewPage(await openReview(local.url));
 			try {
-				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
-				await page.fill(".bf-composer textarea", "half a thought");
-				await page.reload({ waitUntil: "load" });
-				await expect(page.locator(".bf-composer textarea").first()).toBeAttached({ timeout: REVIEW_PAINT_MS });
-				expect(await page.inputValue(".bf-composer textarea")).toBe("half a thought");
+				await review.clickAdd(1);
+				await review.fillComposer("half a thought");
+				await review.reload();
+				await expect(review.composerText()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+				await expect(review.composerText()).toHaveValue("half a thought");
 			} finally {
 				await local.close();
 			}
@@ -298,55 +300,13 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 		canApprove: true,
 	});
 
-	/** What one reading of the page says about the old halves it holds. */
-	interface Halves {
-		drawn: number;
-		shown: number;
-		struck: boolean;
-		text: string;
-	}
-
-	/** The little of a node this read touches, so the case needs no DOM lib. */
-	interface HalfNode {
-		hidden: boolean;
-		textContent: string | null;
-		querySelector(selector: string): HalfNode | null;
-		firstElementChild: HalfNode | null;
-	}
-
-	/** Every old half in the document, and whether the page is showing it. */
-	function halves(): Halves {
-		const doc = globalThis as unknown as {
-			document: { querySelectorAll(selector: string): { length: number } & Record<number, HalfNode | undefined> };
-			getComputedStyle(node: HalfNode): { textDecorationLine: string };
-		};
-		const nodes = doc.document.querySelectorAll(".bf-diff--old");
-		let shown = 0;
-		let struck = false;
-		let text = "";
-		for (let index = 0; index < nodes.length; index += 1) {
-			const node = nodes[index];
-			if (node === undefined) continue;
-			// `hidden` is a property the view sets, so a parent's rule cannot be mistaken for a view's.
-			if (!node.hidden) shown += 1;
-			const body = node.querySelector(".bf-diff__body");
-			if (body !== null) {
-				text += body.textContent ?? "";
-				// The strike is the ink's, on the block's own text rather than on the box that holds it.
-				const ink = body.firstElementChild ?? body;
-				if (doc.getComputedStyle(ink).textDecorationLine.includes("line-through")) struck = true;
-			}
-		}
-		return { drawn: nodes.length, shown, struck, text };
-	}
-
 	/**
 	 * Press the view switch's named segment, and wait until the document answers it: a view is applied
 	 * in one walk, so the condition is the halves it just hid or showed rather than a sleep.
 	 */
-	async function view(page: Page, name: "All" | "Changed"): Promise<void> {
-		await page.getByRole("button", { name }).first().click();
-		const old = page.locator(".bf-diff--old").first();
+	async function view(review: ReviewPage, name: "All" | "Changed"): Promise<void> {
+		await review.showView(name === "All" ? "all" : "changed");
+		const old = review.oldHalf();
 		if (name === "All") await expect(old).toBeHidden({ timeout: 10_000 });
 		else await expect(old).toBeVisible({ timeout: 10_000 });
 	}
@@ -359,9 +319,9 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 		});
 
 		test("is drawn struck above the block it replaced, in the Changed view", async () => {
-			const page = await openPlanTab(mount.url, { width: 1280, height: 900 });
-			await view(page, "Changed");
-			const read = await page.evaluate(halves);
+			const review = new ReviewPage(await openPlanTab(mount.url, { width: 1280, height: 900 }));
+			await view(review, "Changed");
+			const read = await review.oldHalfState();
 
 			expect(read.drawn).toBe(1);
 			expect(read.shown).toBe(1);
@@ -369,66 +329,66 @@ import { mountReview, openPlanTab, openReview, REVIEW_PAGE, REVIEW_PAINT_MS, rev
 			// The words are the ones the last review showed, not the ones the plan now says.
 			expect(read.text).toContain("Ship the old bucket.");
 			expect(read.text).not.toContain("burst allowance");
-			await page.close();
+			await review.close();
 		});
 
 		test("is hidden in the All view, which keeps the height it had", async () => {
-			const page = await openPlanTab(mount.url, { width: 1280, height: 900 });
-			await view(page, "All");
-			const read = await page.evaluate(halves);
+			const review = new ReviewPage(await openPlanTab(mount.url, { width: 1280, height: 900 }));
+			await view(review, "All");
+			const read = await review.oldHalfState();
 
 			// Drawn, so a switch back is a repaint and not a refetch — and hidden, so the document is
 			// the height it was before this feature existed.
 			expect(read.drawn).toBe(1);
 			expect(read.shown).toBe(0);
-			await page.close();
+			await review.close();
 		});
 
 		test("survives a frame that repaints the document", async () => {
-			const page = await openPlanTab(mount.url, { width: 1280, height: 900 });
-			await view(page, "Changed");
+			const review = new ReviewPage(await openPlanTab(mount.url, { width: 1280, height: 900 }));
+			await view(review, "Changed");
 			mount.push("plan");
 			// The repaint rebuilds the document from a refetched island; the frame is drawn once the
 			// halves are back, which is the fact this case is about.
-			await expect(page.locator(".bf-diff--old").first()).toBeVisible({ timeout: 10_000 });
+			await expect(review.oldHalf()).toBeVisible({ timeout: 10_000 });
 
-			const read = await page.evaluate(halves);
+			const read = await review.oldHalfState();
 			expect(read.drawn).toBe(1);
 			expect(read.shown).toBe(1);
-			await page.close();
+			await review.close();
 		});
 
 		test("marks without drawing a diff when the baseline kept only its digests", async () => {
 			await mount.close();
 			const bare = await mountReview(DIGESTS_ONLY);
 			try {
-				const page = await openPlanTab(bare.url, { width: 1280, height: 900 });
-				const read = await page.evaluate(halves);
+				const review = new ReviewPage(await openPlanTab(bare.url, { width: 1280, height: 900 }));
+				const read = await review.oldHalfState();
 				// Nothing to draw, and nothing invented: no old half at all.
 				expect(read.drawn).toBe(0);
 
 				// The mark the page has always drawn is still there, which is the half of the answer a
 				// reader is owed when the words themselves are gone.
-				await page.getByRole("button", { name: "Changed" }).first().click();
-				await expect(page.locator('.bf-block[data-changed="1"]')).not.toHaveCount(0);
-				expect((await page.evaluate(halves)).drawn).toBe(0);
-				await page.close();
+				await review.showView("changed");
+				await expect(review.changedBlocks()).not.toHaveCount(0);
+				expect((await review.oldHalfState()).drawn).toBe(0);
+				await review.close();
 			} finally {
 				await bare.close();
 			}
 		});
 
 		test("holds at the narrow floor, where the rail folds to a band", async () => {
-			const page = await openPlanTab(mount.url, { width: 900, height: 900 });
+			const review = new ReviewPage(await openPlanTab(mount.url, { width: 900, height: 900 }));
 			// The switch lives behind the band's fold below 1180.
-			await page.locator("#review-sections > summary").click();
-			await view(page, "Changed");
-			await page.locator("#review-sections > summary").click();
-			const read = await page.evaluate(halves);
+			await review.toggleFold();
+			await view(review, "Changed");
+			await review.toggleFold();
+			const read = await review.oldHalfState();
 
 			expect(read.shown).toBe(1);
 			expect(read.text).toContain("Ship the old bucket.");
-			await page.close();
+			await review.close();
 		});
 	});
 }

@@ -1,23 +1,24 @@
 /**
  * The Mails desk over a real bus, carrying the retired Chrome suites under
- * packages/pi-bytefly-team/extensions/team/view/: desk-pane.test.ts (4 cases),
- * desk-place.test.ts (2 cases), desk-query.test.ts (5 cases, including the
- * "desk with only unheld mail" describe), and team-mail.test.ts (8 cases).
+ * packages/pi-bytefly-team/extensions/team/view/: desk-pane.test.ts (static geometry mapped to
+ * the team-desk visual matrix and the view's Bun CSS suite), desk-place.test.ts (2 cases),
+ * desk-query.test.ts (5 cases, including the "desk with only unheld mail" describe), and
+ * team-mail.test.ts (8 cases).
  *
  * Each case gets its own bus directory and freshly seeded board over the worker mount, all
  * reset in place after the case; one browser process is shared by the file.
  */
 
-import { beforeEach, describe, expect, tempDir, test } from "../../fixtures/test.ts";
+import { beforeEach, describe, expect, tempDir, test } from "../../../fixtures/test.ts";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { type Locator, type Page } from "@playwright/test";
 import { storedName } from "@gavin-hu/pi-bytefly/lib/record/session/layout.ts";
 import type { BusMessage } from "@gavin-hu/pi-bytefly/lib/record/session/mail.ts";
-import { NOW, openTeamBoard, type TeamBoardSession } from "../../fixtures/board.ts";
-import { CORE, LEAD, seedWorkingBoard } from "../../fixtures/board-fixture.ts";
-import { filedAt, filedBy, landMessage, writeBusRecord } from "../../fixtures/bus.ts";
-import { DeskPage } from "../../pages/desk.page.ts";
+import { NOW, openTeamBoard, type TeamBoardSession } from "../../../fixtures/board.ts";
+import { CORE, LEAD, seedWorkingBoard } from "../../../fixtures/board-fixture.ts";
+import { filedAt, filedBy, landMessage, writeBusRecord } from "../../../fixtures/bus.ts";
+import { DeskPage } from "../../../pages/desk.page.ts";
+import { TeamPage } from "../../../pages/team.page.ts";
 
 /** A fixed clock: the list is ordered by arrival, and a wall clock would reorder it under the case. */
 const clock = { now: () => NOW };
@@ -30,13 +31,6 @@ const idOf = (actor: { id?: string; label: string }): string => actor.id ?? acto
 
 const PEER = { id: "s-peer", label: "billing-peer" } as const;
 
-/** The three files a message names, so the register has more than one line to draw. */
-const FILES = [
-	"packages/pi-bytefly/lib/record/session/ledger.ts",
-	"packages/pi-bytefly/lib/record/session/ledger.test.ts",
-	"packages/pi-bytefly/lib/record/session/mail.ts",
-];
-
 /** The messages no card names: enough of them that the list is taller than the column it scrolls in. */
 const FILL = 24;
 
@@ -44,85 +38,6 @@ const FILL = 24;
 const LONG = Array.from({ length: 40 }, (_, line) => `the retry loop kept the queue full on pass ${line + 1}`).join(
 	"\n",
 );
-
-/** A node's box — the sliver a predicate serialized into the page may name. */
-interface Box {
-	top: number;
-	bottom: number;
-	left: number;
-	right: number;
-	width: number;
-	height: number;
-}
-
-/** The sliver of the DOM the geometry reads reach, declared because this project's TypeScript has no DOM lib. */
-interface Boxed {
-	getBoundingClientRect(): Box;
-	scrollTop: number;
-}
-
-interface Document {
-	getElementById(id: string): Boxed | null;
-	querySelector(selector: string): Boxed | null;
-}
-
-async function boxOf(locator: Locator): Promise<Box> {
-	return locator.evaluate((node) => {
-		const rect = (node as unknown as { getBoundingClientRect(): Box }).getBoundingClientRect();
-		return {
-			top: rect.top,
-			bottom: rect.bottom,
-			left: rect.left,
-			right: rect.right,
-			width: rect.width,
-			height: rect.height,
-		};
-	});
-}
-
-async function deskBoxes(page: Page): Promise<{
-	list: Box;
-	read: Box;
-	cap: Box;
-	head: Box;
-	body: Box;
-	facts: Box;
-	paths: number;
-}> {
-	const desk = new DeskPage(page);
-	return {
-		list: await boxOf(desk.list()),
-		read: await boxOf(desk.read()),
-		cap: await boxOf(desk.list().locator(".bf-section__cap").first()),
-		head: await boxOf(desk.head()),
-		body: await boxOf(desk.saidWhole().first()),
-		facts: await boxOf(desk.facts().first()),
-		paths: await desk.paths().count(),
-	};
-}
-
-/** Where one thread sits in the list's own box, and where the list's scroll is. */
-async function listPlace(page: Page, key: string): Promise<{ offset: number; scroll: number }> {
-	return page.evaluate((wanted) => {
-		const scope = (globalThis as unknown as { document: Document }).document;
-		const list = scope.getElementById("board-desk-list");
-		if (list === null) throw new Error("the desk drew no list to measure");
-		const row = scope.querySelector(`#board-desk-list [data-thread="${wanted}"]`);
-		if (row === null) throw new Error(`the list drew no row for ${wanted}`);
-		return {
-			offset: Math.round(row.getBoundingClientRect().top - list.getBoundingClientRect().top),
-			scroll: Math.round(list.scrollTop),
-		};
-	}, key);
-}
-
-/** The pane's scroll, which is the reader's place in the thread they are reading. */
-async function paneScroll(page: Page): Promise<number> {
-	return page.evaluate(() => {
-		const read = (globalThis as unknown as { document: Document }).document.getElementById("board-desk-read");
-		return read === null ? -1 : Math.round(read.scrollTop);
-	});
-}
 
 /** One message as the mail suites file it: from the lead, a minute old, and overridable field by field. */
 const message = (fields: Partial<BusMessage> & { id: string; to: string; toLabel: string }): BusMessage => ({
@@ -135,163 +50,10 @@ const message = (fields: Partial<BusMessage> & { id: string; to: string; toLabel
 });
 
 /** Narrow the desk from the chrome's one filter, and wait for the list to settle. */
-async function filterDesk(page: Page, query: string): Promise<void> {
-	await page.keyboard.press("/");
-	const dialog = page.locator("#board-filter-dialog");
-	await expect(dialog).toBeVisible({ timeout: WAIT_MS });
-	await page.locator("#board-filter").fill(query);
-	await page.keyboard.press("Escape");
-	await expect(dialog).toBeHidden({ timeout: WAIT_MS });
-	await expect(page.locator("#board-filter-label")).toHaveText(`filter: ${query}`, { timeout: WAIT_MS });
+async function filterDesk(desk: DeskPage, query: string): Promise<void> {
+	await desk.filter(query);
+	await expect(desk.filterLabel()).toHaveText(`filter: ${query}`, { timeout: WAIT_MS });
 }
-
-/** The running total on a card's mail chip, or 0 when the card carries none. */
-async function cardMail(page: Page, label: string): Promise<number> {
-	const text = await page
-		.locator(`#board-fleet .board-agent:has(.board-agent__name:text-is("${label}")) .board-agent__mail`)
-		.first()
-		.textContent({ timeout: WAIT_MS });
-	const counted = /^(\d+)/.exec(text ?? "");
-	return counted === null ? 0 : Number(counted[1]);
-}
-
-/** The word on a card's unreadable-file chip, or "" when the card carries none. */
-async function cardRefused(page: Page, label: string): Promise<string> {
-	const chips =
-		(await page
-			.locator(`#board-fleet .board-agent:has(.board-agent__name:text-is("${label}")) .board-agent__chips`)
-			.textContent({ timeout: WAIT_MS })) ?? "";
-	const refused = /(\d+ unreadable files?)/.exec(chips);
-	return refused === null ? "" : refused[1];
-}
-
-/** The line the desk prints for the mail files this build cannot parse. */
-async function refusedLine(page: Page): Promise<string> {
-	return page
-		.locator("#board-desk-list .board-team__empty")
-		.first()
-		.evaluate((node) => (node.textContent ?? "").trim());
-}
-
-/** Every sentence the desk prints under its rows: the refused files, the cap, and the mail nobody holds. */
-async function paneLines(page: Page): Promise<string[]> {
-	return page
-		.locator("#board-desk-list .board-team__empty")
-		.evaluateAll((nodes) =>
-			Array.from(nodes as ArrayLike<{ textContent: string | null }>, (node) => (node.textContent ?? "").trim()),
-		);
-}
-
-describe("the desk's geometry, over a real bus", () => {
-	let session: TeamBoardSession;
-	let bus = "";
-
-	beforeEach(async () => {
-		bus = tempDir("web-e2e-desk-pane-");
-		const now = clock.now();
-		for (const member of [LEAD, CORE]) {
-			writeBusRecord(bus, { id: idOf(member), label: member.label, lastSeen: now });
-		}
-		// One ask about a card the fixture seeds, naming three files, so the pane has a body and a register.
-		await landMessage(
-			bus,
-			filedAt(now, {
-				id: "m-about",
-				to: idOf(CORE),
-				toLabel: CORE.label,
-				kind: "ask",
-				key: "about",
-				about: "#3",
-				paths: FILES,
-				text: "does the retry loop drain the queue before the removal path runs?",
-			}),
-			now - 20_000,
-		);
-		// A second message about the same card, so the thread holds two rows.
-		await landMessage(
-			bus,
-			filedAt(now, {
-				id: "m-about-2",
-				to: idOf(CORE),
-				toLabel: CORE.label,
-				kind: "event",
-				about: "#3",
-				text: "routes wired",
-			}),
-			now - 18_000,
-		);
-		// The uncarded mail: a second row, and the one the list must draw beside the first on a wide screen.
-		for (let index = 0; index < 2; index += 1) {
-			await landMessage(
-				bus,
-				filedAt(now, {
-					id: `m-fill-${String(index).padStart(2, "0")}`,
-					to: idOf(CORE),
-					toLabel: CORE.label,
-					text: "the gateway dropped three connections in a row",
-				}),
-				now - 90_000 - index * 1_000,
-			);
-		}
-		session = await openTeamBoard({ now: clock.now, seed: seedWorkingBoard, bus });
-	});
-
-	test("draws two columns, and the reading one is the wider", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
-		await desk.open();
-		const box = await deskBoxes(page);
-		expect(box.read.width).toBeGreaterThan(box.list.width);
-		// The list opens at the desk's own edge and the pane takes the rest of it.
-		expect(box.list.right).toBeLessThanOrEqual(box.read.left + 1);
-	});
-
-	test("puts the list's cap and the pane's head on one line", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
-		await desk.open();
-		const box = await deskBoxes(page);
-		// One caption box, so a frame or a scroll cannot move one head against the other.
-		expect(Math.abs(box.cap.top - box.head.top)).toBeLessThan(1);
-		expect(Math.abs(box.cap.height - box.head.height)).toBeLessThan(1);
-	});
-
-	test("draws a message as one row, with its register under the text", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
-		await desk.open();
-		const box = await deskBoxes(page);
-		// The text takes the pane's whole width: no measure caps it, which is the person's ruling.
-		expect(box.body.width).toBeGreaterThan(box.read.width * 0.6);
-		// The register is under the text rather than beside it, and every file it named is printed.
-		expect(box.facts.top).toBeGreaterThanOrEqual(box.body.bottom - 1);
-		expect(box.paths).toBe(3);
-		await expect(desk.facts().first()).not.toContainText("+2");
-	});
-
-	test("gives a wide screen a second card column, and never a third", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
-		await desk.open();
-		// The list's own width is the breakpoint's other face: 22rem of one card column, 44rem of two, and
-		// never a third however wide the window gets — the pane beside it must stay the wider column.
-		const listWidth = async (): Promise<number> =>
-			desk.list().evaluate((node) => Math.round((node as unknown as Boxed).getBoundingClientRect().width));
-		const narrow = await listWidth();
-		expect(narrow).toBeGreaterThan(300);
-		expect(narrow).toBeLessThan(400);
-		// The width is the measure, not a clock: the viewport grows, and the list's own box follows it.
-		await page.setViewportSize({ width: 1700, height: 900 });
-		expect(await listWidth()).toBeGreaterThan(narrow + 100);
-		const wide = await listWidth();
-		expect(wide).toBeGreaterThan(650);
-		expect(wide).toBeLessThan(760);
-		await page.setViewportSize({ width: 2400, height: 900 });
-		expect(await listWidth()).toBe(704);
-		// A third card column would take the list past 44rem, and the index would outgrow its pane.
-		expect(await listWidth()).toBe(wide);
-	});
-});
 
 describe("the desk's place, over a real bus", () => {
 	let session: TeamBoardSession;
@@ -346,12 +108,11 @@ describe("the desk's place, over a real bus", () => {
 	});
 
 	test("keeps the thread the reader is on when a peer writes", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const desk = new DeskPage(session.page.page);
 		await desk.open();
 		// The uncarded bucket is the last row, so selecting it puts the reader at the bottom of the list.
 		await desk.showThread("none");
-		const before = await listPlace(page, "none");
+		const before = await desk.threadPlace("none");
 		expect(before.offset).toBeGreaterThan(0);
 		// A peer's message lands above it: the pixels below move, and the row the reader is on does not.
 		await landMessage(
@@ -367,23 +128,20 @@ describe("the desk's place, over a real bus", () => {
 			clock.now(),
 		);
 		// The frame landed when #3's own row prints the third message it now holds.
-		await expect(desk.thread("3").locator(".board-desk__thread-mail")).toHaveText("3 messages", {
+		await expect(desk.threadMailFor("3")).toHaveText("3 messages", {
 			timeout: WAIT_MS,
 		});
-		const after = await listPlace(page, "none");
+		const after = await desk.threadPlace("none");
 		expect(Math.abs(after.offset - before.offset)).toBeLessThan(2);
 	});
 
 	test("keeps the pane's scroll for the thread it is on, and starts the next one at the top", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const desk = new DeskPage(session.page.page);
 		await desk.open();
 		await desk.showThread("3");
 		await expect(desk.said().first()).toBeVisible({ timeout: WAIT_MS });
-		await desk.read().evaluate((node) => {
-			(node as unknown as Boxed).scrollTop = 200;
-		});
-		const held = await paneScroll(page);
+		await desk.scrollThread(200);
+		const held = await desk.threadScroll();
 		expect(held).toBeGreaterThan(0);
 		// A frame that redraws the same thread — a settling reply — leaves the reader where they were.
 		await landMessage(
@@ -398,15 +156,15 @@ describe("the desk's place, over a real bus", () => {
 			}),
 			clock.now(),
 		);
-		await expect(desk.thread("3").locator(".board-desk__thread-mail")).toHaveText("3 messages", {
+		await expect(desk.threadMailFor("3")).toHaveText("3 messages", {
 			timeout: WAIT_MS,
 		});
-		expect(await paneScroll(page)).toBe(held);
+		expect(await desk.threadScroll()).toBe(held);
 		// A thread the reader moved to is a new place, and a new place starts at the top — a local repaint,
 		// so the fact is waited for rather than a frame.
 		await desk.showThread("none");
-		await expect(page.locator("#board-desk-read")).toHaveJSProperty("scrollTop", 0);
-		expect(await paneScroll(page)).toBe(0);
+		await expect(desk.read()).toHaveJSProperty("scrollTop", 0);
+		expect(await desk.threadScroll()).toBe(0);
 	});
 });
 
@@ -476,8 +234,7 @@ describe("the desk's thread list, over a real bus", () => {
 	});
 
 	test("draws one row a thread, and its caption counts threads", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const desk = new DeskPage(session.page.page);
 		await desk.open();
 		// #3 holds two messages and is one row; #77 is the mail of a card the board does not hold; the
 		// three uncarded messages are one row, because a thread is a subject and not a message.
@@ -490,15 +247,14 @@ describe("the desk's thread list, over a real bus", () => {
 		for (const text of caps) expect(text).toMatch(/^\d+ threads?$/);
 		expect(caps.reduce((sum, text) => sum + Number(text.split(" ")[0] ?? 0), 0)).toBe(3);
 		// The row's own count is messages: a thread of two says two.
-		await expect(desk.thread("3").locator(".board-desk__thread-mail")).toHaveText("2 messages");
+		await expect(desk.threadMailFor("3")).toHaveText("2 messages");
 	});
 
 	test("narrows the list with the page's one filter, and says so when nothing matches", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const desk = new DeskPage(session.page.page);
 		await desk.open();
 		const all = await desk.threadKeys();
-		await filterDesk(page, "webhook");
+		await filterDesk(desk, "webhook");
 		await expect(desk.threads()).toHaveCount(1, { timeout: WAIT_MS });
 		const narrowed = await desk.threadKeys();
 		expect(narrowed.length).toBeLessThan(all.length);
@@ -507,36 +263,35 @@ describe("the desk's thread list, over a real bus", () => {
 			`${narrowed.length} ${narrowed.length === 1 ? "thread" : "threads"}`,
 		);
 		// Nothing matches: the list says so in the reader's own words rather than drawing no rows.
-		await filterDesk(page, "zzzznomatch");
+		await filterDesk(desk, "zzzznomatch");
 		await expect(desk.list()).toContainText("zzzznomatch", { timeout: WAIT_MS });
 	});
 
 	test("keeps a thread whose card the board no longer holds, and says the record is gone", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const desk = new DeskPage(session.page.page);
 		await desk.open();
 		// The card has no title to match, so the id its row prints is what a query may name.
-		await filterDesk(page, "#77");
+		await filterDesk(desk, "#77");
 		await expect(desk.threads()).toHaveCount(1, { timeout: WAIT_MS });
 		expect(await desk.threadKeys()).toEqual(["77"]);
 		await expect(desk.thread("77")).toContainText("no record");
 	});
 
 	test("keeps the thread in the address, survives a reload, and gives it up to Escape", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const board = session.page;
+		const desk = new DeskPage(board.page);
 		await desk.open();
 		await desk.showThread("3");
-		await expect(page).toHaveURL(/[?&]card=3(&|$)/);
+		await expect(desk.urlParam("card")).toBe("3");
 		// The address's `who` is a word this page no longer reads, and it is deleted rather than copied.
-		expect(new URL(page.url()).searchParams.get("who")).toBe(null);
+		expect(desk.urlParam("who")).toBe(null);
 		// A reload lands on the same thread: it is the desk's own state.
 		await session.reload();
 		await desk.open();
 		await expect(desk.selectedThread()).toHaveAttribute("data-thread", "3");
 		// Escape drops the thread the address pinned, so a link cannot leave a reader with no way back.
-		await page.keyboard.press("Escape");
-		await expect(page).not.toHaveURL(/[?&]card=/);
+		await desk.press("Escape");
+		await expect(desk.urlParam("card")).toBe(null);
 	});
 });
 
@@ -567,11 +322,10 @@ describe("the desk with only unheld mail", () => {
 	});
 
 	test("names the unheld mail instead of calling the desk empty, and repaints when it changes", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const desk = new DeskPage(session.page.page);
 		await desk.openTab();
 		await expect(desk.list()).toContainText("nobody holds", { timeout: WAIT_MS });
-		const text = (await desk.list().textContent()) ?? "";
+		const text = await desk.listText();
 		expect(text).toContain("1 message in an inbox nobody holds \u2014 /mails \u00b7 Unheld ends it");
 		expect(text).not.toContain("no mail yet");
 		await expect(desk.threads()).toHaveCount(0);
@@ -637,14 +391,15 @@ describe("the Team tab's mail, over a real bus", () => {
 	});
 
 	test("counts every untold file on its card and lists each send once", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const raw = session.page.page;
+		const desk = new DeskPage(raw);
+		const team = new TeamPage(raw);
 		// The rows are the mails panel's, and a case that inherits the works tab cannot see them.
 		await desk.open();
 		// Each card counts what waits for it: the broadcast copy plus, for the handoff's recipient, one more.
-		expect(await cardMail(page, LEAD.label)).toBe(1);
-		expect(await cardMail(page, CORE.label)).toBe(2);
-		expect(await cardMail(page, PEER.label)).toBe(1);
+		expect(await team.agentMailCount(LEAD.label)).toBe(1);
+		expect(await team.agentMailCount(CORE.label)).toBe(2);
+		expect(await team.agentMailCount(PEER.label)).toBe(1);
 		// The desk lists threads, and this bus holds one that no card names: the handoff and the broadcast
 		// are two messages of one thread, drawn as one row.
 		await expect(desk.captionCounts().first()).toHaveText("1 thread", { timeout: WAIT_MS });
@@ -665,36 +420,38 @@ describe("the Team tab's mail, over a real bus", () => {
 			clock.now() - 2_000,
 		);
 		await session.reload();
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const board = session.page;
+		const raw = board.page;
+		const desk = new DeskPage(raw);
+		const team = new TeamPage(raw);
 		await desk.open();
 		await expect(desk.panel()).toBeVisible();
 		await expect(desk.threads().first()).toBeVisible({ timeout: WAIT_MS });
 		// l enters the reading column; j walks the threads from wherever the focus is, and the pane follows.
-		await page.keyboard.press("l");
-		const first = await desk.selectedThread().getAttribute("data-thread");
-		await page.keyboard.press("j");
+		await desk.press("l");
+		const first = await desk.selectedThreadKey();
+		await desk.press("j");
 		await expect(desk.selectedThread()).not.toHaveAttribute("data-thread", first ?? "");
 		// h goes back to the list, which is entered at the row the reader is on.
-		await page.keyboard.press("h");
-		await expect(page.locator(":focus")).toHaveClass(/board-desk__thread/);
-		await page.keyboard.press("j");
+		await desk.press("h");
+		await expect(desk.focused()).toHaveClass(/board-desk__thread/);
+		await desk.press("j");
 		await expect(desk.selectedThread()).toBeVisible({ timeout: WAIT_MS });
 		// The pane follows the step: the thread it reads is the row the list selected.
-		const walked = await desk.selectedThread().getAttribute("data-thread");
+		const walked = await desk.selectedThreadKey();
 		// The pane names the thread it reads by the card's ref, and the uncarded thread by its own word.
 		await expect(desk.head()).toContainText(walked === "none" ? "no card" : "#" + String(walked));
 		// w opens the same roster sheet the here button opens, and Esc gives it back.
-		await page.keyboard.press("w");
-		const sheet = page.locator("#board-roster-sheet");
+		await board.press("w");
+		const sheet = team.rosterSheet();
 		await expect(sheet).toBeVisible({ timeout: WAIT_MS });
-		await expect(page.locator("#board-presence")).toHaveAttribute("aria-expanded", "true");
-		await page.keyboard.press("Escape");
+		await expect(team.presence()).toHaveAttribute("aria-expanded", "true");
+		await board.press("Escape");
 		await expect(sheet).toBeHidden({ timeout: WAIT_MS });
 		// Leave the tab as the case found it: no thread pinned, and the works in front. Escape drops the
 		// address's card, and `reuse()` reloads the address this tab is on.
-		await page.keyboard.press("Escape");
-		await page.locator("#board-view-works").click();
+		await board.press("Escape");
+		await board.switchView("works");
 	});
 
 	test("counts only the mail the queue can read", async () => {
@@ -703,8 +460,8 @@ describe("the Team tab's mail, over a real bus", () => {
 		// mail that no row explains and no read clears.
 		writeFileSync(join(bus, "mail", storedName(PEER.id), "1799999999999-unreadable.json"), "{ this is not a message");
 		await session.reload();
-		const page = session.page.page;
-		expect(await cardMail(page, PEER.label)).toBe(1);
+		const team = new TeamPage(session.page.page);
+		expect(await team.agentMailCount(PEER.label)).toBe(1);
 	});
 
 	test("says the file exists, without counting it as mail", async () => {
@@ -714,10 +471,12 @@ describe("the Team tab's mail, over a real bus", () => {
 		writeFileSync(join(bus, "mail", storedName(PEER.id), "1799999999999-unreadable.json"), "{ this is not a message");
 		writeFileSync(join(bus, "mail", storedName(idOf(LEAD)), "1799999999997-unreadable.json"), "{ and neither is this");
 		await session.reload();
-		const page = session.page.page;
-		expect(await cardMail(page, PEER.label)).toBe(1);
-		expect(await cardRefused(page, PEER.label)).toBe("1 unreadable file");
-		expect(await refusedLine(page)).toContain("1799999999997-unreadable.json");
+		const raw = session.page.page;
+		const desk = new DeskPage(raw);
+		const team = new TeamPage(raw);
+		expect(await team.agentMailCount(PEER.label)).toBe(1);
+		expect(await team.agentRefusedText(PEER.label)).toBe("1 unreadable file");
+		expect(await desk.firstNoticeText()).toContain("1799999999997-unreadable.json");
 	});
 
 	test("names the inbox's owner rather than the label the file carries", async () => {
@@ -730,18 +489,13 @@ describe("the Team tab's mail, over a real bus", () => {
 			clock.now() - 10_000,
 		);
 		await session.reload();
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const desk = new DeskPage(session.page.page);
 		await desk.open();
 		// The message names no card, so it is a row of the uncarded thread: the pane is where its recipient
 		// is named, and the id a file claims is not the name the bus resolves it to.
 		await desk.showThread("none");
 		await expect(desk.saidWhole().first()).toBeVisible({ timeout: WAIT_MS });
-		const names = await desk
-			.mailTo()
-			.evaluateAll((nodes) =>
-				Array.from(nodes as ArrayLike<{ textContent: string | null }>, (node) => (node.textContent ?? "").trim()),
-			);
+		const names = await desk.mailToNames();
 		expect(names).toContain(CORE.label);
 		expect(names).not.toContain(PEER.label);
 	});
@@ -756,12 +510,11 @@ describe("the Team tab's mail, over a real bus", () => {
 			clock.now() - 15_000,
 		);
 		await session.reload();
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const desk = new DeskPage(session.page.page);
 		// A case inherits the address the tab is on, and another may have left a thread pinned: Escape drops
 		// it, which is the state this case is about.
 		await desk.open();
-		await page.keyboard.press("Escape");
+		await desk.press("Escape");
 		// The prune lands while the tab is booting, and a frame may still be in flight: wait for the foot
 		// that names the unheld mail before counting, so the case reads one settled frame.
 		await expect(desk.list()).toContainText("nobody holds", { timeout: WAIT_MS });
@@ -770,7 +523,9 @@ describe("the Team tab's mail, over a real bus", () => {
 		const rows = await desk.threads().count();
 		const caps = await desk.captionCounts().allTextContents();
 		expect(caps.reduce((sum, text) => sum + Number(text.split(" ")[0] ?? 0), 0)).toBe(rows);
-		expect(await paneLines(page)).toContain("1 message in an inbox nobody holds \u2014 /mails \u00b7 Unheld ends it");
+		expect(await desk.noticeTexts()).toContain(
+			"1 message in an inbox nobody holds \u2014 /mails \u00b7 Unheld ends it",
+		);
 	});
 
 	test("settles a debt when a reply names the ask, by its key or by its id", async () => {
@@ -779,8 +534,7 @@ describe("the Team tab's mail, over a real bus", () => {
 		const asked = message({ id: "m-ask", kind: "ask", key: "ask-key", to: idOf(CORE), toLabel: CORE.label });
 		await landMessage(bus, asked, clock.now() - 20_000);
 		await session.reload();
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const desk = new DeskPage(session.page.page);
 		await desk.open();
 		// The debt lines the pane prints: the ask's own is one of them.
 		await expect(desk.debt().first()).toBeVisible({ timeout: WAIT_MS });
@@ -799,8 +553,8 @@ describe("the Team tab's mail, over a real bus", () => {
 	});
 
 	test("a row a reader presses opens its message beside the list, and a frame leaves it open", async () => {
-		const page = session.page.page;
-		const desk = new DeskPage(page);
+		const board = session.page;
+		const desk = new DeskPage(board.page);
 		// The tab the rows live on: the desk is the mails panel's whole body, and a press needs it visible.
 		await desk.open();
 		await expect(desk.threads().first()).toBeVisible({ timeout: WAIT_MS });
@@ -812,7 +566,7 @@ describe("the Team tab's mail, over a real bus", () => {
 		await expect(desk.said().first()).toBeVisible({ timeout: WAIT_MS });
 		await expect(row).toHaveAttribute("aria-selected", "true");
 		// The selection is the address, so the thread a reader is on is the thread a link names.
-		expect(new URL(page.url()).searchParams.get("card")).toBe(String(key));
+		expect(desk.urlParam("card")).toBe(String(key));
 		// A frame rebuilds the list without taking it away: the key is the board's, not a class the paint eats.
 		await landMessage(
 			bus,
@@ -820,11 +574,11 @@ describe("the Team tab's mail, over a real bus", () => {
 			clock.now() - 1_000,
 		);
 		// The frame landed once the uncarded row prints the third message it now holds.
-		await expect(row.locator(".board-desk__thread-mail")).toHaveText("3 messages", { timeout: WAIT_MS });
+		await expect(desk.threadMailFor(String(key))).toHaveText("3 messages", { timeout: WAIT_MS });
 		await expect(desk.said().first()).toBeVisible();
 		await expect(row).toHaveAttribute("aria-selected", "true");
 		// And Escape gives the pin up, so a link cannot leave a reader on one thread with no way back.
-		await page.keyboard.press("Escape");
-		await expect(page).not.toHaveURL(/[?&]card=/);
+		await desk.press("Escape");
+		await expect(desk.urlParam("card")).toBe(null);
 	});
 });

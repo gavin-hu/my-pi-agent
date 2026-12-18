@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { ratio } from "@gavin-hu/pi-bytefly/lib/base/colour.ts";
-import { WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
+import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CSS, LANE_PAPER } from "./styles.ts";
 
@@ -53,6 +53,17 @@ describe("the kind on the card face", () => {
 		expect(BOARD_CSS).not.toMatch(/\.bf-row__kind\{[^}]*color:var\(--(warn|danger|accent)\)/);
 		expect(BOARD_CSS).toMatch(/\.bf-row__breaking\{[^}]*color:var\(--warn\)/);
 		expect(BOARD_CSS).toMatch(/\.bf-row__title\{[^}]*-webkit-line-clamp:2/);
+	});
+});
+
+describe("the row's type", () => {
+	test("leads the title at the base step, and sets the rank a step back at the lighter weight", () => {
+		expect(WEB_THEME_CSS).toContain("--fs-xs:12px;--fs-sm:13px;--fs-md:14px;--fs-base:15px");
+		expect(WEB_THEME_CSS).toContain("--fw-normal:400;--fw-medium:500");
+		expect(BOARD_CSS).toContain(
+			".board-row__head .bf-row__title{appearance:none;border:0;background:none;padding:0;text-align:left;cursor:pointer;font-size:var(--fs-base);font-weight:var(--fw-medium)}",
+		);
+		expect(BOARD_CSS).toContain(".board-row__priority{font:var(--fw-normal) var(--fs-xs) var(--font-ui)}");
 	});
 });
 
@@ -140,6 +151,45 @@ describe("the agent card's paper and its turn", () => {
 		expect(BOARD_CSS).toContain(".bf-lane .board-row:hover{transform:translateY(-2px);box-shadow:var(--shadow-1)}");
 		expect(BOARD_CSS).toMatch(/@media \(prefers-reduced-motion:no-preference\)\{[\s\S]*board-row:hover/);
 		expect(BOARD_CSS).not.toContain("::before{background:var(--border)}");
+	});
+});
+
+describe("the path hints on a card", () => {
+	test("clip a long path inside the row, keep the whole value on its hover, and set it in mono", () => {
+		expect(BOARD_CSS).toContain(".board-row__paths li{min-width:0;max-width:100%}");
+		expect(BOARD_CSS).toContain(
+			".board-row__paths .bf-tag{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-mono)}",
+		);
+		expect(BOARD_CLIENT_JS).toContain("hint.title = shown[i];");
+	});
+});
+
+describe("a session's name on the faces", () => {
+	test("prints the team's word and keeps the address on the hover only when they differ", () => {
+		expect(BOARD_CLIENT_JS).toContain("var name = board.nameOf(view, agent);");
+		expect(BOARD_CLIENT_JS).toContain(
+			'if (name !== agent.label) title.title = "Addressed as " + agent.label + " on the bus.";',
+		);
+		expect(BOARD_CLIENT_JS).toContain("var heldBy = board.nameOf(board.view, card.owner);");
+		expect(BOARD_CLIENT_JS).toContain("var address = board.addressOf(board.view, card.owner);");
+		expect(BOARD_CLIENT_JS).toContain(
+			'if (heldBy !== address) owner.title = "Addressed as " + address + " on the bus.";',
+		);
+		expect(BOARD_CLIENT_JS).toContain(
+			'if (heldBy !== address) holder.title = "Addressed as " + address + " on the bus.";',
+		);
+		expect(BOARD_CLIENT_JS).toContain('return name === address ? name : name + " (" + address + ")";');
+		expect(BOARD_CLIENT_JS).toContain("return row === undefined ? owner.label : row.label;");
+		expect(BOARD_CLIENT_JS).toContain("if (owner.id !== undefined) {");
+		expect(BOARD_CLIENT_JS).toContain(
+			"for (var i = 0; i < rows.length; i++) if (rows[i].id === owner.id) return rows[i];",
+		);
+	});
+
+	test("names a mail's recipient by the team's word, with its address on the hover", () => {
+		expect(BOARD_CLIENT_JS).toContain("var name = board.nameOf(view, person);");
+		expect(BOARD_CLIENT_JS).toContain("var address = board.addressed(view, person);");
+		expect(BOARD_CLIENT_JS).toContain('if (address !== name) node.title = "Addressed to " + address + ".";');
 	});
 });
 

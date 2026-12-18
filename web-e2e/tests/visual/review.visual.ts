@@ -50,6 +50,17 @@ async function capture(cell: VisualCell): Promise<void> {
 			await expect(page.locator("#cb-filter")).toBeAttached({ timeout: REVIEW_PAINT_MS });
 		}
 		await awaitTrackedStream(page);
+		if (cell.surface === "review-diff") {
+			// Hold the selection bar and a toast open so the cell owns their static geometry too.
+			await page.keyboard.press("j");
+			await page.keyboard.press("]");
+			await expect(page.locator("#rv-selbar")).toHaveAttribute("data-open", "true", {
+				timeout: REVIEW_PAINT_MS,
+			});
+			await expect(page.locator("#rv-toast")).toHaveAttribute("data-open", "true", {
+				timeout: REVIEW_PAINT_MS,
+			});
+		}
 		await settle(page, cell.theme);
 		await snapshot(page, cell.id);
 	} finally {

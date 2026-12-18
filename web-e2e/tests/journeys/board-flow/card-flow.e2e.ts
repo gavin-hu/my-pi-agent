@@ -2,7 +2,7 @@
  * One card advancing through the shipped gates, with the page following each lane.
  */
 
-import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
+import { beforeEach, describe, expect, test } from "../../../fixtures/test.ts";
 import {
 	type BoardSession,
 	CARDS,
@@ -11,7 +11,8 @@ import {
 	FLOW_PLAN,
 	openBoardSession,
 	PERSON,
-} from "../../fixtures/board.ts";
+} from "../../../fixtures/board.ts";
+
 const PLAN = FLOW_PLAN;
 
 describe("the card lifecycle on the shipped page", () => {
@@ -21,7 +22,7 @@ describe("the card lifecycle on the shipped page", () => {
 		session = await openBoardSession();
 	});
 
-	test("walks a card from backlog to done through the shipped gates", async () => {
+	test("walks a card from backlog to done through the shipped gates @smoke", async () => {
 		const board = session.page;
 		const id = session.ids.flow;
 

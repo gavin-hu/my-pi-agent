@@ -3,8 +3,10 @@
  * appearances, over one fixed tree.
  */
 
+import { mkdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { describe, expect, test, harness } from "../../fixtures/test.ts";
-import { type BrowseServer, browseRoot, BROWSE_PAINT_MS, mountBrowse } from "../../fixtures/browse.ts";
+import { type BrowseServer, BROWSE_PAINT_MS, mountBrowse } from "../../fixtures/browse.ts";
 import { settle, snapshot, visualCells, type VisualCell } from "../../fixtures/visual.ts";
 
 const FILES: Record<string, string> = {
@@ -31,6 +33,9 @@ const FILES: Record<string, string> = {
 
 const CELLS = visualCells("browse-listing", "browse-file");
 
+/** The fixed timestamp every fixture file carries, matching the suite's fixed clock date. */
+const FIXED_MTIME = new Date(1_760_000_000_000);
+
 describe("the browse surface's visual matrix", () => {
 	for (const cell of CELLS) {
 		test(`${cell.id}`, async () => {
@@ -40,8 +45,17 @@ describe("the browse surface's visual matrix", () => {
 });
 
 async function capture(cell: VisualCell): Promise<void> {
-	const fixture = browseRoot("pi-visual-browse-", FILES);
-	const server: BrowseServer = await mountBrowse(fixture.root);
+	// A fixed root per cell keeps the served path in the page stable across runs and platforms.
+	const root = join("/tmp", "web-e2e-visual-browse", `${cell.surface}-${cell.width}-${cell.theme}`);
+	rmSync(root, { recursive: true, force: true });
+	for (const [rel, content] of Object.entries(FILES)) {
+		const path = join(root, ...rel.split("/"));
+		mkdirSync(dirname(path), { recursive: true });
+		writeFileSync(path, content);
+		// A fixed mtime keeps the listing's Modified column out of the host's wall clock.
+		utimesSync(path, FIXED_MTIME, FIXED_MTIME);
+	}
+	const server: BrowseServer = await mountBrowse(root);
 	const page = await harness().newPage({
 		viewport: { width: cell.width, height: cell.height },
 		deviceScaleFactor: 1,
@@ -56,6 +70,6 @@ async function capture(cell: VisualCell): Promise<void> {
 	} finally {
 		await page.close().catch(() => undefined);
 		await server.close();
-		fixture.remove();
+		rmSync(root, { recursive: true, force: true });
 	}
 }
