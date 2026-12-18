@@ -12,9 +12,17 @@
 
 import { describe, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createChildSupervisor } from "@gavin-hu/pi-bytefly/lib/host/child.ts";
 import type { SpawnedProcess, SpawnFn } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
-import { defaultVerifyRun, MAX_VERIFY_OUTPUT, outputLine, VERIFY_TIMEOUT_MS, verifiedCommand } from "./verify.ts";
+import {
+	defaultVerifyRun,
+	MAX_VERIFY_OUTPUT,
+	outputLine,
+	treeOf,
+	VERIFY_TIMEOUT_MS,
+	verifiedCommand,
+} from "./verify.ts";
 
 /** A child that prints `chunks`, then closes with `code` — or never closes, when `code` is absent. */
 function child(
@@ -205,5 +213,61 @@ describe("the base a tree is judged against", () => {
 				behind: { base: "origin/main", sha: "20fdf9c7" },
 			},
 		});
+	});
+});
+
+describe("treeOf base facts", () => {
+	const SHA = "1".repeat(40);
+	const TREE = "2".repeat(40);
+	const MAIN = "3".repeat(40);
+	const ORIGIN = "4".repeat(40);
+
+	type ExecResult = { stdout?: string; stderr?: string; code?: number };
+	type ExecHandler = (args: string[]) => ExecResult | undefined;
+
+	function fakePi(handler: ExecHandler, calls: string[][] = []): Pick<ExtensionAPI, "exec"> {
+		return {
+			exec: async (command: string, args: string[]) => {
+				calls.push([command, ...args]);
+				const answer = handler(args);
+				if (answer === undefined) throw new Error(`unexpected exec call: ${command} ${args.join(" ")}`);
+				return { stdout: answer.stdout ?? "", stderr: answer.stderr ?? "", code: answer.code ?? 0, killed: false };
+			},
+		} as unknown as Pick<ExtensionAPI, "exec">;
+	}
+
+	function repoExec(): ExecHandler {
+		return (args) => {
+			const key = args.join(" ");
+			if (key === "rev-parse HEAD HEAD^{tree}") return { stdout: `${SHA} ${TREE}\n` };
+			if (key === "-c core.quotePath=false status --porcelain") return { stdout: "" };
+			if (key === "rev-parse --abbrev-ref HEAD") return { stdout: "worktree-card-1871\n" };
+			if (key === "rev-parse --path-format=absolute --git-common-dir") return { stdout: "/repo/.git\n" };
+			if (key === "symbolic-ref --quiet --short refs/remotes/origin/HEAD") return { code: 1 };
+			if (key === "rev-parse --verify --quiet refs/heads/main") return { stdout: `${MAIN}\n` };
+			if (key === "merge-base --is-ancestor HEAD main") return { code: 1 };
+			if (key === "merge-base --is-ancestor main HEAD") return { code: 1 };
+			if (key === "rev-parse main") return { stdout: `${MAIN}\n` };
+			if (key === `merge-tree --write-tree ${MAIN} HEAD`) return { code: 0 };
+			if (key === "rev-parse --verify --quiet origin/main") return { stdout: `${ORIGIN}\n` };
+			if (key === "merge-base --is-ancestor origin/main HEAD") return { code: 1 };
+			if (key === "rev-parse origin/main") return { stdout: `${ORIGIN}\n` };
+			if (key === `merge-tree --write-tree ${ORIGIN} HEAD`) return { code: 0 };
+			return undefined;
+		};
+	}
+
+	test("local mode reads the local main even when origin/main resolves", async () => {
+		const calls: string[][] = [];
+		const facts = await treeOf(fakePi(repoExec(), calls), "local")("/repo");
+		expect(facts.behind).toEqual({ base: "main", sha: MAIN });
+		expect(calls.some((args) => args.join(" ").includes("origin/main"))).toBe(false);
+	});
+
+	test("remote mode reads origin/main for the behind fact", async () => {
+		const calls: string[][] = [];
+		const facts = await treeOf(fakePi(repoExec(), calls), "remote")("/repo");
+		expect(facts.behind).toEqual({ base: "origin/main", sha: ORIGIN });
+		expect(calls.some((args) => args.join(" ") === "rev-parse main")).toBe(false);
 	});
 });

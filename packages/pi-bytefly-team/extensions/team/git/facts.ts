@@ -11,6 +11,7 @@
 import { dirname, resolve } from "node:path";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import type { LandingMode } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 
 /**
  * The two path answers a tree comparison reads, so a case can hand in the platform it must ask about.
@@ -45,10 +46,10 @@ export async function carriedPast(runGit: RunGit, cwd: string, base: string): Pr
 /**
  * The base's tip, when HEAD does not already contain it: {@link carriedPast}'s reverse question.
  *
- * The ref asked about is the remote's (`origin/<base>`) when the repository has one, because the
- * landing fetches before it merges and a local branch left stale by an unfetched remote would answer
- * about a commit nobody is landing onto. A repository with no remote asks about the local branch, so
- * a working copy without `origin` still gets the fact.
+ * `auto` asks about the remote's (`origin/<base>`) when the repository has one, because the landing
+ * fetches before it merges and a local branch left stale by an unfetched remote would answer about a
+ * commit nobody is landing onto; a repository with no remote answers about the local branch. An
+ * explicit `local` or `remote` mode names which ref the landing will actually use.
  *
  * `merge-base --is-ancestor <ref> HEAD` exits 0 when the base is already in the tree, 1 when it holds
  * a commit this tree lacks, and anything else is a read that failed — which asserts nothing, the same
@@ -60,10 +61,17 @@ export async function behindBase(
 	runGit: RunGit,
 	cwd: string,
 	base: string,
+	mode: LandingMode = "auto",
 ): Promise<{ base: string; sha: string } | undefined> {
 	const remote = "origin/" + base;
-	const found = await runGit(["rev-parse", "--verify", "--quiet", remote], { cwd }).catch(() => undefined);
-	const ref = found?.code === 0 ? remote : base;
+	const ref =
+		mode === "local"
+			? base
+			: mode === "remote"
+				? remote
+				: (await runGit(["rev-parse", "--verify", "--quiet", remote], { cwd }).catch(() => undefined))?.code === 0
+					? remote
+					: base;
 	const ahead = await runGit(["merge-base", "--is-ancestor", ref, "HEAD"], { cwd }).catch(() => undefined);
 	if (ahead === undefined || ahead.code !== 1) return undefined;
 	const tip = await runGit(["rev-parse", ref], { cwd }).catch(() => undefined);
