@@ -1,0 +1,124 @@
+/**
+ * The repository state a review answer is cached against: cheap facts only.
+ *
+ * A snapshot and the base ref are expensive to read — a diff walk per file, and
+ * branch detection — while the state they depend on moves only when a ref, the
+ * index or a worktree file moves. The probe reads those facts through `RunGit`
+ * and `lstat`, never a diff walk, and answers `undefined` when git cannot say:
+ * a caller that cannot fingerprint a state reads it afresh rather than pins a
+ * stale answer.
+ *
+ * Both fingerprints are hashes over the same facts a cheaper read can see:
+ * resolved revision shas, `for-each-ref` plus `symbolic-ref` and HEAD for base
+ * detection, the raw index file, and `--no-optional-locks status` with an lstat
+ * tuple for every path it reports.
+ */
+
+import { createHash } from "node:crypto";
+import { lstat, readFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { RunGit } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
+import type { ReviewScope } from "./scope.ts";
+import { parseStatusZ } from "./status.ts";
+
+/** Cheap state fingerprints for the review reader's caches. */
+export interface ReviewStateProbe {
+	/** A fingerprint of the refs `baseRef` resolves against, or `undefined` when git cannot answer. */
+	refs(): Promise<string | undefined>;
+	/**
+	 * A fingerprint of the state one comparison reads — only the rev shas, index and
+	 * worktree its sides name — or `undefined` when git cannot answer.
+	 */
+	scope(repo: string, scope: ReviewScope): Promise<string | undefined>;
+}
+
+/** A sha256 digest of the given parts, with NUL separators so no two parts fold into one. */
+function digest(parts: readonly string[]): string {
+	const hash = createHash("sha256");
+	for (const part of parts) hash.update(part).update("\0");
+	return hash.digest("hex");
+}
+
+/** The raw index file's digest, a marker for an absent one, or `undefined` when it cannot be read. */
+async function indexDigest(path: string): Promise<string | undefined> {
+	try {
+		const bytes = await readFile(path);
+		return createHash("sha256").update(bytes).digest("hex");
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "ENOENT" ? "absent" : undefined;
+	}
+}
+
+/** One path's lstat tuple, a marker for a path that is gone, or `undefined` when it cannot be read. */
+async function statTuple(path: string): Promise<string | undefined> {
+	try {
+		const info = await lstat(path, { bigint: true });
+		return `${info.size}:${info.mtimeNs}:${info.ctimeNs}:${info.mode}:${info.ino}`;
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException).code;
+		return code === "ENOENT" || code === "ENOTDIR" ? "absent" : undefined;
+	}
+}
+
+/** Build the state probe a reader holds for one checkout. */
+export function createReviewState(run: RunGit, root: string): ReviewStateProbe {
+	return {
+		async refs() {
+			const listed = await run(["for-each-ref", "--format=%(refname) %(objectname)"], { cwd: root });
+			if (listed.code !== 0) return undefined;
+			// `symbolic-ref` exits non-zero for a missing or detached ref, which is an answer
+			// (absent) rather than a failure to fingerprint.
+			const originHead = await run(["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], { cwd: root });
+			const branch = await run(["symbolic-ref", "--quiet", "--short", "HEAD"], { cwd: root });
+			const head = await run(["rev-parse", "--verify", "--quiet", "HEAD"], { cwd: root });
+			return digest([
+				listed.stdout,
+				originHead.code === 0 ? originHead.stdout.trim() : "",
+				branch.code === 0 ? branch.stdout.trim() : "",
+				head.code === 0 ? head.stdout.trim() : "",
+			]);
+		},
+		async scope(repo, comparison) {
+			const parts: string[] = [];
+			// Every revision a side names, plus HEAD because the snapshot asks whether a commit
+			// exists; the same string per ref, so a missing ref is a stable answer of its own.
+			const revs = new Set<string>(["HEAD"]);
+			if (comparison.from.kind === "rev") revs.add(comparison.from.ref);
+			if (comparison.to.kind === "rev") revs.add(comparison.to.ref);
+			for (const ref of revs) {
+				const answer = await run(["rev-parse", "--verify", "--quiet", ref], { cwd: repo });
+				parts.push(`rev:${ref}=${answer.code === 0 ? answer.stdout.trim() : "missing"}`);
+			}
+			// A comparison that is not commit-to-commit reads through the index.
+			const commitToCommit = comparison.from.kind === "rev" && comparison.to.kind === "rev";
+			if (!commitToCommit) {
+				const path = await run(["rev-parse", "--path-format=absolute", "--git-path", "index"], { cwd: repo });
+				if (path.code !== 0) return undefined;
+				const index = await indexDigest(path.stdout.trim());
+				if (index === undefined) return undefined;
+				parts.push(`index:${index}`);
+			}
+			// A tree side, or the index-against-revision form whose argv reads the working tree,
+			// depends on the status and the file stats it reports.
+			const readsWorktree = comparison.to.kind === "tree" || (comparison.from.kind === "index" && !commitToCommit);
+			if (readsWorktree) {
+				const status = await run(["--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=all"], {
+					cwd: repo,
+				});
+				if (status.code !== 0) return undefined;
+				parts.push(`status:${status.stdout}`);
+				const paths = new Set<string>();
+				for (const file of parseStatusZ(status.stdout)) {
+					paths.add(file.rel);
+					if (file.origRel !== undefined) paths.add(file.origRel);
+				}
+				for (const rel of paths) {
+					const tuple = await statTuple(join(repo, rel));
+					if (tuple === undefined) return undefined;
+					parts.push(`stat:${rel}=${tuple}`);
+				}
+			}
+			return digest(parts);
+		},
+	};
+}

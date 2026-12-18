@@ -1,11 +1,15 @@
 /**
- * The review's snapshot: what git says a scope changes, read once per page.
+ * The review's snapshot: what git says a scope changes, computed once per scope and
+ * repository state.
  *
  * `file-browse` reads a scope the page asks for on every request; a review needs
  * the same list plus one fingerprint of it, because a write names the snapshot it
- * rendered and a mismatch is refused. Everything here is read-only and never
- * throws: a non-repository, a missing base, or a failed git call answers with the
- * sentence the page prints.
+ * rendered and a mismatch is refused. The reader caches each successful snapshot and
+ * the base-ref answer behind cheap state fingerprints (`state.ts`), so status, page
+ * routes, comment writes, sends and close reuse one diff walk until a ref, the index
+ * or a worktree file actually moves. Everything here is read-only and never throws:
+ * a non-repository, a missing base, or a failed git call answers with the sentence
+ * the page prints.
  *
  * Pure data over `RunGit`, so a case drives a temp repository and the page's own
  * suite drives a stub.
@@ -17,6 +21,7 @@ import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type DiffLine, parseUnifiedDiff } from "./parse.ts";
 import type { DiffSide } from "./modes.ts";
+import { createReviewState } from "./state.ts";
 import {
 	createExecRunner,
 	defaultBranch,
@@ -250,6 +255,11 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 	const width = Math.max(1, options.width ?? 6);
 	/** Outside a repository, or told `fromGit: false`: answer as a non-repository with no git spawn. */
 	const outside = (): boolean => options.repo?.fromGit === false || !insideRepository(root);
+	const state = createReviewState(run, root);
+
+	/** The base answer held for one refs fingerprint, and the read in flight for another. */
+	let heldBase: { fingerprint: string; outcome: BaseOutcome } | undefined;
+	let pendingBase: { fingerprint: string; promise: Promise<BaseOutcome> } | undefined;
 
 	/**
 	 * The branch a `base` review compares against: the configured ref, else the repository's
@@ -259,12 +269,10 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 	 * different question from which line a branch is cut from, so the `origin/` preference
 	 * and the three fault sentences live here rather than in `defaultBranch`.
 	 */
-	async function baseRef(): Promise<BaseOutcome> {
-		if (outside()) return { kind: "failed", message: NOT_A_REPOSITORY };
+	async function resolveBaseRef(): Promise<BaseOutcome> {
 		if (configured !== "") {
 			// A configured ref never falls through to detection: a typo would otherwise review
 			// against the default branch and nobody would learn the key is wrong.
-			if (configured.length > MAX_BASE_LENGTH) return { kind: "failed", message: baseTooLong(configured.length) };
 			if (await revParse(run, root, configured)) return { kind: "ref", ref: configured };
 			return { kind: "failed", message: baseUnresolved(configured) };
 		}
@@ -277,6 +285,89 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 			if (await revParse(run, root, name)) return { kind: "ref", ref: name };
 		}
 		return { kind: "failed", message: NO_BASE };
+	}
+
+	async function baseRef(): Promise<BaseOutcome> {
+		if (outside()) return { kind: "failed", message: NOT_A_REPOSITORY };
+		if (configured !== "" && configured.length > MAX_BASE_LENGTH)
+			return { kind: "failed", message: baseTooLong(configured.length) };
+		const fingerprint = await state.refs();
+		if (fingerprint === undefined) return resolveBaseRef();
+		if (heldBase?.fingerprint === fingerprint) return heldBase.outcome;
+		if (pendingBase?.fingerprint === fingerprint) return pendingBase.promise;
+		const promise = resolveBaseRef()
+			.then((outcome) => {
+				heldBase = { fingerprint, outcome };
+				return outcome;
+			})
+			.finally(() => {
+				if (pendingBase?.promise === promise) pendingBase = undefined;
+			});
+		pendingBase = { fingerprint, promise };
+		return promise;
+	}
+
+	/** Most scopes whose last snapshot the reader keeps; a scope beyond the cap evicts the oldest. */
+	const MAX_CACHED_SCOPES = 8;
+	/** One successful snapshot per scope, keyed by scope identity and the state fingerprint it was read at. */
+	const heldSnapshots = new Map<string, { fingerprint: string; outcome: SnapshotOutcome }>();
+	/** Snapshot reads in flight, so concurrent page and route requests share one diff walk. */
+	const pendingSnapshots = new Map<string, Promise<SnapshotOutcome>>();
+
+	/** The one snapshot read: its diff walk and fingerprint, run only when the cache misses. */
+	async function computeSnapshot(repo: string, scope: ReviewScope): Promise<SnapshotOutcome> {
+		// A commit is needed only where a side names one: an unborn branch still has an index
+		// and a working tree, and `HEAD` there reads as the empty tree git compares them with.
+		const commits = await hasCommits(run, repo);
+		const from = await sideSha(repo, scope.from, commits, scope.to.kind === "index");
+		if ("message" in from) return { kind: "failed", message: from.message };
+		const to = await sideSha(repo, scope.to, commits, false);
+		if ("message" in to) return { kind: "failed", message: to.message };
+		let left = from.sha;
+		// Two commits compare from the line they share, so a branch that merged its base in
+		// still reads as the branch's own change — the answer `A...B` gives, computed once.
+		if (left !== undefined && to.sha !== undefined) {
+			const shared = await run(["merge-base", left, to.sha], { cwd: repo });
+			const merged = shared.code === 0 ? shared.stdout.trim() : "";
+			if (merged === "") return { kind: "failed", message: noCommonAncestor(wireSide(scope.from), wireSide(scope.to)) };
+			left = merged;
+		}
+		// The argv for a side is `lib/diff`'s, loaded where it is used: a start pays nothing for a
+		// fact only a read needs.
+		const { sideArgs } = await import("./modes.ts");
+		const args = sideArgs(left, scope.to);
+		const listing = await listFiles(repo, args, scope.to.kind === "tree");
+		if (listing.kind === "failed") return listing;
+		const shown = listing.files.slice(0, maxFiles);
+		const omitted = Math.max(0, listing.files.length - shown.length);
+		const files = await mapConcurrent(shown, width, (entry) => readFile(repo, entry, args));
+		const label = scopeLabel(scope);
+		const hash = createHash("sha256");
+		hash.update(`${sideKey(scope.from)}\0${sideKey(scope.to)}\0${label}\0`);
+		for (const file of files) {
+			hash.update(`${file.rel}\0${file.status}\0`);
+			for (const line of file.lines)
+				hash.update(`${line.kind}\0${line.oldNo ?? ""}\0${line.newNo ?? ""}\0${line.text}\n`);
+		}
+		const insertions = files.reduce((total, file) => total + file.add, 0);
+		const deletions = files.reduce((total, file) => total + file.del, 0);
+		const fingerprint = hash.digest("hex").slice(0, 16);
+		// The shas are display-only and never enter the digest: a sha in the hash would move the
+		// fingerprint between builds of one tree, and every open page would refuse its own write.
+		return {
+			kind: "snapshot",
+			snapshot: {
+				scope,
+				label,
+				...(from.sha === undefined ? {} : { fromSha: from.sha.slice(0, 7) }),
+				...(to.sha === undefined ? {} : { toSha: to.sha.slice(0, 7) }),
+				files,
+				omitted,
+				insertions,
+				deletions,
+				fingerprint,
+			},
+		};
 	}
 
 	return {
@@ -311,59 +402,34 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 			const repo = await repoRoot(run, root);
 			if (!repo) return { kind: "failed", message: NOT_A_REPOSITORY };
 			if (comparesNothing(scope)) return { kind: "failed", message: NO_COMPARISON };
-			// A commit is needed only where a side names one: an unborn branch still has an index
-			// and a working tree, and `HEAD` there reads as the empty tree git compares them with.
-			const commits = await hasCommits(run, repo);
-			const from = await sideSha(repo, scope.from, commits, scope.to.kind === "index");
-			if ("message" in from) return { kind: "failed", message: from.message };
-			const to = await sideSha(repo, scope.to, commits, false);
-			if ("message" in to) return { kind: "failed", message: to.message };
-			let left = from.sha;
-			// Two commits compare from the line they share, so a branch that merged its base in
-			// still reads as the branch's own change — the answer `A...B` gives, computed once.
-			if (left !== undefined && to.sha !== undefined) {
-				const shared = await run(["merge-base", left, to.sha], { cwd: repo });
-				const merged = shared.code === 0 ? shared.stdout.trim() : "";
-				if (merged === "")
-					return { kind: "failed", message: noCommonAncestor(wireSide(scope.from), wireSide(scope.to)) };
-				left = merged;
-			}
-			// The argv for a side is `lib/diff`'s, loaded where it is used: a start pays nothing for a
-			// fact only a read needs.
-			const { sideArgs } = await import("./modes.ts");
-			const args = sideArgs(left, scope.to);
-			const listing = await listFiles(repo, args, scope.to.kind === "tree");
-			if (listing.kind === "failed") return listing;
-			const shown = listing.files.slice(0, maxFiles);
-			const omitted = Math.max(0, listing.files.length - shown.length);
-			const files = await mapConcurrent(shown, width, (entry) => readFile(repo, entry, args));
-			const label = scopeLabel(scope);
-			const hash = createHash("sha256");
-			hash.update(`${sideKey(scope.from)}\0${sideKey(scope.to)}\0${label}\0`);
-			for (const file of files) {
-				hash.update(`${file.rel}\0${file.status}\0`);
-				for (const line of file.lines)
-					hash.update(`${line.kind}\0${line.oldNo ?? ""}\0${line.newNo ?? ""}\0${line.text}\n`);
-			}
-			const insertions = files.reduce((total, file) => total + file.add, 0);
-			const deletions = files.reduce((total, file) => total + file.del, 0);
-			const fingerprint = hash.digest("hex").slice(0, 16);
-			// The shas are display-only and never enter the digest: a sha in the hash would move the
-			// fingerprint between builds of one tree, and every open page would refuse its own write.
-			return {
-				kind: "snapshot",
-				snapshot: {
-					scope,
-					label,
-					...(from.sha === undefined ? {} : { fromSha: from.sha.slice(0, 7) }),
-					...(to.sha === undefined ? {} : { toSha: to.sha.slice(0, 7) }),
-					files,
-					omitted,
-					insertions,
-					deletions,
-					fingerprint,
-				},
-			};
+			const key = `${sideKey(scope.from)}\0${sideKey(scope.to)}`;
+			const fingerprint = await state.scope(repo, scope);
+			// A state the probe cannot read is read afresh rather than keyed under a guess.
+			if (fingerprint === undefined) return computeSnapshot(repo, scope);
+			const cached = heldSnapshots.get(key);
+			if (cached?.fingerprint === fingerprint) return cached.outcome;
+			const flight = `${key}\0${fingerprint}`;
+			const pending = pendingSnapshots.get(flight);
+			if (pending !== undefined) return pending;
+			const promise = computeSnapshot(repo, scope)
+				.then((outcome) => {
+					// Only a successful snapshot is kept: a failed read may be transient git trouble,
+					// and recomputing it is this cache's own way of never pinning a fault.
+					if (outcome.kind === "snapshot") {
+						heldSnapshots.delete(key);
+						heldSnapshots.set(key, { fingerprint, outcome });
+						if (heldSnapshots.size > MAX_CACHED_SCOPES) {
+							const oldest = heldSnapshots.keys().next().value;
+							if (oldest !== undefined) heldSnapshots.delete(oldest);
+						}
+					}
+					return outcome;
+				})
+				.finally(() => {
+					if (pendingSnapshots.get(flight) === promise) pendingSnapshots.delete(flight);
+				});
+			pendingSnapshots.set(flight, promise);
+			return promise;
 		},
 	};
 
