@@ -6,26 +6,21 @@
  * file-island cases moved in-gate).
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
+import { harness } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import { REVIEW_CSS } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import { reviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-payload.ts";
 import {
 	type ReviewMount,
-	closePlanPagesAfterEach,
-	launchPlanBrowser,
 	mountReview,
 	openPlanTab,
-	PLAN_CHROME,
 	REVIEW_MOUNT_BASE,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	reviewNote,
 	reviewRowsAt,
 } from "../../fixtures/plan.ts";
-
-closePlanPagesAfterEach();
 
 {
 	/**
@@ -40,8 +35,7 @@ closePlanPagesAfterEach();
 	 * that wraps rather than scrolls — and because the band's cases are about a surface the desk
 	 * never draws, which is the last case here: the desk's rail must be the one #731 landed.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
-	 * without Chrome and still says why nothing ran.
+	 * Playwright's pinned Chromium is a prerequisite, so a missing browser fails loudly.
 	 */
 
 	/** What one case reads off the served page, measured rather than described by a class. */
@@ -108,23 +102,22 @@ closePlanPagesAfterEach();
 		});
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the review's narrow band", () => {
-		let mount: ReviewMount;
-		let browser: TestBrowser;
+	describe("the review's narrow band", () => {
+		let mount: ReviewMount | undefined;
 
-		beforeAll(async () => {
-			mount = await mountReview(REVIEW_PAGE);
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
+		beforeEach(() => {
+			mount = undefined;
+		});
 
-		afterAll(async () => {
-			await browser?.close();
-			await mount?.close();
-		}, HOOK_TIMEOUT_MS);
+		/** Mount the default review once per test, when a case needs it. */
+		async function shared(): Promise<ReviewMount> {
+			mount ??= await mountReview(REVIEW_PAGE);
+			return mount;
+		}
 
 		/** The suite's tab on the served review at one width, with its blocks painted. */
 		async function open(width: number, height = 900): Promise<Page> {
-			const page = await openPlanTab(browser, mount.url, { width, height });
+			const page = await openPlanTab((await shared()).url, { width, height });
 			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 			return page;
 		}
@@ -186,7 +179,7 @@ closePlanPagesAfterEach();
 					text: `Section ${index + 1}`,
 				})),
 			});
-			const page = await openPlanTab(browser, tall.url, { width: 390, height: 700 });
+			const page = await openPlanTab(tall.url, { width: 390, height: 700 });
 			try {
 				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 				await page.click("#review-sections > summary");
@@ -322,7 +315,7 @@ closePlanPagesAfterEach();
 			const notes = Array.from({ length: 6 }, (_, index) => reviewNote(3, `note ${index + 1}`));
 			const many = await mountReview({ ...REVIEW_PAGE, notes });
 			try {
-				const page = await openPlanTab(browser, many.url, { width: 700, height: 700 });
+				const page = await openPlanTab(many.url, { width: 700, height: 700 });
 				const rows = (await page.evaluate(`(function () {
 				var body = document.querySelector(".bf-app__body").getBoundingClientRect();
 				var pane = document.querySelector(".bf-app__main").getBoundingClientRect();
@@ -346,7 +339,7 @@ closePlanPagesAfterEach();
 			}
 			const empty = await mountReview({ ...REVIEW_PAGE, notes: [] });
 			try {
-				const page = await openPlanTab(browser, empty.url, { width: 380, height: 700 });
+				const page = await openPlanTab(empty.url, { width: 380, height: 700 });
 				const shape = (await page.evaluate(`(function () {
 				var body = document.querySelector(".bf-app__body").getBoundingClientRect();
 				var pane = document.querySelector(".bf-app__main").getBoundingClientRect();
@@ -382,8 +375,7 @@ closePlanPagesAfterEach();
 	 * 122-character line cleared the box by 7% here and fitted it on Windows, where the wait
 	 * could never come true. This line is 202 characters: 32% wider than the box even at 0.45 em.
 	 *
-	 * It needs a browser. Where the machine has none the suite skips, naming `PI_CHROME`, so a
-	 * run stays green without Chrome and still says why nothing ran.
+	 * It needs Playwright's pinned Chromium, so a missing browser fails loudly.
 	 */
 
 	/** A command's target: 202 characters, with no spaces, which outgrows a 1280 panel at any advance. */
@@ -450,10 +442,9 @@ closePlanPagesAfterEach();
 	}
 
 	let mount: ReviewMount;
-	let browser: TestBrowser;
 
-	describe.skipIf(PLAN_CHROME === undefined)("a fenced line at a narrow width", () => {
-		beforeAll(async () => {
+	describe("a fenced line at a narrow width", () => {
+		beforeEach(async () => {
 			mount = await mountReview({
 				...REVIEW_PAGE,
 				blocks: [
@@ -489,17 +480,11 @@ closePlanPagesAfterEach();
 				],
 				code: { "5": [`<span class="tok-key">GET</span> ${LONG}`] },
 			});
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-			await mount?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		/** The suite's tab on the served review, at one width, with its blocks painted. */
 		async function open(width: number): Promise<Page> {
-			const page = await openPlanTab(browser, mount.url, { width, height: 900 });
+			const page = await openPlanTab(mount.url, { width, height: 900 });
 			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 			return page;
 		}
@@ -549,23 +534,21 @@ closePlanPagesAfterEach();
 	 * replaces: at 420 the open band put the plan pane at y=391 of 900 (jack's measurement on
 	 * #708), and the switch and its count cost the band 38px of the 317 it now sits at.
 	 */
-	describe.skipIf(PLAN_CHROME === undefined)("the narrow review", () => {
-		let mount: ReviewMount;
-		let browser: TestBrowser;
+	describe("the narrow review", () => {
+		let mount: ReviewMount | undefined;
 
-		beforeAll(async () => {
-			mount = await mountReview(REVIEW_PAGE);
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
+		beforeEach(() => {
+			mount = undefined;
+		});
 
-		afterAll(async () => {
-			await browser?.close();
-			await mount?.close();
-		}, HOOK_TIMEOUT_MS);
+		async function shared(): Promise<ReviewMount> {
+			mount ??= await mountReview(REVIEW_PAGE);
+			return mount;
+		}
 
 		/** The suite's tab on the served review at one width, with its blocks painted. */
 		async function open(width: number): Promise<Page> {
-			const page = await openPlanTab(browser, mount.url, { width, height: 900 });
+			const page = await openPlanTab((await shared()).url, { width, height: 900 });
 			await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 			return page;
 		}
@@ -726,16 +709,21 @@ closePlanPagesAfterEach();
 				outline: [{ id: "s-0", line: 0, level: 1, text: "Part one" }],
 				notes,
 			});
-			const short = await mountReview({ ...REVIEW_PAGE, notes });
 			try {
-				const long = await reviewRowsAt(browser, tall.url, 390);
-				const control = await reviewRowsAt(browser, short.url, 390);
+				const long = await reviewRowsAt(tall.url, 390);
 
 				expect(long.band, `the band keeps its summary row, at ${long.band}`).toBeGreaterThanOrEqual(40);
 				expect(long.aside, `the column holds a head row and a card, at ${long.aside}`).toBeGreaterThanOrEqual(120);
 				expect(long.list, `the list is a box with a card in it, at ${long.list}`).toBeGreaterThan(75);
 				expect(long.cardVisible, "the first card is inside the list the reader sees").toBe(true);
 				expect(long.doorInside, "`+ note` is inside the column it belongs to").toBe(true);
+			} finally {
+				await tall.close();
+			}
+
+			const short = await mountReview({ ...REVIEW_PAGE, notes });
+			try {
+				const control = await reviewRowsAt(short.url, 390);
 
 				// The same page with a short plan is what the six-note case already promised: the column takes
 				// the height its cards need, and the band its row.
@@ -743,7 +731,6 @@ closePlanPagesAfterEach();
 				expect(control.aside, `a short plan's column is unchanged, at ${control.aside}`).toBeGreaterThanOrEqual(200);
 				expect(control.doorInside).toBe(true);
 			} finally {
-				await tall.close();
 				await short.close();
 			}
 		});
@@ -762,15 +749,6 @@ closePlanPagesAfterEach();
 	 * band above the body starts on the same edge as the paragraphs under it.
 	 */
 
-	let browser: TestBrowser;
-
-	beforeAll(async () => {
-		browser = await launchPlanBrowser();
-	}, HOOK_TIMEOUT_MS);
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
 	/** The band's and a paragraph's text edges, the first block's own box, and the pane, as drawn now. */
 	const EDGES = `(function () {
 	function box(selector) {
@@ -781,10 +759,10 @@ closePlanPagesAfterEach();
 	return { band: box(".bf-promise__row"), prose: box("#plan .bf-block p"), block: box("#plan .bf-block"), pane: box(".bf-app__main") };
 })()`;
 
-	describe.skipIf(PLAN_CHROME === undefined)("the header's second row", () => {
+	describe("the header's second row", () => {
 		test("names the section the reading line is in, and clips at the row rather than at a cap", async () => {
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await browser.newPage({ viewport: { width: 360, height: 720 }, reducedMotion: "reduce" });
+			const page = await harness().newPage({ viewport: { width: 360, height: 720 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
 				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
@@ -836,7 +814,7 @@ closePlanPagesAfterEach();
 				...REVIEW_PAGE,
 				outline: [REVIEW_PAGE.outline[0], { ...REVIEW_PAGE.outline[1], text: long }],
 			});
-			const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+			const page = await harness().newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
 				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
@@ -850,7 +828,7 @@ closePlanPagesAfterEach();
 		});
 	});
 
-	describe.skipIf(PLAN_CHROME === undefined)("the document's rows", () => {
+	describe("the document's rows", () => {
 		test("sizes a row's proof to its proof, and keeps the band on the document's measure", async () => {
 			// The rule first: the proof's track is its own text's width up to a 42% cap, while the two rows
 			// that are not a claim beside a proof — a mark's column, and the phone's single column stated
@@ -891,7 +869,7 @@ closePlanPagesAfterEach();
 					},
 				],
 			});
-			const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+			const page = await harness().newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
 				await page.waitForSelector("#plan .bf-row", { timeout: REVIEW_PAINT_MS });
@@ -952,7 +930,7 @@ closePlanPagesAfterEach();
 				...REVIEW_PAGE,
 				promise: [{ kind: "outcome", text: "Rate limiting keeps the API usable under load." }],
 			});
-			const page = await browser.newPage({ viewport: { width: 1920, height: 1000 }, reducedMotion: "reduce" });
+			const page = await harness().newPage({ viewport: { width: 1920, height: 1000 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
 				await page.waitForSelector("#plan .bf-block p", { timeout: REVIEW_PAINT_MS });
@@ -1001,7 +979,7 @@ closePlanPagesAfterEach();
 					},
 				],
 			});
-			const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+			const page = await harness().newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
 				await page.waitForSelector("#plan .bf-row .md-check", { timeout: REVIEW_PAINT_MS });
@@ -1065,7 +1043,7 @@ closePlanPagesAfterEach();
 				...REVIEW_PAGE,
 				promise: [{ kind: "outcome", text: "Rate limiting keeps the API usable under load." }],
 			});
-			const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+			const page = await harness().newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
 			try {
 				await page.goto(local.url, { waitUntil: "load" });
 				await page.waitForSelector("#plan .bf-block p", { timeout: REVIEW_PAINT_MS });
@@ -1125,23 +1103,16 @@ closePlanPagesAfterEach();
 		});
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the head the page draws", () => {
-		let browser: Awaited<ReturnType<typeof launchPlanBrowser>>;
+	describe("the head the page draws", () => {
 		let mount: Awaited<ReturnType<typeof mountReview>>;
 
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
+		beforeEach(async () => {
 			mount = await mountReview(built(INTERLEAVED));
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-			await mount?.close();
-		}, HOOK_TIMEOUT_MS);
+		});
 
 		test("hangs inside the row it opens, with the island's count", async () => {
 			{
-				const page = await openPlanTab(browser, mount.url, { width: 1280, height: 900 });
+				const page = await openPlanTab(mount.url, { width: 1280, height: 900 });
 				const drawn = await page.evaluate(() => {
 					const doc = globalThis as unknown as {
 						document: {

@@ -2,9 +2,7 @@
  * One card advancing through the shipped gates, with the page following each lane.
  */
 
-import { afterAll, afterEach, beforeAll, beforeEach, describe, test } from "bun:test";
-import { expect, type Browser } from "@playwright/test";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
 import {
 	type BoardSession,
 	CARDS,
@@ -14,30 +12,14 @@ import {
 	openBoardSession,
 	PERSON,
 } from "../../fixtures/board.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-
-const chrome = findChrome();
 const PLAN = FLOW_PLAN;
 
-describe.skipIf(chrome === undefined)("the card lifecycle on the shipped page", () => {
-	let browser: Browser;
+describe("the card lifecycle on the shipped page", () => {
 	let session: BoardSession;
 
-	beforeAll(async () => {
-		browser = await launchChrome(chrome ?? "");
-	}, HOOK_TIMEOUT_MS);
-
-	afterAll(async () => {
-		await browser?.close();
-	}, HOOK_TIMEOUT_MS);
-
 	beforeEach(async () => {
-		session = await openBoardSession(browser);
-	}, HOOK_TIMEOUT_MS);
-
-	afterEach(async () => {
-		await session?.close();
-	}, HOOK_TIMEOUT_MS);
+		session = await openBoardSession();
+	});
 
 	test("walks a card from backlog to done through the shipped gates", async () => {
 		const board = session.page;

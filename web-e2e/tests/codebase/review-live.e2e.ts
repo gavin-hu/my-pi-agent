@@ -5,29 +5,16 @@
  * Carries the retired browser suite `live.test.ts`.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import {
-	launchReviewBrowser,
 	pushFrame,
-	REVIEW_CHROME,
 	REVIEW_PAINT_MS,
 	type ReviewDom,
 	type ReviewPageFixture,
 	startComment,
 	withReviewPage,
 } from "../../fixtures/code-review.ts";
-
-let browser: TestBrowser;
-
-beforeAll(async () => {
-	if (REVIEW_CHROME !== undefined) browser = await launchReviewBrowser();
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
 
 const pressComment = async (page: Page): Promise<void> => {
 	await page.locator(".bf-diff-line--add .browse-diff-no").filter({ hasText: /^\d+$/ }).first().click();
@@ -55,9 +42,9 @@ const TWO_DRAFTS = {
 
 const NO_DRAFTS = { review: { id: "", comments: [], reviewed: [] } };
 
-describe.skipIf(REVIEW_CHROME === undefined)("the review page's live frames", () => {
+describe("the review page's live frames", () => {
 	const withLivePage = async (run: (page: Page, fixture: ReviewPageFixture) => Promise<void>): Promise<void> => {
-		await withReviewPage(browser, run, {}, [], true);
+		await withReviewPage(run, {}, [], true);
 	};
 
 	test("a frame that lands under an open composer is held, and closing the box draws it", async () => {

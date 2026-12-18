@@ -5,23 +5,16 @@
  * `storeDraft` cases moved to `web-draft-store.test.ts`).
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { describe, expect, test } from "../../fixtures/test.ts";
 import {
 	type Doc,
-	closePlanPagesAfterEach,
-	launchPlanBrowser,
 	mountReview,
 	openPlanTab,
 	openReview,
-	PLAN_CHROME,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	reviewNote,
 } from "../../fixtures/plan.ts";
-
-closePlanPagesAfterEach();
 
 {
 	/**
@@ -34,11 +27,8 @@ closePlanPagesAfterEach();
 	 * fields: the text survives a repaint, one draft at a time, Escape peels the editor, and a
 	 * write puts the tab stop on the card it changed.
 	 *
-	 * Where the machine has no browser the suite skips, naming `PI_CHROME`, so a run stays green
-	 * without Chrome.
+	 * Playwright's pinned Chromium is a prerequisite, so a missing browser fails loudly.
 	 */
-
-	let browser: TestBrowser;
 
 	/** A plan long enough that the pane scrolls well past a screen: a note's words can leave it. */
 	const LONG = {
@@ -81,21 +71,13 @@ closePlanPagesAfterEach();
 	})()`;
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the review's comment drafts", () => {
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the review's comment drafts", () => {
 		test("cancelling an edit puts the comment back and keeps nothing", async () => {
 			// The editor writes through on every keystroke so a reload cannot lose the text; Cancel is
 			// the way back, so it restores the body the editor opened on rather than leaving the
 			// draft with a half-edited note.
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
 				await page.click(".bf-comment__actions button:nth-of-type(2)");
@@ -114,7 +96,7 @@ closePlanPagesAfterEach();
 			// Resolve and Delete repaint the thread they sit in, which would take the composer with
 			// it: both refuse while the draft exists rather than resolving over a note nobody sent.
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
@@ -137,7 +119,7 @@ closePlanPagesAfterEach();
 			// Edit replaces a card, so it is a repaint too; and the composer refuses over an edit, which
 			// is the same guard read from the other side once both fields count as a draft.
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "mine")] });
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
 				await page.click('#plan .bf-block[data-line="4"] .bf-block__add');
@@ -168,7 +150,7 @@ closePlanPagesAfterEach();
 			// pins to that edge with a line saying which way they went — closing would drop the half-written
 			// note, which is the one thing this page does not do on its own.
 			const local = await mountReview(LONG);
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.click('#plan .bf-block[data-line="12"] .bf-block__add');
 				await page.waitForSelector(".bf-layer .bf-composer", { timeout: REVIEW_PAINT_MS });
@@ -242,7 +224,7 @@ closePlanPagesAfterEach();
 			// The old order asked only whether a composer was open, so Escape in an editor fell through
 			// to the review's close and took the edit with it. One Escape now restores the note.
 			const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(1, "before")] });
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
 				await page.click(".bf-comment__actions button:nth-of-type(2)");
@@ -268,7 +250,7 @@ closePlanPagesAfterEach();
 			// selections on one line are two anchors, and a card that came back under the block would be
 			// pointing at words the reader had not picked.
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.evaluate(`(() => {
 				const wrap = document.querySelector('#plan .bf-block[data-line="1"]');
@@ -300,7 +282,7 @@ closePlanPagesAfterEach();
 			// when the frame read focus and every add dropped the caret to the document. The frame
 			// closes it now, and the write's hint puts the tab stop on the new card.
 			const local = await mountReview(REVIEW_PAGE);
-			const page = await openReview(browser, local.url);
+			const page = await openReview(local.url);
 			try {
 				await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 				await page.fill(".bf-composer textarea", "a committed note");

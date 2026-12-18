@@ -6,25 +6,20 @@
  * `web-jump.test.ts` (its served jump cases) and `web-view.test.ts` (its served view case).
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { beforeEach, describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import type { ReviewCaller } from "@gavin-hu/pi-bytefly/extensions/plan/types.ts";
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import {
 	type Doc,
-	closePlanPagesAfterEach,
-	launchPlanBrowser,
 	mountReview,
 	openPlanTab,
 	openReview,
-	PLAN_CHROME,
 	REVIEW_PAGE,
 	REVIEW_PAINT_MS,
 	reviewNote,
 } from "../../fixtures/plan.ts";
-
-closePlanPagesAfterEach();
+import { harness } from "../../fixtures/test.ts";
 
 const VIEWER: ReviewCaller = { role: "viewer" };
 const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false };
@@ -42,29 +37,11 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 	 *
 	 * Every assertion reads the shipped ids and classes, so a rewrite of the template strings
 	 * that keeps the contract keeps this green. Where the machine has no browser the suite
-	 * skips, naming `PI_CHROME`, so a run stays green without Chrome.
+	 * needs Playwright's pinned Chromium, so a missing browser fails loudly.
 	 */
-
-	let browser: TestBrowser;
-	/** The page's own address, prefix included, and how a case gives the mount back. */
-	let reviewUrl = "";
-	let closeReview: () => Promise<void> = async () => {};
-
-	describe.skipIf(PLAN_CHROME === undefined)("the served review", () => {
-		beforeAll(async () => {
-			const started = await mountReview(REVIEW_PAGE);
-			reviewUrl = started.url;
-			closeReview = started.close;
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-			await closeReview();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the served review", () => {
 		test("draws the plan's blocks and names the plan in the header", async () => {
-			const page = await openReview(browser, reviewUrl);
+			const page = await openReview((await mountReview(REVIEW_PAGE)).url);
 			expect(await page.textContent("#plan-title")).toBe("Add rate limiting");
 			expect(await page.$$eval("#plan .bf-block", (nodes) => nodes.length)).toBe(4);
 			// A heading block is an anchor, because a comment's `anchor` is its line.
@@ -82,7 +59,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				notes: [reviewNote(1, "needs a rollback step")],
 			});
 			const errors: string[] = [];
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			page.on("pageerror", (error) => errors.push(String(error)));
 			page.on("console", (message) => {
 				if (message.type() === "error") errors.push(message.text());
@@ -134,7 +111,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				blockMarks: true,
 				notes: [reviewNote(4, "needs a rollback step")],
 			});
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector("#plan .bf-block", { timeout: REVIEW_PAINT_MS });
 				await page.click('[data-value="changed"]');
@@ -161,7 +138,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 		test("a view click refuses while a comment is half-written", async () => {
 			// The filter repaints the document, and the repaint closes the composer: the click
 			// answers with the same sentence the ways off the page use, and the text stays put.
-			const page = await openReview(browser, reviewUrl);
+			const page = await openReview((await mountReview(REVIEW_PAGE)).url);
 			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 			await page.fill(".bf-composer textarea", "half a thought");
 			await page.click('[data-value="comments"]');
@@ -170,7 +147,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 		});
 
 		test("a settled review offers no comment control, and the key opens nothing", async () => {
-			const page = await openReview(browser, reviewUrl);
+			const page = await openReview((await mountReview(REVIEW_PAGE)).url);
 			await page.click("#approve");
 			await page.click("#approve-confirm");
 			// The review ends without returning to the terminal, because the stub answers the post.
@@ -190,7 +167,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 
 		test("v cycles what the page shows, and refuses over a half-written comment", async () => {
 			const local = await mountReview({ ...REVIEW_PAGE, changed: [1], blockMarks: true });
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			const pressed = async (): Promise<string> =>
 				page.$eval('[data-value][aria-pressed="true"]', (node) => node.getAttribute("data-value") ?? "");
 			try {
@@ -236,7 +213,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				blockMarks: true,
 				notes: [reviewNote(0, "on the title"), reviewNote(1, "on the change"), reviewNote(4, "on the roll-out")],
 			});
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			const active = async (): Promise<string | null> =>
 				page.$eval("#plan .bf-block--active", (node) => node.getAttribute("data-line"));
 			try {
@@ -263,7 +240,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				...REVIEW_PAGE,
 				notes: [reviewNote(1, "mine to settle"), reviewNote(4, "the other one")],
 			});
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector("#review-notes .bf-comment", { timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent("#comment-total")).toBe("2");
@@ -300,7 +277,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				...REVIEW_PAGE,
 				notes: [reviewNote(1, "mine to settle"), reviewNote(3, "a third"), reviewNote(4, "the other one")],
 			});
-			const page = await openPlanTab(browser, local.url, { width: 390, height: 844 });
+			const page = await openPlanTab(local.url, { width: 390, height: 844 });
 			try {
 				await page.waitForSelector("#review-notes .bf-comment", { timeout: REVIEW_PAINT_MS });
 				expect(await page.textContent("#band-steps")).toBe("1/3 steps");
@@ -327,7 +304,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 		});
 
 		test("opens the composer from a block's control, and Escape peels it before the review", async () => {
-			const page = await openReview(browser, reviewUrl);
+			const page = await openReview((await mountReview(REVIEW_PAGE)).url);
 			// The control is one per block and is what a reader clicks; it is inside the rail.
 			await page.click('#plan .bf-block[data-line="1"] .bf-block__add');
 			await page.waitForSelector(".bf-composer textarea", { timeout: REVIEW_PAINT_MS });
@@ -345,7 +322,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 		});
 
 		test("shows a stored note in the notes column, and counts it", async () => {
-			const page = await openReview(browser, reviewUrl);
+			const page = await openReview((await mountReview(REVIEW_PAGE)).url);
 			expect(await page.textContent(".bf-comment")).toContain("needs a rollback step");
 			// The thread is a row of the column, not a part of the document's flow.
 			expect(await page.$$eval("#review-notes .bf-aside__list .bf-comment", (nodes) => nodes.length)).toBe(1);
@@ -367,7 +344,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				...REVIEW_PAGE,
 				notes: [reviewNote(3, "needs a rollback step", { quote: "Ship behind a flag." })],
 			});
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector(".bf-comment", { timeout: REVIEW_PAINT_MS });
 				expect(await page.$eval('#plan .bf-block[data-line="3"]', (node) => node.className)).toContain(
@@ -386,7 +363,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			// Two rules at 260px: the page keeps no second copy of the keymap — `?` is generated from the
 			// same table the handler dispatches through (#1724) — and no fact's label is squeezed into a
 			// column by the value beside it.
-			const page = await openReview(browser, reviewUrl);
+			const page = await openReview((await mountReview(REVIEW_PAGE)).url);
 			// A string expression evaluates to `unknown`; this is the shape the page returns,
 			// and the assertions below are what hold it to that.
 			const panel = (await page.evaluate(`(function () {
@@ -423,8 +400,6 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 	 * when the drawing became a subject of its own: that suite is a height that may only fall.
 	 */
 
-	let browser: TestBrowser;
-
 	/**
 	 * The sliver of the page a case measures.
 	 *
@@ -445,15 +420,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 		getComputedStyle(node: DomBlock): { marginBottom: string };
 	}
 
-	describe.skipIf(PLAN_CHROME === undefined)("the review's blocks", () => {
-		beforeAll(async () => {
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the review's blocks", () => {
 		/** A heading, one run of four items, and the paragraph that ends it. */
 		const RUN = {
 			...REVIEW_PAGE,
@@ -498,7 +465,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			// browse page draws for the same Markdown — so the two pages render a checklist alike, and
 			// the box is the sheet's drawn control rather than a glyph the renderer picked.
 			const local = await mountReview(RUN);
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector("#plan li.task", { timeout: REVIEW_PAINT_MS });
 				const items = await page.$$eval("#plan ul li, #plan ol li", (nodes) =>
@@ -546,7 +513,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 			// no item, which is what showed as a band of blank rows under a list and left the block's
 			// rail — the comment control, the badge, the change mark — beside nothing.
 			const local = await mountReview(RUN);
-			const page = await openPlanTab(browser, local.url, { width: 1280, height: 900 });
+			const page = await openPlanTab(local.url, { width: 1280, height: 900 });
 			try {
 				await page.waitForSelector("#plan li", { timeout: REVIEW_PAINT_MS });
 				const run = await page.evaluate(() => {
@@ -591,29 +558,13 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 }
 
 {
-	describe.skipIf(PLAN_CHROME === undefined)("the served review's jump", () => {
-		let browser: TestBrowser;
-		let reviewUrl = "";
-		let closeReview: () => Promise<void> = async () => {};
-
-		beforeAll(async () => {
-			const started = await mountReview(REVIEW_PAGE);
-			reviewUrl = started.url;
-			closeReview = started.close;
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-			await closeReview();
-		}, HOOK_TIMEOUT_MS);
-
+	describe("the served review's jump", () => {
 		/** The pane's scroll position, which is the box a jump moves. */
 		const paneTop = (page: Page): Promise<number> =>
 			page.$eval("#plan", (node) => (node as unknown as { scrollTop: number }).scrollTop);
 
 		test("marks the section, and puts the keyboard on it", async () => {
-			const page = await openReview(browser, reviewUrl);
+			const page = await openReview((await mountReview(REVIEW_PAGE)).url);
 			try {
 				const links = page.locator("#outline-list a");
 				expect(await links.count()).toBe(2);
@@ -676,7 +627,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 				],
 			});
 			try {
-				const suppressed = await openReview(browser, tall.url);
+				const suppressed = await openReview(tall.url);
 				let anchorOnly = 0;
 				try {
 					await suppressed.evaluate(() => {
@@ -705,7 +656,7 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 					await suppressed.close();
 				}
 
-				const real = await openReview(browser, tall.url);
+				const real = await openReview(tall.url);
 				try {
 					await real.locator("#outline-list a").nth(1).click();
 					await real.waitForFunction(
@@ -727,29 +678,21 @@ const VIEWER_PAGE: Partial<ReviewPageData> = { role: "viewer", canApprove: false
 }
 
 {
-	describe.skipIf(PLAN_CHROME === undefined)("the served view", () => {
-		let browser: TestBrowser;
+	describe("the served view", () => {
 		let viewUrl = "";
-		let closeView: () => Promise<void> = async () => {};
 
-		beforeAll(async () => {
-			const started = await mountReview(
-				{ ...REVIEW_PAGE, ...VIEWER_PAGE },
-				// The real server's answer for this token: a viewer, refused on every write route.
-				{ caller: (token) => (token === "tok" ? VIEWER : undefined) },
-			);
-			viewUrl = started.url;
-			closeView = started.close;
-			browser = await launchPlanBrowser();
-		}, HOOK_TIMEOUT_MS);
-
-		afterAll(async () => {
-			await browser?.close();
-			await closeView();
-		}, HOOK_TIMEOUT_MS);
+		beforeEach(async () => {
+			viewUrl = (
+				await mountReview(
+					{ ...REVIEW_PAGE, ...VIEWER_PAGE },
+					// The real server's answer for this token: a viewer, refused on every write route.
+					{ caller: (token) => (token === "tok" ? VIEWER : undefined) },
+				)
+			).url;
+		});
 
 		test("renders the plan, offers nothing to press, and logs no error", async () => {
-			const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+			const page = await harness().newPage({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
 			const errors: string[] = [];
 			page.on("pageerror", (error) => errors.push(String(error)));
 			page.on("console", (message) => {

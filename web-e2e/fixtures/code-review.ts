@@ -9,7 +9,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Browser, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import type { DiffLine } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/parse.ts";
 import type { ReviewSnapshot } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/read.ts";
 import {
@@ -24,17 +24,10 @@ import { DEFAULT_CONFIG } from "@gavin-hu/pi-bytefly-code/extensions/codebase/co
 import { presetHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/links.ts";
 import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { VIEWPORT } from "../playwright.config.ts";
-import { findChrome, launchChrome } from "./chrome.ts";
-import { testMountSource } from "./serve.ts";
-
-/** The browser this machine has; absent means a browser suite is skipped, naming `PI_CHROME`. */
-export const REVIEW_CHROME = findChrome();
+import { harness } from "./test.ts";
 
 /** How long a page gets to paint, or to answer after an interaction. */
 export const REVIEW_PAINT_MS = 10_000;
-
-/** A browser case pays a load, an interaction and a read. */
-export const CASE_MS = 30_000;
 
 /** The comparison a preset names, against a resolved default branch — `main` unless a case says otherwise. */
 export function comparisonOf(preset: ReviewPreset, defaultRef = "main"): ReviewScope {
@@ -211,11 +204,13 @@ export async function mountReviewPage(
 		};
 	};
 	const tree = mkdtempSync(join(tmpdir(), "pi-review-page-"));
+	const bound = harness();
+	bound.register(() => rmSync(tree, { recursive: true, force: true }));
 	const opened = await openPage({
 		root: tree,
 		config: { ...DEFAULT_CONFIG, live: false },
 		session: "web-e2e-review",
-		mount: testMountSource(),
+		mount: bound.mount,
 		dropGraceMs: lifetime?.graceMs ?? 1500,
 		schedule,
 		onAbandoned: () => {
@@ -229,6 +224,7 @@ export async function mountReviewPage(
 		await opened.page.close();
 		rmSync(tree, { recursive: true, force: true });
 	};
+	bound.register(close);
 	return {
 		url,
 		at: (query) => {
@@ -323,12 +319,8 @@ export async function pushFrame(page: Page, frame: unknown): Promise<void> {
 }
 
 /** The fixture's page opened in a fresh tab, waited on its first paint. */
-async function openReviewPage(
-	browser: Browser,
-	fixture: ReviewPageFixture,
-	options: { stream?: boolean } = {},
-): Promise<Page> {
-	const page = await browser.newPage({ viewport: VIEWPORT, reducedMotion: "reduce" });
+async function openReviewPage(fixture: ReviewPageFixture, options: { stream?: boolean } = {}): Promise<Page> {
+	const page = await harness().newPage({ viewport: VIEWPORT, reducedMotion: "reduce" });
 	await page
 		.evaluate(() => {
 			const view = globalThis as unknown as {
@@ -347,7 +339,6 @@ async function openReviewPage(
 
 /** One fixture and a fresh tab: the page is closed with the fixture when the case ends. */
 export async function withReviewPage(
-	browser: Browser,
 	run: (page: Page, fixture: ReviewPageFixture) => Promise<void>,
 	options: SnapshotOptions = {},
 	seed: readonly SeedComment[] = [],
@@ -356,7 +347,7 @@ export async function withReviewPage(
 	lifetime?: { graceMs: number },
 ): Promise<void> {
 	const fixture = await mountReviewPage(options, seed, fileText, lifetime);
-	const page = await openReviewPage(browser, fixture, { stream: live });
+	const page = await openReviewPage(fixture, { stream: live });
 	try {
 		await run(page, fixture);
 	} finally {
@@ -404,12 +395,10 @@ interface FilePageOptions {
 
 /** The fixture's whole-file mode: the page opened, its whole mode drawn, and the case run. */
 export async function withFilePage(
-	browser: Browser,
 	run: (page: Page, fixture: ReviewPageFixture, token: string) => Promise<void>,
 	options: FilePageOptions,
 ): Promise<void> {
 	await withReviewPage(
-		browser,
 		async (page, fixture) => {
 			const token = await islandToken(page);
 			await page.goto(
@@ -444,12 +433,6 @@ export async function waitFor(predicate: () => boolean, budgetMs: number = REVIE
 		if (Date.now() - started >= budgetMs) throw new Error("waitFor timeout");
 		await new Promise<void>((resolve) => setTimeout(resolve, 5));
 	}
-}
-
-/** The browser a review suite drives. */
-export async function launchReviewBrowser(): Promise<Browser> {
-	if (REVIEW_CHROME === undefined) throw new Error("no browser on this machine: PI_CHROME names one");
-	return launchChrome(REVIEW_CHROME);
 }
 
 /** The sliver of the document a case's predicate reads. */

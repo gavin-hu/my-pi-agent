@@ -5,14 +5,11 @@
  * colour against a probe painted `var(--token)`, in both appearances, with no hex written here.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
+import { describe, expect, test } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
 import { WEB_THEME_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
-
-const CHROME = findChrome();
+import { harness } from "../../fixtures/test.ts";
 
 interface Painted {
 	plain: [string, string];
@@ -57,26 +54,11 @@ async function painted(page: Page, appearance: "dark" | "light"): Promise<Painte
 		};
 	}, appearance);
 }
-
-let browser: TestBrowser | undefined;
-let page: Page | undefined;
-
-describe.skipIf(CHROME === undefined)("a tone's paint (needs PI_CHROME)", () => {
-	beforeAll(async () => {
-		if (CHROME === undefined) return;
-		browser = await launchChrome(CHROME);
-		page = await browser.newPage({ viewport: { width: 640, height: 200 } });
-		await page.setContent(PAGE, { waitUntil: "load" });
-	}, HOOK_TIMEOUT_MS);
-
-	afterAll(async () => {
-		await page?.close();
-		await browser?.close();
-	});
-
+describe("a tone's paint", () => {
 	for (const appearance of ["dark", "light"] as const) {
 		test(`each tone paints its token, ${appearance}`, async () => {
-			if (page === undefined) throw new Error("the page was not opened");
+			const page = await harness().newPage({ viewport: { width: 640, height: 200 } });
+			await page.setContent(PAGE, { waitUntil: "load" });
 			const read = await painted(page, appearance);
 			for (const paint of PAINTS) {
 				expect(read[paint.id][0], `${paint.classes} in ${appearance}`).toBe(read[paint.id][1]);

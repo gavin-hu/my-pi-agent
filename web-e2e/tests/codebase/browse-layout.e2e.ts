@@ -6,26 +6,12 @@
  * `subject-behaviour.test.ts`.
  */
 
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Browser as TestBrowser, Page } from "@playwright/test";
-import { HOOK_TIMEOUT_MS } from "../../playwright.config.ts";
+import { describe, expect, test, harness } from "../../fixtures/test.ts";
+import type { Page } from "@playwright/test";
 import { type BrowseServer, browseRoot, mountBrowse } from "../../fixtures/browse.ts";
-import { findChrome, launchChrome } from "../../fixtures/chrome.ts";
 import { boxLeft, contentLeft, lineLefts, type Reading, rowBox, subjectReading } from "../../fixtures/dom.ts";
 
-const CHROME = findChrome();
-
-let browser: TestBrowser;
-
-beforeAll(async () => {
-	if (CHROME !== undefined) browser = await launchChrome(CHROME);
-}, HOOK_TIMEOUT_MS);
-
-afterAll(async () => {
-	await browser?.close();
-}, HOOK_TIMEOUT_MS);
-
-describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
+describe("the frame's breakpoints", () => {
 	const FOLD = 900;
 	const UNDER = 899;
 	const WARNING_MAX = 860;
@@ -156,7 +142,7 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 	async function frameAt(server: BrowseServer, view: "file" | "listing", width: number): Promise<Frame> {
 		const url =
 			view === "file" ? new URL("view/README.md", server.url).toString() : new URL("browse/", server.url).toString();
-		const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+		const page = await harness().newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(url, { waitUntil: "load" });
 			await page.waitForSelector(".bf-pane__column", { state: "visible" });
@@ -263,7 +249,7 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 	test("lets the prose fill the column and rests the fence on the same edge", async () => {
 		await withFrames(async (server) => {
 			const { columnLeft: columnAt, columnWidth: widthAt } = await frameAt(server, "file", WIDE);
-			const page = await browser.newPage({ viewport: { width: WIDE, height: 900 }, deviceScaleFactor: 1 });
+			const page = await harness().newPage({ viewport: { width: WIDE, height: 900 }, deviceScaleFactor: 1 });
 			try {
 				await page.goto(new URL("view/README.md", server.url).toString(), { waitUntil: "load" });
 				await page.waitForSelector(".bf-md > pre code", { state: "visible" });
@@ -282,7 +268,7 @@ describe.skipIf(CHROME === undefined)("the frame's breakpoints", () => {
 	});
 });
 
-describe.skipIf(CHROME === undefined)("a folded code row", () => {
+describe("a folded code row", () => {
 	const WIDE = 1280;
 	const BAND = 700;
 	const AT = 1;
@@ -291,7 +277,7 @@ describe.skipIf(CHROME === undefined)("a folded code row", () => {
 		'export const HEALTH = "http://127.0.0.1:8787/healthz?probe=gateway&verbose=false&upstream=payments&upstream=orders&upstream=identity&timeout=2500&retries=3&backoff=exponential&trace=all";';
 
 	async function leftsAt(server: BrowseServer, width: number): Promise<number[]> {
-		const page = await browser.newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+		const page = await harness().newPage({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(new URL("view/src/long.ts", server.url).toString(), { waitUntil: "load" });
 			await page.waitForSelector(ROW, { state: "attached" });
@@ -330,14 +316,14 @@ describe.skipIf(CHROME === undefined)("a folded code row", () => {
 	}
 });
 
-describe.skipIf(CHROME === undefined)("the identity row's subject", () => {
+describe("the identity row's subject", () => {
 	const WIDE = 1280;
 	const NARROW = 420;
 	const SUBJECT = ".bf-context--subject";
 	const AT_THE_HEAD_PX = 1;
 
 	async function subjectAt(server: BrowseServer, width: number): Promise<Reading> {
-		const page = await browser.newPage({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
+		const page = await harness().newPage({ viewport: { width, height: 800 }, deviceScaleFactor: 1 });
 		try {
 			await page.goto(server.url, { waitUntil: "load" });
 			await page.waitForSelector(SUBJECT, { state: "visible" });
@@ -359,18 +345,16 @@ describe.skipIf(CHROME === undefined)("the identity row's subject", () => {
 		}
 	}
 
-	test.skipIf(process.platform === "win32")(
-		"paints the path's slash at the head of the row, where the reader put it",
-		async () => {
-			await withSubjectServer(async (server) => {
-				const wide = await subjectAt(server, WIDE);
-				expect(wide.text).toBe(wide.title);
-				expect(wide.text.startsWith("/")).toBe(true);
-				expect(wide.clipped).toBe(0);
-				expect(Math.abs(wide.first - wide.run)).toBeLessThanOrEqual(AT_THE_HEAD_PX);
-			});
-		},
-	);
+	test("paints the path's slash at the head of the row, where the reader put it", async () => {
+		test.skip(process.platform === "win32", "POSIX paths only");
+		await withSubjectServer(async (server) => {
+			const wide = await subjectAt(server, WIDE);
+			expect(wide.text).toBe(wide.title);
+			expect(wide.text.startsWith("/")).toBe(true);
+			expect(wide.clipped).toBe(0);
+			expect(Math.abs(wide.first - wide.run)).toBeLessThanOrEqual(AT_THE_HEAD_PX);
+		});
+	});
 
 	test("keeps the head truncation the row exists for when the row is narrow", async () => {
 		await withSubjectServer(async (server) => {

@@ -55,10 +55,8 @@ jobs:
         run: bun run check
 
   # The rendered TUI and browser suites stay out of the three-OS check matrix:
-  # tui-e2e drives a headless frame, web-e2e needs a Chrome binary, and the pair
-  # takes minutes. One Linux runner covers both; ubuntu-latest ships Chrome at
-  # /usr/bin/google-chrome. The guard fails before running if Chrome is missing,
-  # so a skipped web suite cannot read as green.
+  # tui-e2e drives a headless frame, web-e2e drives Playwright's pinned Chromium,
+  # and the pair takes minutes. One Linux runner covers both.
   e2e:
     name: e2e (ubuntu-latest)
     if: github.event_name != 'schedule'
@@ -76,8 +74,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Require the browser web-e2e drives
-        run: test -x /usr/bin/google-chrome
+      - name: Install Playwright Chromium
+        run: bun run --filter web-e2e install:browsers --with-deps
 
       - name: Run e2e suites
         run: bun run e2e

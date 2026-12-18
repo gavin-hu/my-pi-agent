@@ -1,15 +1,14 @@
 /**
- * The web e2e board fixture: one temp store, the shipped page server and one fresh browser context.
+ * The web e2e board fixture: one temp store, the shipped page server and fresh test-scoped pages.
  *
- * Every case gets its own board, its own server and its own context/page, and cleans all three in
- * `afterEach`; only the browser process is shared by the file and closed in `afterAll`.
+ * Every case gets its own board, its own server and its own pages; the test harness releases the
+ * mounts, pages, stores and temp directories automatically.
  */
 
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Browser, BrowserContext } from "@playwright/test";
-import { serveHttp } from "@gavin-hu/pi-bytefly/extensions/serve/serve.ts";
+import type { BrowserContext } from "@playwright/test";
 import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
@@ -28,6 +27,7 @@ import { renderBoardPage } from "@gavin-hu/pi-bytefly-team/extensions/team/view/
 import { BoardPage } from "../pages/board.page.ts";
 import { VIEWPORT } from "../playwright.config.ts";
 import { CORE, LEAD, seedWorkingBoard } from "./board-fixture.ts";
+import { harness } from "./test.ts";
 
 export { CORE, LEAD };
 
@@ -148,31 +148,9 @@ export async function serveTeamBoard(options: ServeTeamBoardOptions): Promise<Se
 			}),
 		);
 	};
-	const origin = await serveHttp({ ports: [0] });
+	const servedMount = harness().mount;
 	const started = await createBoardServer({
-		mount: async (spec) => {
-			const mounted = origin.mount({
-				prefix: spec.prefix,
-				handler: spec.handler,
-				...(spec.maxBodyBytes === undefined ? {} : { maxBodyBytes: spec.maxBodyBytes }),
-				...(spec.idle === undefined ? {} : { idle: spec.idle }),
-				...(spec.timer === undefined ? {} : { timer: spec.timer }),
-				...(spec.retryMs === undefined ? {} : { retryMs: spec.retryMs }),
-			});
-			if (mounted === undefined) return { kind: "refused", reason: `${spec.prefix} is already served` };
-			return {
-				kind: "mounted",
-				mount: {
-					base: mounted.base,
-					origin: mounted.origin,
-					port: mounted.port,
-					release: async () => {
-						await mounted.release();
-						await origin.close();
-					},
-				},
-			};
-		},
+		mount: (spec) => servedMount(spec),
 		session: "web-e2e",
 		dirs: [join(store.dir, CARDS_DIR_NAME)],
 		page: async (tab) =>
@@ -191,14 +169,15 @@ export async function serveTeamBoard(options: ServeTeamBoardOptions): Promise<Se
 	if (started.kind === "refused") throw new Error(started.reason);
 	const server = started.server;
 	let closed = false;
+	const close = async (): Promise<void> => {
+		if (closed) return;
+		closed = true;
+		await server.close().catch(() => undefined);
+	};
+	harness().register(close);
 	return {
 		url: server.url,
-		close: async () => {
-			if (closed) return;
-			closed = true;
-			await server.close().catch(() => undefined);
-			await origin.close().catch(() => undefined);
-		},
+		close,
 	};
 }
 
@@ -345,6 +324,8 @@ export interface TeamBoardSession {
 	mutate: (id: string, op: Parameters<BoardStore["mutate"]>[1], actor: Actor, now?: number) => Promise<void>;
 	/** Reload the page and wait for its first frame, the per-case reset the old suites got from reuse(). */
 	reload: () => Promise<void>;
+	/** Stop the board server, dropping every open stream while leaving the page and store in place. */
+	stop: () => Promise<void>;
 	/** Open a fresh tab at `url` (default: this session's board), tracked and closed with the session. */
 	tab: (url?: string) => Promise<BoardPage>;
 	close: () => Promise<void>;
@@ -366,8 +347,11 @@ export interface TeamBoardOptions {
 }
 
 /** Open one fresh board the team suites drive, with the working seed by default. */
-export async function openTeamBoard(browser: Browser, options: TeamBoardOptions = {}): Promise<TeamBoardSession> {
+export async function openTeamBoard(options: TeamBoardOptions = {}): Promise<TeamBoardSession> {
+	const bound = harness();
 	const directory = mkdtempSync(join(tmpdir(), "web-e2e-"));
+	const removeDirectory = () => rmSync(directory, { recursive: true, force: true });
+	bound.register(removeDirectory);
 	mkdirSync(join(directory, "board"), { recursive: true });
 	const now = options.now ?? (() => NOW);
 	const store = createStore(join(directory, "board"), {
@@ -391,18 +375,26 @@ export async function openTeamBoard(browser: Browser, options: TeamBoardOptions 
 			...(options.retryMs === undefined ? {} : { retryMs: options.retryMs }),
 			...(options.watch === undefined ? {} : { watch: options.watch }),
 		});
-		const contexts: BrowserContext[] = [];
+		const pages: BoardPage[] = [];
 		const openAt = async (url: string): Promise<{ context: BrowserContext; page: BoardPage }> => {
-			const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: "reduce" });
-			contexts.push(context);
-			const page = new BoardPage(await context.newPage());
-			await page.goto(url);
-			await landed(page.page);
-			return { context, page };
+			const page = await bound.newPage({ viewport: VIEWPORT, reducedMotion: "reduce" });
+			const boardPage = new BoardPage(page);
+			pages.push(boardPage);
+			await boardPage.goto(url);
+			await landed(boardPage.page);
+			return { context: bound.context, page: boardPage };
 		};
 		const first = await openAt(served.url);
 		let clock = now();
 		let closed = false;
+		const close = async (): Promise<void> => {
+			if (closed) return;
+			closed = true;
+			for (const page of pages) await page.page.close().catch(() => undefined);
+			await served.close().catch(() => undefined);
+			removeDirectory();
+		};
+		bound.register(close);
 		return {
 			store,
 			directory,
@@ -423,24 +415,24 @@ export async function openTeamBoard(browser: Browser, options: TeamBoardOptions 
 				await first.page.page.reload({ waitUntil: "load" });
 				await landed(first.page.page);
 			},
-			tab: async (url) => (await openAt(url ?? served.url)).page,
-			close: async () => {
-				if (closed) return;
-				closed = true;
-				for (const context of contexts) await context.close().catch(() => undefined);
+			stop: async () => {
 				await served.close().catch(() => undefined);
-				rmSync(directory, { recursive: true, force: true });
 			},
+			tab: async (url) => (await openAt(url ?? served.url)).page,
+			close,
 		};
 	} catch (error) {
-		rmSync(directory, { recursive: true, force: true });
+		removeDirectory();
 		throw error;
 	}
 }
 
-/** Build one isolated board, serve its shipped page over loopback, and open a fresh browser context. */
-export async function openBoardSession(browser: Browser): Promise<BoardSession> {
+/** Build one isolated board, serve its shipped page over loopback, and open a fresh test page. */
+export async function openBoardSession(): Promise<BoardSession> {
+	const bound = harness();
 	const directory = mkdtempSync(join(tmpdir(), "web-e2e-"));
+	const removeDirectory = () => rmSync(directory, { recursive: true, force: true });
+	bound.register(removeDirectory);
 	mkdirSync(join(directory, "board"), { recursive: true });
 	const store = createStore(join(directory, "board"), {
 		root: "/Users/someone/my-pi-agent",
@@ -456,17 +448,25 @@ export async function openBoardSession(browser: Browser): Promise<BoardSession> 
 			now: () => clock,
 			display: { repo: store.name(), root: store.root(), where: store.where() },
 		});
-		const context = await browser.newContext({ viewport: VIEWPORT, reducedMotion: "reduce" });
-		const pageObject = new BoardPage(await context.newPage());
+		const page = await bound.newPage({ viewport: VIEWPORT, reducedMotion: "reduce" });
+		const pageObject = new BoardPage(page);
 		await pageObject.goto(served.url);
 		await landed(pageObject.page);
 		let closed = false;
+		const close = async (): Promise<void> => {
+			if (closed) return;
+			closed = true;
+			await pageObject.page.close().catch(() => undefined);
+			await served.close().catch(() => undefined);
+			removeDirectory();
+		};
+		bound.register(close);
 		return {
 			store,
 			directory,
 			ids,
 			page: pageObject,
-			context,
+			context: bound.context,
 			now: () => clock,
 			tick: (ms = 1000) => {
 				clock += ms;
@@ -477,16 +477,10 @@ export async function openBoardSession(browser: Browser): Promise<BoardSession> 
 				const result = await store.mutate(id, op, actor, when);
 				if (!result.ok) throw new Error(`mutating #${id}: ${result.error}`);
 			},
-			close: async () => {
-				if (closed) return;
-				closed = true;
-				await context.close().catch(() => undefined);
-				await served.close().catch(() => undefined);
-				rmSync(directory, { recursive: true, force: true });
-			},
+			close,
 		};
 	} catch (error) {
-		rmSync(directory, { recursive: true, force: true });
+		removeDirectory();
 		throw error;
 	}
 }
