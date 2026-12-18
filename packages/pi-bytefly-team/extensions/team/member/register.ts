@@ -12,6 +12,7 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { createRegister, createUnregister } from "../session/client.ts";
 import { registerCommands } from "./commands.ts";
@@ -39,6 +40,8 @@ function createDeferred(): TeamDeferred {
 /** Test seams: a window of its own, so a suite drives the doors without a repository. */
 export interface TeamDeps {
 	window?: TeamWindow;
+	/** Test seam: the repository identity the member window opens under, instead of asking git. */
+	repo?: StoreRepo;
 }
 
 export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): void {
@@ -46,7 +49,8 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): void {
 	// lands cards, and with `board` off, this still answers who is here (#1182).
 	if (!isExtensionEnabled("team")) return;
 	const deferred = createDeferred();
-	const session = deps.window ?? teamWindowFor(pi, { defer: deferred });
+	const session =
+		deps.window ?? teamWindowFor(pi, { defer: deferred, ...(deps.repo === undefined ? {} : { repo: deps.repo }) });
 	// One register for the tool and the command: a round's claim and `/team join` are two doors to the
 	// same team, and the command is a request over `pi.events` because it cannot call a tool.
 	const register = createRegister(pi);

@@ -13,8 +13,10 @@ import {
 	createExecRunner,
 	currentBranch,
 	hasCommits,
+	insideRepository,
 	repoRoot,
 	revParse,
+	type RepoHint,
 	type RunGit,
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { diffArgs, type DiffMode } from "./modes.ts";
@@ -30,6 +32,8 @@ export interface GitStatus {
 export type GitStatusProvider = () => Promise<GitStatus | undefined>;
 
 export interface GitStatusOptions {
+	/** Test seam: skip git outside a repository or when a suite says so. */
+	repo?: RepoHint;
 	/** How long a result is reused, in ms (default 2000). */
 	ttlMs?: number;
 	/** Wall-clock seam; defaults to the real clock. */
@@ -80,6 +84,7 @@ export function createGitStatus(
 	const runGit = createExecRunner(pi);
 
 	async function read(): Promise<GitStatus | undefined> {
+		if (options.repo?.fromGit === false || !insideRepository(root)) return undefined;
 		if (!(await repoRoot(runGit, root))) return undefined;
 		const branch = await currentBranch(runGit, root);
 		const head = branch ? undefined : (await revParse(runGit, root, "HEAD"))?.slice(0, 7);
@@ -118,6 +123,8 @@ export interface GitDiffProvider {
 }
 
 export interface GitDiffOptions {
+	/** Test seam: skip git outside a repository or when a suite says so. */
+	repo?: RepoHint;
 	/** How long the status list is reused, in ms (default 2000). */
 	ttlMs?: number;
 	/** Per-call git timeout in ms (default 4000). */
@@ -149,6 +156,7 @@ export function createGitDiff(
 	const run: RunGit = createExecRunner(pi, { timeoutMs: options.timeoutMs ?? 4000 });
 
 	async function read(): Promise<RepoState | undefined> {
+		if (options.repo?.fromGit === false || !insideRepository(root)) return undefined;
 		if (!(await repoRoot(run, root))) return undefined;
 		const status = await run(["status", "--porcelain=v1", "-z", "--untracked-files=all"], { cwd: root });
 		if (status.code !== 0) return undefined;

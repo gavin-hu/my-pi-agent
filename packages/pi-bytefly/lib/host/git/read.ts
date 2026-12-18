@@ -7,9 +7,35 @@
  * definition instead of re-implementing `rev-parse` or a log search.
  */
 
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createExecRunner, runGitOrThrow, type RunGit } from "./runner.ts";
+
+/** What a caller already knows about whether `cwd` names a repository. */
+export interface RepoHint {
+	/** `false` skips every git spawn; absent probes the filesystem first. */
+	fromGit?: boolean;
+}
+
+/**
+ * Whether `cwd` sits inside a repository, by walking ancestors for a `.git` entry.
+ *
+ * The probe exists so callers can skip a git spawn before asking git: a directory outside a
+ * repository has no `.git` anywhere above it, and a `git: false` fixture should perform zero git
+ * execs on its first open. A `GIT_DIR` or `GIT_WORK_TREE` in the environment overrides discovery,
+ * so the only safe answer there is to defer to git.
+ */
+export function insideRepository(cwd: string): boolean {
+	if (process.env.GIT_DIR || process.env.GIT_WORK_TREE) return true;
+	let dir = resolve(cwd);
+	for (;;) {
+		if (existsSync(join(dir, ".git"))) return true;
+		const parent = dirname(dir);
+		if (parent === dir) return false;
+		dir = parent;
+	}
+}
 
 /**
  * One read-only query, and the answer every one of them gives: git's trimmed stdout, or `undefined`
@@ -31,6 +57,7 @@ async function readQuietly(runGit: RunGit, cwd: string, args: string[]): Promise
 
 /** Absolute repository root containing `cwd`, or undefined when not a git repo. */
 export async function repoRoot(runGit: RunGit, cwd: string): Promise<string | undefined> {
+	if (!insideRepository(cwd)) return undefined;
 	const root = await readQuietly(runGit, cwd, ["rev-parse", "--show-toplevel"]);
 	if (root === undefined) return undefined;
 	// git prints forward slashes on Windows even for `--show-toplevel`, so resolve

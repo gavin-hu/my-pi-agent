@@ -16,6 +16,7 @@ import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { effectiveRealCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type { RepoHint } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import type { Launch } from "@gavin-hu/pi-bytefly/lib/surface/browser.ts";
 import type { Teardown } from "@gavin-hu/pi-bytefly/lib/host/teardown.ts";
 import type { ServeConfig } from "../config/browse.ts";
@@ -23,6 +24,8 @@ import type { PageReaders as RootReaders } from "../page.ts";
 import type { Page, PageOptions, PageOutcome, ReviewSeam } from "../page.ts";
 
 export interface FileBrowserDeps {
+	/** Test seam: skip git readers outside a repository or when a suite says so. */
+	repo?: RepoHint;
 	/** Override the server factory (tests). */
 	/** Open the session's page (tests replace it); the real one is the holder's `ensure`. */
 	createServer?: (options: import("../page.ts").PageOptions) => Promise<import("../page.ts").PageOutcome>;
@@ -170,9 +173,10 @@ export function browseDoor(
 	/** The page's read-only git readers for one root; a re-root rebuilds them. */
 	const readersFor = async (root: string): Promise<RootReaders> => {
 		const { createGitDiff, createGitStatus } = await import("../diff/repo.ts");
+		const repo = deps.repo === undefined ? {} : { repo: deps.repo };
 		return {
-			git: createGitStatus(pi, root),
-			diff: createGitDiff(pi, root),
+			git: createGitStatus(pi, root, repo),
+			diff: createGitDiff(pi, root, repo),
 		};
 	};
 

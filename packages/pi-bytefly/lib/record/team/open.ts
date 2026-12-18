@@ -24,12 +24,12 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { presenceDirFor } from "../board/path.ts";
 import { resolveEffectiveCwd } from "../../host/env.ts";
 import { adoptStoreDir } from "../store/adopt.ts";
-import { type RepoKey, repoIdFor, repoKeyFor, storeIdOf } from "../store/repo-key.ts";
+import { repoIdFor, repoKeyFor, storeIdOf } from "../store/repo-key.ts";
 import type { StoreRepo } from "../store/store-paths.ts";
 import { type TeamPaths, adoptionSources, teamDirFor, teamPaths } from "./root.ts";
 
 /** The repository shape this body needs: what a caller may have resolved already. */
-export type TeamRepo = Pick<RepoKey, "root" | "key"> & { fromGit?: boolean };
+export type TeamRepo = StoreRepo;
 
 /** Where the round's state is, once it has been opened. */
 export interface TeamLocation {
@@ -69,7 +69,8 @@ export async function openTeamStore(
 ): Promise<TeamLocation> {
 	const base = resolveEffectiveCwd(cwd);
 	const repo = options.repo ?? (await repoKeyFor(pi, base));
-	const id = storeIdOf(await repoIdFor(pi, base), repo.key);
+	// A seam that says `fromGit: false` is outside git by construction: no identity probe to spawn.
+	const id = storeIdOf(repo.fromGit === false ? {} : await repoIdFor(pi, base, repo), repo.key);
 	const dir = teamDirFor(agentDir, id);
 	for (const source of adoptionSources({ agentDir, id, key: repo.key })) {
 		const answer = await adoptStoreDir(source.from, dir, source.entries);
