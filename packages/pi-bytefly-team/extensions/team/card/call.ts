@@ -152,10 +152,10 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 		return { ok: false, result: refusal(action as AnyVerb, { label: verbs.tool }, known.error) };
 	}
 	const me = actorOf(known.value);
-	// The round's rule, answered once for both surfaces and before any argument is read: the tools are
-	// registered in every session (#1621), so a session on no team gets this sentence instead of a
-	// missing tool. It is the same sentence its description opens with — `notOnTeam` is the cause plus
-	// `JOIN_DOORS`, and the description is `ROUND_CLOSED` over the same constant — because a refusal that
+	// The round's rule, answered once for both surfaces and before any argument is read: membership
+	// hides the tools from the model (#1869), so a call that still arrives — in flight across a leave,
+	// or a direct call beside a hidden tool — gets this sentence instead of a missing tool. It carries
+	// the cause plus `JOIN_DOORS`, the same boundary its description opens on, because a refusal that
 	// only says no leaves a model guessing whether the tool is broken, forbidden, or waiting for a join.
 	//
 	// Keyed on the build, not the session: with no bus loaded there is no round to be on, so a build that

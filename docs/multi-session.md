@@ -23,9 +23,11 @@ loaded rather than waiting.
 ## A round, in order
 
 1. **Join.** `/team join <label>` puts a session on the team, and `/lead take` then seats it.
-   The `team`, `card` and `git` tools are in every session's list, open only to a member: until
-   the join, each call answers the door — `/team join <label>` — and a turn on no team says so in
-   its line. A join asks for `wake`, so a handoff or a sign starts an idle teammate's turn.
+   On a loaded bus the `card` and `team` tools stay hidden until the join lands: no `[BOARD]` line
+   and no turn-start board side effect runs before it, a stale call answers the door —
+   `/team join <label>` — and a leave or lapse withdraws the tools at the next run boundary. With no
+   bus loaded the board is solo and keeps `card`. A join asks for `wake`, so a handoff or a sign
+   starts an idle teammate's turn.
 2. **Put the work on the board.** `card add` lands a card in `backlog`, where nobody holds it.
 3. **Take one card.** `card take 4` moves it to `plan` for this session, or the lead hands it
    over with `card hand 4 to billing-core`.

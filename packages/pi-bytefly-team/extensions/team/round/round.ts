@@ -20,13 +20,12 @@ export const JOIN_LABEL = "`/team join <label>`";
 export const JOIN_DOORS = `${JOIN_LABEL}, or \`/lead take\` to hold the seat`;
 
 /**
- * What a surface says while this session is on no team: the rule, the consequence, and the door.
+ * What a surface says while this session is outside the team: the boundary and the door.
  *
- * The consequence is stated because it is checkable — "closed, `read` included" tells a reader what a
- * call would answer before it makes one — and because a bare prohibition leaves a model guessing
- * whether the tool is broken, forbidden, or merely quiet. It names the typed door and not the seat's,
- * which is the refusal's to add: a description is read on every request by every session, and the
- * short way in is the one a model that has never joined needs. One text for `board` and `card`, since
- * they are halves of one surface and a reader that met two wordings would have to work out why.
+ * On a loaded bus the tools stay out of the model's list until membership lands (#1869), so this is
+ * the stale call's refusal and the text a member reads; it names the typed door and not the seat's,
+ * which the refusal adds: a description is read on every request by every member, and the short way in
+ * is the one a model that has never joined needs. One text for `card` and `team`, since they are
+ * halves of one surface and a reader that met two wordings would have to work out why.
  */
-export const ROUND_CLOSED = `On a loaded bus, no team closes this surface, \`read\` included — ${JOIN_LABEL}; a solo board stays open.`;
+export const ROUND_CLOSED = `On a loaded bus, \`card\` and \`team\` stay hidden until this session joins — ${JOIN_LABEL}; a solo board stays open.`;

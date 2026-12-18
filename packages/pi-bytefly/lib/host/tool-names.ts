@@ -126,10 +126,10 @@ export const CARD_TOOL = "card";
 /**
  * The three tools the round offers, as a fact about the build rather than about a session.
  *
- * They are registered and active in every session (`PI_DISABLED_EXTENSIONS` is the only switch), so
- * this list is not a set anyone writes: it is what a page must name and what a proof reads when it
- * asks whether the documentation covers the round. `git` is in it because a joined session gets it, and
- * the round's two tools because they are its own work surface.
+ * `card` and `team` are registered inactive and reconciled with membership at every run boundary
+ * (#1869): a loaded-bus non-member has neither, a member has both, and a bus-less solo board keeps
+ * `card` alone. `git` is the base's own and stays active. This list is what a page must name and what
+ * a proof reads when it asks whether the documentation covers the round.
  */
 export const ROUND_TOOLS: readonly string[] = [TEAM_TOOL, CARD_TOOL, GIT_TOOL];
 
