@@ -14,8 +14,8 @@
  * `/board` asks for it, and `session_shutdown` closes it — so a session that never touches the
  * board writes nothing and binds nothing.
  *
- * The tools are the build's, not a session's (#1621): what closes the surface is the sentence
- * `extensions/team/round/round.ts` holds, and nothing here writes the model's tool list.
+ * The tools arrive with membership (#1869): `member/register.ts` reconciles the model's list from
+ * the live active set at every run boundary, while this half gates the turn line and the calls.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -51,6 +51,8 @@ export interface BoardDeps {
 	 * a suite that hands in `session` of its own carries the seam there instead.
 	 */
 	claims?: Claims;
+	/** Activate the member's tools immediately after `/lead take` lands a seat (#1869). */
+	activate?: (ctx: ExtensionContext) => Promise<void>;
 }
 
 /** The calls that can move the set of cards this session holds; the table's entries are disjoint. */
@@ -256,7 +258,10 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 				const { requestPlanLeave } = await import("@gavin-hu/pi-bytefly/lib/host/mode-entry.ts");
 				await requestPlanLeave(pi, ctx);
 			}
-			return (await lead(ctx)).acquire(ctx, { steal: options?.steal === true });
+			const answer = await (await lead(ctx)).acquire(ctx, { steal: options?.steal === true });
+			// A taken or renewed seat confirms membership, so the member's tools follow the lease.
+			if (answer.kind !== "refused") await deps.activate?.(ctx).catch(() => undefined);
+			return answer;
 		},
 		async drop(ctx) {
 			// The reconcile may have already stood the seat down — a lease another session took, a record
@@ -294,15 +299,6 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 			ctx.ui.notify(plainDoor(answer.text), answer.tone);
 		},
 	});
-
-	/**
-	 * Whether the board is open to this session: a build with no bus loaded is a solo board, and one
-	 * with a bus asks the roster. The fact is read once per part of a turn, beside the cards.
-	 *
-	 * This is the *line's* question, not the call's: the call is refused in `card/call.ts`, and a
-	 * refusal that a turn line also had to predict would be the two stories #1173 removed.
-	 */
-	const surfaceOpen = async (ctx: ExtensionContext): Promise<boolean> => !busLoaded(pi) || (await memberForGate(ctx));
 
 	/** Whether the first turn has read this session's cards, so later turns do not read them again. */
 	let read = false;
@@ -344,7 +340,10 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	const heldForGate = async (ctx: ExtensionContext): Promise<Card[] | undefined> =>
 		(await ownedForGate(ctx))?.filter((card) => card.lane !== "done");
 
-	/** Membership, read at most once per part of a turn: the gate's licence, not a set writer. */
+	/**
+	 * Membership, read at most once per part of a turn: the gate's licence and the turn line's gate,
+	 * not a set writer — `member/register.ts` owns the active list.
+	 */
 	const memberForGate = async (ctx: ExtensionContext): Promise<boolean> => {
 		if (memberNow !== undefined) return memberNow;
 		const { onTeam } = await deferred.join.get();
@@ -472,6 +471,11 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// and a peer's offer both land by the time the first write asks.
 		heldNow = undefined;
 		memberNow = undefined;
+		// On a loaded bus a session outside the team gets nothing from this surface: its tools are
+		// hidden by `member/register.ts`, and no turn-start side effect — stale-rule read, claim
+		// reconcile, ended sweep or dispatch — runs before membership. A solo board and a member
+		// keep the turn line below unchanged.
+		if (busLoaded(pi) && !(await memberForGate(ctx))) return undefined;
 		// The seat's line is paid every turn, because the round moves and the hatch has to be
 		// in front of the model before it meets a refusal. It replaces the once-per-session
 		// line rather than stacking with it: one `board-context` message is kept.
@@ -483,10 +487,6 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// cannot be read. It rides the line the turn already pays, so a lapsed seat is a fact the next
 		// `/lead` acts on rather than a silence.
 		const away = holding === undefined ? leadRuntime?.situation() : undefined;
-		// The line is drawn from membership, which is the fact the description's rule and the call's
-		// refusal also read: the tools are in every session's list, so this turn says whether the
-		// surface is open rather than whether a name exists.
-		const open = await surfaceOpen(ctx);
 		// The turn start's always-run side effects, before any branch returns: the seat pays its line
 		// every turn and a member pays it once, but the board's state — the stale-rule check, the
 		// claims and the dead-owner sweep — is the same work every turn for both.
@@ -515,23 +515,9 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 			// The line is dropped rather than carried when the read raised: it is paid every turn, and the
 			// door behind it (`team state`) is where a reader asked, so that is the refusal the error goes in.
 			const line = "error" in read ? undefined : lead.buildLeadContext(read.facts);
-			// The seat and the door in one message: this is the session whose work the withheld tool
-			// strands — it signs, reviews and lands — so it is the last one that may be told it holds
-			// a seat and not how to get the board back. A seat whose facts cannot be read still owes
-			// the door, and one whose tool is offered owes the door nothing.
-			// One read of the door, since the line decides twice whether it is drawn.
-			const door = context.doorContext();
-			const content = open ? line : line === undefined ? door : `${line}\n${door}`;
-			return content === undefined
+			return line === undefined
 				? undefined
-				: { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
-		}
-		// A closed surface, so this turn says where the door is: the line that keeps "no round here"
-		// from reading as "the tool is broken". It does not spend `read` — the door is paid every turn
-		// while the session is on no team, and the turn it joins still gets the card line.
-		if (!open) {
-			const content = away === undefined ? context.doorContext() : `seat: ${away}\n${context.doorContext()}`;
-			return { message: { customType: context.BOARD_CONTEXT_TYPE, content, display: false } };
+				: { message: { customType: context.BOARD_CONTEXT_TYPE, content: line, display: false } };
 		}
 		if (read && stale === undefined) return undefined;
 		const held = await heldForGate(ctx);
