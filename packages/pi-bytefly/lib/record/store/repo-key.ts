@@ -18,6 +18,7 @@ import { realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../../host/env.ts";
+import type { RepoHint } from "../../host/git/read.ts";
 
 /** Hex characters kept from the digest: collision-free in practice and short enough for a path. */
 export const REPO_KEY_LENGTH = 12;
@@ -92,15 +93,72 @@ function settingsRootOf(common: string | undefined, root: string): string {
 	return common !== undefined && basename(common) === ".git" ? dirname(common) : root;
 }
 
+/** The key the per-host repository memo lives under; `Symbol.for` shares it across module caches. */
+const REPO_MEMO_KEY = Symbol.for("@gavin-hu/my-pi-agent/repo-memo");
+
+/** The memo maps kept on one host object, never at module scope. */
+interface RepoMemo {
+	keys: Map<string, Promise<RepoKey>>;
+	ids: Map<string, Promise<RepoIdentity>>;
+}
+
+/** A host with this module's memo on it. */
+type RepoHost = Pick<ExtensionAPI, "exec"> & { [REPO_MEMO_KEY]?: RepoMemo };
+
+function memoOf(host: Pick<ExtensionAPI, "exec">): RepoMemo {
+	const writable = host as RepoHost;
+	writable[REPO_MEMO_KEY] ??= { keys: new Map(), ids: new Map() };
+	return writable[REPO_MEMO_KEY];
+}
+
+/** One load per key, remembered once it settles — a rejection is not. */
+function remember<T>(cache: Map<string, Promise<T>>, key: string, load: () => Promise<T>): Promise<T> {
+	const cached = cache.get(key);
+	if (cached !== undefined) return cached;
+	const pending = load().catch((error: unknown) => {
+		cache.delete(key);
+		throw error;
+	});
+	cache.set(key, pending);
+	return pending;
+}
+
+/** The memo key: canonical root, plus the hint that decides whether git may be asked at all. */
+function memoKey(cwd: string, hint: RepoHint | undefined): string {
+	const mode = hint?.fromGit === false ? "no-git" : hint?.fromGit === true ? "git" : "probe";
+	return `${canonical(cwd)}\u0000${mode}`;
+}
+
+/** The identity outside a repository, or when a seam said `fromGit: false`. */
+function noGitKey(cwd: string): RepoKey {
+	return { root: cwd, key: repoKeyOf(cwd), settingsRoot: cwd, fromGit: false };
+}
+
 /**
- * Resolve the repository identity for `cwd`.
+ * Resolve the repository identity for `cwd`, memoized per host and canonical root.
  *
  * Never throws: without git, or when a git call fails, the working directory is
- * the identity — which is what a caller outside a repository wants anyway.
+ * the identity — which is what a caller outside a repository wants anyway. A root with no `.git`
+ * ancestor and no `fromGit: true` hint never spawns git, and `fromGit: false` skips every spawn.
  */
-export async function repoKeyFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<RepoKey> {
+export async function repoKeyFor(
+	pi: Pick<ExtensionAPI, "exec">,
+	cwd: string,
+	hint?: RepoHint,
+): Promise<RepoKey> {
+	const memo = memoOf(pi);
+	return remember(memo.keys, memoKey(cwd, hint), () => resolveKey(pi, cwd, hint));
+}
+
+async function resolveKey(
+	pi: Pick<ExtensionAPI, "exec">,
+	cwd: string,
+	hint: RepoHint | undefined,
+): Promise<RepoKey> {
+	if (hint?.fromGit === false) return noGitKey(cwd);
 	try {
-		const { createExecRunner, gitCommonDir, repoRoot } = await import("../../host/git/index.ts");
+		const { createExecRunner, gitCommonDir, insideRepository, repoRoot } = await import("../../host/git/index.ts");
+		if (hint?.fromGit !== true && !insideRepository(cwd)) return noGitKey(cwd);
 		const run = createExecRunner(pi);
 		const [common, root] = await Promise.all([gitCommonDir(run, cwd), repoRoot(run, cwd)]);
 		if (root)
@@ -108,7 +166,7 @@ export async function repoKeyFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): P
 	} catch {
 		// Fall through: no git, or a git call that failed, is the same answer here.
 	}
-	return { root: cwd, key: repoKeyOf(cwd), settingsRoot: cwd, fromGit: false };
+	return noGitKey(cwd);
 }
 
 // --- The identity two machines share -----------------------------------------
@@ -190,10 +248,28 @@ export interface RepoIdentity {
  * git calls per resolution is what a store that is already local must not pay. A git that cannot
  * start, a repository with no remote and an unborn history all answer the same way — `none` —
  * which is the one state #770 and #771 have to branch on rather than invent an id for.
+ *
+ * Memoized per host and canonical root, and gated by the same probe as `repoKeyFor`: a directory
+ * outside a repository, or a seam saying `fromGit: false`, answers `none` with no git spawn.
  */
-export async function repoIdFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<RepoIdentity> {
+export async function repoIdFor(
+	pi: Pick<ExtensionAPI, "exec">,
+	cwd: string,
+	hint?: RepoHint,
+): Promise<RepoIdentity> {
+	const memo = memoOf(pi);
+	return remember(memo.ids, memoKey(cwd, hint), () => resolveId(pi, cwd, hint));
+}
+
+async function resolveId(
+	pi: Pick<ExtensionAPI, "exec">,
+	cwd: string,
+	hint: RepoHint | undefined,
+): Promise<RepoIdentity> {
+	if (hint?.fromGit === false) return { source: "none" };
 	try {
-		const { createExecRunner, remoteUrl, rootCommit } = await import("../../host/git/index.ts");
+		const { createExecRunner, insideRepository, remoteUrl, rootCommit } = await import("../../host/git/index.ts");
+		if (hint?.fromGit !== true && !insideRepository(cwd)) return { source: "none" };
 		const run = createExecRunner(pi);
 		const remote = await remoteUrl(run, cwd);
 		const fromRemote = remote === undefined ? undefined : repoIdOf(remote);
