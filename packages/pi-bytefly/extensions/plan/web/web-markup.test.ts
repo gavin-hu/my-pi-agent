@@ -6,10 +6,16 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
+import { MARKDOWN_SHAPE } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
+import { MARKDOWN_VIEW_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
 import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
+import { WEB_COMMENTS_JS } from "./web-comments.ts";
+import { WEB_COMPOSER_JS } from "./web-composer.ts";
 import { VIEW_NOTES, reviewNote as viewNote } from "./web-note.ts";
 import { renderFacts, WEB_OUTLINE_JS } from "./web-outline.ts";
 import { REVIEW_CSS, renderReviewPage, type ReviewPageData } from "./web-page.ts";
+import { WEB_PLAN_JS, type PlanRenderDeps } from "./web-plan.ts";
+import { reviewPageData } from "./web-payload.ts";
 
 /** Where a rail part starts in the page, which is the whole of what its order is. */
 const at = (html: string, part: string): number => {
@@ -189,6 +195,15 @@ describe("the rail's markup and rules", () => {
 		expect(html).not.toContain("What to show");
 	});
 
+	test("draws the switch's caption on a viewer's page too", () => {
+		// The caption names the document this reader is looking at, so a viewer gets it too:
+		// both roles' rails are one order, and only the facts differ.
+		const viewer = reviewPage({ role: "viewer", canApprove: false });
+		expect(viewer).toContain('<p class="bf-tabs__label" id="review-view-label">Show in the plan</p>');
+		expect(viewer).toContain('id="review-view" role="group" aria-labelledby="review-view-label"');
+		expect(viewer).toContain('"role":"viewer"');
+	});
+
 	test("gives the three fact rows one geometry", () => {
 		// The rows share one geometry — a whole label and a value flush right on one line; the rendered
 		// heights are a browser's to say.
@@ -335,5 +350,437 @@ describe("the switch's sentences", () => {
 		expect(viewNote("all", { shown: 4, hidden: 0 })).toBe("");
 		expect(viewNote("changed", { shown: 3, hidden: 1 })).toBe("Showing 3 of 4 blocks — 1 hidden");
 		expect(viewNote("comments", { shown: 4, hidden: 0, empty: "headings" })).toBe(VIEW_NOTES.comments.headings);
+	});
+});
+
+/** A node built for the shipped comment, composer-row and plan fragments in Bun. */
+interface FakeFragmentNode {
+	tag: string;
+	className: string;
+	textContent: string | null;
+	hidden: boolean;
+	href: string;
+	title: string;
+	id: string;
+	style: { height: string };
+	children: FakeFragmentNode[];
+	attributes: Map<string, string>;
+	classList: {
+		add(name: string): void;
+		remove(name: string): void;
+		toggle(name: string, on?: boolean): void;
+	};
+	setAttribute(name: string, value: string): void;
+	getAttribute(name: string): string | null;
+	removeAttribute(name: string): void;
+	appendChild(child: FakeFragmentNode): void;
+	replaceChildren(): void;
+	querySelector(selector: string): FakeFragmentNode | null;
+	querySelectorAll(selector: string): FakeFragmentNode[];
+	addEventListener(type: string, listener: (event: { target?: unknown }) => void): void;
+	click(): void;
+	contains(other: unknown): boolean;
+}
+
+function fakeFragmentNode(tag: string, className?: string): FakeFragmentNode {
+	const node: FakeFragmentNode = {
+		tag,
+		className: className ?? "",
+		textContent: null,
+		hidden: false,
+		href: "",
+		title: "",
+		id: "",
+		style: { height: "" },
+		children: [],
+		attributes: new Map<string, string>(),
+		classList: {
+			add(name: string) {
+				if (!node.className.split(/\s+/).includes(name)) {
+					node.className = node.className === "" ? name : `${node.className} ${name}`;
+				}
+			},
+			remove(name: string) {
+				node.className = node.className
+					.split(/\s+/)
+					.filter((part) => part !== "" && part !== name)
+					.join(" ");
+			},
+			toggle(name: string, on?: boolean) {
+				const has = node.className.split(/\s+/).includes(name);
+				const want = on ?? !has;
+				if (want === has) return;
+				if (want) node.classList.add(name);
+				else node.classList.remove(name);
+			},
+		},
+		setAttribute(name: string, value: string) {
+			node.attributes.set(name, value);
+		},
+		getAttribute(name: string) {
+			return node.attributes.get(name) ?? null;
+		},
+		removeAttribute(name: string) {
+			node.attributes.delete(name);
+		},
+		appendChild(child: FakeFragmentNode) {
+			node.children.push(child);
+		},
+		replaceChildren() {
+			node.children = [];
+		},
+		querySelector() {
+			return null;
+		},
+		querySelectorAll() {
+			return [];
+		},
+		addEventListener() {},
+		click() {},
+		contains(other: unknown) {
+			if (other === node) return true;
+			return node.children.some((child) => child.contains(other));
+		},
+	};
+	return node;
+}
+
+function fakeFragmentElement(tag: string, className?: string, text?: string | null): FakeFragmentNode {
+	const node = fakeFragmentNode(tag, className);
+	if (text !== undefined && text !== null) node.textContent = String(text);
+	return node;
+}
+
+function fragmentDescendants(root: FakeFragmentNode): FakeFragmentNode[] {
+	const out: FakeFragmentNode[] = [];
+	const walk = (node: FakeFragmentNode): void => {
+		for (const child of node.children) {
+			out.push(child);
+			walk(child);
+		}
+	};
+	walk(root);
+	return out;
+}
+
+function fragmentWithClass(root: FakeFragmentNode, name: string): FakeFragmentNode[] {
+	return fragmentDescendants(root).filter((node) => node.className.split(/\s+/).includes(name));
+}
+
+function fragmentOnly(nodes: readonly FakeFragmentNode[], what: string): FakeFragmentNode {
+	const node = nodes[0];
+	if (node === undefined) throw new Error(`no ${what} was drawn`);
+	return node;
+}
+
+type CommentCards = (box: FakeFragmentNode, list: readonly Record<string, unknown>[]) => void;
+type CommentUnplaced = (container: FakeFragmentNode, list: readonly Record<string, unknown>[]) => void;
+
+function shippedCommentCards(role = "owner"): { renderCommentCards: CommentCards; renderUnplaced: CommentUnplaced } {
+	return new Function(
+		"el",
+		"role",
+		`${WEB_COMMENTS_JS}\nreturn { renderCommentCards: renderCommentCards, renderUnplaced: renderUnplaced };`,
+	)(fakeFragmentElement, role) as {
+		renderCommentCards: CommentCards;
+		renderUnplaced: CommentUnplaced;
+	};
+}
+
+interface ShippedIntentRow {
+	el: FakeFragmentNode;
+	state: { intent: string; scope: string };
+}
+
+type IntentCopy = (intent: string) => { obligation: string; add: string; hint: string };
+
+function shippedComposerRow(): {
+	intentRow: (intent?: string, scope?: string, onChange?: (intent: string, scope: string) => void) => ShippedIntentRow;
+	intentCopy: IntentCopy;
+} {
+	return new Function("el", `${WEB_COMPOSER_JS}\nreturn { intentRow: intentRow, intentCopy: intentCopy };`)(
+		fakeFragmentElement,
+	) as {
+		intentRow: (
+			intent?: string,
+			scope?: string,
+			onChange?: (intent: string, scope: string) => void,
+		) => ShippedIntentRow;
+		intentCopy: IntentCopy;
+	};
+}
+
+function shippedPlanFrame(): (deps: PlanRenderDeps, watch: () => null, previousWatch: null) => null {
+	return (
+		new Function("el", `${WEB_PLAN_JS}\nreturn { renderPlanFrame: renderPlanFrame };`)(fakeFragmentElement) as {
+			renderPlanFrame: (deps: PlanRenderDeps, watch: () => null, previousWatch: null) => null;
+		}
+	).renderPlanFrame;
+}
+
+describe("the note card's markup", () => {
+	test("names a stored refine's reach and a decline's reason on the card", () => {
+		const box = fakeFragmentNode("div");
+		const { renderCommentCards } = shippedCommentCards();
+		renderCommentCards(box, [
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "context",
+				text: "cut it to a sentence",
+				line: 3,
+				intent: "refine",
+				scope: "section",
+				outcome: { state: "declined", rev: "3", reason: "would drop the fallback path" },
+			},
+		]);
+		const card = fragmentOnly(box.children, "card");
+		expect(card.getAttribute("data-outcome")).toBe("declined");
+		expect(fragmentOnly(fragmentWithClass(card, "bf-note__intent"), "intent chip").textContent).toBe(
+			"REFINE \u00b7 this section",
+		);
+		expect(fragmentOnly(fragmentWithClass(card, "bf-note__outcome"), "outcome line").textContent).toBe(
+			"declined in rev 3: would drop the fallback path",
+		);
+	});
+
+	test("prints an answered ask's words under its own state", () => {
+		const box = fakeFragmentNode("div");
+		const { renderCommentCards } = shippedCommentCards();
+		renderCommentCards(box, [
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "context",
+				text: "is the burst 10/s?",
+				line: 3,
+				intent: "ask",
+				outcome: { state: "answered", rev: "4", reason: "ten tokens, the burst case" },
+			},
+		]);
+		const card = fragmentOnly(box.children, "card");
+		expect(card.getAttribute("data-outcome")).toBe("answered");
+		expect(fragmentOnly(fragmentWithClass(card, "bf-note__intent"), "intent chip").textContent).toBe("ASK");
+		expect(fragmentOnly(fragmentWithClass(card, "bf-note__outcome"), "outcome line").textContent).toBe(
+			"answered in rev 4: ten tokens, the burst case",
+		);
+	});
+
+	test("states an applied note's revision and leaves a plain note unmarked", () => {
+		const box = fakeFragmentNode("div");
+		const { renderCommentCards } = shippedCommentCards();
+		renderCommentCards(box, [
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "context",
+				text: "name the ceiling",
+				line: 3,
+				intent: "refine",
+				scope: "block",
+				outcome: { state: "applied", rev: "3" },
+			},
+			{ at: "2026-12-09T10:00:00.000Z", section: "context", text: "and say what it answers with", line: 3 },
+		]);
+		const refined = fragmentOnly(box.children.slice(0, 1), "refined card");
+		const plain = fragmentOnly(box.children.slice(1), "plain card");
+		expect(fragmentOnly(fragmentWithClass(refined, "bf-note__outcome"), "outcome line").textContent).toBe(
+			"applied in rev 3",
+		);
+		expect(fragmentWithClass(plain, "bf-note__intent")).toHaveLength(0);
+		expect(fragmentWithClass(plain, "bf-note__outcome")).toHaveLength(0);
+		expect(plain.getAttribute("data-outcome")).toBeNull();
+		expect(fragmentOnly(fragmentWithClass(plain, "bf-comment__body"), "plain body").textContent).toBe(
+			"and say what it answers with",
+		);
+	});
+
+	test("draws notes whose section the plan lost in one orphan box with the record intact", () => {
+		const container = fakeFragmentNode("div");
+		const { renderUnplaced } = shippedCommentCards();
+		renderUnplaced(container, [{ at: "2026-12-09T10:00:00.000Z", section: "verification", text: "ten pass?" }]);
+		const box = fragmentOnly(container.children, "orphan box");
+		expect(box.className).toContain("bf-comments--orphans");
+		expect(box.getAttribute("role")).toBe("list");
+		expect(box.getAttribute("aria-label")).toBe("Notes on a section this plan no longer has");
+		expect(fragmentOnly(box.children, "orphan head").textContent).toContain("no longer has");
+		expect(fragmentOnly(fragmentWithClass(box, "bf-comment__body"), "orphan body").textContent).toBe("ten pass?");
+	});
+});
+
+describe("the composer's kind row markup", () => {
+	test("opens on a note with the table's words and no scope control", () => {
+		const row = shippedComposerRow();
+		const made = row.intentRow(undefined, undefined, undefined);
+		expect(made.state).toEqual({ intent: "note", scope: "section" });
+		const radios = fragmentWithClass(made.el, "bf-intent");
+		expect(radios.map((radio) => radio.getAttribute("data-intent"))).toEqual(["note", "ask"]);
+		expect(radios.map((radio) => radio.textContent)).toEqual(["Note", "Ask"]);
+		expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual(["true", "false"]);
+		const group = fragmentOnly(fragmentWithClass(made.el, "bf-intents__kinds"), "radio group");
+		expect(group.getAttribute("role")).toBe("radiogroup");
+		expect(group.getAttribute("aria-label")).toBe("What this note is");
+		expect(fragmentOnly(fragmentWithClass(made.el, "bf-intents__gloss"), "gloss").textContent).toBe(
+			"an argument, which the agent weighs before it revises.",
+		);
+		expect(fragmentWithClass(made.el, "bf-scope")).toHaveLength(0);
+		expect(row.intentCopy("note").add).toBe("Add note");
+		expect(row.intentCopy("note").hint).toContain("Leave a note");
+	});
+});
+
+describe("the plan's block controls", () => {
+	test("offers a comment control only on blocks filed under a section", () => {
+		const renderPlanFrame = shippedPlanFrame();
+		const plan = fakeFragmentNode("div");
+		const watched = renderPlanFrame(
+			{
+				planEl: plan as unknown as ClientNode,
+				outlineList: null,
+				focused: null,
+				blocks: () => [
+					{ start: 0, kind: "heading", lines: ["# Add rate limiting"], text: "Add rate limiting" },
+					{ start: 1, kind: "paragraph", lines: ["Start with the token bucket."], section: "context" },
+				],
+				notes: () => [],
+				activeIndex: () => -1,
+				setActiveIndex: () => {},
+				pendingQuote: () => null,
+				clearPendingQuote: () => {},
+				renderBlock: () => {},
+				renderComments: () => {},
+				renderUnplaced: () => {},
+				selectionIn: () => "",
+				open: () => {},
+				facts: () => {},
+				updateState: () => {},
+			},
+			() => null,
+			null,
+		);
+		expect(watched).toBeNull();
+		const blocks = fragmentWithClass(plan, "bf-block");
+		expect(blocks.map((block) => block.getAttribute("data-line"))).toEqual(["0", "1"]);
+		expect(fragmentWithClass(fragmentOnly(blocks.slice(0, 1), "heading block"), "bf-block__add")).toHaveLength(0);
+		expect(fragmentWithClass(fragmentOnly(blocks.slice(1, 2), "paragraph block"), "bf-block__add")).toHaveLength(1);
+	});
+});
+
+describe("the page's layout rules", () => {
+	test("sets a comment field at 16px, so a phone does not zoom on focus", () => {
+		// The kit's textarea inherits the document's 15px body size; the page names the one size a
+		// field on a phone needs, or iOS zooms the whole page on focus.
+		expect(REVIEW_CSS).toContain(".bf-composer .bf-textarea,.bf-comment .bf-textarea{font-size:16px}");
+	});
+
+	test("sizes a row's proof at its fit-content cap, and the band on the document's measure", () => {
+		// The rule first: the proof's track is its own text's width up to a 42% cap, while the two rows
+		// that are not a claim beside a proof — a mark's column, and the phone's single column stated
+		// later so it wins — keep their shapes.
+		expect(REVIEW_CSS).toContain("grid-template-columns:minmax(0,1fr) fit-content(42%)");
+		expect(REVIEW_CSS).toContain('[data-primitive="by-mark"]{grid-template-columns:1.2em minmax(0,1fr)');
+		expect(REVIEW_CSS).toContain(".bf-row{grid-template-columns:minmax(0,1fr);row-gap:2px}");
+	});
+
+	test("prints the band on the document's edge, where the body prints", () => {
+		// On paper the blocks zero their gutter and the threads zero theirs; the band takes the same
+		// cut in the print block, so a printed promise does not sit right of the body it belongs to.
+		expect(REVIEW_CSS).toContain("@media print{");
+		expect(REVIEW_CSS).toContain(".bf-review>.bf-block{padding:0 0 6px}");
+		expect(REVIEW_CSS).toContain(".bf-promise{padding:0 0 var(--space-3)}");
+	});
+
+	test("reads the section line without a width cap, and clips at the row", () => {
+		// The line takes the row it is in; the old 24ch cap left ~600px empty beside it, and the row
+		// clips its own overflow rather than letting the section push the verbs off the header.
+		expect(REVIEW_CSS).toContain(
+			"#reading-section{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;",
+		);
+		expect(REVIEW_CSS).not.toContain("max-width:24ch");
+	});
+
+	test("hangs a file group's head inside the row it opens, with the island's count", () => {
+		// A child of the row's own block, not a block beside it: a view that hides the row hides the
+		// head. The count is the island's, not a second count the browser makes.
+		const interleaved = [
+			"# Curate the fixtures",
+			"",
+			"## Files",
+			"",
+			"- + `packages/pi-bytefly/lib/record/board/card.ts`",
+			"- ~ `packages/pi-bytefly/lib/record/board/query.ts`",
+			"- − `packages/pi-bytefly/lib/record/board/pile.ts`",
+			"- + `packages/pi-bytefly/lib/record/board/sign.ts`",
+			"- ~ `packages/pi-bytefly/lib/record/board/mark.ts`",
+			"",
+			"## Notes",
+			"",
+			"Prose after the section.",
+			"",
+		].join("\n");
+		const { blocks } = reviewPageData({
+			base: "",
+			path: "~/.pi/agent/plans/probe/curate.md",
+			content: interleaved,
+			caller: { role: "owner" },
+			token: "tok",
+			canApprove: true,
+		});
+		const renderPlanFrame = shippedPlanFrame();
+		const plan = fakeFragmentNode("div");
+		renderPlanFrame(
+			{
+				planEl: plan as unknown as ClientNode,
+				outlineList: null,
+				focused: null,
+				blocks: () => blocks,
+				notes: () => [],
+				activeIndex: () => -1,
+				setActiveIndex: () => {},
+				pendingQuote: () => null,
+				clearPendingQuote: () => {},
+				renderBlock: () => {},
+				renderComments: () => {},
+				renderUnplaced: () => {},
+				selectionIn: () => "",
+				open: () => {},
+				facts: () => {},
+				updateState: () => {},
+			},
+			() => null,
+			null,
+		);
+		const drawn = fragmentWithClass(plan, "bf-block").flatMap((block) =>
+			fragmentWithClass(block, "bf-filegroup").map((head) => ({
+				text: `${fragmentOnly(fragmentWithClass(head, "bf-filegroup__label"), "label").textContent}${fragmentOnly(fragmentWithClass(head, "bf-filegroup__count"), "count").textContent}`,
+				line: block.getAttribute("data-line"),
+			})),
+		);
+		expect(drawn.map((head) => head.text)).toEqual(["added2", "changed2", "removed1"]);
+		// The first head names the group on the row the plan wrote first for that mark.
+		expect(drawn[0]?.line).toBe("4");
+	});
+});
+
+describe("the review's step list and keys sheet", () => {
+	test("draws a step as the kit's task item, checked or not, one item per block", () => {
+		// The walk's vocabulary is the kit's: one class for both task states, its drawn checkbox, and
+		// the disabled/checked attributes that make a done step read as done without being editable.
+		expect(MARKDOWN_SHAPE.task).toEqual({ item: "task", check: "md-check" });
+		expect(MARKDOWN_VIEW_JS).toContain("cell.className = shape.task.item;");
+		expect(MARKDOWN_VIEW_JS).toContain('var check = el("input", shape.task.check);');
+		expect(MARKDOWN_VIEW_JS).toContain('check.setAttribute("disabled", "");');
+		expect(MARKDOWN_VIEW_JS).toContain('if (done) check.setAttribute("checked", "");');
+		// A split ordered list keeps its marker's number on the item rather than converting the marker.
+		expect(MARKDOWN_VIEW_JS).toContain("parseInt(String(item.marker), 10)");
+		expect(WEB_PLAN_JS).toContain('wrap.setAttribute("data-run-end", "1")');
+		// One block per list item, so a comment points at a step rather than at a list.
+		expect(WEB_PLAN_JS).toContain('if (block.kind === "list" && !nextIsList(index))');
+	});
+
+	test("keeps the keys sheet as the page's one keymap, with no hint line left behind", () => {
+		const html = reviewPage();
+		expect(html).not.toContain("review-hints");
+		expect(html).toContain('id="keys-dialog"');
+		expect(html).toContain("Next and previous block with a comment");
+		expect(html).toContain("Show everything, what changed, or the comments");
+		expect((html.match(/class="bf-kbd"/g) ?? []).length).toBeGreaterThanOrEqual(6);
 	});
 });

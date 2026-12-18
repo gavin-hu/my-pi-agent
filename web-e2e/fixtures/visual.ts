@@ -88,6 +88,10 @@ export async function settle(page: Page, theme: VisualTheme): Promise<void> {
 				};
 				head: { appendChild(node: unknown): void };
 				createElement(name: string): { textContent: string | null };
+				getElementById(id: string): {
+					querySelector(selector: string): { textContent: string | null } | null;
+					setAttribute(name: string, value: string): void;
+				} | null;
 			};
 			sessionStorage?: { clear(): void };
 			localStorage?: { clear(): void; setItem(key: string, value: string): void };
@@ -101,6 +105,16 @@ export async function settle(page: Page, theme: VisualTheme): Promise<void> {
 		style.textContent =
 			"*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
 		view.document.head.appendChild(style);
+		// The theme toggle's glyph is painted at boot from the system/storage state; align it with the
+		// appearance this capture sets after load so the icon does not depend on the host's system theme.
+		const toggle = view.document.getElementById("theme-toggle");
+		const glyph = toggle?.querySelector(".theme-glyph");
+		if (glyph !== null && glyph !== undefined) glyph.textContent = appearance === "light" ? "\u2600" : "\u263E";
+		if (toggle !== null && toggle !== undefined) {
+			const label = appearance === "light" ? "Switch to dark theme" : "Switch to light theme";
+			toggle.setAttribute("aria-label", label);
+			toggle.setAttribute("title", label);
+		}
 	}, theme);
 	await page.evaluate(() => {
 		const view = globalThis as unknown as {

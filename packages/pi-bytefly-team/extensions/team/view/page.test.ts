@@ -59,6 +59,10 @@ describe("the toolbar", () => {
 		expect(odd).toContain('title="/tmp/&quot;x&quot;"');
 		expect(odd).toContain("<bdi>a&amp;b</bdi>");
 		expect(BOARD_CLIENT_JS).toContain('(repo.querySelector("bdi") || repo).textContent = view.repo;');
+		// The head names the board's subject and nothing about the session serving it.
+		expect(page).not.toContain('id="board-me"');
+		const header = page.slice(page.indexOf("<header"), page.indexOf("</header>"));
+		expect(header).not.toContain("team-lead");
 	});
 });
 
@@ -75,6 +79,7 @@ describe("the bar under it", () => {
 			expect(bar, id).toContain(id);
 		}
 		expect(bar.indexOf('id="board-quick-open"')).toBeGreaterThan(bar.indexOf('id="board-progress"'));
+		expect(BOARD_CSS).toContain(".board-bar{justify-content:space-between}");
 	});
 
 	test("keeps the done meter at every width", () => {
@@ -105,6 +110,21 @@ describe("the Team tab's label maps", () => {
 			expect(BOARD_CLIENT_JS).toContain(`var ${map} = labelMap();`);
 			expect(BOARD_CLIENT_JS).not.toContain(`var ${map} = {};`);
 		}
+	});
+});
+
+describe("the Team tab's captions", () => {
+	test("names the columns from one caption rule, with the lane's mark and the seat's own title", () => {
+		expect(BOARD_CLIENT_JS).toContain('slot.appendChild(board.captionOf("Agents", agents.length, "agent"));');
+		expect(BOARD_CLIENT_JS).toContain(
+			'slot.appendChild(board.captionOf(mine ? "Needs you" : "Waiting", total, "ask", decisions.length + human.length));',
+		);
+		expect(BOARD_CLIENT_JS).toContain('var head = el("h2", "bf-section__cap");');
+		expect(BOARD_CLIENT_JS).toContain("board.headDot(head);");
+		expect(BOARD_CLIENT_JS).toContain('var dot = el("span", "bf-lane__dot", "\\u25a0");');
+		expect(BOARD_CLIENT_JS).toContain(
+			'head.setAttribute("aria-label", text + ", " + (filtered ? count + " of " + plural(total, noun) : plural(count, noun)));',
+		);
 	});
 });
 

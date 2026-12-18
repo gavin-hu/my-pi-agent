@@ -34,6 +34,7 @@ async function capture(cell: VisualCell): Promise<void> {
 	const session: TeamBoardSession = await openTeamBoard({
 		now: clock.now,
 		seed: seedWorkingBoard,
+		display: { repo: "my-pi-agent", root: "/Users/someone/my-pi-agent", where: "~/.pi/agent/board/visual" },
 		...(bus === undefined ? {} : { bus }),
 	});
 	const raw = session.page.page;
