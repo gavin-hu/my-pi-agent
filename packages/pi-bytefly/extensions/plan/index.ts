@@ -22,6 +22,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { fileURLToPath } from "node:url";
 import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
 import type { CardLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { assertDeferredPresent } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
@@ -310,6 +311,8 @@ export interface PlanDeps {
 	 * refusal, which stops `start` before it would open a browser.
 	 */
 	mount?: MountSource;
+	/** Test seam: the repository identity the plan store and sweeps open under. */
+	repo?: StoreRepo;
 }
 
 export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
@@ -326,7 +329,10 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	// tier pays nothing for the dialog and the extension's static graph keeps its budget.
 	let askGate: Promise<AskGate> | undefined;
 	const ask = (): Promise<AskGate> => (askGate ??= import("./ask.ts").then((module) => module.createAskGate(pi)));
-	const runtime = createPlanRuntime(pi, policy, { entryPath: extensionEntryPath() });
+	const runtime = createPlanRuntime(pi, policy, {
+		entryPath: extensionEntryPath(),
+		...(deps.repo === undefined ? {} : { repo: deps.repo }),
+	});
 	// The retention rule, loaded by the first request that needs it: a `context`
 	// filter is not a surface a session start should pay for.
 	let retention: Promise<typeof import("@gavin-hu/pi-bytefly/lib/host/notice.ts")> | undefined;
@@ -440,7 +446,12 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		const { deferred } = runtime;
 		void deferred.prune
 			.get()
-			.then((prune) => prune.sweepQuietly(pi, cwd, { deferred }))
+			.then((prune) =>
+				prune.sweepQuietly(pi, cwd, {
+					deferred,
+					...(runtime.repo === undefined ? {} : { repo: runtime.repo }),
+				}),
+			)
 			.catch(() => undefined);
 		// A landing closes a plan through an event, and only a build that has the seam hears one: a pane
 		// older than the seam left its plan open for good. This pass repairs that from the board's own

@@ -20,6 +20,7 @@ import {
 	withFileMutationQueue,
 } from "@earendil-works/pi-coding-agent";
 import { ensurePrivateDir, FILE_MODE, tightenMode, writeTextAtomic } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { bytes } from "./format.ts";
 import {
 	duplicateKey,
@@ -115,16 +116,28 @@ function globalMemoryPath(): string {
  * answers the checkout every worktree of the repository shares, from a subdirectory or a linked
  * worktree alike; outside a repository it answers `cwd`.
  */
-export async function resolveMemoryPaths(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<MemoryPaths> {
+export async function resolveMemoryPaths(
+	pi: Pick<ExtensionAPI, "exec">,
+	cwd: string,
+	options: { repo?: StoreRepo } = {},
+): Promise<MemoryPaths> {
 	// Loaded where it is used: the store read is the first thing a session asks for, and the
 	// registration path pays nothing for a resolver that reaches `node:crypto`.
 	const { settingsRootFor } = await import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts");
 	const { repoStoreDirFor } = await import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts");
 	const agentDir = getAgentDir();
-	const root = await settingsRootFor(pi, cwd);
+	const repo = options.repo;
+	const root = repo === undefined ? await settingsRootFor(pi, cwd) : (repo.settingsRoot ?? repo.root);
 	// The extension owns which file and the mover owns how it moves: the store an older build kept
 	// in the checkout is taken across once, and `rename` is what keeps its `0600` on the way.
-	const { dir } = await repoStoreDirFor(pi, cwd, agentDir, FILE_NAME, () => legacyProjectMemoryPath(cwd, root));
+	const { dir } = await repoStoreDirFor(
+		pi,
+		cwd,
+		agentDir,
+		FILE_NAME,
+		() => legacyProjectMemoryPath(cwd, root),
+		repo === undefined ? {} : { repo },
+	);
 	return { project: dir, global: globalMemoryPath() };
 }
 

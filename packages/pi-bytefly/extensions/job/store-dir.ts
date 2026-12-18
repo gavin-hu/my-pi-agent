@@ -15,6 +15,7 @@ import { join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 
 /** The store's name inside a repository's directory: `<agent-dir>/repos/<id>/jobs`. */
 export const JOBS_DIR_NAME = "jobs";
@@ -45,7 +46,12 @@ export function registryDirFor(cwd: string, override?: string): string {
  * the path alone, so a hostless session still files under `repos/local-<pathKey>/jobs` and never at
  * the flat spelling the storage table no longer reserves.
  */
-export async function jobsDir(cwd: string, override?: string, pi?: Pick<ExtensionAPI, "exec">): Promise<string> {
+export async function jobsDir(
+	cwd: string,
+	override?: string,
+	pi?: Pick<ExtensionAPI, "exec">,
+	options: { repo?: StoreRepo } = {},
+): Promise<string> {
 	if (override !== undefined) return resolve(override);
 	const agentDir = getAgentDir();
 	const base = resolveEffectiveCwd(cwd);
@@ -54,7 +60,16 @@ export async function jobsDir(cwd: string, override?: string, pi?: Pick<Extensio
 		return repoStoreDir(agentDir, storeIdOf({}, repoKeyOf(base)), JOBS_DIR_NAME);
 	}
 	const { repoStoreDirFor } = await import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts");
-	return (await repoStoreDirFor(pi, base, agentDir, JOBS_DIR_NAME, () => registryDirFor(cwd))).dir;
+	return (
+		await repoStoreDirFor(
+			pi,
+			base,
+			agentDir,
+			JOBS_DIR_NAME,
+			() => registryDirFor(cwd),
+			options.repo === undefined ? {} : { repo: options.repo },
+		)
+	).dir;
 }
 
 /**

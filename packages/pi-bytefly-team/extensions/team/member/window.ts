@@ -24,6 +24,7 @@ import type { Lazy } from "@gavin-hu/pi-bytefly/lib/host/lazy.ts";
 import type { HostIdentity } from "@gavin-hu/pi-bytefly/lib/record/session/hosts.ts";
 import type { RosterSession } from "@gavin-hu/pi-bytefly/lib/record/session/roster.ts";
 import { repoKeyFor } from "@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts";
+import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import { resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { planTextDigest } from "@gavin-hu/pi-bytefly/lib/record/plans/text.ts";
 import { scanPile } from "@gavin-hu/pi-bytefly/lib/record/board/pile.ts";
@@ -85,6 +86,8 @@ export interface TeamWindowOptions {
 	defer: TeamDeferred;
 	now?: () => number;
 	agentDir?: string;
+	/** Test seam: the repository identity the window opens under, instead of asking git. */
+	repo?: StoreRepo;
 }
 
 /**
@@ -113,7 +116,7 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 
 	const store = async (cwd: string): Promise<TeamStore> => {
 		const base = resolveEffectiveCwd(cwd);
-		const repo = await repoKeyFor(pi, base);
+		const repo = options.repo ?? (await repoKeyFor(pi, base));
 		const located = await openRound(pi, base, agentDir(), { repo });
 		const dir = located.dir;
 		/** The digest a card records for the plan it names, as the gate reads it. */
@@ -126,7 +129,7 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 		return {
 			dir,
 			lockDir: () => located.lockDir,
-			config: () => readTeamConfig(repo.settingsRoot, { agentDir: agentDir() }),
+			config: () => readTeamConfig(repo.settingsRoot ?? repo.root, { agentDir: agentDir() }),
 			list: async () => {
 				const read = await scanPile(located.paths.cards);
 				// Stamped as the board's own read stamps it: a card's gate is read from the digest it
@@ -142,7 +145,10 @@ export function openTeamWindow(pi: ExtensionAPI, options: TeamWindowOptions): Te
 	};
 
 	const busDir = (cwd: string): Promise<string> =>
-		remember(busDirs, cwd, async () => (await openRound(pi, cwd, agentDir())).dir);
+		remember(busDirs, cwd, async () => {
+			const repo = options.repo === undefined ? {} : { repo: options.repo };
+			return (await openRound(pi, cwd, agentDir(), repo)).dir;
+		});
 
 	/** This machine's id, from the agent directory's `presence/host.json`. */
 	const host = async (): Promise<string | undefined> => {

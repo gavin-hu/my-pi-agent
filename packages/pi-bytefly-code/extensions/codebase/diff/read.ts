@@ -21,8 +21,10 @@ import {
 	createExecRunner,
 	defaultBranch,
 	hasCommits,
+	insideRepository,
 	repoRoot,
 	revParse,
+	type RepoHint,
 	type RunGit,
 } from "@gavin-hu/pi-bytefly/lib/host/git/index.ts";
 import { mapConcurrent } from "@gavin-hu/pi-bytefly/lib/base/pool.ts";
@@ -118,6 +120,8 @@ export interface ReviewReader {
 }
 
 export interface ReviewReaderOptions {
+	/** What the caller already knows about repository presence; `fromGit: false` skips git. */
+	repo?: RepoHint;
 	/** The configured base ref, before detection. */
 	base?: string;
 	/** Unified context lines; default 3. */
@@ -244,6 +248,8 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 	const maxFiles = Math.max(1, options.maxFiles ?? 200);
 	const maxFileBytes = options.maxFileBytes ?? 1024 * 1024;
 	const width = Math.max(1, options.width ?? 6);
+	/** Outside a repository, or told `fromGit: false`: answer as a non-repository with no git spawn. */
+	const outside = (): boolean => options.repo?.fromGit === false || !insideRepository(root);
 
 	/**
 	 * The branch a `base` review compares against: the configured ref, else the repository's
@@ -254,6 +260,7 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 	 * and the three fault sentences live here rather than in `defaultBranch`.
 	 */
 	async function baseRef(): Promise<BaseOutcome> {
+		if (outside()) return { kind: "failed", message: NOT_A_REPOSITORY };
 		if (configured !== "") {
 			// A configured ref never falls through to detection: a typo would otherwise review
 			// against the default branch and nobody would learn the key is wrong.
@@ -279,6 +286,7 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 				const read = await readTextFile(join(root, rel), maxFileBytes);
 				return read === undefined ? { kind: "failed", message: NO_TEXT } : textOutcome(read, maxLines);
 			}
+			if (outside()) return { kind: "failed", message: NOT_A_REPOSITORY };
 			const spec = sideSpec(side, rel);
 			// The size first: `git show` of a huge blob is a hung page, and `pi.exec` has no buffer to stop it.
 			const size = await run(["cat-file", "-s", spec], { cwd: root });
@@ -299,6 +307,7 @@ export function createReviewReaderFrom(run: RunGit, root: string, options: Revie
 			);
 		},
 		async snapshot(scope) {
+			if (outside()) return { kind: "failed", message: NOT_A_REPOSITORY };
 			const repo = await repoRoot(run, root);
 			if (!repo) return { kind: "failed", message: NOT_A_REPOSITORY };
 			if (comparesNothing(scope)) return { kind: "failed", message: NO_COMPARISON };

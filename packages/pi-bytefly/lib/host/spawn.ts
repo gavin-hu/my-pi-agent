@@ -15,7 +15,7 @@
  * every `lib/` module: no module state, and each caller keeps its own children.
  */
 
-import { execFileSync, spawn as nodeSpawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn as nodeSpawn } from "node:child_process";
 import type { Readable } from "node:stream";
 
 /**
@@ -201,7 +201,14 @@ export function applyKillPlan(plan: KillPlan, signal: NodeJS.Signals, seams: Kil
 /** The real seams, so a caller needs no adapter. */
 const processSeams: KillSeams = {
 	kill: (pid, signal) => process.kill(pid, signal),
-	run: (file, args) => spawnSync(file, args, { stdio: "ignore" }),
+	run: (file, args) => {
+		const child = nodeSpawn(file, args, { stdio: "ignore" });
+		// `taskkill` may be missing; an unhandled error event would crash the session for a kill
+		// that already had nothing to signal.
+		child.on("error", () => undefined);
+		child.unref();
+		return child;
+	},
 };
 
 /** Default spawn: a shell command in its own process group, output piped. */
