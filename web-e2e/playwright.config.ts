@@ -1,8 +1,14 @@
 /**
  * The browser e2e package's Playwright Test configuration and its shared geometry/timeout source.
  *
- * Playwright Test drives every `.e2e.ts` spec under `tests/` on its own pinned Chromium; the
- * constants below are what the fixtures and specs read for the viewport and budgets.
+ * Playwright Test drives three projects over the same pinned Chromium:
+ * - `smoke` — the `.e2e.ts` specs whose title carries the `@smoke` tag, one critical end-to-end
+ *   case per user journey, with no retries;
+ * - `journey` — every other `.e2e.ts` spec, grouped by user journey under `tests/journeys/`;
+ * - `visual` — the `.visual.ts` snapshot specs over the fixed matrix in `fixtures/visual.ts`.
+ *
+ * A case is marked for smoke by putting `@smoke` in its title (`test("… @smoke", …)`); the grep
+ * below matches that tag. Screenshot baselines live per platform under `tests/visual`.
  */
 
 import { defineConfig } from "@playwright/test";
@@ -16,11 +22,22 @@ export const CASE_TIMEOUT_MS = 30_000;
 /** How long one web-first assertion retries before it reds. */
 export const EXPECT_TIMEOUT_MS = 5_000;
 
+/** The tag that opts one critical case of a journey into the smoke project. */
+export const SMOKE_TAG = "@smoke";
+
 export default defineConfig({
 	testDir: "./tests",
-	testMatch: "**/*.e2e.ts",
 	timeout: CASE_TIMEOUT_MS,
-	expect: { timeout: EXPECT_TIMEOUT_MS },
+	expect: {
+		timeout: EXPECT_TIMEOUT_MS,
+		toHaveScreenshot: {
+			animations: "disabled",
+			caret: "hide",
+			scale: "css",
+			maxDiffPixels: 0,
+		},
+	},
+	snapshotPathTemplate: "{testDir}/visual/__screenshots__/{platform}/{testFileName}/{arg}{ext}",
 	forbidOnly: true,
 	fullyParallel: true,
 	retries: process.env.CI ? 1 : 0,
@@ -30,5 +47,24 @@ export default defineConfig({
 		trace: "on-first-retry",
 		screenshot: "only-on-failure",
 	},
-	projects: [{ name: "chromium", use: { browserName: "chromium" } }],
+	projects: [
+		{
+			name: "smoke",
+			testMatch: "**/*.e2e.ts",
+			grep: /@smoke/,
+			retries: 0,
+			use: { browserName: "chromium" },
+		},
+		{
+			name: "journey",
+			testMatch: "**/*.e2e.ts",
+			grepInvert: /@smoke/,
+			use: { browserName: "chromium" },
+		},
+		{
+			name: "visual",
+			testMatch: "**/*.visual.ts",
+			use: { browserName: "chromium" },
+		},
+	],
 });
