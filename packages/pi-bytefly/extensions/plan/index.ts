@@ -18,7 +18,7 @@
  */
 
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { fileURLToPath } from "node:url";
 import { answerOn } from "@gavin-hu/pi-bytefly/lib/host/bus-request.ts";
 import type { CardLandedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
@@ -249,9 +249,9 @@ async function closeFromLanding(
 async function catchUpCloses(
 	runtime: ReturnType<typeof createPlanRuntime>,
 	ctx: ExtensionContext,
+	storeDir: string,
 	pi?: ExtensionAPI,
 ): Promise<void> {
-	const storeDir = await runtime.plans.dirFor(ctx.cwd);
 	// The board read is the sweep module's, which already holds this entry's one `import()` of it: a
 	// second site in another module of this entry is the pair #1193 is about.
 	const { landedPlans } = await runtime.deferred.prune.get();
@@ -286,6 +286,28 @@ async function catchUpCloses(
 	);
 }
 
+/**
+ * The two passes a session start runs over this repository's plan store, sharing one directory.
+ *
+ * A machine with no plan store anywhere has nothing either pass could read, so the check runs
+ * before identity is resolved and a fresh agent directory pays no git exec at all. When a store
+ * exists, `PlanStore.dirFor` resolves its directory once and both passes receive that same path,
+ * so neither re-resolves repository identity.
+ */
+export async function runStartPasses(
+	runtime: ReturnType<typeof createPlanRuntime>,
+	ctx: ExtensionContext,
+	pi?: ExtensionAPI,
+): Promise<void> {
+	const { planStoresPresent, sweepQuietly } = await runtime.deferred.prune.get();
+	if (!(await planStoresPresent(getAgentDir()))) return;
+	const storeDir = await runtime.plans.dirFor(ctx.cwd);
+	await Promise.all([
+		sweepQuietly(storeDir, { cwd: ctx.cwd }).catch(() => undefined),
+		catchUpCloses(runtime, ctx, storeDir, pi).catch(() => undefined),
+	]);
+}
+
 /** This extension entry file, as Pi records it for our tool registrations. */
 function extensionEntryPath(): string | undefined {
 	try {
@@ -313,6 +335,11 @@ export interface PlanDeps {
 	mount?: MountSource;
 	/** Test seam: the repository identity the plan store and sweeps open under. */
 	repo?: StoreRepo;
+	/**
+	 * When the start passes run: `background` by default (a start never waits for them), `await`
+	 * lets a suite wait for the real passes, and `off` runs neither pass at all.
+	 */
+	startSweeps?: "background" | "await" | "off";
 }
 
 export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
@@ -441,22 +468,16 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		runtime.restore(ctx);
 		// The store's bound is applied once per session, in the background: a session that starts
 		// must not wait for a directory it may not need, and a sweep has nothing to say when it
-		// finds the store inside the bound — one `readdir` of the count, then nothing.
-		const cwd = ctx.cwd;
-		const { deferred } = runtime;
-		void deferred.prune
-			.get()
-			.then((prune) =>
-				prune.sweepQuietly(pi, cwd, {
-					deferred,
-					...(runtime.repo === undefined ? {} : { repo: runtime.repo }),
-				}),
-			)
-			.catch(() => undefined);
-		// A landing closes a plan through an event, and only a build that has the seam hears one: a pane
-		// older than the seam left its plan open for good. This pass repairs that from the board's own
-		// record, backgrounded and silent like the sweep beside it — a start is not where either fails.
-		void catchUpCloses(runtime, ctx, pi).catch(() => undefined);
+		// finds the store inside the bound — one `readdir` of the count, then nothing. The landing
+		// catch-up runs beside it on the same resolved directory: a landing closes a plan through
+		// an event, and only a build that has the seam hears one, so a pane older than the seam
+		// left its plan open for good and this pass repairs that from the board's own record.
+		const startSweeps = deps.startSweeps ?? "background";
+		if (startSweeps !== "off") {
+			const passes = runStartPasses(runtime, ctx, pi).catch(() => undefined);
+			if (startSweeps === "await") await passes;
+			else void passes;
+		}
 	});
 	pi.on("session_tree", (_event, ctx) => runtime.restore(ctx));
 	/**

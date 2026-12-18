@@ -23,16 +23,9 @@ import { readdir, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { formatSize, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
-import {
-	isContainedPlan,
-	PLANS_DIR_NAME,
-	plansDirFor,
-	resolvePlanArg,
-} from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
+import { isContainedPlan, PLANS_DIR_NAME, resolvePlanArg } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import type { PlanConfig } from "./config.ts";
 import { loadPlanConfig } from "./config.ts";
-import type { PlanDeferred } from "./types.ts";
 import type { LandedPlan } from "./board/live-plans.ts";
 import { type HeldAnswer, type StoreArtefact, type SweepResult, sweepPlanStore } from "./retention.ts";
 
@@ -96,38 +89,48 @@ export async function landedPlans(storeDir: string): Promise<LandedPlan[]> {
 	return landedPlanPaths(roundDirBesidePlans(storeDir), storeDir);
 }
 
+/** Whether a directory exists and is a directory: the presence check below asks only this. */
+async function isDirectory(path: string): Promise<boolean> {
+	const info = await stat(path).catch(() => undefined);
+	return info?.isDirectory() === true;
+}
+
+/**
+ * Whether the machine holds any plan store at all.
+ *
+ * A fresh agent directory has none: neither the legacy `<agent-dir>/plans` tree nor a
+ * `<agent-dir>/repos/<id>/plans` store. Nothing is due in that state — a sweep has no plans to
+ * bind and a catch-up has no plan a landing could close — so a session start asks this before
+ * resolving repository identity, and a repository start performs no git execs when nothing exists.
+ * The scan stops at the first store it finds and spawns no git.
+ */
+export async function planStoresPresent(agentDir: string): Promise<boolean> {
+	if (await isDirectory(join(agentDir, PLANS_DIR_NAME))) return true;
+	const { reposRoot } = await import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts");
+	const root = reposRoot(agentDir);
+	const entries = await readdir(root, { withFileTypes: true }).catch(() => []);
+	for (const entry of entries) {
+		if (!entry.isDirectory()) continue;
+		if (await isDirectory(join(root, entry.name, PLANS_DIR_NAME))) return true;
+	}
+	return false;
+}
+
 /** Which stores a person's pass covers: this repository's, or every one on the machine. */
 export type SweepScope = "store" | "machine";
 
 /**
  * One bounded pass over this repository's store, for a trigger nobody asked about.
  *
- * Nothing is reported and nothing throws: the caller is a write that already succeeded or a
- * session that is starting, so a sweep is not allowed to become the failure they see. It is also
- * the one place `plan.enabled` is read — the person's own passes below override it.
+ * The directory is the caller's, resolved once by `PlanStore.dirFor` — this holds no second
+ * resolver, the rule #789 left behind. Nothing is reported and nothing throws: the caller is a
+ * write that already succeeded or a session that is starting, so a sweep is not allowed to become
+ * the failure they see. It is also the one place `plan.enabled` is read — the person's own passes
+ * below override it.
  */
-export async function sweepQuietly(
-	pi: ExtensionAPI,
-	cwd: string,
-	options: { nowMs?: number; deferred: PlanDeferred; repo?: StoreRepo },
-): Promise<void> {
-	const config = loadPlanConfig(cwd);
+export async function sweepQuietly(dir: string, options: { cwd: string; nowMs?: number }): Promise<void> {
+	const config = loadPlanConfig(options.cwd);
 	if (!config.enabled) return;
-	const [{ repoStoreDirFor }, { resolveEffectiveCwd }] = await Promise.all([
-		options.deferred.storePaths.get(),
-		import("@gavin-hu/pi-bytefly/lib/host/env.ts"),
-	]);
-	const agentDir = getAgentDir();
-	// The store the tool writes, resolved by the one body every owner shares — a second resolver of
-	// the same directory is what left this pass sweeping a tree nothing wrote (#789).
-	const { dir } = await repoStoreDirFor(
-		pi,
-		resolveEffectiveCwd(cwd),
-		agentDir,
-		PLANS_DIR_NAME,
-		(found) => plansDirFor(agentDir, found),
-		options.repo === undefined ? {} : { repo: options.repo },
-	);
 	// The store is read even when the count is small: `maxAgeDays` is a deletion trigger of its
 	// own, so skipping a short store would leave a stale one to the person's pass.
 	await sweepPlanStore(dir, {
