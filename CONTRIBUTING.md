@@ -29,7 +29,8 @@ passes alone was load.
 | `bun test --timeout=60000 <dir>` | One slice — `bun test --timeout=60000 packages/pi-bytefly/extensions/plan/` |
 | `bun run --filter web-e2e install:browsers` | Install Playwright's pinned Chromium (`--with-deps` on Linux adds its system libraries) |
 | `bun run e2e` | Both e2e suites — headless TUI and Playwright-driven web |
-| `bun run e2e:tui` | The headless terminal suite in `tui-e2e/` |
+| `bun run e2e:tui` | The fast headless terminal suite in `tui-e2e/` (`tests/*/*.e2e.ts`; no git, no network, no model) |
+| `bun run e2e:tui:real-git` | The serial real-git terminal integration in `tui-e2e/tests/real-git.e2e.ts` |
 | `bun run e2e:web` | The whole browser suite in `web-e2e/` |
 | `bun run e2e:web -- --shard=1/4` | One shard of the browser suite (CI runs shards 1–4) |
 | `bun run e2e:web -- tests/plan/layout.e2e.ts` | One browser spec by path |
@@ -43,6 +44,16 @@ check`'s discovery, and run as separate ubuntu CI jobs: `e2e tui` needs no brows
 web` runs the browser suite as four `--shard=<n>/4` matrix jobs, each installing Playwright's
 pinned Chromium with `bun run --filter web-e2e install:browsers --with-deps`. The web suite
 fails loudly when Chromium is absent.
+
+The terminal suite runs under Node's test runner against `@microsoft/tui-test`, which needs
+Node 22.18+ (or 24) for native TypeScript stripping; CI pins Node 22.19.0. CI runs both
+invocations — `bun run e2e:tui` for the fast cases and `bun run e2e:tui:real-git` for the
+serial real-git integration, matching `tui-e2e`'s `test` and `test:real-git` scripts — and the
+real-git step runs even when the fast suite fails so both report. A failing case keeps its
+per-case directory under `tui-e2e/artifacts/<case>-<session>/` (a passing case removes it):
+`failure.md` is the human failure summary, `failure.json` the structured failure details, and
+`trace.md`, `trace.json` and `timeline.json` the session trace (open `trace.html` to view it).
+The `e2e tui` CI job uploads `tui-e2e/artifacts/` on failure as the `tui-e2e-artifacts` artifact.
 
 Playwright runs web cases fully parallel and retries a failed case once in CI (none locally),
 recording a trace on the first retry and a screenshot on failure under `web-e2e/test-results/`.
