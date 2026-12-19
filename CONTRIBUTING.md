@@ -37,13 +37,24 @@ passes alone was load.
 | `bun run e2e:web -- --grep <pattern>` | Browser cases whose title matches a pattern |
 | `bun run e2e:web -- --workers=2` | Pin the worker count (Playwright's default is half the CPUs) |
 | `bun run e2e:web -- --ui` | Playwright UI mode; use `--debug` or `--headed` for one headed case |
+| `bun run e2e:visual` | The visual matrix in the pinned Playwright container |
+| `bun run e2e:visual:update` | Regenerate the visual baselines in the pinned Playwright container |
 
 The landing gate is the direct chain `bun run check`: format, types and the whole test suite
 serially, the same command CI runs. The e2e suites are named `*.e2e.ts`, outside `bun run
 check`'s discovery, and run as separate ubuntu CI jobs: `e2e tui` needs no browser, while `e2e
-web` runs the browser suite as four `--shard=<n>/4` matrix jobs, each installing Playwright's
-pinned Chromium with `bun run --filter web-e2e install:browsers --with-deps`. The web suite
-fails loudly when Chromium is absent.
+web` runs the smoke and journey projects as four `--shard=<n>/4` matrix jobs, each installing
+Playwright's pinned Chromium with `bun run --filter web-e2e install:browsers --with-deps`; the
+visual project runs in its own `e2e visual` job inside the pinned Playwright container. The web
+suite fails loudly when Chromium is absent.
+
+The visual baselines live in one platform-neutral set under
+`web-e2e/tests/visual/__screenshots__/` and are a pixel-for-pixel comparison, so they are
+generated and compared only in `mcr.microsoft.com/playwright:v1.66.0-noble` — the tag matching
+`web-e2e`'s exact `@playwright/test` version. Run `bun run e2e:visual` to check them and
+`bun run e2e:visual:update` to refresh them after an intentional visual change; both need Docker,
+and neither touches the smoke/journey projects, which still run natively with
+`bun run e2e:web`.
 
 The terminal suite runs under Node's test runner against `@microsoft/tui-test`, which needs
 Node 22.18+ (or 24) for native TypeScript stripping; CI pins Node 22.19.0. CI runs both
