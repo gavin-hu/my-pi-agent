@@ -8,7 +8,9 @@
  * - `visual` — the `.visual.ts` snapshot specs over the fixed matrix in `fixtures/visual.ts`.
  *
  * A case is marked for smoke by putting `@smoke` in its title (`test("… @smoke", …)`); the grep
- * below matches that tag. Screenshot baselines live per platform under `tests/visual`.
+ * below matches that tag. Screenshot baselines live in one platform-neutral set under
+ * `tests/visual/__screenshots__`, generated and compared in the pinned Playwright container named
+ * by the `e2e:visual` script in the root `package.json` (see `CONTRIBUTING.md`).
  */
 
 import { defineConfig } from "@playwright/test";
@@ -37,7 +39,7 @@ export default defineConfig({
 			maxDiffPixels: 0,
 		},
 	},
-	snapshotPathTemplate: "{testDir}/visual/__screenshots__/{platform}/{testFileName}/{arg}{ext}",
+	snapshotPathTemplate: "{testDir}/visual/__screenshots__/{testFileName}/{arg}{ext}",
 	forbidOnly: true,
 	fullyParallel: true,
 	retries: process.env.CI ? 1 : 0,
