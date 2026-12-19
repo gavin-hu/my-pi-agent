@@ -1,6 +1,6 @@
 {
   "name": "@gavin-hu/pi-bytefly",
-  "version": "0.36.0",
+  "version": "0.36.1",
   "description": "The base of the bytefly packs: the shared library, the chrome, and the extensions every other pack builds on.",
   "keywords": [
     "pi-package",

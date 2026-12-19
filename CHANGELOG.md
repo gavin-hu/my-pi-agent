@@ -6,6 +6,38 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.36.1] - 2026-12-19
+
+### Added
+
+- `team`: `team.land.mode` chooses `auto`, `remote` or `local`, so a repository without an `origin` remote lands from local `main` with a compare-and-swap `update-ref` or a clean fast-forward, while a dirty or moved trunk is refused.
+
+### Changed
+
+- `card`: `contract` requires an approved plan and refuses an unsigned, closed or unreadable plan, naming `plan` action `present` as the next step.
+
+- `plan`: a session start with no plan store skips both start sweeps and spawns no git, and an existing store shares one resolved directory across the sweep, landing catch-up and post-write sweep.
+
+- `codebase`: the review snapshot and base ref are cached across actions and page requests until a ref, the index or a worktree file moves.
+
+- `packages`: repository identity is resolved once, memoized and threaded through the board, plan and codebase openers, so a non-repository or a path under a known ancestor skips spawning git.
+
+- `init`: the skill and its page teach the current plan sections, question limits and repo link layout, with question headers within the 12-character bound.
+
+- `docs`: the changelog follows Keep a Changelog 1.1.0 — short one-change bullets, **Breaking:** on each Removed entry, and compare links throughout.
+
+- `test`: `web-e2e` runs on Playwright Test with worker-scoped fixtures and pinned Chromium, with web-first assertions, a fake clock and shared worker slots for deterministic time and state.
+
+- `test`: browser coverage is rebalanced into journey suites with one smoke case each and a fixed visual matrix, while pure markup and CSS claims move into Bun suites beside the views.
+
+- `test`: `tui-e2e` runs real Pi terminal sessions on `@microsoft/tui-test` under `node --test` with a scripted faux model and semantic locators, split into a fast invocation and one serial real-git file.
+
+- `ci`: the paired e2e suites get root scripts, type checks and ubuntu CI jobs; the web suite shards across four jobs; the visual matrix runs in its own job in the pinned Playwright container with one platform-neutral baseline set; and CONTRIBUTING documents the Playwright commands.
+
+### Fixed
+
+- `team`: a session that has not joined the round gets no `card` or `team` tools, no `[BOARD]` line and no turn-start board side effects, while a solo board keeps `card` and plan mode stays authoritative.
+
 ## [0.36.0] - 2026-12-17
 
 ### Added
@@ -10154,7 +10186,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.0...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.1...HEAD
+[0.36.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.1...v0.36.0
 [0.35.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.0...v0.35.1
 [0.35.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.34.0...v0.35.0
