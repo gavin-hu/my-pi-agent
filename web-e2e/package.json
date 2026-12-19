@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "test": "playwright test",
+    "test:visual": "playwright test --project=visual",
+    "test:visual:update": "playwright test --project=visual --update-snapshots",
     "install:browsers": "playwright install chromium"
   },
   "dependencies": {
     "@gavin-hu/pi-bytefly": "workspace:*",
     "@gavin-hu/pi-bytefly-code": "workspace:*",
     "@gavin-hu/pi-bytefly-team": "workspace:*",
-    "@playwright/test": "^1.64.1"
+    "@playwright/test": "1.66.0"
   }
 }
