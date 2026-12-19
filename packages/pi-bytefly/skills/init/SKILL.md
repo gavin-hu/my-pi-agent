@@ -8,7 +8,8 @@ disable-model-invocation: true
 
 Goal: create or update the instruction file Pi reads at the project root, from the
 repository's evidence plus the few facts only the user knows. Plan mode is the gate:
-nothing is written before approval, and a declined plan mode ends the skill.
+enter it with `plan` action `enter` if it is not active; a decline or refusal stops the
+skill, and nothing is written before approval.
 
 ## 1. Target
 
@@ -40,12 +41,12 @@ name what was checked and why nothing is owed, write no plan, change no file.
 
 ## 4. The interview
 
-`references/questions.md` holds the questions and the set each state asks: take the
-first matching row, drop what the sheet resolved, and ask in the order written; an
-empty set means no call. One `question` call, once, with every label from the sheet.
-If the tool is unavailable or the user cancels, continue from the sheet and record
-each gap as an assumption. An answer that contradicts the code is intent: keep both
-in the plan rather than choosing quietly.
+`references/questions.md` holds the questions, default sets and label rules: take the
+first matching row, drop what the sheet resolved, apply the modifiers, and ask in the
+order written. One `question` call at most, with the row's headers and the sheet's
+labels. When the call is not made (nothing unknown, unavailable, or cancelled), continue
+from the sheet and record each gap as an assumption. An answer that contradicts the
+code is intent: keep both in the plan rather than choosing quietly.
 
 ## 5. Draft, then a cold read
 
@@ -63,15 +64,17 @@ finding you overrule as a `## Risks` line. Skip the cold read only for `empty`.
 
 ## 6. The plan
 
-`## Goal` (the claim, then `— not-doing:` lines); `## Context` (the sheet, the set row it
-derived, each answer's use, `— files:` the target, and the full draft or a fenced before/after
-diff); `## Rules` (the invariants the file must keep, or `— none: why`); `## Contracts` (the
-rules the file must obey, cited by `D` number); `## Risks` (`— guard:` each); `## Verification`
-(a `— keeps:` line, then a `- [ ]` claim each: every command, path and package traced to
-`path:line` — judged; the `gates` row's test — `run:` it; the read-back equals the draft —
-judged); `## Steps` (three actions: write or edit the target, read it back, run its gate —
-`— gate:` each). `## Files` is composed from the `— files:` marks. Save it, present it, and a
-refinement rewrites the same file and presents again.
+`## Goal` (what lands, then `— not-doing:` lines); `## Context` (the sheet, the set row it
+derived, each answer's use, `— files: ~ \`<path>\`` — `+` new, `−` removed — and the draft or
+a fenced before/after diff); optional `## Alternatives` (chosen `over` rejected — because);
+`## Rules` (invariants or `— none: why`); `## Contracts` (the `D` rules, one bullet each, or `— none: why`);
+`## Risks` (each `— guard: <guard>`, or `— none: why`); `## Verification` (a `- [ ]` claim
+each ending `— run: \`<command>\`` or `— judged`: every command and path traced to `path:line`,
+the `gates` row's test run, the read-back equal to the draft; optional first-line `— keeps:
+<now> → <after>`); `## Steps` (write or edit the target, read it back, run its gate — each ending
+`— gate: <command>` or `— gate: judged`). `## Files` is composed from the `— files:` marks. Save
+with `plan` action `write`, present its file with `plan` action `present`; a refinement
+rewrites the same file with `file` and presents again.
 
 ## 7. Apply and report
 
@@ -82,4 +85,6 @@ the draft's fault. Report the path, the class, whether the interview was answere
 fell back, the reviewer's open findings, and the gate's result; name a missing fact
 rather than filling it.
 
-Stop on a declined gateway, a secret-shaped file, or a fact with no `path:line`.
+## Stop conditions
+
+- A declined gateway, a secret-shaped file, or a fact with no `path:line`.

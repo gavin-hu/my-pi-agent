@@ -42,13 +42,13 @@ instruction file, which are its acceptance tests. A field with no `path:line` st
 unknown and is asked or omitted, never inferred. A large repository gets the schema
 handed to `explorer` rather than the instruction "go and look".
 
-**The interview is a lookup.** [`questions.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/skills/init/references/questions.md)
+**The interview is a lookup.** [`questions.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly/skills/init/references/questions.md)
 holds the questions and a table of sets: the sheet's state and unknown fields select a
-row, the row names three or four headers in order, and a field the sheet resolved is
+row, the row names up to four headers in order, and a field the sheet resolved is
 dropped. Nothing unknown means no call at all, and there is only ever one call. An
 answer that contradicts the code is intent, and the conflict stays visible in the plan.
 
-**The draft and a cold read.** [`draft.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/skills/init/references/draft.md)
+**The draft and a cold read.** [`draft.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly/skills/init/references/draft.md)
 is the file's content rules, `D1`–`D20`, each with the failure it prevents; the plan
 cites the range the draft was re-read against. A `reviewer` subagent sees the draft and
 the sheet — nothing else — and a finding that is overruled becomes a `## Risks` line
@@ -74,9 +74,9 @@ rather than blamed on the draft.
 
 ## Learn more
 
-- [`questions.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/skills/init/references/questions.md)
+- [`questions.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly/skills/init/references/questions.md)
   — the question bank and the sets a repository state asks.
-- [`draft.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/skills/init/references/draft.md)
+- [`draft.md`](https://github.com/gavin-hu/my-pi-agent/blob/main/packages/pi-bytefly/skills/init/references/draft.md)
   — the `D1`–`D20` rules the draft is held to.
 - [`plan`](../extensions/plan.md) — the read-only mode and the plan file behind it.
 - [`question`](../extensions/question.md) — the one call the interview makes.
