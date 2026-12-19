@@ -101,9 +101,9 @@ Headings are the reader's index: at most seven, each earning its place.
 ### D19
 The file's own gates are respected; a rewrite that fails them is a defect.
 - Bad: a tidy-up that breaks the file's word-count test.
-- Good: run the test that reads the instruction file before presenting, and quote it.
+- Good: run the test that reads the instruction file before reporting, and quote it.
 
 ### D20
-The written file is re-read from disk and cited against `D1`–`D19`.
+The written file is re-read from disk and cited against `D1`–`D20`.
 - Bad: reporting from the draft you meant to write.
 - Good: read the file back, then name the rules it was checked against.
