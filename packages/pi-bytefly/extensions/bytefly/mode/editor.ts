@@ -13,15 +13,23 @@
  * the top border, as Pi's own editor asks for. Without it the indicator falls back
  * to a row above the composer, and the border would carry the mode colour alone.
  *
- * That handover is why the top rule is repainted rather than trusted. The host
- * splices a *painted* status into it — a string painted from `borderColor` at
- * whatever moment the loader last painted it — and it owns that field in a
+ * That handover is why both border rows are repainted rather than trusted. The host
+ * splices a *painted* status into the top row — a string painted from `borderColor`
+ * at whatever moment the loader last painted it — and it owns that field in a
  * vocabulary of its own: the thinking level and bash mode's green, restamped on
  * every session bind (`/new`, `/resume`), thinking-level change, model cycle and
  * theme change. A retry's `warning`, a compaction's `muted`, and the ink a `/new`
  * stamp leaves are all strings that outlive the field they were painted with, so a
- * row could hold the mode at its ends and a guest in the middle. `render` writes
- * the field; {@link ModeEditor.renderTopBorder} paints the finished row in it.
+ * row could hold the mode at its ends and a guest in the middle. `render` writes the
+ * field for the host's own tenants, while {@link ModeEditor.renderTopBorder} and
+ * {@link ModeEditor.renderBottomBorder} paint the finished rows from the editor's
+ * own role ink, so a host stamp can never reach a border row.
+ *
+ * Pi's `/new` path clears extension editors and paints its default editor before
+ * the next session's `session_start` fires, wearing the host's thinking ink. The
+ * handle {@link attachModeKey} returns keeps its factory so the shutdown handler can
+ * re-seat the editor through the saved UI at the first turn of the event loop,
+ * before that default-editor frame reaches the terminal.
  *
  * The mode is plan's to own; this module only asks over the shared channel and
  * reads the branch for the border. Attach once per session and release with the
@@ -58,9 +66,10 @@ import { type BorderStatus, onBorderStatus } from "@gavin-hu/pi-bytefly/lib/host
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { isShiftTab } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 
 /** What the editor reads on every input and frame. */
-interface ModeEditorOptions {
+export interface ModeEditorOptions {
 	/** Ask the mode's owner to flip it. */
 	onToggle: () => void;
 	/** The branch is the truth, whoever toggled it. */
@@ -146,11 +155,16 @@ export class ModeEditor extends CustomEditor {
 			ink = { role, color: (text: string) => paint(this.options.theme(), role, text) };
 			this.ink = ink;
 		}
-		// Rewritten every frame, not once: the host restamps this field on its own schedule
-		// (a session bind, a thinking-level change, a model cycle, a theme change, bash mode),
-		// and the last writer before a paint is not one this editor can choose.
+		// The host owns the field and restamps it on its own schedule (a session bind, a
+		// thinking-level change, a model cycle, a theme change, bash mode), so keep it in our
+		// ink for the host's tenants while our own border rows paint from `ink` directly.
 		this.borderColor = ink.color;
 		return super.render(width);
+	}
+
+	/** The editor's own border ink, independent of a host stamp on the inherited field. */
+	private borderInk(): (text: string) => string {
+		return this.ink?.color ?? this.borderColor;
 	}
 
 	/**
@@ -163,7 +177,13 @@ export class ModeEditor extends CustomEditor {
 	 */
 	protected override renderTopBorder(width: number, hiddenLineCount: number): string {
 		const row = stripTerminalSequences(super.renderTopBorder(width, hiddenLineCount));
-		return this.borderColor(placeBorderText(row, this.borderStatus, width));
+		return this.borderInk()(placeBorderText(row, this.borderStatus, width));
+	}
+
+	/** The bottom rule is repainted from the same ink, so a host stamp cannot reach it either. */
+	protected override renderBottomBorder(width: number, linesBelow: number): string {
+		const row = stripTerminalSequences(super.renderBottomBorder(width, linesBelow));
+		return this.borderInk()(row);
 	}
 
 	/** Take a published status and repaint the border; `undefined` clears it. */
@@ -176,29 +196,72 @@ export class ModeEditor extends CustomEditor {
 /** The binding the editor takes over; Pi's default chord for the thinking cycle. */
 const THINKING_CYCLE = "app.thinking.cycle";
 
+/** The factory Pi calls to mount bytefly's composer. */
+export type EditorFactory = (tui: TUI, theme: EditorTheme, keybindings: KeybindingsManager) => ModeEditor;
+
+/** What one attach owns: the factory that makes its editor, and the way to release it. */
+export interface ModeKeyHandle {
+	readonly factory: EditorFactory;
+	/** Idempotent cleanup: clears our editor and restores the binding only while ours stand. */
+	release(): void;
+}
+
+/** The session-facing half of the editor's options, stable across session replacement. */
+export interface ModeEditorHost {
+	readonly options: ModeEditorOptions;
+	/** Point the options at the live session and refresh the theme fallback. */
+	bind(ctx: ExtensionContext): void;
+	/** Drop the live session; the last theme stays so a between-sessions frame still paints. */
+	clear(): void;
+}
+
+/**
+ * Build the options the editor reads on every frame, with a context it can drop at shutdown.
+ *
+ * The factory outlives one session so the shutdown handler can re-seat the editor before Pi paints
+ * its default one during `/new`; while no session is bound, planning reads false and the last theme
+ * still paints, so that frame is never stale and never throws.
+ */
+export function createModeEditorHost(pi: Pick<ExtensionAPI, "events">, ctx: ExtensionContext): ModeEditorHost {
+	let current: ExtensionContext | undefined = ctx;
+	let lastTheme: Theme = ctx.ui.theme;
+	return {
+		options: {
+			onToggle: () => {
+				if (current) void requestPlanToggle(pi, current);
+			},
+			isPlanning: () => (current ? isPlanModeEnabled(current.sessionManager.getBranch()) : false),
+			theme: () => {
+				if (current) lastTheme = current.ui.theme;
+				return lastTheme;
+			},
+		},
+		bind(next) {
+			current = next;
+			lastTheme = next.ui.theme;
+		},
+		clear() {
+			current = undefined;
+		},
+	};
+}
+
 /**
  * Install the mode editor and take Shift+Tab from the thinking cycle, or return
  * `undefined` when the `plan` extension is not loaded.
- *
- * Returns an idempotent cleanup. It clears the editor only while ours is the
- * installed factory, and restores the binding only while the empty override it
- * wrote is still there, so a later extension's editor or binding is never undone.
  */
 export function attachModeKey(
 	pi: Pick<ExtensionAPI, "events" | "getAllTools">,
 	ctx: ExtensionContext,
-): (() => void) | undefined {
+	host?: ModeEditorHost,
+): ModeKeyHandle | undefined {
 	if (!isPlanExtensionLoaded(pi)) return undefined;
+	const active = host ?? createModeEditorHost(pi, ctx);
+	active.bind(ctx);
 	/** The installed instance, so a published status reaches the row being drawn. */
 	let installed: ModeEditor | undefined;
-	const factory = (tui: TUI, theme: EditorTheme, keybindings: KeybindingsManager) => {
-		installed = new ModeEditor(tui, theme, keybindings, {
-			onToggle: () => {
-				void requestPlanToggle(pi, ctx);
-			},
-			isPlanning: () => isPlanModeEnabled(ctx.sessionManager.getBranch()),
-			theme: () => ctx.ui.theme,
-		});
+	const factory: EditorFactory = (tui, theme, keybindings) => {
+		installed = new ModeEditor(tui, theme, keybindings, active.options);
 		return installed;
 	};
 	// Subscribed here rather than in the editor: the bus is the attach's, and the cleanup below is the
@@ -209,15 +272,34 @@ export function attachModeKey(
 	ctx.ui.setEditorComponent(factory);
 	bindings.setUserBindings({ ...bindings.getUserBindings(), [THINKING_CYCLE]: [] });
 
-	return () => {
-		unsubscribe();
-		installed = undefined;
-		if (ctx.ui.getEditorComponent() === factory) ctx.ui.setEditorComponent(undefined);
-		const current = bindings.getUserBindings()[THINKING_CYCLE];
-		if (!Array.isArray(current) || current.length > 0) return;
-		const restored = { ...bindings.getUserBindings() };
-		if (previous === undefined) delete restored[THINKING_CYCLE];
-		else restored[THINKING_CYCLE] = previous;
-		bindings.setUserBindings(restored);
+	return {
+		factory,
+		release() {
+			unsubscribe();
+			installed = undefined;
+			if (ctx.ui.getEditorComponent() === factory) ctx.ui.setEditorComponent(undefined);
+			const current = bindings.getUserBindings()[THINKING_CYCLE];
+			if (!Array.isArray(current) || current.length > 0) return;
+			const restored = { ...bindings.getUserBindings() };
+			if (previous === undefined) delete restored[THINKING_CYCLE];
+			else restored[THINKING_CYCLE] = previous;
+			bindings.setUserBindings(restored);
+		},
 	};
+}
+
+/**
+ * Re-seat a released factory through the UI captured at shutdown when the replacement has not yet
+ * attached, and skip once a newer session owns the epoch. A zero-delay task runs before the
+ * terminal frame Pi requested for its default editor.
+ */
+export function reseatModeKey(
+	ui: ExtensionContext["ui"],
+	factory: EditorFactory,
+	current: () => boolean,
+	timer: ArmTimer,
+): () => void {
+	return timer(0, () => {
+		if (current()) ui.setEditorComponent(factory);
+	});
 }
