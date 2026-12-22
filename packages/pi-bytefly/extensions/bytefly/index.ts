@@ -24,6 +24,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { type ArmTimer, defaultTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { registerToolBlocks } from "./block/register.ts";
 import { registerChrome } from "./chrome.ts";
 import { registerFooter } from "./footer/register.ts";
@@ -51,6 +52,8 @@ export interface ByteflyDeps {
 	release?: ReleaseDeps;
 	/** Seam for the mode editor's load, so a test can hold or fail it. */
 	mode?: { load?: () => Promise<typeof import("./mode/editor.ts")> };
+	/** Seam for the one-shot that re-seats the editor before Pi's default-editor frame. */
+	timer?: ArmTimer;
 }
 
 /**
@@ -99,32 +102,63 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	// Shift+Tab is a chord Pi reserves for the thinking cycle, so the mode key is
 	// an editor rather than a shortcut. The module starts loading with the extension,
 	// before Pi paints the frame it installs into: a cold import awaited in the
-	// session handler puts the editor a frame behind the footer. Every install awaits
-	// this one promise, and `attachModeKey` still installs nothing unless `plan` is
-	// loaded, so a session without it keeps Pi's key.
+	// session handler puts the editor a frame behind the footer. Once it has loaded,
+	// later sessions attach synchronously and the shutdown handler re-seats the editor
+	// before Pi can paint its default one during `/new`. Every install still installs
+	// nothing unless `plan` is loaded, so a session without it keeps Pi's key.
 	const loadModeEditor = deps.mode?.load ?? (() => import("./mode/editor.ts"));
 	const modeEditor = loadModeEditor();
 	// A load that rejects before any session awaits it must not surface as an
 	// unhandled rejection; each install still awaits the same settled rejection.
 	modeEditor.catch(() => undefined);
-	let detachModeKey: (() => void) | undefined;
+	const timer = deps.timer ?? defaultTimer;
+	let loadedMode: typeof import("./mode/editor.ts") | undefined;
+	let modeHost: import("./mode/editor.ts").ModeEditorHost | undefined;
+	let modeHandle: import("./mode/editor.ts").ModeKeyHandle | undefined;
+	let cancelReseat: (() => void) | undefined;
 	let modeEpoch = 0;
-	const installModeKey = async (ctx: ExtensionContext): Promise<void> => {
+	const attachNow = (mod: typeof import("./mode/editor.ts"), ctx: ExtensionContext, epoch: number): void => {
+		if (epoch !== modeEpoch || ctx.mode !== "tui") return;
+		modeHost ??= mod.createModeEditorHost(pi, ctx);
+		const handle = mod.attachModeKey(pi, ctx, modeHost);
+		if (handle) modeHandle = handle;
+	};
+	const installModeKey = (ctx: ExtensionContext): void | Promise<void> => {
 		const epoch = ++modeEpoch;
-		detachModeKey?.();
-		detachModeKey = undefined;
+		cancelReseat?.();
+		cancelReseat = undefined;
+		const previous = modeHandle;
+		modeHandle = undefined;
+		previous?.release();
 		if (ctx.mode !== "tui") return;
-		const { attachModeKey } = await modeEditor;
-		// A shutdown or a newer session may land while the module loads; the stale
-		// reply must not install an editor nothing will release.
-		if (epoch !== modeEpoch) return;
-		detachModeKey = attachModeKey(pi, ctx);
+		if (loadedMode) {
+			attachNow(loadedMode, ctx, epoch);
+			return;
+		}
+		return modeEditor.then((mod) => {
+			loadedMode = mod;
+			// A shutdown or a newer session may land while the module loads; the stale
+			// reply must not install an editor nothing will release.
+			attachNow(mod, ctx, epoch);
+		});
 	};
 	pi.on("session_start", (_event, ctx) => installModeKey(ctx));
 	pi.on("session_tree", (_event, ctx) => installModeKey(ctx));
-	pi.on("session_shutdown", () => {
-		modeEpoch++;
-		detachModeKey?.();
-		detachModeKey = undefined;
+	pi.on("session_shutdown", (event, ctx) => {
+		const epoch = ++modeEpoch;
+		cancelReseat?.();
+		cancelReseat = undefined;
+		const current = modeHandle;
+		modeHandle = undefined;
+		if (!current) return;
+		const ui = ctx.mode === "tui" ? ctx.ui : undefined;
+		modeHost?.clear();
+		const replacement = event.reason === "new" || event.reason === "resume" || event.reason === "fork";
+		if (ui && replacement && loadedMode) {
+			// Armed before the release asks for a frame, so the re-seat wins the turn and
+			// Pi's default editor never paints its thinking ink on the composer.
+			cancelReseat = loadedMode.reseatModeKey(ui, current.factory, () => epoch === modeEpoch, timer);
+		}
+		current.release();
 	});
 }
