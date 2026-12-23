@@ -155,7 +155,7 @@ const NOTE: NoteKind = {
 	mark: "",
 	obligation: "an argument, which the agent weighs before it revises",
 	add: "Add note",
-	hint: "Leave a note on this part of the plan (Enter to add)",
+	hint: "Leave a note on this part of the plan (Ctrl+Enter to add)",
 };
 
 /** A direction to rewrite, carrying how far it reaches. */
@@ -164,7 +164,7 @@ const REFINE: NoteKind = {
 	mark: "refine",
 	obligation: "a direction to rewrite, as far as its reach",
 	add: "Add direction",
-	hint: "Say what to rewrite (Enter to add)",
+	hint: "Say what to rewrite (Ctrl+Enter to add)",
 	// A direction is answered by the rewrite: it landed, or the agent says why it did not.
 	states: ["applied", "declined"],
 };
@@ -175,7 +175,7 @@ const ASK: NoteKind = {
 	mark: "ask",
 	obligation: "a question, answered in words on its card",
 	add: "Add question",
-	hint: "Ask a question about this part (Enter to add)",
+	hint: "Ask a question about this part (Ctrl+Enter to add)",
 	// A question is answered and nothing else: words, not a rewrite.
 	states: ["answered"],
 };
@@ -235,7 +235,15 @@ function notesSummary(notes: readonly PlanNote[]): string {
 		// name for the same note, and one of the two would eventually be counted wrong.
 		for (const note of under) {
 			const quote = note.quote === undefined ? "" : `\u201c${note.quote}\u201d \u2014 `;
-			lines.push(`${note.at} ${noteMark(note)}${quote}${note.text}${note.resolved === true ? " (resolved)" : ""}`);
+			// A note keeps its lines: the instant leads the first, and a continuation is indented under
+			// it so a model reading the paragraph never takes one of them for a second note.
+			const body = note.text.replace(/\r\n?/g, "\n").split("\n");
+			const lead = `${note.at} ${noteMark(note)}${quote}`;
+			body.forEach((line, at) => {
+				const start = at === 0 ? lead : "  ";
+				const end = at === body.length - 1 && note.resolved === true ? " (resolved)" : "";
+				lines.push(`${start}${line}${end}`);
+			});
 		}
 	}
 	return lines.join("\n");

@@ -9,7 +9,7 @@ import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/do
 import { MARKDOWN_SHAPE } from "@gavin-hu/pi-bytefly/lib/surface/web/markdown.ts";
 import { MARKDOWN_VIEW_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/markdown-view.ts";
 import { WEB_COMPONENTS_CSS } from "@gavin-hu/pi-bytefly/lib/surface/web/components.ts";
-import { WEB_COMMENTS_JS } from "./web-comments.ts";
+import { submitOnModEnter, WEB_COMMENTS_JS } from "./web-comments.ts";
 import { WEB_COMPOSER_JS } from "./web-composer.ts";
 import { VIEW_NOTES, reviewNote as viewNote } from "./web-note.ts";
 import { renderFacts, WEB_OUTLINE_JS } from "./web-outline.ts";
@@ -623,6 +623,43 @@ describe("the composer's kind row markup", () => {
 		expect(fragmentWithClass(made.el, "bf-scope")).toHaveLength(0);
 		expect(row.intentCopy("note").add).toBe("Add note");
 		expect(row.intentCopy("note").hint).toContain("Leave a note");
+		expect(row.intentCopy("note").hint).toContain("Ctrl+Enter");
+	});
+});
+
+describe("a composing field's submit chord", () => {
+	interface ChordEvent {
+		key: string;
+		shiftKey?: boolean;
+		ctrlKey?: boolean;
+		metaKey?: boolean;
+		altKey?: boolean;
+		isComposing?: boolean;
+		preventDefault(): void;
+	}
+
+	test("leaves Enter to the field, submits on Ctrl/Cmd+Enter, and never during an IME composition", () => {
+		const listeners: Array<(event: ChordEvent) => void> = [];
+		const area = {
+			addEventListener(type: string, listener: (event: ChordEvent) => void) {
+				if (type === "keydown") listeners.push(listener);
+			},
+		};
+		let submitted = 0;
+		submitOnModEnter(area, () => (submitted += 1));
+		const send = (init: Partial<ChordEvent>): number => {
+			let prevented = 0;
+			listeners[0]?.({ key: "Enter", preventDefault: () => (prevented += 1), ...init });
+			return prevented;
+		};
+		expect(send({}), "Enter stays the field's newline").toBe(0);
+		expect(send({ shiftKey: true })).toBe(0);
+		expect(send({ ctrlKey: true, isComposing: true }), "an IME composition never submits").toBe(0);
+		expect(submitted).toBe(0);
+		expect(send({ ctrlKey: true })).toBe(1);
+		expect(send({ metaKey: true })).toBe(1);
+		expect(send({ ctrlKey: true, altKey: true })).toBe(0);
+		expect(submitted).toBe(2);
 	});
 });
 
@@ -781,6 +818,7 @@ describe("the review's step list and keys sheet", () => {
 		expect(html).toContain('id="keys-dialog"');
 		expect(html).toContain("Next and previous block with a comment");
 		expect(html).toContain("Show everything, what changed, or the comments");
+		expect(html).toContain("Ctrl+Enter");
 		expect((html.match(/class="bf-kbd"/g) ?? []).length).toBeGreaterThanOrEqual(6);
 	});
 });

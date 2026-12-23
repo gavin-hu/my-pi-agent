@@ -9,7 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
-import { placeNotes } from "./notes.ts";
+import { briefNotes, placeNotes } from "./notes.ts";
 
 /** A note as the page files one, over the fields a placement reads. */
 function note(section: string, quote?: string): PlanNote {
@@ -93,5 +93,23 @@ describe("a note is placed by its section and its quote", () => {
 		const placed = placeNotes(BODY, [note("steps", "Add the bucket"), note("outcome", "The API answers 429")]);
 		expect(placed.map((entry) => entry.note.section)).toEqual(["steps", "outcome"]);
 		expect(placed[1]?.line).toBe(lineOf("The API answers 429 with a retry budget."));
+	});
+});
+
+describe("the brief a model reads", () => {
+	test("keeps a note's lines, indented under its instant", () => {
+		const brief = briefNotes([
+			{
+				at: "2026-12-09T10:00:00.000Z",
+				section: "outcome",
+				text: "first line\nsecond line\nthird line",
+			},
+		]);
+		expect(brief).toContain("2026-12-09T10:00:00.000Z first line\n  second line\n  third line");
+		// One line per note stays exactly the line it was before notes could carry lines.
+		const single = briefNotes([
+			{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "say more", resolved: true },
+		]);
+		expect(single).toContain("2026-12-09T10:00:00.000Z say more (resolved)");
 	});
 });

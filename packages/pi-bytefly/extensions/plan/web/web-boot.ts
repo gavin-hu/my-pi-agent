@@ -137,7 +137,7 @@ ${WEB_CONFIRM_JS}
   /** The dialog's submit: nothing typed is not a direction, so it stays open and says so. */
   function confirmRefine() {
     var field = document.getElementById("refine-text");
-    var words = field ? String(field.value || "").replace(/\s+/g, " ").trim() : "";
+    var words = field ? String(field.value || "").trim() : "";
     if (words === "") { setStatus("Type what should change.", "error"); if (field) field.focus(); return; }
     if (window.bfRefine) window.bfRefine.close();
     postRefine(words);
@@ -145,8 +145,10 @@ ${WEB_CONFIRM_JS}
   if (refineButton) refineButton.addEventListener("click", askRefine);
   var refineSend = document.getElementById("refine-send");
   if (refineSend) refineSend.addEventListener("click", confirmRefine);
-  // The field's own Enter is a newline, so the submit is the button and "the reader meant to send"
-  // is a click or a modifier the browser keeps out of the keymap.
+  // Enter is the field's own newline; Ctrl/Cmd+Enter sends, the chord every composer on the page
+  // shares. The button does the same, and the browser keeps the modifier out of the page keymap.
+  var refineField = document.getElementById("refine-text");
+  if (refineField) submitOnModEnter(refineField, confirmRefine);
 
   /**
    * What a key may do, built where the state and the handlers are.
