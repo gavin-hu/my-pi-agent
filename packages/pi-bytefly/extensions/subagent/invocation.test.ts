@@ -13,7 +13,10 @@ import {
 	getScriptInvocation,
 	type PiRuntime,
 	READ_ONLY_NOTE,
+	READ_ONLY_TOOLS,
+	readOnlyTools,
 } from "./invocation.ts";
+import { BUILTIN_AGENTS } from "./agents.ts";
 
 describe("getPiInvocation", () => {
 	/** A path that exists, standing in for Pi's own entry script. */
@@ -82,6 +85,20 @@ describe("getPiInvocation", () => {
 	test("returns a missing script as itself, so the probe fails on the file", () => {
 		const missing = join(import.meta.dir, "no-such-file.ts");
 		expect(getScriptInvocation(missing, runtime())).toEqual({ command: missing, args: [] });
+	});
+});
+
+describe("readOnlyTools", () => {
+	test("includes the git tool and keeps the built-in explorers narrowed to readers", () => {
+		expect(READ_ONLY_TOOLS).toContain("git");
+		const explorer = BUILTIN_AGENTS.find((agent) => agent.name === "explorer");
+		expect(explorer).toBeDefined();
+		expect(readOnlyTools(explorer!)).toContain("git");
+		const reviewer = BUILTIN_AGENTS.find((agent) => agent.name === "reviewer");
+		expect(reviewer).toBeDefined();
+		const tools = readOnlyTools(reviewer!);
+		expect(tools).toContain("git");
+		expect(tools).not.toContain("bash");
 	});
 });
 
