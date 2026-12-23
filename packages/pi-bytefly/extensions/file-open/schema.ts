@@ -3,9 +3,10 @@
  */
 
 import { Type, type Static } from "typebox";
+import { OPEN_PATH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
 /** The tool's registered name, shared by the definition and the naming guard. */
-export const TOOL_NAME = "open_path";
+export const TOOL_NAME = OPEN_PATH_TOOL;
 
 /** Upper bound on a target path, matching the other path-taking tools. Published so the host refuses it. */
 export const MAX_PATH_LENGTH = 4096;

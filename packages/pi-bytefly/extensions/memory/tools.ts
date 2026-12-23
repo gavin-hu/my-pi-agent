@@ -1,8 +1,8 @@
 /**
  * Model-facing registration for the `memory` tool.
  *
- * One singleton tool with an action switch, like `job`: `add`, `update`, and
- * `forget` mutate one scope, `list` reads both. Validation failures come back as
+ * One singleton tool with an action switch, like `job`: `add`, `update`,
+ * `forget` and `merge` mutate one scope, `list` reads both. Validation failures come back as
  * an error result carrying the unchanged notes, so the model can retry without
  * corrupting a store. An `add` that lands on a live key supersedes that value and answers
  * with what it replaced; an `add` that duplicates a note is a no-op that names it.
@@ -10,6 +10,7 @@
 
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { MEMORY_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { callLine, detailsOrLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { messageOf } from "./errors.ts";
@@ -30,7 +31,7 @@ import {
 } from "./schema.ts";
 import { ACTION_FIELDS, type MemoryDetails, type MemoryNote, type MemoryScope } from "./types.ts";
 
-export const TOOL_NAME = "memory";
+export const TOOL_NAME = MEMORY_TOOL;
 
 /** The notes as a reader sees them: handle, text, kind and key where they are not the default. */
 function rows(runtime: MemoryRuntime): { project: string[]; global: string[] } {
@@ -102,7 +103,6 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 			"Use memory for short, durable facts the user asks you to remember; one fact per call, and merge duplicates instead of stacking near-copies.",
 			"Name a `key` when the note is a belief's current value; a later add supersedes it.",
 			'Default to "project"; use "global" only for facts that hold outside this repository.',
-			"Kind `policy` is never dropped from recall; `status` goes stale and takes a `ttl` (1-365 days).",
 		],
 		parameters: MemoryParams,
 		outputSchema: MemoryResult,
