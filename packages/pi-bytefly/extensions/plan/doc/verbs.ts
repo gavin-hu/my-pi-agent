@@ -34,4 +34,4 @@ export const PLAN_WRITE_INPUTS = {
 
 /** The one sentence the planning prompts use for the approval door, with no separate sign verb. */
 export const PLAN_APPROVAL_SENTENCE =
-	"`plan` action `write` saves it, then `plan` action `present` shows it and records the person's approval — no separate sign call; a card's `contract` records that approved plan, distinct from `card present`";
+	"`plan` action `write` saves it, then `plan` action `present` shows it and records the person's approval — no separate sign call";

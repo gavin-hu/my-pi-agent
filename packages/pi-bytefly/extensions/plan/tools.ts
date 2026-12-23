@@ -52,7 +52,7 @@ export const PlanParams = Type.Object({
 	action: StringEnum(PLAN_ACTIONS, {
 		// Everything a verb requires is said here, once: a field's own description says what it is,
 		// and `PLAN_FIELDS` is the data a stray field's refusal reads its owner from.
-		description: `\`enter\` asks to plan, \`write\` saves it (needs \`${PLAN_WRITE_INPUTS.body}\`; \`${PLAN_WRITE_INPUTS.title}\` optional if the body opens with \`# …\`, or \`file\` to refine), \`present\` shows it (needs \`file\`) and signs the plan's approval (not \`card present\`), \`exit\` leaves without approving.`,
+		description: `\`enter\` asks to plan, \`write\` saves it (needs \`${PLAN_WRITE_INPUTS.body}\`; \`${PLAN_WRITE_INPUTS.title}\` optional if the body opens with \`# …\`, or \`file\` to refine), \`present\` shows it (needs \`file\`) and signs the plan's approval, \`exit\` leaves without approving.`,
 	}),
 	title: Type.Optional(
 		Type.String({
@@ -174,8 +174,8 @@ export function registerTools(
 		description: DESCRIPTION,
 		promptSnippet: "Enter read-only plan mode, save the plan, present it for approval, or leave it.",
 		promptGuidelines: [
-			"Call plan with action enter for non-trivial work, once its worktree and card exist; skip small changes.",
-			"While planning, write the plan with action write, then show it with action present: the person's approval is the sign. A card's contract records only that approved plan, after plan present; card present asks the contract's signature instead.",
+			"Call plan with action enter for non-trivial work; skip small changes.",
+			"While planning, write the plan with action write, then show it with action present: the person's approval is the sign.",
 			"When refining with file, keep every section heading as it was: the review marks changed sections by heading.",
 			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it.",
 			"Call action exit when the user asks to leave without approving a plan.",

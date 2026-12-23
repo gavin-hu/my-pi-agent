@@ -55,6 +55,14 @@ export const WORKTREE_ACTIONS = ["enter", "exit", "list", "prune"] as const;
 /** One verb of the `worktree` tool. */
 export type WorktreeAction = (typeof WORKTREE_ACTIONS)[number];
 
+/** The fields each verb of the `worktree` tool reads. */
+export const WORKTREE_FIELDS: Record<WorktreeAction, readonly string[]> = {
+	enter: ["name", "path"],
+	exit: ["remove", "keepBranch", "force"],
+	list: [],
+	prune: [],
+};
+
 const WorktreeParams = Type.Object({
 	action: StringEnum(WORKTREE_ACTIONS, {
 		description:
@@ -241,10 +249,10 @@ export function registerTools(pi: ExtensionAPI): void {
 		label: "Worktree",
 		description:
 			"An isolated git worktree for this session. `enter` creates one on its own branch (or enters an existing " +
-			"checkout) and switches the session's working directory into it; `exit` leaves it and returns to the main " +
-			"checkout; `list` reports the isolation, its path and branch, the inactive overrides, and every managed " +
-			"worktree; `prune` removes the managed worktrees that are clean, unlocked, and older than the configured " +
-			"age. Every field but `action` says which action reads it.",
+			"checkout) and re-roots the built-in path tools and this pack's tools into it; `exit` leaves it and returns " +
+			"to the main checkout; `list` reports the isolation, its path and branch, the inactive overrides, and every " +
+			"managed worktree; `prune` removes the managed worktrees that are clean, unlocked, and older than the " +
+			"configured age. Every field but `action` says which action reads it.",
 		promptSnippet: "Create, enter, leave, list, or prune the session's isolated git worktrees.",
 		promptGuidelines: [
 			"Use worktree with action enter only when the user or project instructions explicitly ask for a worktree; never start one on your own initiative.",
@@ -253,10 +261,13 @@ export function registerTools(pi: ExtensionAPI): void {
 			"Use action prune to clean up worktrees left behind by earlier sessions; worktrees with any work are kept.",
 		],
 		parameters: WorktreeParams,
-		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
+			const stray = strayField(params.action, params as unknown as Record<string, unknown>, WORKTREE_FIELDS);
+			if (stray !== undefined) throw new Error(stray);
 			switch (params.action) {
 				case "enter": {
 					try {
