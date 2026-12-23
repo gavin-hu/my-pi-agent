@@ -10,7 +10,7 @@ import { Type, type Static } from "typebox";
 import { optionalString } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { JOB_ACTIONS, KILL_SIGNALS, type JobAction, type KillSignal } from "./types.ts";
-import { MAX_WAIT_MS } from "./waiters.ts";
+import { DEFAULT_WAIT_MS, MAX_WAIT_MS } from "./waiters.ts";
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 import { strayField } from "@gavin-hu/pi-bytefly/lib/host/stray-fields.ts";
 
@@ -69,7 +69,7 @@ export const JobParams = Type.Object({
 			minimum: 0,
 			maximum: MAX_JOB_TIMEOUT_MS,
 			description:
-				`For \`wait\`, blocks at most ${MAX_WAIT_MS} ms — a longer value is capped. ` +
+				`For \`wait\`, blocks at most ${MAX_WAIT_MS} ms (default ${DEFAULT_WAIT_MS} ms) — a longer value is capped. ` +
 				`For \`start\`, kill the job after this many ms (minimum ${MIN_JOB_TIMEOUT_MS}).`,
 		}),
 	),
