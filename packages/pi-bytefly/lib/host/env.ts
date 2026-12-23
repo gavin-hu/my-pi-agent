@@ -20,6 +20,12 @@ export const ENV_ROOT = "PI_WORKTREE_ROOT";
 export const ENV_CHECKOUT = "PI_WORKTREE_MAIN";
 
 /**
+ * Env var marking a delegated child whose `git` tool may only read. The subagent sets it for a
+ * read-only run, and the git tool refuses its writing verbs while it is `1`.
+ */
+export const ENV_GIT_READ_ONLY = "PI_GIT_READ_ONLY";
+
+/**
  * Env var listing extension names to skip. Entries are separated by commas
  * and/or whitespace. Unset or empty means every extension loads.
  */

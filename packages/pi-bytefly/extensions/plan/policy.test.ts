@@ -46,11 +46,12 @@ describe("plan mode's tiers", () => {
 		expect(policy.verdict("card", { action: "take", id: "1" }).tier).toBe("ask");
 	});
 
-	test("asks about a session write, and files the answer under the call's key", () => {
+	test("asks about a session write, files the answer under the call's key, and reads the list aloud", () => {
 		const verdict = plan().verdict("memory", { action: "add", note: "x" });
 		expect(verdict.tier).toBe("ask");
 		expect(verdict.key).toBe("memory:add");
 		expect(verdict.why).toContain("memory");
+		expect(plan().verdict("memory", { action: "list" }).tier).toBe("allow");
 	});
 
 	test("asks about a request leaving for a third party, and keys the answer to the tool", () => {

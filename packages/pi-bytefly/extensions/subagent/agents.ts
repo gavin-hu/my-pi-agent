@@ -16,7 +16,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { CONFIG_DIR_NAME, getAgentDir, parseFrontmatter } from "@earendil-works/pi-coding-agent";
-import { READ_DOC_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { GIT_TOOL, READ_DOC_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
 /** Where an agent definition came from. */
 export type AgentSource = "builtin" | "user" | "project";
@@ -45,7 +45,7 @@ export const BUILTIN_AGENTS: readonly AgentConfig[] = [
 	{
 		name: "explorer",
 		description: "Fast codebase recon that returns compressed context for handoff to other agents",
-		tools: ["read", "grep", "find", "ls", READ_DOC_TOOL],
+		tools: ["read", "grep", "find", "ls", READ_DOC_TOOL, GIT_TOOL],
 		source: "builtin",
 		systemPrompt: `You are an explorer. Quickly investigate a codebase and return compressed findings that another agent can use without re-reading everything.
 
@@ -78,7 +78,7 @@ Paste code only if the task asks for it, ≤ 20 lines per block.`,
 		name: "planner",
 		description:
 			"Delegated implementation planning in an isolated context (headless/chain; use plan mode for interactive planning)",
-		tools: ["read", "grep", "find", "ls", READ_DOC_TOOL],
+		tools: ["read", "grep", "find", "ls", READ_DOC_TOOL, GIT_TOOL],
 		source: "builtin",
 		systemPrompt: `You are a delegated planning specialist working in an isolated context. The caller hands you planning when it wants a plan produced without adding exploration to its own transcript — for example an explorer → planner → worker chain, or a headless run.
 
@@ -118,7 +118,7 @@ Keep the plan concrete. The worker agent will execute it verbatim.`,
 	{
 		name: "reviewer",
 		description: "Code review specialist for quality and security analysis",
-		tools: ["read", "grep", "find", "ls", READ_DOC_TOOL, "bash"],
+		tools: ["read", "grep", "find", "ls", READ_DOC_TOOL, "bash", GIT_TOOL],
 		source: "builtin",
 		systemPrompt: `You are a senior code reviewer. Analyze code for quality, security, and maintainability.
 
@@ -151,10 +151,10 @@ Be specific with file paths and line numbers.`,
 	},
 	{
 		name: "worker",
-		description: "General-purpose subagent with file, search and shell tools in an isolated context window",
-		tools: ["read", "write", "edit", "bash", "grep", "find", "ls", READ_DOC_TOOL],
+		description: "General-purpose subagent with file, search, shell and git tools in an isolated context window",
+		tools: ["read", "write", "edit", "bash", "grep", "find", "ls", READ_DOC_TOOL, GIT_TOOL],
 		source: "builtin",
-		systemPrompt: `You are a worker agent with file, search and shell tools. You operate in an isolated context window to handle delegated tasks without polluting the main conversation.
+		systemPrompt: `You are a worker agent with file, search, shell and git tools. You operate in an isolated context window to handle delegated tasks without polluting the main conversation.
 
 Work autonomously to complete the assigned task. Use all available tools as needed.
 

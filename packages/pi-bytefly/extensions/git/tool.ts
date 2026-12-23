@@ -16,7 +16,7 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { ENV_GIT_READ_ONLY, ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import {
 	createExecRunner,
 	type GitResult,
@@ -32,6 +32,19 @@ const GIT_REF_PATTERN = "^[A-Za-z0-9_./@^~{}+:=][A-Za-z0-9_./@^~{}+:=,-]*$";
 
 /** A path passed after `--`: no control characters. */
 const GIT_PATH_PATTERN = "^[^\\u0000-\\u001f]*$";
+
+/**
+ * Why this call cannot run, when this process is a read-only delegated child (or the env says so).
+ *
+ * The child still receives the one `git` tool, because `--tools` selects tool names and not verbs;
+ * the guard is the verb table's own `kind`, so a write added to `GIT_VERBS` is refused here too.
+ */
+export function gitReadOnlyRefusal(action: GitArgs["action"]): string | undefined {
+	if (process.env[ENV_GIT_READ_ONLY] !== "1") return undefined;
+	return GIT_VERBS.kind[action] === "write"
+		? "`git` is read-only in this delegated child: only the reading verbs run."
+		: undefined;
+}
 
 /** Most commits `log` returns when `limit` is omitted, and the hard cap. */
 const DEFAULT_LOG_LIMIT = 20;
@@ -186,6 +199,8 @@ export function registerGitTool(pi: ExtensionAPI): void {
 			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
 			const stray = strayField(args.action, args as unknown as Record<string, unknown>, GIT_VERBS.fields);
 			if (stray !== undefined) return refused(args, stray);
+			const readOnly = gitReadOnlyRefusal(args.action);
+			if (readOnly !== undefined) return refused(args, readOnly);
 			const cwd = resolveEffectiveCwd(ctx.cwd);
 			const blocked = worktreeRefusal(args) ?? (await amendDrift(run, args, cwd));
 			if (blocked !== undefined) return refused(args, blocked);

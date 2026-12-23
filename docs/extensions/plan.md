@@ -98,7 +98,7 @@ header's second row names the section the reader is in, and `View only` on a sha
 cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so the next `present` publishes there. That publish returns the reader's turn — a round that only writes the plan's ledger does not move its words, so the page waits on the round, not on a revision it already renders. A section jump moves the keyboard with the scroll, `j`/`k` walk the plan's blocks — `n`/`N` only those with notes — and a step moves the keyboard and the reading line with the mark, saying `Block 3 of 12`; the number beside a section's name in the rail is how many blocks it holds, and `Changed` draws what a moved block replaced, struck above it.
 
 **Read-only means:** the record answers one *call*, not one tool, with `allow`, `ask` or `deny`. `allow` runs
-the readers (`read`, `grep`, `find`, `ls`, `read_doc`), the trackers, `git`'s ten reading verbs, and
+the readers (`read`, `grep`, `find`, `ls`, `read_doc`), the trackers, `memory list`, `git`'s ten reading verbs, and
 `card list`/`card show`. `ask` puts one dialog in front — `Allow once`, `Allow for this session`, `No` — of a
 `git fetch` (it moves remote-tracking refs), a `web_search` or `web_fetch` (a query or request leaves for a
 third party), a `board`/`card` write, a `memory` note, and an MCP tool whose `readOnlyHint` sits beside a schema that names
