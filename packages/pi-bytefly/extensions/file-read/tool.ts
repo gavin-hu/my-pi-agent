@@ -79,16 +79,13 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 		name: TOOL_NAME,
 		label: "Read document",
 		description:
-			"Read a local PDF, DOCX, DOC, ODT, RTF, or XLSX file and return its extracted text, pageable with " +
-			"startIndex/maxChars. A relative path resolves against the working directory; an absolute path may sit " +
-			"anywhere the process can read. Extraction runs in process, so no external tools are needed; a read " +
-			"that outlasts file-read.extractTimeoutMs fails with the limit named.",
+			"Read a local PDF, DOCX, DOC, ODT, RTF, or XLSX file and return its extracted text, pageable with startIndex/maxChars. " +
+			"Text only: tables, images, and formatting are dropped, an .xlsx read emits one [Sheet] heading per " +
+			"worksheet followed by tab-separated displayed values, and a scanned or image-only PDF has no text " +
+			"layer (there is no OCR). Extraction runs in process, so no external tools are needed; a read that " +
+			"outlasts file-read.extractTimeoutMs fails with the limit named.",
 		promptSnippet: "Read a PDF, DOCX, DOC, ODT, RTF, or XLSX as text, paged with startIndex/maxChars.",
-		promptGuidelines: [
-			"Use read_doc for .pdf, .docx, .doc, .odt, .rtf, and .xlsx; the built-in read tool is for text and images.",
-			"Only text survives: tables, images, and formatting are dropped, and an .xlsx read returns one [Sheet] heading per worksheet followed by tab-separated rows of the workbook's displayed values.",
-			"A scanned or image-only PDF has no text layer, so it returns little or nothing; there is no OCR.",
-		],
+		promptGuidelines: ["Use read_doc for supported document formats; the built-in read tool is for text and images."],
 		parameters: ReadParams,
 		outputSchema: ReadToolOutput,
 		annotations: { readOnlyHint: true, openWorldHint: false },

@@ -70,8 +70,7 @@ export const WORKTREE_FIELDS: Record<WorktreeAction, readonly string[]> = {
 
 export const WorktreeParams = Type.Object({
 	action: StringEnum(WORKTREE_ACTIONS, {
-		description:
-			"`enter` creates or enters an isolated worktree, `exit` returns to the main checkout, `list` reports the isolation and the managed worktrees, `prune` removes the unused ones.",
+		description: "Which lifecycle action to run.",
 	}),
 	name: Type.Optional(
 		Type.String({

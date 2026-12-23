@@ -22,7 +22,8 @@ const GoalStatusEnum = StringEnum(GOAL_STATUSES, { description: '"done" finishes
 export const GoalParams = Type.Object({
 	objective: Type.String({
 		maxLength: MAX_OBJECTIVE,
-		description: "The complete session goal, as a single line. Pass an empty string to clear the goal.",
+		description:
+			"The complete session goal, as a single line; it replaces the previous goal on every call, and an empty string clears it.",
 	}),
 	status: Type.Optional(GoalStatusEnum),
 });

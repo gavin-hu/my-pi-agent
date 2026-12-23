@@ -69,7 +69,7 @@ export const WebFetchParams = Type.Object({
 	startIndex: Type.Optional(
 		Type.Integer({
 			minimum: 0,
-			description: "Code-point offset to start from; use it to page a truncated result.",
+			description: "Code-point offset to start from.",
 		}),
 	),
 	maxChars: Type.Optional(
@@ -83,7 +83,7 @@ export const WebFetchParams = Type.Object({
 		Type.Array(Type.String(), {
 			minItems: 1,
 			maxItems: MAX_FIND_TERMS,
-			description: "Return passages matching these strings instead of the page text; offsets are usable as startIndex.",
+			description: "Return passages matching these strings instead of the page text.",
 		}),
 	),
 	mode: Type.Optional(StringEnum(FIND_MODES, { description: "Match mode for `find`. Defaults to insensitive." })),

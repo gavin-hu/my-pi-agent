@@ -76,9 +76,8 @@ export function registerTools(pi: ExtensionAPI): void {
 			"`print`, `json` — answers that instead of asking, so the call still says what happened.",
 		promptSnippet: "Ask the user a structured question and wait for the answer.",
 		promptGuidelines: [
-			"Use question when a decision needs the user's input — a preference, a missing requirement, or a choice between approaches — instead of guessing.",
-			"Prefer it over prose when the answer is a choice, and ask only what you cannot infer from the code or conversation.",
-			"Ask the minimum number of questions; ask independent questions in one call, and make each option concrete and distinct.",
+			"Use question when the answer is a choice or a missing requirement you cannot infer from the code or conversation, instead of guessing or asking in prose.",
+			"Ask the minimum number of questions; batch independent questions in one call, and make each option concrete and distinct.",
 			"Do not add an Other choice: the dialog adds free-form entry automatically when options are given.",
 		],
 		parameters: QuestionParams,

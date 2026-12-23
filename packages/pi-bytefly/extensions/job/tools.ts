@@ -58,7 +58,7 @@ const RESULT_ROWS = 8;
 const GUIDELINES = [
 	"Use `job start` for long-running or background commands (builds, test suites, servers, watchers) so the turn is not blocked.",
 	"Poll with `job status`/`job logs`, or use `job wait` when you must have the result before continuing.",
-	"Start a job with `stdin: true` to drive an interactive program: `job send` writes a line to it and `eof: true` closes its input.",
+	"Start a job with `stdin: true` to drive an interactive program.",
 	"Add `wake: true` only when a job finishing should start a turn immediately; otherwise it is reported at the next turn.",
 	"Use `job kill` to stop a running job and `job clear` to drop finished ones; `all: true` also kills running jobs.",
 ];
@@ -68,7 +68,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 		name: TOOL_NAME,
 		label: "Job",
 		description:
-			"Manage background shell-command jobs. Actions: `start` (returns a job id immediately; `stdin: true` opens a stdin pipe), " +
+			"Manage background shell-command jobs. Actions: `start` (returns a job id immediately), " +
 			"`list`, `status`/`logs`/`send`/`kill`/`wait` (by id), and `clear`. Jobs are killed when the session ends unless started `detached`.",
 		promptSnippet: "Run and manage background shell-command jobs.",
 		promptGuidelines: GUIDELINES,

@@ -124,7 +124,7 @@ export const SubagentParams = Type.Object({
 	readOnly: Type.Optional(
 		Type.Boolean({
 			description:
-				"Force a read-only tool set: the workspace readers, `read_doc`, and git's reading verbs. Plan mode sets this.",
+				"Force a read-only tool set: the workspace readers, `read_doc`, and git's reading verbs; plan mode sets it.",
 		}),
 	),
 });
