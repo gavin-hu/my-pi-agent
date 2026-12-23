@@ -95,8 +95,10 @@ step's output parsed as, what it feeds, and a fan-out's runs dotted `4.1 … 4.1
 
 **Plan mode.** The tool stays active but every call is forced read-only.
 
-**Read-only.** The child gets the workspace readers and `read_doc` — never a writing
-tool, a shell, or anything that reaches the network. Search and fetch are one
+**Read-only.** The child gets the workspace readers, `read_doc`, and `git`'s ten reading
+verbs — never a writing tool, a shell, or anything that reaches the network. The child's
+`git` tool carries `PI_GIT_READ_ONLY=1`, which refuses its six writing verbs by the verb table's own
+`kind`, so `--tools` can name one tool without granting its writes. Search and fetch are one
 channel: a query string carries text out as surely as a request body, so a child
 working from a page it was handed could otherwise post a document it read. Your
 session searches and fetches, and hands the text over. That narrows what a child may

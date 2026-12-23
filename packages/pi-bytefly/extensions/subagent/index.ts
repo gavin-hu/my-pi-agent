@@ -62,7 +62,7 @@ const GUIDELINES = [
 	"Use `steps` for more than one run: independent roots batch at 4 at once, `from` reads an earlier reply, `items` runs one per item.",
 	"When a step's reply feeds `when`, `items` or `{id.field}`, ask it for a bare JSON object only.",
 	"Project-local agents are repository-controlled and load only when `agentScope` includes them; an untrusted project requires confirmation.",
-	"A read-only child gets the workspace readers and `read_doc`, with no shell, `git`, or network tools.",
+	"A read-only child gets the workspace readers, `read_doc`, and `git`'s reading verbs, with no shell or network tools.",
 ];
 
 /** Names referenced by a call, across both shapes. */
