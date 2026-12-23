@@ -146,6 +146,8 @@ export async function executePresent(
 		baselines: runtime,
 		plan: file,
 		approval: { steps: seeded, judged, setsGoal: setsGoal(pi) },
+		surfaceFor: (path) => runtime.reviewSurfaceFor(path),
+		rememberSurface: (path, surface) => runtime.rememberReviewSurface(path, surface),
 		...(display === undefined ? {} : { display }),
 		signal,
 	});

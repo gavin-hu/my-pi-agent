@@ -12,6 +12,7 @@
 import { describe, expect, test } from "bun:test";
 import type { PlanReviewSession, PlanWebReview } from "./web.ts";
 import { type BrowserReviewOptions, reviewPlan, runBrowserReview } from "./review.ts";
+import type { ReviewSurface } from "./render/dialog.ts";
 
 /** A plan as the store hands it back. */
 const PLAN = {
@@ -96,5 +97,73 @@ describe("publishing into the open page", () => {
 		if (run.kind !== "reviewed") return;
 		expect(run.published).toBeUndefined();
 		expect(opened).toEqual([false]);
+	});
+});
+
+describe("the remembered review surface", () => {
+	const web_ = { start: async () => ({ kind: "refused" as const, reason: "unused" }), current: () => undefined, parkedFor: () => false, closeFor: async () => {}, closeAll: async () => {} };
+
+	test("a terminal refine sends plain multi-line text, with no fabricated note or timestamp", async () => {
+		const remembered: Array<{ path: string; surface: ReviewSurface }> = [];
+		const decision = await reviewPlan({
+			ctx: {
+				cwd: "/repo",
+				mode: "tui",
+				hasUI: true,
+				ui: {
+					select: async () => "Terminal",
+					custom: async () => ({ action: "refine", refinement: "first line\nsecond line" }),
+					notify: () => {},
+				},
+			} as never,
+			web: web_ as never,
+			plans: { read: async () => PLAN } as never,
+			baselines: { reviewed: () => undefined, markReviewed: () => {} } as never,
+			plan: PLAN as never,
+			rememberSurface: (path, surface) => remembered.push({ path, surface }),
+		});
+		expect(decision.action).toBe("refine");
+		if (decision.action !== "refine") return;
+		expect(decision.refinement).toBe("first line\nsecond line");
+		expect(decision.notes).toEqual([]);
+		expect(decision.direction).toBe(true);
+		expect(decision.refinement).not.toContain("[refine");
+		expect(remembered).toEqual([{ path: PLAN.path, surface: "terminal" }]);
+	});
+
+	test("reuses the remembered surface on the next present instead of asking again", async () => {
+		let asked = 0;
+		let shown = 0;
+		const surfaces = new Map<string, ReviewSurface>();
+		const options = {
+			ctx: {
+				cwd: "/repo",
+				mode: "tui",
+				hasUI: true,
+				ui: {
+					select: async () => {
+						asked += 1;
+						return "Terminal";
+					},
+					custom: async () => {
+						shown += 1;
+						return { action: "refine", refinement: `round ${shown}` };
+					},
+					notify: () => {},
+				},
+			} as never,
+			web: web_ as never,
+			plans: { read: async () => PLAN } as never,
+			baselines: { reviewed: () => undefined, markReviewed: () => {} } as never,
+			plan: PLAN as never,
+			surfaceFor: (path: string) => surfaces.get(path),
+			rememberSurface: (path: string, surface: ReviewSurface) => {
+				surfaces.set(path, surface);
+			},
+		};
+		await reviewPlan(options);
+		await reviewPlan(options);
+		expect(asked).toBe(1);
+		expect(shown).toBe(2);
 	});
 });
