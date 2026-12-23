@@ -132,7 +132,7 @@ advertised to the model, and its instructions load only when the task matches
 | Skill | What it does |
 |---|---|
 | [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | Write or refresh the project's agent instructions through an interview and an approved plan. |
-| [`compare`](./packages/pi-bytefly/skills/compare/SKILL.md) | Lock a change's expected look or candidate before execution, then prove the before/after delta for screens, API responses and CLI output. |
+| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | Render real UI options from the project's own components and styles, and return one pick. |
 | [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | Audit for duplication, size, coupling, and drift, then carry the refactor you pick. |
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | Suggest what to do next from this conversation, or from the tree when it is empty. |
 | [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | Turn a board's open cards into a prioritized wave plan with evidence, without writing. |

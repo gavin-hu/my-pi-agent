@@ -8,7 +8,6 @@ In the plan's body `◼` is a done step, `◻` a pending one, a dot marks what c
 | What you want | What to do |
 |---|---|
 | Start a task read-only | `/plan add rate limiting to the public API` |
-| Preview the outcome before executing | the plan tool points the model at `/skill:compare` to lock the expected look, then verify the delta after |
 | Switch plan mode on or off | `/plan`, or `Shift+Tab` with bytefly |
 | Let the model start plan mode | it asks once per session: “allow for this session” stops it asking, and `plan.enter: auto` skips the ask |
 | Read the plan | `present` asks where: **Terminal** first, or the browser page |
