@@ -12,7 +12,7 @@
  * it left behind reads as "that was all of it" in the one sentence a person reads.
  */
 
-import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { textResult, toolError } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { type Card, laneSince } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardArg, cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { archivableOf } from "../board/round.ts";
@@ -120,11 +120,14 @@ export async function archiveCards(
 	now: number,
 ): Promise<ReturnType<typeof textResult<BoardDetails>>> {
 	if (args.card !== undefined && args.olderThan !== undefined) {
-		return textResult("A sweep names one card or a bound, not both.", {
+		const message = "A sweep names one card or a bound, not both.";
+		const failure: BoardDetails & { error: string } = {
 			action: "sweep",
 			me,
+			error: message,
 			archive: { moved: [], kept: [], held: [], failed: [] },
-		});
+		};
+		return toolError(message, failure);
 	}
 	if (args.card !== undefined) {
 		const arg = cardArg(args.card);
