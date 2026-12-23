@@ -76,6 +76,12 @@ describe("browser script", () => {
 		expect(CLIENT_JS).not.toContain("window.bfKeys.close()");
 	});
 
+	test("mounts a live change mark in the row's name cell, not on the row", () => {
+		// A tree row is a two-column grid, so a mark appended to the anchor drops onto a second line;
+		// it rides the text cell beside the name, as the server draws it.
+		expect(LIVE_CLIENT_JS).toContain('row.querySelector(inTree ? ".cb-rail-row__text" : ".bf-table__name")');
+	});
+
 	test("names the live state instead of counting it", () => {
 		// The chip is a state, not a stopwatch: no label carries an elapsed time, and
 		// nothing repaints it between frames. Staleness is one timeout armed per
