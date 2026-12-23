@@ -67,10 +67,15 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 	 * and the OS launcher it shares with the browser pages is weight a session that never
 	 * opens a file should not pay at registration.
 	 */
-	const launch = async (mode: OpenMode, raw: string, ctx: ExtensionContext): Promise<string> => {
+	const launch = async (
+		mode: OpenMode,
+		raw: string,
+		ctx: ExtensionContext,
+		options: { mention?: boolean } = {},
+	): Promise<string> => {
 		const { openTarget, resolveTarget } = await import("./open.ts");
 		const root = resolveEffectiveCwd(ctx.cwd);
-		const target = resolveTarget(root, raw);
+		const target = resolveTarget(root, raw, options);
 		await (deps.open ?? openTarget)(mode, target, {
 			onError: (error) => ctx.ui.notify(`Could not open ${target}: ${error.message}`, "error"),
 		});
@@ -100,7 +105,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 			const args = params as OpenPathArgs;
 			const mode: OpenMode = args.reveal ? "reveal" : "open";
 			try {
-				const target = await launch(mode, args.path, ctx);
+				const target = await launch(mode, args.path, ctx, { mention: false });
 				const result: OpenPathResult = { target, reveal: mode === "reveal" };
 				return {
 					content: [{ type: "text", text: `${mode === "reveal" ? "Revealed" : "Opened"} ${target}` }],

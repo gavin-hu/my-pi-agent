@@ -36,6 +36,11 @@ describe("normalizeTarget", () => {
 		expect(normalizeTarget("'dir name'")).toBe("dir name");
 	});
 
+	test("keeps a leading @ when the caller asks for the literal path", () => {
+		expect(normalizeTarget("  @types/global.d.ts  ", { mention: false })).toBe("@types/global.d.ts");
+		expect(normalizeTarget('@"my file.txt"', { mention: false })).toBe('@"my file.txt"');
+	});
+
 	test("strips control characters before they reach the handler", () => {
 		expect(normalizeTarget("a\u001b[31mb")).toBe("a [31mb");
 	});

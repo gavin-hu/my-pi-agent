@@ -45,7 +45,9 @@ with a space quoted — and hides dot entries until the dot is typed.
 
 **The tool.** `open_path` takes `path` and `reveal`. It is exposed to codemode
 scripts only, so the model cannot call it in a normal turn; a script that wants a
-file opened has to ask for it explicitly.
+file opened has to ask for it explicitly. The tool uses `path` literally, so a
+leading `@` is part of the file name; only `/open` unwraps the editor's `@`
+mention.
 
 **Resolution.** A relative path resolves against the effective working directory.
 A missing path is refused before a launcher starts; a launcher that cannot start,
