@@ -8,7 +8,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { errorResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { errorResult, textResult as toolTextResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { WATCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { callLine, detailsOrLine, rejectionLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -27,9 +27,15 @@ import {
 import type { WatchRuntime } from "./runtime.ts";
 import { WatchParams, normalizeCall, type WatchArgs, type WatchCall } from "./schema.ts";
 import { WatchResult, type WatchResultInput } from "./render.ts";
+import { WatchToolResult, toWatchStructured } from "./result.ts";
 import { WATCH_FIELDS, type WatchDetails, type WatchRecord } from "./types.ts";
 
 export const TOOL_NAME = WATCH_TOOL;
+
+/** A successful watch result: text plus its structured mirror. */
+function textResult(text: string, details: WatchDetails) {
+	return toolTextResult(text, details, toWatchStructured(details));
+}
 
 /** Collapsed transcript rows before the result is truncated. */
 const RESULT_ROWS = 8;
@@ -62,6 +68,7 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 		promptSnippet: "Tail a file or command and alert on pattern matches.",
 		promptGuidelines: GUIDELINES,
 		parameters: WatchParams,
+		outputSchema: WatchToolResult,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 
