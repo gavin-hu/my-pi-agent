@@ -101,7 +101,13 @@ describe("publishing into the open page", () => {
 });
 
 describe("the remembered review surface", () => {
-	const web_ = { start: async () => ({ kind: "refused" as const, reason: "unused" }), current: () => undefined, parkedFor: () => false, closeFor: async () => {}, closeAll: async () => {} };
+	const web_ = {
+		start: async () => ({ kind: "refused" as const, reason: "unused" }),
+		current: () => undefined,
+		parkedFor: () => false,
+		closeFor: async () => {},
+		closeAll: async () => {},
+	};
 
 	test("a terminal refine sends plain multi-line text, with no fabricated note or timestamp", async () => {
 		const remembered: Array<{ path: string; surface: ReviewSurface }> = [];
