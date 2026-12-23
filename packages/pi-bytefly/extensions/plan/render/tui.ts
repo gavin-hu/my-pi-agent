@@ -48,19 +48,16 @@ import { plainRule, titleRule } from "@gavin-hu/pi-bytefly/lib/surface/tui/rules
 import { editorTheme, paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { taskMarker } from "../doc/digest.ts";
 import { actionHints, endingHints, type PlanViewMode, SCROLL_HINTS, SECTION_HINTS } from "./hints.ts";
-import { sectionIdOf } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import type { ReviewModel } from "../review/model.ts";
 import type { ApprovalEffects } from "../types.ts";
 import { approvalFacts } from "../review/approval.ts";
-import { NoteComposer, type NoteComposerResult, type NoteDraft } from "./note-composer.ts";
-import { notesBlock, notesHeld, seededDrafts } from "./notes.ts";
 import { promiseLines } from "./promise.ts";
 import { markdownLines, rowRuleFor, sectionLines } from "./rows.ts";
 import { scrollRow, type SectionOffset } from "./scroll-row.ts";
 
 /** What the user chose from the read/review screen. */
-export type PlanViewAction = "approve" | "refine" | "send" | "keep" | "browser" | "exit" | "interrupt";
+export type PlanViewAction = "approve" | "refine" | "keep" | "browser" | "exit" | "interrupt";
 
 /** Rendered body lines for a width, plus the section offsets into them. */
 interface BodyCache {
@@ -80,7 +77,7 @@ export interface PlanViewOptions {
 	 * Called once when the screen closes. `refinement` carries the typed text
 	 * when the action is `refine` and the inline editor was used.
 	 */
-	onClose: (action: PlanViewAction, refinement?: string, place?: string) => void;
+	onClose: (action: PlanViewAction, refinement?: string) => void;
 	requestRender: () => void;
 	viewportRows?: ViewportRowsSource;
 	/** TUI handle for the inline refine editor; without it, `r` closes with `refine`. */
@@ -88,18 +85,10 @@ export interface PlanViewOptions {
 	/** Markdown theme for the body; defaults to Pi's active theme. */
 	markdownTheme?: MarkdownTheme;
 	/**
-	 * What the screen is for: the review that can sign (`a`, `r`, `c`, `x`), or the read `/plans` opens,
+	 * What the screen is for: the review that can sign (`a`, `r`, `x`), or the read `/plans` opens,
 	 * which keeps `Esc` and `w` and has no key that signs. Defaults to `"review"`.
 	 */
 	mode?: PlanViewMode;
-	/**
-	 * The drafts the screen holds, reported whenever they change.
-	 *
-	 * The screen owns them while it is open — one note per place, so a second `c` edits rather than
-	 * twins — and hands the whole list up rather than a delta, so a delete needs no second channel and
-	 * the caller never has to reconcile two lists.
-	 */
-	onNotes?: (drafts: readonly NoteDraft[]) => void;
 }
 
 /** Rows the screen shows when the terminal height is unknown. */
@@ -155,19 +144,9 @@ const UNKNOWN_APPROVAL: ApprovalEffects = { steps: 0, judged: 0, setsGoal: false
  * the way the hints are dropped whole. The consequences themselves are `approvalFacts`' — the same
  * words the page's dialog draws — because the two surfaces ask one question.
  */
-function approvalQuestion(approval: ApprovalEffects = UNKNOWN_APPROVAL, notes = 0): string {
-	return `Approve & run the plan? y/N \u2014 ${approvalFacts(approval, notes)}`;
+function approvalQuestion(approval: ApprovalEffects = UNKNOWN_APPROVAL): string {
+	return `Approve & run the plan? y/N \u2014 ${approvalFacts(approval)}`;
 }
-
-/**
- * What a screen holding an unsent note says to the two keys that would leave it behind.
- *
- * A draft is the reader's, not the plan's: nothing sends it but them, so the ways out name the two keys
- * that settle it rather than closing over words they wrote and have not sent.
- */
-const DRAFT_REFUSAL = "There is a draft note — s sends it, c edits it";
-
-const NO_PLACE_REFUSAL = "This plan names no section — a note needs one to sit under";
 
 /** Scrollable plan review screen opened by the `present` action. */
 export class PlanViewComponent implements Component {
@@ -182,18 +161,8 @@ export class PlanViewComponent implements Component {
 	private readonly confirm = new ConfirmState();
 	/** The inline refine editor, built lazily once a TUI handle is available. */
 	private editor: Editor | null = null;
-	/** The note composer, while it holds the keyboard. */
-	private composer: NoteComposer | null = null;
-	/** The drafts this screen holds, one per place: the notes a send will carry. */
-	private readonly drafts: Map<string, NoteDraft>;
-	/** The sentence a refused key left behind, drawn where the hints are until another key acts. */
-	private refused: string | null = null;
 
-	constructor(private readonly options: PlanViewOptions) {
-		// A draft an earlier round wrote is in the ledger, and this map projects it: seeded here, so `s`
-		// sends it and `c` edits it rather than opening blank over words that already exist.
-		this.drafts = seededDrafts(options.model.notes);
-	}
+	constructor(private readonly options: PlanViewOptions) {}
 
 	private get theme(): Theme {
 		return this.options.theme;
@@ -246,16 +215,6 @@ export class PlanViewComponent implements Component {
 			// chunk omits before the next section.
 			if (index < chunks.length - 1 && lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
 		});
-		// One block for every note, after the plan's own words: a note whose section this plan lost is a
-		// `§ —` row here rather than a drawer of its own, and the plan itself reads uninterrupted.
-		lines.push(
-			...notesBlock(
-				this.theme,
-				[...this.drafts.values()],
-				model.notes.map((placed) => placed.note),
-				width,
-			),
-		);
 		this.cache = { width, lines, sections, changedCount: chunks.filter((chunk) => chunk.changed).length };
 		return this.cache;
 	}
@@ -335,110 +294,16 @@ export class PlanViewComponent implements Component {
 		this.options.requestRender();
 	}
 
-	/** The sections a note may be filed under, by the ids the ledger keys them: the plan's own. */
-	private places(): Array<{ id: string; title: string }> {
-		const seen = new Set<string>();
-		const places: Array<{ id: string; title: string }> = [];
-		for (const section of this.options.model.sections) {
-			const id = sectionIdOf(section.title);
-			if (id === undefined || seen.has(id)) continue;
-			seen.add(id);
-			places.push({ id, title: section.title });
-		}
-		return places;
-	}
-
-	/**
-	 * Open the composer at the section the viewport is in, editing the draft already filed there.
-	 *
-	 * The cursor is the place: the scroll row already names the section the reader is looking at, so the
-	 * common note costs no choice at all, and the header's `place` field is only the override — which is
-	 * what makes a plan that fits one screen commentable anywhere in it.
-	 */
-	private startNote(): void {
-		const places = this.places();
-		const first = places[0];
-		if (first === undefined) return void this.refuse(NO_PLACE_REFUSAL);
-		const at = this.currentSection(this.cache?.sections ?? [])?.title ?? first.title;
-		const place = sectionIdOf(at) ?? first.id;
-		const held = this.drafts.get(place);
-		this.composer = new NoteComposer({
-			theme: this.theme,
-			places,
-			place,
-			...(held === undefined ? {} : { kind: held.kind, text: held.body }),
-			...(this.options.tui === undefined ? {} : { tui: this.options.tui }),
-			requestRender: () => this.options.requestRender(),
-			onClose: (result) => this.closeNote(result),
-		});
-		this.options.requestRender();
-	}
-
-	/** Take the composer's answer: file the note, keep the words, or end the turn. */
-	private closeNote(result: NoteComposerResult): void {
-		this.composer = null;
-		if (result.action === "interrupt") {
-			this.options.onClose("interrupt");
-			return;
-		}
-		const { place, kind, body } = result.note;
-		// An empty body is a note with no words, which is a delete — the only way to take a draft back
-		// without a key of its own.
-		if (body === "") this.drafts.delete(place);
-		else this.drafts.set(place, { place, kind, body });
-		// The NOTES block is part of the body, so a draft changes the rows the last build made.
-		this.cache = null;
-		this.options.onNotes?.([...this.drafts.values()]);
-		this.options.requestRender();
-	}
-
 	/** Submit the typed refinement; an empty buffer stays in the editor. */
 	private submitRefinement(value: string): void {
 		const text = value.trim();
 		if (!text) return;
 		this.editing = false;
 		if (this.editor) this.editor.focused = false;
-		// A direction is filed where it was written: the section the reader was reading when they typed
-		// it is the one it is about, and the round reports it as a `[refine · plan]` line.
-		this.options.onClose("refine", text, this.currentPlace());
-	}
-
-	/** The section the viewport is in, as the ledger keys one; undefined when the plan names none. */
-	private currentPlace(): string | undefined {
-		const title = this.currentSection(this.cache?.sections ?? [])?.title ?? "";
-		return sectionIdOf(title);
-	}
-
-	/** Say one sentence in the hint row, for a key that will not act: the reader sees why not. */
-	private refuse(said: string): true {
-		this.refused = said;
-		this.options.requestRender();
-		return true;
-	}
-
-	/** Refuse a key that would leave a draft behind, saying which two keys settle it instead. */
-	private holdingDraft(): boolean {
-		return this.drafts.size > 0 && this.refuse(DRAFT_REFUSAL);
-	}
-
-	/** What the scroll row says about the notes: the count, and how many of them are still drafts. */
-	private noteLabel(): string {
-		const total = notesHeld(this.options.model.notes, this.drafts.size);
-		if (total === 0) return "";
-		const notes = `${total} note${total === 1 ? "" : "s"}`;
-		const drafts = this.drafts.size === 0 ? "" : ` · ${this.drafts.size} draft${this.drafts.size === 1 ? "" : "s"}`;
-		return `${notes}${drafts}`;
+		this.options.onClose("refine", text);
 	}
 
 	handleInput(data: string): void {
-		// A refusal is about the key just pressed, so every key clears the last one before it acts.
-		this.refused = null;
-		// The composer owns the keyboard while it is open: its Tab, its arrows and its Enter are its own,
-		// and its Ctrl+C is the review's interrupt, which it hands back itself.
-		if (this.composer) {
-			this.composer.handleInput(data);
-			return;
-		}
 		// Ctrl+C interrupts the turn, so it answers whatever layer holds the keyboard:
 		// the reader asked for the review to stop, not for the plan to be kept.
 		if (isInterruptKey(data)) {
@@ -462,8 +327,6 @@ export class PlanViewComponent implements Component {
 			return;
 		}
 		if (isCloseKey(data)) {
-			// A draft is the reader's to send: Esc settles it first, then leaves the review.
-			if (this.holdingDraft()) return;
 			this.options.onClose("keep");
 			return;
 		}
@@ -480,21 +343,14 @@ export class PlanViewComponent implements Component {
 		else if (data === "n") this.jumpSection(1);
 		else if (data === "p") this.jumpSection(-1);
 		else if (!this.viewing && data === "a") {
-			this.confirm.ask(
-				approvalQuestion(this.options.model.approval, notesHeld(this.options.model.notes, this.drafts.size)),
-				() => this.options.onClose("approve"),
-			);
+			this.confirm.ask(approvalQuestion(this.options.model.approval), () => this.options.onClose("approve"));
 			this.options.requestRender();
 		} else if (!this.viewing && data === "r") this.startRefine();
-		else if (!this.viewing && data === "c") this.startNote();
-		else if (!this.viewing && data === "s" && this.drafts.size > 0) this.options.onClose("send");
 		else if (this.viewing && data === "w") {
 			// `w` is the read's alone: a review's surface was chosen before this screen opened, so a key
 			// here would be a second answer to a question already answered (#1724).
 			this.options.onClose("browser");
 		} else if (!this.viewing && data === "x") {
-			// Leaving plan mode throws the review away, and a draft with it.
-			if (this.holdingDraft()) return;
 			this.options.onClose("exit");
 		}
 	}
@@ -509,7 +365,6 @@ export class PlanViewComponent implements Component {
 	invalidate(): void {
 		this.cache = null;
 		this.editor?.invalidate();
-		this.composer?.invalidate();
 	}
 
 	render(width: number): string[] {
@@ -525,10 +380,8 @@ export class PlanViewComponent implements Component {
 		const changedCount = built.changedCount;
 		const editorLines = this.editing ? (this.editor?.render(Math.max(1, w - 2)) ?? []) : [];
 		const editorRows = editorLines.length > 0 ? editorLines.length + 2 : 0;
-		const composerLines = this.composer ? this.composer.render(w) : [];
-		const composerRows = composerLines.length === 0 ? 0 : composerLines.length + 1;
 		const changedRows = changedCount > 0 ? 1 : 0;
-		const chrome = CHROME_ROWS + changedRows + (body.length === 0 ? 1 : 0) + editorRows + composerRows;
+		const chrome = CHROME_ROWS + changedRows + (body.length === 0 ? 1 : 0) + editorRows;
 		const visible = viewportRows(this.options.viewportRows, { chrome, fallback: DEFAULT_ROWS });
 		this.visible = visible;
 		const maxOffset = Math.max(0, body.length - visible);
@@ -559,37 +412,25 @@ export class PlanViewComponent implements Component {
 		if (this.editing) {
 			// Keep the scroll position visible while editing: the body above is still
 			// clipped, so the reader needs to know where they are.
-			if (this.maxOffset > 0)
-				lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel, this.noteLabel()));
+			if (this.maxOffset > 0) lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel));
 			else lines.push("");
 			lines.push(truncateToWidth(`  ${paint(theme, "meta", "Refine the plan:")}`, w));
 			for (const line of editorLines) lines.push(truncateToWidth(`  ${line}`, w));
 			lines.push("");
 			lines.push(screenHint(theme, w, ["Esc back to plan", { text: "Enter submit", color: "ok" }]));
-		} else if (this.composer) {
-			// The body above is still clipped, so the reader keeps their place while the note is written.
-			if (this.maxOffset > 0)
-				lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel, this.noteLabel()));
-			else lines.push("");
-			lines.push(...composerLines);
 		} else {
-			if (this.maxOffset > 0)
-				lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel, this.noteLabel()));
+			if (this.maxOffset > 0) lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel));
 			else lines.push("");
 			const pending = this.confirm.pending;
 			// Rated, not appended: the jump sits above the actions and the scroll keys,
 			// because a key that opens nothing else has no way to be found.
 			const jump: ScreenHint[] = sections.length > 1 ? SECTION_HINTS : [];
-			const ending = endingHints(this.mode, this.drafts.size);
+			const ending = endingHints(this.mode);
 			const action = actionHints(this.mode);
 			const hints: ScreenHint[] =
 				this.maxOffset > 0 ? [...ending, ...jump, ...action, ...SCROLL_HINTS] : [...ending, ...action];
 			lines.push(
-				pending
-					? truncateToWidth(`  ${paint(theme, "warn", pending.prompt)}`, w)
-					: this.refused === null
-						? screenHint(theme, w, hints)
-						: truncateToWidth(`  ${paint(theme, "warn", this.refused)}`, w),
+				pending ? truncateToWidth(`  ${paint(theme, "warn", pending.prompt)}`, w) : screenHint(theme, w, hints),
 			);
 		}
 		lines.push(plainRule(theme, w));
