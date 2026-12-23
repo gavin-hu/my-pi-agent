@@ -21,9 +21,11 @@ import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	callLine,
 	detailsOrLine,
+	elapsedSuffix,
 	moreHint,
 	reuseLines,
 	reuseText,
+	syncElapsedTimer,
 	toolDetails,
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -80,10 +82,23 @@ function resultBadges(details: GitDetails): string[] {
 
 export function renderGitResult(
 	result: AgentToolResult<unknown>,
-	options: { expanded: boolean },
+	options: { expanded: boolean; isPartial?: boolean },
 	theme: Theme,
-	context?: { lastComponent?: unknown },
+	context?: {
+		lastComponent?: unknown;
+		args?: Partial<GitArgs>;
+		state: unknown;
+		invalidate(): void;
+	},
 ): Component {
+	const startedAt = syncElapsedTimer(options.isPartial === true, context);
+	if (options.isPartial) {
+		const text = reuseText(context?.lastComponent);
+		const action = typeof context?.args?.action === "string" ? sanitizeUntrustedLine(context.args.action) : "";
+		const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
+		text.setText(paint(theme, "warn", action === "" ? "Running git…" : `Running git ${action}…`) + elapsed);
+		return text;
+	}
 	const outcome = detailsOrLine(theme, result, options.expanded, toolDetails<GitDetails>(result.details));
 	if ("line" in outcome) {
 		const text = reuseText(context?.lastComponent);
