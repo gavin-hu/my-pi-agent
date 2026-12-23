@@ -24,7 +24,8 @@
  * `present`) fail with an actionable message instead of deciding for the user.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { AgentToolResult, ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ToolFailure } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
@@ -42,6 +43,7 @@ import { PLAN_WRITE_INPUTS } from "./doc/verbs.ts";
 import { NOTE_OUTCOMES } from "./doc/notes.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
+import { PlanToolResult, toPlanStructured } from "./result.ts";
 import { planRefusal } from "./tools/refusal.ts";
 import type { PlanDetails } from "./types.ts";
 import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
@@ -95,6 +97,13 @@ export const DESCRIPTION =
 /** The verb a call names, or undefined for a transcript recorded before the fold. */
 function planActionOf(raw: unknown): PlanAction | undefined {
 	return typeof raw === "string" ? PLAN_ACTIONS.find((action) => action === raw) : undefined;
+}
+
+/** Attach the JSON mirror every plan result declares in its output schema. */
+function withStructured<Details extends PlanDetails>(
+	result: AgentToolResult<Details> | ToolFailure<Details>,
+): AgentToolResult<Details> | ToolFailure<Details> {
+	return { ...result, structuredContent: toPlanStructured(result.details) };
 }
 
 type EnterModule = typeof import("./tools/enter.ts");
@@ -181,6 +190,7 @@ export function registerTools(
 			"Call action exit when the user asks to leave without approving a plan.",
 		],
 		parameters: PlanParams,
+		outputSchema: PlanToolResult,
 		executionMode: "sequential",
 		// One annotation set for four verbs, so it takes the strictest of them: `write` overwrites a plan
 		// file and `present` signs one. The two that only change the mode — `enter` and `exit` — are
@@ -193,7 +203,9 @@ export function registerTools(
 			// it, and this switch has no `default`: without this the call answered nothing at all.
 			const action = PLAN_ACTIONS.find((candidate) => candidate === params.action);
 			if (action === undefined) {
-				return planRefusal("unknown", `unknown action "${String(params.action)}"; use ${PLAN_ACTIONS.join(", ")}.`);
+				return withStructured(
+					planRefusal("unknown", `unknown action "${String(params.action)}"; use ${PLAN_ACTIONS.join(", ")}.`),
+				);
 			}
 			// Before any executor and after the verb is known: a field this verb never reads would
 			// otherwise be dropped in silence. Loaded here so registration pays nothing for a sentence
@@ -202,31 +214,39 @@ export function registerTools(
 			const stray = strayField(action, params, PLAN_FIELDS);
 			// A schema-1 promise field is a stray now, and the sentence naming the section that holds it
 			// is the retry — the plan does hold the promise, just not in a field.
-			if (stray !== undefined) return planRefusal(action, promiseFieldRefusal(Object.keys(params)) ?? stray);
+			if (stray !== undefined) {
+				return withStructured(planRefusal(action, promiseFieldRefusal(Object.keys(params)) ?? stray));
+			}
 			// Each verb reads its own module out of the map: one that did not load is a refusal that
 			// names it, and the other three are untouched.
+			let result: AgentToolResult<PlanDetails> | ToolFailure<PlanDetails>;
 			switch (action) {
 				case "enter": {
 					const module = actions.enter;
-					return module.ok ? await module.module.executeEnter(runtime, ctx) : unavailable(action, module.why);
+					result = module.ok ? await module.module.executeEnter(runtime, ctx) : unavailable(action, module.why);
+					break;
 				}
 				case "write": {
 					const module = actions.write;
-					return module.ok
+					result = module.ok
 						? await module.module.executeWrite(pi, runtime, params, ctx)
 						: unavailable(action, module.why);
+					break;
 				}
 				case "present": {
 					const module = actions.present;
-					return module.ok
+					result = module.ok
 						? await module.module.executePresent(pi, runtime, web, params, ctx, signal)
 						: unavailable(action, module.why);
+					break;
 				}
 				case "exit": {
 					const module = actions.exit;
-					return module.ok ? await module.module.executeExit(runtime, ctx) : unavailable(action, module.why);
+					result = module.ok ? await module.module.executeExit(runtime, ctx) : unavailable(action, module.why);
+					break;
 				}
 			}
+			return withStructured(result);
 		},
 
 		renderCall(args, theme, context) {
