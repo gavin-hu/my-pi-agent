@@ -84,6 +84,7 @@ export function planModeContext(goal?: Goal | null): string {
 		// this line came to teach promise fields and `## Steps` that `write` refuses.
 		...contractBullets(),
 		"- Delegate exploration with subagent.",
+		"- While planning, leave goal and todo alone: approval sets the goal and seeds the todo list.",
 		`- To choose between approaches, ask with ${QUESTION_TOOL} before finalizing.`,
 	];
 	if (goal && isPursued(goal)) {
