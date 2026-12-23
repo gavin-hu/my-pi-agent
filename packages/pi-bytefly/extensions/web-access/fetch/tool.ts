@@ -234,6 +234,8 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 		parameters: WebFetchParams,
 		outputSchema: WebFetchOutput,
 		annotations: { readOnlyHint: true, openWorldHint: true },
+		// No executionMode: sibling fetches are independent reads, and the page cache
+		// tolerates concurrent updates.
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			const config = loadFetchConfig(ctx.cwd);

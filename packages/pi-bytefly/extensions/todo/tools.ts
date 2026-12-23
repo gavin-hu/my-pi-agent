@@ -72,7 +72,7 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 		],
 		parameters: TodoParams,
 		outputSchema: TodoResult,
-		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
