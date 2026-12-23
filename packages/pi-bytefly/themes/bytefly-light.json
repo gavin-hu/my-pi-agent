@@ -81,10 +81,10 @@
     "thinkingOff": "dim",
     "thinkingMinimal": "muted",
     "thinkingLow": "accent",
-    "thinkingMedium": "purple",
-    "thinkingHigh": "pink",
-    "thinkingXhigh": "coral",
-    "thinkingMax": "redBright",
+    "thinkingMedium": "accent",
+    "thinkingHigh": "accent",
+    "thinkingXhigh": "accent",
+    "thinkingMax": "accent",
     "bashMode": "success"
   },
   "export": {
