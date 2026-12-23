@@ -47,7 +47,7 @@
     "themes": [
       "./packages/pi-bytefly/themes/*.json"
     ],
-    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/cards/ends.png"
+    "image": "https://raw.githubusercontent.com/gavin-hu/my-pi-agent/main/assets/screens/pack.png"
   },
   "scripts": {
     "check": "bun run check:format && bun run check:types && bun test --timeout=60000",
