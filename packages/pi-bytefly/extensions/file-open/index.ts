@@ -95,7 +95,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 		// this hint, so opening must stay behind the normal policy. That is a
 		// permission fact, not ordering: each call is its own OS process, so no
 		// `executionMode`.
-		annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			const args = params as OpenPathArgs;

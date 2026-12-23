@@ -52,7 +52,13 @@ export const MemoryParams = Type.Object({
 			description: '"policy" is never dropped, "fact" is durable (the default), "status" expires.',
 		}),
 	),
-	ttl: Type.Optional(Type.Integer({ description: "Days a `status` is recalled for." })),
+	ttl: Type.Optional(
+		Type.Integer({
+			minimum: MIN_TTL_DAYS,
+			maximum: MAX_TTL_DAYS,
+			description: "Days a `status` is recalled for (1-365).",
+		}),
+	),
 	scope: Type.Optional(StringEnum(MEMORY_SCOPES, { description: '"project" (the default) or "global".' })),
 });
 
