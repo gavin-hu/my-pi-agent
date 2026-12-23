@@ -15,7 +15,7 @@ export const OpenPathParams = Type.Object({
 	path: Type.String({
 		minLength: 1,
 		maxLength: MAX_PATH_LENGTH,
-		description: "Path to open, relative to the working directory or absolute (a leading @ is ignored).",
+		description: "Path to open, relative to the working directory or absolute.",
 	}),
 	reveal: Type.Optional(
 		Type.Boolean({ description: "Reveal in the file manager instead of opening in the default app." }),

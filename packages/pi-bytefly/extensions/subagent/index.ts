@@ -148,7 +148,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
-			const args = params as SubagentArgs;
+			const args = (params ?? {}) as SubagentArgs;
 			// A subagent is a fresh process and may not load the worktree extension, so
 			// it must start in the active worktree root itself rather than the parent's
 			// recorded cwd (Pi has no mutable session cwd).

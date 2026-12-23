@@ -149,22 +149,28 @@ type ModeResolution = { mode: SubagentMode } | { error: string };
  * checked here too — its ids and its parents — so a call that names a step twice, or
  * waits on one that does not exist, is refused whole before anything is reserved.
  */
-export function resolveMode(params: SubagentArgs): ModeResolution {
-	const stepCount = params.steps?.length ?? 0;
+export function resolveMode(params: SubagentArgs | undefined): ModeResolution {
+	const args = (params ?? {}) as Partial<SubagentArgs> & { steps?: unknown };
+	const rawSteps = args.steps;
+	if (rawSteps !== undefined && !Array.isArray(rawSteps)) {
+		return { error: "`steps` must be an array of workflow steps." };
+	}
+	const steps = (rawSteps ?? []) as readonly unknown[];
+	const stepCount = steps.length;
 	const hasSteps = stepCount > 0;
-	const hasSingle = Boolean(params.agent && params.task);
+	const hasSingle = Boolean(args.agent && args.task);
 	const shapes = Number(hasSteps) + Number(hasSingle);
 
 	if (shapes > 1) return { error: "Provide either `steps` or `agent`+`task`, not both." };
 	if (shapes === 0) return { error: "Provide one mode: `agent`+`task`, or `steps`." };
-	if (params.budget && !hasSteps) {
+	if (args.budget && !hasSteps) {
 		return { error: "`budget` caps a `steps` call; one run has no budget to spend." };
 	}
 	if (hasSteps) {
 		if (stepCount > MAX_WORKFLOW_STEPS) {
 			return { error: `Too many workflow steps (${stepCount}). Max is ${MAX_WORKFLOW_STEPS}.` };
 		}
-		const shape = workflowShapeError(params.steps ?? []);
+		const shape = workflowShapeError(steps);
 		if (shape) return { error: shape };
 	}
 
@@ -177,24 +183,41 @@ export function resolveMode(params: SubagentArgs): ModeResolution {
  * Cycles are not checked here: a cycle is only visible in the graph, and `workflow.ts` walks it.
  * Every message names the step, because a caller with twelve of them needs to know which.
  */
-function workflowShapeError(steps: readonly StepSpec[]): string | undefined {
+function workflowShapeError(steps: readonly unknown[]): string | undefined {
 	const ids = new Set<string>();
-	for (const step of steps) {
-		const id = step.id.trim();
+	const shapes: Array<{ id: string; from: readonly unknown[] }> = [];
+	for (const raw of steps) {
+		if (typeof raw !== "object" || raw === null)
+			return "Each workflow step must be an object with an id, agent and task.";
+		const step = raw as Partial<StepSpec>;
+		const rawId = step.id;
+		if (typeof rawId !== "string") {
+			return "Each workflow step needs an id: a lowercase name used by `from` and {id.field}.";
+		}
+		const id = rawId.trim();
 		if (!STEP_ID_PATTERN.test(id)) {
-			return `Step id "${step.id}" is not a name: use lowercase letters, digits and dashes, starting with a letter or digit.`;
+			return `Step id "${rawId}" is not a name: use lowercase letters, digits and dashes, starting with a letter or digit.`;
 		}
 		if (id.length > MAX_STEP_ID) {
-			return `Step id "${step.id}" is longer than ${MAX_STEP_ID} characters, and the block clips a name to a quarter of its row.`;
+			return `Step id "${rawId}" is longer than ${MAX_STEP_ID} characters, and the block clips a name to a quarter of its row.`;
 		}
 		if (ids.has(id)) return `Two steps are named \`${id}\`: a step id is what a \`from\` and a {${id}.field} quote.`;
 		ids.add(id);
+		const rawFrom = step.from;
+		if (rawFrom !== undefined && !Array.isArray(rawFrom)) {
+			return `Step \`${id}\` has a \`from\` that is not a list of step ids.`;
+		}
+		const from = (rawFrom ?? []) as readonly unknown[];
+		shapes.push({ id, from });
 	}
-	for (const step of steps) {
-		for (const parent of step.from ?? []) {
-			if (parent === step.id) return `Step \`${step.id}\` waits on itself.`;
+	for (const { id, from } of shapes) {
+		for (const parent of from) {
+			if (typeof parent !== "string") {
+				return `Step \`${id}\` waits on a value that is not a step id.`;
+			}
+			if (parent === id) return `Step \`${id}\` waits on itself.`;
 			if (!ids.has(parent)) {
-				return `Step \`${step.id}\` waits on \`${parent}\`, which is not a step in this call.`;
+				return `Step \`${id}\` waits on \`${parent}\`, which is not a step in this call.`;
 			}
 		}
 	}

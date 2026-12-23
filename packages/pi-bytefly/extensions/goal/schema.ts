@@ -71,9 +71,12 @@ function normalizeStatus(raw: unknown): GoalStatus {
 export function normalizeGoal(raw: unknown): Goal | null {
 	const args = (raw ?? {}) as Partial<GoalArgs>;
 	const status = normalizeStatus(args.status);
+	if (typeof args.objective !== "string") {
+		throw new Error("objective is required; pass an empty string to clear the goal.");
+	}
 	// `sanitizeLine` is the shared boundary for model text: control characters become
 	// spaces and the result collapses to one line.
-	const objective = typeof args.objective === "string" ? sanitizeLine(args.objective) : "";
+	const objective = sanitizeLine(args.objective);
 	const resolved = resolveGoal({ objective, status });
 	if ("refusal" in resolved) throw new Error(REFUSAL_TEXT[resolved.refusal] ?? "the goal was refused.");
 	if (resolved.goal === null) return null;
