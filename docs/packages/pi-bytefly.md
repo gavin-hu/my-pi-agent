@@ -27,7 +27,7 @@ The sixteen extensions, in the order the catalog reads them:
 - [`bytefly`](../extensions/bytefly.md) — the header, the footer, the blocks, and the control center.
 
 Beside them: the `bytefly-dark` and `bytefly-light` themes, and five skills — `init`,
-`compare`, `refactor`, `next` and `doctor` — which load on demand. The sixth, `board-triage`,
+`preview`, `refactor`, `next` and `doctor` — which load on demand. The sixth, `board-triage`,
 ships with [`pi-bytefly-team`](./pi-bytefly-team.md), because it drives that pack's verbs; the
 all-in-one names both packs' `skills/` directories — the packs' own two in a checkout, one
 merged `./skills` in its tarball — so an install of it holds all six.

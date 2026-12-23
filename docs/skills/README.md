@@ -4,7 +4,7 @@ Packaged workflows, loaded on demand: each is one `SKILL.md` whose name and desc
 model is advertised, so a skill costs a sentence of context until a task matches it.
 `/skill:<name>` forces one.
 
-- [`compare`](./compare.md) — lock a change's expected look or candidate before execution, then prove the before/after delta for screens, API responses and CLI output.
+- [`preview`](./preview.md) — render real UI options from the project's own components and styles, and return one pick.
 - [`init`](./init.md) — write or refresh the project's agent instructions through an interview and an approved plan.
 - [`next`](./next.md) — suggest what to do next from this conversation, or from the tree when it is empty.
 - [`refactor`](./refactor.md) — audit for duplication, size, coupling, and drift, then carry the refactor you pick.

@@ -121,7 +121,7 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 | 技能 | 说明 |
 |---|---|
 | [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | 通过交互式访谈与经批准的计划，编写或更新项目的智能体指令。 |
-| [`compare`](./packages/pi-bytefly/skills/compare/SKILL.md) | 执行前锁定变更的预期外观或候选方案，执行后验证界面、API 响应与 CLI 输出的前后差异。 |
+| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回选定的那一个。 |
 | [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | 审计重复代码、规模、耦合与结构漂移，并把你选定的重构带到完成。 |
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
 | [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级、带证据的波次计划，且不写入。 |

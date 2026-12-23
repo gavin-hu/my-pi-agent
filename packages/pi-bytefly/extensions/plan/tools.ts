@@ -199,7 +199,6 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 			"When refining with file, keep every section heading as it was: the review marks changed sections by heading.",
 			"After a plan is approved, its steps are in the todo list: mark each one completed there as you finish it.",
 			"Call action exit when the user asks to leave without approving a plan.",
-			"For a plan that changes a UI, API or CLI surface: lock the expected look with the compare skill before executing, and verify the delta with it after.",
 		],
 		parameters: PlanParams,
 		outputSchema: PlanToolResult,
