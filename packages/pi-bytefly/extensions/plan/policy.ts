@@ -16,7 +16,7 @@
  * holds state.
  */
 
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ToolLoadout } from "@earendil-works/pi-coding-agent";
 import {
 	type Mode,
 	type Policy,
@@ -43,6 +43,9 @@ import {
  * refusal test compares.
  */
 export const BLOCKED_GUIDANCE = "Reads still work. Leave the mode with `plan` action `exit`.";
+
+/** Every refusal of this mode opens with its name; the hatch and the reasons come from the record. */
+export const PLAN_REFUSAL_PREFIX = "Plan mode: ";
 
 /** What a plan-mode `ask` reads in the dialog: the tool, and the verb when the call names one. */
 export function planAskSubject(toolName: string, input: unknown): string {
@@ -151,4 +154,22 @@ export function createPlanPolicy(pi: ExtensionAPI): Policy {
 	return stack([planMode()], {
 		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
 	});
+}
+
+/**
+ * The error text of the model's direct call of a tool plan mode hid, instead of Pi's `Tool <name>
+ * not found`. Only a tool the mode actually removed by policy is answered: a declared tool is left to
+ * Pi (`tool_search` can add one mid-turn), an unknown name stays not-found, and a tool hidden by some
+ * other owner stays that owner's or Pi's to explain.
+ */
+export function hiddenToolError(
+	toolName: string,
+	loadout: Pick<ToolLoadout, "declared" | "registered">,
+	query: { enabled: boolean; policy: Pick<Policy, "allows" | "verdict"> },
+): string | undefined {
+	if (!query.enabled) return undefined;
+	if (loadout.declared.some((tool) => tool.name === toolName)) return undefined;
+	if (!loadout.registered.some((tool) => tool.name === toolName)) return undefined;
+	if (query.policy.allows(toolName)) return undefined;
+	return `${PLAN_REFUSAL_PREFIX}${query.policy.verdict(toolName).why}`;
 }
