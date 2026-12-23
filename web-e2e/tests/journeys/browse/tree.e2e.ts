@@ -138,7 +138,18 @@ describe("the tree's change marks", () => {
 		await withMarksServer(async (server) => {
 			const browse = await expandRow(server, "sub", "sub/a.txt");
 			try {
-				await expect(browse.changeMark("sub/a.txt")).toHaveCount(1);
+				const mark = browse.changeMark("sub/a.txt");
+				await expect(mark).toHaveCount(1);
+				const row = browse.treeRow("sub/a.txt");
+				const nameBox = await row.locator(".cb-rail-row__name").boundingBox();
+				const markBox = await mark.boundingBox();
+				const rowBox = await row.boundingBox();
+				if (!nameBox || !markBox || !rowBox) throw new Error("the row did not draw its name and mark");
+				// The dot sits beside the name on its line, never in a second grid row under the icon.
+				expect(markBox.y).toBeGreaterThanOrEqual(nameBox.y - 1);
+				expect(markBox.y + markBox.height).toBeLessThanOrEqual(nameBox.y + nameBox.height + 1);
+				expect(markBox.x).toBeGreaterThanOrEqual(nameBox.x);
+				expect(rowBox.height).toBeLessThan(nameBox.height + 12);
 			} finally {
 				await browse.close();
 			}
