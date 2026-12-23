@@ -13,6 +13,8 @@ import { registerGitTool } from "./git/tool.ts";
 import { registerTools as registerWorktreeTools } from "./git/worktree/tools.ts";
 import { registerTools as registerGoalTools } from "./goal/tools.ts";
 import type { GoalRuntime } from "./goal/runtime.ts";
+import { registerTools as registerMemoryTools } from "./memory/tools.ts";
+import type { MemoryRuntime } from "./memory/runtime.ts";
 import { registerTools as registerJobTools } from "./job/tools.ts";
 import { registerTools as registerPlanTools } from "./plan/tools.ts";
 import type { PlanRuntime } from "./plan/runtime.ts";
@@ -88,6 +90,99 @@ describe("job and watch refusal envelopes", () => {
 		expect(result.structuredContent).toEqual({
 			action: "list",
 			error: expect.stringContaining("action must be one of"),
+		});
+	});
+});
+
+describe("action-shaped stray fields", () => {
+	test("job refuses a field its action does not read", async () => {
+		const { pi, tools } = capturePi();
+		registerJobTools(pi, {} as unknown as JobsRuntime);
+		const result = await toolOf(tools, "job").execute(
+			"call",
+			{ action: "list", command: "echo hi" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "list",
+			error: expect.stringContaining("list does not act on command"),
+		});
+	});
+
+	test("watch refuses a field its action does not read", async () => {
+		const { pi, tools } = capturePi();
+		registerWatchTools(pi, {} as unknown as WatchRuntime);
+		const result = await toolOf(tools, "watch").execute(
+			"call",
+			{ action: "list", path: "app.log" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "list",
+			error: expect.stringContaining("list does not act on path"),
+		});
+	});
+
+	test("memory refuses a field its action does not read", async () => {
+		const { pi, tools } = capturePi();
+		const runtime = {
+			ready: async () => {},
+			entries: () => ({ project: [], global: [] }),
+		} as unknown as MemoryRuntime;
+		registerMemoryTools(pi, runtime);
+		const result = await toolOf(tools, "memory").execute(
+			"call",
+			{ action: "list", note: "remembered" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toMatchObject({
+			action: "list",
+			error: expect.stringContaining("list does not act on note"),
+		});
+	});
+
+	test("plan refuses a field its action does not read", async () => {
+		const { pi, tools } = capturePi();
+		registerPlanTools(pi, {} as unknown as PlanRuntime);
+		const result = await toolOf(tools, "plan").execute(
+			"call",
+			{ action: "exit", title: "not an exit field" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toMatchObject({
+			refused: "exit",
+			error: expect.stringContaining("exit does not act on title"),
+		});
+	});
+
+	test("git refuses a field its verb does not read", async () => {
+		const { pi, tools } = capturePi();
+		registerGitTool(pi);
+		const result = await toolOf(tools, "git").execute(
+			"call",
+			{ action: "status", message: "not a status field" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "status",
+			argv: [],
+			exitCode: 1,
+			error: expect.stringContaining("status does not act on message"),
 		});
 	});
 });

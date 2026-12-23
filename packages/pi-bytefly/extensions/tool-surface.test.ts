@@ -153,6 +153,17 @@ describe("first-party tool surface", () => {
 		expect(new Set(tools.map((tool) => tool.name)).size).toBe(tools.length);
 	});
 
+	test("keeps the declared exposure and activation exceptions", () => {
+		const exposures = new Map<string, unknown>([
+			["open_path", "codemode"],
+			["question", "model-only"],
+		]);
+		for (const tool of tools) {
+			expect(tool.exposure, tool.name).toBe(exposures.get(tool.name));
+			expect(tool.defaultActive, tool.name).toBeUndefined();
+		}
+	});
+
 	for (const tool of tools) {
 		describe(tool.name, () => {
 			test("has prompt metadata on every channel", () => {
