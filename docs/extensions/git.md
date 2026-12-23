@@ -28,7 +28,7 @@ fields, so a path cannot become a flag and a ref cannot become an option.
 | Find where two branches split | `merge-base`, with `ref` and `other` |
 | Describe a commit | `describe`, with `tags` and `always` |
 | Record work | `commit` — `message` and the `paths` it writes |
-| Put paths back | `restore` — `paths` and either a `source` or `staged` to unstage |
+| Put paths back | `restore` — `paths` and either a `ref` or `staged` to unstage |
 | Change branch | `switch`, with `ref` |
 | Create a branch | `branch`, with `ref` and an optional start `other` |
 | Update origin | `fetch`, with an optional `ref` |
@@ -56,12 +56,12 @@ other half: `/rewind`, pick the prompt, then the scope.
 
 **The writes.** `commit` takes `message` and `paths`; `amend` rewrites the tip instead of adding to it and
 needs `expected`, the sha you read, because an amend that rewrote a moved tip would rewrite a commit
-nobody read. `restore` takes `paths` and a `source`, `staged` to unstage, or both. `push` replaces the
+nobody read. `restore` takes `paths` and a `ref`, `staged` to unstage, or both. `push` replaces the
 remote ref only with `--force-with-lease` against the `expected` sha you just read.
 
 **What it refuses.** A `ref`, `other` or `expected` starting with `-`, refused by the schema before the
 call runs and by the argv builder again. A `paths` entry of `.` or the empty string. A `commit` with no
-message, a `restore` with no source and no `staged`, a `push` or `switch` with no ref. `push` to `main`,
+message, a `restore` with no ref and no `staged`, a `push` or `switch` with no ref. `push` to `main`,
 which is `card land`'s. `switch` and `branch` inside a managed worktree, where the branch is the task's
 identity. And nothing that is not a verb: no `reset --hard`, `clean`, `stash`, `merge`, `rebase`,
 `branch -D`, `add -A` or `--no-verify` has a spelling at all.
