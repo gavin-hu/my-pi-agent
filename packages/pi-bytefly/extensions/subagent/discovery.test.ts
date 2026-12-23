@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, test } from "bun:test";
-import { findNearestProjectAgentsDir, loadAgentsFromDir } from "./agents.ts";
+import { BUILTIN_AGENTS, findNearestProjectAgentsDir, loadAgentsFromDir } from "./agents.ts";
 
 const roots: string[] = [];
 
@@ -86,5 +86,22 @@ describe("what a directory loads", () => {
 		agentFile(agents, "blank-name.md", 'name: "  "\ndescription: has a name');
 		agentFile(agents, "blank-description.md", 'name: quiet\ndescription: " "');
 		expect(loadAgentsFromDir(agents, "project").map((agent) => agent.name)).toEqual(["keeper"]);
+	});
+});
+
+describe("the built-in explorer prompt", () => {
+	const explorer = BUILTIN_AGENTS.find((agent) => agent.name === "explorer");
+
+	test("keeps the handoff sentence and the four compressed sections", () => {
+		expect(explorer).toBeDefined();
+		const prompt = explorer?.systemPrompt ?? "";
+		expect(prompt).toContain("has NOT seen the files you explored");
+		for (const heading of ["## Files", "## Findings", "## Connections", "## Start here"]) {
+			expect(prompt).toContain(heading);
+		}
+	});
+
+	test("leaves the JSON contract rule to the shared override, not its own prompt", () => {
+		expect(explorer?.systemPrompt ?? "").not.toContain("JSON object");
 	});
 });
