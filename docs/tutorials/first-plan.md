@@ -47,13 +47,15 @@ The browser is not a key: `present` asks where to review, and **Terminal** is th
 
 ## Draw the expected look
 
-A plan that changes a UI can put a fenced sketch in `## Context`, before the body
-of the explanation: `BEFORE` beside `AFTER`, one block per state, with `+` new,
-`~` changed and `=` stands. State the criteria the same sketch shows in
-`## Verification` — a `- [ ] … — judged` claim where a person decides, a
-`- [ ] … — run: <command>` where a command proves it. Both review screens draw
-the fence as it was written, and because it is part of the plan text the approval
-signs it. The full example is in [the plan page](../extensions/plan.md).
+A plan that changes a UI can put a sketch in `## Context`, before the body of the
+explanation: a `— surface: <name> · <width> · <state>` line above one `wireframe`
+fence with `BEFORE` beside `AFTER`, one block per state, with `+` new, `~` changed
+and `=` stands. State the criteria the same sketch shows in `## Verification` — a
+`- [ ] … — judged: Surface <name> · <width> · <state>` claim where a person
+decides, a `- [ ] … — run: <command>` where a command proves it. Both review screens
+show a `SURFACES` summary above the plan, the terminal draws the sketch without
+folding its columns, and because it is part of the plan text the approval signs it.
+The full example is in [the plan page](../extensions/plan.md).
 
 ## Approve it
 

@@ -206,7 +206,7 @@ ${WEB_LAYER_CSS}
 .bf-promise{width:100%;max-width:var(--review-measure);margin:0 auto var(--space-3);padding:0 8px 0 var(--review-gutter);display:flex;flex-direction:column;gap:2px}
 .bf-promise__row{display:flex;gap:var(--space-2);align-items:baseline;font:var(--fs-md)/1.5 var(--font-ui);color:var(--text)}
 .bf-promise__row[data-kind="outcome"]{font-weight:var(--fw-semibold)}
-.bf-promise__row[data-kind="exclusion"],.bf-promise__row[data-kind="alternative"]{color:var(--muted);font-size:var(--fs-sm)}
+.bf-promise__row[data-kind="surface"],.bf-promise__row[data-kind="exclusion"],.bf-promise__row[data-kind="alternative"]{color:var(--muted);font-size:var(--fs-sm)}
 .bf-promise__mark{min-width:1ch;color:var(--success)}
 .bf-promise__label{margin-top:var(--space-2);color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}
 .bf-promise__sub{margin-left:calc(1ch + var(--space-2));color:var(--muted);font:var(--fs-sm)/1.4 var(--font-ui)}

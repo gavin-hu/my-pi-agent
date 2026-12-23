@@ -103,6 +103,7 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 	const groupIds: Partial<Record<BandLine["kind"], string>> = {
 		outcome: "p-outcome",
 		check: "p-checks",
+		surface: "p-surfaces",
 		exclusion: "p-not-doing",
 		alternative: "p-considered",
 	};
@@ -111,6 +112,7 @@ export function promiseBand(lines: readonly BandLine[]): ClientNode {
 	const groups: ReadonlyArray<{ kind: BandLine["kind"]; label: string }> = [
 		{ kind: "outcome", label: "Promise" },
 		{ kind: "check", label: "Checks" },
+		{ kind: "surface", label: "Surfaces" },
 		{ kind: "exclusion", label: "Not doing" },
 		{ kind: "alternative", label: "Considered" },
 		{ kind: "gap", label: "Gaps" },
