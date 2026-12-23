@@ -183,6 +183,9 @@ export function registerGitTool(pi: ExtensionAPI): void {
 		executionMode: "sequential",
 		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
 			const args = params as GitArgs;
+			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
+			const stray = strayField(args.action, args as unknown as Record<string, unknown>, GIT_VERBS.fields);
+			if (stray !== undefined) return refused(args, stray);
 			const cwd = resolveEffectiveCwd(ctx.cwd);
 			const blocked = worktreeRefusal(args) ?? (await amendDrift(run, args, cwd));
 			if (blocked !== undefined) return refused(args, blocked);
@@ -408,7 +411,11 @@ export function gitArgv(args: GitArgs): string[] {
 			return ["fetch", "--no-tags", "origin", ...(args.ref === undefined ? [] : [revisionOf(args.ref, "", "fetch")])];
 		case "push": {
 			const branch = revisionOf(args.ref, "", "push");
-			if (branch === LANDING_BRANCH) {
+			if (branch.includes(":")) {
+				throw new Error("`git push` takes a branch name, not a refspec: pass the branch as `ref`.");
+			}
+			const short = branch.replace(/^(?:refs\/heads\/|heads\/)/, "");
+			if (short === LANDING_BRANCH) {
 				throw new Error(
 					"`git push` refuses `main`: landing is `card land`'s, which merges a reviewed tree in a private arena and publishes it under a lease.",
 				);
