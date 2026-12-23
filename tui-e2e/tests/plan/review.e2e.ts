@@ -1,7 +1,7 @@
 /**
  * The plan review screen in a real Pi terminal: consent, save, present, and the keys that answer
- * the review — approve (`a` then `y`), keep (`Esc`), exit (`x`), a sent note (`c`/Enter/`s`), a
- * typed direction (`r`), and the changed-section mark on the next present.
+ * the review — approve (`a` then `y`), keep (`Esc`), exit (`x`), a typed direction (`r`), and the
+ * changed-section mark on the next present. Notes belong to the browser page, not this screen.
  */
 
 import { test } from "node:test";
@@ -14,10 +14,12 @@ async function enterPlan(session: PiSession, turn: number): Promise<void> {
 	await session.ack(turn);
 }
 
-async function openReview(session: PiSession, prompt: string): Promise<number> {
+async function openReview(session: PiSession, prompt: string, ask = true): Promise<number> {
 	const turn = await session.startPrompt(prompt);
-	await session.waitText("Where do you want to review it?");
-	await session.press("Enter");
+	if (ask) {
+		await session.waitText("Where do you want to review it?");
+		await session.press("Enter");
+	}
 	await session.waitText("Plan Review");
 	return turn;
 }
@@ -95,7 +97,7 @@ test("keeps the plan on Esc and exits without a stamp on x", { timeout: CASE_TIM
 			await session.ack(kept);
 			await session.expectText("Plan not approved");
 
-			const exited = await openReview(session, "exit plan mode from review");
+			const exited = await openReview(session, "exit plan mode from review", false);
 			await session.press("x");
 			await session.ack(exited);
 			await session.expectText("Plan mode off — plan not approved");
@@ -106,7 +108,7 @@ test("keeps the plan on Esc and exits without a stamp on x", { timeout: CASE_TIM
 	);
 });
 
-test("sends a note as a refinement and types a direction", { timeout: CASE_TIMEOUT_MS }, async () => {
+test("types a direction and leaves no notes surface on the review screen", { timeout: CASE_TIMEOUT_MS }, async () => {
 	await withPlan(
 		{
 			caseName: "plan-review-refine",
@@ -114,11 +116,11 @@ test("sends a note as a refinement and types a direction", { timeout: CASE_TIMEO
 				{ prompt: "enter plan mode", steps: [{ toolCall: { name: "plan", args: { action: "enter" } } }] },
 				{ prompt: "write the plan", steps: [WRITE_STEP] },
 				{
-					prompt: "present the plan for a note",
+					prompt: "present the plan for a direction",
 					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
 				},
 				{
-					prompt: "present the plan for a direction",
+					prompt: "present the plan again",
 					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
 				},
 			],
@@ -128,26 +130,29 @@ test("sends a note as a refinement and types a direction", { timeout: CASE_TIMEO
 			await enterPlan(session, entered);
 			await session.prompt("write the plan");
 
-			const noting = await openReview(session, "present the plan for a note");
-			await session.press("c");
-			await session.waitText("Enter add");
-			await session.type("tighten the steps");
-			await session.press("Enter");
-			await session.press("G");
-			await session.waitText("tighten the steps");
-			await session.expectText("NOTES");
-			await session.press("s");
-			await session.ack(noting);
-			await session.expectText("Refining the plan");
-
 			const directing = await openReview(session, "present the plan for a direction");
+			await session.expectText("c note", { not: true });
+			await session.expectText("s send", { not: true });
+			await session.press("c");
+			await session.expectText("Enter add", { not: true });
 			await session.press("r");
 			await session.waitText("Refine the plan:");
-			await session.type("add a rollback step");
+			await session.expectText("Shift+Enter newline");
+			await session.type("add a rollback");
+			await session.press("Shift+Enter");
+			await session.type("step and a guard");
 			await session.press("Enter");
 			await session.ack(directing);
 			await session.expectText("Refining the plan");
-			await session.expectText("add a rollback step");
+			await session.expectText("add a rollback");
+			await session.expectText("step and a guard");
+
+			// The reviewed plan is remembered as terminal for this session, so the next present
+			// opens the screen without asking where to review again.
+			const again = await openReview(session, "present the plan again", false);
+			await session.press("Escape");
+			await session.ack(again);
+			await session.expectText("Plan not approved");
 		},
 	);
 });
@@ -198,7 +203,7 @@ test("marks a changed section on the next present", { timeout: CASE_TIMEOUT_MS }
 			await session.prompt("revise the plan");
 			await session.waitText("Saved plan");
 
-			const changed = await openReview(session, "present the changed plan");
+			const changed = await openReview(session, "present the changed plan", false);
 			await session.waitText("1 section changed since your last review");
 			await session.expectText("The change lands sooner.");
 			await session.press("Escape");
