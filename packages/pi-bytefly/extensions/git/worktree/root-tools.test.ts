@@ -44,7 +44,13 @@ function stubFactory(root: string, seen?: Array<{ name: string; cwd: string }>):
 			prepareArguments: (args: unknown) => args,
 			renderCall: () => `call-${name}`,
 			renderResult: () => `result-${name}`,
-			execute: async (_id: string, _params: unknown, _signal?: unknown, _onUpdate?: unknown, ctx?: { cwd?: string }) => {
+			execute: async (
+				_id: string,
+				_params: unknown,
+				_signal?: unknown,
+				_onUpdate?: unknown,
+				ctx?: { cwd?: string },
+			) => {
 				seen?.push({ name, cwd: ctx?.cwd ?? "" });
 				return { content: [{ type: "text", text: `${name}@${ctx?.cwd ?? ""}` }], details: { root } };
 			},

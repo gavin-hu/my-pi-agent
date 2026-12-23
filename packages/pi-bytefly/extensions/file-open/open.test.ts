@@ -11,9 +11,7 @@ function child(): { node: EventEmitter; spawn: LauncherChild } {
 describe("resolveTarget", () => {
 	test("unwraps a mention for a command but keeps a literal leading @ for a tool path", () => {
 		expect(resolveTarget(process.cwd(), "@README.md")).toBe(resolve(process.cwd(), "README.md"));
-		expect(() => resolveTarget(process.cwd(), "@README.md", { mention: false })).toThrow(
-			"Path does not exist",
-		);
+		expect(() => resolveTarget(process.cwd(), "@README.md", { mention: false })).toThrow("Path does not exist");
 	});
 });
 

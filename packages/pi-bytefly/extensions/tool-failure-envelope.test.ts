@@ -227,13 +227,7 @@ describe("plan and goal refusal envelopes", () => {
 	test("subagent refuses malformed workflow steps with a structured reason", async () => {
 		const { pi, tools } = capturePi();
 		subagent(pi);
-		const result = await toolOf(tools, "subagent").execute(
-			"call",
-			{ steps: [{}] },
-			undefined,
-			undefined,
-			cwdCtx,
-		);
+		const result = await toolOf(tools, "subagent").execute("call", { steps: [{}] }, undefined, undefined, cwdCtx);
 		expect(result.isError).toBe(true);
 		expect(result.structuredContent).toEqual({
 			mode: "single",

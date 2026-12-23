@@ -187,7 +187,8 @@ function workflowShapeError(steps: readonly unknown[]): string | undefined {
 	const ids = new Set<string>();
 	const shapes: Array<{ id: string; from: readonly unknown[] }> = [];
 	for (const raw of steps) {
-		if (typeof raw !== "object" || raw === null) return "Each workflow step must be an object with an id, agent and task.";
+		if (typeof raw !== "object" || raw === null)
+			return "Each workflow step must be an object with an id, agent and task.";
 		const step = raw as Partial<StepSpec>;
 		const rawId = step.id;
 		if (typeof rawId !== "string") {
