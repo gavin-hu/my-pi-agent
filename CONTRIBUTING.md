@@ -187,7 +187,8 @@ channel one job, and never put the same instruction in two of them.
 - Injected context: the current facts and the single next action, short, and matched by
   `customType` rather than by marker text.
 - Tool errors: name the problem and the corrective action; a rejected call returns the
-  unchanged state.
+  unchanged state marked `isError`, and — where the tool declares `outputSchema` — mirrors
+  the same facts in `structuredContent` with an `error` string, not only in the model's text.
 
 The remaining fields are a contract a permission extension and the plan-mode policy read,
 so keep them uniform across extensions:
@@ -204,7 +205,7 @@ so keep them uniform across extensions:
   active on registration); `model-only`, `codemode`, and a tool activated later from
   `session_start` say so explicitly.
 - `outputSchema`: declare it exactly when the result carries a `structuredContent` mirror;
-  the two are one contract.
+  the two are one contract, on a rejected call as well as a successful one.
 - `getArgumentCompletions`: implemented for every command that takes subcommands or flags.
 
 ## One doc per audience

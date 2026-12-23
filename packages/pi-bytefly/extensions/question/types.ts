@@ -58,4 +58,6 @@ export interface AskResult {
 	answers: Answer[];
 	cancelled: boolean;
 	unavailable?: boolean;
+	/** Model-readable validation message when the call was rejected. */
+	error?: string;
 }
