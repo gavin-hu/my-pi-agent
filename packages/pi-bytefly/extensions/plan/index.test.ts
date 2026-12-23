@@ -322,12 +322,14 @@ describe("plan start sweeps", () => {
 		expect(host.calls).toHaveLength(0);
 
 		await host.callTool("plan", { action: "enter" });
-		expect(host.calls).toHaveLength(0);
+		// Enter reads the tree state for its unborn/detached note; the store identity is still not resolved.
+		const enterCalls = host.calls.length;
+		expect(enterCalls).toBeGreaterThan(0);
 		const result = await host.callTool("plan", { action: "write", title: "Start sweeps test", body: PLAN_BODY });
 		expect(result.details).toMatchObject({ action: "write" });
 		expect(result.content[0]?.text).toContain("Wrote the plan to");
 		// common dir + root + remote: identity once, and the post-write sweep reuses the directory.
-		expect(host.calls).toHaveLength(3);
+		expect(host.calls).toHaveLength(enterCalls + 3);
 	});
 
 	test("startSweeps off runs neither start pass", async () => {

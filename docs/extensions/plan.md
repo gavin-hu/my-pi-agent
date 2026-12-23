@@ -126,7 +126,7 @@ no file — a count like `maxFiles` is not one, and neither is a key a project q
 - **Two shapes are refused, by name**: a schema-1 promise block and a `schema: 2` ledger, since a signature over a heading cannot mean the same over an id — rewrite with `plan write`.
 - The board refuses the model's `plan` `enter` while the session holds no card of its own: claim one first, so
   the plan has a card to record it against. `/plan` and Shift+Tab are the person's doors and are not gated.
-- Plan mode has no shell on any platform: `bash` and PowerShell are both refused, and the `git` tool is how the mode reads the repository; read files with `read`, `grep`, `find`, and `ls`. Outside a git repository the `git` tool refuses with one sentence naming those readers rather than a git fatal — there is no history to read.
+- Plan mode has no shell on any platform: `bash` and PowerShell are both refused, and the `git` tool is how the mode reads the repository; read files with `read`, `grep`, `find`, and `ls`. Outside a git repository the `git` tool refuses with one sentence naming those readers rather than a git fatal — there is no history to read. Entering plan mode in a repository with no commit yet or on a detached HEAD adds a tree note naming `git commit` or a branch to check out.
 - The browser review needs `serve` and a local browser, and a start it refused says why — serve's own
   reason, or the error a deferred module threw. Below 1180px the sections list folds above the document;
   below 640, three actions become two and a **More** menu.
