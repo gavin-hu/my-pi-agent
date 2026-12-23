@@ -31,7 +31,8 @@ import { refusal } from "./answer.ts";
 import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } from "./call.ts";
 import { handCard } from "./hand.ts";
 import type { CardArgs } from "./params.ts";
-import { claimNext, claimTreeNote } from "./row.ts";
+import { claimNext } from "./row.ts";
+import { claimTreeNote } from "./worktree.ts";
 import type { BoardSession } from "./session.ts";
 
 /** What one call hands the card's dispatch: the tool's seams, the session, and the arguments. */
