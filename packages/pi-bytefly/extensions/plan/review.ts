@@ -32,12 +32,10 @@ import {
 	planReviewOptions,
 	planReviewQuestion,
 	parsePlanReviewOption,
-	parseSurfaceOption,
 	type ReviewSurface,
 	refinePrompt,
-	surfaceOptions,
-	surfaceQuestion,
 } from "./render/dialog.ts";
+import { askReviewSurface } from "./surface-choice.ts";
 import { PlanViewComponent, type PlanViewAction } from "./render/tui.ts";
 import { reviewModel, type ReviewModel } from "./review/model.ts";
 import { PlanReviewResult, PlanReviewSession, PlanStart, PlanWebReview } from "./web.ts";
@@ -120,6 +118,10 @@ export interface ReviewPlanOptions {
 	display?: string;
 	/** Aborting the turn closes a browser review and returns the plan unapproved. */
 	signal?: AbortSignal;
+	/** The surface this session remembered for this plan, when it has one. */
+	surfaceFor?(path: string): ReviewSurface | undefined;
+	/** Remember the surface this session chose for this plan. */
+	rememberSurface?(path: string, surface: ReviewSurface): void;
 }
 
 /**
@@ -128,19 +130,6 @@ export interface ReviewPlanOptions {
  * to do it; the expiry answers keep, never exit, so waiting costs no mode.
  */
 export const PLAN_REVIEW_TIMEOUT_MS = 600_000;
-
-/**
- * Ask which surface this plan is reviewed on, before either one opens.
- *
- * The terminal is the answer a dismissal takes, and the answer a client that never saw this
- * question takes: the reader is already in the terminal, so the screen costs no tab and no server,
- * and its own `Esc` is the explicit way to stop. Ending the present on a silence would be a
- * stronger act than the reader asked for.
- */
-async function askSurface(ctx: ExtensionToolContext, language: InteractionLanguage): Promise<ReviewSurface> {
-	const answer = await ctx.ui.select(surfaceQuestion(language), surfaceOptions(language));
-	return parseSurfaceOption(answer ?? "") ?? "terminal";
-}
 
 /**
  * Ask for the revision a review should get. An empty editor is not a request, so
@@ -326,7 +315,11 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		// A page a save parked is a reader waiting for this revision: the ask publishes into it instead
 		// of opening a screen they would have to leave to get back to the page they were reading.
 		const follows = web.parkedFor(plan.path);
-		if (!follows && surface === undefined) surface = await askSurface(ctx, dialogLanguage(ctx));
+		if (follows) options.rememberSurface?.(plan.path, "browser");
+		if (!follows && surface === undefined) {
+			surface = options.surfaceFor?.(plan.path) ?? (await askReviewSurface(ctx));
+			options.rememberSurface?.(plan.path, surface);
+		}
 		const choice =
 			follows || surface === "browser" ? { action: "browser" as const } : await askPlanReview(ctx, plan, model);
 		baselines.markReviewed(plan.path, plan.content);
@@ -417,8 +410,9 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 		// so re-read it before showing the screen again, and end any page left for it.
 		await web.closeFor(plan.path);
 		// Back to Pi is the reader asking for the terminal: the screen is where they land, and the
-		// surface question is not asked a second time inside one present.
+		// surface question is not asked a second time inside one present or the next.
 		surface = "terminal";
+		options.rememberSurface?.(plan.path, "terminal");
 		plan = (await plans.read(ctx.cwd, plan.path)) ?? plan;
 	}
 }
