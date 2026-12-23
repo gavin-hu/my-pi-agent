@@ -19,7 +19,7 @@
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { SUBAGENT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { failedResult as toolFailedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import {
 	type AgentConfig,
 	type AgentScope,
@@ -32,6 +32,7 @@ import { loadSubagentConfig, type SubagentConfig } from "./config.ts";
 import { createLiveChildren } from "./live.ts";
 import { runSingleMode, runWorkflowMode, type ModeContext } from "./orchestrate.ts";
 import { renderSubagentCall, renderSubagentResult } from "./render.ts";
+import { SubagentToolResult, toSubagentStructured } from "./result.ts";
 import { SUBAGENT_FINISHED_CHANNEL } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { finishedEvent } from "./accounting.ts";
 import { runSingleAgent, type RunOptions } from "./run.ts";
@@ -45,6 +46,11 @@ export const TOOL_NAME = SUBAGENT_TOOL;
 /** Overridable runner, so tests can drive the shapes without spawning. */
 interface SubagentDeps {
 	run?: (options: RunOptions) => Promise<SingleResult>;
+}
+
+/** A failed subagent result: error text plus its structured mirror. */
+function failedResult(text: string, details: SubagentDetails) {
+	return toolFailedResult(text, details, toSubagentStructured(details));
 }
 
 const AGENT_NAMES = formatAgentNames(BUILTIN_AGENTS);
@@ -135,6 +141,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 		promptSnippet: "Delegate a task to a specialized subagent with an isolated context window.",
 		promptGuidelines: GUIDELINES,
 		parameters: SubagentParams,
+		outputSchema: SubagentToolResult,
 		// Deliberately no `executionMode`: sibling subagent calls are independent
 		// (each spawns its own child process), so they stay parallel by default.
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },

@@ -5,7 +5,10 @@
  */
 
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
-import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import {
+	failedResult as toolFailedResult,
+	textResult as toolTextResult,
+} from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import type { AgentConfig } from "./agents.ts";
 import type { RunOptions } from "./run.ts";
 import {
@@ -25,8 +28,19 @@ import {
 	mapWithConcurrencyLimit,
 	truncateOutput,
 } from "./stream.ts";
+import { toSubagentStructured } from "./result.ts";
 import type { DispatchDefaults, OnUpdateCallback, SingleResult, SubagentDetails, StepView } from "./types.ts";
 import { expandFanOut, readContract, readGuard, substitute, type ParentOutput, type PlannedGraph } from "./workflow.ts";
+
+/** A subagent result: text plus its structured mirror. */
+function textResult(text: string, details: SubagentDetails) {
+	return toolTextResult(text, details, toSubagentStructured(details));
+}
+
+/** A failed subagent result: error text plus its structured mirror. */
+function failedResult(text: string, details: SubagentDetails) {
+	return toolFailedResult(text, details, toSubagentStructured(details));
+}
 
 /**
  * Model-facing text for one result, capped in every mode: a failed run's error detail or
