@@ -46,6 +46,15 @@ export const WebSearchOutput = Type.Object({
 	fetchedAt: Type.String(),
 });
 
+/** A refused search: the query as sent and the reason, mirrored for scripts. */
+export const WebSearchFailure = Type.Object({
+	query: Type.String(),
+	error: Type.String(),
+});
+
+/** The published result: the answer and results or a refused call. */
+export const WebSearchToolOutput = Type.Union([WebSearchOutput, WebSearchFailure]);
+
 /** The output shape, derived from the runtime schema so the two cannot drift. */
 export type SearchResponse = Static<typeof WebSearchOutput>;
 

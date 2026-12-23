@@ -7,12 +7,13 @@
  * `structuredContent`. A rejected call is that envelope marked `isError`, still
  * carrying the previous state so the model can retry.
  *
- * `textResult` and `failedResult` build the two, so the flag and the absent
- * `structuredContent` are decided once. What stays with the extension is the
- * text and the mirror: `structuredContent` drops `undefined` field by field and
- * projects nested objects, so it is written per `details` type rather than
- * derived. `toolError` / `errorResult` keep the shorthand the
- * action-and-message tools (`job` and `watch`) share.
+ * `textResult` and `failedResult` build the two, so the flag is decided once.
+ * What stays with the extension is the text and the mirror: `structuredContent`
+ * drops `undefined` field by field and projects nested objects, so it is written
+ * per `details` type rather than derived. `toolError` / `errorResult` keep the
+ * shorthand the action-and-message tools (`job` and `watch`) share, and take the
+ * same optional mirror so a rejected call reaches a codemode caller with the
+ * reason in its structured payload rather than only in the model's text.
  *
  * The other half of the same contract is reading a result back off the session
  * branch, which is how one extension reads another's state: `toolResultDetails`
@@ -104,18 +105,21 @@ export function failedResult<Details>(
 export function toolError<Details extends { action: string; error: string }>(
 	message: string,
 	details: Details,
-): { content: ToolErrorContent[]; details: Details; isError: true } {
-	return {
+	structuredContent?: Record<string, JsonValue>,
+): ToolFailure<Details> {
+	const result: ToolFailure<Details> = {
 		content: [{ type: "text", text: `Error: ${message}` }],
 		details,
 		isError: true,
 	};
+	return structuredContent === undefined ? result : { ...result, structuredContent };
 }
 
 /** A rejected tool call whose details are only the action and the message. */
 export function errorResult<Action extends string>(
 	action: Action,
 	message: string,
-): { content: ToolErrorContent[]; details: { action: Action; error: string }; isError: true } {
-	return toolError(message, { action, error: message });
+	structuredContent?: Record<string, JsonValue>,
+): ToolFailure<{ action: Action; error: string }> {
+	return toolError(message, { action, error: message }, structuredContent);
 }

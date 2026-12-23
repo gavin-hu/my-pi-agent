@@ -179,6 +179,8 @@ export interface WorkflowBudget {
 export interface SubagentDetails {
 	mode: RecordedMode;
 	results: RunRecord[];
+	/** The sentence a rejected call answers with; absent on a successful result. */
+	error?: string;
 	/** External agent directories consulted in this call. */
 	agentScope?: AgentScope;
 	/** Nearest project agents directory, when one was found. */

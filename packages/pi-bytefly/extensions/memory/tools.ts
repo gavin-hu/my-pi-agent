@@ -93,16 +93,14 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Memory",
-		description: [
-			"Save, change, remove, merge, or list short durable notes recalled automatically in later sessions.",
-			'Notes are scoped "project" (the default) or "global" and injected before each run; a note may name a',
-			"`key`, the belief it is the current value of, so a later add supersedes it rather than adding a second version.",
-		].join(" "),
-		promptSnippet: "Save, change, remove, merge, or list a durable note that is recalled in later sessions.",
+		description:
+			"Short durable notes recalled automatically in later sessions, scoped to this project (the default) or " +
+			"globally, and injected before each run.",
+		promptSnippet: "Save, change, remove, merge, or list a durable note recalled in later sessions.",
 		promptGuidelines: [
 			"Use memory for short, durable facts the user asks you to remember; one fact per call, and merge duplicates instead of stacking near-copies.",
-			"Name a `key` when the note is a belief's current value; a later add supersedes it.",
-			'Default to "project"; use "global" only for facts that hold outside this repository.',
+			"Name a `key` for a belief that changes over time, so a later add supersedes the old value instead of stacking a version.",
+			'Use "global" only for facts that hold outside this repository.',
 		],
 		parameters: MemoryParams,
 		outputSchema: MemoryResult,

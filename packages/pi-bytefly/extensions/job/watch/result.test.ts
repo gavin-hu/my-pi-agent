@@ -62,5 +62,9 @@ describe("watch structuredContent", () => {
 			cleared: 2,
 			watches: [],
 		});
+		expect(toWatchStructured({ action: "logs", error: 'no watcher "w9".' })).toEqual({
+			action: "logs",
+			error: 'no watcher "w9".',
+		});
 	});
 });

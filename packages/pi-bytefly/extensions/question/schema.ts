@@ -53,6 +53,39 @@ export const QuestionParams = Type.Object({
 
 export type QuestionArgs = Static<typeof QuestionParams>;
 
+const QuestionResultOption = Type.Object({
+	label: Type.String(),
+	description: Type.Optional(Type.String()),
+});
+
+const QuestionResultItem = Type.Object({
+	id: Type.String(),
+	header: Type.String(),
+	question: Type.String(),
+	options: Type.Array(QuestionResultOption),
+	allowOther: Type.Boolean(),
+	multiSelect: Type.Boolean(),
+});
+
+const AnswerResult = Type.Object({
+	id: Type.String(),
+	header: Type.String(),
+	question: Type.String(),
+	values: Type.Array(Type.String()),
+	labels: Type.Array(Type.String()),
+	wasCustom: Type.Boolean(),
+	indices: Type.Optional(Type.Array(Type.Integer())),
+});
+
+/** Structured result returned as `structuredContent`, mirroring `details`. */
+export const QuestionResult = Type.Object({
+	questions: Type.Array(QuestionResultItem),
+	answers: Type.Array(AnswerResult),
+	cancelled: Type.Boolean(),
+	unavailable: Type.Optional(Type.Boolean()),
+	error: Type.Optional(Type.String()),
+});
+
 /** Clip a header to `HEADER_MAX_WIDTH` display columns (counts code points). */
 function normalizeHeader(raw: unknown, index: number): string {
 	const trimmed = typeof raw === "string" ? raw.trim() : "";

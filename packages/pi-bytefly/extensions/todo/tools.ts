@@ -64,17 +64,15 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Todo",
-		description:
-			"Record and update the task list for the current work. At most one item may be `in_progress`, which draws " +
-			"its `activeForm` label when it has one and its content otherwise.",
-		promptSnippet: "Track a multi-step task list (whole-list replacement).",
+		description: "Record and update the task list for the current work. At most one item may be `in_progress`.",
+		promptSnippet: "Track a multi-step task list.",
 		promptGuidelines: [
 			"Use todo for multi-step work so the user can see progress, and update it as you go, not only at the end.",
 			"Mark a finished item completed and promote the next item to in_progress in the same call, so the list never lags the work.",
 		],
 		parameters: TodoParams,
 		outputSchema: TodoResult,
-		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {

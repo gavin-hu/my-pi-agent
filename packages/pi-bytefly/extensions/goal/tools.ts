@@ -65,14 +65,15 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 		name: TOOL_NAME,
 		label: "Goal",
 		description:
-			"Record and track the high-level objective for the current session. Send the complete objective on every call; " +
-			"it replaces the previous goal, and an empty objective clears it. Set `status` to `done` when the objective is " +
-			"finished. It is shown above the editor and restated before each turn.",
+			"Record and track the high-level objective for the current session. It is shown above the editor and " +
+			"restated before each turn.",
 		promptSnippet: "Record the session's high-level objective.",
-		promptGuidelines: ["Use goal to capture the session's high-level objective when starting a substantial task."],
+		promptGuidelines: [
+			"Use goal when starting a substantial task, so the objective stays on the user's screen and in front of you.",
+		],
 		parameters: GoalParams,
 		outputSchema: GoalResult,
-		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {

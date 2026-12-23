@@ -10,7 +10,7 @@ import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import type { Handoff } from "./handoff.ts";
 import type { WorktreeState } from "./state.ts";
-import type { WorktreeActive, WorktreeDetails, WorktreeRow } from "./tools.ts";
+import type { WorktreeAction, WorktreeActive, WorktreeDetails, WorktreeRow } from "./tools.ts";
 
 const WorktreeStateResult = Type.Object({
 	active: Type.Boolean(),
@@ -69,11 +69,21 @@ export const WorktreeResult = Type.Union([
 		kept: Type.Array(Type.String()),
 	}),
 	Type.Object({ cancelled: Type.Boolean() }),
+	Type.Object({
+		action: StringEnum(["enter", "exit", "list", "prune", "unknown"] as const),
+		error: Type.String(),
+	}),
 ]);
 
 /** A cancelled enter or exit: the person declined and nothing changed. */
 export interface WorktreeCancelledDetails {
 	cancelled: true;
+}
+
+/** A refused or failed call: the verb stays published, and nothing changed. */
+export interface WorktreeFailureDetails {
+	action: WorktreeAction | "unknown";
+	error: string;
 }
 
 function stateContent(state: WorktreeState): Record<string, JsonValue> {
@@ -114,8 +124,11 @@ function rowContent(row: WorktreeRow): Record<string, JsonValue> {
 }
 
 /** JSON-safe mirror of the details for `structuredContent`. */
-export function toWorktreeStructured(details: WorktreeDetails | WorktreeCancelledDetails): Record<string, JsonValue> {
+export function toWorktreeStructured(
+	details: WorktreeDetails | WorktreeCancelledDetails | WorktreeFailureDetails,
+): Record<string, JsonValue> {
 	if ("cancelled" in details) return { cancelled: true };
+	if ("error" in details) return { action: details.action, error: details.error };
 	switch (details.action) {
 		case "enter":
 			return { action: "enter", state: stateContent(details.state) };

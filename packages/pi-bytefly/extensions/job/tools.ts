@@ -36,7 +36,7 @@ import {
 import { JobParams, normalizeCall, type JobArgs, type JobCall } from "./schema.ts";
 import { jobTail, type JobResultInput } from "./render.ts";
 import { JobToolResult, toJobStructured } from "./result.ts";
-import { toRecord, type JobDetails, type JobRecord, type JobsRuntime } from "./types.ts";
+import { JOB_ACTIONS, toRecord, type JobDetails, type JobRecord, type JobsRuntime } from "./types.ts";
 
 export const TOOL_NAME = JOB_TOOL;
 
@@ -45,13 +45,20 @@ function textResult(text: string, details: JobDetails) {
 	return toolTextResult(text, details, toJobStructured(details));
 }
 
+/** A rejected call: the action stays inside the schema, and the reason is mirrored for scripts. */
+function refusal(rawAction: unknown, message: string) {
+	const action = JOB_ACTIONS.find((candidate) => candidate === rawAction) ?? "list";
+	const details = { action, error: message } satisfies JobDetails;
+	return errorResult(action, message, toJobStructured(details));
+}
+
 /** Collapsed transcript rows before the result is truncated. */
 const RESULT_ROWS = 8;
 
 const GUIDELINES = [
 	"Use `job start` for long-running or background commands (builds, test suites, servers, watchers) so the turn is not blocked.",
 	"Poll with `job status`/`job logs`, or use `job wait` when you must have the result before continuing.",
-	"Start a job with `stdin: true` to drive an interactive program: `job send` writes a line to it and `eof: true` closes its input.",
+	"Start a job with `stdin: true` to drive an interactive program.",
 	"Add `wake: true` only when a job finishing should start a turn immediately; otherwise it is reported at the next turn.",
 	"Use `job kill` to stop a running job and `job clear` to drop finished ones; `all: true` also kills running jobs.",
 ];
@@ -61,7 +68,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 		name: TOOL_NAME,
 		label: "Job",
 		description:
-			"Manage background shell-command jobs. Actions: `start` (returns a job id immediately; `stdin: true` opens a stdin pipe), " +
+			"Manage background shell-command jobs. Actions: `start` (returns a job id immediately), " +
 			"`list`, `status`/`logs`/`send`/`kill`/`wait` (by id), and `clear`. Jobs are killed when the session ends unless started `detached`.",
 		promptSnippet: "Run and manage background shell-command jobs.",
 		promptGuidelines: GUIDELINES,
@@ -74,7 +81,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 			try {
 				call = normalizeCall(params as JobArgs);
 			} catch (error) {
-				return errorResult((params as JobArgs)?.action ?? "list", (error as Error).message);
+				return refusal((params as JobArgs)?.action, (error as Error).message);
 			}
 
 			try {
@@ -111,7 +118,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 
 					case "status": {
 						const job = runtime.get(call.id);
-						if (!job) return errorResult("status", `no job "${call.id}".`);
+						if (!job) return refusal("status", `no job "${call.id}".`);
 						return textResult(formatJobStatus(job, Date.now(), runtime.sessionId), {
 							action: "status",
 							job: toRecord(job),
@@ -121,7 +128,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 
 					case "logs": {
 						const result = await runtime.logs(call.id, call.lines);
-						if (!result) return errorResult("logs", `no job "${call.id}".`);
+						if (!result) return refusal("logs", `no job "${call.id}".`);
 						return textResult(result.text, {
 							action: "logs",
 							job: toRecord(result.job),
@@ -153,9 +160,9 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 
 					case "kill": {
 						const before = runtime.get(call.id);
-						if (!before) return errorResult("kill", `no job "${call.id}".`);
+						if (!before) return refusal("kill", `no job "${call.id}".`);
 						const job = await runtime.kill(call.id, call.signal);
-						if (!job) return errorResult("kill", `no job "${call.id}".`);
+						if (!job) return refusal("kill", `no job "${call.id}".`);
 						const wasRunning = before.status === "running";
 						return textResult(
 							wasRunning
@@ -179,7 +186,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 								} satisfies JobDetails),
 							),
 						);
-						if (!result) return errorResult("wait", `no job "${call.id}".`);
+						if (!result) return refusal("wait", `no job "${call.id}".`);
 						const { job, timedOut, cancelled, capped } = result;
 						const state = waitState(result);
 						return textResult(
@@ -196,7 +203,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 
 					case "clear": {
 						const result = await runtime.clear(call.id, call.all ?? false);
-						if (result.refused) return errorResult("clear", result.refused);
+						if (result.refused) return refusal("clear", result.refused);
 						return textResult(
 							result.cleared === 0
 								? "Nothing to clear."
@@ -206,7 +213,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 					}
 				}
 			} catch (error) {
-				return errorResult(call.action, (error as Error).message);
+				return refusal(call.action, (error as Error).message);
 			}
 		},
 

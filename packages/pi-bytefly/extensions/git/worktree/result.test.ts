@@ -67,6 +67,13 @@ describe("worktree structuredContent", () => {
 		});
 	});
 
+	test("mirrors a refusal with its verb and reason", () => {
+		expect(toWorktreeStructured({ action: "unknown", error: 'unknown action "nope".' })).toEqual({
+			action: "unknown",
+			error: 'unknown action "nope".',
+		});
+	});
+
 	test("mirrors list and prune results, and a cancelled answer", () => {
 		expect(
 			toWorktreeStructured({

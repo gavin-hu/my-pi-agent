@@ -21,8 +21,8 @@ import {
 	type Mode,
 	type Policy,
 	type Rule,
+	pinReadOnlyDelegation,
 	stack,
-	supportsReadOnlyDelegation,
 } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import {
@@ -31,7 +31,6 @@ import {
 	MEMORY_TOOL,
 	OPEN_PATH_TOOL,
 	PLAN_TOOL,
-	SUBAGENT_READ_ONLY_PARAM,
 	SUBAGENT_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
@@ -140,11 +139,7 @@ function pinDelegation(
 	tool: { parameters?: unknown } | undefined,
 ): string | undefined {
 	if (toolName !== SUBAGENT_TOOL) return undefined;
-	if (!supportsReadOnlyDelegation(tool)) {
-		return `the registered "${SUBAGENT_TOOL}" tool does not support read-only delegation; explore with the structured tools instead.`;
-	}
-	if (typeof input === "object" && input !== null) (input as Record<string, unknown>)[SUBAGENT_READ_ONLY_PARAM] = true;
-	return undefined;
+	return pinReadOnlyDelegation(input, tool);
 }
 
 /**
