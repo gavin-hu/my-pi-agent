@@ -14,6 +14,8 @@ import { registerTools as registerWorktreeTools } from "./git/worktree/tools.ts"
 import { registerTools as registerGoalTools } from "./goal/tools.ts";
 import type { GoalRuntime } from "./goal/runtime.ts";
 import { registerTools as registerJobTools } from "./job/tools.ts";
+import { registerTools as registerPlanTools } from "./plan/tools.ts";
+import type { PlanRuntime } from "./plan/runtime.ts";
 import { registerTools as registerWatchTools } from "./job/watch/tools.ts";
 import type { JobsRuntime } from "./job/types.ts";
 import type { WatchRuntime } from "./job/watch/runtime.ts";
@@ -90,7 +92,30 @@ describe("job and watch refusal envelopes", () => {
 	});
 });
 
-describe("goal and subagent refusal envelopes", () => {
+describe("plan and goal refusal envelopes", () => {
+	test("plan keeps its enter verdict and mirrors the refusal reason", async () => {
+		const { pi, tools } = capturePi();
+		const runtime = {
+			isEnabled: () => false,
+			enterAllowed: () => false,
+			deferred: {
+				planConfig: {
+					get: async () => ({ loadPlanConfig: () => ({ enter: "manual" }) }),
+				},
+			},
+		} as unknown as PlanRuntime;
+		registerPlanTools(pi, runtime);
+		const noUi = { cwd: process.cwd(), hasUI: false } as unknown as ExtensionContext;
+		const result = await toolOf(tools, "plan").execute("call", { action: "enter" }, undefined, undefined, noUi);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toMatchObject({
+			action: "enter",
+			entered: false,
+			unavailable: true,
+			error: expect.stringContaining("No interactive UI"),
+		});
+	});
+
 	test("goal refuses a missing objective without clearing the current goal", async () => {
 		const { pi, tools } = capturePi();
 		const previous = { objective: "keep this", status: "active" as const };
@@ -246,6 +271,7 @@ describe("file, web and question failure envelopes", () => {
 			answers: [],
 			cancelled: false,
 			unavailable: true,
+			error: expect.stringContaining("No interactive UI"),
 		});
 	});
 });

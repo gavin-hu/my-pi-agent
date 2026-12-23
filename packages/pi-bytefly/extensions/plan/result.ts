@@ -49,6 +49,7 @@ export const PlanToolResult = Type.Union([
 		entered: Type.Boolean(),
 		already: Type.Optional(Type.Boolean()),
 		unavailable: Type.Optional(Type.Boolean()),
+		error: Type.Optional(Type.String()),
 	}),
 	Type.Object({
 		action: StringEnum(["write"] as const),
@@ -67,6 +68,7 @@ export const PlanToolResult = Type.Union([
 		refinement: Type.Optional(Type.String()),
 		notes: Type.Optional(Type.Array(PlanNoteResult)),
 		published: Type.Optional(PublishedResult),
+		error: Type.Optional(Type.String()),
 	}),
 	Type.Object({
 		action: StringEnum(["exit"] as const),

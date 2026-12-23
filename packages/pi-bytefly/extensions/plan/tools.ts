@@ -103,7 +103,12 @@ function planActionOf(raw: unknown): PlanAction | undefined {
 function withStructured<Details extends PlanDetails>(
 	result: AgentToolResult<Details> | ToolFailure<Details>,
 ): AgentToolResult<Details> | ToolFailure<Details> {
-	return { ...result, structuredContent: toPlanStructured(result.details) };
+	const structuredContent = toPlanStructured(result.details);
+	if (result.isError === true && structuredContent.error === undefined) {
+		const reason = messageText(result).replace(/^error:\s*/i, "");
+		if (reason !== "") structuredContent.error = reason;
+	}
+	return { ...result, structuredContent };
 }
 
 type EnterModule = typeof import("./tools/enter.ts");
