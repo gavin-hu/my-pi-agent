@@ -1,7 +1,7 @@
 /**
  * The plan review screen in a real Pi terminal: consent, save, present, and the keys that answer
- * the review — approve (`a` then `y`), keep (`Esc`), exit (`x`), a sent note (`c`/Enter/`s`), a
- * typed direction (`r`), and the changed-section mark on the next present.
+ * the review — approve (`a` then `y`), keep (`Esc`), exit (`x`), a typed direction (`r`), and the
+ * changed-section mark on the next present. Notes belong to the browser page, not this screen.
  */
 
 import { test } from "node:test";
@@ -106,17 +106,13 @@ test("keeps the plan on Esc and exits without a stamp on x", { timeout: CASE_TIM
 	);
 });
 
-test("sends a note as a refinement and types a direction", { timeout: CASE_TIMEOUT_MS }, async () => {
+test("types a direction and leaves no notes surface on the review screen", { timeout: CASE_TIMEOUT_MS }, async () => {
 	await withPlan(
 		{
 			caseName: "plan-review-refine",
 			turns: [
 				{ prompt: "enter plan mode", steps: [{ toolCall: { name: "plan", args: { action: "enter" } } }] },
 				{ prompt: "write the plan", steps: [WRITE_STEP] },
-				{
-					prompt: "present the plan for a note",
-					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
-				},
 				{
 					prompt: "present the plan for a direction",
 					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
@@ -128,19 +124,11 @@ test("sends a note as a refinement and types a direction", { timeout: CASE_TIMEO
 			await enterPlan(session, entered);
 			await session.prompt("write the plan");
 
-			const noting = await openReview(session, "present the plan for a note");
-			await session.press("c");
-			await session.waitText("Enter add");
-			await session.type("tighten the steps");
-			await session.press("Enter");
-			await session.press("G");
-			await session.waitText("tighten the steps");
-			await session.expectText("NOTES");
-			await session.press("s");
-			await session.ack(noting);
-			await session.expectText("Refining the plan");
-
 			const directing = await openReview(session, "present the plan for a direction");
+			await session.expectText("c note", { not: true });
+			await session.expectText("s send", { not: true });
+			await session.press("c");
+			await session.expectText("Enter add", { not: true });
 			await session.press("r");
 			await session.waitText("Refine the plan:");
 			await session.type("add a rollback step");
