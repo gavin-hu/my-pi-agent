@@ -380,6 +380,7 @@ ${WEB_ROW_JS}
       // The whole list the page holds: a save makes the plan's notes exactly this, so a note the
       // reader deleted here is deleted there.
       notes: function () { return notes; },
+      islandNotes: function () { return placedNotes(data.notes); },
       // The island's own revision: the server writes only into the plan this page read.
       rev: function () { return typeof data.rev === "string" ? data.rev : ""; },
       settled: function () { return saved || approved || closed; },
