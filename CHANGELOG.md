@@ -6,13 +6,85 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-23
+
+### Added
+
+- `tools`: `git`, `worktree`, `plan`, `job`, `watch`, `subagent`, `card`, `team` and `question` publish an output schema and mirror their details in `structuredContent`, with a refusal's reason carried as `error` on every tool's mirror.
+
+- `git`: the `git` tool draws its own call and result renderers — the verb and its operands, then the command, moved-ref badges and capped sanitized stdout, with failures on the shared error row.
+
+- `team`: `team.worktree.required` gates the tree — when on, `card take` and an owned card's `resume` refuse in the main checkout or an unborn repository naming `worktree enter`, and the write gate refuses judged work while a card is held in `execute` outside a linked worktree, while reads, exempt tools and a read-only subagent still run.
+
+- `subagent`: every built-in agent gains `git`, and a read-only child gets its ten reading verbs with the six writing verbs refused by `PI_GIT_READ_ONLY=1`.
+
+- `capability`: the capability block ends with an `env` line naming non-git, unborn, main checkout or linked worktree; `/capability` prints the same line and the page carries the environment matrix.
+
+- `tools`: long-running `card present`/`land`, `git fetch`/`push` and `code_review` calls draw a working row with an elapsed timer before the final render.
+
 ### Changed
 
 - `bytefly`: the reasoning scale takes accent from medium through max in both themes and the design page, while off, minimal and low keep their inks.
 
+- `team`: a git repository is the round's ground — outside one the `card` and `team` tools stay out of the model's list, every round door refuses with one sentence naming `git init`, and no store, page or mail starts, while `plan`, `todo` and `goal` keep working.
+
+- `packages`: outside git the project root is the nearest ancestor naming a project marker, and a store filed under a pre-git `local-<pathKey>` root is carried into the git identity entry by entry without overwriting state already there.
+
+- `git`: every verb checks for a `.git` ancestor first and refuses outside a repository before git starts, with one sentence naming `read`, `grep`, `find` and `ls`.
+
+- `card`: `card take` reads the shared repository state and names the tree precondition up front — `git commit` in an unborn repository, `worktree enter` in the main checkout.
+
+- `plan`: entering plan mode in an unborn repository or on a detached HEAD appends the shared tree note naming `git commit` or a branch to check out.
+
+- `team`: joining the round in an unborn repository or on a detached HEAD appends the same tree note.
+
+- `plan`: a direct call to a tool plan mode removed answers with the mode's refusal instead of `Tool <name> not found`, through Pi 1.11's `directCallError`.
+
+- `tools`: prompt channels carry one job — fields and defaults in parameter descriptions, limits and contracts in descriptions, when-to-use in guidelines — with duplicated sentences trimmed and tool names shared from one table.
+
+- `tools`: annotations and execution modes match each tool's claims — `goal` and `todo` declare `destructiveHint`, `web_search` is sequential while `web_fetch` stays parallel, and `subagent` declares `idempotentHint: false`.
+
+- `team`: the `team` tool's action enum publishes the shared verb table's list in its order.
+
+- `plan`: read-only policy allows `memory list` and asks before a `web_search` or `web_fetch` call leaves the machine, while dropping card-only prompt references.
+
+- `plan`: the planning prompt tells the turn to leave `goal` and `todo` alone, since approval sets the goal and seeds the todo list.
+
+- `packages`: the dev host ranges and `tui-e2e` manifest resolve Pi 1.11 and its `directCallError`.
+
+- `test`: the first-party tool surface is gated across the packs — prompt metadata, annotations, sequential mode, renderers, action fields, stray-field refusals, root overrides and declared exposures — with the write-gate and effect tables held to the tools and verbs that exist.
+
+- `test`: every failure suite and successful call validates `structuredContent` against the tool's declared output schema, covering `todo`, `goal`, `memory`, `job`, `watch`, `open_path`, `plan`, `web_search`, `web_fetch`, `card` and `team`.
+
 ### Fixed
 
 - `bytefly`: `/new` keeps the composer in bytefly ink — the mode editor re-seats after host teardown, and both border rows paint from the editor's own role ink.
+
+- `team`: a sweep given both a card and a bound returns an error envelope instead of a successful no-op, with the reason mirrored in `details.error`.
+
+- `codebase`: `code_review` runs sequentially and mirrors its refusals and closed status in `structuredContent`, with an `error` field on its output schema.
+
+- `plan`: the web review note composer, editor and refine dialog treat Enter as a newline and Ctrl+Enter (Cmd+Enter on a Mac) as submit, keep IME composition from submitting, and preserve newlines in notes and the model brief.
+
+- `todo`: a whole-list update preserves each stored row's `planStep` marker by content identity when the same row is resent without it.
+
+- `file-open`: `open_path` awaits the launcher start and reports a failed spawn as a tool error, and keeps a leading `@` as part of the path while `/open` unwraps the editor mention.
+
+- `worktree`: an action outside the published enum refuses with the four verbs, enter/exit failures mirror a structured error, and renderers sanitize control characters in names, paths, branches and refs.
+
+- `capability`: background job and watcher logs get the missing-program paragraph when the job or watcher reports a non-zero exit on `logs` or `matches`, while status and wait results stay untouched.
+
+- `tools`: malformed calls and refusals return `isError` envelopes instead of throwing across `file-read`, `file-open`, `web_search` and `question`; `web_fetch` wraps setup errors and declares `error` only on failure, `goal` refuses a missing objective instead of clearing the stored goal, and `subagent` refuses malformed workflow steps.
+
+- `subagent`: a call refused whole — bad mode, graph cycle, unapproved project agent, live-child cap — returns a failed result with its reason mirrored in `structuredContent`, and the read-only prompt says git only reads.
+
+- `subagent`: workflow steps get a bare JSON contract appended last in the system prompt so a built-in prompt's Markdown format cannot outrank it, and the explorer prompt is compacted to pointers.
+
+- `git`: `push` refuses `main` in its fully qualified spellings (`refs/heads/main`, `heads/main`) and refuses a refspec.
+
+- `tools`: every action-shaped tool rejects a stray action field with a structured refusal naming it.
+
+- `job`: `/jobs` completes its `claim` subcommand and known job ids like the other subcommand commands.
 
 ## [0.36.1] - 2026-12-19
 
@@ -10194,7 +10266,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.1...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.0...HEAD
+[0.37.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.1...v0.36.0
 [0.35.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.0...v0.35.1

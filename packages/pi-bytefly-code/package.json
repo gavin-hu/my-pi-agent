@@ -1,6 +1,6 @@
 {
   "name": "@gavin-hu/pi-bytefly-code",
-  "version": "0.36.1",
+  "version": "0.37.0",
   "description": "bytefly's code pack: the repository as a page — browse, diff and review, with comments that stay on the line.",
   "type": "module",
   "license": "MIT",
