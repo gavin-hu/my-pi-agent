@@ -182,11 +182,7 @@ async function pageResult(
 }
 
 /** Build the response entry and text for a failed URL. */
-function fetchErrorResult(
-	url: string,
-	startIndex: number,
-	message: string,
-): { response: FetchResponse; text: string } {
+function fetchErrorResult(url: string, startIndex: number, message: string): { response: FetchResponse; text: string } {
 	return {
 		response: {
 			url,
