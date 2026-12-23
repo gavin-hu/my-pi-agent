@@ -21,7 +21,9 @@ import type { BoardSession } from "./card/session.ts";
 import type { BoardDeferred } from "./round.ts";
 import type { VerifyRun } from "./card/answer.ts";
 import { CARD_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { mirrorResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { type CardArgs, CardParams } from "./card/params.ts";
+import { CardOutput } from "./card/output.ts";
 import { renderCardCall, renderCardResult } from "./render.ts";
 
 /**
@@ -85,6 +87,7 @@ export function registerTools(
 		promptSnippet: CARD_SNIPPET,
 		promptGuidelines: CARD_GUIDELINES,
 		parameters: CardParams,
+		outputSchema: CardOutput,
 		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
 		executionMode: "sequential",
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
@@ -93,13 +96,14 @@ export function registerTools(
 			const { runCard } = await import("./card/card-dispatch.ts");
 			// The collection's dispatch is the record's own site, so both halves of one `card` call are one
 			// load (#1193): the call awaits the entry's load rather than starting a second.
-			return runCard({
+			const result = await runCard({
 				pi,
 				runtime,
 				ctx,
 				deps: { ...deps, dispatch: deps.defer.dispatch.get, afterWrite: (ctx) => dispatch(ctx, true) },
 				args: params as CardArgs,
 			});
+			return mirrorResult(result);
 		},
 		renderCall: renderCardCall,
 		renderResult: renderCardResult,

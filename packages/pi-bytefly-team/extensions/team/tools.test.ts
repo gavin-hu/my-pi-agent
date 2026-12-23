@@ -2,20 +2,19 @@
  * The round's two tools (`card`, `team`) against the pack's tool contract: prompt metadata on
  * every channel, declared annotations, the sequential mode they both need, the two renderers, a
  * parameter schema whose action enum and published fields match the shared verb tables both ways,
- * and the description that is the table's own words rather than a second copy.
- *
- * Neither declares an `outputSchema`: both carry their state in `details` and return no
- * `structuredContent` mirror, which is the contract's other arm. A future mirror has to declare
- * the `error` field `tool-surface.test.ts` asks of every output schema, so that check lives here
- * as a guard on whichever shape the tool ships.
+ * the description that is the table's own words rather than a second copy, and an output schema
+ * whose mirror a refused call carries under the same facts.
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { Check } from "typebox/value";
 import { CARD_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { CARD_VERBS, TEAM_VERBS, type Verbs, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { CardOutput } from "./card/output.ts";
 import { CardParams } from "./card/params.ts";
 import type { BoardSession } from "./card/session.ts";
+import { TeamOutput } from "./mail/output.ts";
 import {
 	registerTools as registerMailTools,
 	TEAM_DESCRIPTION,
@@ -40,6 +39,13 @@ interface CapturedTool {
 	defaultActive?: unknown;
 	renderCall?: unknown;
 	renderResult?: unknown;
+	execute: (
+		toolCallId: string,
+		params: Record<string, unknown>,
+		signal: unknown,
+		onUpdate: unknown,
+		ctx: ExtensionContext,
+	) => Promise<Record<string, unknown>>;
 }
 
 function captureTools(): CapturedTool[] {
@@ -50,7 +56,8 @@ function captureTools(): CapturedTool[] {
 		},
 		on: () => () => {},
 	} as unknown as ExtensionAPI;
-	registerCardTools(pi, {} as BoardSession, { defer: {} as BoardDeferred });
+	const defer = { dispatch: { get: () => async () => ({}) } } as unknown as BoardDeferred;
+	registerCardTools(pi, {} as BoardSession, { defer });
 	registerMailTools(pi, {} as Parameters<typeof registerMailTools>[1]);
 	return tools;
 }
@@ -133,12 +140,29 @@ describe("the round's tool surface", () => {
 				expect([...published].filter((field) => !claimed.has(field))).toEqual([]);
 			});
 
-			test("declares an error field if it ever carries an output mirror", () => {
-				if (tool.outputSchema === undefined) return;
-				expect("error" in (tool.outputSchema.properties ?? {})).toBe(true);
+			test("declares an output schema that can carry error", () => {
+				expect(tool.outputSchema).toBeDefined();
+				expect("error" in (tool.outputSchema?.properties ?? {})).toBe(true);
 			});
 		});
 	}
+
+	test("card and team each mirror a refused call in structuredContent", async () => {
+		const ctx = {} as ExtensionContext;
+		const card = byName.get(CARD_TOOL);
+		const team = byName.get(TEAM_TOOL);
+		if (card === undefined || team === undefined) throw new Error("card or team was not registered");
+
+		const cardRefusal = await card.execute("call-1", { action: "bogus" }, undefined, undefined, ctx);
+		expect(cardRefusal.isError).toBe(true);
+		expect(Check(CardOutput, cardRefusal.structuredContent)).toBe(true);
+		expect(cardRefusal.structuredContent).toMatchObject({ error: expect.stringContaining("unknown action") });
+
+		const teamRefusal = await team.execute("call-2", { action: "bogus" }, undefined, undefined, ctx);
+		expect(teamRefusal.isError).toBe(true);
+		expect(Check(TeamOutput, teamRefusal.structuredContent)).toBe(true);
+		expect(teamRefusal.structuredContent).toMatchObject({ error: expect.stringContaining("unknown action") });
+	});
 
 	test("both schemas publish one flat object", () => {
 		for (const toolCase of CASES) {
