@@ -13,6 +13,7 @@ pack, says what each part costs while it is on, and how to switch one off.
 |---|---|
 | [Pi](https://pi.dev) | The host the pack extends. |
 | `git` on `PATH` | `worktree` creates real worktrees and `rewind` keeps real snapshots. Without it both refuse cleanly; every other extension still loads. |
+| a git repository | The `git` tool reads it, `worktree` branches from it, `codebase` reviews it, and the round (`team`/`card`) requires one. Outside a repository those doors refuse or disable cleanly, while `plan`, `todo` and `goal` still work. |
 | Windows, macOS, or Linux | All three are supported and the whole test suite runs on each in CI. |
 
 Everything else is optional and degrades on its own: `web-access` fetches without a
