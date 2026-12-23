@@ -19,6 +19,7 @@ import { callLine, detailsOrLine, rejectionLine } from "@gavin-hu/pi-bytefly/lib
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { formatCallText, formatTodoText, todoGlyph, todoLabel, type TodoRailInput } from "./format.ts";
+import { preservePlanSteps } from "./preserve.ts";
 import type { TodoRuntime } from "./runtime.ts";
 import { TodoParams, TodoResult, type TodoArgs } from "./schema.ts";
 import { TodoResult as TodoResultView } from "./render.ts";
@@ -89,8 +90,9 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 			}
 			const read = readList(todosArg);
 			if (!read.ok) return await todoResult(runtime.getTodos(), action, refusalText(read.refusal));
-			runtime.setTodos(read.items, ctx);
-			return await todoResult(read.items, action);
+			const items = preservePlanSteps(read.items, runtime.getTodos());
+			runtime.setTodos(items, ctx);
+			return await todoResult(items, action);
 		},
 
 		renderCall(args, theme, context) {
