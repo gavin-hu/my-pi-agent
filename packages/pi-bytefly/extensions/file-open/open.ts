@@ -65,6 +65,7 @@ export function buildCommand(
 export interface LauncherChild {
 	on(event: "error", listener: (error: Error) => void): unknown;
 	on(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
+	on(event: "spawn", listener: () => void): unknown;
 }
 
 /** A launcher seam; the default is the shared detached launch, so one body owns it. */
@@ -79,32 +80,60 @@ export interface OpenTargetOptions {
 	onError?: (error: Error) => void;
 }
 
-/** Start the native handler for `target`, detached so it outlives the session. */
-export function openTarget(mode: OpenMode, target: string, options: OpenTargetOptions = {}): void {
+/**
+ * Start the native handler for `target`, detached so it outlives the session.
+ *
+ * Resolves once the OS process has started, and rejects when it cannot start. A handler that exits
+ * non-zero after starting is reported through `onError`, because the tool answer has already been
+ * returned by then; a start failure rejects so the tool call itself answers with the failure
+ * instead of claiming the path opened.
+ */
+export function openTarget(mode: OpenMode, target: string, options: OpenTargetOptions = {}): Promise<void> {
 	const { command, args, exitMeansFailure } = buildCommand(mode, target, options.platform);
 	const launch = options.spawn ?? launchDetached;
 
-	// A start failure and an exit both arrive asynchronously; report at most
-	// one, since both can fire for the same launch.
-	let reported = false;
-	const report = (error: Error): void => {
-		if (reported) return;
-		reported = true;
-		options.onError?.(error);
-	};
+	return new Promise<void>((resolve, reject) => {
+		let settled = false;
+		let reported = false;
+		const fail = (error: Error, asRejection: boolean): void => {
+			if (asRejection && !settled) {
+				settled = true;
+				reported = true;
+				reject(error);
+				return;
+			}
+			if (reported) return;
+			reported = true;
+			options.onError?.(error);
+		};
 
-	try {
-		const child = launch(command, args);
-		child?.on("error", report);
-		if (child && exitMeansFailure) {
-			child.on("exit", (code, signal) => {
-				if (signal) report(new Error(`the OS handler was stopped by ${signal}`));
-				else if (code !== 0) report(new Error(`the OS handler exited with status ${code}`));
+		try {
+			const child = launch(command, args);
+			if (!child) {
+				settled = true;
+				resolve();
+				return;
+			}
+			child.on("spawn", () => {
+				if (settled) return;
+				settled = true;
+				resolve();
 			});
+			child.on("error", (error) => fail(toError(error), !settled));
+			if (exitMeansFailure) {
+				child.on("exit", (code, signal) => {
+					const error = signal
+						? new Error(`the OS handler was stopped by ${signal}`)
+						: code !== 0 && code !== null
+							? new Error(`the OS handler exited with status ${code}`)
+							: undefined;
+					if (error) fail(error, !settled);
+				});
+			}
+		} catch (error) {
+			fail(toError(error), true);
 		}
-	} catch (error) {
-		report(toError(error));
-	}
+	});
 }
 
 function toError(error: unknown): Error {
