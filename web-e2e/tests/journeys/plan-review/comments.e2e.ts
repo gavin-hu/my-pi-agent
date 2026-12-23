@@ -45,6 +45,41 @@ describe("a note written on the page", () => {
 		}
 	});
 
+	test("keeps Enter as a newline and adds the note on Ctrl+Enter, lines and all", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const review = await reviewed(local.url);
+		try {
+			await review.clickAdd(4);
+			await expect(review.composerText()).toBeAttached({ timeout: REVIEW_PAINT_MS });
+			await review.fillComposer("first line");
+			await review.press("Enter");
+			await review.page.keyboard.type("second line");
+			expect(await review.composerTextValue(), "Enter is the field's newline").toBe("first line\nsecond line");
+			await expect(review.composer(), "Enter did not add the note").toHaveCount(1);
+			await review.press("Control+Enter");
+			await expect(review.composer()).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
+			await expect(review.threadBody(4)).toHaveText("first line\nsecond line");
+		} finally {
+			await review.park();
+			await local.close();
+		}
+	});
+
+	test("saves an edited note on Ctrl+Enter with its lines kept", async () => {
+		const local = await mountReview({ ...REVIEW_PAGE, notes: [reviewNote(4, "before")] });
+		const review = await reviewed(local.url);
+		try {
+			await review.clickEdit(0);
+			await review.editTextarea().fill("one\ntwo");
+			await review.press("Control+Enter");
+			await expect(review.editTextarea()).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
+			await expect(review.threadBody(4)).toHaveText("one\ntwo");
+		} finally {
+			await review.park();
+			await local.close();
+		}
+	});
+
 	test("the card is a layer over the words, not a child of the document", async () => {
 		const local = await mountReview(REVIEW_PAGE);
 		const review = await reviewed(local.url);

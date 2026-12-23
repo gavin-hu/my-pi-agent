@@ -19,7 +19,7 @@ import { PLAN_SECTIONS, sectionById, type SectionId } from "./sections.ts";
 export const MAX_QUOTE_LENGTH = 500;
 /** Most notes one save may carry: a page can hold more than a plan may carry. */
 export const MAX_NOTES = 200;
-/** Longest note, after collapsing it to one line: a note, not a second plan. */
+/** Longest note: a note, not a second plan. */
 export const MAX_NOTE_LENGTH = 2000;
 
 /**
