@@ -170,7 +170,7 @@
       "path": "skills/doctor.md",
       "title": "doctor",
       "group": "Skills",
-      "summary": "Check a live session and this package for what is broken or degraded, without writing."
+      "summary": "Check a live session and the installed packages for what is broken or degraded, without writing."
     },
     {
       "path": "extensions/plan.md",

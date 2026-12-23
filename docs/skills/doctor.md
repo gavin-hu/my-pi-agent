@@ -29,11 +29,7 @@ disk changes.
 
 ## Reference
 
-**Two halves.** The session half runs everywhere: host version, the tool roster against the package's
-manifest and your disabled set, both `bytefly.json` files, the recall block, the board and the
-sessions, and the worktrees. The repo half runs only where `package.json` names this package: the
-branch, a card whose work already landed, and leftover worktrees. Its landing rules are
-this package's, not a project's.
+**Two halves.** The session half runs wherever this package is installed: host version, the tool roster against every loaded package manifest and your switched-off entries, both `bytefly.json` files, the recall block, the board and the sessions, and the worktrees. A row is skipped — and named in the closing line — when the extension that owns it is not installed or is switched off; an unreadable manifest is `?`, never a skip. The repo half runs only in this package's own checkout — root `package.json` names `@gavin-hu/my-pi-agent` or its repository matches, and `CONTRIBUTING.md` is present: the branch, a card whose work already landed, and leftover worktrees. Its landing rules are this package's, not a project's.
 
 **A check is a probe the session can run** — a tool call, a file read, or a fact it already holds.
 Anything only a keyboard can type is an action, never a check: the report names the door and you
@@ -62,6 +58,8 @@ structure, `plan` approves a change. `doctor` only reports what is wrong.
   named, and you run it.
 - The repo half exists only in this package's checkout; for any other repository it is `next` plus
   that project's own gate.
+- In a partial install the session half checks what is installed: a row whose owning extension is
+  absent or switched off is skipped and named, not reported as broken.
 - A finding it cannot probe reads `?` rather than guessing, so a checkup that could read nothing is
   not a clean bill.
 - It is not a monitor: it says what is true when it runs, and nothing is kept between runs.
