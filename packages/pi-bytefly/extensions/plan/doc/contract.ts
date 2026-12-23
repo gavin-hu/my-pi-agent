@@ -26,7 +26,8 @@
  */
 
 import type { PlanDocument, PlanPromise } from "./projections.ts";
-import { hasSection, scanDoc } from "./scan.ts";
+import { hasSection, scanDoc, sectionBodyOf } from "./scan.ts";
+import { surfaceBlocks, surfaceRow } from "./surface.ts";
 import {
 	PLAN_SECTIONS,
 	sectionOrderText,
@@ -245,8 +246,17 @@ export function bandRows(document: PlanDocument): BandLine[] {
 	// shape fault as the line's, so a reader meets one row per fault rather than two for a missing one.
 	return [
 		...declaredBand(document.promise),
+		...surfaceBand(document.body),
 		...sectionProblems(document.body).map((text) => ({ kind: "gap" as const, text })),
 	];
+}
+
+/** The surface sketches a UI plan declares, one row each, in the order Context draws them. */
+function surfaceBand(body: string): BandLine[] {
+	return surfaceBlocks(sectionBodyOf(body, "context") ?? "").surfaces.map((surface) => ({
+		kind: "surface" as const,
+		text: surfaceRow(surface),
+	}));
 }
 
 /**
@@ -264,7 +274,7 @@ export function declaredBand(promise: PlanPromise): BandLine[] {
 
 /** A rendered band line: the text, and what kind of prompt it came from. */
 export interface BandLine {
-	kind: "outcome" | "readings" | "check" | "run" | "exclusion" | "alternative" | "over" | "because" | "gap";
+	kind: "outcome" | "readings" | "check" | "run" | "surface" | "exclusion" | "alternative" | "over" | "because" | "gap";
 	text: string;
 	/** The 0-based item, for the kinds that have one. */
 	index?: number;

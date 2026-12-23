@@ -12,7 +12,7 @@ In the plan's body `◼` is a done step, `◻` a pending one, a dot marks what c
 | Let the model start plan mode | it asks once per session: “allow for this session” stops it asking, and `plan.enter: auto` skips the ask |
 | Read the plan | `present` asks where: **Terminal** first, or the browser page |
 | Approve and start | `a`, then `y` — steps become your todo list and judged checks are named for acceptance (or `Approve & run` on the page) |
-| Sketch a UI change | draw the before/after layout and its states as a fenced block under `## Context`, then state what changes and what stands as `## Verification` claims |
+| Sketch a UI change | write `— surface: <name> · <width> · <state>` under `## Context` above a ```wireframe fence drawing the before/after layout, then state what changes and what stands as `## Verification` claims that name the surface |
 | Ask for a change | `r` to refine the whole plan, or `c` to note one section — `s` sends what you noted |
 | Leave without approving | `Esc` sends it back for a round; `x` leaves plan mode — the file stays either way |
 | Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one on the terminal screen, read-only: no `a`/`r`/`x`, and `w` inside it is the page. A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
@@ -67,15 +67,19 @@ Re-save under the same name: a contract write would point the card at a new file
 ## Files               composed by `withFileChanges` from the `## Context` marks: + added, ~ changed, − removed; never hand-written
 ```
 
-A UI plan draws its expected look as a fenced sketch under `## Context` (`BEFORE` beside `AFTER`, one state per block,
-with `+` new, `~` changed, `=` stands) and states what changes and what stands as `## Verification` claims — `— judged`
-where a person decides, `— run:` where a command proves it. Both review surfaces draw the fence verbatim, so the sketch
-is part of the signed text and the criteria are what the close answers.
+A UI plan draws its expected look as a sketch under `## Context`, introduced by a `— surface:` line:
+`— surface: <name> · <width> · <state>`, directly above one `wireframe` (or `text`) fence with `BEFORE` beside
+`AFTER` and its marks — `+` new, `~` changed, `=` stands, `−` removed. State what changes and what stands as
+`## Verification` claims that name the surface (in the claim's words or its `— judged:` reason: `— judged: Surface settings panel · 390`) — `— judged` where a person decides, `— run:` where a command proves it. The sketch is part of
+Context, so the approval signs it; both review surfaces show a `SURFACES` row (with its change/stand counts) above the
+body, the terminal draws a `wireframe` fence without folding its columns, and a review gap names a sketch that marks
+nothing or a surface no claim names. `write` refuses a malformed caption, a missing fence, a fence with no `wireframe`
+or `text` kind, and an unclosed sketch.
 
-```text
+````text
 ## Context (UI sketch example)
-**Surface — settings panel · 390 · typical**
-
+— surface: settings panel · 390 · typical
+```wireframe
 BEFORE (origin/main)                  AFTER (this plan)
 ┌──────────────────────────┐          ┌──────────────────────────┐
 │ Settings           [Save]│  =       │ Settings           [Save]│
@@ -83,8 +87,9 @@ BEFORE (origin/main)                  AFTER (this plan)
 │ Rate    [10 req/min ▾]   │          │ [sk-…               ]    │
 └──────────────────────────┘          └──────────────────────────┘
 ```
+````
 
-Every writer-supplied slot in this diagram and in `enter`'s skeleton is an angle-bracket placeholder — `<title>`, `<what lands>`, `<path>`, `<command>`, `<guard>`, `<rule>` — while the markup that carries grammar (`— files:`, `·`, backticks, `+`, `~`, `−`, `— guard:`, `— gate:`, `— run:`, `— judged`, checkboxes and list markers) is literal. A placeholder carries no markdown markup, so the skeleton itself passes the write gate. The claims on `## Verification` are checkboxes, and a plain bullet, prose or a fence is refused by line and words; an empty section is refused for holding no claim. A stored plan's `— keeps:` or `— reproduces:` opener on its first line still parses as `now → after` and draws its kind, but a new plan need not write one. Write refuses a risk with no `— guard:` value, a step with no `— gate:` (`<command>` or `judged`), an `## Alternatives` bullet that does not name the choice, what it was chosen over and why, a `## Rules` or `## Alternatives` section holding neither bullets nor a reasoned `— none: why`, a bare `— none:` with no reason, and a malformed `— files:` mark (one `— files:` line per plan under `## Context`, entries joined by `·` — `— files: ~ \`<path>\` · + \`<path>\`` — each entry a `+`, `~` or `−` then a concrete file path, backticked when the path has a space), naming the line and its words; a second `— files:` line is refused as one line only. `## Files` is composed by `withFileChanges` from the Context marks and must not be hand-written: a hand-written `## Files` alongside marks is replaced by the composition, and one with no marks is refused naming the Context line. `## Rules` and `## Alternatives` are the optional written sections and may be omitted; `## Files` is composed, not optional; every other written section is required, and any other heading is yours. `## Verification` was `## Done`, and `## Definition of Done` before that: a stored file that still says either is refused by the heading it is missing, never read as the section.
+Every writer-supplied slot in this diagram and in `enter`'s skeleton is an angle-bracket placeholder — `<title>`, `<what lands>`, `<path>`, `<command>`, `<guard>`, `<rule>` — while the markup that carries grammar (`— files:`, `·`, backticks, `+`, `~`, `−`, `— guard:`, `— gate:`, `— run:`, `— judged`, checkboxes and list markers) is literal. A placeholder carries no markdown markup, so the skeleton itself passes the write gate. The claims on `## Verification` are checkboxes, and a plain bullet, prose or a fence is refused by line and words; an empty section is refused for holding no claim. A stored plan's `— keeps:` or `— reproduces:` opener on its first line still parses as `now → after` and draws its kind, but a new plan need not write one. Write refuses a risk with no `— guard:` value, a step with no `— gate:` (`<command>` or `judged`), an `## Alternatives` bullet that does not name the choice, what it was chosen over and why, a `## Rules` or `## Alternatives` section holding neither bullets nor a reasoned `— none: why`, a bare `— none:` with no reason, and a malformed `— files:` mark (one `— files:` line per plan under `## Context`, entries joined by `·` — `— files: ~ \`<path>\` · + \`<path>\`` — each entry a `+`, `~` or `−` then a concrete file path, backticked when the path has a space), a malformed `— surface: <name> · <width> · <state>` line or a sketch fence that is missing, unclosed or not `wireframe`/`text`, naming the line and its words; a second `— files:` line is refused as one line only. `## Files` is composed by `withFileChanges` from the Context marks and must not be hand-written: a hand-written `## Files` alongside marks is replaced by the composition, and one with no marks is refused naming the Context line. `## Rules` and `## Alternatives` are the optional written sections and may be omitted; `## Files` is composed, not optional; every other written section is required, and any other heading is yours. `## Verification` was `## Done`, and `## Definition of Done` before that: a stored file that still says either is refused by the heading it is missing, never read as the section.
 
 Approval signs every section: one digest each, from the parser's words. A tick or a re-wrap
 keeps the signature; one edited sentence names the section that moved. The ledger also records `closed`: the
