@@ -29,6 +29,7 @@ import { registerTools as registerTodoTools } from "./todo/tools.ts";
 import type { TodoRuntime } from "./todo/runtime.ts";
 import { registerFetchTool } from "./web-access/fetch/tool.ts";
 import { registerSearchTool } from "./web-access/search/tool.ts";
+import { isClassified } from "../lib/host/policy.ts";
 
 interface Annotations {
 	readOnlyHint?: boolean;
@@ -151,6 +152,10 @@ describe("first-party tool surface", () => {
 	test("registers every tool once and no unlisted tool", () => {
 		expect(tools.map((tool) => tool.name).sort()).toEqual([...EXPECTED_TOOLS].sort());
 		expect(new Set(tools.map((tool) => tool.name)).size).toBe(tools.length);
+	});
+
+	test("classifies every registered tool in the shared effect table", () => {
+		for (const tool of tools) expect(isClassified(tool.name), tool.name).toBe(true);
 	});
 
 	test("keeps the declared exposure and activation exceptions", () => {
