@@ -237,7 +237,7 @@ export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: P
 			switch (action) {
 				case "enter": {
 					const module = actions.enter;
-					result = module.ok ? await module.module.executeEnter(runtime, ctx) : unavailable(action, module.why);
+					result = module.ok ? await module.module.executeEnter(pi, runtime, ctx) : unavailable(action, module.why);
 					break;
 				}
 				case "write": {
