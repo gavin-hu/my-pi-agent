@@ -44,6 +44,7 @@ import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { cardRef } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
 import { speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import { laneFacts } from "./card/view.ts";
+import { worktreeCardRefusal } from "./card/worktree.ts";
 import {
 	BASH_TOOL,
 	CARD_TOOL,
@@ -204,6 +205,12 @@ export interface GateDeps {
 	 * a licence — it can hold no card (`lead.ts`'s `seatTakes`) and is refused nothing here.
 	 */
 	leashed: boolean;
+	/**
+	 * Why this session's tree is not a linked worktree, when `team.worktree.required` is on and a card
+	 * is held. Absent is the setting off or no git answer to the question — what cannot be read gates
+	 * nothing.
+	 */
+	worktreePremise?: string;
 }
 
 /**
@@ -223,6 +230,11 @@ export function gateRefusal(held: readonly Card[], call: GateCall, deps: GateDep
 	if (live.length === 0) return deps.leashed ? judged(NO_CARD, call, deps) : undefined;
 	const executing = live.filter((card) => card.lane === "execute");
 	if (executing.length > 0) {
+		// The worktree rule answers before the path boundary, and only for a call that does work: reads,
+		// the board's own verbs and a subagent pinned read-only still run from the checkout.
+		if (deps.worktreePremise !== undefined && isWork(call, deps)) {
+			return worktreeRefusal(executing, deps.worktreePremise);
+		}
 		const scoped = call.tool === WRITE_TOOL || call.tool === EDIT_TOOL;
 		return scoped ? scopeRefusal(executing, call.input, deps.root) : undefined;
 	}
@@ -271,6 +283,31 @@ function judged(subject: Subject, call: GateCall, deps: GateDeps): string | unde
 function runsAction(input: unknown, judged: JudgedAction): boolean {
 	const action = (input as { action?: unknown } | undefined)?.action;
 	return typeof action !== "string" || !judged.reads.includes(action);
+}
+
+/** Whether a call does work in the tree: the judged verdicts, minus a subagent that pins read-only. */
+function isWork(call: GateCall, deps: GateDeps): boolean {
+	const verdict = TOOL_LANES[call.tool];
+	if (verdict === undefined || "exempt" in verdict) return false;
+	switch (verdict.judge) {
+		case "scope":
+		case "command":
+			return true;
+		case "action":
+			return runsAction(call.input, verdict.action);
+		case "subagent":
+			return deps.pinSubagent(call.input) !== undefined;
+	}
+}
+
+/** The refusal for execute cards worked outside a linked worktree (`team.worktree.required`). */
+function worktreeRefusal(executing: readonly Card[], premise: string): string {
+	const only = executing.length === 1 ? executing[0] : undefined;
+	const subject =
+		only !== undefined
+			? `${cardRef(only.id)} in execute`
+			: `${listed(executing.map((card) => cardRef(card.id)))} are in execute`;
+	return worktreeCardRefusal(subject, premise);
 }
 
 /** The refusal for a `write`/`edit` outside every `execute` card's `paths`, or `undefined` inside one. */

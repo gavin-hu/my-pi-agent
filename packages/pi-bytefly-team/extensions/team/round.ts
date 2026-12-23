@@ -19,7 +19,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { plainDoor } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { busLoaded, createDeliver } from "./session/client.ts";
 import { CARD_TOOL, PLAN_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
@@ -84,6 +84,7 @@ export function createDeferred() {
 		notices: lazy(() => import("../team/card/notices.ts")),
 		policy: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/policy.ts")),
 		proof: lazy(() => import("../team/card/proof.ts")),
+		repoState: lazy(() => import("@gavin-hu/pi-bytefly/lib/host/git/read.ts")),
 		runtime: lazy(() => import("../team/runtime.ts")),
 		seatLease: lazy(() => import("../team/card/seat-text.ts")),
 		self: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/session/self.ts")),
@@ -91,6 +92,7 @@ export function createDeferred() {
 		stateRead: lazy(() => import("../team/state-read.ts")),
 		storePaths: lazy(() => import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts")),
 		teammate: lazy(() => import("./roster/name.ts")),
+		worktreeGate: lazy(() => import("../team/card/worktree.ts")),
 		writeGate: lazy(() => import("../team/write-gate.ts")),
 		writes: lazy(() => import("../team/card/writes.ts")),
 	};
@@ -336,6 +338,8 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	 * the gate's direction is that a board which cannot be read gates nothing (#1151).
 	 */
 	let memberNow: boolean | undefined;
+	/** The worktree premise the gate read for this part of a turn, keyed by the effective root. */
+	let treeNow: { root: string; premise: string | undefined } | undefined;
 	/** The held cards and the membership, as the gate reads them: values, not loads. */
 
 	/** The held cards, read at most once per part of a turn; a board that cannot be read gates nothing. */
@@ -349,6 +353,30 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	/** The same read without the finished cards: the gate's and the line's view of what is held. */
 	const heldForGate = async (ctx: ExtensionContext): Promise<Card[] | undefined> =>
 		(await ownedForGate(ctx))?.filter((card) => card.lane !== "done");
+
+	/**
+	 * The premise the write gate refuses an execute card with when `team.worktree.required` is on, or
+	 * undefined when the setting is off, nothing is in execute, or the tree is a linked worktree.
+	 *
+	 * One read per effective root per turn: `worktree enter`/`exit` change the effective root, so the
+	 * key follows them, and a fresh turn re-reads after a commit or a manual git operation.
+	 */
+	const worktreeForGate = async (
+		ctx: ExtensionContext,
+		required: boolean,
+		held: readonly Card[],
+	): Promise<string | undefined> => {
+		if (!required || !held.some((card) => card.lane === "execute")) return undefined;
+		const root = resolveEffectiveCwd(ctx.cwd);
+		if (treeNow?.root === root) return treeNow.premise;
+		const [{ repoStateFor }, { worktreePremise }] = await Promise.all([
+			deferred.repoState.get(),
+			deferred.worktreeGate.get(),
+		]);
+		const premise = worktreePremise(await repoStateFor(pi, root));
+		treeNow = { root, premise };
+		return premise;
+	};
 
 	/**
 	 * Membership, read at most once per part of a turn: the gate's licence and the turn line's gate,
@@ -419,10 +447,13 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 			if (refused !== undefined) return refused;
 		}
 		const store = await session.store(ctx.cwd);
-		const { gateRefusal } = await deferred.writeGate.get();
+		const gate = await deferred.writeGate.get();
 		// The pin is `lib/policy.ts`'s body, the one plan mode also runs; the gate only decides when.
 		const { pinReadOnlySubagent } = await deferred.policy.get();
-		return gateRefusal(
+		const verdict = gate.TOOL_LANES[toolName];
+		const judgedWork = verdict !== undefined && !("exempt" in verdict);
+		const worktree = judgedWork ? await worktreeForGate(ctx, store.config().worktreeRequired, held) : undefined;
+		return gate.gateRefusal(
 			held,
 			{ tool: toolName, input },
 			{
@@ -431,6 +462,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 				// A seat holds no card, so it is the one state the no-card arm must not speak for: the
 				// licence is the seat's, and a member holding nothing is the case the arm exists for.
 				leashed: !seated && (await memberForGate(ctx)),
+				...(worktree === undefined ? {} : { worktreePremise: worktree }),
 			},
 		);
 	};
@@ -442,6 +474,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		staleTold = false;
 		heldNow = undefined;
 		memberNow = undefined;
+		treeNow = undefined;
 		if ((await outsideGit(ctx)) !== undefined) return;
 		// The rules' baseline is taken here rather than at the first write, which is where the guard used to
 		// load: a tree that moves after that write is refused, and one that moved before it is accepted
@@ -461,6 +494,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		staleTold = false;
 		heldNow = undefined;
 		memberNow = undefined;
+		treeNow = undefined;
 		if ((await outsideGit(ctx)) !== undefined) return;
 		// The tree landed on another branch, which may or may not hold the seat: the same gate, so a jump
 		// onto a seat branch from a process that never seated still narrows and draws the chip.
@@ -484,6 +518,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// and a peer's offer both land by the time the first write asks.
 		heldNow = undefined;
 		memberNow = undefined;
+		treeNow = undefined;
 		if ((await outsideGit(ctx)) !== undefined) return undefined;
 		// On a loaded bus a session outside the team gets nothing from this surface: its tools are
 		// hidden by `member/register.ts`, and no turn-start side effect — stale-rule read, claim
