@@ -14,10 +14,13 @@ import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-res
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	callLine,
+	elapsedSuffix,
 	messageText,
 	overflowHint,
 	rejectionLine,
 	reuseText,
+	startToolProgress,
+	syncElapsedTimer,
 	toolDetails,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { ReviewSession, ReviewStatus } from "./comment/session.ts";
@@ -156,8 +159,9 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 		// Opening/closing the page and starting its review command mutate shared session state.
 		executionMode: "sequential",
 
-		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+		async execute(_toolCallId, params, _signal, onUpdate, ctx) {
 			const args = params as ReviewArgs;
+			startToolProgress(onUpdate);
 			const session = await ensure(ctx);
 			/** A refusal: the unchanged state, marked isError, with its reason mirrored in structuredContent. */
 			const failed = (message: string, state: ReviewResult) =>
@@ -234,6 +238,12 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 
 		renderResult(result, options, theme, context) {
 			const text = reuseText(context.lastComponent);
+			const startedAt = syncElapsedTimer(options.isPartial === true, context);
+			if (options.isPartial) {
+				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
+				text.setText(paint(theme, "warn", "Working…") + elapsed);
+				return text;
+			}
 			if (result.isError) {
 				text.setText(rejectionLine(theme, result, options.expanded));
 				return text;
