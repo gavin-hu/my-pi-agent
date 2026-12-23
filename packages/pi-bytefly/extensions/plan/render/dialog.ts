@@ -62,6 +62,11 @@ export function surfaceQuestion(language: InteractionLanguage): string {
 	return language === "zh" ? "在哪里审阅？" : "Where do you want to review it?";
 }
 
+/** The question above them for a `/plans` read. */
+export function viewSurfaceQuestion(language: InteractionLanguage): string {
+	return language === "zh" ? "在哪里查看？" : "Where do you want to view it?";
+}
+
 /**
  * Read one surface back: either label, or the surface's own name.
  *
