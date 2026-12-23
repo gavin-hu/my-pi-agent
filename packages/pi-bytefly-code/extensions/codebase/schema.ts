@@ -86,6 +86,7 @@ export const ReviewOutput = Type.Object({
 	problem: Type.Optional(
 		Type.String({ description: "Why the page has no diff, when the snapshot it read failed; absent when it has one." }),
 	),
+	error: Type.Optional(Type.String({ description: "Why the call was refused, mirrored when isError is set." })),
 	list: Type.Optional(Type.Array(ReviewCommentOutput)),
 });
 
