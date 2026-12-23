@@ -222,7 +222,11 @@ export function registerCommands(
 						: label === "" && answer.kind === "unnamed"
 							? unnamedNote()
 							: undefined;
-				const all = [clause, took.trim(), pickedNote ?? ""].filter((each) => each !== "");
+				// The join is the first door a new member passes; an unborn or detached tree is named here
+				// rather than left for `card take` or the review to refuse.
+				const { repoStateNoteFor } = await import("@gavin-hu/pi-bytefly/lib/record/workflow/tree.ts");
+				const stateNote = await repoStateNoteFor(pi, ctx.cwd);
+				const all = [clause, took.trim(), pickedNote ?? "", stateNote ?? ""].filter((each) => each !== "");
 				ctx.ui.notify(plainDoor(joinedLine(joined, displayed, all.length === 0 ? undefined : all.join(" "))), "info");
 				return;
 			}
