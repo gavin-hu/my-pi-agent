@@ -1,7 +1,7 @@
 ---
 name: doctor
-description: "Check a live Pi session and this package for what is broken or degraded: probe the environment, roster, config, recall, board, sessions and worktrees, then the checkout's landing state, and return a read-only report — a mark per check, its finding condition, and up to three actions naming the fixing door. Use when a tool is missing or refusing, a card is stuck, or before a landing."
-compatibility: "Git for the repo half; the shell for the version probe, which a board round may close."
+description: "Check a live Pi session and the installed packages for what is broken or degraded: probe the environment, roster, config, recall, board and worktrees, then the checkout's landing state, and return a read-only report — a mark per check, its finding condition, and up to three actions naming the fixing door. Use when a tool is missing or refusing, a card is stuck, or before a landing."
+compatibility: "Git for the repo half; the shell and `pi` on PATH for the version probe, which a board round may close; rows owned by an extension that is not installed or switched off are skipped."
 ---
 
 # Check the session, then the package
@@ -20,10 +20,12 @@ approves a change. This one answers the question none of them asks.
 ## 1. Take the request
 
 - A symptom sentence ("the page says this session has no port"), a path, or `repo` is the scope.
-- No request: run the session half; run the repo half only where `package.json` names this package,
-  because its landing rules are its own.
+- No request: run the session half; run the repo half only in this package's own checkout — root
+  `package.json` names `@gavin-hu/my-pi-agent` or its `repository.url` matches this repository, and
+  `CONTRIBUTING.md` is present — because its landing rules are its own.
 - A sentence with a row in the project's troubleshooting page: name that row first, then run the
-  check it points at. The row is the index, not the answer.
+  check it points at. The row is the index, not the answer. A project with no such page gets the
+  check the sentence names, or `none exists` rather than a borrowed row.
 - One `question` call only when the scope decides which half runs; never an interview.
 
 ## 2. Probe, never guess
@@ -32,8 +34,11 @@ A check is a probe this session can already run: a tool call, a file read, or a 
 own tool roster, the `[MEMORY]` block's tail. Anything else is not a check.
 
 - A tool absent from your own roster is a fact, not a guess: that is how a missing extension shows.
-- A probe that cannot run — the shell closed by a board round, a file unreadable, an extension off —
-  is `?` with the reason, never `✓`.
+- When the row's owning extension is absent from every loaded manifest, or switched off, skip the row
+  and name it in the closing line — never `?` and never a finding. Skip only after the manifests were
+  read; an unreadable manifest leaves its rows `?` with the reason.
+- A probe that cannot run — the shell closed by a board round, a file or manifest unreadable — is
+  `?` with the reason, never `✓`.
 - Never run a mutating command, the project's gate, or its tests; never open another extension's
   health report. Those are actions, and only the user types them.
 - [`references/checks.md`](./references/checks.md) is the table: one row per check, the probe it
@@ -52,11 +57,11 @@ own tool roster, the `[MEMORY]` block's tail. Anything else is not a check.
 ## 4. Report
 
 ```text
-doctor — session ✕ · repo ?        pi 1.8.0
+doctor — session ✕ · repo ?        pi 1.11.0
 ──────────────────────────────────────────────────────────
-✓ host        pi 1.8.0 meets the range package.json declares
-✕ load        board is absent and not in PI_DISABLED_EXTENSIONS
-              → /bytefly → board → enable, then restart Pi
+✓ host        pi 1.11.0 meets the range package.json declares
+✕ load        team is absent and not in PI_DISABLED_EXTENSIONS
+              → /bytefly → team → enable, then restart Pi
 ! isolation   two clean worktrees older than the prune age
               → worktree prune
 ? branch      shell closed by the board round; git status not run
@@ -70,7 +75,10 @@ doctor — session ✕ · repo ?        pi 1.8.0
   as `-`, then its word — `✓` clear, `✕` broken, `!` degraded, `?` unread. The row names its check,
   so the mark is never the only thing said.
 - **The action** sits under the row it answers, indented, and starts with `→`.
-- **The closing line** counts findings, actions and unread checks, and names every check not reached.
+- **The closing line** counts findings, actions and unread checks, and names every check skipped
+  or not reached.
+- **Skipped rows** are left out of the report — the half's worst mark is the worst among the rows it
+  shows — and named in the closing line.
 - **Narrow** — a reply over a bridge, 40 columns — drops the label column, puts the action on its
   own line, and keeps the mark first throughout.
 - **Nothing on disk:** no file, no memory note, no card note.
@@ -89,7 +97,9 @@ doctor — session ✕ · repo ?        pi 1.8.0
 
 - Every row in the reply is a row of the table, with its probe actually run — no inferred ✓.
 - Every finding names the condition from its row, and every action names a real door.
-- No `?` row is counted as clear, and every skipped check is named.
+- No `?` row is counted as clear, and every skipped or unreached check is named.
+- A row is skipped only after every manifest was read: a missing extension is never a finding, and an
+  unreadable manifest is never a skip.
 - Nothing was written, fixed, restarted, pruned, released, or signed.
 - The versions and paths the header states were read this run, not remembered.
 
