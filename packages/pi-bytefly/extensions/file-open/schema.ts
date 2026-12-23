@@ -30,3 +30,11 @@ export const OpenPathOutput = Type.Object({
 });
 
 export type OpenPathResult = Static<typeof OpenPathOutput>;
+
+/** A refused open: nothing launched, and the sentence names the reason. */
+export const OpenPathFailure = Type.Object({
+	error: Type.String(),
+});
+
+/** The published result: the resolved target or a refused call. */
+export const OpenPathToolOutput = Type.Union([OpenPathOutput, OpenPathFailure]);

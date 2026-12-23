@@ -12,6 +12,7 @@
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	callLine,
@@ -21,7 +22,7 @@ import {
 	toolDetails,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { OpenMode } from "./open.ts";
-import { OpenPathOutput, OpenPathParams, TOOL_NAME, type OpenPathArgs, type OpenPathResult } from "./schema.ts";
+import { OpenPathParams, OpenPathToolOutput, TOOL_NAME, type OpenPathArgs, type OpenPathResult } from "./schema.ts";
 
 /** The path a call asked for, when its arguments carry one. */
 function pathOf(args: unknown): string {
@@ -88,7 +89,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 			"Do not use open_path to read file contents; use the read tool for that.",
 		],
 		parameters: OpenPathParams,
-		outputSchema: OpenPathOutput,
+		outputSchema: OpenPathToolOutput,
 		exposure: "codemode",
 		// `readOnlyHint: false` even though opening a path writes nothing: the
 		// tool launches an external application, and plan mode allows tools by
@@ -100,13 +101,18 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			const args = params as OpenPathArgs;
 			const mode: OpenMode = args.reveal ? "reveal" : "open";
-			const target = await launch(mode, args.path, ctx);
-			const result: OpenPathResult = { target, reveal: mode === "reveal" };
-			return {
-				content: [{ type: "text", text: `${mode === "reveal" ? "Revealed" : "Opened"} ${target}` }],
-				details: result,
-				structuredContent: result,
-			};
+			try {
+				const target = await launch(mode, args.path, ctx);
+				const result: OpenPathResult = { target, reveal: mode === "reveal" };
+				return {
+					content: [{ type: "text", text: `${mode === "reveal" ? "Revealed" : "Opened"} ${target}` }],
+					details: result,
+					structuredContent: result,
+				};
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				return failedResult(`Error: ${message}`, { error: message }, { error: message });
+			}
 		},
 
 		/**

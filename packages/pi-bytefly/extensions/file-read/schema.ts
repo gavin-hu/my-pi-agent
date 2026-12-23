@@ -47,5 +47,13 @@ export const ReadOutput = Type.Object({
 	text: Type.String(),
 });
 
+/** A rejected read: no text was extracted, and the sentence names the reason and the retry. */
+export const ReadFailure = Type.Object({
+	error: Type.String(),
+});
+
+/** The published result: the extracted page or a refused call. */
+export const ReadToolOutput = Type.Union([ReadOutput, ReadFailure]);
+
 /** The runtime result, with `format` narrowed to the registry id. */
 export type ReadResult = Omit<Static<typeof ReadOutput>, "format"> & { format: FormatId };
