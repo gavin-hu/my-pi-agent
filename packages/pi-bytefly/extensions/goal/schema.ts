@@ -17,9 +17,7 @@ export { MAX_OBJECTIVE } from "@gavin-hu/pi-bytefly/lib/record/goal/record.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { GOAL_ACTIONS, GOAL_STATUSES, type GoalStatus } from "./types.ts";
 
-const GoalStatusEnum = StringEnum(GOAL_STATUSES, {
-	description: 'Mark it "done" when the objective is finished; omit the status to record an active goal.',
-});
+const GoalStatusEnum = StringEnum(GOAL_STATUSES, { description: '"done" finishes it; default "active".' });
 
 export const GoalParams = Type.Object({
 	objective: Type.String({

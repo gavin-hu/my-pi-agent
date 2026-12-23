@@ -69,10 +69,7 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 			"it replaces the previous goal, and an empty objective clears it. Set `status` to `done` when the objective is " +
 			"finished. It is shown above the editor and restated before each turn.",
 		promptSnippet: "Record the session's high-level objective.",
-		promptGuidelines: [
-			"Use goal to capture the session's high-level objective when starting a substantial task.",
-			'Mark it done by resending the objective with status "done"; a blank objective clears the goal, so it is rejected as a completion.',
-		],
+		promptGuidelines: ["Use goal to capture the session's high-level objective when starting a substantial task."],
 		parameters: GoalParams,
 		outputSchema: GoalResult,
 		annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },

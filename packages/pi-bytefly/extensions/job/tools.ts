@@ -9,6 +9,7 @@
  */
 
 import { errorResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { JOB_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import {
@@ -36,7 +37,7 @@ import { JobParams, normalizeCall, type JobArgs, type JobCall } from "./schema.t
 import { jobTail, type JobResultInput } from "./render.ts";
 import { toRecord, type JobDetails, type JobRecord, type JobsRuntime } from "./types.ts";
 
-export const TOOL_NAME = "job";
+export const TOOL_NAME = JOB_TOOL;
 
 /** Collapsed transcript rows before the result is truncated. */
 const RESULT_ROWS = 8;
@@ -56,7 +57,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 		description:
 			"Manage background shell-command jobs. Actions: `start` (returns a job id immediately; `stdin: true` opens a stdin pipe), " +
 			"`list`, `status`/`logs`/`send`/`kill`/`wait` (by id), and `clear`. Jobs are killed when the session ends unless started `detached`.",
-		promptSnippet: "Run and manage background shell-command jobs (start, list, status, logs, send, kill, wait, clear).",
+		promptSnippet: "Run and manage background shell-command jobs.",
 		promptGuidelines: GUIDELINES,
 		parameters: JobParams,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },

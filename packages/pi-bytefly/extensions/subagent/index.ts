@@ -18,6 +18,7 @@
 
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { SUBAGENT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import {
 	type AgentConfig,
@@ -39,7 +40,7 @@ import { toRecord } from "./stream.ts";
 import type { DispatchDefaults, SingleResult, SubagentDetails } from "./types.ts";
 import { planGraph, type PlannedGraph } from "./workflow.ts";
 
-export const TOOL_NAME = "subagent";
+export const TOOL_NAME = SUBAGENT_TOOL;
 
 /** Overridable runner, so tests can drive the shapes without spawning. */
 interface SubagentDeps {
