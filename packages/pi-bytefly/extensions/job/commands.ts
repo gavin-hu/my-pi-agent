@@ -35,6 +35,20 @@ function claimLine(id: string, result: ClaimResult): { text: string; severity: "
 export function registerCommands(pi: ExtensionAPI, runtime: JobsRuntime): void {
 	pi.registerCommand("jobs", {
 		description: "Show and manage background jobs",
+		getArgumentCompletions: (prefix) => {
+			const [word = "", id, ...rest] = prefix.trimStart().split(/\s+/);
+			if (rest.length > 0) return null;
+			if (id === undefined) {
+				if (!"claim".startsWith(word.toLowerCase())) return null;
+				return [{ value: "claim ", label: "claim <id> — take a held job" }];
+			}
+			if (word.toLowerCase() !== "claim") return null;
+			const jobs = runtime
+				.list()
+				.filter((job) => job.id.startsWith(id))
+				.map((job) => ({ value: job.id, label: `${job.id} ${job.label}` }));
+			return jobs.length > 0 ? jobs : null;
+		},
 		handler: async (args, ctx) => {
 			// The session's registry load is started, not awaited, so the first read waits for it:
 			// a `/jobs` typed right after a reload would otherwise list an unprimed cache.
