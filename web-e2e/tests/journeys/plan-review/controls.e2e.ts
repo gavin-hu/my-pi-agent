@@ -91,7 +91,7 @@ describe("the review's controls", () => {
 		try {
 			await review.clickAdd(1);
 			await review.fillComposer("a committed note");
-			await review.press("Enter");
+			await review.press("Control+Enter");
 			await expect(review.composer()).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
 			expect(await review.focusedCardText()).toContain("a committed note");
 		} finally {
@@ -174,6 +174,25 @@ describe("the review's controls", () => {
 			await review.clickRefine();
 			await expect(review.refineDialog()).toBeVisible({ timeout: REVIEW_PAINT_MS });
 			expect(await review.refineTextValue()).toBe("");
+		} finally {
+			await review.close();
+			await local.close();
+		}
+	});
+
+	test("keeps Enter as a newline in the refine dialog and sends on Ctrl+Enter", async () => {
+		const local = await mountReview(REVIEW_PAGE);
+		const review = new ReviewPage(await openReview(local.url));
+		try {
+			await review.clickRefine();
+			await expect(review.refineDialog()).toBeVisible({ timeout: REVIEW_PAINT_MS });
+			await review.fillRefine("first line");
+			await review.press("Enter");
+			await review.page.keyboard.type("second line");
+			expect(await review.refineTextValue()).toBe("first line\nsecond line");
+			await expect(review.refineDialog()).toBeVisible();
+			await review.press("Control+Enter");
+			await expect(review.refineDialog()).toBeHidden({ timeout: REVIEW_PAINT_MS });
 		} finally {
 			await review.close();
 			await local.close();
