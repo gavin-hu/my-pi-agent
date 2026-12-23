@@ -10,9 +10,10 @@
  * say how much they hold, and the title rule names the one on screen. `Tab` and `Shift+Tab` ring
  * them.
  *
- * Enter hands the focused plan back to the caller, which opens it in the browser as a read-only
- * view; `d` asks before removing one, and `s`/`S` ask before sweeping this store or every store on
- * the machine. A lane is a view and never a selection: no key reaches past the focused plan.
+ * Enter hands the focused plan back to the caller, which opens it read-only on the remembered surface
+ * — terminal or browser page; `v` asks for that surface again, `d` asks before removing one, and
+ * `s`/`S` ask before sweeping this store or every store on the machine. A lane is a view and never a
+ * selection: no key reaches past the focused plan.
  *
  * Every line is drawn from a role, and the keys are coloured by consequence: `Enter` is the primary
  * action, `d`, `s` and `S` are the keys that discard state, and navigation stays faint.
@@ -40,6 +41,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
 import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
+import type { ReviewSurface } from "./render/dialog.ts";
 import type { PlanSummary } from "./plans.ts";
 import type { SweepScope } from "./prune.ts";
 import type { SweepAnswer } from "./store-actions.ts";
@@ -208,6 +210,10 @@ export interface PlanIndexOptions {
 	startAt?: string;
 	/** Enter on the focused plan; the caller opens its view after the screen closes. */
 	onSelect: (summary: PlanSummary) => void;
+	/** `v`: the caller asks for the view surface again after the screen closes. */
+	onChooseView?: () => void;
+	/** The remembered view surface this session, for the hint row. */
+	viewSurface?: ReviewSurface;
 	onClose: () => void;
 	/** `r`: re-read the directory. Resolves with the new rows. */
 	reload: () => Promise<readonly PlanSummary[]>;
@@ -315,6 +321,9 @@ export class PlanIndexComponent extends DockListScreen<PlanSummary> {
 		return [
 			"Esc close",
 			{ text: "Enter read", color: "accent" },
+			...(this.plan.onChooseView === undefined
+				? []
+				: [{ text: `v view: ${this.plan.viewSurface ?? "terminal"}`, color: "accent" as const }]),
 			// The keys that discard state, and only those: a warning, per the design system's rule
 			// that a key's colour means its consequence.
 			{ text: "d delete", color: "warn" },
@@ -355,6 +364,10 @@ export class PlanIndexComponent extends DockListScreen<PlanSummary> {
 	protected handleVerb(key: string, row: PlanSummary | undefined): void {
 		if (key === "r") {
 			this.reload();
+			return;
+		}
+		if (key === "v") {
+			this.plan.onChooseView?.();
 			return;
 		}
 		if (key === "d") {
