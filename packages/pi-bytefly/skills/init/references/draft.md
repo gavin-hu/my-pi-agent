@@ -1,6 +1,6 @@
 # What earns a line
 
-The content rules for the file `init` writes, `D1`–`D20`. They are read before drafting and again before the plan is saved, and the plan cites the range it was re-read against. Each rule carries the failure it prevents, because a rule whose failure is invisible gets traded away on the first rewrite.
+The content rules for the file `init` writes, `D1`–`D21`. They are read before drafting and again before the plan is saved, and the plan cites the range it was re-read against. Each rule carries the failure it prevents, because a rule whose failure is invisible gets traded away on the first rewrite.
 
 ## The line
 
@@ -17,7 +17,7 @@ One instruction, one job, one imperative line.
 ### D3
 A fact appears only with a source: a command, a path, a package.
 - Bad: "Use the usual workspace tooling to add a package."
-- Good: "`bun install` once per worktree (`package.json`); no `npm`."
+- Good: "`cargo test --workspace` (`Cargo.toml`); no global toolchain installs."
 
 ### D4
 No invented command, and no language's usual tooling.
@@ -39,7 +39,7 @@ An invariant names the failure it prevents.
 ### D7
 A rule with a gate says where the gate is.
 - Bad: "Keep the instructions short."
-- Good: "Formatting is Biome's: `bun run check:format` fails on a file it would rewrite."
+- Good: "Formatting is Ruff's: `ruff format --check .` (`pyproject.toml`) fails on a file it would rewrite."
 
 ### D8
 Off-limits paths are nouns, from evidence.
@@ -59,7 +59,7 @@ One instruction, one section: no rule twice, no copy of another instruction file
 ### D11
 No volatile facts: no line numbers, counts, or file inventories.
 - Bad: "`round.ts` is 309 lines and `round-text.ts` is 524."
-- Good: "Keep a module under 600 lines and a suite under 400."
+- Good: "Keep a module under the project's stated line limit; record the limit, not the current count."
 
 ### D12
 Size is a budget: the smallest file that still prevents the mistakes.
@@ -104,6 +104,12 @@ The file's own gates are respected; a rewrite that fails them is a defect.
 - Good: run the test that reads the instruction file before reporting, and quote it.
 
 ### D20
-The written file is re-read from disk and cited against `D1`–`D20`.
+The written file is re-read from disk and cited against `D1`–`D21`.
 - Bad: reporting from the draft you meant to write.
 - Good: read the file back, then name the rules it was checked against.
+
+### D21
+The file is written in the project's primary language — its README's or its existing
+instruction file's — else the user's.
+- Bad: an English `AGENTS.md` over a Japanese repository whose README and docs are Japanese.
+- Good: "回答は日本語で；テストは `cargo test` を変更後に実行する" in that repository; commands stay verbatim.

@@ -6,7 +6,7 @@ The questions `init` may ask, the set it asks for a given evidence sheet, and th
 
 | Header | Shape | Ask | Options from |
 |---|---|---|---|
-| Target | Single-select: Edit `AGENTS.override.md`; Consolidate into `AGENTS.md` and remove the override | Which instruction file should `init` maintain? | both files' `path:line` |
+| Target | Single-select: Keep the loaded file and edit it in place; Consolidate into `AGENTS.md` and remove the shadowed file | Which instruction file should `init` maintain? | the loaded root file and `AGENTS.md`, each `path:line` |
 | Current file | Single-select: Review and update in place; Keep it and add only gaps; Rewrite from the sheet and these answers | How should the current instruction file be handled? | the file's `path:line` and length |
 | Stack | Free-form | What are you building, and with what language or framework? | `stack`, the manifest description |
 | Commands | Free-form | Which install, build, test, lint and typecheck commands do you intend to use? | nothing: an empty repository has none |
@@ -20,29 +20,32 @@ The questions `init` may ask, the set it asks for a given evidence sheet, and th
 | Commits | Single-select: Conventional Commits with type and scope; Plain descriptive messages; This repository's own convention; No preference | What commit convention should agents follow? | `CONTRIBUTING`, recent subjects |
 | Dependencies | Single-select: Add dependencies when needed; Ask before adding; No new dependencies and no network | May an agent add dependencies or use the network? | `deps`, lockfile, CI steps |
 | Preserve | Free-form | Which current instructions must stay? | the existing file's headings |
-| Scope | Single-select: Repository root only; Root plus package-level files; Follow the existing file | Where should the instruction file apply? | `boundaries`, nested files |
+| Scope | Single-select: Repository root only; Follow the nested instruction files that exist | Where should the instruction file apply? | `boundaries`, nested instruction files |
 | Release | Single-select: The maintainer handles releases; Follow the documented steps; There is no release process yet | What release or versioning step must an agent follow? | `release`, CI publish job |
 | Environment | Free-form | What local services or setup steps does an agent need? | `install`, compose files, setup docs |
 
 ## Default sets
 
+Rows are ordered specific to broad. Walk the table top to bottom: every row whose
+condition holds contributes the headers it names that the sheet left unresolved, in the
+order written, skipping repeats; the first four collected headers are the set to ask.
+
 | The sheet says | Ask, in this order |
 |---|---|
-| A root `AGENTS.override.md` at the project root | Target, Current file, Traps, Isolation |
-| Existing project, no instruction file, purpose unknown | Purpose, Traps, Verify, Isolation |
-| Existing project, no instruction file, purpose resolved | Traps, Isolation, Done, Verify |
-| Instruction file present, its sections unclear | Current file, Preserve, Traps, Isolation |
-| Instruction file present, stale sections named | Current file, Preserve, Isolation, Done |
-| Empty or near-empty repository | Stack, Commands, Purpose, Traps |
-| Git repository with no written guidance | Isolation, Verify, Done, Traps |
-| Related instruction files present | Related docs, Current file, Traps, Isolation |
-| Published or versioned project, process unclear | Release, Traps, Isolation, Done |
-| Monorepo or nested packages, scope unclear | Scope, Isolation, Done, Verify |
-| Commands conflict, or none found | Verify, Done, Isolation, Traps |
-| Generated, vendored or secret-shaped paths, boundary unclear | Sensitive, Isolation, Done, Traps |
-| A contributor guide exists but says nothing about commits | Commits, Isolation, Traps, Done |
-| A manifest exists and dependency or network rules are unclear | Dependencies, Isolation, Done, Traps |
-| Setup needs local services | Environment, Verify, Commands, Done |
+| A root file other than `AGENTS.md` is the first loaded (`AGENTS.override.md`, `AGENTS.MD`, `CLAUDE.md`, `CLAUDE.MD`), `Target` unknown | Target, Current file, Traps, Isolation |
+| Monorepo or nested packages, `boundaries` unknown | Scope, Isolation, Done, Verify |
+| Local services or setup needed, `install` unknown | Environment, Verify, Commands, Done |
+| Generated, vendored or secret-shaped paths, `generated` or `vendored` unknown | Sensitive, Isolation, Done, Traps |
+| A contributor guide exists, commit convention unknown | Commits, Isolation, Traps, Done |
+| A manifest exists, `deps` unknown | Dependencies, Isolation, Done, Traps |
+| Commands conflict, or `check` or `test` unknown | Verify, Done, Isolation, Traps |
+| Published or versioned project, `release` unknown | Release, Traps, Isolation, Done |
+| Related instruction files present, `related` unknown | Related docs, Current file, Traps, Isolation |
+| Class `stale`, stale sections named | Current file, Preserve, Isolation, Done |
+| Class `stale`, its sections unclear | Current file, Preserve, Traps, Isolation |
+| Class `new`, `purpose` unknown | Purpose, Traps, Verify, Isolation |
+| Class `new`, `purpose` resolved | Traps, Isolation, Done, Verify |
+| Class `empty` | Stack, Commands, Purpose, Traps |
 
 ## Modifiers
 
@@ -57,6 +60,7 @@ The questions `init` may ask, the set it asks for a given evidence sheet, and th
 | Rule | What it means |
 |---|---|
 | A call | at most four questions, each with a unique header of at most 12 characters, ignoring case |
-| A select question | two to four options with unique labels, each the sheet's own value quoted with its `path:line` |
+| A select question | two to four options with unique labels: the fixed wording the row names, used verbatim, or a value from the row's `Options from` source quoted with its `path:line` |
+| More than four candidates | keep the row's named options and its decline option; take only as many sourced values as fit four |
 | The free-form escape | never listed as an option: the tool always adds it |
 | A free-form question | takes no options at all |
