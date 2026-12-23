@@ -66,10 +66,31 @@ export default function capability(pi: ExtensionAPI): void {
 	pi.on("tool_result", (event) => {
 		// PowerShell's commands are not judged — its grammar is a second table, and this pack's is the
 		// POSIX one — but its results are read, so a failure on Windows is answered like one here.
-		if (event.toolName !== BASH_TOOL && event.toolName !== POWERSHELL_TOOL) return undefined;
+		const isShell = event.toolName === BASH_TOOL || event.toolName === POWERSHELL_TOOL;
+		const isBackground = event.toolName === JOB_TOOL || event.toolName === WATCH_TOOL;
+		if (!isShell && !isBackground) return undefined;
 		const text = event.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
-		const exitCode = exitCodeOf(event.structuredContent);
-		const failure: Failure = { text, isError: event.isError, exitCode };
+		let exitCode = exitCodeOf(event.structuredContent);
+		let isError = event.isError;
+		if (isBackground) {
+			// A background command reports its own exit in the job/watcher record; only its log or
+			// match tail is shell output, and the record's non-zero exit is what marks a failure.
+			const details = event.structuredContent as
+				| {
+						action?: unknown;
+						job?: { exitCode?: unknown } | null;
+						watch?: { exitCode?: unknown } | null;
+				  }
+				| undefined;
+			const action = typeof details?.action === "string" ? details.action : "";
+			const readsOutput = action === "logs" || (event.toolName === WATCH_TOOL && action === "matches");
+			if (!readsOutput) return undefined;
+			const record = event.toolName === JOB_TOOL ? details?.job : details?.watch;
+			if (typeof record?.exitCode !== "number") return undefined;
+			exitCode = record.exitCode;
+			isError = event.isError || record.exitCode !== 0;
+		}
+		const failure: Failure = { text, isError, exitCode };
 		const answer = repair(failure, process.platform);
 		if (answer === undefined) return undefined;
 		// `structuredContent` is returned unchanged: replaced `content` alone would drop it.

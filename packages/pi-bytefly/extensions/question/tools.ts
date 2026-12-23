@@ -3,6 +3,8 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { JsonValue } from "@earendil-works/pi-ai";
+import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { askHuman, dialogLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { withRailsSuppressed } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
@@ -13,10 +15,47 @@ import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { QUESTION_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { UNAVAILABLE_TEXT, formatAnswerText, optionSummary, questionHeaders, unavailableResult } from "./answers.ts";
 import { askViaDialogs, type QuestionUI } from "./dialogs.ts";
-import { QuestionParams, normalizeQuestions, type QuestionArgs } from "./schema.ts";
+import { QuestionParams, QuestionResult, normalizeQuestions, type QuestionArgs } from "./schema.ts";
 import type { AskResult } from "./types.ts";
 
 export const TOOL_NAME = QUESTION_TOOL;
+
+/** JSON-safe mirror of the answer for `structuredContent`. */
+function questionStructured(result: AskResult): Record<string, JsonValue> {
+	const content: Record<string, JsonValue> = {
+		questions: result.questions.map((question): Record<string, JsonValue> => {
+			const options: JsonValue[] = question.options.map((option): Record<string, JsonValue> => {
+				const row: Record<string, JsonValue> = { label: option.label };
+				if (option.description !== undefined) row.description = option.description;
+				return row;
+			});
+			return {
+				id: question.id,
+				header: question.header,
+				question: question.question,
+				options,
+				allowOther: question.allowOther,
+				multiSelect: question.multiSelect,
+			};
+		}),
+		answers: result.answers.map((answer): Record<string, JsonValue> => {
+			const row: Record<string, JsonValue> = {
+				id: answer.id,
+				header: answer.header,
+				question: answer.question,
+				values: [...answer.values],
+				labels: [...answer.labels],
+				wasCustom: answer.wasCustom,
+			};
+			if (answer.indices !== undefined) row.indices = [...answer.indices];
+			return row;
+		}),
+		cancelled: result.cancelled,
+	};
+	if (result.unavailable !== undefined) content.unavailable = result.unavailable;
+	if (result.error !== undefined) content.error = result.error;
+	return content;
+}
 
 function dialogUI(ctx: ExtensionContext): QuestionUI {
 	const ui = ctx.ui;
@@ -37,18 +76,25 @@ export function registerTools(pi: ExtensionAPI): void {
 			"`print`, `json` — answers that instead of asking, so the call still says what happened.",
 		promptSnippet: "Ask the user a structured question and wait for the answer.",
 		promptGuidelines: [
-			"Use question when a decision needs the user's input — a preference, a missing requirement, or a choice between approaches — instead of guessing.",
-			"Prefer it over prose when the answer is a choice, and ask only what you cannot infer from the code or conversation.",
-			"Ask the minimum number of questions; ask independent questions in one call, and make each option concrete and distinct.",
+			"Use question when the answer is a choice or a missing requirement you cannot infer from the code or conversation, instead of guessing or asking in prose.",
+			"Ask the minimum number of questions; batch independent questions in one call, and make each option concrete and distinct.",
 			"Do not add an Other choice: the dialog adds free-form entry automatically when options are given.",
 		],
 		parameters: QuestionParams,
+		outputSchema: QuestionResult,
 		exposure: "model-only",
 		annotations: { readOnlyHint: true, openWorldHint: false },
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
-			const questions = normalizeQuestions((params as QuestionArgs).questions);
+			let questions: ReturnType<typeof normalizeQuestions>;
+			try {
+				questions = normalizeQuestions((params as QuestionArgs)?.questions);
+			} catch (error) {
+				const message = error instanceof Error ? error.message : String(error);
+				const failed: AskResult = { questions: [], answers: [], cancelled: false, error: message };
+				return failedResult(`Error: ${message}`, failed, questionStructured(failed));
+			}
 
 			let result: AskResult;
 			if (!ctx.hasUI) {
@@ -70,6 +116,7 @@ export function registerTools(pi: ExtensionAPI): void {
 			return {
 				content: [{ type: "text", text: formatAnswerText(result) }],
 				details: result,
+				structuredContent: questionStructured(result),
 				isError: result.unavailable === true,
 			};
 		},

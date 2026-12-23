@@ -60,6 +60,7 @@ import {
 	MEMORY_TOOL,
 	OPEN_PATH_TOOL,
 	PLAN_TOOL,
+	POWERSHELL_TOOL,
 	QUESTION_TOOL,
 	READ_DOC_TOOL,
 	SEND_WECHAT_TOOL,
@@ -73,9 +74,6 @@ import {
 	WORKTREE_TOOL,
 	WRITE_TOOL,
 } from "./tool-names.ts";
-
-/** The one shell with no read-only form: a process, and judged by lane rather than by grammar. */
-const POWERSHELL_TOOL = "powershell";
 
 /**
  * Words that mark a parameter as able to name a place, from a key split on camelCase and
@@ -280,11 +278,6 @@ export function supportsReadOnlyDelegation(tool: { parameters?: unknown } | unde
 	return properties !== undefined && Object.prototype.hasOwnProperty.call(properties, SUBAGENT_READ_ONLY_PARAM);
 }
 
-/** Whether the registered `subagent` tool can honour the pin. */
-function declaresReadOnly(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
-	return supportsReadOnlyDelegation(pi.getAllTools().find((tool) => tool.name === SUBAGENT_TOOL));
-}
-
 /**
  * Pin a `subagent` call to read-only delegation, or say why it cannot be pinned.
  *
@@ -295,14 +288,22 @@ function declaresReadOnly(pi: Pick<ExtensionAPI, "getAllTools">): boolean {
  *
  * `undefined` is the ordinary answer, and the call now runs read-only.
  */
-export function pinReadOnlySubagent(pi: Pick<ExtensionAPI, "getAllTools">, input: unknown): string | undefined {
-	if (!declaresReadOnly(pi)) {
+export function pinReadOnlyDelegation(input: unknown, tool: { parameters?: unknown } | undefined): string | undefined {
+	if (!supportsReadOnlyDelegation(tool)) {
 		return `the registered "${SUBAGENT_TOOL}" tool does not support read-only delegation; explore with the structured tools instead.`;
 	}
 	if (typeof input === "object" && input !== null) {
 		(input as Record<string, unknown>)[SUBAGENT_READ_ONLY_PARAM] = true;
 	}
 	return undefined;
+}
+
+/** Pin a `subagent` call read-only using the tool the session published, or say why it cannot be pinned. */
+export function pinReadOnlySubagent(pi: Pick<ExtensionAPI, "getAllTools">, input: unknown): string | undefined {
+	return pinReadOnlyDelegation(
+		input,
+		pi.getAllTools().find((tool) => tool.name === SUBAGENT_TOOL),
+	);
 }
 
 /**

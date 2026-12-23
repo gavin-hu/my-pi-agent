@@ -28,7 +28,7 @@ import type { WatchRuntime } from "./runtime.ts";
 import { WatchParams, normalizeCall, type WatchArgs, type WatchCall } from "./schema.ts";
 import { WatchResult, type WatchResultInput } from "./render.ts";
 import { WatchToolResult, toWatchStructured } from "./result.ts";
-import { WATCH_FIELDS, type WatchDetails, type WatchRecord } from "./types.ts";
+import { WATCH_ACTIONS, WATCH_FIELDS, type WatchDetails, type WatchRecord } from "./types.ts";
 
 export const TOOL_NAME = WATCH_TOOL;
 
@@ -37,13 +37,20 @@ function textResult(text: string, details: WatchDetails) {
 	return toolTextResult(text, details, toWatchStructured(details));
 }
 
+/** A rejected call: the action stays inside the schema, and the reason is mirrored for scripts. */
+function refusal(rawAction: unknown, message: string) {
+	const action = WATCH_ACTIONS.find((candidate) => candidate === rawAction) ?? "list";
+	const details = { action, error: message } satisfies WatchDetails;
+	return errorResult(action, message, toWatchStructured(details));
+}
+
 /** Collapsed transcript rows before the result is truncated. */
 const RESULT_ROWS = 8;
 
 const GUIDELINES = [
 	"Use `watch add` to tail a log file or a long-running command and surface lines matching a pattern.",
 	"Read matches with `watch matches <id>`; use `watch logs <id>` for the raw output tail.",
-	"Add `wake: true` only when a match should start a turn immediately; otherwise matches are reported at the next turn.",
+	"Add `wake: true` only when a match should start a turn immediately.",
 	"Use `watch stop <id>` to stop a watcher and `watch clear` to drop stopped ones.",
 ];
 
@@ -63,8 +70,7 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 		description:
 			"Tail a file or a command's output and match each new line against a regular expression. Actions: `add` " +
 			"(returns a watcher id immediately), `list`, `status`/`matches`/`logs`/`stop` (by id), and `clear`. " +
-			"Matching lines are reported to you at the next turn, or wake a turn when the watcher was added `wake: true`. " +
-			"Watchers are stopped when the session ends.",
+			"Matching lines are reported to you at the next turn. Watchers are stopped when the session ends.",
 		promptSnippet: "Tail a file or command and alert on pattern matches.",
 		promptGuidelines: GUIDELINES,
 		parameters: WatchParams,
@@ -78,14 +84,14 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 			try {
 				call = normalizeCall(args);
 			} catch (error) {
-				return errorResult(args?.action ?? "list", (error as Error).message);
+				return refusal(args?.action, (error as Error).message);
 			}
 			// After the action is known and before the dispatch: a field this verb never reads would
 			// otherwise be dropped in silence. It loads here rather than at registration, and outside the
 			// schema's normalizer, whose job is parsing; the refusal is policy.
 			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
 			const stray = strayField(call.action, args, WATCH_FIELDS);
-			if (stray !== undefined) return errorResult(call.action, stray);
+			if (stray !== undefined) return refusal(call.action, stray);
 
 			try {
 				switch (call.action) {
@@ -121,13 +127,13 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 
 					case "status": {
 						const watch = runtime.get(call.id);
-						if (!watch) return errorResult("status", `no watcher "${call.id}".`);
+						if (!watch) return refusal("status", `no watcher "${call.id}".`);
 						return textResult(formatWatchStatus(watch), { action: "status", watch } satisfies WatchDetails);
 					}
 
 					case "matches": {
 						const result = runtime.matches(call.id, call.lines);
-						if (!result) return errorResult("matches", `no watcher "${call.id}".`);
+						if (!result) return refusal("matches", `no watcher "${call.id}".`);
 						const text = formatTail("matches", result.watch, result.lines, 4000);
 						return textResult(text.text, {
 							action: "matches",
@@ -139,7 +145,7 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 
 					case "logs": {
 						const result = runtime.logs(call.id, call.lines);
-						if (!result) return errorResult("logs", `no watcher "${call.id}".`);
+						if (!result) return refusal("logs", `no watcher "${call.id}".`);
 						const text = formatTail("output", result.watch, result.lines, 4000);
 						return textResult(text.text, {
 							action: "logs",
@@ -151,7 +157,7 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 
 					case "stop": {
 						const before = runtime.get(call.id);
-						if (!before) return errorResult("stop", `no watcher "${call.id}".`);
+						if (!before) return refusal("stop", `no watcher "${call.id}".`);
 						const stopped = runtime.stop(call.id);
 						const watch = runtime.get(call.id) ?? before;
 						return textResult(
@@ -164,7 +170,7 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 
 					case "clear": {
 						const result = runtime.clear(call.id, call.all ?? false);
-						if (result.refused) return errorResult("clear", result.refused);
+						if (result.refused) return refusal("clear", result.refused);
 						const watches = runtime.list();
 						const cleared =
 							result.cleared === 0 ? "" : `Cleared ${result.cleared} watcher${result.cleared === 1 ? "" : "s"}.`;
@@ -180,7 +186,7 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 					}
 				}
 			} catch (error) {
-				return errorResult(call.action, (error as Error).message);
+				return refusal(call.action, (error as Error).message);
 			}
 		},
 

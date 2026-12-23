@@ -10,6 +10,8 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { WEB_SEARCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { loadSearchConfig } from "../config.ts";
 import { loadBudget } from "../fetch/tool.ts";
@@ -29,9 +31,21 @@ import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { expandHint, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { formatResults } from "./format.ts";
 import { createThrottle, runSearch, type SearchDeps } from "./search.ts";
-import { resolveRequest, WebSearchOutput, WebSearchParams, type SearchResponse, type WebSearchArgs } from "./schema.ts";
+import {
+	resolveRequest,
+	WebSearchParams,
+	WebSearchToolOutput,
+	type SearchResponse,
+	type WebSearchArgs,
+} from "./schema.ts";
 
 export const TOOL_NAME = WEB_SEARCH_TOOL;
+
+/** A refused search: the sentence for the model and the same reason mirrored for scripts. */
+function failedSearch(rawQuery: unknown, message: string) {
+	const query = typeof rawQuery === "string" ? rawQuery.trim() : "";
+	return failedResult(`Error: ${message}`, { query, error: message }, { query, error: message });
+}
 
 export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): void {
 	// One throttle per extension instance, so repeated searches stay polite
@@ -51,50 +65,56 @@ export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): voi
 			"Follow up with web_fetch to read a promising result; a snippet is rarely enough on its own.",
 		],
 		parameters: WebSearchParams,
-		outputSchema: WebSearchOutput,
+		outputSchema: WebSearchToolOutput,
 		annotations: { readOnlyHint: true, openWorldHint: true },
+		// Sequential: the per-registration throttle advances shared state for each call.
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
-			const config = loadSearchConfig(ctx.cwd);
-			const request = resolveRequest(params as WebSearchArgs, config);
-			startToolProgress(onUpdate);
-
-			// One budget per call, composed with the turn's signal and disposed whatever
-			// happens: the section's `timeoutMs` bounds the throttle and the request together.
-			// The budget module is the fetch half's one deferral of it.
-			const { createBudget } = await loadBudget();
-			const budget = createBudget({
-				timeoutMs: config.timeoutMs,
-				signal,
-				message: (stage, timeline) =>
-					`web_search ran out of its ${config.timeoutMs} ms budget at the ${stage} stage (web-access.search.timeoutMs); ` +
-					`it got as far as ${timeline.join(" → ")}.`,
-			});
-
-			let outcome: Awaited<ReturnType<typeof runSearch>>;
+			const args = params as WebSearchArgs;
 			try {
-				outcome = await runSearch(request, config, budget, runDeps);
-			} finally {
-				budget.dispose();
+				const config = loadSearchConfig(ctx.cwd);
+				const request = resolveRequest(args, config);
+				startToolProgress(onUpdate);
+
+				// One budget per call, composed with the turn's signal and disposed whatever
+				// happens: the section's `timeoutMs` bounds the throttle and the request together.
+				// The budget module is the fetch half's one deferral of it.
+				const { createBudget } = await loadBudget();
+				const budget = createBudget({
+					timeoutMs: config.timeoutMs,
+					signal,
+					message: (stage, timeline) =>
+						`web_search ran out of its ${config.timeoutMs} ms budget at the ${stage} stage (web-access.search.timeoutMs); ` +
+						`it got as far as ${timeline.join(" → ")}.`,
+				});
+
+				let outcome: Awaited<ReturnType<typeof runSearch>>;
+				try {
+					outcome = await runSearch(request, config, budget, runDeps);
+				} finally {
+					budget.dispose();
+				}
+
+				const response: SearchResponse = {
+					query: request.query,
+					provider: outcome.provider,
+					answer: outcome.answer,
+					results: outcome.results,
+					truncated: false,
+					fetchedAt: new Date().toISOString(),
+				};
+				const formatted = formatResults(response, config.maxOutputChars);
+				response.truncated = formatted.truncated;
+
+				return {
+					content: [{ type: "text", text: formatted.text }],
+					details: response,
+					structuredContent: response,
+				};
+			} catch (error) {
+				return failedSearch(args?.query, messageOf(error));
 			}
-
-			const response: SearchResponse = {
-				query: request.query,
-				provider: outcome.provider,
-				answer: outcome.answer,
-				results: outcome.results,
-				truncated: false,
-				fetchedAt: new Date().toISOString(),
-			};
-			const formatted = formatResults(response, config.maxOutputChars);
-			response.truncated = formatted.truncated;
-
-			return {
-				content: [{ type: "text", text: formatted.text }],
-				details: response,
-				structuredContent: response,
-			};
 		},
 
 		renderCall(args, theme, context) {

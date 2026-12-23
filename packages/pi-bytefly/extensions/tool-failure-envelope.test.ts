@@ -1,0 +1,244 @@
+/**
+ * Refusals and failures across the first-party tools: each one answers with `isError`, keeps
+ * its details, and — where the tool declares an output schema — mirrors the same facts in
+ * `structuredContent` with an `error` string, so codemode callers receive the reason too.
+ */
+
+import { describe, expect, test } from "bun:test";
+import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { GitResult } from "../lib/host/git/runner.ts";
+import { registerReadTool } from "./file-read/tool.ts";
+import fileOpen from "./file-open/index.ts";
+import { registerGitTool } from "./git/tool.ts";
+import { registerTools as registerWorktreeTools } from "./git/worktree/tools.ts";
+import { registerTools as registerJobTools } from "./job/tools.ts";
+import { registerTools as registerWatchTools } from "./job/watch/tools.ts";
+import type { JobsRuntime } from "./job/types.ts";
+import type { WatchRuntime } from "./job/watch/runtime.ts";
+import { registerTools as registerQuestionTools } from "./question/tools.ts";
+import { registerSearchTool } from "./web-access/search/tool.ts";
+
+interface ToolOutcome {
+	content: ReadonlyArray<{ type?: string; text?: string }>;
+	details?: unknown;
+	structuredContent?: unknown;
+	isError?: boolean;
+}
+
+interface RegisteredTool {
+	name: string;
+	execute: (
+		toolCallId: string,
+		params: unknown,
+		signal?: AbortSignal,
+		onUpdate?: unknown,
+		ctx?: unknown,
+	) => Promise<ToolOutcome>;
+}
+
+function capturePi(exec?: (command: string, args: string[]) => Promise<GitResult>): {
+	pi: ExtensionAPI;
+	tools: Map<string, RegisteredTool>;
+} {
+	const tools = new Map<string, RegisteredTool>();
+	const pi = {
+		registerTool: (tool: unknown) => {
+			const registered = tool as RegisteredTool;
+			tools.set(registered.name, registered);
+		},
+		registerCommand: () => {},
+		...(exec === undefined ? {} : { exec }),
+	} as unknown as ExtensionAPI;
+	return { pi, tools };
+}
+
+function toolOf(tools: Map<string, RegisteredTool>, name: string): RegisteredTool {
+	const tool = tools.get(name);
+	if (tool === undefined) throw new Error(`${name} was not registered`);
+	return tool;
+}
+
+const cwdCtx = { cwd: process.cwd() } as unknown as ExtensionContext;
+
+describe("job and watch refusal envelopes", () => {
+	test("job keeps the action inside its schema and mirrors the reason", async () => {
+		const { pi, tools } = capturePi();
+		registerJobTools(pi, {} as unknown as JobsRuntime);
+		const result = await toolOf(tools, "job").execute("call", { action: "nope" }, undefined, undefined, cwdCtx);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "list",
+			error: expect.stringContaining("action must be one of"),
+		});
+	});
+
+	test("watch keeps the action inside its schema and mirrors the reason", async () => {
+		const { pi, tools } = capturePi();
+		registerWatchTools(pi, {} as unknown as WatchRuntime);
+		const result = await toolOf(tools, "watch").execute("call", { action: "nope" }, undefined, undefined, cwdCtx);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "list",
+			error: expect.stringContaining("action must be one of"),
+		});
+	});
+});
+
+describe("worktree refusal envelopes", () => {
+	test("an unknown action refuses instead of returning nothing", async () => {
+		const { pi, tools } = capturePi();
+		registerWorktreeTools(pi);
+		const result = await toolOf(tools, "worktree").execute("call", { action: "nope" }, undefined, undefined, cwdCtx);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "unknown",
+			error: expect.stringContaining('unknown action "nope"'),
+		});
+	});
+
+	test("a stray field refuses with the action that read none of it", async () => {
+		const { pi, tools } = capturePi();
+		registerWorktreeTools(pi);
+		const result = await toolOf(tools, "worktree").execute(
+			"call",
+			{ action: "list", name: "task" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "list",
+			error: expect.stringContaining("list does not act on name"),
+		});
+	});
+});
+
+describe("file, web and question failure envelopes", () => {
+	test("read_doc answers a missing file with isError and a mirrored reason", async () => {
+		const { pi, tools } = capturePi();
+		registerReadTool(pi);
+		const result = await toolOf(tools, "read_doc").execute(
+			"call",
+			{ path: "definitely-missing-file-xyz.pdf" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({ error: expect.stringContaining("File not found") });
+	});
+
+	test("open_path answers a missing path with isError and a mirrored reason", async () => {
+		const { pi, tools } = capturePi();
+		fileOpen(pi);
+		const result = await toolOf(tools, "open_path").execute(
+			"call",
+			{ path: "definitely-missing-path-xyz" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({ error: expect.stringContaining("Path does not exist") });
+	});
+
+	test("web_search answers an invalid query with isError and a mirrored reason", async () => {
+		const { pi, tools } = capturePi();
+		registerSearchTool(pi);
+		const result = await toolOf(tools, "web_search").execute("call", { query: "" }, undefined, undefined, cwdCtx);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({ query: "", error: expect.stringContaining("query is required") });
+	});
+
+	test("question mirrors its answer, and a refused call its reason", async () => {
+		const { pi, tools } = capturePi();
+		registerQuestionTools(pi);
+		const noUi = { cwd: process.cwd(), hasUI: false } as unknown as ExtensionContext;
+		const empty = await toolOf(tools, "question").execute("call", { questions: [] }, undefined, undefined, noUi);
+		expect(empty.isError).toBe(true);
+		expect(empty.structuredContent).toEqual({
+			questions: [],
+			answers: [],
+			cancelled: false,
+			error: expect.stringContaining("At least one question is required"),
+		});
+
+		const unavailable = await toolOf(tools, "question").execute(
+			"call",
+			{ questions: [{ question: "Pick one", options: [{ label: "A" }, { label: "B" }] }] },
+			undefined,
+			undefined,
+			noUi,
+		);
+		expect(unavailable.isError).toBe(true);
+		expect(unavailable.structuredContent).toMatchObject({
+			questions: [expect.objectContaining({ question: "Pick one", allowOther: true })],
+			answers: [],
+			cancelled: false,
+			unavailable: true,
+		});
+	});
+});
+
+describe("git structured failure and output", () => {
+	interface FakeGitPi {
+		pi: ExtensionAPI;
+		tools: Map<string, RegisteredTool>;
+		calls: Array<[string, ...string[]]>;
+	}
+
+	function gitPi(replies: GitResult[]): FakeGitPi {
+		const calls: Array<[string, ...string[]]> = [];
+		const queue = [...replies];
+		const { pi, tools } = capturePi(async (command, args) => {
+			calls.push([command, ...args]);
+			return queue.shift() ?? { stdout: "", stderr: "", code: 0, killed: false };
+		});
+		registerGitTool(pi);
+		return { pi, tools, calls };
+	}
+
+	test("a successful read mirrors its stdout for scripts", async () => {
+		const { tools } = gitPi([{ stdout: "M file.ts\n", stderr: "", code: 0, killed: false }]);
+		const result = await toolOf(tools, "git").execute("call", { action: "status" }, undefined, undefined, cwdCtx);
+		expect(result.isError).toBeUndefined();
+		expect(result.structuredContent).toEqual({
+			action: "status",
+			argv: ["status", "--short", "--branch"],
+			exitCode: 0,
+			output: "M file.ts",
+		});
+	});
+
+	test("a failed read mirrors git's failure detail", async () => {
+		const { tools } = gitPi([{ stdout: "", stderr: "fatal: not a repository\n", code: 128, killed: false }]);
+		const result = await toolOf(tools, "git").execute("call", { action: "status" }, undefined, undefined, cwdCtx);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "status",
+			argv: ["status", "--short", "--branch"],
+			exitCode: 128,
+			error: "fatal: not a repository",
+		});
+	});
+
+	test("a refused verb mirrors the refusal without running git", async () => {
+		const { tools, calls } = gitPi([]);
+		const result = await toolOf(tools, "git").execute(
+			"call",
+			{ action: "push", ref: "main" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(calls).toEqual([]);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "push",
+			argv: [],
+			exitCode: 1,
+			error: expect.stringContaining("refuses `main`"),
+		});
+	});
+});
