@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { insideRepository, repoRoot } from "./read.ts";
+import { insideRepository, repoRoot, repoState } from "./read.ts";
 import type { RunGit } from "./runner.ts";
 
 describe("insideRepository", () => {
@@ -98,5 +98,83 @@ describe("repoRoot", () => {
 		};
 		expect(await repoRoot(run, dir)).toBe(realpathSync.native(dir));
 		expect(calls).toBe(1);
+	});
+});
+
+describe("repoState", () => {
+	let dir = "";
+	let previousGitDir: string | undefined;
+	let previousWorkTree: string | undefined;
+
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), "pi-git-state-"));
+		previousGitDir = process.env.GIT_DIR;
+		previousWorkTree = process.env.GIT_WORK_TREE;
+		delete process.env.GIT_DIR;
+		delete process.env.GIT_WORK_TREE;
+	});
+
+	afterEach(() => {
+		if (previousGitDir === undefined) delete process.env.GIT_DIR;
+		else process.env.GIT_DIR = previousGitDir;
+		if (previousWorkTree === undefined) delete process.env.GIT_WORK_TREE;
+		else process.env.GIT_WORK_TREE = previousWorkTree;
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	function run(state: { committed: boolean; branch?: string; worktree?: boolean }): RunGit {
+		return async (args) => {
+			const joined = args.join(" ");
+			if (joined === "rev-parse --show-toplevel") return { stdout: `${dir}\n`, stderr: "", code: 0 };
+			if (joined === "rev-parse --verify --quiet HEAD")
+				return state.committed ? { stdout: "abc\n", stderr: "", code: 0 } : { stdout: "", stderr: "", code: 1 };
+			if (joined === "rev-parse --abbrev-ref HEAD")
+				return state.branch === undefined
+					? { stdout: "HEAD\n", stderr: "", code: 0 }
+					: { stdout: `${state.branch}\n`, stderr: "", code: 0 };
+			if (joined === "rev-parse --absolute-git-dir")
+				return {
+					stdout: `${state.worktree === true ? join(dir, ".git", "worktrees", "x") : join(dir, ".git")}\n`,
+					stderr: "",
+					code: 0,
+				};
+			if (joined === "rev-parse --path-format=absolute --git-common-dir")
+				return { stdout: `${join(dir, ".git")}\n`, stderr: "", code: 0 };
+			return { stdout: "", stderr: "", code: 1 };
+		};
+	}
+
+	test("is none outside a repository and spawns nothing", async () => {
+		let calls = 0;
+		const state = await repoState(async () => {
+			calls += 1;
+			return { stdout: "", stderr: "", code: 1 };
+		}, dir);
+		expect(state).toEqual({ kind: "none" });
+		expect(calls).toBe(0);
+	});
+
+	test("is unborn inside a repository with no commit, with its branch when git names one", async () => {
+		mkdirSync(join(dir, ".git"));
+		expect(await repoState(run({ committed: false, branch: "main" }), dir)).toEqual({
+			kind: "unborn",
+			root: realpathSync.native(dir),
+			branch: "main",
+		});
+	});
+
+	test("is repo with its branch, and marks a linked worktree as one", async () => {
+		mkdirSync(join(dir, ".git", "worktrees", "x"), { recursive: true });
+		const main = await repoState(run({ committed: true, branch: "main" }), dir);
+		expect(main).toEqual({ kind: "repo", root: realpathSync.native(dir), branch: "main" });
+		const tree = await repoState(run({ committed: true, branch: "feature", worktree: true }), dir);
+		expect(tree).toEqual({ kind: "repo", root: realpathSync.native(dir), branch: "feature", inWorktree: true });
+	});
+
+	test("a detached head names no branch", async () => {
+		mkdirSync(join(dir, ".git"));
+		const state = await repoState(run({ committed: true }), dir);
+		expect(state.kind).toBe("repo");
+		expect(state.branch).toBeUndefined();
 	});
 });
