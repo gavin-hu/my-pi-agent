@@ -89,7 +89,9 @@ paragraph, or `+ note` in the column — and the card opens under that text: `No
 (a direction is the row's verb, not a note's kind), `Edit` reopens both, and beside the plan the
 notes column rides the
 plan's own scroll rather than carrying a scrollbar of its own — a note's line is the line of the block it is on —
-and under 860 the column is a row under the document, where it scrolls itself. A note is written the moment you add it, so
+and under 860 the column is a row under the document, where it scrolls itself. In the composer, its editor, and the
+refine dialog, `Enter` is a newline and `Ctrl+Enter` (`⌘+Enter` on a Mac) adds or sends; the buttons do the same, and a
+note keeps its lines. A note is written the moment you add it, so
 the other surface reads the same plan and a reload restores what you have not sent: the card wears `✎ draft` until
 a round promotes it, and `s` is what does; a dot on the Save door marks notes this tab has not filed, and the door says its own outcome when they land — `Save feedback ✓` for a moment, not a sentence in the header. The thread survives the revision that answers it — each note comes back `applied in rev 3`, `declined in rev 3: why` or `answered in
 rev 3: words`. The model reads them marked: `[refine · plan]` is a direction to rewrite that far, `[ask]` wants

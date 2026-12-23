@@ -166,7 +166,9 @@ export function webKeys(): readonly WebKey[] {
 		},
 		{
 			id: "add",
-			keys: ["Enter"],
+			// The textarea's own binding: Enter is a newline, so the chord is Ctrl+Enter (Cmd+Enter
+			// on a Mac). It carries no `run` — the handler leaves modified keys to the field.
+			keys: ["Ctrl+Enter"],
 			offered: (surface) => surface.role !== "viewer",
 			label: () => "Add the comment you are writing",
 		},
