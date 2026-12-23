@@ -27,6 +27,7 @@ import {
 import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { GIT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
+import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { renderGitCall, renderGitResult } from "./render.ts";
 import { GitToolResult, toGitStructured } from "./result.ts";
 
@@ -206,7 +207,7 @@ export function registerGitTool(pi: ExtensionAPI): void {
 		outputSchema: GitToolResult,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
-		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
+		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			const args = params as GitArgs;
 			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
 			const stray = strayField(args.action, args as unknown as Record<string, unknown>, GIT_VERBS.fields);
@@ -226,6 +227,7 @@ export function registerGitTool(pi: ExtensionAPI): void {
 				return refused(args, messageOf(error));
 			}
 			const network = NETWORK_ACTIONS.has(args.action);
+			startToolProgress(onUpdate);
 			const result = await run(argv, {
 				cwd,
 				timeoutMs: network ? NETWORK_TIMEOUT_MS : TREE_TIMEOUT_MS,

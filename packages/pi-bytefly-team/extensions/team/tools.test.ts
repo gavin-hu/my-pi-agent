@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import { Check } from "typebox/value";
 import { CARD_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { CARD_VERBS, TEAM_VERBS, type Verbs, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
@@ -155,7 +155,15 @@ describe("the round's tool surface", () => {
 		const team = byName.get(TEAM_TOOL);
 		if (card === undefined || team === undefined) throw new Error("card or team was not registered");
 
-		const cardRefusal = await card.execute("call-1", { action: "bogus" }, undefined, undefined, ctx);
+		const updates: unknown[] = [];
+		const cardRefusal = await card.execute(
+			"call-1",
+			{ action: "bogus" },
+			undefined,
+			(partial: unknown) => updates.push(partial),
+			ctx,
+		);
+		expect(updates).toEqual([{ content: [], details: undefined }]);
 		expect(cardRefusal.isError).toBe(true);
 		expect(Check(CardOutput, cardRefusal.structuredContent)).toBe(true);
 		expect(cardRefusal.structuredContent).toMatchObject({ error: expect.stringContaining("unknown action") });
@@ -164,6 +172,27 @@ describe("the round's tool surface", () => {
 		expect(teamRefusal.isError).toBe(true);
 		expect(Check(TeamOutput, teamRefusal.structuredContent)).toBe(true);
 		expect(teamRefusal.structuredContent).toMatchObject({ error: expect.stringContaining("unknown action") });
+	});
+
+	test("card draws a working row while its call is partial", () => {
+		const theme = {
+			fg: (_token: string, text: string) => text,
+			bold: (text: string) => text,
+		} as unknown as Theme;
+		const card = byName.get(CARD_TOOL);
+		if (card === undefined) throw new Error("card was not registered");
+		const render = card.renderResult as (
+			result: unknown,
+			options: { expanded: boolean; isPartial?: boolean },
+			theme: Theme,
+			context: unknown,
+		) => { render(width: number): string[] };
+		const component = render({ content: [], details: undefined }, { expanded: false, isPartial: true }, theme, {
+			lastComponent: undefined,
+			state: undefined,
+			invalidate: () => {},
+		});
+		expect(component.render(80).join("\n")).toContain("Working…");
 	});
 
 	test("card and team each mirror a successful call in structuredContent", async () => {
