@@ -193,9 +193,9 @@ Each section is named for its owner or the concept it holds.
 ## `team` — the round's settings
 
 The round reads one section: the team's names, the lanes' limits, who answers the pen, what a card
-delegates, the repository's gate, and mail retention. `/bytefly settings` edits `team.names`, the
+delegates, the repository's gate, mail retention, and whether cards need a worktree. `/bytefly settings` edits `team.names`, the
 three `team.wip` rows and the pen's authority under `Team`; the delegated checks, `team.land.gate`,
-`team.land.mode` and `team.mail` are `bytefly.json` edits. The section is read at the call that spends it, through a
+`team.land.mode`, `team.mail` and `team.worktree.required` are `bytefly.json` edits. The section is read at the call that spends it, through a
 stamp of the two documents: a change lands on the board's next call, without a restart.
 
 | Key | Type | Default | Values | What it does |
@@ -213,6 +213,7 @@ stamp of the two documents: a change lands on the board's next call, without a r
 | `mail.ttlMinutes` | integer | `1440` | `1`–`10080` | Age past which a message ends, in the inbox it was sent to and in those no record holds. |
 | `mail.unheldGraceMinutes` | integer | `60` | `0`–`10080` | Grace after the record that could read an inbox dies: its `message` and `event` mail ends when this lapses, while an `ask`, a `handoff` and a file this build cannot parse wait for `mail.ttlMinutes`. |
 | `mail.clearOnRead` | boolean | `false` | | A `team read` ends the notes it marked told — a `message` and an `event` — in the reader's own inbox; an `ask` and a `handoff` outlive the read either way. |
+| `worktree.required` | boolean | `false` | | When `true`, a team card's work needs a linked worktree: `card take` and an owned card's `resume` refuse in the main checkout or an unborn repository, naming `worktree enter <name>` (or `git commit` first), and the write gate refuses judged work while holding a card in `execute` outside a worktree. Reads, exempt tools and a read-only subagent still run; only literal `true` turns it on. |
 
 The project document's section is normalized over the global one leaf by leaf, so a file may state
 only the key it changes. Older documents' `board`, `pen` and `session-bus` paths belong in this
