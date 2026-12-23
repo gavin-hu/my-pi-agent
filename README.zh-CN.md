@@ -125,7 +125,7 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 | [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | 审计重复代码、规模、耦合与结构漂移，并把你选定的重构带到完成。 |
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
 | [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级、带证据的波次计划，且不写入。 |
-| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | 检查实时会话与本包中损坏或退化的部分，且不写入。 |
+| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | 检查实时会话与已安装的包中损坏或退化的部分，且不写入。 |
 
 ### 主题
 
