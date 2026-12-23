@@ -153,16 +153,21 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 		// The tool starts a page and opens a tab, so plan mode's read-only policy must keep it
 		// behind the normal gate; the page answers on loopback only.
 		annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+		// Opening/closing the page and starting its review command mutate shared session state.
+		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			const args = params as ReviewArgs;
 			const session = await ensure(ctx);
+			/** A refusal: the unchanged state, marked isError, with its reason mirrored in structuredContent. */
+			const failed = (message: string, state: ReviewResult) =>
+				failedResult(message, state, { ...state, error: message });
 			// The one action this tool does not recognize used to fall into `close`, which closed a page
 			// nobody asked to close. The host's enum refuses it first, but a codemode caller does not go
 			// through the enum, so the fall-through is closed here rather than left to the host.
 			const action = REVIEW_ACTIONS.find((candidate) => candidate === args.action);
 			if (action === undefined) {
-				return failedResult(
+				return failed(
 					`review: unknown action "${String(args.action)}"; use ${REVIEW_ACTIONS.join(", ")}.`,
 					resultOf(await session.status()),
 				);
@@ -171,12 +176,12 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 			// nothing, and the status it answers with is what the page actually holds.
 			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
 			const stray = strayField(action, args, ACTION_FIELDS);
-			if (stray !== undefined) return failedResult(`review: ${stray}`, resultOf(await session.status()));
+			if (stray !== undefined) return failed(`review: ${stray}`, resultOf(await session.status()));
 			if (action === "open") {
 				const outcome = await session.open({ scope: args.scope, from: args.from, to: args.to }, ctx);
 				const state = await session.status();
 				if (outcome.kind === "refused") {
-					return failedResult(`review: ${outcome.reason}`, resultOf(state));
+					return failed(`review: ${outcome.reason}`, resultOf(state));
 				}
 				const text =
 					outcome.problem === undefined
@@ -210,13 +215,14 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 			}
 			const status = await session.status();
 			if (status.drafts > 0) {
-				return failedResult(
+				return failed(
 					`review: ${status.drafts} comment${status.drafts === 1 ? " is" : "s are"} still a draft — send ${status.drafts === 1 ? "it" : "them"} from the page before closing.`,
 					resultOf(status),
 				);
 			}
 			await session.close();
-			return textResult("Review closed.", { ...resultOf({ ...status, url: undefined }), open: false });
+			const closed = { ...resultOf({ ...status, url: undefined }), open: false };
+			return textResult("Review closed.", closed, closed);
 		},
 
 		/** The action, and the comparison when one was named; nothing that only the answer knows. */
