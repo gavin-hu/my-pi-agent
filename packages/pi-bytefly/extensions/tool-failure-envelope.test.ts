@@ -6,6 +6,8 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { TSchema } from "typebox";
+import { Check, Errors } from "typebox/value";
 import type { GitResult } from "../lib/host/git/runner.ts";
 import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
@@ -23,6 +25,10 @@ import type { JobsRuntime } from "./job/types.ts";
 import type { WatchRuntime } from "./job/watch/runtime.ts";
 import { registerTools as registerQuestionTools } from "./question/tools.ts";
 import subagent from "./subagent/index.ts";
+import { registerTools as registerTodoTools } from "./todo/tools.ts";
+import type { TodoRuntime } from "./todo/runtime.ts";
+import type { Todo } from "./todo/types.ts";
+import type { Goal } from "./goal/types.ts";
 import { registerFetchTool } from "./web-access/fetch/tool.ts";
 import { registerSearchTool } from "./web-access/search/tool.ts";
 
@@ -35,6 +41,7 @@ interface ToolOutcome {
 
 interface RegisteredTool {
 	name: string;
+	outputSchema?: unknown;
 	execute: (
 		toolCallId: string,
 		params: unknown,
@@ -42,6 +49,18 @@ interface RegisteredTool {
 		onUpdate?: unknown,
 		ctx?: unknown,
 	) => Promise<ToolOutcome>;
+}
+
+/** Every result a tool returns must carry structuredContent matching its declared outputSchema. */
+function assertStructured(toolName: string, outputSchema: unknown, result: ToolOutcome): void {
+	if (result.structuredContent === undefined) throw new Error(`${toolName} returned no structuredContent`);
+	if (outputSchema === undefined) throw new Error(`${toolName} declares no outputSchema`);
+	const schema = outputSchema as TSchema;
+	if (Check(schema, result.structuredContent)) return;
+	const detail = Errors(schema, result.structuredContent)
+		.map((error) => `${error.instancePath || "/"} ${error.message}`)
+		.join("; ");
+	throw new Error(`${toolName} structuredContent does not match its outputSchema: ${detail}`);
 }
 
 function capturePi(exec?: (command: string, args: string[]) => Promise<GitResult>): {
@@ -52,9 +71,18 @@ function capturePi(exec?: (command: string, args: string[]) => Promise<GitResult
 	const pi = {
 		registerTool: (tool: unknown) => {
 			const registered = tool as RegisteredTool;
-			tools.set(registered.name, registered);
+			const execute = registered.execute.bind(registered);
+			tools.set(registered.name, {
+				...registered,
+				async execute(toolCallId, params, signal, onUpdate, ctx) {
+					const result = await execute(toolCallId, params, signal, onUpdate, ctx);
+					assertStructured(registered.name, registered.outputSchema, result);
+					return result;
+				},
+			});
 		},
 		registerCommand: () => {},
+		appendEntry: () => {},
 		on: () => () => {},
 		events: { emit: () => {} },
 		...(exec === undefined ? {} : { exec }),
@@ -362,6 +390,168 @@ describe("file, web and question failure envelopes", () => {
 			unavailable: true,
 			error: expect.stringContaining("No interactive UI"),
 		});
+	});
+});
+
+describe("successful results match their schemas", () => {
+	test("todo writes, clears, and refuses a missing list", async () => {
+		const { pi, tools } = capturePi();
+		let current: Todo[] = [];
+		const runtime = {
+			getTodos: () => current,
+			setTodos: (next: Todo[]) => {
+				current = next;
+			},
+		} as unknown as TodoRuntime;
+		registerTodoTools(pi, runtime);
+
+		const write = await toolOf(tools, "todo").execute(
+			"call",
+			{ todos: [{ content: "Ship it", status: "in_progress", activeForm: "Shipping" }] },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(write.isError).toBeUndefined();
+		expect(write.structuredContent).toMatchObject({ action: "write", todos: [{ status: "in_progress" }] });
+
+		const clear = await toolOf(tools, "todo").execute("call", { todos: [] }, undefined, undefined, cwdCtx);
+		expect(clear.isError).toBeUndefined();
+		expect(clear.structuredContent).toEqual({ todos: [], action: "clear" });
+
+		const refused = await toolOf(tools, "todo").execute("call", {}, undefined, undefined, cwdCtx);
+		expect(refused.isError).toBe(true);
+		expect(refused.structuredContent).toEqual({
+			todos: [],
+			action: "write",
+			error: expect.stringContaining("todos must be an array"),
+		});
+	});
+
+	test("goal sets and clears with schema-valid mirrors", async () => {
+		const { pi, tools } = capturePi();
+		let current: Goal | null = null;
+		const runtime = {
+			getGoal: () => current,
+			setGoal: (next: Goal | null) => {
+				current = next;
+			},
+		} as unknown as GoalRuntime;
+		registerGoalTools(pi, runtime);
+
+		const set = await toolOf(tools, "goal").execute(
+			"call",
+			{ objective: "Ship the tool gate" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(set.isError).toBeUndefined();
+		expect(set.structuredContent).toEqual({
+			goal: { objective: "Ship the tool gate", status: "active" },
+			action: "set",
+		});
+
+		const clear = await toolOf(tools, "goal").execute("call", { objective: "" }, undefined, undefined, cwdCtx);
+		expect(clear.isError).toBeUndefined();
+		expect(clear.structuredContent).toEqual({ goal: null, action: "clear" });
+	});
+
+	test("memory, job, and watch list calls match their schemas", async () => {
+		const { pi, tools } = capturePi();
+		const memory = {
+			ready: async () => {},
+			entries: () => ({ project: [], global: [] }),
+		} as unknown as MemoryRuntime;
+		registerMemoryTools(pi, memory);
+		const listed = await toolOf(tools, "memory").execute("call", { action: "list" }, undefined, undefined, cwdCtx);
+		expect(listed.isError).toBeUndefined();
+		expect(listed.structuredContent).toMatchObject({ action: "list", changed: false });
+
+		registerJobTools(pi, {
+			ready: async () => {},
+			list: () => [],
+			sessionId: "s1",
+		} as unknown as JobsRuntime);
+		const jobs = await toolOf(tools, "job").execute("call", { action: "list" }, undefined, undefined, cwdCtx);
+		expect(jobs.isError).toBeUndefined();
+		expect(jobs.structuredContent).toMatchObject({ action: "list", jobs: [] });
+
+		registerWatchTools(pi, { list: () => [] } as unknown as WatchRuntime);
+		const watches = await toolOf(tools, "watch").execute("call", { action: "list" }, undefined, undefined, cwdCtx);
+		expect(watches.isError).toBeUndefined();
+		expect(watches.structuredContent).toMatchObject({ action: "list", watches: [] });
+	});
+
+	test("open_path and plan exit successes match their schemas", async () => {
+		const { pi, tools } = capturePi();
+		fileOpen(pi, { open: async () => {} });
+		const opened = await toolOf(tools, "open_path").execute(
+			"call",
+			{ path: "README.md" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(opened.isError).toBeUndefined();
+		expect(opened.structuredContent).toMatchObject({ reveal: false, target: expect.stringContaining("README.md") });
+
+		registerPlanTools(pi, { isEnabled: () => true, disable: () => {} } as unknown as PlanRuntime);
+		const exited = await toolOf(tools, "plan").execute("call", { action: "exit" }, undefined, undefined, cwdCtx);
+		expect(exited.isError).toBeUndefined();
+		expect(exited.structuredContent).toEqual({ action: "exit", exited: true });
+	});
+
+	test("web_search and web_fetch successes match their schemas", async () => {
+		const { pi, tools } = capturePi();
+		const searchBody = JSON.stringify({
+			Answer: "An answer",
+			Results: [{ FirstURL: "https://example.com/", Text: "Example" }],
+			RelatedTopics: [],
+		});
+		registerSearchTool(pi, {
+			http: async (request) => ({
+				status: 200,
+				body: searchBody,
+				contentType: "application/json",
+				finalUrl: request.url,
+				sizeBytes: searchBody.length,
+				bytes: new TextEncoder().encode(searchBody),
+			}),
+			throttle: { wait: async () => {} },
+		});
+		const searched = await toolOf(tools, "web_search").execute(
+			"call",
+			{ query: "example" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(searched.isError).toBeUndefined();
+		expect(searched.structuredContent).toMatchObject({ query: "example", provider: "duckduckgo" });
+
+		const html = "<html><head><title>Example</title></head><body><p>Hello</p></body></html>";
+		const bytes = new TextEncoder().encode(html);
+		registerFetchTool(pi, {
+			http: async (request) => ({
+				status: 200,
+				body: html,
+				contentType: "text/html; charset=utf-8",
+				finalUrl: request.url,
+				sizeBytes: bytes.byteLength,
+				bytes,
+			}),
+		});
+		const fetched = await toolOf(tools, "web_fetch").execute(
+			"call",
+			{ url: "https://1.1.1.1/" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(fetched.isError).toBeUndefined();
+		expect(fetched.structuredContent).toMatchObject({ url: "https://1.1.1.1/" });
+		expect((fetched.structuredContent as { error?: unknown }).error).toBeUndefined();
 	});
 });
 
