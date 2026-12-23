@@ -27,6 +27,7 @@
  */
 
 import { FIND_TOOL, GREP_TOOL, LS_TOOL, READ_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import type { RepoState } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 
 /** The install line, one per package manager: Homebrew, Debian's apt, and winget. */
 export interface InstallLines {
@@ -250,6 +251,25 @@ export function contractText(): string {
 		`missing  ask with \`question\`, naming the install: ${installs.join(" · ")}`,
 		ESCAPE_LINE,
 	].join("\n");
+}
+
+/**
+ * The one line the capability block carries for this session's environment, by the state git answered.
+ *
+ * It states what a tool may assume before a gate deep in a workflow refuses: a non-git directory still
+ * has `plan` and `todo`, an unborn repository needs a commit before a worktree or a landing, and a
+ * repository names whether this tree is its main checkout or one of its worktrees.
+ */
+export function environmentLine(state: Pick<RepoState, "kind" | "inWorktree">): string {
+	const what =
+		state.kind === "none"
+			? "none — plan and todo still work; team, worktree and git history are closed"
+			: state.kind === "unborn"
+				? "unborn — make a commit before worktree or landing"
+				: state.inWorktree === true
+					? "repository · worktree"
+					: "repository · main checkout";
+	return `env      ${what}`;
 }
 
 /** The program a refused command is *about*, by subject word, and the line that installs it. */
