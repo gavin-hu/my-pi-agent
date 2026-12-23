@@ -1,5 +1,5 @@
 /**
- * The timer seams: one shot, repeating, and a sleep that can be aborted.
+ * The timer seams: one shot, repeating, a check-phase deferral, and a sleep that can be aborted.
  *
  * Extensions need the same three things, and each has the same two properties a
  * test cares about: it is cancellable, and its production default never holds
@@ -21,6 +21,20 @@ export const defaultTimer: ArmTimer = (ms, fn) => {
 	const timer = setTimeout(fn, ms);
 	(timer as { unref?: () => void }).unref?.();
 	return () => clearTimeout(timer);
+};
+
+/** Run `fn` at the next check turn; the returned function cancels it. */
+export type Defer = (fn: () => void) => () => void;
+
+/**
+ * The production deferral: `setImmediate`, which runs in the check phase after the
+ * current poll and microtask turn and before the next timers phase. A shutdown handler
+ * uses it to wait for the host's synchronous teardown and still act before its render
+ * timer fires.
+ */
+export const defaultDefer: Defer = (fn) => {
+	const immediate = setImmediate(fn);
+	return () => clearImmediate(immediate);
 };
 
 /** Arm a repeating timer; the returned function stops it. */
