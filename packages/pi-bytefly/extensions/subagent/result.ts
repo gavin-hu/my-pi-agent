@@ -2,7 +2,8 @@
  * Structured output for the `subagent` tool.
  *
  * `structuredContent` mirrors `details` for codemode callers: the mode, every run record, the
- * workflow's step views and budget, and the agent-scope facts a call carried.
+ * workflow's step views and budget, the agent-scope facts a call carried, and the refusal reason
+ * when the call was rejected whole.
  */
 
 import type { JsonValue } from "@earendil-works/pi-ai";
@@ -101,6 +102,7 @@ const WorkflowBudgetResult = Type.Object({
 export const SubagentToolResult = Type.Object({
 	mode: StringEnum(["single", "workflow", "parallel", "chain"] as const),
 	results: Type.Array(RunRecordResult),
+	error: Type.Optional(Type.String()),
 	agentScope: Type.Optional(StringEnum(["user", "project", "both"] as const)),
 	projectAgentsDir: Type.Optional(Type.Union([Type.String(), Type.Null()])),
 	readOnly: Type.Optional(Type.Boolean()),
@@ -216,6 +218,7 @@ export function toSubagentStructured(details: SubagentDetails): Record<string, J
 		mode: details.mode,
 		results: details.results.map(recordContent),
 	};
+	if (details.error !== undefined) content.error = details.error;
 	if (details.agentScope !== undefined) content.agentScope = details.agentScope;
 	if (details.projectAgentsDir !== undefined) content.projectAgentsDir = details.projectAgentsDir;
 	if (details.readOnly !== undefined) content.readOnly = details.readOnly;

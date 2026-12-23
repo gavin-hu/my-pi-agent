@@ -50,6 +50,14 @@ describe("subagent structuredContent", () => {
 		});
 	});
 
+	test("mirrors a refusal reason at the top level", () => {
+		expect(toSubagentStructured({ mode: "single", results: [], error: "provide an agent and a task." })).toEqual({
+			mode: "single",
+			results: [],
+			error: "provide an agent and a task.",
+		});
+	});
+
 	test("mirrors workflow steps, skipped reasons and budget facts", () => {
 		expect(
 			toSubagentStructured({
