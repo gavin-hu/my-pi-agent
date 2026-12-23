@@ -150,6 +150,14 @@ describe("a trailing attribute", () => {
 	test("says nothing about a line that carries none", () => {
 		expect(attributeOf("the suite passes")).toBeUndefined();
 	});
+
+	test("reads the fullwidth colon a CJK keyboard makes after an attribute key", () => {
+		expect(attributeOf("中文风险 — guard：测试兜住")).toEqual({
+			text: "中文风险",
+			key: "guard",
+			value: "测试兜住",
+		});
+	});
 });
 
 describe("an attribute that opens its line", () => {
@@ -185,6 +193,14 @@ describe("an attribute that opens its line", () => {
 	test("says nothing about a line that carries none", () => {
 		expect(lineAttributeOf("It still works.")).toBeUndefined();
 	});
+
+	test("reads a fullwidth colon after the key on a line's own attribute", () => {
+		expect(lineAttributeOf("— surface：设置面板 · 390 · 典型")).toEqual({
+			text: "",
+			key: "surface",
+			value: "设置面板 · 390 · 典型",
+		});
+	});
 });
 
 describe("one Considered line", () => {
@@ -202,6 +218,23 @@ describe("one Considered line", () => {
 
 	test("keeps a line that gives no reason, rather than inventing an empty one", () => {
 		expect(consideredOf("one table")).toEqual({ chose: "one table" });
+	});
+
+	test("reads mixed CJK prose with no space around `over` and a fullwidth or ASCII colon after `because`", () => {
+		expect(consideredOf("元数据驱动（projectFields.ts）over 手写 — because：少一处漂移")).toEqual({
+			chose: "元数据驱动（projectFields.ts）",
+			over: "手写",
+			because: "少一处漂移",
+		});
+		expect(consideredOf("one table over two maps — because: two maps drift")).toEqual({
+			chose: "one table",
+			over: "two maps",
+			because: "two maps drift",
+		});
+	});
+
+	test("does not split a longer English word on `over`", () => {
+		expect(consideredOf("leftover — because reuse")).toEqual({ chose: "leftover", because: "reuse" });
 	});
 });
 

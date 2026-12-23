@@ -39,6 +39,12 @@ import { plainInline } from "./words.ts";
 /** The dash a person types before an attribute: em, en, or the keyboard's hyphen. */
 const DASH = "[—–-]";
 
+/** The colon a person types after an attribute's key: ASCII or the fullwidth one a CJK keyboard makes. */
+const COLON = "[:：]";
+
+/** A word character in the keyword's own alphabet, used to bound `over` in mixed CJK prose. */
+const WORD = "[A-Za-z0-9_]";
+
 /** A heading line: up to three spaces, one to six hashes, a space, and an optional closing run. */
 export const HEADING = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/;
 
@@ -64,7 +70,7 @@ const ATTRIBUTE_KEY = "[a-z][a-z-]*";
  * types. One expression rather than three, so `— run:`, `— because` and `— judged` cannot drift
  * on the spacing a person types between them.
  */
-const ATTRIBUTE = new RegExp(`^(.*?)\\s+${DASH}\\s+(${ATTRIBUTE_KEY})(?::\\s*(.+)|\\s+(.+))?\\s*$`, "i");
+const ATTRIBUTE = new RegExp(`^(.*?)\\s+${DASH}\\s+(${ATTRIBUTE_KEY})(?:${COLON}\\s*(.+)|\\s+(.+))?\\s*$`, "i");
 
 /**
  * An attribute that opens its line, with no words before it: `— keeps: …`.
@@ -72,11 +78,12 @@ const ATTRIBUTE = new RegExp(`^(.*?)\\s+${DASH}\\s+(${ATTRIBUTE_KEY})(?::\\s*(.+
  * A plan's kind line is the whole line, where an item's attribute follows its words — so the
  * dash comes first, and the reader below asks this shape before it asks the trailing one.
  */
-const LEADING_ATTRIBUTE = new RegExp(`^${DASH}\\s+(${ATTRIBUTE_KEY})(?::\\s*(.*)|\\s+(.+))?\\s*$`, "i");
+const LEADING_ATTRIBUTE = new RegExp(`^${DASH}\\s+(${ATTRIBUTE_KEY})(?:${COLON}\\s*(.*)|\\s+(.+))?\\s*$`, "i");
 
 /** A `chose over other — because reason` line, and its `chose — because reason` sibling. */
-const OVER_BECAUSE = new RegExp(`^(.*?)\\s+over\\s+(.*?)\\s+${DASH}\\s+because\\s+(.*)$`, "i");
-const BECAUSE = new RegExp(`^(.*?)\\s+${DASH}\\s+because\\s+(.*)$`, "i");
+const BECAUSE_TAIL = `because(?:\\s*${COLON}\\s*|\\s+)(.*)`;
+const OVER_BECAUSE = new RegExp(`^(.*?)(?<!${WORD})over(?!${WORD})\\s*(.*?)\\s+${DASH}\\s+${BECAUSE_TAIL}$`, "i");
+const BECAUSE = new RegExp(`^(.*?)\\s+${DASH}\\s+${BECAUSE_TAIL}$`, "i");
 
 /** One heading, as the outline reads it. */
 export interface DocHeading {
