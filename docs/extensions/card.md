@@ -106,6 +106,7 @@ every write, so it converges rather than serializing ([two machines, one store](
 ## Limits
 
 - **A git repository is the ground.** Outside one `card` is withdrawn, every card verb refuses with the round's sentence naming `git init`, and no store or page opens; `plan`, `todo` and `goal` still work there.
+- **`team.worktree.required` gates the tree.** With it on, `take` and an owned card's `resume` refuse in the main checkout or an unborn repository, naming `worktree enter <name>` (or `git commit` first), and the write gate refuses judged work while a card is held in `execute` outside a linked worktree; reads, exempt tools and a read-only subagent still run. Off by default.
 - `done` is terminal: a card finished by mistake is dropped and re-added at a new number. Nothing prunes itself.
 - Ownership is a session id, not a lock. A card whose owner's record reads `gone` is pooled by the next start's
   sweep, whatever the card calls that owner; no record is not a session that stopped, and that waits for a person.
