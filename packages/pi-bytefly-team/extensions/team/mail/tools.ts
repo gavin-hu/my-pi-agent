@@ -17,7 +17,7 @@ import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
 import { type Static, Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { JOIN_LABEL } from "../round/round.ts";
-import { VERBS, verbHelp, TEAM_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { TEAM_ACTIONS, TEAM_VERBS, VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { type NameAnswer, teamPatch } from "../roster/name.ts";
 import { notDeliveredLine, sendOutcome } from "../session/client.ts";
 import { askId, askText, DEFAULT_QUESTION, MAX_MESSAGE_TEXT, MESSAGE_KINDS } from "../inbox/mail.ts";
@@ -69,10 +69,7 @@ export { TOOL_NAME };
 const REFERENCE_SCHEMA = { maxLength: MAX_REFERENCE, pattern: REFERENCE_PATTERN.source } as const;
 
 export const TeamParams = Type.Object({
-	action: StringEnum(
-		["join", "leave", "name", "claim", "unclaim", "status", "state", "send", "read", "withdraw", "discard"] as const,
-		{ description: "One of the verbs the description lists." },
-	),
+	action: StringEnum(TEAM_ACTIONS, { description: "One of the verbs the description lists." }),
 	name: Type.Optional(
 		Type.String({ maxLength: MAX_LABEL, description: "`join`/`name`: the word this session answers to." }),
 	),
