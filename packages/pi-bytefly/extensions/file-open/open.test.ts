@@ -1,11 +1,19 @@
 import { EventEmitter } from "node:events";
+import { resolve } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { openTarget, type LauncherChild } from "./open.ts";
+import { openTarget, resolveTarget, type LauncherChild } from "./open.ts";
 
 function child(): { node: EventEmitter; spawn: LauncherChild } {
 	const node = new EventEmitter();
 	return { node, spawn: node as unknown as LauncherChild };
 }
+
+describe("resolveTarget", () => {
+	test("unwraps a mention for a command but keeps a literal leading @ for a tool path", () => {
+		expect(resolveTarget(process.cwd(), "@README.md")).toBe(resolve(process.cwd(), "README.md"));
+		expect(() => resolveTarget(process.cwd(), "@README.md", { mention: false })).toThrow("Path does not exist");
+	});
+});
 
 describe("openTarget", () => {
 	test("resolves once the OS handler has spawned", async () => {

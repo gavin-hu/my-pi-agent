@@ -177,17 +177,12 @@ async function pageResult(
 		matches,
 		matchesTruncated,
 		fetchedAt,
-		error: "",
 	};
 	return { response, text: formatted.text };
 }
 
 /** Build the response entry and text for a failed URL. */
-function fetchErrorResult(
-	url: string,
-	request: FetchRequest,
-	message: string,
-): { response: FetchResponse; text: string } {
+function fetchErrorResult(url: string, startIndex: number, message: string): { response: FetchResponse; text: string } {
 	return {
 		response: {
 			url,
@@ -197,8 +192,8 @@ function fetchErrorResult(
 			contentType: "",
 			text: "",
 			totalChars: 0,
-			startIndex: request.startIndex,
-			nextIndex: request.startIndex,
+			startIndex,
+			nextIndex: startIndex,
 			truncated: false,
 			cached: false,
 			matches: [],
@@ -238,38 +233,43 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 		// tolerates concurrent updates.
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
-			const config = loadFetchConfig(ctx.cwd);
-			const request = resolveRequest(params as WebFetchArgs, config);
-			startToolProgress(onUpdate);
-
-			// One budget per call, composed with the turn's signal and disposed whatever
-			// happens: the config's `timeoutMs` is the whole call's, not one request's.
-			const { createBudget } = await loadBudget();
-			const budget = createBudget({
-				timeoutMs: config.timeoutMs,
-				signal,
-				message: (stage, timeline) =>
-					`web_fetch ran out of its ${config.timeoutMs} ms budget at the ${stage} stage (web-access.fetch.timeoutMs); ` +
-					`it got as far as ${timeline.join(" → ")}.`,
-			});
-
+			const raw = (params ?? {}) as WebFetchArgs;
+			const rawUrl = typeof raw.url === "string" ? raw.url.trim() : "";
+			let request: FetchRequest | undefined;
+			let budget: Budget | undefined;
 			let page: FetchResponse;
 			let text: string;
 			try {
+				const config = loadFetchConfig(ctx.cwd);
+				request = resolveRequest(raw, config);
+				startToolProgress(onUpdate);
+
+				// One budget per call, composed with the turn's signal and disposed whatever
+				// happens: the config's `timeoutMs` is the whole call's, not one request's.
+				const { createBudget } = await loadBudget();
+				budget = createBudget({
+					timeoutMs: config.timeoutMs,
+					signal,
+					message: (stage, timeline) =>
+						`web_fetch ran out of its ${config.timeoutMs} ms budget at the ${stage} stage (web-access.fetch.timeoutMs); ` +
+						`it got as far as ${timeline.join(" → ")}.`,
+				});
+
 				const loaded = await loadPage(request.url, request, config, budget, fetchDeps, cache);
 				({ response: page, text } = await pageResult(loaded, request, budget));
 			} catch (error) {
 				const message = error instanceof Error ? error.message : String(error);
-				({ response: page, text } = fetchErrorResult(request.url, request, message));
+				const startIndex = request?.startIndex ?? 0;
+				({ response: page, text } = fetchErrorResult(rawUrl, startIndex, message));
 			} finally {
-				budget.dispose();
+				budget?.dispose();
 			}
 
 			return {
 				content: [{ type: "text", text }],
 				details: page,
 				structuredContent: page,
-				isError: page.error ? true : undefined,
+				...(page.error === undefined ? {} : { isError: true }),
 			};
 		},
 

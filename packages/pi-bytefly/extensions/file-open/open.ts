@@ -28,8 +28,8 @@ export interface NativeCommand {
 }
 
 /** Resolve a requested target against `cwd`, raising a readable error when it is absent. */
-export function resolveTarget(cwd: string, raw: string): string {
-	const target = normalizeTarget(raw) || ".";
+export function resolveTarget(cwd: string, raw: string, options: { mention?: boolean } = {}): string {
+	const target = normalizeTarget(raw, options) || ".";
 	const abs = isAbsolute(target) ? target : resolve(cwd, target);
 	if (!existsSync(abs)) throw new Error(`Path does not exist: ${abs}`);
 	return abs;

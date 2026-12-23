@@ -77,7 +77,7 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
-			const args = params as GoalArgs;
+			const args = (params ?? {}) as GoalArgs;
 			const previous = runtime.getGoal();
 			try {
 				const goal: Goal | null = normalizeGoal(args);

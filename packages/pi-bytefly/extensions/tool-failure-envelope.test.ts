@@ -11,11 +11,19 @@ import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
 import { registerGitTool } from "./git/tool.ts";
 import { registerTools as registerWorktreeTools } from "./git/worktree/tools.ts";
+import { registerTools as registerGoalTools } from "./goal/tools.ts";
+import type { GoalRuntime } from "./goal/runtime.ts";
+import { registerTools as registerMemoryTools } from "./memory/tools.ts";
+import type { MemoryRuntime } from "./memory/runtime.ts";
 import { registerTools as registerJobTools } from "./job/tools.ts";
+import { registerTools as registerPlanTools } from "./plan/tools.ts";
+import type { PlanRuntime } from "./plan/runtime.ts";
 import { registerTools as registerWatchTools } from "./job/watch/tools.ts";
 import type { JobsRuntime } from "./job/types.ts";
 import type { WatchRuntime } from "./job/watch/runtime.ts";
 import { registerTools as registerQuestionTools } from "./question/tools.ts";
+import subagent from "./subagent/index.ts";
+import { registerFetchTool } from "./web-access/fetch/tool.ts";
 import { registerSearchTool } from "./web-access/search/tool.ts";
 
 interface ToolOutcome {
@@ -47,6 +55,8 @@ function capturePi(exec?: (command: string, args: string[]) => Promise<GitResult
 			tools.set(registered.name, registered);
 		},
 		registerCommand: () => {},
+		on: () => () => {},
+		events: { emit: () => {} },
 		...(exec === undefined ? {} : { exec }),
 	} as unknown as ExtensionAPI;
 	return { pi, tools };
@@ -80,6 +90,149 @@ describe("job and watch refusal envelopes", () => {
 		expect(result.structuredContent).toEqual({
 			action: "list",
 			error: expect.stringContaining("action must be one of"),
+		});
+	});
+});
+
+describe("action-shaped stray fields", () => {
+	test("job refuses a field its action does not read", async () => {
+		const { pi, tools } = capturePi();
+		registerJobTools(pi, {} as unknown as JobsRuntime);
+		const result = await toolOf(tools, "job").execute(
+			"call",
+			{ action: "list", command: "echo hi" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "list",
+			error: expect.stringContaining("list does not act on command"),
+		});
+	});
+
+	test("watch refuses a field its action does not read", async () => {
+		const { pi, tools } = capturePi();
+		registerWatchTools(pi, {} as unknown as WatchRuntime);
+		const result = await toolOf(tools, "watch").execute(
+			"call",
+			{ action: "list", path: "app.log" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "list",
+			error: expect.stringContaining("list does not act on path"),
+		});
+	});
+
+	test("memory refuses a field its action does not read", async () => {
+		const { pi, tools } = capturePi();
+		const runtime = {
+			ready: async () => {},
+			entries: () => ({ project: [], global: [] }),
+		} as unknown as MemoryRuntime;
+		registerMemoryTools(pi, runtime);
+		const result = await toolOf(tools, "memory").execute(
+			"call",
+			{ action: "list", note: "remembered" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toMatchObject({
+			action: "list",
+			error: expect.stringContaining("list does not act on note"),
+		});
+	});
+
+	test("plan refuses a field its action does not read", async () => {
+		const { pi, tools } = capturePi();
+		registerPlanTools(pi, {} as unknown as PlanRuntime);
+		const result = await toolOf(tools, "plan").execute(
+			"call",
+			{ action: "exit", title: "not an exit field" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toMatchObject({
+			refused: "exit",
+			error: expect.stringContaining("exit does not act on title"),
+		});
+	});
+
+	test("git refuses a field its verb does not read", async () => {
+		const { pi, tools } = capturePi();
+		registerGitTool(pi);
+		const result = await toolOf(tools, "git").execute(
+			"call",
+			{ action: "status", message: "not a status field" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			action: "status",
+			argv: [],
+			exitCode: 1,
+			error: expect.stringContaining("status does not act on message"),
+		});
+	});
+});
+
+describe("plan and goal refusal envelopes", () => {
+	test("plan keeps its enter verdict and mirrors the refusal reason", async () => {
+		const { pi, tools } = capturePi();
+		const runtime = {
+			isEnabled: () => false,
+			enterAllowed: () => false,
+			deferred: {
+				planConfig: {
+					get: async () => ({ loadPlanConfig: () => ({ enter: "manual" }) }),
+				},
+			},
+		} as unknown as PlanRuntime;
+		registerPlanTools(pi, runtime);
+		const noUi = { cwd: process.cwd(), hasUI: false } as unknown as ExtensionContext;
+		const result = await toolOf(tools, "plan").execute("call", { action: "enter" }, undefined, undefined, noUi);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toMatchObject({
+			action: "enter",
+			entered: false,
+			unavailable: true,
+			error: expect.stringContaining("No interactive UI"),
+		});
+	});
+
+	test("goal refuses a missing objective without clearing the current goal", async () => {
+		const { pi, tools } = capturePi();
+		const previous = { objective: "keep this", status: "active" as const };
+		registerGoalTools(pi, { getGoal: () => previous } as unknown as GoalRuntime);
+		const result = await toolOf(tools, "goal").execute("call", {}, undefined, undefined, cwdCtx);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			goal: previous,
+			action: "clear",
+			error: expect.stringContaining("objective is required"),
+		});
+	});
+
+	test("subagent refuses malformed workflow steps with a structured reason", async () => {
+		const { pi, tools } = capturePi();
+		subagent(pi);
+		const result = await toolOf(tools, "subagent").execute("call", { steps: [{}] }, undefined, undefined, cwdCtx);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({
+			mode: "single",
+			results: [],
+			error: expect.stringContaining("needs an id"),
 		});
 	});
 });
@@ -143,12 +296,42 @@ describe("file, web and question failure envelopes", () => {
 		expect(result.structuredContent).toEqual({ error: expect.stringContaining("Path does not exist") });
 	});
 
+	test("open_path answers a launcher start failure with isError and a mirrored reason", async () => {
+		const { pi, tools } = capturePi();
+		fileOpen(pi, { open: async () => Promise.reject(new Error("spawn failed")) });
+		const result = await toolOf(tools, "open_path").execute(
+			"call",
+			{ path: "README.md" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual({ error: expect.stringContaining("spawn failed") });
+	});
+
 	test("web_search answers an invalid query with isError and a mirrored reason", async () => {
 		const { pi, tools } = capturePi();
 		registerSearchTool(pi);
 		const result = await toolOf(tools, "web_search").execute("call", { query: "" }, undefined, undefined, cwdCtx);
 		expect(result.isError).toBe(true);
 		expect(result.structuredContent).toEqual({ query: "", error: expect.stringContaining("query is required") });
+	});
+
+	test("web_fetch answers an invalid request with isError and a mirrored reason", async () => {
+		const { pi, tools } = capturePi();
+		registerFetchTool(pi);
+		const result = await toolOf(tools, "web_fetch").execute(
+			"call",
+			{ url: "https://example.com", method: "GET", body: "x" },
+			undefined,
+			undefined,
+			cwdCtx,
+		);
+		expect(result.isError).toBe(true);
+		expect(result.structuredContent).toEqual(
+			expect.objectContaining({ error: expect.stringContaining('body requires method "POST"') }),
+		);
 	});
 
 	test("question mirrors its answer, and a refused call its reason", async () => {
@@ -177,6 +360,7 @@ describe("file, web and question failure envelopes", () => {
 			answers: [],
 			cancelled: false,
 			unavailable: true,
+			error: expect.stringContaining("No interactive UI"),
 		});
 	});
 });
