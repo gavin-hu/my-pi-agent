@@ -8,9 +8,21 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { ReviewComment } from "./comment/store.ts";
 import type { ReviewSession, ReviewStatus } from "./comment/session.ts";
 import { registerReviewTool } from "./tools.ts";
+import { ACTION_FIELDS, REVIEW_ACTIONS } from "./schema.ts";
 
 interface Registered {
 	name: string;
+	label?: unknown;
+	description?: unknown;
+	promptSnippet?: unknown;
+	promptGuidelines?: unknown;
+	parameters?: Record<string, unknown>;
+	outputSchema?: Record<string, unknown>;
+	annotations?: Record<string, unknown>;
+	executionMode?: unknown;
+	defaultActive?: unknown;
+	renderCall?: unknown;
+	renderResult?: unknown;
 	execute: (
 		toolCallId: string,
 		params: Record<string, unknown>,
@@ -20,6 +32,7 @@ interface Registered {
 	) => Promise<{
 		content: Array<{ type: string; text?: string }>;
 		details?: Record<string, unknown>;
+		structuredContent?: Record<string, unknown>;
 		isError?: boolean;
 	}>;
 }
@@ -63,8 +76,39 @@ function setup(status: Partial<ReviewStatus>, sent: readonly ReviewComment[] = [
 	if (tool === undefined) throw new Error("code_review was not registered");
 	const call = (args: Record<string, unknown>) =>
 		tool.execute("call-1", args, undefined, undefined, {} as ExtensionContext);
-	return { call, closed: () => closed };
+	return { call, tool, closed: () => closed };
 }
+
+describe("the code_review tool surface", () => {
+	test("declares prompt metadata, annotations, sequential mode and an error-carrying output schema", () => {
+		const { tool } = setup({});
+		expect(tool.name).toBe("code_review");
+		for (const field of ["label", "description", "promptSnippet"] as const) {
+			expect(typeof tool[field] === "string" && (tool[field] as string).trim() !== "", field).toBe(true);
+		}
+		expect(Array.isArray(tool.promptGuidelines)).toBe(true);
+		expect((tool.promptGuidelines as unknown[]).length).toBeGreaterThan(0);
+		expect(tool.executionMode).toBe("sequential");
+		expect(tool.defaultActive).toBeUndefined();
+		expect(tool.annotations).toMatchObject({ readOnlyHint: false, openWorldHint: false });
+		expect(typeof tool.annotations?.destructiveHint).toBe("boolean");
+		expect(typeof tool.renderCall).toBe("function");
+		expect(typeof tool.renderResult).toBe("function");
+		const output = (tool.outputSchema as { properties?: Record<string, unknown> }).properties ?? {};
+		expect("error" in output).toBe(true);
+	});
+
+	test("publishes exactly the fields its action table claims, both ways", () => {
+		const { tool } = setup({});
+		const properties = Object.keys((tool.parameters as { properties?: Record<string, unknown> }).properties ?? {});
+		const published = new Set(properties.filter((key) => key !== "action"));
+		const claimed = new Set(Object.values(ACTION_FIELDS).flat());
+		expect([...claimed].filter((field) => !published.has(field))).toEqual([]);
+		expect([...published].filter((field) => !claimed.has(field))).toEqual([]);
+		const actions = (tool.parameters as { properties?: { action?: { enum?: unknown } } }).properties?.action?.enum;
+		expect(actions).toEqual([...REVIEW_ACTIONS]);
+	});
+});
 
 describe("the code_review tool", () => {
 	test("open answers the URL and its details, and status draws the counts row", async () => {
@@ -97,6 +141,7 @@ describe("the code_review tool", () => {
 		const refused = await draft.call({ action: "close" });
 		expect(refused.isError).toBe(true);
 		expect(refused.content.map((part) => part.text).join("\n")).toContain("1 comment is still a draft");
+		expect(refused.structuredContent).toMatchObject({ error: expect.stringContaining("1 comment is still a draft") });
 		expect(draft.closed()).toBe(false);
 
 		const ready = setup({ comments: 1, sent: 1 });
@@ -104,6 +149,7 @@ describe("the code_review tool", () => {
 		expect(closed.isError).toBeUndefined();
 		expect(closed.content.map((part) => part.text).join("\n")).toBe("Review closed.");
 		expect(closed.details).toMatchObject({ open: false });
+		expect(closed.structuredContent).toMatchObject({ open: false });
 		expect(ready.closed()).toBe(true);
 	});
 });
