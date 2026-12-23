@@ -8,7 +8,7 @@
  * come back as an error result.
  */
 
-import { errorResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { errorResult, textResult as toolTextResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { JOB_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -35,9 +35,15 @@ import {
 } from "./format.ts";
 import { JobParams, normalizeCall, type JobArgs, type JobCall } from "./schema.ts";
 import { jobTail, type JobResultInput } from "./render.ts";
+import { JobToolResult, toJobStructured } from "./result.ts";
 import { toRecord, type JobDetails, type JobRecord, type JobsRuntime } from "./types.ts";
 
 export const TOOL_NAME = JOB_TOOL;
+
+/** A successful job result: text plus its structured mirror. */
+function textResult(text: string, details: JobDetails) {
+	return toolTextResult(text, details, toJobStructured(details));
+}
 
 /** Collapsed transcript rows before the result is truncated. */
 const RESULT_ROWS = 8;
@@ -60,6 +66,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 		promptSnippet: "Run and manage background shell-command jobs.",
 		promptGuidelines: GUIDELINES,
 		parameters: JobParams,
+		outputSchema: JobToolResult,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
