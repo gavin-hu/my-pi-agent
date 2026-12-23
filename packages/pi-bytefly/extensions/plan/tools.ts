@@ -26,6 +26,7 @@
 
 import type { AgentToolResult, ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { ToolFailure } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import type { Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { Text } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
@@ -43,6 +44,7 @@ import { PLAN_WRITE_INPUTS } from "./doc/verbs.ts";
 import { NOTE_OUTCOMES } from "./doc/notes.ts";
 import { MAX_STEPS } from "./doc/projections.ts";
 import { PLAN_ACTIONS, PLAN_FIELDS, PLAN_TOOL, type PlanAction, type PlanRuntime } from "./runtime.ts";
+import { createPlanPolicy, hiddenToolError } from "./policy.ts";
 import { PlanToolResult, toPlanStructured } from "./result.ts";
 import { planRefusal } from "./tools/refusal.ts";
 import type { PlanDetails } from "./types.ts";
@@ -176,12 +178,16 @@ function unavailable(action: PlanAction, why: string) {
 	return planRefusal(action, `${action} is unavailable in this session: ${why}. Restart Pi.`);
 }
 
-export function registerTools(
-	pi: ExtensionAPI,
-	runtime: PlanRuntime,
-	web: PlanWebReview = createLazyPlanWebReview(runtime.plans, NO_SERVER_DEPS),
-	actions: PlanActions = ACTIONS,
-): void {
+export interface PlanToolsOptions {
+	web?: PlanWebReview;
+	actions?: PlanActions;
+	policy?: Pick<Policy, "allows" | "verdict">;
+}
+
+export function registerTools(pi: ExtensionAPI, runtime: PlanRuntime, options: PlanToolsOptions = {}): void {
+	const web = options.web ?? createLazyPlanWebReview(runtime.plans, NO_SERVER_DEPS);
+	const actions = options.actions ?? ACTIONS;
+	const policy = options.policy ?? createPlanPolicy(pi);
 	pi.registerTool<typeof PlanParams, PlanDetails>({
 		name: PLAN_TOOL,
 		label: "Plan",
@@ -197,6 +203,9 @@ export function registerTools(
 		parameters: PlanParams,
 		outputSchema: PlanToolResult,
 		executionMode: "sequential",
+		directCallError(toolName, loadout) {
+			return hiddenToolError(toolName, loadout, { enabled: runtime.isEnabled(), policy });
+		},
 		// One annotation set for four verbs, so it takes the strictest of them: `write` overwrites a plan
 		// file and `present` signs one. The two that only change the mode — `enter` and `exit` — are
 		// exempted by the guard in `index.ts`, which is the only place that can still tell them apart;

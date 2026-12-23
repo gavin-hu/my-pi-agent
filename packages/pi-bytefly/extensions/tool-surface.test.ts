@@ -105,7 +105,7 @@ function captureTools(): CapturedTool[] {
 
 	registerGoalTools(pi, {} as unknown as GoalRuntime);
 	registerTodoTools(pi, {} as unknown as TodoRuntime);
-	registerPlanTools(pi, { plans: {} } as unknown as PlanRuntime, {} as unknown as PlanWebReview);
+	registerPlanTools(pi, { plans: {} } as unknown as PlanRuntime, { web: {} as unknown as PlanWebReview });
 	registerQuestionTools(pi);
 	registerJobTools(pi, {} as unknown as JobsRuntime);
 	registerWatchTools(pi, {} as unknown as WatchRuntime);

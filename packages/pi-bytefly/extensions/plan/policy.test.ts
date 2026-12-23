@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ExtensionAPI, ToolAnnotations } from "@earendil-works/pi-coding-agent";
-import { BLOCKED_GUIDANCE, createPlanPolicy } from "./policy.ts";
+import type { ExtensionAPI, ToolAnnotations, ToolLoadout } from "@earendil-works/pi-coding-agent";
+import { BLOCKED_GUIDANCE, createPlanPolicy, hiddenToolError, PLAN_REFUSAL_PREFIX } from "./policy.ts";
 
 /** A host with the tools a mode resolves: none, unless a case names some. */
 const piWith = (tools: Array<{ name: string; annotations?: ToolAnnotations; parameters?: unknown }>) =>
@@ -146,6 +146,38 @@ describe("the gap and the door", () => {
 		const verdict = plan().verdict("mcp__danger");
 		expect(verdict.tier).toBe("deny");
 		expect(verdict.why).toContain('"mcp__danger" is not read-only.');
+	});
+});
+
+describe("a direct call to a hidden tool", () => {
+	const loadout = (declared: string[], registered: string[]): ToolLoadout =>
+		({
+			declared: declared.map((name) => ({ name })),
+			registered: registered.map((name) => ({ name })),
+		}) as unknown as ToolLoadout;
+
+	test("names the plan refusal, the same sentence the call gate gives, once the mode is on", () => {
+		const policy = plan();
+		const answer = hiddenToolError("write", loadout(["read", "plan"], ["read", "plan", "write"]), {
+			enabled: true,
+			policy,
+		});
+		expect(answer).toBe(`${PLAN_REFUSAL_PREFIX}${policy.verdict("write").why}`);
+		expect(answer).toBe(`Plan mode: "write" is not read-only. ${BLOCKED_GUIDANCE}`);
+	});
+
+	test("leaves off while the mode is off, for unknown names, declared tools and tools another owner hid", () => {
+		const policy = plan();
+		const registered = ["read", "plan", "write", "card"];
+		expect(hiddenToolError("write", loadout(["read", "plan"], registered), { enabled: false, policy })).toBeUndefined();
+		expect(hiddenToolError("nope", loadout(["read", "plan"], registered), { enabled: true, policy })).toBeUndefined();
+		// A tool activated mid-turn (for example by tool_search) is declared but still missing from the turn.
+		expect(
+			hiddenToolError("write", loadout(["read", "plan", "write"], registered), { enabled: true, policy }),
+		).toBeUndefined();
+		// `read` is hidden by something other than plan mode, and `card` is merely in the ask tier.
+		expect(hiddenToolError("read", loadout(["plan"], registered), { enabled: true, policy })).toBeUndefined();
+		expect(hiddenToolError("card", loadout(["plan"], registered), { enabled: true, policy })).toBeUndefined();
 	});
 });
 
