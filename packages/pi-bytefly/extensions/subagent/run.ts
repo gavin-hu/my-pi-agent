@@ -13,6 +13,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { getAgentDir, withFileMutationQueue } from "@earendil-works/pi-coding-agent";
 import { formatDuration } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { ENV_GIT_READ_ONLY } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { defaultKillTree, type KillTreeFn, killChildTree, spawnOptions } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { type AgentConfig, BUILTIN_AGENTS, formatAgentList } from "./agents.ts";
 import { buildAgentArgs, composeSystemPrompt, getPiInvocation } from "./invocation.ts";
@@ -113,6 +114,8 @@ interface SpawnContext {
 	command: string;
 	args: string[];
 	cwd: string;
+	/** Whether the child's git tool is narrowed to its reading verbs. */
+	readOnly: boolean;
 	/** Per-run wall-clock limit in ms; `0` disables it. */
 	timeoutMs: number;
 	/** Grace before SIGTERM escalates to SIGKILL. */
@@ -129,13 +132,19 @@ interface SpawnContext {
 /** Spawn the child, parse stdout line-by-line, and resolve when it closes. */
 async function spawnAndCollect(context: SpawnContext): Promise<SpawnOutcome> {
 	const { LineSplitter } = await import("@gavin-hu/pi-bytefly/lib/base/lines.ts");
-	const { command, args, cwd, timeoutMs, escalationMs, signal, result, log, onEvent, spawn, killTree } = context;
+	const { command, args, cwd, readOnly, timeoutMs, escalationMs, signal, result, log, onEvent, spawn, killTree } =
+		context;
 	return new Promise<SpawnOutcome>((resolve) => {
 		// The child leads its own group, so the signals below reach whatever it started and not
 		// only the `pi` pid: a build it launched would otherwise outlive the run.
 		// The child's own environment plus the marker: merging rather than replacing, so a variable the
 		// parent already has (a proxy, a token, `PI_WORKTREE_ROOT`) still reaches it.
-		const proc = spawn(command, args, spawnOptions({ cwd, shell: false, env: { ...process.env, [CHILD_ENV]: "1" } }));
+		const env = {
+			...process.env,
+			[CHILD_ENV]: "1",
+			...(readOnly ? { [ENV_GIT_READ_ONLY]: "1" } : {}),
+		};
+		const proc = spawn(command, args, spawnOptions({ cwd, shell: false, env }));
 		const splitter = new LineSplitter();
 		let settled = false;
 		let abortRequested = false;
@@ -315,6 +324,7 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 			command: invocation.command,
 			args: invocation.args,
 			cwd: runCwd,
+			readOnly: options.readOnly === true,
 			timeoutMs,
 			escalationMs: options.escalationMs,
 			signal: options.signal,
