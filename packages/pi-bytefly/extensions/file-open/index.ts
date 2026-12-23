@@ -80,9 +80,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 	pi.registerTool({
 		name: TOOL_NAME,
 		label: "Open",
-		description:
-			"Open a file or directory in the OS-native application, or reveal it in the file manager. " +
-			"The path may be relative to the working directory or absolute.",
+		description: "Open a file or directory in the OS-native application, or reveal it in the file manager.",
 		promptSnippet: "Open or reveal a path in the OS-native app.",
 		promptGuidelines: [
 			"Use open_path when the user asks to open or reveal a file or directory in a native application.",

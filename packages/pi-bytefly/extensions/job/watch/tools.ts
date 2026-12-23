@@ -50,7 +50,7 @@ const RESULT_ROWS = 8;
 const GUIDELINES = [
 	"Use `watch add` to tail a log file or a long-running command and surface lines matching a pattern.",
 	"Read matches with `watch matches <id>`; use `watch logs <id>` for the raw output tail.",
-	"Add `wake: true` only when a match should start a turn immediately; otherwise matches are reported at the next turn.",
+	"Add `wake: true` only when a match should start a turn immediately.",
 	"Use `watch stop <id>` to stop a watcher and `watch clear` to drop stopped ones.",
 ];
 
@@ -70,8 +70,7 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 		description:
 			"Tail a file or a command's output and match each new line against a regular expression. Actions: `add` " +
 			"(returns a watcher id immediately), `list`, `status`/`matches`/`logs`/`stop` (by id), and `clear`. " +
-			"Matching lines are reported to you at the next turn, or wake a turn when the watcher was added `wake: true`. " +
-			"Watchers are stopped when the session ends.",
+			"Matching lines are reported to you at the next turn. Watchers are stopped when the session ends.",
 		promptSnippet: "Tail a file or command and alert on pattern matches.",
 		promptGuidelines: GUIDELINES,
 		parameters: WatchParams,

@@ -58,7 +58,7 @@ const AGENT_NAMES = formatAgentNames(BUILTIN_AGENTS);
 
 const DESCRIPTION = [
 	"Delegate tasks to specialized subagents with isolated context windows.",
-	"Provide exactly one mode — `agent`+`task`, or `steps` (a declared graph: `from` orders, `when` guards, `items` fans out).",
+	"Provide exactly one mode — `agent`+`task`, or `steps`.",
 	"Each runs in its own process, inheriting the current model and thinking level.",
 	`Built-in agents: ${AGENT_NAMES}.`,
 ].join(" ");
@@ -66,10 +66,10 @@ const DESCRIPTION = [
 const GUIDELINES = [
 	"Use `subagent` for isolated implementation work or research, when a search spans several unknown files, or when repeated reads would bloat this context; a single grep/read stays local.",
 	"Prefer `explorer` first, treating its reply as pointers: read the ranges it names, don't re-read what it read, then pass findings to `planner` or `worker`.",
-	"Use `steps` for more than one run: independent roots batch at 4 at once, `from` reads an earlier reply, `items` runs one per item.",
+	"Use `steps` for more than one run: independent roots batch at 4 at once.",
 	"When a step's reply feeds `when`, `items` or `{id.field}`, ask it for a bare JSON object only.",
 	"Project-local agents are repository-controlled and load only when `agentScope` includes them; an untrusted project requires confirmation.",
-	"A read-only child gets the workspace readers, `read_doc`, and `git`'s reading verbs, with no shell or network tools.",
+	"Pass `readOnly: true` when the child should only investigate; it gets no shell or network tools.",
 ];
 
 /** Names referenced by a call, across both shapes. */
