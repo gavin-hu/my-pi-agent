@@ -123,3 +123,58 @@ export function errorResult<Action extends string>(
 ): ToolFailure<{ action: Action; error: string }> {
 	return toolError(message, { action, error: message }, structuredContent);
 }
+
+/**
+ * One JSON-safe copy of a value, or `undefined` for a value JSON cannot carry.
+ *
+ * `undefined` fields are dropped rather than written as `null`: an absent key is how a
+ * `details` record says "not this action's field", and `null` would be a value the schema
+ * never promises. Non-finite numbers become `null`, the way `JSON.stringify` writes them.
+ */
+function jsonValueOf(value: unknown): JsonValue | undefined {
+	if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+	if (typeof value === "number") return Number.isFinite(value) ? value : null;
+	if (Array.isArray(value)) return value.map((entry) => jsonValueOf(entry) ?? null);
+	if (typeof value !== "object") return undefined;
+	const record: Record<string, JsonValue> = {};
+	for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+		const converted = jsonValueOf(entry);
+		if (converted !== undefined) record[key] = converted;
+	}
+	return record;
+}
+
+/**
+ * The JSON-safe mirror of a result's `details`, for `structuredContent`.
+ *
+ * Two tools whose state is a board or bus record (`card`, `team`) would otherwise restate
+ * every nested shape in a schema that drifts from the store's own; this copies the record
+ * once, dropping `undefined` fields so the mirror is a `JsonValue` rather than a cast.
+ */
+export function mirrorOf(details: unknown): Record<string, JsonValue> {
+	const converted = jsonValueOf(details);
+	return typeof converted === "object" && converted !== null && !Array.isArray(converted)
+		? (converted as Record<string, JsonValue>)
+		: {};
+}
+
+/**
+ * Attach the `details` mirror to a finished result, keeping its error flag and its own type.
+ *
+ * A rejected call must carry the same facts in `structuredContent` with an `error` string;
+ * a refusal built without one in `details` falls back to the result's own text line, so the
+ * mirror never disagrees with the flag beside it.
+ */
+export function mirrorResult<Result extends ToolResult<unknown>>(
+	result: Result,
+): Result & { structuredContent: Record<string, JsonValue> } {
+	const structuredContent = mirrorOf(result.details);
+	if ("isError" in result && result.isError === true && structuredContent.error === undefined) {
+		const message = result.content
+			.map((part) => part.text)
+			.join(" ")
+			.trim();
+		if (message !== "") structuredContent.error = message;
+	}
+	return { ...result, structuredContent };
+}
