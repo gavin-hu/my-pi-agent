@@ -137,8 +137,11 @@ export const LIVE_CLIENT_JS = `	// Live status: one event stream feeds the heade
 					mark.title = "uncommitted changes";
 					mark.setAttribute("aria-label", "uncommitted changes");
 					mark.textContent = "\\u25CF";
-					var name = row.querySelector(".bf-table__name");
-					(name || row).appendChild(mark);
+					// The dot rides the name's own cell: the tree's text line beside the name, the listing's
+					// name cell. Mounting it on the row makes it a grid item of its own — the tree row is a
+					// two-column grid — and drops it onto a line under the name.
+					var host = row.querySelector(inTree ? ".cb-rail-row__text" : ".bf-table__name");
+					(host || row).appendChild(mark);
 				} else if (!marked && mark && mark.parentNode) {
 					mark.parentNode.removeChild(mark);
 				}
