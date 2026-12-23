@@ -32,7 +32,7 @@ import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } fr
 import { handCard } from "./hand.ts";
 import type { CardArgs } from "./params.ts";
 import { claimNext } from "./row.ts";
-import { claimTreeNote } from "./worktree.ts";
+import { claimTreeNote, worktreePremise, worktreeRequiredRefusal } from "./worktree.ts";
 import type { BoardSession } from "./session.ts";
 
 /** What one call hands the card's dispatch: the tool's seams, the session, and the arguments. */
@@ -118,11 +118,17 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 					const answer = await membershipAt(call.runtime, call.ctx);
 					if (answer.kind !== "member") return refusal(call.action, call.me, notOnTeam(answer));
 				}
-				const tree = claimTreeNote(await repoStateFor(call.pi, resolveEffectiveCwd(call.ctx.cwd)));
+				const state = await repoStateFor(call.pi, resolveEffectiveCwd(call.ctx.cwd));
+				const required = call.store.config().worktreeRequired;
+				if (required) {
+					const premise = worktreePremise(state);
+					if (premise !== undefined) return refusal(call.action, call.me, worktreeRequiredRefusal(premise));
+				}
+				const note = required ? undefined : claimTreeNote(state);
 				const proof = await call.proofOf(raw);
 				return await call.write(
 					{ kind: "claim", ...(proof?.artifact === undefined ? {} : { artifact: proof.artifact }) },
-					{ next: (card) => (tree === undefined ? claimNext(card) : `${claimNext(card)}\n${tree}`) },
+					{ next: (card) => (note === undefined ? claimNext(card) : `${claimNext(card)}\n${note}`) },
 				);
 			}
 			case "release": {
@@ -258,6 +264,12 @@ async function resumeCard(call: CardCall, raw: string, args: CardArgs): Promise<
 	if ("error" in arg) return refusal(call.action, call.me, arg.error);
 	const card = await call.store.read(raw).catch(() => undefined);
 	if (card === undefined) return refusal(call.action, call.me, `${cardRef(raw)} does not exist.`);
+	// An owned card's resume is work resumed: with `team.worktree.required` on it takes the same tree
+	// the claim does. A shelved pool card has no owner and no work, so it unshelves as before.
+	if (card.lane !== "backlog" && call.store.config().worktreeRequired) {
+		const premise = worktreePremise(await repoStateFor(call.pi, resolveEffectiveCwd(call.ctx.cwd)));
+		if (premise !== undefined) return refusal(call.action, call.me, worktreeRequiredRefusal(premise), card);
+	}
 	// A park is not a lane move: the ruling is recorded and the lane is the one the card's facts allow.
 	if (card.lane === "blocked") return await lift(call, raw, card, args);
 	// A shelved pool card comes back the same way and moves nothing else, so nothing else is asked.
