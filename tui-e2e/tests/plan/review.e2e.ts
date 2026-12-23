@@ -14,10 +14,12 @@ async function enterPlan(session: PiSession, turn: number): Promise<void> {
 	await session.ack(turn);
 }
 
-async function openReview(session: PiSession, prompt: string): Promise<number> {
+async function openReview(session: PiSession, prompt: string, ask = true): Promise<number> {
 	const turn = await session.startPrompt(prompt);
-	await session.waitText("Where do you want to review it?");
-	await session.press("Enter");
+	if (ask) {
+		await session.waitText("Where do you want to review it?");
+		await session.press("Enter");
+	}
 	await session.waitText("Plan Review");
 	return turn;
 }
@@ -95,7 +97,7 @@ test("keeps the plan on Esc and exits without a stamp on x", { timeout: CASE_TIM
 			await session.ack(kept);
 			await session.expectText("Plan not approved");
 
-			const exited = await openReview(session, "exit plan mode from review");
+			const exited = await openReview(session, "exit plan mode from review", false);
 			await session.press("x");
 			await session.ack(exited);
 			await session.expectText("Plan mode off — plan not approved");
@@ -117,6 +119,10 @@ test("types a direction and leaves no notes surface on the review screen", { tim
 					prompt: "present the plan for a direction",
 					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
 				},
+				{
+					prompt: "present the plan again",
+					steps: [{ toolCall: { name: "plan", args: { action: "present", file: "$lastPlan" } } }],
+				},
 			],
 		},
 		async (session) => {
@@ -133,13 +139,20 @@ test("types a direction and leaves no notes surface on the review screen", { tim
 			await session.waitText("Refine the plan:");
 			await session.expectText("Shift+Enter newline");
 			await session.type("add a rollback");
-			await session.press("ctrl+j");
+			await session.press("Shift+Enter");
 			await session.type("step and a guard");
 			await session.press("Enter");
 			await session.ack(directing);
 			await session.expectText("Refining the plan");
 			await session.expectText("add a rollback");
 			await session.expectText("step and a guard");
+
+			// The reviewed plan is remembered as terminal for this session, so the next present
+			// opens the screen without asking where to review again.
+			const again = await openReview(session, "present the plan again", false);
+			await session.press("Escape");
+			await session.ack(again);
+			await session.expectText("Plan not approved");
 		},
 	);
 });
@@ -190,7 +203,7 @@ test("marks a changed section on the next present", { timeout: CASE_TIMEOUT_MS }
 			await session.prompt("revise the plan");
 			await session.waitText("Saved plan");
 
-			const changed = await openReview(session, "present the changed plan");
+			const changed = await openReview(session, "present the changed plan", false);
 			await session.waitText("1 section changed since your last review");
 			await session.expectText("The change lands sooner.");
 			await session.press("Escape");

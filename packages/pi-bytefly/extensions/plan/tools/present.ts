@@ -302,7 +302,11 @@ export function verdictText(details: VerdictDetails, expanded: boolean, theme: T
 		});
 	}
 	if (details.action === "present" && details.answer === "refined" && details.refinement) {
-		lines.push({ text: paint(theme, "meta", `${GLYPHS.delegation} ${sanitizePlanText(details.refinement)}`) });
+		// A multi-line direction is drawn one row per line: LinesAtWidth clips a row, so a newline
+		// inside one string would hide every line after the first.
+		for (const [index, line] of sanitizePlanText(details.refinement).split("\n").entries()) {
+			lines.push({ text: paint(theme, "meta", `${index === 0 ? `${GLYPHS.delegation} ` : "  "}${line}`) });
+		}
 	}
 	const shown = details.relativePath ?? details.planPath;
 	if (shown) lines.push({ text: paint(theme, "meta", shown), clip: "middle" });
