@@ -1,7 +1,7 @@
 ---
 name: doctor
 description: "Check a live Pi session and the installed packages for what is broken or degraded: probe the environment, roster, config, recall, board and worktrees, then the checkout's landing state, and return a read-only report — a mark per check, its finding condition, and up to three actions naming the fixing door. Use when a tool is missing or refusing, a card is stuck, or before a landing."
-compatibility: "Git for the repo half; the shell and `pi` on PATH for the version probe, which a board round may close; rows owned by an extension that is not installed or switched off are skipped."
+compatibility: "Pi >= 1.11.0; Git for the repo half; the shell and `pi` on PATH for the version probe, which a board round may close; rows owned by an extension that is not installed or switched off are skipped."
 ---
 
 # Check the session, then the package
