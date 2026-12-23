@@ -18,6 +18,7 @@ import { defaultKillTree, type KillTreeFn, killChildTree, spawnOptions } from "@
 import { type AgentConfig, BUILTIN_AGENTS, formatAgentList } from "./agents.ts";
 import { buildAgentArgs, composeSystemPrompt, getPiInvocation } from "./invocation.ts";
 import type { RunLog } from "./log.ts";
+import { toSubagentStructured } from "./result.ts";
 import { applyEvent, createResult, parseJsonLine } from "./stream.ts";
 import type { DispatchDefaults, RunUpdateCallback, SingleResult, SpawnFn, SubagentDetails } from "./types.ts";
 
@@ -279,7 +280,10 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 		return result;
 	}
 
-	const emit = () => options.onUpdate?.({ content: [], details: options.makeDetails([result]) }, result);
+	const emit = () => {
+		const details = options.makeDetails([result]);
+		options.onUpdate?.({ content: [], details, structuredContent: toSubagentStructured(details) }, result);
+	};
 
 	const timeoutMs = options.timeoutMs ?? 0;
 	if (timeoutMs > 0) result.timeoutMs = timeoutMs;
