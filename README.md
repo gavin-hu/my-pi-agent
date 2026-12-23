@@ -48,8 +48,9 @@ want the agent to *think first and work safely*:
 ## Install
 
 Requires a working [Pi](https://pi.dev) installation. Install one of these five names — not
-all of them — and the sentence beside it says what that name brings; a part also wants the
-base, which owns the session's `serve`, and [the install page](./docs/install.md) says which.
+all of them — and the sentence beside it says what that name brings; a part depends on the
+base for the shared library, and a browser page also needs the base's `serve` extension —
+[the install page](./docs/install.md) says which.
 
 ```bash
 pi install npm:@gavin-hu/my-pi-agent         # The all-in-one: the base pack and its three facets — nineteen extensions, six skills and two themes in one install.
@@ -65,8 +66,10 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 
 All five carry one version and publish from the same tag, so an install is never a mix of
 releases. `git` on `PATH` is needed by [`worktree`](./docs/extensions/git.md) and
-[`rewind`](./docs/extensions/git.md); everything else degrades or disables cleanly. Windows,
-macOS, and Linux all work, and the full check suite runs on each in CI.
+[`rewind`](./docs/extensions/git.md); the round (`team`/`card`), the `git` tool and `codebase`
+reviews need a git repository, and outside one they refuse or disable cleanly while `plan`,
+`todo` and `goal` keep working. Windows, macOS, and Linux all work, and the full check suite
+runs on each in CI.
 
 Nothing is forked, and no installed Pi file is written to: Pi discovers the resources through
 the `pi` manifest in the package's own `package.json`, so the pack upgrades with Pi like any
@@ -128,12 +131,12 @@ advertised to the model, and its instructions load only when the task matches
 
 | Skill | What it does |
 |---|---|
-| [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | Creates or updates the instruction file Pi reads, through an interview and a reviewed plan. |
-| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | Renders real UI options and returns the one you pick. |
-| [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | Audits for duplication, oversized modules, coupling, and drift, then carries the refactor you pick. |
-| [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | Suggests what to do next from this conversation, or the tree when empty. |
-| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | Turns a board's open cards into a prioritized wave plan. |
-| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | Checks the live session and this package for what is broken or degraded. |
+| [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | Write or refresh the project's agent instructions through an interview and an approved plan. |
+| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | Render real UI options from the project's own components and styles, and return one pick. |
+| [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | Audit for duplication, size, coupling, and drift, then carry the refactor you pick. |
+| [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | Suggest what to do next from this conversation, or from the tree when it is empty. |
+| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | Turn a board's open cards into a prioritized wave plan with evidence, without writing. |
+| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | Check a live session and this package for what is broken or degraded, without writing. |
 
 ### Themes
 
@@ -159,7 +162,8 @@ Every extension setting lives in one document, `bytefly.json`, read from
 `<agent-dir>/bytefly.json` and merged with the checkout root's `.pi/bytefly.json` (project
 wins), under a top-level section named for the extension. Most extensions need no
 configuration at all, and the ones that do are the fifteen preferences a session changes in
-`/bytefly`, each of which is one key here.
+`/bytefly`: thirteen rows write `bytefly.json`, while Pi's own **Startup screen** and **Theme**
+rows write Pi's `settings.json` and are Global only.
 [`docs/configuration.md`](./docs/configuration.md) has the resolution rules, the settings
 screen walkthrough, and every key with its type, default, and bounds.
 
