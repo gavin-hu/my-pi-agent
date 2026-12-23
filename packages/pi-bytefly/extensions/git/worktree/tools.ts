@@ -42,6 +42,7 @@ import {
 import { formatWorktreeStatus, statusMarks, worktreeLabel } from "./status.ts";
 import { getActive, getInactiveOverrides } from "./runtime.ts";
 import { type Handoff, handoffLines } from "./handoff.ts";
+import { toWorktreeStructured, WorktreeResult, type WorktreeCancelledDetails } from "./result.ts";
 import type { WorktreeState } from "./state.ts";
 
 /** The model-facing tool name: `worktree` is the domain and the four lifecycle verbs are its actions. */
@@ -107,9 +108,18 @@ export type WorktreeArgs = {
  * caller it was a choice rather than a failure. A cancelled call still throws —
  * every other error is a real one.
  */
-function cancelledResult(error: unknown): { content: [{ type: "text"; text: string }]; details: { cancelled: true } } {
+function cancelledResult(error: unknown): {
+	content: [{ type: "text"; text: string }];
+	details: WorktreeCancelledDetails;
+	structuredContent: { cancelled: true };
+} {
 	if (!isWorktreeCancelled(error)) throw error;
-	return { content: [{ type: "text", text: messageOf(error) }], details: { cancelled: true } };
+	const details: WorktreeCancelledDetails = { cancelled: true };
+	return {
+		content: [{ type: "text", text: messageOf(error) }],
+		details,
+		structuredContent: { cancelled: true },
+	};
 }
 
 /** One managed worktree as the block draws it: the facts, not the sentence the model gets. */
@@ -259,6 +269,7 @@ export function registerTools(pi: ExtensionAPI): void {
 			"Use action prune to clean up worktrees left behind by earlier sessions; worktrees with any work are kept.",
 		],
 		parameters: WorktreeParams,
+		outputSchema: WorktreeResult,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 
@@ -271,9 +282,11 @@ export function registerTools(pi: ExtensionAPI): void {
 					try {
 						const { state, summary } = await enterWorktree(pi, ctx, { name: params.name, path: params.path });
 						ctx.ui.notify(enteredWorktree(state), "info");
+						const details: WorktreeDetails = { action: "enter", state };
 						return {
 							content: [{ type: "text", text: summary }],
-							details: { action: "enter", state },
+							details,
+							structuredContent: toWorktreeStructured(details),
 						};
 					} catch (error) {
 						return cancelledResult(error);
@@ -287,14 +300,16 @@ export function registerTools(pi: ExtensionAPI): void {
 							force: params.force,
 						});
 						ctx.ui.notify(exitedWorktree(result.state), "info");
+						const details: WorktreeDetails = {
+							action: "exit",
+							state: result.state,
+							removed: result.removed,
+							handoff: result.handoff,
+						};
 						return {
 							content: [{ type: "text", text: result.output }],
-							details: {
-								action: "exit",
-								state: result.state,
-								removed: result.removed,
-								handoff: result.handoff,
-							},
+							details,
+							structuredContent: toWorktreeStructured(details),
 						};
 					} catch (error) {
 						return cancelledResult(error);
@@ -302,30 +317,36 @@ export function registerTools(pi: ExtensionAPI): void {
 				}
 				case "prune": {
 					const pruned = await pruneWorktreesResult(pi, ctx);
+					const details: WorktreeDetails = { action: "prune", removed: pruned.removed, kept: pruned.kept };
 					return {
 						content: [{ type: "text", text: pruned.output }],
-						details: { action: "prune", removed: pruned.removed, kept: pruned.kept },
+						details,
+						structuredContent: toWorktreeStructured(details),
 					};
 				}
 				case "list": {
 					const snapshot = await worktreeSnapshot(pi, ctx);
 					const current = getActive();
 					const root = snapshot.active?.repoRoot ?? ctx.cwd;
+					const details: WorktreeDetails = {
+						action: "list",
+						active: current
+							? { path: current.path, branch: current.branch ?? null, borrowed: !!current.borrowed }
+							: null,
+						inactiveOverrides: getInactiveOverrides(),
+						// The rows the block draws, read once here: a renderer may not shell out, and the
+						// sentence above is the model's copy rather than a table to re-parse.
+						managed: snapshot.managed.map((row) => ({
+							name: basename(row.entry.path),
+							path: relative(root, row.entry.path),
+							branch: row.entry.branch ?? null,
+							marks: statusMarks(row.status, snapshot.active?.path === row.entry.path),
+						})),
+					};
 					return {
 						content: [{ type: "text", text: formatWorktreeStatus(snapshot) }],
-						details: {
-							action: "list",
-							active: current ? { path: current.path, branch: current.branch, borrowed: !!current.borrowed } : null,
-							inactiveOverrides: getInactiveOverrides(),
-							// The rows the block draws, read once here: a renderer may not shell out, and the
-							// sentence above is the model's copy rather than a table to re-parse.
-							managed: snapshot.managed.map((row) => ({
-								name: basename(row.entry.path),
-								path: relative(root, row.entry.path),
-								branch: row.entry.branch ?? null,
-								marks: statusMarks(row.status, snapshot.active?.path === row.entry.path),
-							})),
-						},
+						details,
+						structuredContent: toWorktreeStructured(details),
 					};
 				}
 			}
