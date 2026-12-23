@@ -6,6 +6,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- `bytefly`: the reasoning scale takes accent from medium through max in both themes and the design page, while off, minimal and low keep their inks.
+
+### Fixed
+
+- `bytefly`: `/new` keeps the composer in bytefly ink — the mode editor re-seats after host teardown, and both border rows paint from the editor's own role ink.
+
 ## [0.36.1] - 2026-12-19
 
 ### Added
