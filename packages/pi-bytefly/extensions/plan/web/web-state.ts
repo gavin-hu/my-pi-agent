@@ -102,6 +102,7 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
     var groups = [
       { kind: "outcome", id: "p-outcome", text: "What this changes" },
       { kind: "check", id: "p-checks", text: "How you'll know" },
+      { kind: "surface", id: "p-surfaces", text: "What it looks like" },
       { kind: "exclusion", id: "p-not-doing", text: "Not doing" },
       { kind: "alternative", id: "p-considered", text: "What else was considered" }
     ];

@@ -6,6 +6,7 @@ import {
 	busy,
 	cancelReview,
 	refineReview,
+	sameNotes,
 	saveReview,
 	submitNotes,
 	WEB_SETTLE_JS,
@@ -68,9 +69,41 @@ describe("review settlement", () => {
 	};
 
 	test("carries the source, safe to splice into the client bundle", () => {
-		for (const fn of [busy, submitNotes, saveReview, approveReview, cancelReview]) {
+		for (const fn of [busy, sameNotes, submitNotes, saveReview, approveReview, cancelReview]) {
 			expect(WEB_SETTLE_JS.split(String(fn)).length, String(fn).slice(0, 40)).toBe(2);
 		}
+	});
+
+	test("sameNotes compares the fields a save can change, not field order", () => {
+		const one = { at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "say more", resolved: false };
+		const two = { text: "say more", resolved: false, section: "outcome", at: "2026-12-09T10:00:00.000Z" };
+		expect(sameNotes([one], [two])).toBe(true);
+		expect(sameNotes([one], [])).toBe(false);
+		expect(sameNotes([one], [{ ...one, text: "say less" }])).toBe(false);
+	});
+
+	test("a save with an unchanged note list asks for nothing", () => {
+		const list = [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "say more" }];
+		const { deps, painted, calls } = harness(
+			{ ok: true, status: 200, body: { ok: true } },
+			{ notes: () => list, islandNotes: () => [...list] },
+		);
+		expect(saveReview(deps)).toBeNull();
+		expect(calls.sent).toEqual([]);
+		expect(calls.parked).toBe(0);
+		expect(calls.asked).toEqual([]);
+		expect(painted).toEqual([{ text: "Nothing to save.", kind: "info" }]);
+	});
+
+	test("deleting the last note still saves, so the deletion lands and parks", async () => {
+		const before = [{ at: "2026-12-09T10:00:00.000Z", section: "outcome", text: "say more" }];
+		const deleted = harness(
+			{ ok: true, status: 200, body: { ok: true } },
+			{ notes: () => [], islandNotes: () => before },
+		);
+		await saveReview(deleted.deps);
+		expect(deleted.calls.sent.length).toBe(1);
+		expect(deleted.calls.parked).toBe(1);
 	});
 
 	test("a success clears the draft, paints the sentence, and reports it once", async () => {

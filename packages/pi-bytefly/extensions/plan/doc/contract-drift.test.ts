@@ -151,6 +151,22 @@ describe("the validator and the table", () => {
 		}
 	});
 
+	test("accepts fullwidth colons and CJK-adjacent `over` / `because`, and reads the parts back", () => {
+		const localized = BODY.replace(
+			"- One over two — because three",
+			"- 元数据驱动（projectFields.ts）over 手写 — because：少一处漂移",
+		).replace("- A risk — guard: the suite shows it", "- 中文风险 — guard：测试兜住");
+		const composed = composeSchemaTwo({ content: localized });
+		expect(composed.ok).toBe(true);
+		if (!composed.ok) return;
+		const read = readPlanDocument(composed.text);
+		expect(read.ok).toBe(true);
+		if (!read.ok) return;
+		expect(read.document.promise.alternatives).toEqual([
+			{ chose: "元数据驱动（projectFields.ts）", over: "手写", because: "少一处漂移" },
+		]);
+	});
+
 	test("keeps new write-only faults out of the stored-plan review", () => {
 		const stored = BODY.replace("- A risk — guard: the suite shows it", "- A risk — guard:");
 		expect(shapeProblems(stored).join("\n")).not.toContain("has no guard");

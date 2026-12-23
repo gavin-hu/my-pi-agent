@@ -31,6 +31,23 @@ const PLAN: StoredPlan = {
 	bytes: PLAN_TEXT.length,
 };
 
+const JUDGED_BODY = [
+	"# Test plan",
+	"",
+	"## Goal",
+	"The change lands.",
+	"",
+	"## Verification",
+	"- [ ] The screen reads well — judged",
+	"- [ ] The suite is green — run: `bun test`",
+	"",
+	"## Steps",
+	"1. Do the first thing — gate: judged",
+].join("\n");
+
+const JUDGED_TEXT = `${JUDGED_BODY}\n\n${renderLedger({ schema: LEDGER_SCHEMA, revision: 1, sections: {}, deviations: [] })}`;
+const JUDGED_PLAN: StoredPlan = { ...PLAN, content: JUDGED_TEXT, bytes: JUDGED_TEXT.length };
+
 describe("signApproved", () => {
 	test("stamps the plan, ends plan mode, seeds the todo list and sets the goal", async () => {
 		const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
@@ -74,5 +91,42 @@ describe("signApproved", () => {
 		expect(seeded?.[0]).toContain("Do the first thing");
 		expect(signed.summary).toContain("Plan approved");
 		expect(signed.summary).toContain("Set the session goal from the plan: The change lands.");
+	});
+
+	test("seeds the judged acceptance row last and names the judged checks in the summary", async () => {
+		const calls: Array<{ name: string; args: Record<string, unknown> }> = [];
+		const pi = {
+			getAllTools: () => [{ name: "todo", parameters: { properties: { todos: { maxItems: 20 } } } }],
+		} as unknown as ExtensionAPI;
+		const ctx = {
+			cwd: "/tmp/repo",
+			sessionManager: { getBranch: () => [] },
+			executeTool: async (name: string, args: Record<string, unknown>) => {
+				calls.push({ name, args });
+				return {
+					isError: false,
+					toolCall: { name, arguments: args },
+					result: { content: [{ type: "text", text: "ok" }] },
+				};
+			},
+		} as unknown as ExtensionToolContext;
+		const runtime = {
+			plans: {
+				setApproval: async (_cwd: string, path: string) => ({ ...JUDGED_PLAN, path }),
+			},
+			disable: () => {},
+			seeded: () => undefined,
+			markSeeded: () => {},
+		} as unknown as PlanRuntime;
+
+		const signed = await signApproved(pi, runtime, ctx, JUDGED_PLAN);
+
+		const todos = (calls[0]?.args as unknown as { todos?: Array<{ content: string }> } | undefined)?.todos ?? [];
+		expect(todos.map((todo) => todo.content)).toEqual([
+			"Do the first thing — gate: judged",
+			"Accept the plan's judged checks: The screen reads well",
+		]);
+		expect(signed.summary).toContain("These checks are yours to judge when the work is done:");
+		expect(signed.summary).toContain("1. The screen reads well");
 	});
 });

@@ -33,6 +33,7 @@ import { sameSections, reviewText, sectionDigests, type SectionDigest } from "./
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 import type { Policy } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import type { ReviewSurface } from "./render/dialog.ts";
 
 import type {
 	PlanDeferred,
@@ -132,6 +133,14 @@ export interface PlanRuntime {
 	shownText(path: string): string | undefined;
 	/** Remember what a review just showed, as a session entry on this branch. */
 	markReviewed(path: string, content: string): void;
+	/** The review surface this session remembered for `path`, when it has one. */
+	reviewSurfaceFor(path: string): ReviewSurface | undefined;
+	/** Remember the review surface chosen for `path` this session. */
+	rememberReviewSurface(path: string, surface: ReviewSurface): void;
+	/** The `/plans` view surface this session remembered, when it has one. */
+	viewSurface(): ReviewSurface | undefined;
+	/** Remember the `/plans` view surface chosen this session. */
+	rememberViewSurface(surface: ReviewSurface): void;
 	/** The todo items this plan's approvals seeded and still own, or undefined. */
 	seeded(path: string): string[] | undefined;
 	/** Record the items those approvals own now, so a re-approval can replace them. */
@@ -288,6 +297,13 @@ export function createPlanRuntime(
 	const shownTexts = new Map<string, string>();
 	/** The steps each approval appended, so the next approval can replace its own leftovers. */
 	const seededPlans = new Map<string, string[]>();
+	/** Surfaces chosen this session; leaving plan mode forgets them so a new run asks again. */
+	const reviewSurfaces = new Map<string, ReviewSurface>();
+	let viewSurfaceChoice: ReviewSurface | undefined;
+	const clearSurfaces = (): void => {
+		reviewSurfaces.clear();
+		viewSurfaceChoice = undefined;
+	};
 	const deferred = planDeferred();
 	const plans = createPlanStore(pi, { deferred, ...(options.repo === undefined ? {} : { repo: options.repo }) });
 	// What plan mode hides is the registry's, and only names it hid itself come back: a list kept here
@@ -331,6 +347,7 @@ export function createPlanRuntime(
 		// A redundant enable — a `session_tree` restore while already on — engages again under the same
 		// owner and the registry re-derives, so nothing here has to remember what was hidden.
 		enabled = next;
+		if (!next) clearSurfaces();
 		applyMode();
 		if (persist && changed) {
 			// The list the registry hid for this mode, written down: a branch the process never saw is
@@ -400,6 +417,7 @@ export function createPlanRuntime(
 			// re-adding a list of its own on top (#1154).
 			tools.reset(next ? persisted?.removed : []);
 			enabled = next;
+			if (!next) clearSurfaces();
 			applyMode();
 			if (ctx) setStatus(ctx);
 		},
@@ -413,6 +431,14 @@ export function createPlanRuntime(
 			setStatus(ctx);
 		},
 		reviewed: (path) => reviewedPlans.get(resolve(path)),
+		reviewSurfaceFor: (path) => reviewSurfaces.get(resolve(path)),
+		rememberReviewSurface: (path, surface) => {
+			reviewSurfaces.set(resolve(path), surface);
+		},
+		viewSurface: () => viewSurfaceChoice,
+		rememberViewSurface: (surface) => {
+			viewSurfaceChoice = surface;
+		},
 		shownText: (path) => shownTexts.get(resolve(path)),
 		seeded: (path) => seededPlans.get(resolve(path)),
 		markSeeded: (path, steps) => {

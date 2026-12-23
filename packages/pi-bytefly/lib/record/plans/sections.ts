@@ -56,6 +56,8 @@ export interface SectionRule {
 	rule: string;
 	/** One line a writer can copy, so the shape arrives as a document rather than as a clause. */
 	specimen: string;
+	/** A copyable specimen for an optional shape the section accepts beside its body, taught as a note. */
+	sketch?: string;
 }
 
 /**
@@ -88,8 +90,10 @@ export const SECTION_TABLE: readonly SectionRule[] = [
 		id: "context",
 		title: "Context",
 		presence: "required",
-		rule: "why now, what exists, what to mirror; when files change, one — files: ~ `<path>` · + `<path>`",
+		rule: "why now, what exists, what to mirror; when files change, one — files: ~ `<path>` · + `<path>`; for a UI change, a `— surface: <name> · <width> · <state>` line directly above one ```wireframe or ```text fence",
 		specimen: "<why now, what exists, what to mirror>\n\n— files: ~ `<path>` · + `<path>`",
+		sketch:
+			"— surface: <name> · 390 · <state>\n```wireframe\n<BEFORE / AFTER sketch — mark + new, ~ changed, = stands, − removed>\n```",
 		refusal: "why now, what exists, and what else was on the table",
 	},
 	{
@@ -268,6 +272,12 @@ export function skeletonNotes(): string {
 	const notes: string[] = [];
 	const optional = titles("optional");
 	if (optional !== "") notes.push(`Optional, may be omitted: ${optional}.`);
+	for (const row of SECTION_TABLE) {
+		if (row.sketch !== undefined)
+			notes.push(
+				`A sketch under \`## ${row.title}\` sits directly above one \`\`\`wireframe or \`\`\`text fence:\n${row.sketch}`,
+			);
+	}
 	const composed = titles("composed");
 	if (composed !== "") notes.push(`Composed from the Context \`— files:\` marks, never hand-written: ${composed}.`);
 	return notes.join("\n");
