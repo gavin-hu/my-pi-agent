@@ -71,7 +71,7 @@ export default function fileOpen(pi: ExtensionAPI, deps: FileOpenDeps = {}): voi
 		const { openTarget, resolveTarget } = await import("./open.ts");
 		const root = resolveEffectiveCwd(ctx.cwd);
 		const target = resolveTarget(root, raw);
-		(deps.open ?? openTarget)(mode, target, {
+		await (deps.open ?? openTarget)(mode, target, {
 			onError: (error) => ctx.ui.notify(`Could not open ${target}: ${error.message}`, "error"),
 		});
 		return target;
