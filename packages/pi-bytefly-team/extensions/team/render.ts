@@ -19,9 +19,11 @@ import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	callLine,
 	detailsOrLine,
+	elapsedSuffix,
 	isTailResult,
 	reuseBuilding,
 	reuseText,
+	syncElapsedTimer,
 	TailResult,
 	type TailResultInput,
 	type TailRowLine,
@@ -341,8 +343,16 @@ export const renderCardCall: CardRenderers["renderCall"] = (args, theme, context
 	return callLine(theme, context.lastComponent, CARD_TOOL, subject);
 };
 
-export const renderCardResult: CardRenderers["renderResult"] = (result, options, theme, context) =>
-	resultBlock({ result, expanded: options.expanded === true, theme, last: context?.lastComponent });
+export const renderCardResult: CardRenderers["renderResult"] = (result, options, theme, context) => {
+	const startedAt = syncElapsedTimer(options.isPartial === true, context);
+	if (options.isPartial) {
+		const text = reuseText(context?.lastComponent);
+		const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
+		text.setText(paint(theme, "warn", "Working…") + elapsed);
+		return text;
+	}
+	return resultBlock({ result, expanded: options.expanded === true, theme, last: context?.lastComponent });
+};
 
 /** What both tools' results draw, so the two surfaces cannot answer one result two ways. */
 function resultBlock(input: { result: AgentToolResult<BoardDetails>; expanded: boolean; theme: Theme; last: unknown }) {

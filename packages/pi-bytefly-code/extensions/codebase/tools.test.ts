@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
 import type { ReviewComment } from "./comment/store.ts";
 import type { ReviewSession, ReviewStatus } from "./comment/session.ts";
 import { registerReviewTool } from "./tools.ts";
@@ -107,6 +107,37 @@ describe("the code_review tool surface", () => {
 		expect([...published].filter((field) => !claimed.has(field))).toEqual([]);
 		const actions = (tool.parameters as { properties?: { action?: { enum?: unknown } } }).properties?.action?.enum;
 		expect(actions).toEqual([...REVIEW_ACTIONS]);
+	});
+
+	test("reports a partial result and draws a working row while the call runs", async () => {
+		const { tool } = setup({});
+		const updates: unknown[] = [];
+		const result = await tool.execute(
+			"call-1",
+			{ action: "status" },
+			undefined,
+			(partial: unknown) => updates.push(partial),
+			{} as ExtensionContext,
+		);
+		expect(updates).toEqual([{ content: [], details: undefined }]);
+		expect(result.details).toMatchObject({ open: true });
+
+		const theme = {
+			fg: (_token: string, text: string) => text,
+			bold: (text: string) => text,
+		} as unknown as Theme;
+		const render = tool.renderResult as (
+			result: unknown,
+			options: { expanded: boolean; isPartial?: boolean },
+			theme: Theme,
+			context: unknown,
+		) => { render(width: number): string[] };
+		const component = render({ content: [], details: undefined }, { expanded: false, isPartial: true }, theme, {
+			lastComponent: undefined,
+			state: undefined,
+			invalidate: () => {},
+		});
+		expect(component.render(80).join("\n")).toContain("Working…");
 	});
 });
 

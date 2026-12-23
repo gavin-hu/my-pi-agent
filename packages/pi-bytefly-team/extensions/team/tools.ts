@@ -22,6 +22,7 @@ import type { BoardDeferred } from "./round.ts";
 import type { VerifyRun } from "./card/answer.ts";
 import { CARD_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { mirrorResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { startToolProgress } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { type CardArgs, CardParams } from "./card/params.ts";
 import { CardOutput } from "./card/output.ts";
 import { renderCardCall, renderCardResult } from "./render.ts";
@@ -90,7 +91,8 @@ export function registerTools(
 		outputSchema: CardOutput,
 		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
 		executionMode: "sequential",
-		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+		async execute(_toolCallId, params, _signal, onUpdate, ctx) {
+			startToolProgress(onUpdate);
 			// The dispatch loads per call, as the collection's does: the tool exists before any call does,
 			// so nothing about a verb's run is worth paying at registration.
 			const { runCard } = await import("./card/card-dispatch.ts");
