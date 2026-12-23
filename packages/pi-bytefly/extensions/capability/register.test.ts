@@ -9,7 +9,35 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { COMMANDS, contractText, hintFor, installLine, MAX_TOOL_HINTS, READ_TOOLS, readTools } from "./register.ts";
+import {
+	COMMANDS,
+	contractText,
+	environmentLine,
+	hintFor,
+	installLine,
+	MAX_TOOL_HINTS,
+	READ_TOOLS,
+	readTools,
+} from "./register.ts";
+
+describe("the environment line", () => {
+	test("names the non-git directory as still open to plan and todo", () => {
+		const line = environmentLine({ kind: "none" });
+		expect(line.startsWith("env      ")).toBe(true);
+		expect(line).toContain("plan and todo");
+		expect(line).toContain("team");
+	});
+
+	test("names the commit an unborn repository owes before worktree or landing", () => {
+		expect(environmentLine({ kind: "unborn" })).toContain("commit");
+	});
+
+	test("tells a linked worktree from the main checkout", () => {
+		expect(environmentLine({ kind: "repo" })).toContain("main checkout");
+		expect(environmentLine({ kind: "repo", inWorktree: true })).toContain("worktree");
+		expect(environmentLine({ kind: "repo", inWorktree: true })).not.toContain("main checkout");
+	});
+});
 
 describe("the contract", () => {
 	const text = contractText();

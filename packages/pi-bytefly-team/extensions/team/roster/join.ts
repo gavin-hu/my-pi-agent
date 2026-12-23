@@ -311,6 +311,14 @@ export interface MemberTools {
 	activate(ctx: ExtensionContext): Promise<void>;
 }
 
+/** What the tool list needs beyond the host and the session: whether this directory is a git repo. */
+export interface MemberToolsOptions {
+	/** Whether the working directory is inside a git repository: the round is offered there and nowhere else. */
+	hasGit: (ctx: ExtensionContext) => Promise<boolean>;
+	/** The tools membership decides; the round's own two unless a suite names another set. */
+	specs?: readonly MemberToolSpec[];
+}
+
 /**
  * The one place membership writes the model's tool list.
  *
@@ -318,12 +326,14 @@ export interface MemberTools {
  * `getActiveTools()`, derives the desired set and writes once only when that set differs. The
  * surviving order is kept; missing names are appended in the specs' order. Plan mode stays
  * authoritative — it is asked from the branch on every call, and nothing is activated while it is on.
+ * Outside a git repository the round is closed, so neither tool is offered, solo board included.
  */
 export function createMemberTools(
 	pi: Pick<ExtensionAPI, "getActiveTools" | "setActiveTools" | "getAllTools">,
 	session: JoinSession,
-	specs: readonly MemberToolSpec[] = MEMBER_TOOL_SPECS,
+	options: MemberToolsOptions,
 ): MemberTools {
+	const specs = options.specs ?? MEMBER_TOOL_SPECS;
 	const registered = (): Set<string> => new Set(pi.getAllTools().map((tool) => tool.name));
 	const write = (next: readonly string[]): void => {
 		const active = pi.getActiveTools();
@@ -332,11 +342,12 @@ export function createMemberTools(
 	};
 	return {
 		async sync(ctx) {
+			const git = await options.hasGit(ctx).catch(() => false);
 			const bus = busLoaded(pi);
-			const member = bus ? await onTeam(session, ctx).catch(() => false) : false;
+			const member = git && bus ? await onTeam(session, ctx).catch(() => false) : false;
 			const names = registered();
 			const planning = isPlanModeEnabled(ctx.sessionManager.getBranch());
-			const wanted = (spec: MemberToolSpec): boolean => (spec.solo && !bus) || member;
+			const wanted = (spec: MemberToolSpec): boolean => git && ((spec.solo && !bus) || member);
 			const active = pi.getActiveTools();
 			const drop = new Set(specs.filter((spec) => names.has(spec.name) && !wanted(spec)).map((spec) => spec.name));
 			const next = active.filter((name) => !drop.has(name));
@@ -350,6 +361,7 @@ export function createMemberTools(
 		},
 		async activate(ctx) {
 			if (isPlanModeEnabled(ctx.sessionManager.getBranch())) return;
+			if (!(await options.hasGit(ctx).catch(() => false))) return;
 			const names = registered();
 			const bus = busLoaded(pi);
 			const active = pi.getActiveTools();

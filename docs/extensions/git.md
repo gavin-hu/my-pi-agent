@@ -69,7 +69,9 @@ identity. And nothing that is not a verb: no `reset --hard`, `clean`, `stash`, `
 **What a call returns.** The command it ran (`$ git log --oneline …`) and git's output, or the stderr of a
 failure with `isError` set. A write also reports the `sha` it left `HEAD` at or the `branch` it moved.
 Output past 20 000 characters is cut with a marker. A tree verb is killed at 60 seconds, a network verb
-at 120, and a network verb never waits on a credential prompt.
+at 120, and a network verb never waits on a credential prompt. **Outside a repository** every verb refuses
+before git starts, with one sentence naming `read`, `grep`, `find` and `ls` — no process runs on a
+directory with no history.
 
 **The checkout.** `/worktree enter feature-auth` makes `<repo>/.pi/worktrees/feature-auth` on
 `worktree-feature-auth` and re-roots the session there: `read`, `write`, `edit`, `bash`, `grep`, `find`

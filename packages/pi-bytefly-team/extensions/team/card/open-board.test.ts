@@ -1,6 +1,6 @@
 /**
- * The board opener's repository seam: a supplied identity is never re-resolved and never spawns
- * git, and the board session forwards it to the store and the bus's root.
+ * The board opener's repository seam: the round is a git repository's, so a `fromGit: false` seam
+ * refuses with its sentence and spawns no git, while a supplied identity opens under it.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { teamNeedsGit } from "@gavin-hu/pi-bytefly/lib/record/team/open.ts";
 import { openBoardSession } from "./session.ts";
 import { openBoard } from "./door.ts";
 import { createDeferred } from "../round.ts";
@@ -57,19 +58,18 @@ describe("openBoard and openBoardSession repo seam", () => {
 		rmSync(base, { recursive: true, force: true });
 	});
 
-	test("openBoard accepts a fromGit: false seam and spawns no git", async () => {
+	test("openBoard refuses a fromGit: false seam with the git sentence and spawns no git", async () => {
 		const counting = fakePi();
 		const repo = { root: cwd, key: "e2e", fromGit: false };
-		const store = await openBoard(counting.pi, cwd, { agentDir, defer: createDeferred(), repo });
+		await expect(openBoard(counting.pi, cwd, { agentDir, defer: createDeferred(), repo })).rejects.toThrow(
+			teamNeedsGit(cwd),
+		);
 		expect(counting.calls).toBe(0);
-		expect(store.key).toBe("e2e");
-		expect(store.root()).toBe(cwd);
-		expect(store.dir).toBe(join(agentDir, "repos", "local-e2e", "team"));
 	});
 
-	test("openBoardSession forwards the seam to its store and bus directory", async () => {
+	test("openBoardSession forwards a supplied identity to its store and bus directory without spawning git", async () => {
 		const counting = fakePi();
-		const repo = { root: cwd, key: "e2e", fromGit: false };
+		const repo = { root: cwd, key: "e2e" };
 		const session = openBoardSession(counting.pi, { defer: createDeferred(), agentDir, repo });
 		const store = await session.store(cwd);
 		const busDir = await session.busDir(cwd);

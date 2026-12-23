@@ -16,20 +16,36 @@
  *   empty — every card gone, every claim free — so the open raises with the entry that stayed
  *   instead of answering a root it knows is incomplete.
  *
+ * The round is a git repository's: outside one the open raises with the one sentence every door
+ * repeats, and no door opens, joins, serves or writes. `plan`, `todo` and `goal` still work there.
+ *
  * Deferred by every caller (`await import()` at the open), so an entry's registration graph pays
  * nothing for it and a session that never touches the round loads none of it.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { shortenPath } from "../../base/text.ts";
 import { presenceDirFor } from "../board/path.ts";
 import { resolveEffectiveCwd } from "../../host/env.ts";
 import { adoptStoreDir } from "../store/adopt.ts";
 import { repoIdFor, repoKeyFor, storeIdOf } from "../store/repo-key.ts";
-import type { StoreRepo } from "../store/store-paths.ts";
+import { adoptPreGitStore, type StoreRepo } from "../store/store-paths.ts";
 import { type TeamPaths, adoptionSources, teamDirFor, teamPaths } from "./root.ts";
 
 /** The repository shape this body needs: what a caller may have resolved already. */
 export type TeamRepo = StoreRepo;
+
+/** Why the round refuses outside a git repository: one sentence, every door. */
+export function teamNeedsGit(cwd: string): string {
+	return `team requires a git repository: ${shortenPath(cwd)} is not inside one — run \`git init\` there, or open Pi in a git project.`;
+}
+
+/** Whether `cwd` is outside a git repository, and the one sentence refusing the round when it is. */
+export async function teamGitRefusal(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<string | undefined> {
+	const base = resolveEffectiveCwd(cwd);
+	const repo = await repoKeyFor(pi, base);
+	return repo.fromGit ? undefined : teamNeedsGit(base);
+}
 
 /** Where the round's state is, once it has been opened. */
 export interface TeamLocation {
@@ -69,8 +85,11 @@ export async function openTeamStore(
 ): Promise<TeamLocation> {
 	const base = resolveEffectiveCwd(cwd);
 	const repo = options.repo ?? (await repoKeyFor(pi, base));
-	// A seam that says `fromGit: false` is outside git by construction: no identity probe to spawn.
-	const id = storeIdOf(repo.fromGit === false ? {} : await repoIdFor(pi, base, repo), repo.key);
+	// A seam that says `fromGit: false` is outside git by construction: the round refuses there too.
+	if (repo.fromGit === false) throw new Error(teamNeedsGit(base));
+	const id = storeIdOf(await repoIdFor(pi, base, repo), repo.key);
+	// A board worked before `git init` lived under a `local-<pathKey>` root: carry it into this identity.
+	await adoptPreGitStore(agentDir, id, base, repo);
 	const dir = teamDirFor(agentDir, id);
 	for (const source of adoptionSources({ agentDir, id, key: repo.key })) {
 		const answer = await adoptStoreDir(source.from, dir, source.entries);

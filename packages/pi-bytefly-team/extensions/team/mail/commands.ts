@@ -187,6 +187,9 @@ export function registerCommands(
 	pi.registerCommand(COMMAND_NAME, {
 		description: "Open the bus board: sessions, unread mail, mail no record holds, and path claims",
 		handler: async (args, ctx) => {
+			const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+			const refused = await teamGitRefusal(pi, ctx.cwd);
+			if (refused !== undefined) return ctx.ui.notify(plainDoor(refused), "warning");
 			// One door and no words: an argument is answered with the keys and the board still opens,
 			// because a person who typed the old verb wanted this screen.
 			const typed = args.trim().split(/\s+/).filter(Boolean)[0];

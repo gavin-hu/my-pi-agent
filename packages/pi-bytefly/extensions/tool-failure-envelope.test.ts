@@ -5,13 +5,16 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { TSchema } from "typebox";
 import { Check, Errors } from "typebox/value";
 import type { GitResult } from "../lib/host/git/runner.ts";
 import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
-import { registerGitTool } from "./git/tool.ts";
+import { GIT_NOT_A_REPOSITORY, registerGitTool } from "./git/tool.ts";
 import { registerTools as registerWorktreeTools } from "./git/worktree/tools.ts";
 import { registerTools as registerGoalTools } from "./goal/tools.ts";
 import type { GoalRuntime } from "./goal/runtime.ts";
@@ -614,5 +617,38 @@ describe("git structured failure and output", () => {
 			exitCode: 1,
 			error: expect.stringContaining("refuses `main`"),
 		});
+	});
+
+	test("outside a git repository every verb refuses with no process spawned", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "pi-git-tool-"));
+		const previousRoot = process.env.PI_WORKTREE_ROOT;
+		const previousCheckout = process.env.PI_WORKTREE_MAIN;
+		delete process.env.PI_WORKTREE_ROOT;
+		delete process.env.PI_WORKTREE_MAIN;
+		try {
+			let calls = 0;
+			const { pi, tools } = capturePi(async () => {
+				calls += 1;
+				return { stdout: "", stderr: "", code: 0, killed: false };
+			});
+			registerGitTool(pi);
+			const result = await toolOf(tools, "git").execute("call", { action: "status" }, undefined, undefined, {
+				cwd: dir,
+			} as unknown as ExtensionContext);
+			expect(calls).toBe(0);
+			expect(result.isError).toBe(true);
+			expect(result.structuredContent).toEqual({
+				action: "status",
+				argv: [],
+				exitCode: 1,
+				error: GIT_NOT_A_REPOSITORY,
+			});
+		} finally {
+			if (previousRoot === undefined) delete process.env.PI_WORKTREE_ROOT;
+			else process.env.PI_WORKTREE_ROOT = previousRoot;
+			if (previousCheckout === undefined) delete process.env.PI_WORKTREE_MAIN;
+			else process.env.PI_WORKTREE_MAIN = previousCheckout;
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });

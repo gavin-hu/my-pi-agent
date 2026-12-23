@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: "Check a live Pi session and this package for what is broken or degraded: probe the roster, config, recall, board, sessions and worktrees, then the checkout's landing state, and return a read-only report — a mark per check, its finding condition, and up to three actions naming the fixing door. Use when a tool is missing or refusing, a card is stuck, or before a landing."
+description: "Check a live Pi session and this package for what is broken or degraded: probe the environment, roster, config, recall, board, sessions and worktrees, then the checkout's landing state, and return a read-only report — a mark per check, its finding condition, and up to three actions naming the fixing door. Use when a tool is missing or refusing, a card is stuck, or before a landing."
 compatibility: "Git for the repo half; the shell for the version probe, which a board round may close."
 ---
 

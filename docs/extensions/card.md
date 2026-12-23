@@ -105,6 +105,7 @@ every write, so it converges rather than serializing ([two machines, one store](
 
 ## Limits
 
+- **A git repository is the ground.** Outside one `card` is withdrawn, every card verb refuses with the round's sentence naming `git init`, and no store or page opens; `plan`, `todo` and `goal` still work there.
 - `done` is terminal: a card finished by mistake is dropped and re-added at a new number. Nothing prunes itself.
 - Ownership is a session id, not a lock. A card whose owner's record reads `gone` is pooled by the next start's
   sweep, whatever the card calls that owner; no record is not a session that stopped, and that waits for a person.
@@ -125,7 +126,7 @@ every write, so it converges rather than serializing ([two machines, one store](
 `team.wip` — `plan` (3), `execute` (5), `perOwner` (1), each clamped 1–20 — lives under `team`, beside
 `team.pen.authority`, `team.land.gate` and `team.land.mode` ([configuration](../configuration.md#team--the-rounds-settings)).
 A contract may record four delegation fields — `authority`, `deps`, `tests` and `paths`: authority clamps under the board's ceiling, the three check rules are `open`, `lead` or `closed`, and all four show in `card show` and the card dialog.
-Toggle `team` in `/bytefly` to close the round — the cards, the mail and the page are one entry since #1607, so `board` and `session-bus` are one-release aliases that still close the half each one owned. With no bus loaded the cards are the solo work list they have always been and `card` stays active; with the bus loaded and no team, `card` and `team` are inactive until `/team join <label>`, and no turn-start line or board side effect runs before the join (a stale call is refused with the join door).
+Toggle `team` in `/bytefly` to close the round — the cards, the mail and the page are one entry since #1607, so `board` and `session-bus` are one-release aliases that still close the half each one owned. With no bus loaded the cards are the solo work list they have always been and `card` stays active inside a git repository; with the bus loaded and no team, `card` and `team` are inactive until `/team join <label>`, and no turn-start line or board side effect runs before the join (a stale call is refused with the join door). Outside a git repository both tools are withdrawn on either build.
 
 ## Learn more
 
