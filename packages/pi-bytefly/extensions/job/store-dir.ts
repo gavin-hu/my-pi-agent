@@ -56,8 +56,10 @@ export async function jobsDir(
 	const agentDir = getAgentDir();
 	const base = resolveEffectiveCwd(cwd);
 	if (pi === undefined) {
-		const { repoKeyOf, repoStoreDir, storeIdOf } = await import("@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts");
-		return repoStoreDir(agentDir, storeIdOf({}, repoKeyOf(base)), JOBS_DIR_NAME);
+		const { projectRootOf, repoKeyOf, repoStoreDir, storeIdOf } = await import(
+			"@gavin-hu/pi-bytefly/lib/record/store/repo-key.ts"
+		);
+		return repoStoreDir(agentDir, storeIdOf({}, repoKeyOf(projectRootOf(base))), JOBS_DIR_NAME);
 	}
 	const { repoStoreDirFor } = await import("@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts");
 	return (

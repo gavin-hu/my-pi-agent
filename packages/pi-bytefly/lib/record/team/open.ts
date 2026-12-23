@@ -29,7 +29,7 @@ import { presenceDirFor } from "../board/path.ts";
 import { resolveEffectiveCwd } from "../../host/env.ts";
 import { adoptStoreDir } from "../store/adopt.ts";
 import { repoIdFor, repoKeyFor, storeIdOf } from "../store/repo-key.ts";
-import type { StoreRepo } from "../store/store-paths.ts";
+import { adoptPreGitStore, type StoreRepo } from "../store/store-paths.ts";
 import { type TeamPaths, adoptionSources, teamDirFor, teamPaths } from "./root.ts";
 
 /** The repository shape this body needs: what a caller may have resolved already. */
@@ -88,6 +88,8 @@ export async function openTeamStore(
 	// A seam that says `fromGit: false` is outside git by construction: the round refuses there too.
 	if (repo.fromGit === false) throw new Error(teamNeedsGit(base));
 	const id = storeIdOf(await repoIdFor(pi, base, repo), repo.key);
+	// A board worked before `git init` lived under a `local-<pathKey>` root: carry it into this identity.
+	await adoptPreGitStore(agentDir, id, base, repo);
 	const dir = teamDirFor(agentDir, id);
 	for (const source of adoptionSources({ agentDir, id, key: repo.key })) {
 		const answer = await adoptStoreDir(source.from, dir, source.entries);
