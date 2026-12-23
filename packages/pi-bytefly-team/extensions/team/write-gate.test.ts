@@ -78,9 +78,7 @@ describe("gateRefusal with worktreePremise", () => {
 	test("without the premise the path boundary still answers the write", () => {
 		const held = [card({ id: "4", lane: "execute" })];
 		expect(gateRefusal(held, { tool: "write", input: { path: "src/a.ts" } }, deps())).toBeUndefined();
-		expect(gateRefusal(held, { tool: "write", input: { path: "elsewhere/a.ts" } }, deps())).toContain(
-			"outside them",
-		);
+		expect(gateRefusal(held, { tool: "write", input: { path: "elsewhere/a.ts" } }, deps())).toContain("outside them");
 	});
 
 	test("several execute cards are named together", () => {
