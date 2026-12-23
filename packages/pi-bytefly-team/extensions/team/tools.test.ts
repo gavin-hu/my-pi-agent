@@ -1,0 +1,153 @@
+/**
+ * The round's two tools (`card`, `team`) against the pack's tool contract: prompt metadata on
+ * every channel, declared annotations, the sequential mode they both need, the two renderers, a
+ * parameter schema whose action enum and published fields match the shared verb tables both ways,
+ * and the description that is the table's own words rather than a second copy.
+ *
+ * Neither declares an `outputSchema`: both carry their state in `details` and return no
+ * `structuredContent` mirror, which is the contract's other arm. A future mirror has to declare
+ * the `error` field `tool-surface.test.ts` asks of every output schema, so that check lives here
+ * as a guard on whichever shape the tool ships.
+ */
+
+import { describe, expect, test } from "bun:test";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { CARD_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { CARD_VERBS, TEAM_VERBS, type Verbs, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
+import { CardParams } from "./card/params.ts";
+import type { BoardSession } from "./card/session.ts";
+import {
+	registerTools as registerMailTools,
+	TEAM_DESCRIPTION,
+	TEAM_GUIDELINES,
+	TEAM_SNIPPET,
+	TeamParams,
+} from "./mail/tools.ts";
+import type { BoardDeferred } from "./round.ts";
+import { CARD_DESCRIPTION, CARD_GUIDELINES, CARD_SNIPPET, registerTools as registerCardTools } from "./tools.ts";
+
+interface CapturedTool {
+	name: string;
+	label?: unknown;
+	description?: unknown;
+	promptSnippet?: unknown;
+	promptGuidelines?: unknown;
+	parameters?: { properties?: Record<string, { enum?: unknown }> };
+	outputSchema?: { properties?: Record<string, unknown> };
+	annotations?: Record<string, unknown>;
+	executionMode?: unknown;
+	exposure?: unknown;
+	defaultActive?: unknown;
+	renderCall?: unknown;
+	renderResult?: unknown;
+}
+
+function captureTools(): CapturedTool[] {
+	const tools: CapturedTool[] = [];
+	const pi = {
+		registerTool: (tool: CapturedTool) => {
+			tools.push(tool);
+		},
+		on: () => () => {},
+	} as unknown as ExtensionAPI;
+	registerCardTools(pi, {} as BoardSession, { defer: {} as BoardDeferred });
+	registerMailTools(pi, {} as Parameters<typeof registerMailTools>[1]);
+	return tools;
+}
+
+const tools = captureTools();
+const byName = new Map(tools.map((tool) => [tool.name, tool]));
+
+interface VerbCase {
+	name: string;
+	verbs: Verbs<string>;
+	params: unknown;
+	description: string;
+	snippet: string;
+	guidelines: readonly string[];
+}
+
+const CASES: readonly VerbCase[] = [
+	{
+		name: CARD_TOOL,
+		verbs: CARD_VERBS,
+		params: CardParams,
+		description: CARD_DESCRIPTION,
+		snippet: CARD_SNIPPET,
+		guidelines: CARD_GUIDELINES,
+	},
+	{
+		name: TEAM_TOOL,
+		verbs: TEAM_VERBS,
+		params: TeamParams,
+		description: TEAM_DESCRIPTION,
+		snippet: TEAM_SNIPPET,
+		guidelines: TEAM_GUIDELINES,
+	},
+];
+
+describe("the round's tool surface", () => {
+	test("registers card and team once each", () => {
+		expect(tools.map((tool) => tool.name).sort()).toEqual([CARD_TOOL, TEAM_TOOL].sort());
+	});
+
+	for (const toolCase of CASES) {
+		describe(toolCase.name, () => {
+			const tool = byName.get(toolCase.name);
+			if (tool === undefined) throw new Error(`${toolCase.name} was not registered`);
+
+			test("has prompt metadata on every channel, from the table", () => {
+				expect(typeof tool.label === "string" && tool.label.trim() !== "").toBe(true);
+				expect(tool.description).toBe(toolCase.description);
+				expect(String(tool.description)).toContain(verbHelp(toolCase.verbs));
+				expect(tool.promptSnippet).toBe(toolCase.snippet);
+				expect(tool.promptGuidelines).toEqual([...toolCase.guidelines]);
+				expect(String(tool.promptSnippet).trim()).not.toBe("");
+				expect(toolCase.guidelines.length).toBeGreaterThan(0);
+				for (const guideline of toolCase.guidelines) expect(guideline.trim()).not.toBe("");
+			});
+
+			test("declares the annotations the permission surface reads", () => {
+				expect(typeof tool.annotations).toBe("object");
+				expect(tool.annotations).not.toBeNull();
+				expect(typeof tool.annotations?.readOnlyHint).toBe("boolean");
+				expect(typeof tool.annotations?.openWorldHint).toBe("boolean");
+				expect(typeof tool.annotations?.destructiveHint).toBe("boolean");
+			});
+
+			test("runs sequentially, is registered inactive, and owns both renderers", () => {
+				expect(tool.executionMode).toBe("sequential");
+				expect(tool.defaultActive).toBe(false);
+				expect(tool.exposure).toBeUndefined();
+				expect(typeof tool.renderCall).toBe("function");
+				expect(typeof tool.renderResult).toBe("function");
+			});
+
+			test("publishes the verb table's actions and fields, both ways", () => {
+				const properties = tool.parameters?.properties ?? {};
+				const actions = properties.action?.enum;
+				expect(actions).toEqual([...toolCase.verbs.actions]);
+				const published = new Set(Object.keys(properties).filter((key) => key !== "action"));
+				const claimed = new Set(Object.values(toolCase.verbs.fields).flat());
+				expect([...claimed].filter((field) => !published.has(field))).toEqual([]);
+				expect([...published].filter((field) => !claimed.has(field))).toEqual([]);
+			});
+
+			test("declares an error field if it ever carries an output mirror", () => {
+				if (tool.outputSchema === undefined) return;
+				expect("error" in (tool.outputSchema.properties ?? {})).toBe(true);
+			});
+		});
+	}
+
+	test("both schemas publish one flat object", () => {
+		for (const toolCase of CASES) {
+			const parameters = byName.get(toolCase.name)?.parameters as { type?: unknown } | undefined;
+			expect(parameters?.type, toolCase.name).toBe("object");
+			const fields = Object.keys(
+				(byName.get(toolCase.name)?.parameters as { properties?: Record<string, unknown> }).properties ?? {},
+			);
+			expect(fields.length, toolCase.name).toBeGreaterThan(1);
+		}
+	});
+});
