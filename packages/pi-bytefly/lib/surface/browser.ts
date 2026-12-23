@@ -53,6 +53,7 @@ export function browserCommand(
 export interface LauncherChild {
 	on(event: "error", listener: (error: Error) => void): unknown;
 	on(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
+	on(event: "spawn", listener: () => void): unknown;
 }
 
 /** A launcher seam; the default spawns the command detached so the tab outlives the session. */
