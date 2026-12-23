@@ -26,6 +26,7 @@ import {
 import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { GIT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
+import { GitToolResult, toGitStructured } from "./result.ts";
 
 /** A revision token the schema accepts: no leading `-`, no whitespace, no shell punctuation. */
 const GIT_REF_PATTERN = "^[A-Za-z0-9_./@^~{}+:=][A-Za-z0-9_./@^~{}+:=,-]*$";
@@ -192,6 +193,7 @@ export function registerGitTool(pi: ExtensionAPI): void {
 		promptSnippet: GIT_SNIPPET,
 		promptGuidelines: GIT_GUIDELINES,
 		parameters: GitParams,
+		outputSchema: GitToolResult,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 		executionMode: "sequential",
 		async execute(_toolCallId, params, signal, _onUpdate, ctx) {
@@ -219,9 +221,11 @@ export function registerGitTool(pi: ExtensionAPI): void {
 			});
 			const { text, isError } = formatGitResult(argv, result);
 			const moved = isError ? {} : await movedRef(run, args, cwd);
+			const details: GitDetails = { action: args.action, argv, exitCode: result.code, ...moved };
 			return {
 				content: [{ type: "text", text }],
-				details: { action: args.action, argv, exitCode: result.code, ...moved } satisfies GitDetails,
+				details,
+				structuredContent: toGitStructured(details),
 				...(isError ? { isError: true } : {}),
 			};
 		},
@@ -230,9 +234,11 @@ export function registerGitTool(pi: ExtensionAPI): void {
 
 /** One refusal as the tool answers it: no command ran, and the sentence is the whole result. */
 function refused(args: GitArgs, text: string) {
+	const details: GitDetails = { action: args.action, argv: [], exitCode: 1 };
 	return {
 		content: [{ type: "text" as const, text }],
-		details: { action: args.action, argv: [] as string[], exitCode: 1 } satisfies GitDetails,
+		details,
+		structuredContent: toGitStructured(details),
 		isError: true,
 	};
 }
