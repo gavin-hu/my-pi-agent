@@ -13,11 +13,12 @@
  * pays nothing for this file.
  */
 
-import { cp, mkdir, rename, rm } from "node:fs/promises";
-import { dirname } from "node:path";
+import { cp, mkdir, readdir, rename, rm } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { present } from "../../host/files.ts";
-import { type RepoKey, repoIdFor, repoKeyFor, repoStoreDir, storeIdOf } from "./repo-key.ts";
+import { adoptStoreDir } from "./adopt.ts";
+import { preGitPathKeys, type RepoKey, repoIdFor, repoKeyFor, repoStoreDir, reposRoot, storeIdOf } from "./repo-key.ts";
 
 /**
  * The repository shape a store needs: where it is, its key, and whether git answered.
@@ -72,6 +73,33 @@ export async function migrateStoreDir(from: string, to: string): Promise<Migrati
 	}
 }
 
+/**
+ * Carry a pre-git store from `repos/local-<pathKey>/` into the identity this checkout answers to now.
+ *
+ * A project planned before `git init` (or in a subdirectory of one, before the project root anchored
+ * it) filed every concept under a `local-<key>` root. The keys it could have been filed under are
+ * tried in order; an entry the destination already holds stays where it is, so adoption never
+ * overwrites state the git identity already earned. Idempotent: a moved entry leaves no source root
+ * behind, and a second call finds nothing to carry.
+ */
+export async function adoptPreGitStore(agentDir: string, id: string, cwd: string, repo: StoreRepo): Promise<void> {
+	const root = reposRoot(agentDir);
+	const to = join(root, id);
+	for (const pathKey of preGitPathKeys(cwd, repo)) {
+		if (`local-${pathKey}` === id) continue;
+		const from = join(root, `local-${pathKey}`);
+		if (!(await present(from))) continue;
+		let entries: string[];
+		try {
+			entries = await readdir(from);
+		} catch {
+			continue;
+		}
+		if (entries.length === 0) continue;
+		await adoptStoreDir(from, to, [...entries].sort());
+	}
+}
+
 /** Where one concept's store lives for a working directory, once it is resolved. */
 export interface StoreLocation {
 	/** The directory the store is filed in: `<agent-dir>/repos/<id>/<concept>`. */
@@ -111,6 +139,8 @@ export async function repoStoreDirFor(
 	// A seam that says `fromGit: false` is outside git by construction: no identity probe to spawn.
 	const id = storeIdOf(repo.fromGit === false ? {} : await repoIdFor(pi, cwd, repo), repo.key);
 	const dir = repoStoreDir(agentDir, id, concept);
+	// Before the flat-layout move: a pre-git root is a sibling of the destination, not a legacy spelling of it.
+	await adoptPreGitStore(agentDir, id, cwd, repo);
 	await migrateStoreDir(legacy(repo), dir);
 	return { dir, id, repo };
 }

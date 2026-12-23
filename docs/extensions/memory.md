@@ -45,8 +45,10 @@ first and never droppable, the fact next, the status last and gone once it expir
 **The stores.** The global file is `~/.pi/agent/memory.md`. The project store is
 `~/.pi/agent/repos/<repo-id>/memory.md`, with the rest of the repository's state, so a
 subdirectory, every worktree and a second machine read the same file; it is read and written
-only while the project is trusted. Either store is written owner-only (`0600`), because a note
-is instruction the next session trusts.
+only while the project is trusted. Outside git the identity is the project root (the nearest
+ancestor naming a project marker), and a store filed under a pre-git `local-<pathKey>` root is
+carried into the git identity on the first open after `git init`. Either store is written
+owner-only (`0600`), because a note is instruction the next session trusts.
 
 **The record.** One bullet, human text first, machine fields in one trailing comment — the **last**
 comment on the line, opened with a field — so a note may quote an opener and keep its `id` and `key`:

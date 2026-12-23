@@ -22,12 +22,12 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, WATCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { type Failure, repair } from "./missing.ts";
 import { refusal } from "./packet.ts";
-import { contractText, hintFor } from "./register.ts";
+import { contractText, environmentLine, hintFor } from "./register.ts";
 import { fragmentOf } from "./shape.ts";
 
 /** The custom type the injected index carries, so a stale copy can be pruned and a quotation kept. */
@@ -46,9 +46,28 @@ interface State {
 export default function capability(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("capability")) return;
 	let state: State = { gate: true, snippets: false };
+	/**
+	 * The environment line, kept only while the answer is a commit-bearing repository: an unborn or
+	 * non-git directory may become a repository mid-session, so those are asked again next turn.
+	 */
+	let envCache: { root: string; line: string } | undefined;
+	const environmentFor = async (ctx: { cwd: string }): Promise<string> => {
+		const root = resolveEffectiveCwd(ctx.cwd);
+		if (envCache !== undefined && envCache.root === root) return envCache.line;
+		try {
+			const { repoStateFor } = await import("@gavin-hu/pi-bytefly/lib/host/git/read.ts");
+			const found = await repoStateFor(pi, root);
+			const line = environmentLine(found);
+			envCache = found.kind === "repo" ? { root, line } : undefined;
+			return line;
+		} catch {
+			return "env      unknown";
+		}
+	};
 
 	pi.on("session_start", () => {
 		state = { gate: true, snippets: false };
+		envCache = undefined;
 	});
 
 	pi.on("tool_call", (event, ctx) => {
@@ -101,9 +120,12 @@ export default function capability(pi: ExtensionAPI): void {
 	});
 
 	// The index is one message per session, so the model has the roster before it reaches for a shell.
-	pi.on("before_agent_start", () => {
+	pi.on("before_agent_start", async (_event, ctx) => {
 		if (!state.gate) return undefined;
-		return { message: { customType: CAPABILITY_CONTEXT_TYPE, content: contractText(), display: false } };
+		const env = await environmentFor(ctx);
+		return {
+			message: { customType: CAPABILITY_CONTEXT_TYPE, content: `${contractText()}\n${env}`, display: false },
+		};
 	});
 
 	// `before_agent_start` injects one per session; a `/resume` replays the old ones, so keep the newest.
@@ -131,7 +153,8 @@ export default function capability(pi: ExtensionAPI): void {
 				return;
 			}
 			const how = `gate ${state.gate ? "on" : "off"}, snippets ${state.snippets ? "allowed" : "refused"}`;
-			const text = state.gate ? `${how}\n\n${contractText()}` : how;
+			const env = await environmentFor(ctx);
+			const text = state.gate ? `${how}\n${env}\n\n${contractText()}` : `${how}\n${env}`;
 			ctx.ui.notify(text, "info");
 		},
 	});

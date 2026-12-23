@@ -441,6 +441,56 @@ export async function currentBranch(runGit: RunGit, cwd: string): Promise<string
 	return branch === "HEAD" ? undefined : branch;
 }
 
+/** What a working directory is as far as git can say: outside a repository, inside one with no commit, or a repository. */
+export type RepoStateKind = "none" | "unborn" | "repo";
+
+/** The repository facts a tool, a hint or a capability line branches on. */
+export interface RepoState {
+	kind: RepoStateKind;
+	/** The checkout's root; absent when the directory is outside a repository. */
+	root?: string;
+	/** The branch HEAD names, absent when detached or outside a repository. */
+	branch?: string;
+	/** Whether the tree is one of the repository's linked worktrees rather than its main checkout. */
+	inWorktree?: boolean;
+}
+
+/**
+ * The state of `cwd`'s repository in one read: outside, unborn, or a commit-bearing repository.
+ *
+ * Outside a repository no process is spawned — the probe is the filesystem walk
+ * {@link insideRepository} already does. A failed inner read leaves the kind at the only safe
+ * answer, which is why every field but `kind` is optional.
+ */
+export async function repoState(runGit: RunGit, cwd: string): Promise<RepoState> {
+	if (!insideRepository(cwd)) return { kind: "none" };
+	const root = await repoRoot(runGit, cwd);
+	if (root === undefined) return { kind: "none" };
+	const [committed, branch, dir, common] = await Promise.all([
+		hasCommits(runGit, cwd),
+		currentBranch(runGit, cwd),
+		gitDir(runGit, cwd),
+		gitCommonDir(runGit, cwd),
+	]);
+	const inWorktree = dir !== undefined && common !== undefined && resolve(dir) !== resolve(common);
+	return {
+		kind: committed ? "repo" : "unborn",
+		root,
+		...(branch === undefined ? {} : { branch }),
+		...(inWorktree ? { inWorktree: true } : {}),
+	};
+}
+
+/** The same state over a host: zero spawn outside a repository, and no throw for a failed read. */
+export async function repoStateFor(pi: Pick<ExtensionAPI, "exec">, cwd: string): Promise<RepoState> {
+	if (!insideRepository(cwd)) return { kind: "none" };
+	try {
+		return await repoState(createExecRunner(pi), cwd);
+	} catch {
+		return { kind: "unborn" };
+	}
+}
+
 /**
  * How far the branch is from the commit it tracks.
  *

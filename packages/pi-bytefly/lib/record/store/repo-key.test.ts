@@ -6,11 +6,11 @@
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { repoIdFor, repoKeyFor, repoKeyOf } from "./repo-key.ts";
+import { projectRootOf, repoIdFor, repoKeyFor, repoKeyOf } from "./repo-key.ts";
 import { repoStoreDirFor } from "./store-paths.ts";
 
 type Pi = Pick<ExtensionAPI, "exec">;
@@ -115,5 +115,44 @@ describe("repository key memo", () => {
 		expect(located.id).toBe("local-e2e");
 		expect(located.dir).toBe(join(agentDir, "repos", "local-e2e", "plans"));
 		expect(calls).toHaveLength(0);
+	});
+
+	test("projectRootOf anchors a nested directory at the nearest project marker", () => {
+		const project = join(base, "project");
+		const sub = join(project, "src", "deep");
+		mkdirSync(sub, { recursive: true });
+		writeFileSync(join(project, "package.json"), "{}");
+		expect(projectRootOf(sub)).toBe(project);
+		expect(projectRootOf(join(base, "lone"))).toBe(join(base, "lone"));
+	});
+
+	test("repoKeyFor outside git addresses the project root from a subdirectory, with no git spawn", async () => {
+		const project = join(outside, "project");
+		const sub = join(project, "src");
+		mkdirSync(sub, { recursive: true });
+		writeFileSync(join(project, "package.json"), "{}");
+		const plain = fakePi(project);
+		const answer = await repoKeyFor(plain.pi, sub);
+		expect(answer.fromGit).toBe(false);
+		expect(answer.root).toBe(project);
+		expect(answer.key).toBe(repoKeyOf(project));
+		expect(plain.calls).toHaveLength(0);
+	});
+
+	test("repoStoreDirFor carries a pre-git store from its project root into the git identity", async () => {
+		const agentDir = join(base, "agent");
+		const project = join(base, "adopted");
+		mkdirSync(project, { recursive: true });
+		writeFileSync(join(project, "package.json"), "{}");
+		const oldKey = repoKeyOf(realpathSync.native(project));
+		const oldRoot = join(agentDir, "repos", `local-${oldKey}`);
+		mkdirSync(join(oldRoot, "plans"), { recursive: true });
+		writeFileSync(join(oldRoot, "plans", "p.md"), "# P\n");
+		mkdirSync(join(project, ".git"), { recursive: true });
+		const { pi } = fakePi(project, { remote: "git@host:owner/repo.git" });
+		const located = await repoStoreDirFor(pi, project, agentDir, "plans", () => join(base, "legacy-plans"));
+		expect(located.id.startsWith("local-")).toBe(false);
+		expect(readFileSync(join(located.dir, "p.md"), "utf8")).toBe("# P\n");
+		expect(existsSync(oldRoot)).toBe(false);
 	});
 });

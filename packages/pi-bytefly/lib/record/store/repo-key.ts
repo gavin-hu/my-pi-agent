@@ -5,8 +5,8 @@
  * claims, `plan` its plans — and both must resolve the same key from any
  * worktree, so a plan approved in `.pi/worktrees/x` is the same plan from the
  * main checkout. The key is the repository's *common* git directory, which every
- * worktree of that repository shares; outside a repository the working directory
- * is the identity.
+ * worktree of that repository shares; outside a repository the project root is the
+ * identity — the nearest ancestor naming a project marker, else the working directory.
  *
  * Hashing keeps a mail directory, a claims directory, and a plans directory short
  * enough to read and safe on every filesystem, while staying unique per
@@ -14,8 +14,9 @@
  */
 
 import { createHash } from "node:crypto";
-import { realpathSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { resolveEffectiveCwd } from "../../host/env.ts";
 import type { RepoHint } from "../../host/git/read.ts";
@@ -45,9 +46,29 @@ function canonical(value: string): string {
 	}
 }
 
+/** The files that mark a project root outside git, in the order a directory is tested for them. */
+export const PROJECT_MARKERS = [".pi/bytefly.json", "package.json", "pyproject.toml", "Cargo.toml", "go.mod"] as const;
+
+/**
+ * The project root containing `cwd` when git does not answer: the nearest ancestor naming a
+ * {@link PROJECT_MARKERS} file, else `cwd` itself. The walk stops at the home directory and at the
+ * filesystem root, so a session below neither walks all the way up.
+ */
+export function projectRootOf(cwd: string): string {
+	const start = resolve(cwd);
+	const home = canonical(homedir());
+	let dir = start;
+	for (;;) {
+		if (PROJECT_MARKERS.some((marker) => existsSync(join(dir, marker)))) return dir;
+		const parent = dirname(dir);
+		if (parent === dir || dir === home) return start;
+		dir = parent;
+	}
+}
+
 /** A resolved repository identity. */
 export interface RepoKey {
-	/** Absolute repository root, or `cwd` when git did not answer. */
+	/** Absolute repository root, or the project root when git did not answer. */
 	root: string;
 	/** The shared key, derived from the common git directory. */
 	key: string;
@@ -129,9 +150,25 @@ function memoKey(cwd: string, hint: RepoHint | undefined): string {
 	return `${canonical(cwd)}\u0000${mode}`;
 }
 
-/** The identity outside a repository, or when a seam said `fromGit: false`. */
+/** The identity outside a repository, or when a seam said `fromGit: false`: its project root. */
 function noGitKey(cwd: string): RepoKey {
-	return { root: cwd, key: repoKeyOf(cwd), settingsRoot: cwd, fromGit: false };
+	const root = projectRootOf(cwd);
+	return { root, key: repoKeyOf(root), settingsRoot: root, fromGit: false };
+}
+
+/**
+ * The keys a store could have been filed under before this checkout was a project at a stable root:
+ * the working directory itself, the repository's root and settings root, and the root's project marker.
+ *
+ * A pre-git store lives at `repos/local-<key>/`; adoption tries each of these against the git identity
+ * so a plan written before `git init` is not stranded under the directory it happened to be written in.
+ */
+export function preGitPathKeys(
+	cwd: string,
+	repo: Pick<RepoKey, "root"> & Partial<Pick<RepoKey, "settingsRoot">>,
+): string[] {
+	const roots = [cwd, repo.root, repo.settingsRoot ?? repo.root, projectRootOf(repo.root)];
+	return [...new Set(roots.map((path) => repoKeyOf(path)))];
 }
 
 /**

@@ -38,7 +38,13 @@ Capabilities: use a tool before a shell command.
 refused  a program or a whole-disk walk in bash: -c · -e · heredoc · sed -i · curl|sh · npx without a version · find /
 missing  ask with `question`, naming the install: magick · ffmpeg · jq · pandoc · 7z · tesseract · rg · gh · sqlite3 · gs · shellcheck · dot
 escape   /capability snippets (allow a fragment this session) · /capability off (stop the gate)
+env      repository · main checkout
 ```
+
+The last line is the environment line: `none — plan and todo still work; team, worktree and git history are closed`,
+`unborn — make a commit before worktree or landing`, `repository · main checkout` or `repository · worktree`.
+It is asked of the directory, refreshed next turn while the directory is outside a repository or has no commit
+yet, and `/capability` prints it beside the gate state.
 
 It names no tool, on purpose: the list of what a session can do is Pi's own tool
 block, and a copy kept here drifts. A *refusal* names tools because it asks first —
@@ -101,6 +107,19 @@ name, and `convert.exe` on Windows converts disks), and every runtime.
 The command: `/capability` prints the state and the block, `on` and `off` move
 the gate, `snippets` allows a fragment for the rest of the session. Nothing is
 stored: the state is the session's, so a `/resume` starts with the gate on.
+
+## Environments
+
+The `env` line is the summary; this is what each environment allows and what names its door.
+
+| Environment | Works | Refuses, and what it names |
+|---|---|---|
+| A directory outside git | readers, `write`/`edit`, bash, `plan`, `todo`, `goal`, `memory`, conversation `/rewind`, `question`, subagent, `job`/`watch` | every `team`/`card` door (one sentence naming `git init`), `worktree`, `codebase` reviews, git code snapshots, and every `git` verb (one sentence naming the readers, with no process started) |
+| A git repository with no commit | the above plus `team` join and cards | `worktree enter` (a commit to branch from) and a landing, until `git commit` |
+| A repository's main checkout | everything, including `team` and `card` | `card take` adds a tree line naming `worktree enter`; review and landing refuse work with no branch or commit past the base |
+| A linked worktree | everything, with relative paths re-rooted | `git switch`/`branch` are refused while isolated; shell forms that leave the tree are best-effort |
+| No UI (`print`/`json`) | tools and reads | `question`, plan confirm/present, and a missing program's ask return `unavailable` |
+| A missing program or no `serve` | the rest | `capability` names the install line; `codebase` and plan browser pages name the switch or the local browser |
 
 ## Limits
 
