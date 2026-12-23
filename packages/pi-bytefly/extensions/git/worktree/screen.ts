@@ -17,6 +17,7 @@
 import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { sanitizeUntrustedLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { modeRefusal } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
 import type { SessionMode } from "@gavin-hu/pi-bytefly/lib/host/mode-state.ts";
 import type { ScreenHint, ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
@@ -133,21 +134,26 @@ export class WorktreeListComponent extends DockListScreen<WorktreeRow> {
 			selected,
 			glyph: glyph.char,
 			glyphRole: glyph.role,
-			label: row.name,
+			label: sanitizeUntrustedLine(row.name),
 			labelRole: selected ? "accent" : "label",
-			trailing: rowMarks(row),
+			trailing: sanitizeUntrustedLine(rowMarks(row)),
 			trailingRole: row.current ? "accent" : "faint",
 		});
 	}
 
 	protected detailBlock(row: WorktreeRow): string[] {
-		const lines = [`${row.path}  ${row.branch ?? "(detached)"}`];
+		const lines = [
+			`${sanitizeUntrustedLine(row.path)}  ${row.branch === undefined ? "(detached)" : sanitizeUntrustedLine(row.branch)}`,
+		];
 		const active = this.view.active;
 		// The gaps are the same rules `/worktree` status and `doctor` report: a gap
 		// the user cannot see is a gap they cannot weigh.
 		if (row.current && active) {
-			lines.push(`base: ${active.baseRef} (${active.baseRefMode})    main: ${active.repoRoot}`);
-			if (this.view.gaps.length > 0) lines.push("Not isolated:", ...gapLines(this.view.gaps));
+			lines.push(
+				`base: ${sanitizeUntrustedLine(active.baseRef)} (${sanitizeUntrustedLine(active.baseRefMode)})    main: ${sanitizeUntrustedLine(active.repoRoot)}`,
+			);
+			if (this.view.gaps.length > 0)
+				lines.push("Not isolated:", ...gapLines(this.view.gaps).map((line) => sanitizeUntrustedLine(line)));
 		}
 		return lines;
 	}
@@ -159,7 +165,8 @@ export class WorktreeListComponent extends DockListScreen<WorktreeRow> {
 		const ahead = rows.filter((row) => (row.status?.ahead ?? 0) > 0).length;
 		if (ahead > 0) cells.push(paint(this.theme, "accent", `${ahead} ahead`));
 		const inactive = this.view.inactiveOverrides;
-		if (inactive.length > 0) cells.push(paint(this.theme, "warn", `not isolated: ${inactive.join(", ")}`));
+		if (inactive.length > 0)
+			cells.push(paint(this.theme, "warn", `not isolated: ${inactive.map(sanitizeUntrustedLine).join(", ")}`));
 		return cells;
 	}
 
@@ -179,7 +186,10 @@ export class WorktreeListComponent extends DockListScreen<WorktreeRow> {
 	}
 
 	protected detailFor(row: WorktreeRow): DetailContents {
-		const lines = [`path    ${row.path}`, `branch  ${row.branch ?? "(detached)"}`];
+		const lines = [
+			`path    ${sanitizeUntrustedLine(row.path)}`,
+			`branch  ${row.branch === undefined ? "(detached)" : sanitizeUntrustedLine(row.branch)}`,
+		];
 		const status = row.status;
 		if (!status) {
 			lines.push("state   entered by path; this session does not manage it");
@@ -220,7 +230,11 @@ export class WorktreeListComponent extends DockListScreen<WorktreeRow> {
 				);
 			}
 		}
-		return { title: row.name, lines, subtitle: row.branch ?? row.path };
+		return {
+			title: sanitizeUntrustedLine(row.name),
+			lines,
+			subtitle: sanitizeUntrustedLine(row.branch ?? row.path),
+		};
 	}
 
 	protected handleVerb(key: string, row: WorktreeRow | undefined): void {
