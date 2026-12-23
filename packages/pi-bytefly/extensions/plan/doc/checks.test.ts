@@ -7,8 +7,17 @@
  */
 
 import { describe, expect, test } from "bun:test";
+import { LEDGER_SCHEMA, renderLedger } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { sectionProblems } from "./contract.ts";
-import { checkMarks, extractChecks } from "./projections.ts";
+import {
+	checkMarks,
+	extractChecks,
+	judgedClaimTexts,
+	planChecks,
+	unprovenClaimTexts,
+	unprovenSummary,
+} from "./projections.ts";
+import { claimDigest } from "./sum.ts";
 
 /** A plan body holding one `## Verification` section. */
 function body(list: string): string {
@@ -109,6 +118,39 @@ describe("the command a claim names", () => {
 
 	test("an empty command matches nothing", () => {
 		expect(checkMarks(body("- [ ] One — run: `bun test`\n"), "   ")).toEqual([]);
+	});
+});
+
+describe("the checks in words", () => {
+	const VERIFICATION = "- [ ] One — run: `bun test`\n- [ ] Two — judged";
+	const planText = (closed?: string[]): string =>
+		`# A plan\n\n## Verification\n\n${VERIFICATION}\n\n${renderLedger({
+			schema: LEDGER_SCHEMA,
+			revision: 1,
+			sections: {},
+			deviations: [],
+			...(closed === undefined ? {} : { closed: { at: "2026-12-05T12:00:00.000Z", unproven: closed } }),
+		})}`;
+
+	test("lists the checks and the ones a person judges", () => {
+		const content = planText();
+		expect(planChecks(content)).toEqual([{ claim: "One", run: "bun test" }, { claim: "Two" }]);
+		expect(judgedClaimTexts(content)).toEqual(["Two"]);
+	});
+
+	test("names unproven claims from the close's digests", () => {
+		expect(unprovenClaimTexts(planText([claimDigest("Two")]))).toEqual(["Two"]);
+	});
+
+	test("names unticked claims when no close has run, and an unknown digest as itself", () => {
+		expect(unprovenClaimTexts(planText())).toEqual(["One", "Two"]);
+		expect(unprovenClaimTexts(planText(["a1b2c3d"]))).toEqual(["a1b2c3d"]);
+	});
+
+	test("states the close's unproven checks in their own words, and every check proven when none", () => {
+		expect(unprovenSummary([claimDigest("Two")], ["Two"])).toBe('1 check unproven: "Two"');
+		expect(unprovenSummary([], [])).toBe("every check proven");
+		expect(unprovenSummary(["a1b2c3d", "d4e5f60"], ["Two", "Three"])).toBe('2 checks unproven: "Two"; "Three"');
 	});
 });
 

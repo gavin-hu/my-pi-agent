@@ -16,7 +16,7 @@ import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-codi
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { GOAL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { mergeSummary, setsGoal, TICK_CALL } from "../format.ts";
-import { readPlanDocument } from "../doc/projections.ts";
+import { judgedClaimTexts, readPlanDocument } from "../doc/projections.ts";
 import { planTitle, type StoredPlan } from "../plans.ts";
 import type { PlanRuntime } from "../runtime.ts";
 import { firstTextLine } from "./nested.ts";
@@ -63,6 +63,13 @@ export async function signApproved(
 					.map((step, index) => `${index + 1}. [${step.status === "completed" ? "x" : " "}] ${step.content}`)
 					.join("\n")}`
 			: "";
+	const judged = judgedClaimTexts(stamped.content);
+	const judgedListing =
+		judged.length > 0
+			? `\n\nThese checks are yours to judge when the work is done:\n${judged
+					.map((claim, index) => `${index + 1}. ${claim}`)
+					.join("\n")}`
+			: "";
 	const tail =
 		steps.length === 0
 			? " The plan has no steps to record."
@@ -79,7 +86,7 @@ export async function signApproved(
 				: "";
 	return {
 		plan: stamped,
-		summary: `Plan approved. Plan mode is off and write access is restored. The plan file ${stamped.relativePath} is the source of truth; follow its steps.${tail}${goalNote}${listing}`,
+		summary: `Plan approved. Plan mode is off and write access is restored. The plan file ${stamped.relativePath} is the source of truth; follow its steps.${tail}${goalNote}${listing}${judgedListing}`,
 	};
 }
 

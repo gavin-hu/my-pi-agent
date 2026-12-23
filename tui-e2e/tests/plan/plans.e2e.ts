@@ -57,6 +57,8 @@ test("opens the lane list, reads a plan without signing keys, and deletes only a
 			await session.expectText("Alpha plan");
 
 			await session.press("Enter");
+			await session.waitText("Where do you want to view it?");
+			await session.press("Enter");
 			await session.waitText("Plan · alpha-plan");
 			await session.expectText("The change lands.");
 			await session.expectText("Esc back");
@@ -70,6 +72,17 @@ test("opens the lane list, reads a plan without signing keys, and deletes only a
 			await session.press("Escape");
 			await session.waitText("Plans · Unsigned");
 			await session.expectText("Alpha plan");
+
+			// `v` asks for the view surface again, then the list returns; the remembered terminal
+			// surface lets the next Enter skip the question.
+			await session.press("v");
+			await session.waitText("Where do you want to view it?");
+			await session.press("Enter");
+			await session.waitText("Plans · Unsigned");
+			await session.press("Enter");
+			await session.waitText("Plan · alpha-plan");
+			await session.press("Escape");
+			await session.waitText("Plans · Unsigned");
 
 			await session.press("d");
 			await session.waitText("? y/N");

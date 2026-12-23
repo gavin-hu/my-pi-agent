@@ -55,7 +55,8 @@ and its effort in S, M, or L; the priority order decides, not the label.
 ## Limits
 
 - It starts nothing: the reply ends by asking which item to take, and the handoff
-  (plan mode, a todo list, the project's check) happens only after you answer.
+  (planning, isolation, and commits per the project's own instructions, plus the
+  project's check) happens only after you answer.
 - A candidate needs one concrete artifact — a path with line numbers, a command's
   output, a diff hunk, or a failing test name — or it is dropped.
 - It invents no work; an empty list with what was checked is a valid answer.

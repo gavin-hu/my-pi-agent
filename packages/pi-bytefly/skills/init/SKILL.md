@@ -88,7 +88,8 @@ read as a `## Risks` line.
 `## Goal` (what lands, then `— not-doing:` lines); `## Context` (the sheet, the set row it
 derived, each answer's use, `— files: ~ \`<path>\`` — `+` new, `−` removed — and the draft or
 a fenced before/after diff); optional `## Alternatives` (chosen `over` rejected — because);
-`## Rules` (invariants or `— none: why`); `## Contracts` (the `D` rules, one bullet each, or `— none: why`);
+`## Rules` (the `D` rules the draft relies on, one bullet each, or `— none: why`);
+`## Contracts` (data shapes or interfaces the draft commits to, or `— none: why`);
 `## Risks` (each `— guard: <guard>`, or `— none: why`); `## Verification` (a `- [ ]` claim
 each ending `— run: \`<command>\`` or `— judged`: every command and path traced to `path:line`,
 the `gates` row's test run when it resolved, the read-back equal to the draft; optional

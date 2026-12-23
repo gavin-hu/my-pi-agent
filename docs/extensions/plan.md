@@ -10,11 +10,12 @@ In the plan's body `◼` is a done step, `◻` a pending one, a dot marks what c
 | Start a task read-only | `/plan add rate limiting to the public API` |
 | Switch plan mode on or off | `/plan`, or `Shift+Tab` with bytefly |
 | Let the model start plan mode | it asks once per session: “allow for this session” stops it asking, and `plan.enter: auto` skips the ask |
-| Read the plan | `present` asks where: **Terminal** first, or the browser page |
-| Approve and start | `a`, then `y` — steps become your todo list (or `Approve & run` on the page) |
-| Ask for a change | `r` to refine the whole plan, or `c` to note one section — `s` sends what you noted |
+| Read the plan | `present` asks where: **Terminal** first, or the browser page — and remembers the choice for this plan until plan mode ends |
+| Approve and start | `a`, then `y` — steps become your todo list and judged checks are named for acceptance (or `Approve & run` on the page) |
+| Sketch a UI change | write `— surface: <name> · <width> · <state>` under `## Context` above a ```wireframe fence drawing the before/after layout, then state what changes and what stands as `## Verification` claims that name the surface |
+| Ask for a change | terminal: `r` refines the whole plan in typed words (multi-line allowed); the browser page has notes and `c` to file one on a section |
 | Leave without approving | `Esc` sends it back for a round; `x` leaves plan mode — the file stays either way |
-| Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one on the terminal screen, read-only: no `a`/`r`/`x`, and `w` inside it is the page. A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
+| Move between the store's lanes | `/plans`, then `Tab`/`Shift+Tab` — `Unsigned`, `Approved`, `Closed`, `Unrecorded`, each with its count — and `Enter` to read one: the first time it asks terminal or browser page and remembers it for the session, `v` asks again, and the terminal read is read-only (no `a`/`r`/`x`, `w` opens the page). A lane is a view, never a selection: `d` and `s` still reach the plan under the cursor and the store |
 | Keep the store small, or prune it | `/plans`: `s` sweeps this store, `S` every store, `d` removes the row under the cursor |
 
 ## Try it
@@ -28,7 +29,9 @@ plan present 2026-10-09-1809-add-rate-limiting
 ```
 
 `present` is the ask and the signature: the person's approve stamps the ledger, ends plan mode, hands write
-access back, and puts the plan's steps into `/todos`, after any items already there. Only an approved
+access back, and puts the plan's steps into `/todos`, after any items already there, with a closing verification
+row last (`Accept the plan's judged checks: …`, or the commands that prove the rest). The approval result also names
+the judged checks that person accepts when the work lands. Only an approved
 plan can be recorded on a card: `card` action `contract` refuses an unsigned, closed or unreadable
 plan and names `plan` action `present` with the file — distinct from `card present`, which asks the
 contract's signature.
@@ -49,7 +52,7 @@ under a pre-git `local-<pathKey>` root is carried into the git identity on the f
 newest first. Two things keep a plan: a card that still names it, and a review tab open in this session.
 Re-save under the same name: a contract write would point the card at a new file and drop its approval.
 
-**The plan file.** Its title, the nine sections below in this order, then one HTML comment: the ledger, which no renderer draws and no person edits. It holds the digest, the approval, the close and the notes a review filed.
+**The plan file.** Its title, the nine sections below in this order, then one HTML comment: the ledger, which no renderer draws and no person edits. It holds the digest, the approval, the close and the notes the browser review filed.
 
 ```text
 # <title>                        composed from the title you give `write`; the body never types it
@@ -64,23 +67,47 @@ Re-save under the same name: a contract write would point the card at a new file
 ## Files               composed by `withFileChanges` from the `## Context` marks: + added, ~ changed, − removed; never hand-written
 ```
 
-Every writer-supplied slot in this diagram and in `enter`'s skeleton is an angle-bracket placeholder — `<title>`, `<what lands>`, `<path>`, `<command>`, `<guard>`, `<rule>` — while the markup that carries grammar (`— files:`, `·`, backticks, `+`, `~`, `−`, `— guard:`, `— gate:`, `— run:`, `— judged`, checkboxes and list markers) is literal. A placeholder carries no markdown markup, so the skeleton itself passes the write gate. The claims on `## Verification` are checkboxes, and a plain bullet, prose or a fence is refused by line and words; an empty section is refused for holding no claim. A stored plan's `— keeps:` or `— reproduces:` opener on its first line still parses as `now → after` and draws its kind, but a new plan need not write one. Write refuses a risk with no `— guard:` value, a step with no `— gate:` (`<command>` or `judged`), an `## Alternatives` bullet that does not name the choice, what it was chosen over and why, a `## Rules` or `## Alternatives` section holding neither bullets nor a reasoned `— none: why`, a bare `— none:` with no reason, and a malformed `— files:` mark (one `— files:` line per plan under `## Context`, entries joined by `·` — `— files: ~ \`<path>\` · + \`<path>\`` — each entry a `+`, `~` or `−` then a concrete file path, backticked when the path has a space), naming the line and its words; a second `— files:` line is refused as one line only. `## Files` is composed by `withFileChanges` from the Context marks and must not be hand-written: a hand-written `## Files` alongside marks is replaced by the composition, and one with no marks is refused naming the Context line. `## Rules` and `## Alternatives` are the optional written sections and may be omitted; `## Files` is composed, not optional; every other written section is required, and any other heading is yours. `## Verification` was `## Done`, and `## Definition of Done` before that: a stored file that still says either is refused by the heading it is missing, never read as the section.
+A UI plan draws its expected look as a sketch under `## Context`, introduced by a `— surface:` line:
+`— surface: <name> · <width> · <state>`, directly above one `wireframe` (or `text`) fence with `BEFORE` beside
+`AFTER` and its marks — `+` new, `~` changed, `=` stands, `−` removed. State what changes and what stands as
+`## Verification` claims that name the surface (in the claim's words or its `— judged:` reason: `— judged: Surface settings panel · 390`) — `— judged` where a person decides, `— run:` where a command proves it. The sketch is part of
+Context, so the approval signs it; both review surfaces show a `SURFACES` row (with its change/stand counts) above the
+body, the terminal draws a `wireframe` fence without folding its columns, and a review gap names a sketch that marks
+nothing or a surface no claim names. `write` refuses a malformed caption, a missing fence, a fence with no `wireframe`
+or `text` kind, and an unclosed sketch.
+
+````text
+## Context (UI sketch example)
+— surface: settings panel · 390 · typical
+```wireframe
+BEFORE (origin/main)                  AFTER (this plan)
+┌──────────────────────────┐          ┌──────────────────────────┐
+│ Settings           [Save]│  =       │ Settings           [Save]│
+│ API key [sk-…        ]   │  ~       │ API key                  │
+│ Rate    [10 req/min ▾]   │          │ [sk-…               ]    │
+└──────────────────────────┘          └──────────────────────────┘
+```
+````
+
+Every writer-supplied slot in this diagram and in `enter`'s skeleton is an angle-bracket placeholder — `<title>`, `<what lands>`, `<path>`, `<command>`, `<guard>`, `<rule>` — while the markup that carries grammar (`— files:`, `·`, backticks, `+`, `~`, `−`, `— guard:`, `— gate:`, `— run:`, `— judged`, checkboxes and list markers) is literal; `enter`'s notes teach the `— surface:` sketch and its `wireframe`/`text` fence beside the skeleton. A placeholder carries no markdown markup, so the skeleton itself passes the write gate. The claims on `## Verification` are checkboxes, and a plain bullet, prose or a fence is refused by line and words; an empty section is refused for holding no claim. A stored plan's `— keeps:` or `— reproduces:` opener on its first line still parses as `now → after` and draws its kind, but a new plan need not write one. Write refuses a risk with no `— guard:` value, a step with no `— gate:` (`<command>` or `judged`), an `## Alternatives` bullet that does not name the choice, what it was chosen over and why, a `## Rules` or `## Alternatives` section holding neither bullets nor a reasoned `— none: why`, a bare `— none:` with no reason, and a malformed `— files:` mark (one `— files:` line per plan under `## Context`, entries joined by `·` — `— files: ~ \`<path>\` · + \`<path>\`` — each entry a `+`, `~` or `−` then a concrete file path, backticked when the path has a space), a malformed `— surface: <name> · <width> · <state>` line or a sketch fence that is missing, unclosed or not `wireframe`/`text`, naming the line and its words; a second `— files:` line is refused as one line only. `## Files` is composed by `withFileChanges` from the Context marks and must not be hand-written: a hand-written `## Files` alongside marks is replaced by the composition, and one with no marks is refused naming the Context line. `## Rules` and `## Alternatives` are the optional written sections and may be omitted; `## Files` is composed, not optional; every other written section is required, and any other heading is yours. `## Verification` was `## Done`, and `## Definition of Done` before that: a stored file that still says either is refused by the heading it is missing, never read as the section.
 
 Approval signs every section: one digest each, from the parser's words. A tick or a re-wrap
 keeps the signature; one edited sentence names the section that moved. The ledger also records `closed`: the
 checks a landing left unproven, each by digest, and the merge that answered them — your card's landing writes it,
-and a session that starts without having heard the merge stamps the same close from that record. Where the plan
-declared its files, the close compares them with the merge's own list and records any difference as a deviation;
-a plan no card records is never closed. **Progress.** The todo list is what is next; a completed row ticks its
-step, and a box is not a word.
+and a session that starts without having heard the merge stamps the same close from that record. The close notice
+and `/plans`' Closed row name the unproven claims in the plan's own words, and say `every check proven` when none are
+left. Where the plan declared its files, the close compares them with the merge's own list and records any difference
+as a deviation; a plan no card records is never closed. **Progress.** The todo list is what is next; a completed row
+ticks its step, the closing verification row is the acceptance the person owes, and a box is not a word.
 
 **Review screen keys.** `a` approve (`y`/`Enter` confirms, and the footer names what it will do: plan mode off, the
-steps it seeds, the goal it sets, the notes it carries), `r` refine the whole plan, `c` note the section the
-viewport is in (`Tab` moves between the place and the kind, `Enter` adds, `Esc` puts the pen down), `s` sends the
-notes, `Esc` keep planning, `x` exit without approving, `n`/`p` jump sections; `Ctrl+C` interrupts and approves
-nothing. There is no browser key: `present` asks where to review — **Terminal first**, Browser page second — before
-either surface opens. A draft is the reader's until they send it, so `Esc` and `x` refuse while one is unsent;
-each note's row says what became of it (`rev 3 applied`, `open`, `draft`).
+steps it seeds, the judged checks it names, the goal it sets), `r` refine the whole plan in the inline editor
+(`Enter` submits, `Shift+Enter` or `Ctrl+J` inserts a newline and a multi-line paste keeps its lines), `Esc` keep
+planning, `x` exit without approving, `n`/`p` jump sections; `Ctrl+C` interrupts and approves nothing. Notes belong
+to the browser page: this screen has no note key, no NOTES block and no drafts. There is no browser key: `present`
+asks where to review — **Terminal first**, Browser page second — before either surface opens, and remembers the
+answer for this plan for the session; leaving plan mode forgets it. A terminal refine sends the typed words as the
+direction, with no note or timestamp invented for the ledger.
 **Browser review.** Choose **Browser page** at `present`: the plan opens as a page called `plan`, and every later round of it
 publishes into that tab. Its row holds four doors, strongest first: `Approve & run` (`a`,
 behind its own confirmation), `Refine` (`r`), `Save feedback` (`s`) and `Back to Pi` (`Esc`, which folds into More
@@ -100,7 +127,7 @@ a round promotes it, and `s` is what does; a dot on the Save door marks notes th
 rev 3: words`. The model reads them marked: `[refine · plan]` is a direction to rewrite that far, `[ask]` wants
 words on its card, an unmarked line is a note to weigh, and a state a note's kind cannot carry is refused. The
 header's second row names the section the reader is in, and `View only` on a shared link. Only that page approves,
-cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so the next `present` publishes there. That publish returns the reader's turn — a round that only writes the plan's ledger does not move its words, so the page waits on the round, not on a revision it already renders. A section jump moves the keyboard with the scroll, `j`/`k` walk the plan's blocks — `n`/`N` only those with notes — and a step moves the keyboard and the reading line with the mark, saying `Block 3 of 12`; the number beside a section's name in the rail is how many blocks it holds, and `Changed` draws what a moved block replaced, struck above it.
+cancels, or saves; the tab is the step, so `serve.autoOpen` does not gate it, and a save parks it so the next `present` publishes there. `Save feedback` with an unchanged note list asks for nothing and says `Nothing to save.` rather than parking a round. That publish returns the reader's turn — a round that only writes the plan's ledger does not move its words, so the page waits on the round, not on a revision it already renders. A section jump moves the keyboard with the scroll, `j`/`k` walk the plan's blocks — `n`/`N` only those with notes — and a step moves the keyboard and the reading line with the mark, saying `Block 3 of 12`; the number beside a section's name in the rail is how many blocks it holds, and `Changed` draws what a moved block replaced, struck above it.
 
 **Read-only means:** the record answers one *call*, not one tool, with `allow`, `ask` or `deny`. `allow` runs
 the readers (`read`, `grep`, `find`, `ls`, `read_doc`), the trackers, `memory list`, `git`'s ten reading verbs, and

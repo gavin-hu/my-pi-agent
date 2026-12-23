@@ -8,6 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { planSkeleton, skeletonNotes, SKELETON_TITLE } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { SECTION_TABLE } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
+import { surfaceBlocks } from "./surface.ts";
 
 const SKELETON = planSkeleton();
 
@@ -40,5 +41,17 @@ describe("the skeleton", () => {
 
 	test("is derived rather than stored: two calls answer the same document", () => {
 		expect(planSkeleton()).toBe(SKELETON);
+	});
+
+	test("teaches the UI sketch beside the skeleton, and its specimen is one write accepts", () => {
+		const context = SECTION_TABLE.find((row) => row.id === "context");
+		if (context?.sketch === undefined) throw new Error("the context row lost its sketch specimen");
+		const notes = skeletonNotes();
+		expect(notes).toContain("— surface:");
+		expect(notes).toContain("```wireframe");
+		expect(notes).toContain("```text");
+		const scanned = surfaceBlocks(`Why it is needed.\n\n${context.sketch}\n`);
+		expect(scanned.problems).toEqual([]);
+		expect(scanned.surfaces).toHaveLength(1);
 	});
 });

@@ -24,6 +24,7 @@ import { extractPlanSteps } from "./projections.ts";
 import { attributeOf, consideredOf, FENCE, itemsOf, lineAttributeOf, sectionBodyOf, sectionRange } from "./scan.ts";
 import { type SectionId, sectionById, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { scanVerification } from "./verification.ts";
+import { surfaceAdvisories, surfaceBlocks } from "./surface.ts";
 
 export { KIND_KEYS, type PlanKind, type Readings, readingsOf } from "./verification.ts";
 
@@ -291,21 +292,50 @@ function rulesProblems(body: string, reader: ShapeReader): ShapeFault[] {
 	return problems;
 }
 
-/** `## Context`'s `— files:` marks, when each entry is a marker and a path. */
+/**
+ * `## Context`'s surface sketches and `— files:` marks.
+ *
+ * The surface grammar is structural for both readers: a caption, its single `wireframe` or `text`
+ * fence, and a closed fence, refused on `write` and shown as a gap on a hand edit. The soft checks
+ * — a drawing that marks nothing, a surface no Verification claim names — belong to the review's
+ * gap rows alone, so a write accepts a sketch whose wording a person still wants to tighten.
+ */
 function contextProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	if (reader !== "write") return [];
 	const context = sectionBodyOf(body, "context");
 	if (context === undefined) return [];
-	return malformedFileMarks(context).map((mark) =>
+	const scanned = surfaceBlocks(context);
+	const problems: ShapeFault[] = scanned.problems.map((problem) =>
 		fault(
 			"context",
-			mark.second === true
-				? "has a second — files: line: one line only — join the entries with `·`"
-				: "has a malformed file mark: one — files: line per plan, entries joined by `·` — — files: ~ `<path>` · + `<path>` — each entry a +, ~ or − then a concrete file path (backticks when the path has a space)",
-			documentLineOf(body, "context", mark.line),
-			clipText(mark.text, 60),
+			problem.words,
+			documentLineOf(body, "context", problem.line),
+			problem.saw === undefined ? undefined : clipText(problem.saw, 60),
 		),
 	);
+	if (reader !== "write") {
+		const claims = scanVerification(body).claims.map((claim) =>
+			[claim.claim, claim.judged, claim.run]
+				.filter((part): part is string => part !== undefined && part !== "")
+				.join(" "),
+		);
+		for (const advisory of surfaceAdvisories(scanned.surfaces, claims)) {
+			problems.push(fault("context", advisory.words, documentLineOf(body, "context", advisory.line)));
+		}
+		return problems;
+	}
+	for (const mark of malformedFileMarks(context)) {
+		problems.push(
+			fault(
+				"context",
+				mark.second === true
+					? "has a second — files: line: one line only — join the entries with `·`"
+					: "has a malformed file mark: one — files: line per plan, entries joined by `·` — — files: ~ `<path>` · + `<path>` — each entry a +, ~ or − then a concrete file path (backticks when the path has a space)",
+				documentLineOf(body, "context", mark.line),
+				clipText(mark.text, 60),
+			),
+		);
+	}
+	return problems;
 }
 
 /**

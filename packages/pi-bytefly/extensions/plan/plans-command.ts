@@ -10,6 +10,8 @@
  * shares the editor slot with the goal and todo rails. A read opened from it runs after the screen
  * closes — so the input focus is free again — and it returns to the list on the lane and row it was
  * opened from, because the list is where a reader compares plans rather than a door they leave by.
+ * Enter asks for the read surface once per session (terminal or browser page), remembers it, and `v`
+ * asks again; a dismissal takes the terminal the reader is already in.
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
@@ -19,6 +21,7 @@ import type { PlanSummary } from "./plans.ts";
 import type { PlanRuntime } from "./runtime.ts";
 import type { StoreDoor } from "./store-actions.ts";
 import type { PlanWebReview } from "./web.ts";
+import { askViewSurface } from "./surface-choice.ts";
 import { createLazyPlanWebReview, NO_SERVER_DEPS } from "./web/web-lazy.ts";
 
 /** The one sentence a typed word gets: where the verb it wanted actually lives. */
@@ -49,7 +52,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 	const { PlanIndexComponent: Screen } = await import("./plan-index.ts");
 	// What a key does to the store loads with the screen, not with the command: a registration that
 	// carried the sweep would pay for a surface this session may never open.
-	const { removePlan, sweepAnswer, viewPlanInTerminal } = await import("./store-actions.ts");
+	const { removePlan, sweepAnswer, viewPlan, viewPlanInTerminal } = await import("./store-actions.ts");
 	// The slot, resolved where the screen is mounted: the registration graph pays for nothing.
 	const { dockSlot } = await import("@gavin-hu/pi-bytefly/lib/surface/tui/dock.ts");
 
@@ -59,6 +62,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 	let startAt: string | undefined;
 	for (;;) {
 		let selected: PlanSummary | undefined;
+		let chooseView = false;
 		await withRailsSuppressed(pi, () =>
 			ctx.ui.custom<void>((tui, theme, _keybindings, done) => {
 				const component: PlanIndexComponent = new Screen({
@@ -66,6 +70,7 @@ async function openStore(door: StoreDoor): Promise<void> {
 					dir,
 					...(lane === undefined ? {} : { lane }),
 					...(startAt === undefined ? {} : { startAt }),
+					viewSurface: runtime.viewSurface() ?? "terminal",
 					theme,
 					onDelete: async (summary) => {
 						const plan = await runtime.plans.read(ctx.cwd, summary.path);
@@ -76,6 +81,10 @@ async function openStore(door: StoreDoor): Promise<void> {
 						return removePlan(door, plan);
 					},
 					onSweep: (scope) => sweepAnswer(door, scope),
+					onChooseView: () => {
+						chooseView = true;
+						done();
+					},
 					onSelect: (summary) => {
 						selected = summary;
 						done();
@@ -91,6 +100,10 @@ async function openStore(door: StoreDoor): Promise<void> {
 				return component;
 			}),
 		);
+		if (chooseView) {
+			runtime.rememberViewSurface(await askViewSurface(ctx));
+			continue;
+		}
 		if (!selected) return;
 		lane = selected.state;
 		startAt = selected.relativePath;
@@ -100,7 +113,13 @@ async function openStore(door: StoreDoor): Promise<void> {
 			ctx.ui.notify(`No plan at ${sanitizeLine(selected.relativePath)}; it moved since the list.`, "warning");
 			continue;
 		}
-		await viewPlanInTerminal(door, plan);
+		let surface = runtime.viewSurface();
+		if (surface === undefined) {
+			surface = await askViewSurface(ctx);
+			runtime.rememberViewSurface(surface);
+		}
+		if (surface === "browser") await viewPlan(door, plan);
+		else await viewPlanInTerminal(door, plan);
 	}
 }
 

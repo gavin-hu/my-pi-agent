@@ -45,14 +45,28 @@ the sections that changed.
 
 The browser is not a key: `present` asks where to review, and **Terminal** is the first answer.
 
+## Draw the expected look
+
+A plan that changes a UI can put a sketch in `## Context`, before the body of the
+explanation: a `— surface: <name> · <width> · <state>` line above one `wireframe`
+fence with `BEFORE` beside `AFTER`, one block per state, with `+` new, `~` changed
+and `=` stands. State the criteria the same sketch shows in `## Verification` — a
+`- [ ] … — judged: Surface <name> · <width> · <state>` claim where a person
+decides, a `- [ ] … — run: <command>` where a command proves it. Both review screens
+show a `SURFACES` summary above the plan, the terminal draws the sketch without
+folding its columns, and because it is part of the plan text the approval signs it.
+The full example is in [the plan page](../extensions/plan.md).
+
 ## Approve it
 
-`a` asks once, naming what the answer does — plan mode off and how many steps it
-seeds into `todo` — and `y` or `Enter` confirms. Your task list gains the plan's
-steps in order, appended after anything already on it and with the verification
-item last; on an empty list they are the whole list. Approving also sets the
-session goal from the plan's `## Goal`, replacing whatever objective the
-session had.
+`a` asks once, naming what the answer does — plan mode off, how many steps it
+seeds into `todo`, and how many judged checks it names for you to accept — and `y`
+or `Enter` confirms. Your task list gains the plan's steps in order, appended after
+anything already on it, with the verification row last (`Accept the plan's judged
+checks: …`, or the commands that prove the rest); on an empty list they are the
+whole list. The approval result lists the judged checks in their own words.
+Approving also sets the session goal from the plan's `## Goal`, replacing whatever
+objective the session had.
 
 From here the model executes the plan it wrote; progress lives in your todo list, and the `todo`
 tool marks a step completed — the plan file is not rewritten for it.
