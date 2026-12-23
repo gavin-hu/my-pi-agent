@@ -99,6 +99,8 @@ export interface PlanModeEntry {
 export interface ApprovalEffects {
 	/** Steps this approval seeds into the todo list; 0 when the plan has none. */
 	steps: number;
+	/** The checks with no `— run:` command, which the person judges when the work is done. */
+	judged: number;
 	/** Whether approving records or updates the session goal from the plan. */
 	setsGoal: boolean;
 }

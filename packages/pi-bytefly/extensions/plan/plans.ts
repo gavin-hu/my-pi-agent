@@ -39,7 +39,14 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/record/plans/paths.ts";
 import { pageRevision } from "./doc/digest.ts";
 import { scanDoc } from "./doc/scan.ts";
-import { extractChecks, extractPlanSteps, setCheckStatuses, stepMarks, type StepMark } from "./doc/projections.ts";
+import {
+	extractChecks,
+	extractPlanSteps,
+	setCheckStatuses,
+	stepMarks,
+	unprovenClaimTexts,
+	type StepMark,
+} from "./doc/projections.ts";
 import type { PlanNote, PlanState } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { NoteOutcomeClaim } from "./plan-note.ts";
 import type { PlanDeferred } from "./types.ts";
@@ -111,8 +118,11 @@ export interface PlanSummary {
 	bytes: number;
 	/** Steps done and total, or undefined for a file the store would not have written. */
 	steps?: { done: number; total: number };
-	/** What the landing answered, for a closed plan: the merge, the claims left unproven, and how many it holds. */
-	close?: { merge?: string; unproven: number; checks: number };
+	/**
+	 * What the landing answered, for a closed plan: the merge, the claims left unproven in their own
+	 * words, and how many the plan holds.
+	 */
+	close?: { merge?: string; unproven: number; checks: number; unprovenClaims: string[] };
 	/** True when the file is over {@link MAX_PLAN_BYTES} and was listed without a read. */
 	oversize?: boolean;
 	/**
@@ -568,7 +578,15 @@ export function createPlanStore(
 					state: state.state,
 					...(state.record === undefined ? {} : { record: state.record }),
 					// Both halves of the close: a count of claims the plan no longer holds is not a fact about it.
-					...(state.close === undefined ? {} : { close: { ...state.close, checks: extractChecks(content).length } }),
+					...(state.close === undefined
+						? {}
+						: {
+								close: {
+									...state.close,
+									checks: extractChecks(content).length,
+									unprovenClaims: unprovenClaimTexts(content),
+								},
+							}),
 				});
 			} catch (error) {
 				// An unreadable plan is still a file the user may want to see; list the row from

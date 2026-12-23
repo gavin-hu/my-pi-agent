@@ -170,7 +170,7 @@ describe("reviewModel", () => {
 	});
 
 	test("carries the approval it is handed, and nothing when it is handed none", () => {
-		const approval = { steps: 2, setsGoal: true };
+		const approval = { steps: 2, judged: 1, setsGoal: true };
 		expect(reviewModel({ content: plan(BODY), approval }).approval).toEqual(approval);
 		expect(reviewModel({ content: plan(BODY) }).approval).toBeUndefined();
 	});

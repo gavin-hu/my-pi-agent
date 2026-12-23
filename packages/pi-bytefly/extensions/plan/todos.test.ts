@@ -101,6 +101,24 @@ describe("plan approval merge", () => {
 		expect(second.seeded).toEqual(["Add a token bucket", "Add the tests"]);
 	});
 
+	test("records the closing verification row apart from the plan's steps", () => {
+		const merged = mergeTodos(
+			[],
+			[
+				step("Add a token bucket"),
+				{ content: "Accept the plan's judged checks: it reads well", status: "pending" as const, seal: true as const },
+			],
+			MAX_TODOS,
+		);
+		expect(merged.todos.map((todo) => todo.content)).toEqual([
+			"Add a token bucket",
+			"Accept the plan's judged checks: it reads well",
+		]);
+		expect(merged).toMatchObject({ added: 2, seals: 1 });
+		// The closing row is recorded among what this plan seeded, so a re-approval replaces it.
+		expect(merged.seeded).toEqual(["Add a token bucket", "Accept the plan's judged checks: it reads well"]);
+	});
+
 	test("leaves a leftover someone started or finished, and says it is stale", () => {
 		// Deleting one would erase work a reader did; naming it lets them decide.
 		const merged = mergeTodos(

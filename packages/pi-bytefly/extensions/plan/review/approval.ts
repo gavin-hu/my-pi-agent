@@ -16,6 +16,7 @@ import type { ApprovalEffects } from "../types.ts";
 export function approvalFacts(approval: ApprovalEffects, notes = 0): string {
 	const parts = ["plan mode off"];
 	if (approval.steps > 0) parts.push(`${approval.steps} step${approval.steps === 1 ? "" : "s"} to todo`);
+	if (approval.judged > 0) parts.push(`${approval.judged} judged check${approval.judged === 1 ? "" : "s"}`);
 	if (approval.setsGoal) parts.push("goal set");
 	if (notes > 0) parts.push(`${notes} note${notes === 1 ? "" : "s"} carried`);
 	return parts.join(" \u00b7 ");

@@ -22,6 +22,13 @@ import { normalizeStepText, elideStep, type PlanStep } from "./doc/projections.t
 export interface SeededStep extends PlanStep {
 	/** What the row this step seeds records about where it came from. */
 	planStep?: PlanStepRef;
+	/**
+	 * The closing verification row an approval appends after the steps.
+	 *
+	 * Not a plan step: it carries no `planStep`, so ticking it never reaches a plan box; it is
+	 * recorded among the plan's seeded rows like a step, so a re-approval replaces it.
+	 */
+	seal?: true;
 }
 
 /** Whether a row carries exactly this plan step. */
@@ -32,8 +39,10 @@ function samePlanStep(at: PlanStepRef | undefined, want: PlanStepRef): boolean {
 /** The merged list plus the counts the approval message reports. */
 export interface TodoMerge {
 	todos: TodoItem[];
-	/** Plan steps appended to the list. */
+	/** Rows appended to the list: the plan's steps and its closing verification row. */
 	added: number;
+	/** How many of {@link added} are the closing verification row rather than a plan step. */
+	seals: number;
 	/** Plan steps already in the list (same normalized text). */
 	skipped: number;
 	/** Existing items kept as they were. */
@@ -100,6 +109,7 @@ export function mergeTodos(
 	const todos: TodoItem[] = [...kept];
 	const seen = new Set(todos.map((todo) => normalizeStepText(todo.content)));
 	let added = 0;
+	let seals = 0;
 	let skipped = 0;
 	let deferred = 0;
 	for (const step of steps) {
@@ -130,12 +140,14 @@ export function mergeTodos(
 				: { content: step.content, status: step.status, planStep: step.planStep },
 		);
 		seeded.push(step.content);
+		if (step.seal === true) seals += 1;
 		added += 1;
 	}
 
 	return {
 		todos,
 		added,
+		seals,
 		skipped,
 		kept: existing.length - replaced,
 		replaced,

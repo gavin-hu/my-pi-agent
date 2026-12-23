@@ -24,7 +24,7 @@
 
 import { basename } from "node:path";
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { formatSize, sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { clipText, formatSize, sanitizeLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { DetailContents } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
 import { DockListScreen } from "@gavin-hu/pi-bytefly/lib/surface/tui/dock-screen.ts";
 import type { ScreenHint, ViewportRowsSource } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
@@ -75,7 +75,14 @@ function rowFacts(summary: PlanSummary): string {
 	const close = summary.close;
 	if (close === undefined) return steps;
 	const merge = close.merge === undefined ? "" : ` ${close.merge.slice(0, 7)}`;
-	return `${steps} · closed${merge} · ${close.unproven}/${close.checks} unproven`;
+	if (close.unproven === 0) return `${steps} · closed${merge} · every check proven`;
+	const named = close.unprovenClaims ?? [];
+	const head = named[0];
+	const first =
+		head === undefined
+			? ""
+			: ` — "${clipText(sanitizeLine(head), 64)}"${named.length > 1 ? ` (+${named.length - 1} more)` : ""}`;
+	return `${steps} · closed${merge} · ${close.unproven}/${close.checks} unproven${first}`;
 }
 
 /** Local `YYYY-MM-DD HH:mm`, matching the stamp the file name carries. */

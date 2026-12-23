@@ -11,6 +11,7 @@
  * job is to say what it holds.
  */
 
+import { clipText, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { LedgerError, PlanLedger, PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import { readPlanFile } from "@gavin-hu/pi-bytefly/lib/record/plans/plan-file.ts";
 import { claimDigest } from "./sum.ts";
@@ -439,4 +440,55 @@ export function unprovenClaims(content: string): string[] {
 	return extractChecks(read.document.body)
 		.filter((check) => !check.proven)
 		.map((check) => claimDigest(check.claim));
+}
+
+/**
+ * The checks a plan declares, as its promise carries them: the words and an optional command.
+ *
+ * Derived from `## Verification` through the one scanner, so a caller that needs the claims as a
+ * list — the approval's judged count, the verification row seeded into the todo list — asks the
+ * document rather than a second parse.
+ */
+export function planChecks(content: string): PromiseCheck[] {
+	const read = readPlanDocument(content);
+	if (!read.ok) return [];
+	return extractChecks(read.document.body).map((check) =>
+		check.run === undefined ? { claim: check.claim } : { claim: check.claim, run: check.run },
+	);
+}
+
+/** The claims a person judges at the close: every claim with no `— run:` command. */
+export function judgedClaimTexts(content: string): string[] {
+	return planChecks(content)
+		.filter((check) => check.run === undefined)
+		.map((check) => check.claim);
+}
+
+/**
+ * The claims a close left unproven, in the words a person reads.
+ *
+ * Read from the ledger's close when one exists — its digests are the snapshot the landing answered
+ * — and from the unticked boxes otherwise. A digest that matches no claim the body still holds is
+ * returned as itself: it names a claim the plan no longer carries, and the honest display says so.
+ */
+export function unprovenClaimTexts(content: string): string[] {
+	const read = readPlanDocument(content);
+	if (!read.ok) return [];
+	const checks = extractChecks(read.document.body);
+	const words = new Map(checks.map((check) => [claimDigest(check.claim), check.claim]));
+	const digests =
+		read.document.ledger.closed?.unproven ??
+		checks.filter((check) => !check.proven).map((check) => claimDigest(check.claim));
+	return digests.map((digest) => words.get(digest) ?? digest);
+}
+
+/**
+ * The sentence a close states about its checks: every one proven, or the unproven claims in their
+ * own words, each bounded so a long claim cannot crowd a notification past a screen.
+ */
+export function unprovenSummary(digests: readonly string[], words: readonly string[]): string {
+	if (digests.length === 0) return "every check proven";
+	return `${digests.length} check${digests.length === 1 ? "" : "s"} unproven: ${words
+		.map((word) => `"${clipText(sanitizeLine(word), 80)}"`)
+		.join("; ")}`;
 }

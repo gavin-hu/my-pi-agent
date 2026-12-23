@@ -11,8 +11,8 @@
 import type { ExtensionAPI, ExtensionToolContext } from "@earendil-works/pi-coding-agent";
 import { TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { MAX_TODOS } from "@gavin-hu/pi-bytefly/lib/record/todo/item.ts";
-import { elideStep, extractPlanSteps, type PlanStep } from "../doc/projections.ts";
-import { branchTodos, completedStepNumbers, mergeTodos, type TodoMerge } from "../todos.ts";
+import { elideStep, extractPlanSteps, judgedClaimTexts, planChecks, type PlanStep } from "../doc/projections.ts";
+import { branchTodos, completedStepNumbers, mergeTodos, type SeededStep, type TodoMerge } from "../todos.ts";
 import { firstTextLine } from "./nested.ts";
 
 /**
@@ -39,6 +39,29 @@ function todoMaxItems(pi: ExtensionAPI): number {
  * thing that reads the list, so the plan entry does not pay a module for a verb most
  * sessions never run.
  */
+/**
+ * The closing row an approval appends after the plan's steps: what the person must judge when the
+ * work lands, or the commands that prove the rest. One row rather than one per claim, because the
+ * verification list is read on the plan and the todo list is a reminder of what is next.
+ */
+function sealStep(plan: string): SeededStep | undefined {
+	const judged = judgedClaimTexts(plan);
+	if (judged.length > 0) {
+		return {
+			content: elideStep(`Accept the plan's judged checks: ${judged.join("; ")}`),
+			status: "pending",
+			seal: true,
+		};
+	}
+	const run = planChecks(plan).filter((check) => check.run !== undefined).length;
+	if (run === 0) return undefined;
+	return {
+		content: `Run the plan's verification checks (${run})`,
+		status: "pending",
+		seal: true,
+	};
+}
+
 async function planMerge(
 	pi: ExtensionAPI,
 	ctx: ExtensionToolContext,
@@ -55,7 +78,13 @@ async function planMerge(
 		planStep: { path, step: index + 1 },
 	}));
 	if (steps.length === 0) return { steps };
-	const merged = mergeTodos(await branchTodos(ctx.sessionManager.getBranch()), steps, todoMaxItems(pi), previous);
+	const seal = sealStep(plan);
+	const merged = mergeTodos(
+		await branchTodos(ctx.sessionManager.getBranch()),
+		seal === undefined ? steps : [...steps, seal],
+		todoMaxItems(pi),
+		previous,
+	);
 	return { steps, merged };
 }
 
@@ -75,7 +104,7 @@ export async function seededCount(
 ): Promise<number> {
 	const { merged } = await planMerge(pi, ctx, plan, path, previous);
 	if (merged === undefined) return 0;
-	return merged.added;
+	return merged.added - merged.seals;
 }
 
 /**
