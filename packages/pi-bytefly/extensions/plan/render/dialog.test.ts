@@ -9,6 +9,7 @@ import {
 	refinePrompt,
 	surfaceOptions,
 	surfaceQuestion,
+	viewSurfaceQuestion,
 } from "./dialog.ts";
 
 const PLAN = ["# Test plan", "", "## Steps", "1. One", "2. Two", "3. Three", "4. Four"].join("\n");
@@ -67,6 +68,8 @@ describe("the surface question", () => {
 	test("asks it in the chat's language", () => {
 		expect(surfaceQuestion("en")).toBe("Where do you want to review it?");
 		expect(surfaceQuestion("zh")).toBe("在哪里审阅？");
+		expect(viewSurfaceQuestion("en")).toBe("Where do you want to view it?");
+		expect(viewSurfaceQuestion("zh")).toBe("在哪里查看？");
 	});
 
 	test("reads a label or the bare word back, in either language", () => {
