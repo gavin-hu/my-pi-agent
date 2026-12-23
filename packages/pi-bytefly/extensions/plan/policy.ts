@@ -33,6 +33,7 @@ import {
 	SUBAGENT_READ_ONLY_PARAM,
 	SUBAGENT_TOOL,
 	WEB_FETCH_TOOL,
+	WEB_SEARCH_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 
 /**
@@ -41,8 +42,7 @@ import {
  * Unchanged, byte for byte, because it is the sentence the model has been reading and the one every
  * refusal test compares.
  */
-export const BLOCKED_GUIDANCE =
-	"Reads still work (`read`, `grep`, `ls`, and the `git` tool). Leave the mode with `plan` action `exit`.";
+export const BLOCKED_GUIDANCE = "Reads still work. Leave the mode with `plan` action `exit`.";
 
 /** What a plan-mode `ask` reads in the dialog: the tool, and the verb when the call names one. */
 export function planAskSubject(toolName: string, input: unknown): string {
@@ -74,8 +74,8 @@ function gitWriteRules(): Rule[] {
 		}));
 }
 
-/** The sentences a `web_fetch` call earns by its method: a GET reads, and a POST sends a body out. */
-const WEB_FETCH_BODY_CLAUSE = "`web_fetch` POST sends a body to a third party; nothing in the tree changes.";
+/** Why the two web readers ask: their query or request leaves for a third party. */
+const WEB_EGRESS_CLAUSE = "leaves the machine for a third party; nothing in the tree changes.";
 
 /**
  * Plan mode as data: readers and trackers allowed, a session or board write asked about, and everything
@@ -105,10 +105,14 @@ export function planMode(): Mode {
 			{ tool: CODE_REVIEW_TOOL, tier: "deny", clause: "`code_review` runs a review command in a worktree." },
 			{ tool: SUBAGENT_TOOL, tier: "allow", clause: SUBAGENT_CLAUSE, when: readOnlyDelegation },
 			{
+				tool: WEB_SEARCH_TOOL,
+				tier: "ask",
+				clause: `\`${WEB_SEARCH_TOOL}\` ${WEB_EGRESS_CLAUSE}`,
+			},
+			{
 				tool: WEB_FETCH_TOOL,
 				tier: "ask",
-				clause: WEB_FETCH_BODY_CLAUSE,
-				when: (input) => (input as { method?: unknown } | undefined)?.method === "POST",
+				clause: `\`${WEB_FETCH_TOOL}\` ${WEB_EGRESS_CLAUSE}`,
 			},
 		],
 		pin: pinDelegation,

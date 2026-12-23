@@ -45,7 +45,8 @@ const GUIDELINES = [
 	"Use `job start` for long-running or background commands (builds, test suites, servers, watchers) so the turn is not blocked.",
 	"Poll with `job status`/`job logs`, or use `job wait` when you must have the result before continuing.",
 	"Start a job with `stdin: true` to drive an interactive program: `job send` writes a line to it and `eof: true` closes its input.",
-	"Use `job kill` to stop a running job and `job clear` to drop finished ones.",
+	"Add `wake: true` only when a job finishing should start a turn immediately; otherwise it is reported at the next turn.",
+	"Use `job kill` to stop a running job and `job clear` to drop finished ones; `all: true` also kills running jobs.",
 ];
 
 export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
@@ -59,6 +60,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 		promptGuidelines: GUIDELINES,
 		parameters: JobParams,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+		executionMode: "sequential",
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			let call: JobCall;
 			try {

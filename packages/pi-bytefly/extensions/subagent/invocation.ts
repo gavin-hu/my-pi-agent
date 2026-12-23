@@ -35,8 +35,9 @@ export const READ_ONLY_TOOLS = [...WORKSPACE_READERS] as const;
 
 /** Appended to a read-only agent's system prompt; the `--tools` list is the real gate. */
 export const READ_ONLY_NOTE =
-	"Read-only mode: you cannot write, edit, run shell commands, or reach the network. Investigate and report " +
-	"findings only; ask the caller to search or fetch a page for you when you need one.";
+	"Read-only mode: you cannot write, edit, run shell commands, or reach the network, and there is no git tool. " +
+	"Inspect files with read, grep, find, ls and read_doc. Investigate and report findings only; ask the caller to " +
+	"search, fetch a page, or read git history for you when you need one.";
 
 /**
  * Appended last to every child's system prompt, after any template and the read-only note.

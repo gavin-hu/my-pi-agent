@@ -23,12 +23,13 @@ const plan = () => createPlanPolicy(piWith([SUBAGENT]));
 const PATH_FREE = { type: "object", properties: { query: { type: "string" } } };
 
 describe("plan mode's tiers", () => {
-	test("lets the readers, the trackers and the web readers run", () => {
+	test("lets the readers and the trackers run, and asks about the web readers", () => {
 		const policy = plan();
-		for (const name of ["read", "grep", "find", "ls", "read_doc", "todo", "goal", "question", "web_search"]) {
+		for (const name of ["read", "grep", "find", "ls", "read_doc", "todo", "goal", "question"]) {
 			expect(policy.verdict(name).tier, name).toBe("allow");
 		}
-		expect(policy.verdict("web_fetch", { url: "https://example.test" }).tier).toBe("allow");
+		expect(policy.verdict("web_search", { query: "example" }).tier).toBe("ask");
+		expect(policy.verdict("web_fetch", { url: "https://example.test" }).tier).toBe("ask");
 	});
 
 	test("answers one tool by its verbs, which is what a tier per tool could not say", () => {
@@ -52,12 +53,12 @@ describe("plan mode's tiers", () => {
 		expect(verdict.why).toContain("memory");
 	});
 
-	test("asks about a body leaving for a third party, and lets the read beside it run", () => {
+	test("asks about a request leaving for a third party, and keys the answer to the tool", () => {
 		const policy = plan();
 		const post = policy.verdict("web_fetch", { url: "https://example.test", method: "POST", body: "{}" });
 		expect(post.tier).toBe("ask");
 		expect(post.key).toBe("web_fetch");
-		expect(policy.verdict("web_fetch", { url: "https://example.test", method: "GET" }).tier).toBe("allow");
+		expect(policy.verdict("web_fetch", { url: "https://example.test", method: "GET" }).tier).toBe("ask");
 	});
 
 	test("keeps the plan's own verbs, so saving and signing the plan never asks", () => {

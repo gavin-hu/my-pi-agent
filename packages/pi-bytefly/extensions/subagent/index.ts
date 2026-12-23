@@ -18,7 +18,7 @@
 
 import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import {
 	type AgentConfig,
 	type AgentScope,
@@ -61,6 +61,7 @@ const GUIDELINES = [
 	"Use `steps` for more than one run: independent roots batch at 4 at once, `from` reads an earlier reply, `items` runs one per item.",
 	"When a step's reply feeds `when`, `items` or `{id.field}`, ask it for a bare JSON object only.",
 	"Project-local agents are repository-controlled and load only when `agentScope` includes them; an untrusted project requires confirmation.",
+	"A read-only child gets the workspace readers and `read_doc`, with no shell, `git`, or network tools.",
 ];
 
 /** Names referenced by a call, across both shapes. */
@@ -135,7 +136,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 		parameters: SubagentParams,
 		// Deliberately no `executionMode`: sibling subagent calls are independent
 		// (each spawns its own child process), so they stay parallel by default.
-		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
+		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {
 			const args = params as SubagentArgs;
@@ -151,7 +152,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			const resolution = resolveMode(args);
 			if ("error" in resolution) {
 				const roster = discoverAgents(root, args.agentScope ?? "user").agents;
-				return textResult(`${resolution.error} Available agents: ${formatAgentList(roster)}`, {
+				return failedResult(`${resolution.error} Available agents: ${formatAgentList(roster)}`, {
 					mode: "single",
 					results: [],
 				} satisfies SubagentDetails);
@@ -164,7 +165,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 			if (mode === "workflow") {
 				const planned = planGraph(args.steps ?? []);
 				if ("error" in planned) {
-					return textResult(planned.error, { mode: "single", results: [] } satisfies SubagentDetails);
+					return failedResult(planned.error, { mode: "single", results: [] } satisfies SubagentDetails);
 				}
 				workflow = planned.graph;
 			}
@@ -190,7 +191,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 					.filter((agent): agent is AgentConfig => agent?.source === "project");
 				if (projectAgents.length > 0) {
 					if (!ctx.hasUI) {
-						return textResult(
+						return failedResult(
 							"Refusing to run project-local agents without confirmation. " +
 								'Trust the project or use agentScope: "user".',
 							makeDetails([]),
@@ -203,7 +204,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 						`Agents: ${names}\nSource: ${dir}\n\nProject agents are repo-controlled. Only continue for trusted repositories.`,
 					);
 					if (!approved) {
-						return textResult("Canceled: project-local agents not approved.", makeDetails([]));
+						return failedResult("Canceled: project-local agents not approved.", makeDetails([]));
 					}
 				}
 			}
