@@ -19,7 +19,7 @@ import { Markdown, truncateToWidth, visibleWidth, wrapTextWithAnsi, type Markdow
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { paintCell } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
 import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { planBlocks, type PlanBlock } from "../blocks.ts";
+import { codeBody, fenceInfo, planBlocks, type PlanBlock } from "../blocks.ts";
 import { primitiveFor, ROW_GAP, rowColumns, rowOf, type PrimitiveRule, type Row } from "./primitives.ts";
 
 /** Columns a stacked row's second cell hangs under its first, and how far a path hangs under its mark. */
@@ -34,12 +34,51 @@ export function rowRuleFor(title: string): PrimitiveRule | undefined {
 	return rule !== undefined && ROW_KINDS.has(rule.kind) ? rule : undefined;
 }
 
+/** A wireframe fence opener anywhere in the text: the one kind drawn without folding its rows. */
+const WIREFRAME_FENCE = /^ {0,3}(?:`{3,}|~{3,})\s*wireframe(?:\s|$)/m;
+
+/** One block's markdown through the host renderer, width-safe and without the padding it adds. */
+function hostMarkdown(text: string, width: number, padding: number, theme: MarkdownTheme): string[] {
+	return new Markdown(text, padding, 0, theme).render(width).map((line) => truncateToWidth(line.trimEnd(), width));
+}
+
 /**
  * One block's, or one section's, markdown: width-safe, and without the padding Markdown adds for
  * backgrounds this screen does not draw.
+ *
+ * A `wireframe` fence is drawn line by line as written rather than through the host renderer, because
+ * folding a box at a space breaks its columns: a row wider than the terminal is truncated, with one
+ * hint under the drawing that the browser page shows it whole. Every other line keeps the renderer's
+ * own wrapping.
  */
 export function markdownLines(text: string, width: number, padding: number, theme: MarkdownTheme): string[] {
-	return new Markdown(text, padding, 0, theme).render(width).map((line) => truncateToWidth(line.trimEnd(), width));
+	if (!WIREFRAME_FENCE.test(text)) return hostMarkdown(text, width, padding, theme);
+	const out: string[] = [];
+	const lead = " ".repeat(Math.min(padding, Math.max(0, width - 1)));
+	const room = Math.max(1, width - lead.length);
+	let clipped = false;
+	let previous: PlanBlock["kind"] | undefined;
+	for (const block of planBlocks(text)) {
+		if (block.kind === "blank") {
+			if (out.length > 0 && out[out.length - 1] !== "") out.push("");
+			previous = "blank";
+			continue;
+		}
+		const separated = previous !== undefined && previous !== "blank" && !(previous === "list" && block.kind === "list");
+		if (separated && out[out.length - 1] !== "") out.push("");
+		const info = block.kind === "code" ? (fenceInfo(block.lines[0] ?? "").split(/\s+/)[0] ?? "").toLowerCase() : "";
+		if (block.kind === "code" && info === "wireframe") {
+			for (const line of codeBody(block)) {
+				if (visibleWidth(line) > room) clipped = true;
+				out.push(`${lead}${truncateToWidth(line, room)}`);
+			}
+		} else {
+			out.push(...hostMarkdown(block.lines.join("\n"), width, padding, theme));
+		}
+		previous = block.kind;
+	}
+	if (clipped) out.push(truncateToWidth(`${lead}… wider than the terminal — open the browser page`, width));
+	return out;
 }
 
 /** The role a cell is painted in, by what it says rather than by the section it sits in. */

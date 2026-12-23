@@ -42,6 +42,7 @@ export function promiseLines(theme: Theme, rows: readonly BandLine[], width: num
 	const groups: ReadonlyArray<{ label: string; kinds: readonly BandLine["kind"][] }> = [
 		{ label: "PROMISE", kinds: ["outcome", "readings"] },
 		{ label: "CHECKS", kinds: ["check"] },
+		{ label: "SURFACES", kinds: ["surface"] },
 		{ label: "NOT DOING", kinds: ["exclusion"] },
 		{ label: "CONSIDERED", kinds: ["alternative"] },
 		// A well-formed plan leaves no gap; it can still leave a section the review expects.
@@ -58,7 +59,7 @@ export function promiseLines(theme: Theme, rows: readonly BandLine[], width: num
 		printed = true;
 		out.push(truncateToWidth(`${PROMISE_LABEL_COLUMN}${paint(theme, "faint", group.label)}`, width));
 		for (const line of held) {
-			if (line.kind === "outcome" || line.kind === "readings") {
+			if (line.kind === "outcome" || line.kind === "readings" || line.kind === "surface") {
 				add(PROMISE_TEXT_COLUMN, paint(theme, "label", sanitizeLine(line.text)));
 			} else if (line.kind === "exclusion" || line.kind === "gap") {
 				// A gap draws where an exclusion does, with `?`: a section expected and not found.
