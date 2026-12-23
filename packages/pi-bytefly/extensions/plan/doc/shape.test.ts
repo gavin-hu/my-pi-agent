@@ -86,7 +86,14 @@ describe("the shape table", () => {
 		// prompt's bullets print the rows, and the skeleton `enter` answers shows it under each heading.
 		// A description that named the marks too was the third copy #1641 removed.
 		const taught = SHAPE_RULES.map((rule) => rule.teaches).join("\n");
-		for (const mark of ["— files: ~ `<path>` · + `<path>`", "— guard:", "— gate:", "— run:", "— judged"]) {
+		for (const mark of [
+			"— files: ~ `<path>` · + `<path>`",
+			"— surface:",
+			"— guard:",
+			"— gate:",
+			"— run:",
+			"— judged",
+		]) {
 			expect(taught).toContain(mark);
 			expect(contractBullets().join("\n")).toContain(mark);
 			expect(DESCRIPTION, "the description restates no grammar").not.toContain(mark);
