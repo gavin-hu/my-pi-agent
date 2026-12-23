@@ -25,11 +25,11 @@
  * {@link ModeEditor.renderBottomBorder} paint the finished rows from the editor's
  * own role ink, so a host stamp can never reach a border row.
  *
- * Pi's `/new` path clears extension editors and paints its default editor before
- * the next session's `session_start` fires, wearing the host's thinking ink. The
- * handle {@link attachModeKey} returns keeps its factory so the shutdown handler can
- * re-seat the editor through the saved UI at the first turn of the event loop,
- * before that default-editor frame reaches the terminal.
+ * Pi's `/new` path clears extension editors, resets its UI, and then disposes the
+ * old session before the next session's `session_start` fires; its default editor
+ * wears the host's thinking ink if a frame renders in that gap. The handle
+ * {@link attachModeKey} returns keeps its factory so the shutdown handler can
+ * re-seat the editor once that teardown has settled, before the next frame.
  *
  * The mode is plan's to own; this module only asks over the shared channel and
  * reads the branch for the border. Attach once per session and release with the
@@ -66,7 +66,7 @@ import { type BorderStatus, onBorderStatus } from "@gavin-hu/pi-bytefly/lib/host
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { isShiftTab } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import type { Defer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 
 /** What the editor reads on every input and frame. */
 export interface ModeEditorOptions {
@@ -289,17 +289,37 @@ export function attachModeKey(
 }
 
 /**
- * Re-seat a released factory through the UI captured at shutdown when the replacement has not yet
- * attached, and skip once a newer session owns the epoch. A zero-delay task runs before the
- * terminal frame Pi requested for its default editor.
+ * Re-seat a released factory through the UI captured at shutdown, once the old session has been
+ * torn down and only while no newer editor owns the slot.
+ *
+ * A single deferred task can run before the host's teardown when another shutdown handler awaits
+ * I/O, and a timer cannot be trusted to beat the host's own ref'd render timer. A check-phase
+ * pump waits for {@link tornDown} and still lands before the next timer phase paints Pi's default
+ * editor. A newer session's editor, once installed, is never overwritten.
  */
 export function reseatModeKey(
 	ui: ExtensionContext["ui"],
 	factory: EditorFactory,
 	current: () => boolean,
-	timer: ArmTimer,
+	tornDown: () => boolean,
+	defer: Defer,
 ): () => void {
-	return timer(0, () => {
-		if (current()) ui.setEditorComponent(factory);
-	});
+	let cancelled = false;
+	let cancelPending: (() => void) | undefined;
+	const arm = (): void => {
+		cancelPending = defer(() => {
+			cancelPending = undefined;
+			if (cancelled || !current()) return;
+			if (!tornDown()) {
+				arm();
+				return;
+			}
+			if (ui.getEditorComponent() === undefined) ui.setEditorComponent(factory);
+		});
+	};
+	arm();
+	return () => {
+		cancelled = true;
+		cancelPending?.();
+	};
 }

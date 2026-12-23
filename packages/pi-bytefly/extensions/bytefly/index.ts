@@ -24,7 +24,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
-import { type ArmTimer, defaultTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import { type Defer, defaultDefer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { registerToolBlocks } from "./block/register.ts";
 import { registerChrome } from "./chrome.ts";
 import { registerFooter } from "./footer/register.ts";
@@ -52,8 +52,8 @@ export interface ByteflyDeps {
 	release?: ReleaseDeps;
 	/** Seam for the mode editor's load, so a test can hold or fail it. */
 	mode?: { load?: () => Promise<typeof import("./mode/editor.ts")> };
-	/** Seam for the one-shot that re-seats the editor before Pi's default-editor frame. */
-	timer?: ArmTimer;
+	/** Seam for the check-phase task that re-seats the editor after host teardown. */
+	defer?: Defer;
 }
 
 /**
@@ -102,16 +102,30 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	// Shift+Tab is a chord Pi reserves for the thinking cycle, so the mode key is
 	// an editor rather than a shortcut. The module starts loading with the extension,
 	// before Pi paints the frame it installs into: a cold import awaited in the
-	// session handler puts the editor a frame behind the footer. Once it has loaded,
-	// later sessions attach synchronously and the shutdown handler re-seats the editor
-	// before Pi can paint its default one during `/new`. Every install still installs
-	// nothing unless `plan` is loaded, so a session without it keeps Pi's key.
+	// session handler puts the editor a frame behind the footer. A replacement session
+	// gets a fresh extension instance, so its first install awaits the same cached import;
+	// the outgoing instance re-seats its editor across that gap until the new one attaches.
+	// Every install still installs nothing unless `plan` is loaded, so a session without it
+	// keeps Pi's key.
 	const loadModeEditor = deps.mode?.load ?? (() => import("./mode/editor.ts"));
 	const modeEditor = loadModeEditor();
 	// A load that rejects before any session awaits it must not surface as an
 	// unhandled rejection; each install still awaits the same settled rejection.
 	modeEditor.catch(() => undefined);
-	const timer = deps.timer ?? defaultTimer;
+	const defer = deps.defer ?? defaultDefer;
+	/**
+	 * Whether the host has finished tearing down this session and invalidated the old
+	 * extension context. `session.dispose()` is synchronous and runs right after the UI
+	 * reset, so the call that throws marks the first safe turn to re-seat the editor.
+	 */
+	const tornDown = (): boolean => {
+		try {
+			pi.getAllTools();
+			return false;
+		} catch {
+			return true;
+		}
+	};
 	let loadedMode: typeof import("./mode/editor.ts") | undefined;
 	let modeHost: import("./mode/editor.ts").ModeEditorHost | undefined;
 	let modeHandle: import("./mode/editor.ts").ModeKeyHandle | undefined;
@@ -155,9 +169,10 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 		modeHost?.clear();
 		const replacement = event.reason === "new" || event.reason === "resume" || event.reason === "fork";
 		if (ui && replacement && loadedMode) {
-			// Armed before the release asks for a frame, so the re-seat wins the turn and
-			// Pi's default editor never paints its thinking ink on the composer.
-			cancelReseat = loadedMode.reseatModeKey(ui, current.factory, () => epoch === modeEpoch, timer);
+			// The host resets the editor and invalidates this context in one synchronous
+			// step; the check-phase pump waits for that step and re-seats before Pi's next
+			// frame, so its default editor never paints its thinking ink on the composer.
+			cancelReseat = loadedMode.reseatModeKey(ui, current.factory, () => epoch === modeEpoch, tornDown, defer);
 		}
 		current.release();
 	});
