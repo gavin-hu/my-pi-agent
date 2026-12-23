@@ -17,6 +17,7 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type, type Static } from "typebox";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { ENV_GIT_READ_ONLY, ENV_ROOT, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { insideRepository } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import {
 	createExecRunner,
 	type GitResult,
@@ -47,6 +48,10 @@ export function gitReadOnlyRefusal(action: GitArgs["action"]): string | undefine
 		? "`git` is read-only in this delegated child: only the reading verbs run."
 		: undefined;
 }
+
+/** The sentence every git verb receives outside a repository: no process runs where no history can be. */
+export const GIT_NOT_A_REPOSITORY =
+	"not inside a git repository — there is no history here; read files with `read`, `grep`, `find` or `ls`.";
 
 /** Most commits `log` returns when `limit` is omitted, and the hard cap. */
 const DEFAULT_LOG_LIMIT = 20;
@@ -209,6 +214,9 @@ export function registerGitTool(pi: ExtensionAPI): void {
 			const readOnly = gitReadOnlyRefusal(args.action);
 			if (readOnly !== undefined) return refused(args, readOnly);
 			const cwd = resolveEffectiveCwd(ctx.cwd);
+			// A directory with no repository answers before any process exists: a raw `fatal` on every read
+			// taught a model in a non-git project to retry instead of reading the files it already has.
+			if (!insideRepository(cwd)) return refused(args, GIT_NOT_A_REPOSITORY);
 			const blocked = worktreeRefusal(args) ?? (await amendDrift(run, args, cwd));
 			if (blocked !== undefined) return refused(args, blocked);
 			let argv: string[];

@@ -22,6 +22,8 @@ import { penHand, signMark, signWord } from "@gavin-hu/pi-bytefly/lib/record/boa
 import { parkEscalation } from "../escalation/ledger.ts";
 import { effectiveAuthority } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
+import { resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
+import { repoStateFor } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 import { busLoaded, createDeliver } from "../session/client.ts";
 import { textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { CARD_VERBS, type CardAction } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
@@ -29,7 +31,7 @@ import { refusal } from "./answer.ts";
 import { type CallResult, type CallSeams, deliverFor, type Opened, openCall } from "./call.ts";
 import { handCard } from "./hand.ts";
 import type { CardArgs } from "./params.ts";
-import { claimNext } from "./row.ts";
+import { claimNext, claimTreeNote } from "./row.ts";
 import type { BoardSession } from "./session.ts";
 
 /** What one call hands the card's dispatch: the tool's seams, the session, and the arguments. */
@@ -115,10 +117,11 @@ export async function runCard(input: CardInput): Promise<CallResult> {
 					const answer = await membershipAt(call.runtime, call.ctx);
 					if (answer.kind !== "member") return refusal(call.action, call.me, notOnTeam(answer));
 				}
+				const tree = claimTreeNote(await repoStateFor(call.pi, resolveEffectiveCwd(call.ctx.cwd)));
 				const proof = await call.proofOf(raw);
 				return await call.write(
 					{ kind: "claim", ...(proof?.artifact === undefined ? {} : { artifact: proof.artifact }) },
-					{ next: claimNext },
+					{ next: (card) => (tree === undefined ? claimNext(card) : `${claimNext(card)}\n${tree}`) },
 				);
 			}
 			case "release": {

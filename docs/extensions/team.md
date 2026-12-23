@@ -118,7 +118,7 @@ card or the seat is yours.
 
 ## Limits
 
-- **A git repository is the ground.** Outside one every door of the round — `/team`, `card`, `/board`, `/lead`, `/mails`, `/next` — refuses with one sentence naming `git init`, the `card` and `team` tools stay out of the model's list, and no store, page or mail starts. `plan`, `todo` and `goal` still work there; a solo board is still inside a git repository.
+- **A git repository is the ground.** Outside one every door of the round — `/team`, `card`, `/board`, `/lead`, `/mails`, `/next` — refuses with one sentence naming `git init`, the `card` and `team` tools stay out of the model's list, and no store, page or mail starts. `plan`, `todo` and `goal` still work there; a solo board is still inside a git repository. Inside a repository with no commit yet, `card take` adds a tree line naming `git commit`; in the main checkout it names `worktree enter`, before review or landing has to refuse the tree.
 - The round reads the cards and nothing more: `/team` cannot move one, take the seat, or land anything.
 - A name belongs to a live record. Nothing renames a peer, and no session can take a name another live record holds without `--take`.
 - `/team leave` refuses while a card in your hand is open or the seat is yours — a leave that stranded either would be two refusals away from a session nobody can reach.
