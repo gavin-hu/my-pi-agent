@@ -22,6 +22,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `tools`: long-running `card present`/`land`, `git fetch`/`push` and `code_review` calls draw a working row with an elapsed timer before the final render.
 
+- `plan`: approval names the judged checks — the confirm line counts them, the result lists them in their own words, and the todo seed appends one closing verification row after the steps (`Accept the plan's judged checks: …`, or the commands that prove the rest).
+
+- `plan`: a UI plan draws its expected look under Context as a `— surface: <name> · <width> · <state>` line above one `wireframe` or `text` fence, validated on write and signed by approval; both review surfaces show a `SURFACES` row with change/stand counts, the terminal keeps wireframe columns, and a review gap names a sketch that marks nothing or a surface no claim names.
+
+- `plan`: the close notice and `/plans` Closed row resolve the ledger's unproven claim digests to the plan's own words and say `every check proven` when none remain.
+
 ### Changed
 
 - `bytefly`: the reasoning scale takes accent from medium through max in both themes and the design page, while off, minimal and low keep their inks.
@@ -55,6 +61,16 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `test`: the first-party tool surface is gated across the packs — prompt metadata, annotations, sequential mode, renderers, action fields, stray-field refusals, root overrides and declared exposures — with the write-gate and effect tables held to the tools and verbs that exist.
 
 - `test`: every failure suite and successful call validates `structuredContent` against the tool's declared output schema, covering `todo`, `goal`, `memory`, `job`, `watch`, `open_path`, `plan`, `web_search`, `web_fetch`, `card` and `team`.
+
+- `doctor`: the skill is accurate and portable — the session half checks every loaded manifest and skips (naming) rows whose owning extension is absent or switched off, the repo half runs only in this package's own checkout, owner links are absolute, and the Host range reads the root manifest.
+
+- `init`: the skill follows Pi's real context-file precedence (including `AGENTS.MD` and `CLAUDE.md` shadowing and ancestor/agent files), walks question sets specific to broad, classifies from the sheet, reads plan mode without a shell, records `explorer`/`reviewer` fallbacks, adds `D21` for the project's primary language, and cites its `D` rules under `## Rules`.
+
+- `next`: the handoff defers planning, isolation and commits to the project's own instructions instead of assuming plan mode and a never-on-main rule.
+
+- `docs`: README, its mirror, install and CONTRIBUTING align with the tree — the git-repository requirement, the `bytefly.json` and Pi-settings split, the docs page cap, `codebase` scope, docs.json step and skill catalog summaries.
+
+- `test`: packaged skill docs are gated — each `SKILL.md`'s frontmatter, page template, 120-line cap, pages README, `docs.json` row and both entry README rows — along with init's headers, option counts, default sets, modifiers and D-rule citations, with the skills tree typechecked.
 
 ### Fixed
 
