@@ -25,7 +25,7 @@ base, `@gavin-hu/pi-bytefly`, and three parts that carry one surface each. The
 [extension index](./extensions/README.md) lists every one with its tools and commands, and
 [Packages](./packages/README.md) has what each part ships, needs, and costs.
 
-The skills (`init`, `preview`, `refactor`, `next` and `doctor` with the base, `board-triage`
+The skills (`init`, `compare`, `refactor`, `next` and `doctor` with the base, `board-triage`
 with `pi-bytefly-team`) load on demand, and the themes (`bytefly-dark`, `bytefly-light`) are
 picked in `/bytefly` or in Pi's own settings.
 
