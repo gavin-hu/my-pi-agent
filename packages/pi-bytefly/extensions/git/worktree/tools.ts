@@ -13,6 +13,7 @@ import { basename, relative } from "node:path";
 import { Type } from "typebox";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { WORKTREE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -42,7 +43,12 @@ import {
 import { formatWorktreeStatus, statusMarks, worktreeLabel } from "./status.ts";
 import { getActive, getInactiveOverrides } from "./runtime.ts";
 import { type Handoff, handoffLines } from "./handoff.ts";
-import { toWorktreeStructured, WorktreeResult, type WorktreeCancelledDetails } from "./result.ts";
+import {
+	toWorktreeStructured,
+	WorktreeResult,
+	type WorktreeCancelledDetails,
+	type WorktreeFailureDetails,
+} from "./result.ts";
 import type { WorktreeState } from "./state.ts";
 
 /** The model-facing tool name: `worktree` is the domain and the four lifecycle verbs are its actions. */
@@ -120,6 +126,12 @@ function cancelledResult(error: unknown): {
 		details,
 		structuredContent: { cancelled: true },
 	};
+}
+
+/** One refused or failed call: the verb stays on the schema and the reason is mirrored for scripts. */
+function worktreeRefusal(action: WorktreeAction | "unknown", message: string) {
+	const details: WorktreeFailureDetails = { action, error: message };
+	return failedResult(`Error: ${message}`, details, toWorktreeStructured(details));
 }
 
 /** One managed worktree as the block draws it: the facts, not the sentence the model gets. */
@@ -274,12 +286,19 @@ export function registerTools(pi: ExtensionAPI): void {
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+			const action = WORKTREE_ACTIONS.find((candidate) => candidate === params.action);
+			if (action === undefined) {
+				return worktreeRefusal(
+					"unknown",
+					`unknown action "${String(params.action)}"; use ${WORKTREE_ACTIONS.join(", ")}.`,
+				);
+			}
 			const { strayField } = await import("@gavin-hu/pi-bytefly/lib/host/stray-fields.ts");
-			const stray = strayField(params.action, params as unknown as Record<string, unknown>, WORKTREE_FIELDS);
-			if (stray !== undefined) throw new Error(stray);
-			switch (params.action) {
-				case "enter": {
-					try {
+			const stray = strayField(action, params as unknown as Record<string, unknown>, WORKTREE_FIELDS);
+			if (stray !== undefined) return worktreeRefusal(action, stray);
+			try {
+				switch (action) {
+					case "enter": {
 						const { state, summary } = await enterWorktree(pi, ctx, { name: params.name, path: params.path });
 						ctx.ui.notify(enteredWorktree(state), "info");
 						const details: WorktreeDetails = { action: "enter", state };
@@ -288,12 +307,8 @@ export function registerTools(pi: ExtensionAPI): void {
 							details,
 							structuredContent: toWorktreeStructured(details),
 						};
-					} catch (error) {
-						return cancelledResult(error);
 					}
-				}
-				case "exit": {
-					try {
+					case "exit": {
 						const result = await exitWorktree(pi, ctx, {
 							remove: params.remove,
 							keepBranch: params.keepBranch,
@@ -311,44 +326,45 @@ export function registerTools(pi: ExtensionAPI): void {
 							details,
 							structuredContent: toWorktreeStructured(details),
 						};
-					} catch (error) {
-						return cancelledResult(error);
+					}
+					case "prune": {
+						const pruned = await pruneWorktreesResult(pi, ctx);
+						const details: WorktreeDetails = { action: "prune", removed: pruned.removed, kept: pruned.kept };
+						return {
+							content: [{ type: "text", text: pruned.output }],
+							details,
+							structuredContent: toWorktreeStructured(details),
+						};
+					}
+					case "list": {
+						const snapshot = await worktreeSnapshot(pi, ctx);
+						const current = getActive();
+						const root = snapshot.active?.repoRoot ?? ctx.cwd;
+						const details: WorktreeDetails = {
+							action: "list",
+							active: current
+								? { path: current.path, branch: current.branch ?? null, borrowed: !!current.borrowed }
+								: null,
+							inactiveOverrides: getInactiveOverrides(),
+							// The rows the block draws, read once here: a renderer may not shell out, and the
+							// sentence above is the model's copy rather than a table to re-parse.
+							managed: snapshot.managed.map((row) => ({
+								name: basename(row.entry.path),
+								path: relative(root, row.entry.path),
+								branch: row.entry.branch ?? null,
+								marks: statusMarks(row.status, snapshot.active?.path === row.entry.path),
+							})),
+						};
+						return {
+							content: [{ type: "text", text: formatWorktreeStatus(snapshot) }],
+							details,
+							structuredContent: toWorktreeStructured(details),
+						};
 					}
 				}
-				case "prune": {
-					const pruned = await pruneWorktreesResult(pi, ctx);
-					const details: WorktreeDetails = { action: "prune", removed: pruned.removed, kept: pruned.kept };
-					return {
-						content: [{ type: "text", text: pruned.output }],
-						details,
-						structuredContent: toWorktreeStructured(details),
-					};
-				}
-				case "list": {
-					const snapshot = await worktreeSnapshot(pi, ctx);
-					const current = getActive();
-					const root = snapshot.active?.repoRoot ?? ctx.cwd;
-					const details: WorktreeDetails = {
-						action: "list",
-						active: current
-							? { path: current.path, branch: current.branch ?? null, borrowed: !!current.borrowed }
-							: null,
-						inactiveOverrides: getInactiveOverrides(),
-						// The rows the block draws, read once here: a renderer may not shell out, and the
-						// sentence above is the model's copy rather than a table to re-parse.
-						managed: snapshot.managed.map((row) => ({
-							name: basename(row.entry.path),
-							path: relative(root, row.entry.path),
-							branch: row.entry.branch ?? null,
-							marks: statusMarks(row.status, snapshot.active?.path === row.entry.path),
-						})),
-					};
-					return {
-						content: [{ type: "text", text: formatWorktreeStatus(snapshot) }],
-						details,
-						structuredContent: toWorktreeStructured(details),
-					};
-				}
+			} catch (error) {
+				if (isWorktreeCancelled(error)) return cancelledResult(error);
+				return worktreeRefusal(action, messageOf(error));
 			}
 		},
 
