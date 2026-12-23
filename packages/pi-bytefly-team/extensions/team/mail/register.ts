@@ -73,6 +73,9 @@ export function registerMail(pi: ExtensionAPI, deps: SessionBusDeps = {}): void 
 			// serves the record this process already had instead of minting another.
 			load: async (ctx, event) => {
 				try {
+					// Outside a git repository the round is closed: a silent skip, not a warning every start.
+					const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+					if ((await teamGitRefusal(pi, ctx.cwd)) !== undefined) return;
 					await bus.start(ctx, event);
 				} catch (error) {
 					ctx.ui.notify(`Session bus did not start: ${messageOf(error)}`, "warning");

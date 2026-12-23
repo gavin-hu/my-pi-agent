@@ -286,6 +286,11 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 	};
 	registerTools(pi, session, { defer: deferred });
 	registerCommands(pi, session, page, { defer: deferred });
+	/** Whether this directory is outside a git repository, and the round's one refusal sentence. */
+	const outsideGit = async (ctx: ExtensionContext): Promise<string | undefined> => {
+		const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+		return teamGitRefusal(pi, ctx.cwd);
+	};
 	// `/lead` is the mode's one door, registered here because this is where the seat's door lives. Its body
 	// is `import()`ed, so a session that never types the word pays nothing for it and this entry's
 	// registration graph keeps its room.
@@ -294,6 +299,11 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 			"Report the board's seat, and move it: `/lead` says who holds it and for how long, `take` takes or renews it, `drop` gives it back, `steal` displaces a live holder who is told, and `hand <peer>` passes it on. The seat is a licence, not a filter — it removes no tool and refuses no call; on a `team.pen.authority: lead` board it also holds the pen.",
 		getArgumentCompletions: leadCompletions,
 		handler: async (args, ctx) => {
+			const refused = await outsideGit(ctx);
+			if (refused !== undefined) {
+				ctx.ui.notify(plainDoor(refused), "warning");
+				return;
+			}
 			const { runLead } = await import("./lead-command.ts");
 			const answer = await runLead({ door: leadDoor, ctx }, args);
 			ctx.ui.notify(plainDoor(answer.text), answer.tone);
@@ -384,6 +394,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		input: unknown,
 		seated: boolean,
 	): Promise<string | undefined> => {
+		if ((await outsideGit(ctx)) !== undefined) return undefined;
 		if (MOVING_TOOLS.includes(toolName)) {
 			// A call that moves the set or membership has nothing here to judge: the table judges writes, a
 			// shell, a child and a pin, never a board, team or session verb. So it must not read either cache
@@ -431,6 +442,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		staleTold = false;
 		heldNow = undefined;
 		memberNow = undefined;
+		if ((await outsideGit(ctx)) !== undefined) return;
 		// The rules' baseline is taken here rather than at the first write, which is where the guard used to
 		// load: a tree that moves after that write is refused, and one that moved before it is accepted
 		// whole, so the sentence the guard prints would be a promise the process never kept (#1172).
@@ -449,6 +461,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		staleTold = false;
 		heldNow = undefined;
 		memberNow = undefined;
+		if ((await outsideGit(ctx)) !== undefined) return;
 		// The tree landed on another branch, which may or may not hold the seat: the same gate, so a jump
 		// onto a seat branch from a process that never seated still narrows and draws the chip.
 		await seatHeld(ctx);
@@ -471,6 +484,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		// and a peer's offer both land by the time the first write asks.
 		heldNow = undefined;
 		memberNow = undefined;
+		if ((await outsideGit(ctx)) !== undefined) return undefined;
 		// On a loaded bus a session outside the team gets nothing from this surface: its tools are
 		// hidden by `member/register.ts`, and no turn-start side effect — stale-rule read, claim
 		// reconcile, ended sweep or dispatch — runs before membership. A solo board and a member

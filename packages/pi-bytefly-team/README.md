@@ -26,13 +26,14 @@ the round admits a member's `git` and `worktree` calls, and `git` is the base's.
 
 ## What it needs
 
+- **A git repository.** The round — `/team`, `card`, `/board`, `/lead`, `/mails` and the `team` tool — is a git repository's: outside one every door refuses with one sentence naming `git init`, both tools stay out of the model's list, and no store or page opens. `plan`, `todo` and `goal` still work there.
 - **The base**, for the library and `serve`.
 - **A port only for the window.** `/team` and `/mails` are the terminal's and need nothing; `/board
   open` serves the same round at `/team` on the session's port.
 - **A join.** On a loaded bus `card` and `team` stay hidden from the model until `/team join
   <name>`, a name the project states or your own word at the keyboard; no `[BOARD]` line or board
   side effect runs before it, and a stale call refuses with the door. A solo board with no bus
-  loaded keeps `card`. Nothing is a choice per session: `/bytefly` turns the extension off, and one
+  loaded keeps `card` inside a git repository. Nothing is a choice per session: `/bytefly` turns the extension off, and one
   switch covers the round — the cards, the mail and the seat go together. The cards are one file
   each under `~/.pi/agent/repos/<repo-id>/team/`.
 

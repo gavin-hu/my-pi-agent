@@ -42,6 +42,8 @@ export interface TeamDeps {
 	window?: TeamWindow;
 	/** Test seam: the repository identity the member window opens under, instead of asking git. */
 	repo?: StoreRepo;
+	/** Test seam: whether this directory is a git repository, instead of asking git. */
+	hasGit?: (ctx: ExtensionContext) => Promise<boolean>;
 }
 
 /** What the entry wires into the other halves: immediate activation after a join or a take lands. */
@@ -59,7 +61,14 @@ export function registerMember(pi: ExtensionAPI, deps: TeamDeps = {}): MemberReg
 	// The model's tool list is membership's (#1869): reconcile it at every run boundary from the live
 	// set, never from a cached flag. A join activates immediately through `activate`; a leave or lapse
 	// waits for the next boundary so an in-flight response cannot name a tool the process just removed.
-	const tools = joinModule.createMemberTools(pi, session);
+	// The round is a git repository's, so outside one the two tools are withdrawn and never offered.
+	const hasGit =
+		deps.hasGit ??
+		(async (ctx: ExtensionContext): Promise<boolean> => {
+			const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+			return (await teamGitRefusal(pi, ctx.cwd)) === undefined;
+		});
+	const tools = joinModule.createMemberTools(pi, session, { hasGit });
 	pi.on("session_start", async (_event, ctx) => {
 		await tools.sync(ctx);
 	});
