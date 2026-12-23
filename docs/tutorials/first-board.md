@@ -4,7 +4,8 @@ The board is a shared list of features for one repository. This walkthrough take
 one feature from an idea to `done`, through the two signatures it needs on the
 way.
 
-You need Pi and this package installed — see [Install](../install.md).
+You need Pi and this package installed — see [Install](../install.md) — and a git repository to
+run it in: the round refuses outside one.
 
 Two kinds of line appear below. What you **type** is a command — `/board`, or
 `/plan` while a change is designed. What you **say** is a sentence, and the model
@@ -19,7 +20,7 @@ its cards and takes one, and neither is a shell command.
 
 A card's owner is the name this session joined under, and with the session bus
 loaded — how the pack ships — the `card` and `team` tools are hidden until the
-session joins the team; a solo board with no bus keeps `card`. A bare `/team join` draws the first free name from
+session joins the team; a solo board with no bus keeps `card` inside a git repository. A bare `/team join` draws the first free name from
 `team.names`; the label is what a peer addresses and what a card prints as its
 owner. `/team leave` ends it.
 

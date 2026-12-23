@@ -1,6 +1,6 @@
 /**
- * Opening the round's root without asking git when there is no repository, or when a seam says
- * `fromGit: false`.
+ * Opening the round's root: the round is a git repository's, so outside one the open refuses with its
+ * one sentence and asks git nothing, while a supplied seam that names no git answer still opens.
  */
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
@@ -8,8 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { repoKeyOf } from "../store/repo-key.ts";
-import { openTeamStore } from "./open.ts";
+import { openTeamStore, teamNeedsGit } from "./open.ts";
 
 type Pi = Pick<ExtensionAPI, "exec">;
 
@@ -57,17 +56,22 @@ describe("openTeamStore", () => {
 		rmSync(base, { recursive: true, force: true });
 	});
 
-	test("opens outside a repository with zero git execs", async () => {
+	test("refuses outside a repository with the git sentence and zero git execs", async () => {
 		const counting = countingPi();
-		const located = await openTeamStore(counting.pi, cwd, agentDir);
+		await expect(openTeamStore(counting.pi, cwd, agentDir)).rejects.toThrow(teamNeedsGit(cwd));
 		expect(counting.calls).toBe(0);
-		expect(located.id).toBe(`local-${repoKeyOf(cwd)}`);
-		expect(located.dir).toBe(join(agentDir, "repos", located.id, "team"));
 	});
 
-	test("a fromGit: false seam opens the supplied identity with zero git execs", async () => {
+	test("a fromGit: false seam refuses with the same sentence and zero git execs", async () => {
 		const counting = countingPi();
 		const repo = { root: cwd, key: "e2e", fromGit: false };
+		await expect(openTeamStore(counting.pi, cwd, agentDir, { repo })).rejects.toThrow(teamNeedsGit(cwd));
+		expect(counting.calls).toBe(0);
+	});
+
+	test("a repo seam with no git answer opens the supplied identity with zero git execs", async () => {
+		const counting = countingPi();
+		const repo = { root: cwd, key: "e2e" };
 		const located = await openTeamStore(counting.pi, cwd, agentDir, { repo });
 		expect(counting.calls).toBe(0);
 		expect(located.id).toBe("local-e2e");

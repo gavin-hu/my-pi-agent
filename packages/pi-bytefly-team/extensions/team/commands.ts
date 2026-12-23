@@ -477,6 +477,11 @@ export function registerCommands(
 	deps: { notify?: Deliver; verify?: VerifyRun; defer: BoardDeferred },
 ): void {
 	const door: Door = { pi, session, page, notify: deps.notify, verify: deps.verify, defer: deps.defer };
+	/** The round is a git repository's: one sentence at every command, before any store opens. */
+	const outsideGit = async (ctx: ExtensionCommandContext): Promise<string | undefined> => {
+		const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+		return teamGitRefusal(pi, ctx.cwd);
+	};
 	pi.registerCommand(BOARD_COMMAND, {
 		description: `Print the shared board, serve its page in a local browser, sign the one gate a card owes as the person at the keyboard, land the card that sign released, hold a card only a person lifts, or lift that hold: ${usageLine()} The seat is \`/lead\`'s, and the session's own boundary \`/next\`'s — a word from either is answered with it.`,
 		getArgumentCompletions: (prefix: string) => {
@@ -488,6 +493,8 @@ export function registerCommands(
 			return items.length > 0 ? items.map((value) => ({ value, label: value })) : null;
 		},
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
+			const refused = await outsideGit(ctx);
+			if (refused !== undefined) return say(ctx, { text: refused, tone: "warning" });
 			// The word is folded so `/board SIGN 4` signs; everything after it is kept as typed, because the
 			// one reason a sign can carry is the person's own sentence and not a lowercased one.
 			const [first = "", ...rest] = args.trim().split(/\s+/);
@@ -520,6 +527,8 @@ export function registerCommands(
 	pi.registerCommand(NEXT_COMMAND, {
 		description: `Start a fresh session once nothing of yours is open: \`/next\`. It refuses while a card of this session's is in \`plan\` or \`execute\`, naming each and the release that clears the door; \`/new\` starts a session without the check.`,
 		handler: async (args: string, ctx: ExtensionCommandContext) => {
+			const refused = await outsideGit(ctx);
+			if (refused !== undefined) return say(ctx, { text: refused, tone: "warning" });
 			if (args.trim() !== "") return say(ctx, { text: NEXT_TAKES_NO_CARD, tone: "warning" });
 			return runNext(door, ctx);
 		},

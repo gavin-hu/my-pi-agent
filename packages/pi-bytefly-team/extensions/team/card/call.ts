@@ -181,7 +181,11 @@ export async function openCall<Verb extends string, Args extends { action?: unkn
 	}));
 	const stray = await strayField(action, args as Record<string, unknown>, verbs.fields, siblings);
 	if (stray !== undefined) return { ok: false, result: refusal(action as AnyVerb, me, stray) };
-	const store = await runtime.store(ctx.cwd);
+	// The store is the round's ground: outside a git repository the open refuses with its sentence,
+	// and a call that reached a hidden tool learns why as a refusal rather than a thrown call.
+	const opened = await attempt(runtime.store(ctx.cwd));
+	if ("error" in opened) return { ok: false, result: refusal(action as AnyVerb, me, opened.error) };
+	const store = opened.value;
 	const now = runtime.now();
 	// The pen keeps its own office alive: a long turn that signs or lands at its end must not be
 	// spending a lease that lapsed while it worked (#1133). A board whose authority is the person
