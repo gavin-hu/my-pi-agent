@@ -37,7 +37,7 @@ export interface WritePlanArgs {
 }
 
 export async function executeWrite(
-	_pi: ExtensionAPI,
+	pi: ExtensionAPI,
 	runtime: PlanRuntime,
 	args: WritePlanArgs,
 	ctx: ExtensionToolContext,
@@ -46,7 +46,7 @@ export async function executeWrite(
 		// A verb that needs the mode is a door into it: asking to save a plan before asking to plan
 		// earns the same question `enter` asks and the same document it hands back — and nothing is
 		// written, so consent still comes before the first write rather than after it.
-		const answer = await executeEnter(runtime, ctx);
+		const answer = await executeEnter(pi, runtime, ctx);
 		const advice =
 			answer.details.entered === true
 				? " Nothing was written: the skeleton above is the plan to fill — call `plan` action `write` again with your title and body."

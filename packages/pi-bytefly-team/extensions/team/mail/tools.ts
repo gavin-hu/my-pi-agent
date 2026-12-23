@@ -336,7 +336,12 @@ export function registerTools(
 							await activate?.(ctx).catch(() => undefined);
 							const word = picked ?? record.label ?? record.id.slice(-6);
 							const why = picked === undefined ? `${SEPARATORS.item}no free name in \`team.names\`` : "";
-							return textResult(`Joined as \`${word}\`${why}${SEPARATORS.item}mail wakes this session.`, {
+							// The join is the first door a new member passes; an unborn or detached tree is named here
+							// rather than left for `card take` or the review to refuse.
+							const { repoStateNoteFor } = await import("@gavin-hu/pi-bytefly/lib/record/workflow/tree.ts");
+							const stateNote = await repoStateNoteFor(pi, ctx.cwd);
+							const joined = `Joined as \`${word}\`${why}${SEPARATORS.item}mail wakes this session.`;
+							return textResult(stateNote === undefined ? joined : `${joined}\n${stateNote}`, {
 								action,
 								name: record.label,
 							});
