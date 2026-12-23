@@ -232,7 +232,7 @@ async function reviewed(url: string, size?: { width: number; height: number }): 
 			try {
 				await review.clickAdd(1);
 				await review.fillComposer("a committed note");
-				await review.press("Enter");
+				await review.press("Control+Enter");
 				await expect(review.composer()).toHaveCount(0, { timeout: REVIEW_PAINT_MS });
 				expect(await review.focusedCardText()).toContain("a committed note");
 			} finally {
