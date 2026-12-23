@@ -36,7 +36,7 @@ The sixteen extensions, in the order the catalog reads them:
 - [`capability`](../../docs/extensions/capability.md) — the tools the session holds, and a question instead of a script.
 - [`bytefly`](../../docs/extensions/bytefly.md) — the header, the footer, the blocks, and the control center.
 
-Beside them: the `bytefly-dark` and `bytefly-light` themes, and five skills — `init`, `preview`,
+Beside them: the `bytefly-dark` and `bytefly-light` themes, and five skills — `init`, `compare`,
 `refactor`, `next` and `doctor` — which load on demand. The sixth, `board-triage`, ships with
 [`@gavin-hu/pi-bytefly-team`](../../docs/packages/pi-bytefly-team.md), because it drives that pack's
 verbs; the all-in-one carries all six.
