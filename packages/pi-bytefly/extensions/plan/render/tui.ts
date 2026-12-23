@@ -146,7 +146,7 @@ function markChanged(theme: Theme, rendered: string[], width: number): void {
 }
 
 /** What a review handed no approval facts may promise: plan mode off, nothing else. */
-const UNKNOWN_APPROVAL: ApprovalEffects = { steps: 0, setsGoal: false };
+const UNKNOWN_APPROVAL: ApprovalEffects = { steps: 0, judged: 0, setsGoal: false };
 
 /**
  * The approval question, with what `y` does written after its answer.
