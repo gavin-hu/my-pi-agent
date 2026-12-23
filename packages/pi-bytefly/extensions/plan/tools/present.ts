@@ -27,7 +27,7 @@ import { checkbox } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { callLine, type ToolCallText, type WidthLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { sanitizePlanText, taskMarker } from "../doc/digest.ts";
-import { extractPlanSteps, MAX_STEPS, planStepSummary, setStepStatuses } from "../doc/projections.ts";
+import { extractPlanSteps, judgedClaimTexts, MAX_STEPS, planStepSummary, setStepStatuses } from "../doc/projections.ts";
 import { overCap, setsGoal } from "../format.ts";
 import { PLAN_TOOL, type PlanRuntime } from "../runtime.ts";
 import type { PlanDetails, PresentDetails } from "../types.ts";
@@ -137,6 +137,7 @@ export async function executePresent(
 					file.content,
 					done.map((step) => ({ step, status: "completed" as const })),
 				);
+	const judged = judgedClaimTexts(file.content).length;
 	const { reviewPlan } = await import("../review-lazy.ts");
 	const decision = await reviewPlan({
 		ctx,
@@ -144,7 +145,7 @@ export async function executePresent(
 		plans: runtime.plans,
 		baselines: runtime,
 		plan: file,
-		approval: { steps: seeded, setsGoal: setsGoal(pi) },
+		approval: { steps: seeded, judged, setsGoal: setsGoal(pi) },
 		...(display === undefined ? {} : { display }),
 		signal,
 	});

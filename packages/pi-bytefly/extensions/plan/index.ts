@@ -41,7 +41,13 @@ import type { AskGate } from "./ask.ts";
 import { contractBullets } from "./doc/contract.ts";
 import { PLAN_APPROVAL_SENTENCE } from "./doc/verbs.ts";
 import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./doc/files.ts";
-import { checkMarks, unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
+import {
+	checkMarks,
+	extractPlanSteps,
+	unprovenClaimTexts,
+	unprovenClaims,
+	unprovenSummary,
+} from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
 import { createPlanPolicy, PLAN_REFUSAL_PREFIX, planAskSubject } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
@@ -123,7 +129,7 @@ function cardLandedOf(payload: unknown): CardLandedEvent | undefined {
 interface LandedClose {
 	/** How the plan reads to a person — `~`-shortened, outside the project. */
 	relativePath: string;
-	/** `every check proven`, or the count the close named. */
+	/** `every check proven`, or the unproven claims in the plan's own words. */
 	left: string;
 }
 
@@ -197,6 +203,7 @@ async function closeFromLanding(
 	const { state } = stateOf(file.content);
 	if (state === "closed" || (options.caughtUp === true && state !== "approved")) return undefined;
 	const unproven = unprovenClaims(file.content);
+	const unprovenWords = unprovenClaimTexts(file.content);
 	// What the plan declared it would touch, against what the merge's own diff touched: the one
 	// comparison that makes "what will be different" checkable after the fact. Silent when git
 	// answers nothing — a merge this build cannot read is not evidence of a deviation.
@@ -220,10 +227,7 @@ async function closeFromLanding(
 	}
 	return {
 		relativePath: file.relativePath,
-		left:
-			unproven.length === 0
-				? "every check proven"
-				: `${unproven.length} check${unproven.length === 1 ? "" : "s"} unproven`,
+		left: unprovenSummary(unproven, unprovenWords),
 	};
 }
 

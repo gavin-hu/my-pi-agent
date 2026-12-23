@@ -348,7 +348,7 @@ export function reviewPageData(input: ReviewPayloadInput): ReviewPageData {
 		...(input.language === undefined ? {} : { words: pageWords(input.language) }),
 		// A page that cannot approve still carries the facts: the dialog is absent, and a viewer's page
 		// says nothing it would have to take back.
-		approval: input.approval ?? { steps: 0, setsGoal: false },
+		approval: input.approval ?? { steps: 0, judged: 0, setsGoal: false },
 	};
 }
 

@@ -40,7 +40,7 @@ function reviewPage(overrides: Partial<ReviewPageData> = {}): string {
 		code: {},
 		limits: { notes: 200, note: 2000, quote: 500 },
 		canApprove: true,
-		approval: { steps: 2, setsGoal: true },
+		approval: { steps: 2, judged: 0, setsGoal: true },
 		role: "owner",
 		token: "secret-token",
 		rev: "rev-1",
