@@ -32,7 +32,7 @@ import {
 	PLAN_TOGGLE_REQUEST,
 	type PlanModeRequest,
 } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
-import { notReadOnly, stack } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
+import { notReadOnly } from "@gavin-hu/pi-bytefly/lib/host/policy.ts";
 import { BASH_TOOL, PLAN_TOOL, QUESTION_TOOL, TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -43,7 +43,7 @@ import { PLAN_APPROVAL_SENTENCE } from "./doc/verbs.ts";
 import { declaredFiles, filesDeviation, LANDING_FILES_ARGV, markedFiles } from "./doc/files.ts";
 import { checkMarks, unprovenClaims, extractPlanSteps } from "./doc/projections.ts";
 import { registerPlansCommand } from "./plans-command.ts";
-import { createPlanPolicy, planAskSubject, planMode as planRecord } from "./policy.ts";
+import { createPlanPolicy, PLAN_REFUSAL_PREFIX, planAskSubject } from "./policy.ts";
 import { createPlanRuntime } from "./runtime.ts";
 import { registerTools } from "./tools.ts";
 import { branchTodos, unmarkedSteps } from "./todos.ts";
@@ -53,9 +53,6 @@ import type { MountSource } from "@gavin-hu/pi-bytefly/lib/surface/http/mount.ts
 
 /** Marker embedded in the injected prompt and used to filter stale context. */
 export const PLAN_MODE_MARKER = "[PLAN MODE ACTIVE]";
-
-/** Every refusal of this mode opens with its name; the hatch and the reasons come from the record. */
-const REFUSAL_PREFIX = "Plan mode: ";
 
 /**
  * Longest goal text restated here. `goal` injects the full objective every turn
@@ -345,13 +342,10 @@ export interface PlanDeps {
 
 export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 	if (!isExtensionEnabled("plan")) return;
+	// The record is the gate and the runtime's filter at once: `stack` composes the modes' tiers and
+	// appends the hatch a refusal ends with, so the mode's active set, the call that is refused and the
+	// line the model reads — including a hidden tool's direct call — all come from one body.
 	const policy = createPlanPolicy(pi);
-	// The gate is the record: `stack` composes the modes' tiers and appends the hatch a refusal ends with,
-	// so the call that is refused and the line the model reads come from one body. Built once, here, rather
-	// than per call — the door reads the schema beside the hint.
-	const gate = stack([planRecord()], {
-		tools: (name) => pi.getAllTools().find((tool) => tool.name === name),
-	});
 	// The ask tier's own gate: one dialog per call, a no that holds for the turn, and a yes a person may
 	// make outlive it. Loaded on the first call that needs it, so a session that never reaches the ask
 	// tier pays nothing for the dialog and the extension's static graph keeps its budget.
@@ -378,7 +372,7 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		session: () => sessionId,
 	});
 
-	registerTools(pi, runtime, web);
+	registerTools(pi, runtime, { web, policy });
 	registerCommands(pi, runtime);
 	registerPlansCommand(pi, runtime, web);
 
@@ -565,12 +559,12 @@ export default function planMode(pi: ExtensionAPI, deps: PlanDeps = {}): void {
 		// refuses outside its mode. The record answers `allow` for the name, and this check is the identity
 		// that makes the answer this extension's — a same-named tool from another entry borrows nothing.
 		if (runtime.isOwnTool(toolName)) return undefined;
-		if (toolName === PLAN_TOOL) return `${REFUSAL_PREFIX}${notReadOnly(toolName)} ${gate.hatch()}`;
-		const verdict = gate.verdict(toolName, input);
+		if (toolName === PLAN_TOOL) return `${PLAN_REFUSAL_PREFIX}${notReadOnly(toolName)} ${policy.hatch()}`;
+		const verdict = policy.verdict(toolName, input);
 		if (verdict.tier === "allow") return undefined;
-		if (verdict.tier === "deny") return `${REFUSAL_PREFIX}${verdict.why}`;
+		if (verdict.tier === "deny") return `${PLAN_REFUSAL_PREFIX}${verdict.why}`;
 		const declined = await (await ask()).allow(ctx, planAskSubject(toolName, input), verdict);
-		return declined === undefined ? undefined : `${REFUSAL_PREFIX}${declined}`;
+		return declined === undefined ? undefined : `${PLAN_REFUSAL_PREFIX}${declined}`;
 	};
 
 	// Answer every call by its tier while planning: `allow` runs, `ask` prompts, `deny` is refused with the
