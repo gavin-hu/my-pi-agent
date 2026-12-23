@@ -113,10 +113,12 @@ export function registerTools(pi: ExtensionAPI): void {
 				});
 			}
 
+			const structuredContent = questionStructured(result);
+			if (result.unavailable === true) structuredContent.error = UNAVAILABLE_TEXT;
 			return {
 				content: [{ type: "text", text: formatAnswerText(result) }],
 				details: result,
-				structuredContent: questionStructured(result),
+				structuredContent,
 				isError: result.unavailable === true,
 			};
 		},
