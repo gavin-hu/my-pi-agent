@@ -452,9 +452,7 @@ export function registerRound(pi: ExtensionAPI, deps: BoardDeps = {}): { doors: 
 		const { pinReadOnlySubagent } = await deferred.policy.get();
 		const verdict = gate.TOOL_LANES[toolName];
 		const judgedWork = verdict !== undefined && !("exempt" in verdict);
-		const worktree = judgedWork
-			? await worktreeForGate(ctx, store.config().worktreeRequired, held)
-			: undefined;
+		const worktree = judgedWork ? await worktreeForGate(ctx, store.config().worktreeRequired, held) : undefined;
 		return gate.gateRefusal(
 			held,
 			{ tool: toolName, input },
