@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionContext, ToolLoadout } from "@earendil-works/pi-coding-agent";
 import type { StoreRepo } from "@gavin-hu/pi-bytefly/lib/record/store/store-paths.ts";
 import planMode from "./index.ts";
 import { planStoresPresent, sweepQuietly } from "./prune.ts";
@@ -21,6 +21,7 @@ type ExecHandler = (command: string, args: string[], cwd?: string) => Promise<Ex
 
 interface RegisteredTool {
 	name: string;
+	directCallError?: (toolName: string, loadout: ToolLoadout) => string | undefined;
 	execute: (
 		toolCallId: string,
 		params: Record<string, unknown>,
@@ -36,6 +37,7 @@ interface FakeHost {
 	calls: string[][];
 	notices: Array<{ message: string; kind?: string }>;
 	emit(event: string, payload?: unknown): Promise<unknown[]>;
+	tool(name: string): RegisteredTool | undefined;
 	callTool(
 		name: string,
 		args: Record<string, unknown>,
@@ -202,6 +204,7 @@ function createFakeHost(options: { cwd: string; exec?: ExecHandler }): FakeHost 
 			for (const handler of handlers.get(event) ?? []) results.push(await handler(payload, ctx));
 			return results;
 		},
+		tool: (name) => tools.get(name),
 		callTool: async (name, args) => {
 			const tool = tools.get(name);
 			if (tool === undefined) throw new Error(`tool ${name} was not registered`);
@@ -270,6 +273,26 @@ describe("plan start sweeps", () => {
 			else process.env[key] = value;
 		}
 		rmSync(base, { recursive: true, force: true });
+	});
+
+	test("explains a hidden tool's direct call in the plan refusal's words once the mode is on", async () => {
+		writeConfig(agentDir, { enter: "auto" });
+		const host = createFakeHost({ cwd: repo, exec: gitAnswers(repo) });
+		planMode(host.pi, { startSweeps: "off" });
+		await host.emit("session_start", { reason: "startup" });
+		const planTool = host.tool("plan");
+		expect(typeof planTool?.directCallError).toBe("function");
+		const loadout = (declared: string[], registered: string[]): ToolLoadout =>
+			({
+				declared: declared.map((name) => ({ name })),
+				registered: registered.map((name) => ({ name })),
+			}) as unknown as ToolLoadout;
+		const registered = ["read", "plan", "write"];
+		expect(planTool?.directCallError?.("write", loadout(["read", "plan"], registered))).toBeUndefined();
+		await host.callTool("plan", { action: "enter" });
+		expect(planTool?.directCallError?.("write", loadout(["read", "plan"], registered))).toBe(
+			'Plan mode: "write" is not read-only. Reads still work. Leave the mode with `plan` action `exit`.',
+		);
 	});
 
 	test("session_start spawns no git when no plan store exists", async () => {
