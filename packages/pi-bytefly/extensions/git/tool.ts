@@ -26,6 +26,7 @@ import {
 import { GIT_ACTIONS, GIT_VERBS, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { GIT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
+import { renderGitCall, renderGitResult } from "./render.ts";
 import { GitToolResult, toGitStructured } from "./result.ts";
 
 /** A revision token the schema accepts: no leading `-`, no whitespace, no shell punctuation. */
@@ -235,6 +236,14 @@ export function registerGitTool(pi: ExtensionAPI): void {
 				structuredContent: toGitStructured(details),
 				...(isError ? { isError: true } : {}),
 			};
+		},
+
+		renderCall(args, theme, context) {
+			return renderGitCall(args as Partial<GitArgs>, theme, context);
+		},
+
+		renderResult(result, options, theme, context) {
+			return renderGitResult(result, options, theme, context);
 		},
 	});
 }

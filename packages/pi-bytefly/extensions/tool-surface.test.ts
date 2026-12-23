@@ -49,6 +49,8 @@ interface CapturedTool {
 	executionMode?: unknown;
 	exposure?: unknown;
 	defaultActive?: unknown;
+	renderCall?: unknown;
+	renderResult?: unknown;
 }
 
 const EXPECTED_TOOLS = [
@@ -190,6 +192,11 @@ describe("first-party tool surface", () => {
 				expect(Object.keys(parameters.properties as Record<string, unknown>).length).toBeGreaterThan(0);
 				expect(tool.outputSchema).toBeDefined();
 				expect(declaresError(tool.outputSchema)).toBe(true);
+			});
+
+			test("owns both transcript renderers", () => {
+				expect(typeof tool.renderCall).toBe("function");
+				expect(typeof tool.renderResult).toBe("function");
 			});
 		});
 	}
