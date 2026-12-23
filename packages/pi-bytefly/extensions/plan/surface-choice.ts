@@ -16,8 +16,11 @@ import {
 	viewSurfaceQuestion,
 } from "./render/dialog.ts";
 
+/** The part of a context this helper reads: the dialogs it asks through and the turn it is on. */
+type SurfaceContext = Pick<ExtensionToolContext, "ui" | "mode">;
+
 async function askSurfaceQuestion(
-	ctx: ExtensionToolContext,
+	ctx: SurfaceContext,
 	question: (language: "en" | "zh") => string,
 ): Promise<ReviewSurface> {
 	const language = dialogLanguage(ctx);
@@ -26,11 +29,11 @@ async function askSurfaceQuestion(
 }
 
 /** Ask where a plan review opens: terminal or browser page. */
-export function askReviewSurface(ctx: ExtensionToolContext): Promise<ReviewSurface> {
+export function askReviewSurface(ctx: SurfaceContext): Promise<ReviewSurface> {
 	return askSurfaceQuestion(ctx, surfaceQuestion);
 }
 
 /** Ask where a stored plan is read from `/plans`: terminal or browser page. */
-export function askViewSurface(ctx: ExtensionToolContext): Promise<ReviewSurface> {
+export function askViewSurface(ctx: SurfaceContext): Promise<ReviewSurface> {
 	return askSurfaceQuestion(ctx, viewSurfaceQuestion);
 }
