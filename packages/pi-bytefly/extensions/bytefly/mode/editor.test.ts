@@ -10,7 +10,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import type { EditorTheme, KeybindingsManager, TUI } from "@earendil-works/pi-tui";
-import type { ArmTimer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
+import type { Defer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
 import { ModeEditor, attachModeKey, createModeEditorHost, reseatModeKey } from "./editor.ts";
 
 const PURPLE = (text: string): string => `PURPLE(${text})`;
@@ -126,28 +126,67 @@ describe("session replacement", () => {
 		expect(recorded.current).toBeUndefined();
 	});
 
-	test("a re-seat installs the saved factory once, and yields to a newer session", () => {
+	test("a re-seat waits for host teardown, installs once, and never overwrites a newer editor", () => {
 		const recorded: Recorded = { installed: [], current: undefined };
 		const ui = fakeContext(recorded).ui;
 		const calls: Array<() => void> = [];
-		let cancelled = false;
-		const timer: ArmTimer = (_ms, fn) => {
+		let cancelled = 0;
+		const defer: Defer = (fn) => {
 			calls.push(fn);
 			return () => {
-				cancelled = true;
+				cancelled += 1;
 			};
 		};
 		const factory = () => undefined;
+		const other = () => undefined;
 		let current = true;
-		const cancel = reseatModeKey(ui as never, factory as never, () => current, timer);
+		let tornDown = false;
+		const cancel = reseatModeKey(
+			ui as never,
+			factory as never,
+			() => current,
+			() => tornDown,
+			defer,
+		);
 		expect(calls).toHaveLength(1);
-		calls[0]?.();
+		// Before the host finishes teardown, the turn defers again without installing.
+		calls.shift()?.();
+		expect(recorded.installed).toEqual([]);
+		expect(calls).toHaveLength(1);
+		expect(cancelled).toBe(0);
+		tornDown = true;
+		calls.shift()?.();
 		expect(recorded.installed).toEqual([factory]);
-		expect(cancelled).toBe(false);
-		current = false;
-		calls[0]?.();
-		expect(recorded.installed).toEqual([factory]);
+		expect(calls).toHaveLength(0);
+		expect(cancelled).toBe(0);
+		// A newer session already installed its own editor: do not replace it.
+		recorded.installed.length = 0;
+		recorded.current = other;
+		reseatModeKey(
+			ui as never,
+			factory as never,
+			() => current,
+			() => true,
+			defer,
+		);
+		calls.shift()?.();
+		expect(recorded.installed).toEqual([]);
+		// Cancelling while still waiting stops the pump.
+		current = true;
+		const stop = reseatModeKey(
+			ui as never,
+			factory as never,
+			() => current,
+			() => false,
+			defer,
+		);
+		expect(calls).toHaveLength(1);
+		stop();
+		expect(cancelled).toBeGreaterThan(0);
+		calls.shift()?.();
+		expect(calls).toHaveLength(0);
+		expect(recorded.installed).toEqual([]);
+		expect(cancel).toBeTypeOf("function");
 		cancel();
-		expect(cancelled).toBe(true);
 	});
 });
