@@ -28,6 +28,7 @@ import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import {
 	CODE_REVIEW_TOOL,
 	GIT_TOOL,
+	MEMORY_TOOL,
 	OPEN_PATH_TOOL,
 	PLAN_TOOL,
 	SUBAGENT_READ_ONLY_PARAM,
@@ -100,6 +101,7 @@ export function planMode(): Mode {
 			// `open_path` opens a file for the human to read. It is `session` class with the plan file, and
 			// asking before showing a person a file they are reading is the one ask this mode would waste.
 			{ tool: OPEN_PATH_TOOL, tier: "allow", clause: "opens a file for the human to read." },
+			{ tool: MEMORY_TOOL, actions: ["list"], tier: "allow", clause: "`memory` `list` reads the notes." },
 			// A review starts the configured command in a worktree, and the board class it lands in cannot say
 			// that. Refused rather than asked, because nothing about running it is cheap to regret.
 			{ tool: CODE_REVIEW_TOOL, tier: "deny", clause: "`code_review` runs a review command in a worktree." },
