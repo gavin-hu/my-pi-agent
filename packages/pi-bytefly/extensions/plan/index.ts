@@ -75,7 +75,7 @@ export function planModeContext(goal?: Goal | null): string {
 		"",
 		// One line for the whole policy: what is refused, and what asks a human instead. The three tiers
 		// are the record's (`policy.ts`), and this is the turn's reminder of what they mean in practice.
-		"- Nothing changes the tree: writes, edits, shells and git's writers are refused. `git fetch`, a `board`/`card` write and `memory` ask the human first.",
+		"- Nothing changes the tree: writes, edits, shells and git's writers are refused. `git fetch`, `web_search`, `web_fetch`, a board write and `memory` ask the human first.",
 		"- Read the repository with the `git` tool: it is active here and takes no shell.",
 		// One line, not the 170 the old one spent: the write→present lifecycle is the tool's own
 		// guideline, and the shape below is what a planning turn actually gets wrong.
