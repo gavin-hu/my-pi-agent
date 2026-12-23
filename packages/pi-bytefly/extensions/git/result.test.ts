@@ -10,6 +10,21 @@ describe("git structuredContent", () => {
 		});
 	});
 
+	test("mirrors stdout on success and the failure detail on a rejected call", () => {
+		expect(toGitStructured({ action: "status", argv: ["status"], exitCode: 0, output: "M file.ts" })).toEqual({
+			action: "status",
+			argv: ["status"],
+			exitCode: 0,
+			output: "M file.ts",
+		});
+		expect(toGitStructured({ action: "status", argv: [], exitCode: 1, error: "fatal: not a repository" })).toEqual({
+			action: "status",
+			argv: [],
+			exitCode: 1,
+			error: "fatal: not a repository",
+		});
+	});
+
 	test("carries the moved ref only when one was reported", () => {
 		expect(
 			toGitStructured({

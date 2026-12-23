@@ -2,7 +2,8 @@
  * Structured output for the `git` tool.
  *
  * `structuredContent` mirrors `details` for codemode callers: the verb, the built argv, the exit
- * code, and the moved ref when a write reported one.
+ * code, the capped stdout, the failure detail on a rejected call, and the moved ref when a write
+ * reported one.
  */
 
 import type { JsonValue } from "@earendil-works/pi-ai";
@@ -16,6 +17,8 @@ export const GitToolResult = Type.Object({
 	action: StringEnum(GIT_ACTIONS),
 	argv: Type.Array(Type.String()),
 	exitCode: Type.Integer(),
+	output: Type.Optional(Type.String()),
+	error: Type.Optional(Type.String()),
 	sha: Type.Optional(Type.String()),
 	branch: Type.Optional(Type.String()),
 });
@@ -27,6 +30,8 @@ export function toGitStructured(details: GitDetails): Record<string, JsonValue> 
 		argv: details.argv,
 		exitCode: details.exitCode,
 	};
+	if (details.output !== undefined) content.output = details.output;
+	if (details.error !== undefined) content.error = details.error;
 	if (details.sha !== undefined) content.sha = details.sha;
 	if (details.branch !== undefined) content.branch = details.branch;
 	return content;

@@ -140,6 +140,10 @@ export interface GitDetails {
 	action: GitArgs["action"];
 	argv: string[];
 	exitCode: number;
+	/** Trimmed stdout of the call, capped, so a script can read what a verb printed. */
+	output?: string;
+	/** The refusal or git's failure detail; present when the call did not succeed. */
+	error?: string;
 	/** The commit a write left `HEAD` at, so a later reader need not ask again. */
 	sha?: string;
 	/** The branch a `switch` or `branch` names. */
@@ -222,6 +226,9 @@ export function registerGitTool(pi: ExtensionAPI): void {
 			const { text, isError } = formatGitResult(argv, result);
 			const moved = isError ? {} : await movedRef(run, args, cwd);
 			const details: GitDetails = { action: args.action, argv, exitCode: result.code, ...moved };
+			const output = result.stdout.trimEnd();
+			if (output !== "") details.output = capGitOutput(output);
+			if (isError) details.error = capGitOutput(failureDetail(result));
 			return {
 				content: [{ type: "text", text }],
 				details,
@@ -232,9 +239,14 @@ export function registerGitTool(pi: ExtensionAPI): void {
 	});
 }
 
+/** The verb a refusal names, kept inside the published enum for a caller the host schema did not parse. */
+function actionOf(args: GitArgs): GitArgs["action"] {
+	return GIT_ACTIONS.find((candidate) => candidate === args.action) ?? "status";
+}
+
 /** One refusal as the tool answers it: no command ran, and the sentence is the whole result. */
 function refused(args: GitArgs, text: string) {
-	const details: GitDetails = { action: args.action, argv: [], exitCode: 1 };
+	const details: GitDetails = { action: actionOf(args), argv: [], exitCode: 1, error: text };
 	return {
 		content: [{ type: "text" as const, text }],
 		details,
@@ -466,13 +478,17 @@ function capGitOutput(text: string): string {
 	return text.length > MAX_GIT_OUTPUT ? `${text.slice(0, MAX_GIT_OUTPUT)}\n… output truncated` : text;
 }
 
+/** What a failed git call said, in the order a reader looks for it. */
+function failureDetail(result: GitResult): string {
+	return result.stderr.trim() || result.stdout.trimEnd() || `git exited with code ${result.code}`;
+}
+
 /** The model-facing text for one git invocation, and whether it failed. */
 export function formatGitResult(argv: readonly string[], result: GitResult): GitOutput {
 	const command = `$ git ${argv.join(" ")}`;
 	const stdout = result.stdout.trimEnd();
 	if (result.code !== 0) {
-		const detail = result.stderr.trim() || stdout || `git exited with code ${result.code}`;
-		return { text: capGitOutput(`${command}\n${detail}`), isError: true };
+		return { text: capGitOutput(`${command}\n${failureDetail(result)}`), isError: true };
 	}
 	return { text: stdout === "" ? `${command}\n(no output)` : capGitOutput(stdout), isError: false };
 }
