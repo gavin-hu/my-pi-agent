@@ -53,8 +53,8 @@ pi install npm:@gavin-hu/pi-bytefly-team     # bytefly 的团队包：看板、�
 pi install npm:@gavin-hu/pi-bytefly-wechat   # bytefly 的微信包：Pi 与你自己的微信之间的桥，一个账号、一个所有者。
 
 # 或者固定某个发布版本，整包或基础包：
-pi install git:github.com/gavin-hu/my-pi-agent@v0.36.1
-pi install git:github.com/gavin-hu/pi-bytefly@v0.36.1
+pi install git:github.com/gavin-hu/my-pi-agent@v0.37.0
+pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 ```
 
 五个名称共享同一个版本，并从同一个标签发布，因此一次安装不会混入两个版本。
