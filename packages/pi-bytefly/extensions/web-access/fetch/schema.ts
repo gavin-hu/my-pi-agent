@@ -117,7 +117,7 @@ export const WebFetchOutput = Type.Object({
 	matches: Type.Array(Type.Object({ query: Type.String(), offset: Type.Number(), passage: Type.String() })),
 	matchesTruncated: Type.Boolean(),
 	fetchedAt: Type.String(),
-	error: Type.String(),
+	error: Type.Optional(Type.String()),
 });
 
 /** The output shape, derived from the runtime schema so the two cannot drift. */
