@@ -13,7 +13,7 @@
 本页是一张地图：每个扩展一行，并指向拥有它的那个页面。[`docs/extensions/`](./docs/extensions/) 下的每一页
 都写清它做什么、如何上手，以及它应答的每一个名字。
 
-![一个运行 Pi、穿着 bytefly 的终端：目标与待办两栏、团队看板上被接下的卡片、codebase 提供的评审页面、serve 持有的端口、页脚里的微信桥，以及页脚标出的席位、worktree、花费与模型](assets/screens/pack.png)
+![一个运行 Pi、穿着 bytefly 的终端：目标与待办两栏、团队看板上被接下的卡片、codebase 提供的评审页面、serve 持有的端口、页脚里的微信桥，以及页脚标出的席位、worktree、花费与模型](assets/screens/hero.png)
 
 ## 目录
 
