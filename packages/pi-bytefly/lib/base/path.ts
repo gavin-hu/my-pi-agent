@@ -8,7 +8,8 @@
  * cannot drift apart.
  *
  * `normalizeTarget` is the step before all of that: the argument a command received,
- * unwrapped from what the editor's completion wrote around it. `isInside` compares path
+ * unwrapped from what the editor's completion wrote around it unless the caller asks for
+ * the path literally. `isInside` compares path
  * strings, which is this module's whole job — the symlink-resolving answer is
  * `host/real-path.ts`'s, because reading a link is the machine's work and not this floor's.
  * `lastSegment` names the part a path ends in — the directory a session is read as, the last
@@ -35,13 +36,20 @@ const SEPARATORS = [win32.sep, posix.sep] as const;
  * and `/open @"my file.txt"` must be unwrapped before resolving. Control
  * characters are removed first so a pasted path cannot smuggle an escape into
  * the process arguments or the notification.
+ *
+ * A tool path uses the value as written, so a literal filename beginning with
+ * `@` survives: pass `{ mention: false }` and only the surrounding whitespace
+ * and control characters are normalized.
  */
-export function normalizeTarget(raw: string): string {
-	let target = stripControlChars(raw).trim();
-	if (target.startsWith("@")) target = target.slice(1).trim();
-	const quoted = (target.startsWith('"') && target.endsWith('"')) || (target.startsWith("'") && target.endsWith("'"));
-	if (target.length >= 2 && quoted) target = target.slice(1, -1);
-	return target.trim();
+export function normalizeTarget(raw: string, options: { mention?: boolean } = {}): string {
+	const target = stripControlChars(raw).trim();
+	if (options.mention === false) return target;
+	let unwrapped = target;
+	if (unwrapped.startsWith("@")) unwrapped = unwrapped.slice(1).trim();
+	const quoted =
+		(unwrapped.startsWith('"') && unwrapped.endsWith('"')) || (unwrapped.startsWith("'") && unwrapped.endsWith("'"));
+	if (unwrapped.length >= 2 && quoted) unwrapped = unwrapped.slice(1, -1);
+	return unwrapped.trim();
 }
 
 /** `value` in the POSIX spelling this package prints, compares and encodes in. */
