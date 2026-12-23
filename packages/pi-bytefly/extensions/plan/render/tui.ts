@@ -12,12 +12,13 @@
  * the plan stays mounted, and `Esc` backs out of the question before it backs
  * out of the review. `Ctrl+C` is the one key that ends the turn instead: it
  * closes the screen with `interrupt`, whatever layer has the keyboard, so an
- * interrupt is never answered as if the reader had dismissed something. `mode: "view"` is the store's
- * read: the same drawing, with `a`, `r` and `x` gone rather than inert — a key that is drawn and signs
- * nothing is worse than a missing one — and `Esc` back to the list or `w` the page as its ways out; the
- * review itself has no `w`, because its surface was chosen before the screen opened (#1724). It
- * returns the chosen action through `onClose` so the caller can act only after
- * the screen is gone and input focus is free again.
+ * interrupt is never answered as if the reader had dismissed something. Notes
+ * are the browser page's alone: this screen has no note key, no NOTES block and
+ * no drafts. `mode: "view"` is the store's read: the same drawing, with `a`, `r` and `x` gone rather
+ * than inert — a key that is drawn and signs nothing is worse than a missing one — and `Esc` back to
+ * the list or `w` the page as its ways out; the review itself has no `w`, because its surface was
+ * chosen before the screen opened (#1724). It returns the chosen action through `onClose` so the
+ * caller can act only after the screen is gone and input focus is free again.
  */
 
 import { basename } from "node:path";
@@ -417,7 +418,9 @@ export class PlanViewComponent implements Component {
 			lines.push(truncateToWidth(`  ${paint(theme, "meta", "Refine the plan:")}`, w));
 			for (const line of editorLines) lines.push(truncateToWidth(`  ${line}`, w));
 			lines.push("");
-			lines.push(screenHint(theme, w, ["Esc back to plan", { text: "Enter submit", color: "ok" }]));
+			lines.push(
+				screenHint(theme, w, ["Esc back to plan", { text: "Enter submit", color: "ok" }, "Shift+Enter newline"]),
+			);
 		} else {
 			if (this.maxOffset > 0) lines.push(scrollRow(theme, w, this.offset, end, body.length, sectionLabel));
 			else lines.push("");

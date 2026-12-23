@@ -131,11 +131,15 @@ test("types a direction and leaves no notes surface on the review screen", { tim
 			await session.expectText("Enter add", { not: true });
 			await session.press("r");
 			await session.waitText("Refine the plan:");
-			await session.type("add a rollback step");
+			await session.expectText("Shift+Enter newline");
+			await session.type("add a rollback");
+			await session.press("ctrl+j");
+			await session.type("step and a guard");
 			await session.press("Enter");
 			await session.ack(directing);
 			await session.expectText("Refining the plan");
-			await session.expectText("add a rollback step");
+			await session.expectText("add a rollback");
+			await session.expectText("step and a guard");
 		},
 	);
 });
