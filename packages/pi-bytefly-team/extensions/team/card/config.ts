@@ -44,6 +44,8 @@ export interface BoardConfig {
 	landMode: LandingMode;
 	/** The rule each delegated check applies when a card states none. */
 	contract: TeamContractConfig;
+	/** Whether a card's work must happen in a linked worktree (team.worktree.required). */
+	worktreeRequired: boolean;
 }
 
 /** A board's settings when nobody said otherwise: the default team, the limits, and a person's pen. */
@@ -53,6 +55,7 @@ export const DEFAULT_BOARD_CONFIG: BoardConfig = {
 	authority: DEFAULT_AUTHORITY,
 	landMode: DEFAULT_LANDING_MODE,
 	contract: DEFAULT_TEAM_CONFIG.contract,
+	worktreeRequired: DEFAULT_TEAM_CONFIG.worktree.required,
 };
 
 /**
@@ -75,6 +78,7 @@ export function boardConfigNow(cwd: string, options: { agentDir?: string } = {})
 		gate: team.land.gate,
 		landMode: team.land.mode,
 		contract: team.contract,
+		worktreeRequired: team.worktree.required,
 	};
 }
 
