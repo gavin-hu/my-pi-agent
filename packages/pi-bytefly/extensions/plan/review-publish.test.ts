@@ -131,6 +131,58 @@ describe("the remembered review surface", () => {
 		expect(remembered).toEqual([{ path: PLAN.path, surface: "terminal" }]);
 	});
 
+	test("an empty saved round closes the parked page and lands on the terminal screen", async () => {
+		let closed = false;
+		let started = false;
+		let asked = 0;
+		const remembered: Array<{ path: string; surface: ReviewSurface }> = [];
+		const saved = {
+			url: "http://127.0.0.1:7/plan/abcd/tok",
+			port: 7,
+			path: PLAN.path,
+			done: Promise.resolve({ status: "saved" as const, plan: PLAN, notes: [] }),
+			parked: true,
+			close: async () => {
+				closed = true;
+			},
+		};
+		const decision = await reviewPlan({
+			ctx: {
+				cwd: "/repo",
+				mode: "tui",
+				hasUI: true,
+				ui: {
+					select: async () => {
+						asked += 1;
+						return "Browser page";
+					},
+					custom: async () => ({ action: "keep" }),
+					notify: () => {},
+				},
+			} as never,
+			web: {
+				start: async () => {
+					started = true;
+					return { kind: "open" as const, session: saved };
+				},
+				current: () => undefined,
+				parkedFor: (path: string) => started && !closed && path === PLAN.path,
+				closeFor: async () => {
+					closed = true;
+				},
+				closeAll: async () => {},
+			} as never,
+			plans: { read: async () => PLAN } as never,
+			baselines: { reviewed: () => undefined, markReviewed: () => {} } as never,
+			plan: PLAN as never,
+			rememberSurface: (path, surface) => remembered.push({ path, surface }),
+		});
+		expect(decision.action).toBe("keep");
+		expect(closed).toBe(true);
+		expect(asked).toBe(1);
+		expect(remembered.at(-1)).toEqual({ path: PLAN.path, surface: "terminal" });
+	});
+
 	test("reuses the remembered surface on the next present instead of asking again", async () => {
 		let asked = 0;
 		let shown = 0;

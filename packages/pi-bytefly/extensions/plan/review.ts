@@ -376,11 +376,14 @@ export async function reviewPlan(options: ReviewPlanOptions): Promise<ReviewDeci
 			});
 		}
 		if (result.status === "saved") {
-			// A save with no comments asks for nothing, so it returns to the screen the
-			// way an empty refine editor does, instead of reporting a refinement nobody
-			// wrote.
+			// A save with no comments asks for nothing, so it returns to the terminal screen the
+			// way an empty refine editor does, instead of reviving a parked page for a round nobody
+			// asked for.
 			const refinement = briefNotes(result.notes);
 			if (!refinement) {
+				await web.closeFor(plan.path);
+				surface = "terminal";
+				options.rememberSurface?.(plan.path, "terminal");
 				plan = result.plan;
 				continue;
 			}

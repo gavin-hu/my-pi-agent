@@ -18,6 +18,42 @@ import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
  */
 export type SettleDoor = "save" | "refine";
 
+/** One note as the list compare reads it: the fields a save can change. */
+export interface NoteLike {
+	at: string;
+	section: string;
+	text: string;
+	quote?: string;
+	resolved?: boolean;
+	intent?: string;
+	scope?: string;
+	outcome?: { state: string; rev?: string; reason?: string };
+}
+
+/** One note's identity for an unchanged-list check, independent of field order. */
+function noteKey(note: NoteLike): string {
+	return JSON.stringify([
+		note.at,
+		note.section,
+		note.text,
+		note.quote ?? "",
+		note.resolved === true,
+		note.intent ?? "",
+		note.scope ?? "",
+		note.outcome?.state ?? "",
+		note.outcome?.rev ?? "",
+		note.outcome?.reason ?? "",
+	]);
+}
+
+/** Whether two note lists say the same thing: a save of an unchanged list asks for nothing. */
+export function sameNotes(one: readonly NoteLike[], other: readonly NoteLike[]): boolean {
+	if (one.length !== other.length) return false;
+	const a = one.map(noteKey).sort();
+	const b = other.map(noteKey).sort();
+	return a.every((key, index) => key === b[index]);
+}
+
 /** What a settlement reads of the page, and the changes it reports. */
 export interface SettleDeps {
 	/** The path a write goes to, without its query string. */
@@ -29,7 +65,9 @@ export interface SettleDeps {
 	 * Every note the page holds, sent with every save: the store makes the plan's list this one, so
 	 * what the reader deleted here is deleted there.
 	 */
-	notes(): readonly { at: string; section: string; quote?: string; text: string; resolved?: boolean }[];
+	notes(): readonly NoteLike[];
+	/** The island's own notes, so a save with nothing changed asks for nothing. */
+	islandNotes?(): readonly NoteLike[];
 	/**
 	 * The revision this page rendered, which every write posts back.
 	 *
@@ -209,6 +247,11 @@ export function submitNotes(
 export function saveReview(deps: SettleDeps): Promise<SettleResult> | null {
 	if (busy(deps)) return null;
 	if (deps.confirmNoDraft()) return null;
+	const island = deps.islandNotes?.();
+	if (island !== undefined && sameNotes(deps.notes(), island)) {
+		deps.setStatus("Nothing to save.", "info");
+		return null;
+	}
 	deps.ask("Saving\u2026");
 	return submitNotes(
 		deps,
@@ -299,6 +342,6 @@ export function cancelReview(deps: SettleDeps): Promise<void> | null {
 }
 
 /** The settlement rules as source, for the client bundle. */
-export const WEB_SETTLE_JS = [busy, submitNotes, saveReview, approveReview, refineReview, cancelReview]
+export const WEB_SETTLE_JS = [busy, noteKey, sameNotes, submitNotes, saveReview, approveReview, refineReview, cancelReview]
 	.map(pageSource)
 	.join("\n\n");
