@@ -52,6 +52,7 @@ import {
 	TOOL_NAME,
 } from "./protocol.ts";
 import { ESCALATION_REASONS } from "@gavin-hu/pi-bytefly/lib/record/board/escalation.ts";
+import { TeamOutput } from "./output.ts";
 import { collapsedLine, resultSections } from "./result.ts";
 import type { BusRow } from "./rows.ts";
 import type { DiscardResult, SessionDetails } from "./types.ts";
@@ -283,289 +284,297 @@ export function registerTools(
 		promptSnippet: TEAM_SNIPPET,
 		promptGuidelines: TEAM_GUIDELINES,
 		parameters: TeamParams,
+		outputSchema: TeamOutput,
 		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
 		executionMode: "sequential",
 
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
-			const { errorResult, textResult } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
-			const args = params as SessionArgs;
-			const action = normalizeAction(args.action);
-			if (!action) return errorResult("status", `unknown action "${String(args.action)}".`);
-			// The round is a git repository's: every verb, before the join or any record read, says so.
-			const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
-			const refused = await teamGitRefusal(pi, ctx.cwd);
-			if (refused !== undefined) return errorResult(action, refused);
-			// Before the join and before any mailbox read: a refused call has touched nothing, and a
-			// field that reaches an action which never reads it would otherwise be dropped in silence.
-			const stray = await strayFieldOf(action, args, TEAM_VERBS.fields, SIBLINGS);
-			if (stray !== undefined) return errorResult(action, stray);
-			try {
-				await bus.start(ctx);
-				switch (action) {
-					case "join": {
-						// A join is the record's, and the name is the team's: the cards half answers which word is
-						// this session's to take, because the list a name comes from and the record a retirement lives
-						// in are both the store's. The person answers the last question — a join writes a word peers
-						// address and arms the mail that starts turns — so a door with nobody to ask joins nothing
-						// and names the one a person types.
-						if (doors === undefined) return errorResult(action, NAMES_OFF);
-						const wanted = typeof args.name === "string" ? args.name.trim() : "";
-						if (!ctx.hasUI)
-							return errorResult(
-								action,
-								NEEDS_PERSON("joining", wanted === "" ? "/team join <label>" : `/team join ${wanted}`),
-							);
-						const answer = await doors.name(ctx, wanted === "" ? undefined : wanted);
-						if (answer.kind === "refused") return errorResult(action, answer.error);
-						const picked = "name" in answer ? answer.name : undefined;
-						const asked = picked === undefined ? "Join the round without a name?" : `Join the round as \`${picked}\`?`;
-						const sure = await ctx.ui.confirm(
-							asked,
-							"`card` and `git`'s writes open to this session, and mail wakes it between turns.",
-						);
-						if (!sure) return textResult("Joined nothing: the round is as it was.", { action });
-						const record = await bus.register({
-							wake: true,
-							...(picked === undefined ? {} : { details: teamPatch(picked) }),
-						});
-						// The record has landed: the member's tools enter the active list before the answer returns.
-						await activate?.(ctx).catch(() => undefined);
-						const word = picked ?? record.label ?? record.id.slice(-6);
-						const why = picked === undefined ? `${SEPARATORS.item}no free name in \`team.names\`` : "";
-						return textResult(`Joined as \`${word}\`${why}${SEPARATORS.item}mail wakes this session.`, {
-							action,
-							name: record.label,
-						});
-					}
-					case "leave": {
-						// A leave is the join's inverse: it closes the row peers address and takes the watch that wakes
-						// this session, so it takes the join's rule too. The round's own facts come first — a session
-						// holding the seat or an open card is refused even by a person's yes, and a refusal that cannot
-						// change must not ask a question. Then the person answers, and a door with nobody to ask leaves
-						// nothing and names the door a person types.
-						const blocked = await doors?.blockers(ctx);
-						if (blocked !== undefined) return errorResult(action, blocked);
-						if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("leaving", "/team leave"));
-						const sure = await ctx.ui.confirm(
-							"Leave the round?",
-							"Its claims go back and mail stops waking this session; the id a card is owned by stays.",
-						);
-						if (!sure) return textResult("Left nothing: the round is as it was.", { action });
-						const left = await bus.unregister();
-						return textResult(
-							`Left the round${left.released.length === 0 ? "." : `, releasing ${left.released.length} claim(s).`}`,
-							{ action, released: left.released },
-						);
-					}
-					case "name": {
-						const wanted = typeof args.name === "string" ? args.name.trim() : "";
-						if (wanted === "") return errorResult(action, "name takes a word: `name` is what peers address.");
-						// `name` is `join`'s rename half, so it takes the same two rules: the team's list decides which
-						// word it may wear, and the person answers the rename. A door left open here would be the way
-						// around both.
-						if (doors === undefined) return errorResult(action, NAMES_OFF);
-						if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("renaming", `/team join ${wanted}`));
-						const answer = await doors.name(ctx, wanted);
-						if (answer.kind === "refused") return errorResult(action, answer.error);
-						if (answer.kind === "unnamed") return errorResult(action, UNNAMED);
-						const sure = await ctx.ui.confirm(
-							`Rename this session to \`${answer.name}\`?`,
-							"Peers address a session by this word, and every card it owns prints it.",
-						);
-						if (!sure) return textResult("Named nothing: the session keeps the name it had.", { action });
-						// A rename keeps the watch it had: off stays off, on stays on and wake stays wake.
-						const mode = watchModeOf((await bus.status()).watching);
-						await bus.register({
-							...(mode === "off" ? { listen: false } : { listen: true, wake: mode === "wake" }),
-							details: teamPatch(answer.name),
-						});
-						return textResult(`Named \`${answer.name}\`.`, { action, name: answer.name });
-					}
-					case "claim": {
-						const claimed = await bus.claim(args.paths ?? []);
-						const held = claimed.conflicts.map((conflict) => `${conflict.path} by ${conflict.ownerLabel}`);
-						return textResult(
-							[
-								claimed.claimed.length === 0 ? "Claimed nothing." : `Claimed ${claimed.claimed.join(", ")}.`,
-								held.length === 0 ? "" : `Held elsewhere: ${held.join("; ")}`,
-							]
-								.filter(Boolean)
-								.join("\n"),
-							{ action, claimed: claimed.claimed, held },
-						);
-					}
-					case "unclaim": {
-						const released = await bus.release(args.paths ?? []);
-						return textResult(
-							[
-								released.released.length === 0 ? "Released nothing." : `Released ${released.released.join(", ")}.`,
-								released.notOwned.length === 0 ? "" : `Not ours: ${released.notOwned.join(", ")}`,
-							]
-								.filter(Boolean)
-								.join("\n"),
-							{ action, released: released.released, notOwned: released.notOwned },
-						);
-					}
-					case "status": {
-						const status = await bus.status();
-						// The clock the unaccounted ages are read with: passed rather than reached for inside.
-						return textResult(formatStatus(status, Date.now()), { action, status });
-					}
-					case "state": {
-						// The seat's read, from the cards half: a build with the cards off still publishes this verb,
-						// and the sentence it answers with is the one a reader can act on.
-						if (doors === undefined) {
-							return errorResult(
-								action,
-								`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on in \`/bytefly\`.`,
-							);
-						}
-						const read = await doors.state(ctx);
-						return { ...read, details: seatDetails(read.details) };
-					}
-					case "send": {
-						// An ask is a send with a name and a way back: the bus's `ask` kind carries no protocol of its
-						// own, so the id the answer quotes and the sentence that says where it goes are added here.
-						// A peer's answer arrives as mail, so the asker has to be on the bus and listening — a
-						// question from a session nobody can answer is worse than a refusal.
-						if (args.kind === "ask") {
-							const status = await bus.status();
-							if (!status.onBus || status.watching?.armed !== true) {
+			const { errorResult, textResult, mirrorResult } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
+			const result = await (async () => {
+				const args = params as SessionArgs;
+				const action = normalizeAction(args.action);
+				if (!action) return errorResult("status", `unknown action "${String(args.action)}".`);
+				// The round is a git repository's: every verb, before the join or any record read, says so.
+				const { teamGitRefusal } = await import("@gavin-hu/pi-bytefly/lib/record/team/open.ts");
+				const refused = await teamGitRefusal(pi, ctx.cwd);
+				if (refused !== undefined) return errorResult(action, refused);
+				// Before the join and before any mailbox read: a refused call has touched nothing, and a
+				// field that reaches an action which never reads it would otherwise be dropped in silence.
+				const stray = await strayFieldOf(action, args, TEAM_VERBS.fields, SIBLINGS);
+				if (stray !== undefined) return errorResult(action, stray);
+				try {
+					await bus.start(ctx);
+					switch (action) {
+						case "join": {
+							// A join is the record's, and the name is the team's: the cards half answers which word is
+							// this session's to take, because the list a name comes from and the record a retirement lives
+							// in are both the store's. The person answers the last question — a join writes a word peers
+							// address and arms the mail that starts turns — so a door with nobody to ask joins nothing
+							// and names the one a person types.
+							if (doors === undefined) return errorResult(action, NAMES_OFF);
+							const wanted = typeof args.name === "string" ? args.name.trim() : "";
+							if (!ctx.hasUI)
 								return errorResult(
 									action,
-									`${NOT_ON_BUS} An ask is answered by mail, so the asker has to be watching: \`/team join\` arms it.`,
+									NEEDS_PERSON("joining", wanted === "" ? "/team join <label>" : `/team join ${wanted}`),
+								);
+							const answer = await doors.name(ctx, wanted === "" ? undefined : wanted);
+							if (answer.kind === "refused") return errorResult(action, answer.error);
+							const picked = "name" in answer ? answer.name : undefined;
+							const asked =
+								picked === undefined ? "Join the round without a name?" : `Join the round as \`${picked}\`?`;
+							const sure = await ctx.ui.confirm(
+								asked,
+								"`card` and `git`'s writes open to this session, and mail wakes it between turns.",
+							);
+							if (!sure) return textResult("Joined nothing: the round is as it was.", { action });
+							const record = await bus.register({
+								wake: true,
+								...(picked === undefined ? {} : { details: teamPatch(picked) }),
+							});
+							// The record has landed: the member's tools enter the active list before the answer returns.
+							await activate?.(ctx).catch(() => undefined);
+							const word = picked ?? record.label ?? record.id.slice(-6);
+							const why = picked === undefined ? `${SEPARATORS.item}no free name in \`team.names\`` : "";
+							return textResult(`Joined as \`${word}\`${why}${SEPARATORS.item}mail wakes this session.`, {
+								action,
+								name: record.label,
+							});
+						}
+						case "leave": {
+							// A leave is the join's inverse: it closes the row peers address and takes the watch that wakes
+							// this session, so it takes the join's rule too. The round's own facts come first — a session
+							// holding the seat or an open card is refused even by a person's yes, and a refusal that cannot
+							// change must not ask a question. Then the person answers, and a door with nobody to ask leaves
+							// nothing and names the door a person types.
+							const blocked = await doors?.blockers(ctx);
+							if (blocked !== undefined) return errorResult(action, blocked);
+							if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("leaving", "/team leave"));
+							const sure = await ctx.ui.confirm(
+								"Leave the round?",
+								"Its claims go back and mail stops waking this session; the id a card is owned by stays.",
+							);
+							if (!sure) return textResult("Left nothing: the round is as it was.", { action });
+							const left = await bus.unregister();
+							return textResult(
+								`Left the round${left.released.length === 0 ? "." : `, releasing ${left.released.length} claim(s).`}`,
+								{ action, released: left.released },
+							);
+						}
+						case "name": {
+							const wanted = typeof args.name === "string" ? args.name.trim() : "";
+							if (wanted === "") return errorResult(action, "name takes a word: `name` is what peers address.");
+							// `name` is `join`'s rename half, so it takes the same two rules: the team's list decides which
+							// word it may wear, and the person answers the rename. A door left open here would be the way
+							// around both.
+							if (doors === undefined) return errorResult(action, NAMES_OFF);
+							if (!ctx.hasUI) return errorResult(action, NEEDS_PERSON("renaming", `/team join ${wanted}`));
+							const answer = await doors.name(ctx, wanted);
+							if (answer.kind === "refused") return errorResult(action, answer.error);
+							if (answer.kind === "unnamed") return errorResult(action, UNNAMED);
+							const sure = await ctx.ui.confirm(
+								`Rename this session to \`${answer.name}\`?`,
+								"Peers address a session by this word, and every card it owns prints it.",
+							);
+							if (!sure) return textResult("Named nothing: the session keeps the name it had.", { action });
+							// A rename keeps the watch it had: off stays off, on stays on and wake stays wake.
+							const mode = watchModeOf((await bus.status()).watching);
+							await bus.register({
+								...(mode === "off" ? { listen: false } : { listen: true, wake: mode === "wake" }),
+								details: teamPatch(answer.name),
+							});
+							return textResult(`Named \`${answer.name}\`.`, { action, name: answer.name });
+						}
+						case "claim": {
+							const claimed = await bus.claim(args.paths ?? []);
+							const held = claimed.conflicts.map((conflict) => `${conflict.path} by ${conflict.ownerLabel}`);
+							return textResult(
+								[
+									claimed.claimed.length === 0 ? "Claimed nothing." : `Claimed ${claimed.claimed.join(", ")}.`,
+									held.length === 0 ? "" : `Held elsewhere: ${held.join("; ")}`,
+								]
+									.filter(Boolean)
+									.join("\n"),
+								{ action, claimed: claimed.claimed, held },
+							);
+						}
+						case "unclaim": {
+							const released = await bus.release(args.paths ?? []);
+							return textResult(
+								[
+									released.released.length === 0 ? "Released nothing." : `Released ${released.released.join(", ")}.`,
+									released.notOwned.length === 0 ? "" : `Not ours: ${released.notOwned.join(", ")}`,
+								]
+									.filter(Boolean)
+									.join("\n"),
+								{ action, released: released.released, notOwned: released.notOwned },
+							);
+						}
+						case "status": {
+							const status = await bus.status();
+							// The clock the unaccounted ages are read with: passed rather than reached for inside.
+							return textResult(formatStatus(status, Date.now()), { action, status });
+						}
+						case "state": {
+							// The seat's read, from the cards half: a build with the cards off still publishes this verb,
+							// and the sentence it answers with is the one a reader can act on.
+							if (doors === undefined) {
+								return errorResult(
+									action,
+									`the cards are off in this build — \`state\` reads them. Turn the \`team\` extension on in \`/bytefly\`.`,
 								);
 							}
-							const to = typeof args.to === "string" ? args.to : "";
-							const asked =
-								typeof args.text === "string" && args.text.trim() !== "" ? args.text.trim() : DEFAULT_QUESTION;
-							const ask = askId();
+							const read = await doors.state(ctx);
+							return { ...read, details: seatDetails(read.details) };
+						}
+						case "send": {
+							// An ask is a send with a name and a way back: the bus's `ask` kind carries no protocol of its
+							// own, so the id the answer quotes and the sentence that says where it goes are added here.
+							// A peer's answer arrives as mail, so the asker has to be on the bus and listening — a
+							// question from a session nobody can answer is worse than a refusal.
+							if (args.kind === "ask") {
+								const status = await bus.status();
+								if (!status.onBus || status.watching?.armed !== true) {
+									return errorResult(
+										action,
+										`${NOT_ON_BUS} An ask is answered by mail, so the asker has to be watching: \`/team join\` arms it.`,
+									);
+								}
+								const to = typeof args.to === "string" ? args.to : "";
+								const asked =
+									typeof args.text === "string" && args.text.trim() !== "" ? args.text.trim() : DEFAULT_QUESTION;
+								const ask = askId();
+								const result = await bus.send({
+									to,
+									text: askText(asked, ask, { to: status.me.id }),
+									kind: "ask",
+									key: ask,
+									about: args.about,
+									reason: args.reason,
+									paths: args.paths,
+								});
+								const outcome = sendOutcome(result);
+								if (!outcome.ok) return errorResult(action, outcome.error);
+								await doors?.afterSend?.(ctx).catch(() => undefined);
+								const line = notDeliveredLine(result.failed);
+								const said =
+									result.resolved === undefined
+										? formatAsk(ask, result.delivered)
+										: formatSend(result.delivered, result.messageId, result.resolved);
+								return textResult([said, line].filter(Boolean).join("\n"), {
+									action,
+									askId: ask,
+									delivered: result.delivered,
+									messageId: result.messageId,
+									...(result.resolved === undefined ? {} : { resolved: result.resolved }),
+									...(result.failed.length === 0 ? {} : { failed: result.failed }),
+								});
+							}
 							const result = await bus.send({
-								to,
-								text: askText(asked, ask, { to: status.me.id }),
-								kind: "ask",
-								key: ask,
+								to: typeof args.to === "string" ? args.to : "",
+								text: typeof args.text === "string" ? args.text : "",
+								kind: args.kind,
+								key: args.key,
+								replyTo: args.replyTo,
 								about: args.about,
 								reason: args.reason,
 								paths: args.paths,
 							});
+							// What the send is worth is the protocol's answer, so a command's request reports it in
+							// the same words; the line either way is one helper's, so it cannot differ from `team`'s.
 							const outcome = sendOutcome(result);
 							if (!outcome.ok) return errorResult(action, outcome.error);
 							await doors?.afterSend?.(ctx).catch(() => undefined);
 							const line = notDeliveredLine(result.failed);
-							const said =
-								result.resolved === undefined
-									? formatAsk(ask, result.delivered)
-									: formatSend(result.delivered, result.messageId, result.resolved);
-							return textResult([said, line].filter(Boolean).join("\n"), {
+							return textResult(
+								[formatSend(result.delivered, result.messageId, result.resolved), line].filter(Boolean).join("\n"),
+								{
+									action,
+									delivered: result.delivered,
+									...(result.resolved === undefined ? {} : { resolved: result.resolved }),
+									...(result.failed.length === 0 ? {} : { failed: result.failed }),
+									messageId: result.messageId,
+								},
+							);
+						}
+						case "withdraw": {
+							// The bus ends the ask and refuses one this session did not send: nothing is removed until
+							// the file's own `from` says it is ours, which is why the refusal needs no separate read here.
+							const id = typeof args.id === "string" ? normalizeCursor(args.id) : undefined;
+							if (id === undefined)
+								return errorResult(action, "withdraw names one ask: `id` is what `send` answered with.");
+							return textResult(withdrawLine(await bus.withdraw(id)), { action });
+						}
+						case "discard": {
+							// The ids come from `status` or `read`; the store, never this door, decides whether a copy is
+							// somebody's, so a mistaken id costs a sentence instead of a peer's mail.
+							const named = Array.isArray(args.ids) ? args.ids : [];
+							const ids = named.map((entry) => normalizeCursor(entry));
+							if (ids.length === 0 || ids.some((id) => id === undefined))
+								return errorResult(
+									action,
+									"discard names the ids `status` or `read` printed: `ids` is a list of them.",
+								);
+							const result = await bus.discard(ids as string[]);
+							return textResult(discardLine(result), { action, discarded: result.discarded, kept: result.kept });
+						}
+						case "read": {
+							// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every
+							// file unless the section clears on read, which is the call for a burst the notice only
+							// previewed. A bare read is the newest
+							// page, which is what the pending line asks a session to answer: an inbox is mostly the
+							// session's own history, so a page that started at the front spent its calls on what a landing
+							// had already answered. `after` walks newer and `before` walks older, each naming the row past
+							// the one it printed, so the whole inbox is reachable from either end.
+							//
+							// A cursor the page cannot use is not a refusal. The runtime continues from the position this
+							// session's own last page printed, then from the newest page, and the note says which value was
+							// refused and where the page started — the one place a model learns that an id it sent names
+							// its peer's copy and reads after nothing here.
+							const settled = settleReadCursor({ after: args.after, before: args.before });
+							if ("error" in settled) return errorResult(action, settled.error);
+							const page = await bus.read(normalizeLimit(args.limit), args.after, args.before);
+							const field = args.before === undefined ? "after" : "before";
+							const asked = field === "after" ? args.after : args.before;
+							const note =
+								asked === undefined
+									? undefined
+									: cursorNote({ asked, field, wellFormed: normalizeCursor(asked) !== undefined, cursor: page.cursor });
+							// An inbox with nothing in it has no direction to speak of: the page says `Inbox empty.`,
+							// not `Nothing older.`, which would answer a question nobody asked.
+							const direction = page.unread.size === 0 ? "newer" : page.direction;
+							// A row the section cleared is a file this call ended, so the tail walks from the last row that
+							// is still there: a cursor into a cleared page would name mail nobody can read again.
+							const kept =
+								page.cleared === undefined
+									? page.mail
+									: page.mail.filter((message) => !page.cleared?.includes(message.id));
+							const read = formatRead(
+								page.mail,
+								page.remaining,
+								page.unreadable,
+								kept.at(-1)?.id,
+								note,
+								direction,
+								page.cleared,
+							);
+							// The position is the last row this session *showed*: the printed cursor when the byte budget
+							// cut the page, and the last row loaded otherwise.
+							bus.rememberPage(read.cursor);
+							return textResult(read.text, {
 								action,
-								askId: ask,
-								delivered: result.delivered,
-								messageId: result.messageId,
-								...(result.resolved === undefined ? {} : { resolved: result.resolved }),
-								...(result.failed.length === 0 ? {} : { failed: result.failed }),
+								messages: page.mail,
+								...(read.cursor === undefined ? {} : { [read.cursor.field]: read.cursor.id }),
+								...(page.unreadable.length === 0 ? {} : { unreadable: page.unreadable }),
+								...(page.cleared === undefined ? {} : { cleared: page.cleared }),
 							});
 						}
-						const result = await bus.send({
-							to: typeof args.to === "string" ? args.to : "",
-							text: typeof args.text === "string" ? args.text : "",
-							kind: args.kind,
-							key: args.key,
-							replyTo: args.replyTo,
-							about: args.about,
-							reason: args.reason,
-							paths: args.paths,
-						});
-						// What the send is worth is the protocol's answer, so a command's request reports it in
-						// the same words; the line either way is one helper's, so it cannot differ from `team`'s.
-						const outcome = sendOutcome(result);
-						if (!outcome.ok) return errorResult(action, outcome.error);
-						await doors?.afterSend?.(ctx).catch(() => undefined);
-						const line = notDeliveredLine(result.failed);
-						return textResult(
-							[formatSend(result.delivered, result.messageId, result.resolved), line].filter(Boolean).join("\n"),
-							{
-								action,
-								delivered: result.delivered,
-								...(result.resolved === undefined ? {} : { resolved: result.resolved }),
-								...(result.failed.length === 0 ? {} : { failed: result.failed }),
-								messageId: result.messageId,
-							},
-						);
 					}
-					case "withdraw": {
-						// The bus ends the ask and refuses one this session did not send: nothing is removed until
-						// the file's own `from` says it is ours, which is why the refusal needs no separate read here.
-						const id = typeof args.id === "string" ? normalizeCursor(args.id) : undefined;
-						if (id === undefined)
-							return errorResult(action, "withdraw names one ask: `id` is what `send` answered with.");
-						return textResult(withdrawLine(await bus.withdraw(id)), { action });
-					}
-					case "discard": {
-						// The ids come from `status` or `read`; the store, never this door, decides whether a copy is
-						// somebody's, so a mistaken id costs a sentence instead of a peer's mail.
-						const named = Array.isArray(args.ids) ? args.ids : [];
-						const ids = named.map((entry) => normalizeCursor(entry));
-						if (ids.length === 0 || ids.some((id) => id === undefined))
-							return errorResult(action, "discard names the ids `status` or `read` printed: `ids` is a list of them.");
-						const result = await bus.discard(ids as string[]);
-						return textResult(discardLine(result), { action, discarded: result.discarded, kept: result.kept });
-					}
-					case "read": {
-						// Marks what it shows as told, so the count falls and no notice repeats it — and keeps every
-						// file unless the section clears on read, which is the call for a burst the notice only
-						// previewed. A bare read is the newest
-						// page, which is what the pending line asks a session to answer: an inbox is mostly the
-						// session's own history, so a page that started at the front spent its calls on what a landing
-						// had already answered. `after` walks newer and `before` walks older, each naming the row past
-						// the one it printed, so the whole inbox is reachable from either end.
-						//
-						// A cursor the page cannot use is not a refusal. The runtime continues from the position this
-						// session's own last page printed, then from the newest page, and the note says which value was
-						// refused and where the page started — the one place a model learns that an id it sent names
-						// its peer's copy and reads after nothing here.
-						const settled = settleReadCursor({ after: args.after, before: args.before });
-						if ("error" in settled) return errorResult(action, settled.error);
-						const page = await bus.read(normalizeLimit(args.limit), args.after, args.before);
-						const field = args.before === undefined ? "after" : "before";
-						const asked = field === "after" ? args.after : args.before;
-						const note =
-							asked === undefined
-								? undefined
-								: cursorNote({ asked, field, wellFormed: normalizeCursor(asked) !== undefined, cursor: page.cursor });
-						// An inbox with nothing in it has no direction to speak of: the page says `Inbox empty.`,
-						// not `Nothing older.`, which would answer a question nobody asked.
-						const direction = page.unread.size === 0 ? "newer" : page.direction;
-						// A row the section cleared is a file this call ended, so the tail walks from the last row that
-						// is still there: a cursor into a cleared page would name mail nobody can read again.
-						const kept =
-							page.cleared === undefined
-								? page.mail
-								: page.mail.filter((message) => !page.cleared?.includes(message.id));
-						const read = formatRead(
-							page.mail,
-							page.remaining,
-							page.unreadable,
-							kept.at(-1)?.id,
-							note,
-							direction,
-							page.cleared,
-						);
-						// The position is the last row this session *showed*: the printed cursor when the byte budget
-						// cut the page, and the last row loaded otherwise.
-						bus.rememberPage(read.cursor);
-						return textResult(read.text, {
-							action,
-							messages: page.mail,
-							...(read.cursor === undefined ? {} : { [read.cursor.field]: read.cursor.id }),
-							...(page.unreadable.length === 0 ? {} : { unreadable: page.unreadable }),
-							...(page.cleared === undefined ? {} : { cleared: page.cleared }),
-						});
-					}
+				} catch (error) {
+					return errorResult(action, error instanceof Error ? error.message : String(error));
 				}
-			} catch (error) {
-				return errorResult(action, error instanceof Error ? error.message : String(error));
-			}
+			})();
+			return mirrorResult(result);
 		},
 
 		renderCall(args, theme, context) {
