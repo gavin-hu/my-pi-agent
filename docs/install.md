@@ -36,7 +36,7 @@ pi install ./
 To pin a release, install from the tag:
 
 ```bash
-pi install git:github.com/gavin-hu/my-pi-agent@v0.36.1
+pi install git:github.com/gavin-hu/my-pi-agent@v0.37.0
 ```
 
 Start Pi and run `/bytefly`: the control center opens on its Extensions section, where
