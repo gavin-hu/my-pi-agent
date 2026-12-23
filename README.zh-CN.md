@@ -42,8 +42,8 @@ Pi 提供一个精简而锐利的内核。这个包是在其之上的一层，�
 ## 安装
 
 需要一个可用的 [Pi](https://pi.dev) 安装。下面五个名称**任选其一**安装，不要全部装上；
-每行后面的那句话说明这个名称带来什么。只装某个部分时还需要基础包，因为会话的 `serve`
-在基础包里，[安装页](./docs/install.md) 写明了哪些需要它。
+每行后面的那句话说明这个名称带来什么。每个部分包都依赖基础包以取得共享库，浏览器页面还
+需要基础包提供的 `serve` 扩展，[安装页](./docs/install.md) 写明了哪些需要它。
 
 ```bash
 pi install npm:@gavin-hu/my-pi-agent         # 全量包：基础包与它的三个部分 —— 一次安装十九个扩展、六个技能与两个主题。
@@ -59,8 +59,9 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 
 五个名称共享同一个版本，并从同一个标签发布，因此一次安装不会混入两个版本。
 [`worktree`](./docs/extensions/git.md) 与 [`rewind`](./docs/extensions/git.md) 需要 `PATH`
-上有 `git`；其余部分会优雅降级或禁用。Windows、macOS 和 Linux 均可运行，完整检查套件
-在每个平台上都会执行。
+上有 `git`；轮次（`team`/`card`）、`git` 工具与 `codebase` 审阅需要 git 仓库，不在仓库中时会
+干净地拒绝或禁用，而 `plan`、`todo`、`goal` 仍可使用。Windows、macOS 和 Linux 均可运行，
+完整检查套件在每个平台上都会执行。
 
 没有任何东西被分叉，也没有写入任何已安装的 Pi 文件：Pi 通过该包自身的 `package.json`
 里的 `pi` manifest 发现这些资源，因此该包能像其他包一样随 Pi 一起升级。之后在 Pi 里，
@@ -119,12 +120,12 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 
 | 技能 | 说明 |
 |---|---|
-| [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | 通过交互式访谈与先审阅的计划，创建或更新 Pi 实际读取的指令文件。 |
-| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回你选定的那一个。 |
-| [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | 审计重复代码、过大模块、耦合与结构漂移，并把你选定的重构带到完成。 |
+| [`init`](./packages/pi-bytefly/skills/init/SKILL.md) | 通过交互式访谈与经批准的计划，编写或更新项目的智能体指令。 |
+| [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回选定的那一个。 |
+| [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | 审计重复代码、规模、耦合与结构漂移，并把你选定的重构带到完成。 |
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
-| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级的波次计划。 |
-| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | 检查实时会话与本包中损坏或退化的部分。 |
+| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级、带证据的波次计划，且不写入。 |
+| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | 检查实时会话与本包中损坏或退化的部分，且不写入。 |
 
 ### 主题
 
@@ -145,10 +146,11 @@ notice 提示 `pi update --extensions`；Pi 自身的新版本则提示 `pi upda
 
 ## 配置
 
-所有扩展设置都在一个文档 `bytefly.json` 中，从 `<agent-dir>/bytefly.json` 读取，并与检出区
+所有扩展设置都在 `bytefly.json` 中，从 `<agent-dir>/bytefly.json` 读取，并与检出区
 根目录的 `.pi/bytefly.json` 合并（项目优先），位于一个以扩展名命名的顶层 section 下。
-多数扩展完全无需配置，需要配置的那些正是 `/bytefly` 里一次会话会改动的十五项设置，
-每一项都是这里的一个键。
+多数扩展完全无需配置，需要配置的那些正是 `/bytefly` 里一次会话会改动的十五项设置：
+其中十三行写入 `bytefly.json`，其余两项是 Pi 自己的 **Startup screen** 与 **Theme** 行，
+写入 Pi 的 `settings.json` 且仅限全局。
 [`docs/configuration.md`](./docs/configuration.md) 给出解析规则、设置界面操作方式，
 以及每个键的类型、默认值和取值范围。
 
