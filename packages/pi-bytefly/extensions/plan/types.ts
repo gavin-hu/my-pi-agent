@@ -167,11 +167,15 @@ export interface WritePlanDetails {
  * four of them were the same question asked four ways: which of five things happened. One field cannot
  * be true twice, so a reader never has to decide which flag wins.
  */
-export type PresentAnswer = "approved" | "refined" | "kept" | "cancelled" | "interrupted";
+export const PRESENT_ANSWERS = ["approved", "refined", "kept", "cancelled", "interrupted"] as const;
+export type PresentAnswer = (typeof PRESENT_ANSWERS)[number];
+
+/** Why a review could not be held, as the refusal schema enumerates them. */
+export const PRESENT_REFUSAL_REASONS = ["over-cap", "no-ui"] as const;
 
 /** A precondition that stopped the ask before anyone answered: which one, and the sentence it earns. */
 export interface PresentRefusal {
-	reason: "over-cap" | "no-ui";
+	reason: (typeof PRESENT_REFUSAL_REASONS)[number];
 	message: string;
 }
 
