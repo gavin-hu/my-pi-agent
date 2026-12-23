@@ -12,7 +12,7 @@ import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import { basename, relative } from "node:path";
 import { Type } from "typebox";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
-import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { sanitizeUntrustedLine, shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { WORKTREE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
@@ -189,8 +189,14 @@ export function worktreeSubject(args: Partial<WorktreeArgs>): string {
  * first, so the marks — the answer the row exists for — survive at 40 columns.
  */
 function worktreeRow(item: WorktreeRow, width: number, theme: Theme): string {
-	const head = `${paint(theme, "label", item.name)}${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "meta", item.branch ?? "(detached)")}`;
-	const marks = paint(theme, item.marks.includes("current") ? "accent" : "faint", item.marks.join(", "));
+	const name = sanitizeUntrustedLine(item.name);
+	const branch = item.branch === null ? "(detached)" : sanitizeUntrustedLine(item.branch);
+	const head = `${paint(theme, "label", name)}${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "meta", branch)}`;
+	const marks = paint(
+		theme,
+		item.marks.includes("current") ? "accent" : "faint",
+		sanitizeUntrustedLine(item.marks.join(", ")),
+	);
 	return cells([head, marks], width, { align: "pair" });
 }
 
@@ -221,8 +227,8 @@ function resultLines(
 ): WidthLine[] {
 	const check = paint(theme, "ok", `${GLYPHS.check} `);
 	if (details.action === "enter") {
-		const label = details.state.branch ?? worktreeLabel(details.state);
-		const where = relative(details.state.repoRoot, details.state.path) || details.state.path;
+		const label = sanitizeUntrustedLine(details.state.branch ?? worktreeLabel(details.state));
+		const where = sanitizeUntrustedLine(relative(details.state.repoRoot, details.state.path) || details.state.path);
 		return [
 			{
 				text: `${check}${paint(theme, "label", label)}${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "meta", where)}`,
@@ -232,9 +238,10 @@ function resultLines(
 	}
 	if (details.action === "exit") {
 		const fate = details.removed === true ? "removed" : "kept";
+		const label = sanitizeUntrustedLine(worktreeLabel(details.state));
 		const lines: WidthLine[] = [
 			{
-				text: `${check}Exited ${paint(theme, "label", worktreeLabel(details.state))}${paint(theme, "meta", `${SEPARATORS.item}${fate}`)}`,
+				text: `${check}Exited ${paint(theme, "label", label)}${paint(theme, "meta", `${SEPARATORS.item}${fate}`)}`,
 			},
 		];
 		// The handoff is the next person's instruction, so it keeps its lines when there are any.
@@ -249,11 +256,11 @@ function resultLines(
 		return [{ text: paint(theme, "meta", "Nothing to prune.") }];
 	}
 	const removed: WidthLine[] = details.removed.map((path) => ({
-		text: `${check}${paint(theme, "label", shortenPath(path))}`,
+		text: `${check}${paint(theme, "label", sanitizeUntrustedLine(shortenPath(path)))}`,
 		clip: "middle",
 	}));
 	const kept: WidthLine[] = details.kept.map((entry) => ({
-		text: `${paint(theme, "faint", `${GLYPHS.changed} `)}${paint(theme, "meta", shortenPath(entry))}`,
+		text: `${paint(theme, "faint", `${GLYPHS.changed} `)}${paint(theme, "meta", sanitizeUntrustedLine(shortenPath(entry)))}`,
 		clip: "middle",
 	}));
 	const rows = [...removed, ...kept];
@@ -383,7 +390,7 @@ export function registerTools(pi: ExtensionAPI): void {
 				// A cancelled enter or exit: the sentence the person chose is the whole answer, in
 				// the warning role because nothing failed and nothing changed.
 				const text = reuseText(context.lastComponent);
-				text.setText(paint(theme, "warn", messageText(result)));
+				text.setText(paint(theme, "warn", sanitizeUntrustedLine(messageText(result))));
 				return text;
 			}
 
