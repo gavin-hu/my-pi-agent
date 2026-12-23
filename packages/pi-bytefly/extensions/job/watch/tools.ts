@@ -9,6 +9,7 @@
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { errorResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { WATCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { callLine, detailsOrLine, rejectionLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -28,7 +29,7 @@ import { WatchParams, normalizeCall, type WatchArgs, type WatchCall } from "./sc
 import { WatchResult, type WatchResultInput } from "./render.ts";
 import { WATCH_FIELDS, type WatchDetails, type WatchRecord } from "./types.ts";
 
-export const TOOL_NAME = "watch";
+export const TOOL_NAME = WATCH_TOOL;
 
 /** Collapsed transcript rows before the result is truncated. */
 const RESULT_ROWS = 8;
@@ -58,8 +59,7 @@ export function registerTools(pi: ExtensionAPI, runtime: WatchRuntime): void {
 			"(returns a watcher id immediately), `list`, `status`/`matches`/`logs`/`stop` (by id), and `clear`. " +
 			"Matching lines are reported to you at the next turn, or wake a turn when the watcher was added `wake: true`. " +
 			"Watchers are stopped when the session ends.",
-		promptSnippet:
-			"Tail a file or command and alert on pattern matches (add, list, status, matches, logs, stop, clear).",
+		promptSnippet: "Tail a file or command and alert on pattern matches.",
 		promptGuidelines: GUIDELINES,
 		parameters: WatchParams,
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },

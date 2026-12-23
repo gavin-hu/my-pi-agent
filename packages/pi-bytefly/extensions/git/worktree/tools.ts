@@ -14,6 +14,7 @@ import { Type } from "typebox";
 import { messageOf } from "@gavin-hu/pi-bytefly/lib/base/errors.ts";
 import { shortenPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
+import { WORKTREE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { cells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -43,11 +44,8 @@ import { getActive, getInactiveOverrides } from "./runtime.ts";
 import { type Handoff, handoffLines } from "./handoff.ts";
 import type { WorktreeState } from "./state.ts";
 
-/**
- * The model-facing tool name. `worktree` is the domain, the way `plan` and `board`
- * are, and the four lifecycle verbs are its actions.
- */
-export const WORKTREE_TOOL = "worktree";
+/** The model-facing tool name: `worktree` is the domain and the four lifecycle verbs are its actions. */
+export { WORKTREE_TOOL };
 
 /** The tool's actions, in the order the description offers them. */
 export const WORKTREE_ACTIONS = ["enter", "exit", "list", "prune"] as const;
@@ -63,7 +61,7 @@ export const WORKTREE_FIELDS: Record<WorktreeAction, readonly string[]> = {
 	prune: [],
 };
 
-const WorktreeParams = Type.Object({
+export const WorktreeParams = Type.Object({
 	action: StringEnum(WORKTREE_ACTIONS, {
 		description:
 			"`enter` creates or enters an isolated worktree, `exit` returns to the main checkout, `list` reports the isolation and the managed worktrees, `prune` removes the unused ones.",
@@ -253,7 +251,7 @@ export function registerTools(pi: ExtensionAPI): void {
 			"to the main checkout; `list` reports the isolation, its path and branch, the inactive overrides, and every " +
 			"managed worktree; `prune` removes the managed worktrees that are clean, unlocked, and older than the " +
 			"configured age. Every field but `action` says which action reads it.",
-		promptSnippet: "Create, enter, leave, list, or prune the session's isolated git worktrees.",
+		promptSnippet: "Manage the session's isolated git worktrees.",
 		promptGuidelines: [
 			"Use worktree with action enter only when the user or project instructions explicitly ask for a worktree; never start one on your own initiative.",
 			"Call action list first if unsure whether the session is already isolated: action enter errors when it is.",
