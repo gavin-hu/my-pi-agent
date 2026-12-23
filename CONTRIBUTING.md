@@ -24,16 +24,16 @@ passes alone was load.
 |---|---|
 | `bun run format` | Rewrite formatting with Biome |
 | `bun run check:format` | Check formatting with Biome |
-| `bun run check:types` | `tsc --noEmit` for the root and both e2e projects, incremental into `.pi/cache/` |
+| `bun run check:types` | `tsc --noEmit` for the root and both e2e projects (the root is incremental into `.pi/cache/`) |
 | `bun test --timeout=60000` | The tests alone, serially with the gate's case budget |
 | `bun test --timeout=60000 <dir>` | One slice — `bun test --timeout=60000 packages/pi-bytefly/extensions/plan/` |
 | `bun run --filter web-e2e install:browsers` | Install Playwright's pinned Chromium (`--with-deps` on Linux adds its system libraries) |
-| `bun run e2e` | Both e2e suites — headless TUI and Playwright-driven web |
+| `bun run e2e` | All three invocations — fast TUI, real-git TUI, and Playwright-driven web |
 | `bun run e2e:tui` | The fast headless terminal suite in `tui-e2e/` (`tests/*/*.e2e.ts`; no git, no network, no model) |
 | `bun run e2e:tui:real-git` | The serial real-git terminal integration in `tui-e2e/tests/real-git.e2e.ts` |
 | `bun run e2e:web` | The whole browser suite in `web-e2e/` |
 | `bun run e2e:web -- --shard=1/4` | One shard of the browser suite (CI runs shards 1–4) |
-| `bun run e2e:web -- tests/plan/layout.e2e.ts` | One browser spec by path |
+| `bun run e2e:web -- tests/journeys/plan-review/drafts.e2e.ts` | One browser spec by path |
 | `bun run e2e:web -- --grep <pattern>` | Browser cases whose title matches a pattern |
 | `bun run e2e:web -- --workers=2` | Pin the worker count (Playwright's default is half the CPUs) |
 | `bun run e2e:web -- --ui` | Playwright UI mode; use `--debug` or `--headed` for one headed case |
@@ -41,7 +41,8 @@ passes alone was load.
 | `bun run e2e:visual:update` | Regenerate the visual baselines in the pinned Playwright container |
 
 The landing gate is the direct chain `bun run check`: format, types and the whole test suite
-serially, the same command CI runs. The e2e suites are named `*.e2e.ts`, outside `bun run
+serially, the same command CI runs. The e2e suites live in `tui-e2e/` and `web-e2e/` — `*.e2e.ts`
+for the smoke and journey cases, plus `*.visual.ts` for the visual matrix — outside `bun run
 check`'s discovery, and run as separate ubuntu CI jobs: `e2e tui` needs no browser, while `e2e
 web` runs the smoke and journey projects as four `--shard=<n>/4` matrix jobs, each installing
 Playwright's pinned Chromium with `bun run --filter web-e2e install:browsers --with-deps`; the
@@ -116,7 +117,7 @@ type(scope): summary
 
 `scope` names the surface a reader looks for, not the module a change happens to live
 in: an extension name whenever one extension owns the change, even if all its code sits
-in `lib/` — a change to the review page reads `code-review`, never `view`. A shared area
+in `lib/` — a change to the review page reads `codebase`, never `view`. A shared area
 only when no extension owns it: `lib` for kit plumbing several pages consume, `docs` for
 prose no extension owns, `test` for suite scaffolding, `ci` for the workflows. The
 changelog bullet takes the same scope, and a release derives it from that title. Keep the summary
@@ -127,11 +128,11 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 1. Add the entrypoint to the `pi` manifest of the pack that owns it, and to the root
    [`package.json`](./package.json) beside it.
 2. Write capability suites beside the owning extension under `extensions/<name>/`.
-3. Write `docs/extensions/<name>.md` on the page template below, and list it in
-   `docs/extensions/README.md`. Nothing is written beside the code.
+3. Write `docs/extensions/<name>.md` on the page template below, add its row to
+   `docs/_data/docs.json`, and list it in `docs/extensions/README.md`. Nothing is written
+   beside the code.
 4. Add the extension to the catalog in both entry READMEs — its row is the page's own
-   `docs/_data/docs.json` summary, mirrored in `README.zh-CN.md` — then update
-   [`docs/extensions/README.md`](./docs/extensions/README.md), and
+   `docs/_data/docs.json` summary, mirrored in `README.zh-CN.md` — and update
    [`pi-bytefly/lib/host/tool-names.ts`](./packages/pi-bytefly/lib/host/tool-names.ts) if it shares a tool name.
 
 ## Writing an extension page
@@ -139,7 +140,7 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 Every extension has one page, `docs/extensions/<name>.md`, listed in
 [`./docs/extensions/README.md`](./docs/extensions/README.md) and written for a reader who
 uses the pack, not for someone changing it. The page keeps the shape below: no contributor
-section, every section present, and no more than 140 lines.
+section, every section present, and no more than 160 lines.
 
 1. `# <name> — <tagline>`, a sentence or three, and the hero image when it has one.
 2. `## What you can do` — a table, `| What you want | What to do |`, one row per thing
@@ -217,11 +218,12 @@ Do not duplicate across these:
   docs stay English until a translation owner exists.
 - `docs/` — the site GitHub Pages builds: one walkthrough per flow in `tutorials/`, the
   concepts no extension owns, and one page per extension and skill on the template above.
-  Its navigation is `docs/_data/docs.json`, so a new page is a row there, and a page off
-  the template fails its test.
+  Its navigation is `docs/_data/docs.json`, so a new page is a row there.
 - `CONTRIBUTING.md` — this file: the contributor entry point and the release.
-- `lib/README.md`, `lib/surface/tui/README.md`, `lib/record/workflow/README.md` —
-  the deep per-area contracts, with no copy beside the code.
+- [`packages/pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md) and the per-area
+  READMEs inside its layers (`base/markdown/`, `record/board/`, `record/team/`,
+  `surface/page/`, `surface/stream/`, `surface/tui/`, `surface/web/`) — the deep area
+  contracts, with no copy beside the code.
 
 ## Release
 
@@ -230,28 +232,29 @@ release is an annotated `vX.Y.Z` tag on `main` plus a matching GitHub release wh
 is the changelog section.
 
 Publishing runs in
-[`../.github/workflows/publish.yml`](./.github/workflows/publish.yml): a dispatch of the
-tag, an environment approval, the same checks CI runs, and `npm publish --provenance` for
+[`.github/workflows/publish.yml`](./.github/workflows/publish.yml): a dispatch of the
+tag, an environment approval, the same `bun run check` gate CI runs, and `npm publish --provenance` for
 each name `.github/stage-packages.ts` wrote first, since npm never packs above a package
 root. The job authenticates over OIDC, so no publish token is stored. Read
 [one-time setup](#one-time-publish-setup) first.
 
 1. Work on a branch in a worktree (see [the branch flow](#branch-flow)).
 2. Land the version:
-   - Read the `Unreleased` bullets and gaps: no bullet may describe a state reverted in the
-     same window.
+   - Derive the `Unreleased` window since the last tag from the landed cards and commits;
+     branches never edit `[Unreleased]`. Read the derived bullets and gaps: no bullet may
+     describe a state reverted in the same window.
    - One subsection set in Keep a Changelog's order — `Added`, `Changed`, `Deprecated`,
      `Removed`, `Fixed`, `Security` — with nothing empty, no repeated or out-of-order or
      unknown subsection, and no second bullet opening on one scope with the same sentence as the
      first.
    - Bump `version` in all five manifests together —
-     [`../packages/pi-bytefly/package.json`](./packages/pi-bytefly/package.json) and its three
-     facet packs plus [`../package.json`](./package.json) — along with the four workspace
-     entries in `bun.lock`; every name carries the same number. Move the `Unreleased` entries
-     in [`../CHANGELOG.md`](./CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, leave
+     [`packages/pi-bytefly/package.json`](./packages/pi-bytefly/package.json) and its three
+     facet packs plus [`package.json`](./package.json) — along with the four workspace
+     entries in `bun.lock`; every name carries the same number. Move the derived `Unreleased`
+     entries in [`CHANGELOG.md`](./CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, leave
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.
    - Bump every `@vX.Y.Z` install pin in the same commit — both entry READMEs and
-     [`../docs/install.md`](./docs/install.md).
+     [`docs/install.md`](./docs/install.md).
 3. Run `bun run check` — commit as `chore(release): X.Y.Z`, and land the card/branch on
    `main` (merge, push, delete the branch, as in [the branch flow](#branch-flow)).
 4. Tag `main`'s HEAD and push the tag with `main` — one push after the landing, never before it:
@@ -265,7 +268,7 @@ root. The job authenticates over OIDC, so no publish token is stored. Read
    the tag is pushed clears that.
 
 5. Create the GitHub release from that changelog section: extract the `## [X.Y.Z]` section
-   from [`../CHANGELOG.md`](./CHANGELOG.md) to a notes file, then
+   from [`CHANGELOG.md`](./CHANGELOG.md) to a notes file, then
 
    ```bash
    gh release create vX.Y.Z --title X.Y.Z --notes-file <path-to-section>
