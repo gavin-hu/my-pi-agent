@@ -53,7 +53,7 @@ describe("the required refusals", () => {
 
 	test("the write gate names the execute cards before the same premise", () => {
 		const sentence = worktreeCardRefusal("#4 in execute", worktreePremise({ kind: "repo" }) ?? "");
-		expect(sentence.startsWith("board: #4 in execute needs a worktree —")).toBe(true);
+		expect(sentence.startsWith("board: #4 in execute —")).toBe(true);
 		expect(sentence).toContain("team.worktree.required");
 		expect(sentence).toContain("worktree enter <name>");
 	});

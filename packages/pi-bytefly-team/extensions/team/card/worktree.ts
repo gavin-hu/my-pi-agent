@@ -43,5 +43,5 @@ export function worktreeRequiredRefusal(premise: string): string {
 
 /** The write gate's refusal for the cards in `execute`, naming them before the shared premise. */
 export function worktreeCardRefusal(subject: string, premise: string): string {
-	return `board: ${subject} needs a worktree — team.worktree.required is on and ${premise}.`;
+	return `board: ${subject} — team.worktree.required is on and ${premise}.`;
 }
