@@ -342,6 +342,15 @@ export function cancelReview(deps: SettleDeps): Promise<void> | null {
 }
 
 /** The settlement rules as source, for the client bundle. */
-export const WEB_SETTLE_JS = [busy, noteKey, sameNotes, submitNotes, saveReview, approveReview, refineReview, cancelReview]
+export const WEB_SETTLE_JS = [
+	busy,
+	noteKey,
+	sameNotes,
+	submitNotes,
+	saveReview,
+	approveReview,
+	refineReview,
+	cancelReview,
+]
 	.map(pageSource)
 	.join("\n\n");
