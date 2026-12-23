@@ -15,6 +15,8 @@ This page is the map: one row per extension, and a link to the page that owns it
 those pages under [`docs/extensions/`](./docs/extensions/) says what the extension does, how
 to try it, and every name it answers to.
 
+![A Pi terminal wearing bytefly: the goal and todo rails, a card taken on the team's board, the review page codebase serves, the port serve holds, the WeChat bridge in the footer, and the seat, the worktree, the spend and the model](assets/screens/hero.png)
+
 ## Contents
 
 - [Why this pack](#why-this-pack)
