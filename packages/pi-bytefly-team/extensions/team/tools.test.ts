@@ -13,6 +13,7 @@ import { CARD_TOOL, TEAM_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.t
 import { CARD_VERBS, TEAM_VERBS, type Verbs, verbHelp } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { CardOutput } from "./card/output.ts";
 import { CardParams } from "./card/params.ts";
+import type { BoardStore } from "./card/door.ts";
 import type { BoardSession } from "./card/session.ts";
 import { TeamOutput } from "./mail/output.ts";
 import {
@@ -23,6 +24,7 @@ import {
 	TeamParams,
 } from "./mail/tools.ts";
 import type { BoardDeferred } from "./round.ts";
+import { createDeferred } from "./round.ts";
 import { CARD_DESCRIPTION, CARD_GUIDELINES, CARD_SNIPPET, registerTools as registerCardTools } from "./tools.ts";
 
 interface CapturedTool {
@@ -162,6 +164,74 @@ describe("the round's tool surface", () => {
 		expect(teamRefusal.isError).toBe(true);
 		expect(Check(TeamOutput, teamRefusal.structuredContent)).toBe(true);
 		expect(teamRefusal.structuredContent).toMatchObject({ error: expect.stringContaining("unknown action") });
+	});
+
+	test("card and team each mirror a successful call in structuredContent", async () => {
+		const ctx = { cwd: process.cwd() } as ExtensionContext;
+
+		const cardTools: CapturedTool[] = [];
+		const cardPi = {
+			registerTool: (tool: CapturedTool) => {
+				cardTools.push(tool);
+			},
+			on: () => () => {},
+			getAllTools: () => [],
+		} as unknown as ExtensionAPI;
+		const defer = createDeferred();
+		const store = {
+			dir: "/tmp/board",
+			lockDir: () => "/tmp/board-lock",
+			config: () => ({ authority: "person" }),
+			mutate: async (id: string) => ({
+				ok: true,
+				changed: false,
+				dropped: false,
+				archived: true,
+				card: { id },
+			}),
+		} as unknown as BoardStore;
+		const session = {
+			defer,
+			store: async () => store,
+			who: async () => ({ id: "s-1", name: "tester" }),
+			now: () => 1_700_000_000_000,
+		} as unknown as BoardSession;
+		registerCardTools(cardPi, session, { defer });
+		const card = cardTools[0];
+		if (card === undefined) throw new Error("card was not registered");
+		const cardSuccess = await card.execute("call-1", { action: "sweep", id: "4" }, undefined, undefined, ctx);
+		expect(cardSuccess.isError).toBeUndefined();
+		expect(Check(CardOutput, cardSuccess.structuredContent)).toBe(true);
+		expect(cardSuccess.structuredContent).toMatchObject({
+			action: "sweep",
+			me: { id: "s-1", label: "tester" },
+			archive: { already: "4" },
+		});
+
+		const teamTools: CapturedTool[] = [];
+		const teamPi = {
+			registerTool: (tool: CapturedTool) => {
+				teamTools.push(tool);
+			},
+			on: () => () => {},
+			exec: async (_command: string, args: string[]) => {
+				if (args.includes("--show-toplevel")) return { stdout: process.cwd(), stderr: "", code: 0 };
+				if (args.includes("--git-common-dir")) return { stdout: `${process.cwd()}/.git`, stderr: "", code: 0 };
+				return { stdout: "", stderr: "", code: 128 };
+			},
+		} as unknown as ExtensionAPI;
+		const status = { me: { id: "s-1", label: "tester" }, onBus: false, sessions: [], claims: [] };
+		const bus = {
+			start: async () => {},
+			status: async () => status,
+		} as unknown as Parameters<typeof registerMailTools>[1];
+		registerMailTools(teamPi, bus);
+		const team = teamTools[0];
+		if (team === undefined) throw new Error("team was not registered");
+		const teamSuccess = await team.execute("call-2", { action: "status" }, undefined, undefined, ctx);
+		expect(teamSuccess.isError).toBeUndefined();
+		expect(Check(TeamOutput, teamSuccess.structuredContent)).toBe(true);
+		expect(teamSuccess.structuredContent).toMatchObject({ action: "status", status: { onBus: false } });
 	});
 
 	test("both schemas publish one flat object", () => {
