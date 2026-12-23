@@ -5,7 +5,7 @@
  * enabled flag on; the tool gating and persistence belong to `runtime.ts`.
  */
 
-import type { AgentToolResult, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
+import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
 import { isRemoteTurn } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { planConsent, planEnterOptions, READ_ONLY_SUMMARY } from "@gavin-hu/pi-bytefly/lib/host/mode-entry.ts";
 import { failedResult, type ToolFailure } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
@@ -33,6 +33,7 @@ export function enteredText(): string {
 }
 
 export async function executeEnter(
+	pi: Pick<ExtensionAPI, "exec">,
 	runtime: PlanRuntime,
 	ctx: ExtensionToolContext,
 ): Promise<ToolFailure<EnterPlanModeDetails> | AgentToolResult<EnterPlanModeDetails>> {
@@ -47,10 +48,10 @@ export async function executeEnter(
 	// module only this branch reads. Ahead of the UI guard on purpose: `auto` is the one value
 	// that lets a session with no interactive UI — a headless run, a subagent — plan.
 	const { loadPlanConfig } = await runtime.deferred.planConfig.get();
-	if (loadPlanConfig(ctx.cwd).enter === "auto") return enterNow(runtime, ctx);
+	if (loadPlanConfig(ctx.cwd).enter === "auto") return enterNow(pi, runtime, ctx);
 	// The session's own grant, which a `/resume` or a `/tree` hop after it replays: the person
 	// already answered this question for this session, so it is not put again.
-	if (runtime.enterAllowed()) return enterNow(runtime, ctx);
+	if (runtime.enterAllowed()) return enterNow(pi, runtime, ctx);
 	if (!ctx.hasUI) {
 		return failedResult(
 			"No interactive UI is available to confirm entering plan mode. Ask the user whether they want a plan.",
@@ -70,14 +71,18 @@ export async function executeEnter(
 		};
 	}
 	if (answer === options[1]) runtime.rememberEnter();
-	return enterNow(runtime, ctx);
+	return enterNow(pi, runtime, ctx);
 }
 
 /**
  * Turn the mode on, once something has settled that it should be: `plan.enter` said `auto`, or
  * the person answered yes.
  */
-function enterNow(runtime: PlanRuntime, ctx: ExtensionToolContext): AgentToolResult<EnterPlanModeDetails> {
+async function enterNow(
+	pi: Pick<ExtensionAPI, "exec">,
+	runtime: PlanRuntime,
+	ctx: ExtensionToolContext,
+): Promise<AgentToolResult<EnterPlanModeDetails>> {
 	// One door, one rule: a consent that was given is the mode turning on. Nothing here can refuse
 	// it — the board's own gate refuses a model `enter` long before this runs, and `enable` answers
 	// nothing to branch on.
@@ -86,8 +91,13 @@ function enterNow(runtime: PlanRuntime, ctx: ExtensionToolContext): AgentToolRes
 		// The peer UI has no footer chip; say the mode and its exit in the chat.
 		ctx.ui.notify("Plan mode on — write access is off. Say “exit plan mode” to leave without approving.", "info");
 	}
+	// An unborn or detached tree is named as the mode opens, before the plan is written against a
+	// tree that cannot make a worktree commit or carry a review branch.
+	const { repoStateNoteFor } = await import("@gavin-hu/pi-bytefly/lib/record/workflow/tree.ts");
+	const stateNote = await repoStateNoteFor(pi, ctx.cwd);
+	const text = stateNote === undefined ? enteredText() : `${enteredText()}\n\n${stateNote}`;
 	return {
-		content: [{ type: "text", text: enteredText() }],
+		content: [{ type: "text", text }],
 		details: { action: "enter", entered: true } satisfies EnterPlanModeDetails,
 	};
 }
