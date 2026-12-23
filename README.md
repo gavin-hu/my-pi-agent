@@ -136,7 +136,7 @@ advertised to the model, and its instructions load only when the task matches
 | [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | Audit for duplication, size, coupling, and drift, then carry the refactor you pick. |
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | Suggest what to do next from this conversation, or from the tree when it is empty. |
 | [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | Turn a board's open cards into a prioritized wave plan with evidence, without writing. |
-| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | Check a live session and this package for what is broken or degraded, without writing. |
+| [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | Check a live session and the installed packages for what is broken or degraded, without writing. |
 
 ### Themes
 
