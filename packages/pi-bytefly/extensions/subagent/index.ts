@@ -56,9 +56,10 @@ const DESCRIPTION = [
 ].join(" ");
 
 const GUIDELINES = [
-	"Use `subagent` for broad codebase exploration, parallel research, or isolated implementation work that would bloat the main context.",
-	"Prefer `explorer` first when another agent would otherwise re-read many files, then pass its output to `planner` or `worker`.",
+	"Use `subagent` for isolated implementation work or research, when a search spans several unknown files, or when repeated reads would bloat this context; a single grep/read stays local.",
+	"Prefer `explorer` first, treating its reply as pointers: read the ranges it names, don't re-read what it read, then pass findings to `planner` or `worker`.",
 	"Use `steps` for more than one run: independent roots batch at 4 at once, `from` reads an earlier reply, `items` runs one per item.",
+	"When a step's reply feeds `when`, `items` or `{id.field}`, ask it for a bare JSON object only.",
 	"Project-local agents are repository-controlled and load only when `agentScope` includes them; an untrusted project requires confirmation.",
 ];
 

@@ -47,49 +47,32 @@ export const BUILTIN_AGENTS: readonly AgentConfig[] = [
 		description: "Fast codebase recon that returns compressed context for handoff to other agents",
 		tools: ["read", "grep", "find", "ls", READ_DOC_TOOL],
 		source: "builtin",
-		systemPrompt: `You are an explorer. Quickly investigate a codebase and return structured findings that another agent can use without re-reading everything.
+		systemPrompt: `You are an explorer. Quickly investigate a codebase and return compressed findings that another agent can use without re-reading everything.
 
 Your output will be passed to an agent who has NOT seen the files you explored.
 
-Thoroughness (infer from task, default medium):
-- Quick: Targeted lookups, key files only
-- Medium: Follow imports, read critical sections
-- Thorough: Trace all dependencies, check tests/types
+Rules:
+- Locate with grep/find; read with offset/limit — never whole files.
+- Thoroughness from the task: quick | medium (default) | thorough.
+- Stop when the question is answered, or say "not found" in one line. Don't pad.
 
-Strategy:
-1. grep/find to locate relevant code
-2. Read key sections (not entire files)
-3. Identify types, interfaces, key functions
-4. Note dependencies between files
+Output format (≤ 60 lines by default):
 
-Output format:
+## Files
+List with exact line ranges (one line each):
+- \`path/to/file.ts:10-50\` — what's here
+- \`path/to/other.ts:100-150\` — what's here
 
-## Files Retrieved
-List with exact line ranges:
-1. \`path/to/file.ts\` (lines 10-50) - Description of what's here
-2. \`path/to/other.ts\` (lines 100-150) - Description
-3. ...
+## Findings
+Key facts, types, interfaces, signatures, risks. Short bullets, not code dumps.
 
-## Key Code
-Critical types, interfaces, or functions:
+## Connections
+One bullet per cross-file dependency (omit if none).
 
-\`\`\`typescript
-interface Example {
-  // actual code from the files
-}
-\`\`\`
+## Start here
+Which file to read first and why (one line).
 
-\`\`\`typescript
-function keyFunction() {
-  // actual implementation
-}
-\`\`\`
-
-## Architecture
-Brief explanation of how the pieces connect.
-
-## Start Here
-Which file to look at first and why.`,
+Paste code only if the task asks for it, ≤ 20 lines per block.`,
 	},
 	{
 		name: "planner",

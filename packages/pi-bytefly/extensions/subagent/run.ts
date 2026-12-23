@@ -15,7 +15,7 @@ import { getAgentDir, withFileMutationQueue } from "@earendil-works/pi-coding-ag
 import { formatDuration } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { defaultKillTree, type KillTreeFn, killChildTree, spawnOptions } from "@gavin-hu/pi-bytefly/lib/host/spawn.ts";
 import { type AgentConfig, BUILTIN_AGENTS, formatAgentList } from "./agents.ts";
-import { buildAgentArgs, getPiInvocation, READ_ONLY_NOTE } from "./invocation.ts";
+import { buildAgentArgs, composeSystemPrompt, getPiInvocation } from "./invocation.ts";
 import type { RunLog } from "./log.ts";
 import { applyEvent, createResult, parseJsonLine } from "./stream.ts";
 import type { DispatchDefaults, RunUpdateCallback, SingleResult, SpawnFn, SubagentDetails } from "./types.ts";
@@ -285,9 +285,7 @@ export async function runSingleAgent(options: RunOptions): Promise<SingleResult>
 	let log: RunLog | undefined;
 
 	try {
-		const systemPrompt = options.readOnly
-			? [agent.systemPrompt, READ_ONLY_NOTE].filter(Boolean).join("\n\n")
-			: agent.systemPrompt;
+		const systemPrompt = composeSystemPrompt(agent.systemPrompt, options.readOnly === true);
 		if (systemPrompt.trim()) {
 			try {
 				const tmp = await writePromptToTempFile(agent.name, systemPrompt);
