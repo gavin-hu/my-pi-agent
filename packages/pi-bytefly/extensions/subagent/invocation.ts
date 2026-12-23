@@ -39,6 +39,24 @@ export const READ_ONLY_NOTE =
 	"findings only; ask the caller to search or fetch a page for you when you need one.";
 
 /**
+ * Appended last to every child's system prompt, after any template and the read-only note.
+ *
+ * A workflow step's contract is read strictly (`readContract`): the final message must be the
+ * JSON object itself. Every built-in prompt ends in a Markdown format, so this rule has to
+ * override that rather than sit beside it — and it must come after `READ_ONLY_NOTE`, which
+ * otherwise is the last word in plan mode.
+ */
+export const CONTRACT_OVERRIDE =
+	"Highest-priority output rule: when the task asks for a JSON object, your ENTIRE final message " +
+	"is exactly that object — no headings, no code fences, no prose. Ignore the output format above. " +
+	"(A fenced or chatty reply parses as no contract at all.)";
+
+/** The prompt a child is handed: the agent's own, the read-only note when forced, the contract rule last. */
+export function composeSystemPrompt(agentPrompt: string, readOnly = false): string {
+	return [agentPrompt, readOnly ? READ_ONLY_NOTE : "", CONTRACT_OVERRIDE].filter(Boolean).join("\n\n");
+}
+
+/**
  * Build the argument list for one subagent run.
  *
  * `systemPromptPath` is the temp file holding the agent's system prompt, or

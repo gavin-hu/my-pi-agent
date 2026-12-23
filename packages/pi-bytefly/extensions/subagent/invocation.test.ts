@@ -6,7 +6,14 @@
 
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
-import { getPiInvocation, getScriptInvocation, type PiRuntime } from "./invocation.ts";
+import {
+	CONTRACT_OVERRIDE,
+	composeSystemPrompt,
+	getPiInvocation,
+	getScriptInvocation,
+	type PiRuntime,
+	READ_ONLY_NOTE,
+} from "./invocation.ts";
 
 describe("getPiInvocation", () => {
 	/** A path that exists, standing in for Pi's own entry script. */
@@ -75,5 +82,28 @@ describe("getPiInvocation", () => {
 	test("returns a missing script as itself, so the probe fails on the file", () => {
 		const missing = join(import.meta.dir, "no-such-file.ts");
 		expect(getScriptInvocation(missing, runtime())).toEqual({ command: missing, args: [] });
+	});
+});
+
+describe("composeSystemPrompt", () => {
+	test("ends with the contract rule so a template's Markdown format cannot outrank it", () => {
+		const prompt = composeSystemPrompt("You are an explorer.\n\nOutput format:\n## Files");
+		expect(prompt.startsWith("You are an explorer.")).toBe(true);
+		expect(prompt.endsWith(CONTRACT_OVERRIDE)).toBe(true);
+	});
+
+	test("puts the read-only note before the contract rule, not after it", () => {
+		const prompt = composeSystemPrompt("You are an explorer.", true);
+		const noteAt = prompt.indexOf(READ_ONLY_NOTE);
+		const contractAt = prompt.indexOf(CONTRACT_OVERRIDE);
+		expect(noteAt).toBeGreaterThan(0);
+		expect(contractAt).toBeGreaterThan(noteAt);
+		expect(prompt.endsWith(CONTRACT_OVERRIDE)).toBe(true);
+	});
+
+	test("omits the read-only note when the run is not forced read-only", () => {
+		const prompt = composeSystemPrompt("You are an explorer.");
+		expect(prompt).not.toContain(READ_ONLY_NOTE);
+		expect(prompt.endsWith(CONTRACT_OVERRIDE)).toBe(true);
 	});
 });
