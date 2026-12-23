@@ -105,9 +105,10 @@ the evidence stays above, never repeated there.
 ## 7. Handoff
 
 When the user picks an item the audit is over: restate it as a task with its acceptance test,
-enter plan mode for one that spans files or a public surface or has an unknown step list (a
-small one is a todo list), run the project's check first for a baseline, finish with the full
-check, and commit on the branch — never on `main`.
+then follow the project's own instructions for planning, isolation, and commits — use a plan
+when one spans files or a public surface or has an unknown step list and the project has that
+step (a small one is a todo list). Run the project's check first for a baseline, and finish
+with the full check.
 
 ## 8. Stop conditions
 
