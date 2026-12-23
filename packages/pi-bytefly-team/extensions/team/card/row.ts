@@ -27,7 +27,6 @@ import { ageWords, formatAge, plural, sanitizeLine, shortenPath } from "@gavin-h
 import { clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 
 import { ranClause } from "../round/round-text.ts";
-import type { RepoState } from "@gavin-hu/pi-bytefly/lib/host/git/read.ts";
 
 /**
  * What a claim adds to the card: the next step, in the order its resulting lane enforces.
@@ -41,20 +40,6 @@ export function claimNext(card: Pick<Card, "lane">): string {
 	return card.lane === "execute"
 		? "  next: `card present` for the spot-check the merge needs"
 		: "  next: design it in plan mode, `plan` action `write`, `plan` action `present` for the plan's approval (not `card present`), then `contract` with the path `write` returned";
-}
-
-/**
- * What the tree a session works in adds to a claim when it is not the tree a card's branch wants.
- *
- * The worktree and unborn preconditions are named here, where a card is taken, rather than met at the
- * review or the landing after the work was done in the main checkout or in a repository with no commit.
- * `undefined` is the ordinary answer for a linked worktree in a commit-bearing repository.
- */
-export function claimTreeNote(state: Pick<RepoState, "kind" | "inWorktree">): string | undefined {
-	if (state.kind === "unborn") return "  tree: no commit yet — `git commit` before `worktree enter` or a landing";
-	if (state.kind === "repo" && state.inWorktree !== true)
-		return "  tree: main checkout — `worktree enter <name>` before executing so the card lands from its own branch";
-	return undefined;
 }
 
 /**

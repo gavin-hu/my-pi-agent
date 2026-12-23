@@ -118,7 +118,7 @@ card or the seat is yours.
 
 ## Limits
 
-- **A git repository is the ground.** Outside one every door of the round — `/team`, `card`, `/board`, `/lead`, `/mails`, `/next` — refuses with one sentence naming `git init`, the `card` and `team` tools stay out of the model's list, and no store, page or mail starts. `plan`, `todo` and `goal` still work there; a solo board is still inside a git repository. Inside a repository with no commit yet, `card take` adds a tree line naming `git commit`; in the main checkout it names `worktree enter`, before review or landing has to refuse the tree.
+- **A git repository is the ground.** Outside one every door of the round — `/team`, `card`, `/board`, `/lead`, `/mails`, `/next` — refuses with one sentence naming `git init`, the `card` and `team` tools stay out of the model's list, and no store, page or mail starts. `plan`, `todo` and `goal` still work there; a solo board is still inside a git repository. Inside a repository with no commit yet, `card take` adds a tree line naming `git commit`; in the main checkout it names `worktree enter`, before review or landing has to refuse the tree. With `team.worktree.required` on, that line becomes a gate: `card take` and an owned card's `resume` refuse there, and the write gate refuses judged work while holding an `execute` card outside a linked worktree (reads, exempt tools and a read-only subagent still run).
 - The round reads the cards and nothing more: `/team` cannot move one, take the seat, or land anything.
 - A name belongs to a live record. Nothing renames a peer, and no session can take a name another live record holds without `--take`.
 - `/team leave` refuses while a card in your hand is open or the seat is yours — a leave that stranded either would be two refusals away from a session nobody can reach.
@@ -130,7 +130,7 @@ card or the seat is yours.
 | Key | Default | What it does |
 |---|---|---|
 | `team.names` | `["gavin","tom","jack","mike","sam"]` | Who is on the team: the names a bare join draws from and the only ones the `team` tool's `join` may take, at most 20. |
-| `team.wip`, `team.pen`, `team.contract`, `team.land`, `team.mail` | see [configuration](../configuration.md#team--the-rounds-settings) | Lane limits, who answers the pen, delegated check defaults, the repository gate, and mail retention. |
+| `team.wip`, `team.pen`, `team.contract`, `team.land`, `team.mail`, `team.worktree` | see [configuration](../configuration.md#team--the-rounds-settings) | Lane limits, who answers the pen, delegated check defaults, the repository gate, mail retention, and whether cards need a linked worktree. |
 
 The round reads `bytefly.json`'s one `team` section, edited by `/bytefly settings` ([configuration](../configuration.md#team--the-rounds-settings)); the round's own switch is `PI_DISABLED_EXTENSIONS=team`.
 

@@ -128,7 +128,26 @@ export interface TeamMailConfig {
 	clearOnRead: boolean;
 }
 
-/** The one section a round reads: names, lanes, pen, delegated checks, land and mail. */
+/** Whether a team card's work must happen in a linked worktree. */
+export interface TeamWorktreeConfig {
+	/** When true, `card take`/`resume` and the write gate refuse work outside a linked worktree. */
+	required: boolean;
+}
+
+/** Off when nobody said: a solo board in the main checkout is the ordinary flow. */
+export const DEFAULT_WORKTREE_REQUIRED = false;
+
+/** The worktree rule a file asks for: only literal `true` turns it on, a missing key keeps the base. */
+export function normalizeWorktreeConfig(
+	raw: unknown,
+	base: TeamWorktreeConfig = { required: DEFAULT_WORKTREE_REQUIRED },
+): TeamWorktreeConfig {
+	const record = asRecord(raw);
+	if (!record) return base;
+	return { required: record.required === undefined ? base.required : record.required === true };
+}
+
+/** The one section a round reads: names, lanes, pen, delegated checks, land, mail and worktree. */
 export interface TeamConfig {
 	/**
 	 * The team's names, in the order they are drawn or stated.
@@ -144,6 +163,7 @@ export interface TeamConfig {
 	contract: TeamContractConfig;
 	land: TeamLandConfig;
 	mail: TeamMailConfig;
+	worktree: TeamWorktreeConfig;
 }
 
 /** The mail ages a file states in minutes, and the most either may ask for: one week. */
@@ -160,6 +180,7 @@ export const DEFAULT_TEAM_CONFIG: TeamConfig = {
 	contract: { deps: "closed", tests: "closed", paths: "closed" },
 	land: { gate: DEFAULT_GATE, mode: DEFAULT_LANDING_MODE },
 	mail: { ttlMinutes: 1_440, unheldGraceMinutes: 60, clearOnRead: false },
+	worktree: { required: DEFAULT_WORKTREE_REQUIRED },
 };
 
 /**
@@ -183,6 +204,7 @@ export function normalizeTeamConfig(
 		contract: normalizeContractConfig(record.contract, base.contract),
 		land: normalizeLandConfig(record.land, base.land),
 		mail: normalizeMailConfig(record.mail, base.mail),
+		worktree: normalizeWorktreeConfig(record.worktree, base.worktree),
 	};
 }
 
