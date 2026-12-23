@@ -53,7 +53,7 @@ export function confirmDialog(): string {
  * The refine dialog: the page's fourth door, and the only one that asks for words.
  *
  * A direction is not a note, so it is not the composer: no block, no kind row, no quote chip, and
- * nothing kept between openings. The button is the submit because Enter in a text field is a newline.
+ * nothing kept between openings. Enter in the field is a newline; the button and Ctrl/Cmd+Enter submit.
  */
 export function refineDialog(): string {
 	return String(
