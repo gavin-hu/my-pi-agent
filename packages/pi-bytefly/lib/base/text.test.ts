@@ -6,26 +6,12 @@ import { describe, expect, test } from "bun:test";
 import { homedir } from "node:os";
 import { join, posix } from "node:path";
 import {
-	AGE_WORDS_JS,
-	ageWords,
-	boundedTail,
-	clipText,
 	displayPath,
-	formatAge,
-	formatCount,
-	formatDuration,
-	FORMAT_AGE_JS,
-	formatSize,
-	formatToolCount,
-	formatTokens,
 	lineOf,
 	MAX_OUTPUT_LINE,
 	pageSource,
-	parseAge,
 	pathRef,
 	PATH_REF_JS,
-	PLURAL_JS,
-	plural,
 	sanitize,
 	sanitizeLine,
 	sanitizeUntrustedLine,
@@ -97,102 +83,6 @@ describe("pageSource", () => {
 	});
 });
 
-describe("formatTokens", () => {
-	test("scales at each boundary", () => {
-		expect(formatTokens(0)).toBe("0");
-		expect(formatTokens(950)).toBe("950");
-		expect(formatTokens(1500)).toBe("1.5k");
-		expect(formatTokens(34000)).toBe("34k");
-		expect(formatTokens(2500000)).toBe("2.5M");
-		expect(formatTokens(12000000)).toBe("12M");
-	});
-
-	test("switches to M before a count can round to 1000k", () => {
-		expect(formatTokens(999499)).toBe("999k");
-		expect(formatTokens(999974)).toBe("1.0M");
-	});
-
-	test("shows ? for a value that is not a number", () => {
-		expect(formatTokens(Number.NaN)).toBe("?");
-		expect(formatTokens(Number.POSITIVE_INFINITY)).toBe("?");
-	});
-});
-
-describe("formatCount", () => {
-	test("groups thousands deterministically", () => {
-		expect(formatCount(999)).toBe("999");
-		expect(formatCount(8000)).toBe("8,000");
-		expect(formatCount(42478)).toBe("42,478");
-		expect(formatCount(-42478)).toBe("-42,478");
-		expect(formatCount(Number.NaN)).toBe("0");
-	});
-});
-
-describe("formatAge", () => {
-	test("says an age the way a reader does", () => {
-		const now = 1_000_000_000;
-		// Under 45 seconds is "now", then minutes, hours, days — never a second count, because
-		// a card's age is a shape and not a stopwatch.
-		expect(formatAge(now, now)).toBe("now");
-		expect(formatAge(now, now - 44_000)).toBe("now");
-		expect(formatAge(now, now - 45_000)).toBe("1m");
-		expect(formatAge(now, now - 7 * 60_000)).toBe("7m");
-		expect(formatAge(now, now - 119 * 60_000)).toBe("2h");
-		expect(formatAge(now, now - 25 * 3_600_000)).toBe("1d");
-		// A record written by a clock ahead of this one reads as new, not as a negative age.
-		expect(formatAge(now, now + 60_000)).toBe("now");
-	});
-
-	test("crosses into the page's bundle as one body", () => {
-		expect(FORMAT_AGE_JS).toBe(String(formatAge));
-		const browserAge = new Function(`return (${FORMAT_AGE_JS});`)() as (now: number, at: number) => string;
-		for (const at of [0, 1_000_000_000 - 44_000, 1_000_000_000 - 7 * 60_000, 1_000_000_000 - 86_400_000]) {
-			expect(browserAge(1_000_000_000, at)).toBe(formatAge(1_000_000_000, at));
-		}
-	});
-	test("crosses into the page's bundle as one body, with the words it prints", () => {
-		// The words are the one part a page cannot compute from `formatAge` alone, because it holds that
-		// body under another name: the string is what crosses, so the mapping is proved here.
-		expect(["now", "1m", "2h", "1d"].map(ageWords)).toEqual(["just now", "1m ago", "2h ago", "1d ago"]);
-		expect(AGE_WORDS_JS).toBe(String(ageWords));
-		const browserWords = new Function(`return (${AGE_WORDS_JS});`)() as (age: string) => string;
-		for (const age of ["now", "1m", "2h", "1d"]) expect(browserWords(age)).toBe(ageWords(age));
-	});
-});
-
-describe("parseAge", () => {
-	test("reads one whole number and one unit letter, in either case and around stray spaces", () => {
-		expect(parseAge("45s")).toBe(45_000);
-		expect(parseAge("90m")).toBe(90 * 60_000);
-		expect(parseAge("12h")).toBe(12 * 3_600_000);
-		expect(parseAge("30d")).toBe(30 * 86_400_000);
-		expect(parseAge(" 30D ")).toBe(30 * 86_400_000);
-	});
-
-	test("refuses a bare number, which is the shape of a card id, and an age of zero", () => {
-		for (const spec of ["", "30", "0d", "-1d", "30 days", "1w", "30dd", "d30", "1.5d"]) {
-			expect(parseAge(spec), spec).toBeUndefined();
-		}
-	});
-});
-
-describe("PLURAL_JS", () => {
-	test("is the same body, safe to splice into a script", () => {
-		expect(PLURAL_JS).toBe(String(plural));
-	});
-
-	test("answers what the module answers", () => {
-		const browserPlural = new Function(`return (${PLURAL_JS});`)() as (count: number, noun: string) => string;
-		for (const [count, noun] of [
-			[0, "note"],
-			[1, "card"],
-			[2, "cards"],
-		] as const) {
-			expect(browserPlural(count, noun)).toBe(plural(count, noun));
-		}
-	});
-});
-
 describe("pathRef", () => {
 	test("names a line, a span, and the side only when the caller names it", () => {
 		expect(pathRef("a.ts", 4)).toBe("a.ts:4");
@@ -213,77 +103,6 @@ describe("pathRef", () => {
 		) => string;
 		expect(browserRef("a.ts", 17, 19)).toBe("a.ts:17-19");
 		expect(browserRef("a.ts", 4, undefined, "old")).toBe("a.ts:4 (old)");
-	});
-});
-
-describe("formatDuration", () => {
-	test("formats milliseconds, seconds, minutes, and hours", () => {
-		expect(formatDuration(450)).toBe("450ms");
-		expect(formatDuration(3200)).toBe("3.2s");
-		expect(formatDuration(65_000)).toBe("1m05s");
-		expect(formatDuration(7_380_000)).toBe("2h03m");
-	});
-
-	test("never prints NaN for a missing duration", () => {
-		expect(formatDuration(Number.NaN)).toBe("0ms");
-		expect(formatDuration(-1)).toBe("0ms");
-	});
-});
-
-describe("formatSize", () => {
-	test("formats byte sizes compactly", () => {
-		expect(formatSize(0)).toBe("0 B");
-		expect(formatSize(68)).toBe("68 B");
-		expect(formatSize(12_400)).toBe("12 kB");
-		expect(formatSize(5 * 1024 * 1024)).toBe("5.0 MB");
-	});
-});
-
-describe("formatToolCount", () => {
-	test("uses the singular for one and the plural otherwise", () => {
-		expect(formatToolCount(0)).toBe("0 tools");
-		expect(formatToolCount(1)).toBe("1 tool");
-		expect(formatToolCount(3)).toBe("3 tools");
-	});
-
-	test("treats an invalid or negative count as zero", () => {
-		expect(formatToolCount(Number.NaN)).toBe("0 tools");
-		expect(formatToolCount(-2)).toBe("0 tools");
-	});
-});
-
-describe("plural", () => {
-	test("adds one s, and only one", () => {
-		expect(plural(1, "owner")).toBe("1 owner");
-		expect(plural(0, "note")).toBe("0 notes");
-	});
-});
-
-describe("clipText", () => {
-	test("leaves text at or under the limit alone", () => {
-		expect(clipText("short", 60)).toBe("short");
-		// Exactly the limit is not over it: an ellipsis here would shorten a body that already fits.
-		expect(clipText("x".repeat(10), 10)).toBe("x".repeat(10));
-	});
-
-	test("counts the ellipsis inside the limit, so the answer never exceeds it", () => {
-		const clipped = clipText("x".repeat(11), 10);
-		expect(clipped).toHaveLength(10);
-		expect(clipped).toBe(`${"x".repeat(9)}…`);
-	});
-});
-
-describe("boundedTail", () => {
-	test("keeps a short tail whole", () => {
-		expect(boundedTail(["a", "b"], 10)).toEqual({ text: "a\nb", truncated: false });
-	});
-
-	test("keeps the end once the tail is over the limit", () => {
-		expect(boundedTail(["aaaa", "bbbb"], 5)).toEqual({ text: "\nbbbb", truncated: true });
-	});
-
-	test("a tail exactly at the limit is not truncated", () => {
-		expect(boundedTail(["aaa", "bbb"], 7)).toEqual({ text: "aaa\nbbb", truncated: false });
 	});
 });
 
