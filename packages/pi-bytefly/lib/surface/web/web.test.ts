@@ -27,7 +27,7 @@ import { typing } from "../page/client/keys.ts";
 import { paintStatus } from "../page/client/status.ts";
 import { raw } from "../../base/html.ts";
 import { defaultShippedTheme, shippedThemes, type ShippedTheme } from "../../host/themes.ts";
-import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
+import { defaultWebTokens, WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 
 /** Every custom property the theme layer defines. */
 const definedTokens = new Set([...WEB_THEME_CSS.matchAll(/--[a-z0-9-]+:/g)].map((match) => match[0].slice(0, -1)));
@@ -264,10 +264,12 @@ describe("web markup", () => {
 
 	test("paints each icon with its own appearance's accent and mark", () => {
 		const [dark = "", light = ""] = iconSvgs(markIcon());
-		expect(dark).toContain(WEB_THEME_TOKENS.dark["--accent"]);
-		expect(dark).toContain(WEB_THEME_TOKENS.dark["--signature"]);
-		expect(light).toContain(WEB_THEME_TOKENS.light["--accent"]);
-		expect(light).toContain(WEB_THEME_TOKENS.light["--signature"]);
+		const darkTokens = defaultWebTokens("dark");
+		const lightTokens = defaultWebTokens("light");
+		expect(dark).toContain(darkTokens["--accent"]);
+		expect(dark).toContain(darkTokens["--signature"]);
+		expect(light).toContain(lightTokens["--accent"]);
+		expect(light).toContain(lightTokens["--signature"]);
 		expect(dark).not.toBe(light);
 	});
 
@@ -401,19 +403,21 @@ describe("web theme runtime", () => {
 				expect(WEB_THEME_TOKENS[key]?.[`--${match[2]}`], `${theme.name} ${name}`).toBe(value);
 			}
 		}
+		expect(WEB_THEME_TOKENS["cool-light"]).toBeDefined();
+		expect(WEB_THEME_CSS).toContain(':root[data-theme="cool-light"]{');
 		expect(WEB_THEME_TOKENS["warm-light"]).toBeDefined();
 		expect(WEB_THEME_CSS).toContain(':root[data-theme="warm-light"]{');
 	});
 
 	test("maps Pi theme settings to light/dark palette slots without a per-theme table", () => {
 		const themes = shippedThemes();
-		expect(webThemeSlots(undefined, themes)).toEqual({ light: "light", dark: "dark" });
-		expect(webThemeSlots("system", themes)).toEqual({ light: "light", dark: "dark" });
+		expect(webThemeSlots(undefined, themes)).toEqual({ light: "cool-light", dark: "cool" });
+		expect(webThemeSlots("system", themes)).toEqual({ light: "cool-light", dark: "cool" });
 		expect(webThemeSlots("bytefly-warm", themes)).toEqual({ light: "warm-light", dark: "warm" });
-		expect(webThemeSlots("bytefly-dark", themes)).toEqual({ light: "light", dark: "dark", pin: "dark" });
-		expect(webThemeSlots("bytefly-light", themes)).toEqual({ light: "light", dark: "dark", pin: "light" });
-		expect(webThemeSlots("bytefly-light/bytefly-warm", themes)).toEqual({ light: "light", dark: "warm" });
-		expect(webThemeSlots("bytefly-warm/bytefly-dark", themes)).toEqual({ light: "warm-light", dark: "dark" });
+		expect(webThemeSlots("bytefly-cool", themes)).toEqual({ light: "cool-light", dark: "cool" });
+		expect(webThemeSlots("bytefly-cool/bytefly-warm", themes)).toEqual({ light: "cool-light", dark: "warm" });
+		expect(webThemeSlots("bytefly-warm/bytefly-cool", themes)).toEqual({ light: "warm-light", dark: "cool" });
+		expect(webThemeSlots("bytefly-dark", themes)).toEqual({ light: "cool-light", dark: "cool" });
 		const dusk: ShippedTheme = {
 			key: "dusk",
 			name: "bytefly-dusk",
@@ -422,8 +426,9 @@ describe("web theme runtime", () => {
 			palettes: [{ key: "dusk", appearance: "dark", tokens: { "--canvas": "#000000" } }],
 		};
 		const withDusk = [...themes, dusk];
-		expect(webThemeSlots("bytefly-dusk", withDusk)).toEqual({ light: "light", dark: "dusk", pin: "dark" });
-		expect(webThemeSlots("bytefly-light/bytefly-dusk", withDusk)).toEqual({ light: "light", dark: "dusk" });
+		expect(webThemeSlots("bytefly-dusk", withDusk)).toEqual({ light: "cool-light", dark: "dusk", pin: "dark" });
+		expect(webThemeSlots("bytefly-warm/bytefly-dusk", withDusk)).toEqual({ light: "warm-light", dark: "dusk" });
+		expect(webThemeSlots("bytefly-light/bytefly-dusk", withDusk)).toEqual({ light: "cool-light", dark: "dusk" });
 	});
 
 	test("themeScript names the slot keys, the active palette, and compiles", () => {

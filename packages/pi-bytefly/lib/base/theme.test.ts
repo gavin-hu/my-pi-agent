@@ -82,11 +82,20 @@ describe("the palettes this pack ships", () => {
 		.sort();
 
 	test("covers both canvases with a shipped file", () => {
-		const appearances = files.map(
-			(name) => (JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8")) as ThemeFile).appearance,
-		);
-		expect(appearances).toContain("dark");
-		expect(appearances).toContain("light");
+		const canvasesOf = (file: ThemeFile): Set<string> => {
+			const canvases = new Set<string>();
+			for (const name of Object.keys(file.vars)) {
+				const match = /^web-(dark|light)-/.exec(name);
+				if (match?.[1] !== undefined) canvases.add(match[1]);
+			}
+			return canvases;
+		};
+		const filesWithBoth = files.filter((name) => {
+			const file = JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8")) as ThemeFile;
+			const canvases = canvasesOf(file);
+			return canvases.has("dark") && canvases.has("light");
+		});
+		expect(filesWithBoth.length).toBeGreaterThan(0);
 	});
 
 	test("reads every shipped file as a theme document whose name matches its stem and resolves", () => {

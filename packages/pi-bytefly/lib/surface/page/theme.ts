@@ -38,11 +38,10 @@ export interface WebThemeSlots {
 	readonly pin?: "light" | "dark";
 }
 
-const DEFAULT_SLOTS: WebThemeSlots = { light: "light", dark: "dark" };
-
-/** The shipped theme key a slot falls back to for `appearance`. */
+/** The shipped palette key a slot falls back to for `appearance`. */
 function defaultKey(themes: readonly ShippedTheme[], appearance: Appearance): string {
-	return defaultShippedTheme(themes, appearance)?.key ?? appearance;
+	const theme = defaultShippedTheme(themes, appearance);
+	return theme === undefined ? appearance : (paletteKey(theme, appearance) ?? appearance);
 }
 
 /**
@@ -79,6 +78,9 @@ export function webThemeSlots(
 	const slots = { light: lightPalette ?? lightDefault, dark: darkPalette ?? darkDefault };
 	return lightPalette !== undefined && darkPalette !== undefined ? slots : { ...slots, pin: single.appearance };
 }
+
+/** The default slots, resolved from the shipped files so this module spells no palette key. */
+const DEFAULT_SLOTS: WebThemeSlots = webThemeSlots(undefined);
 
 /**
  * The tab's two icons, pointed at one appearance.

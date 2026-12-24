@@ -80,23 +80,23 @@ describe("the served theme script", () => {
 		);
 		const warm = await wrapped(request(`${THEME_JS_PATH}?v=1`));
 		expect(warm.result.body).toBe(themeScript(webThemeSlots("bytefly-warm")));
-		setting = "bytefly-light/bytefly-warm";
+		setting = "bytefly-cool/bytefly-warm";
 		const pair = await wrapped(request(`${THEME_JS_PATH}?v=2`));
-		expect(pair.result.body).toBe(themeScript(webThemeSlots("bytefly-light/bytefly-warm")));
+		expect(pair.result.body).toBe(themeScript(webThemeSlots("bytefly-cool/bytefly-warm")));
 		expect(pair.result.body).not.toBe(warm.result.body);
 	});
 
-	test("serves both canvases for a dual single theme and pins a one-canvas theme", async () => {
-		let setting = "bytefly-warm";
+	test("serves both canvases for each dual single theme", async () => {
+		let setting = "bytefly-cool";
 		const wrapped = withThemeScript(
 			() => script(),
 			() => setting,
 		);
-		const dual = await wrapped(request(THEME_JS_PATH));
-		expect(dual.result.body).toContain('var L="warm-light",D="warm",P=null');
-		setting = "bytefly-dark";
-		const single = await wrapped(request(`${THEME_JS_PATH}?v=2`));
-		expect(single.result.body).toContain('P="dark"');
+		const cool = await wrapped(request(THEME_JS_PATH));
+		expect(cool.result.body).toContain('var L="cool-light",D="cool",P=null');
+		setting = "bytefly-warm";
+		const warm = await wrapped(request(`${THEME_JS_PATH}?v=2`));
+		expect(warm.result.body).toContain('var L="warm-light",D="warm",P=null');
 	});
 
 	test("passes an already-custom handler result through for a non-string body", async () => {
