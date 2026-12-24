@@ -50,10 +50,9 @@ What a page states for itself is what a glyph grid
 cannot; the *shape* of the contract is what the kit keeps: one token name, one value per palette,
 and every component reading `var(--token)`.
 
-A surface that cannot import TypeScript carries a **copy** of that palette: the documentation
-site ([`docs/assets/css/site.css`](../../../../../docs/assets/css/site.css)) and the posting cards
-([`assets/cards/cards.css`](../../../../../assets/cards/cards.css)), where Pages
-serves the stylesheet as written and a poster opens from `file://`. The tool blocks keep the
+A surface that cannot import TypeScript carries a **copy** of that palette: the posting cards
+([`assets/cards/cards.css`](../../../../../assets/cards/cards.css)), where a poster opens from
+`file://`. The tool blocks keep the
 terminal's theme, because their frames are the terminal.
 
 **Two registries, and only one of them carries meaning.** Five roles are semantic — `--accent`

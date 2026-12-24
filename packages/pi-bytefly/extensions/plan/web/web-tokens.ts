@@ -49,7 +49,7 @@ export function createTokens(mint: () => string = defaultToken): TokenTable {
 			// Every entry is compared, in constant time, and the loop never returns early: a
 			// `Map.get` would find the owner's token faster than a viewer's, and this table's
 			// whole job is that one role cannot be told from another by timing. Two entries
-			// per review, so the walk costs nothing (docs/security.md promises `tokenMatches`).
+			// per review, so the walk costs nothing.
 			let found: ReviewCaller | undefined;
 			for (const [key, caller] of callers) {
 				if (tokenMatches(token, key)) found = caller;

@@ -17,7 +17,7 @@
  * object is not a screen's.
  *
  * Full-screen surfaces live under `view/` and load on first use: the `/jobs` command imports this
- * module behind its TUI branch, so registration never pays for it. See `docs/extensions/job.md`.
+ * module behind its TUI branch, so registration never pays for it.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";

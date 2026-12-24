@@ -13,7 +13,7 @@
  * while a shorter terminal scrolls the list rather than the frame. Everything else stays
  * `bytefly.json` — a table (`price.rates`), a schedule
  * (`price.peak`), and the tuning numbers and labels this screen deliberately does
- * not carry — documented in `docs/configuration.md` and reachable from the JSON
+ * not carry — documented in the loader modules and reachable from the JSON
  * pane of any row whose section is still on the list.
  *
  * Two sections have a normalizer here, so the screen shows what the notifier and

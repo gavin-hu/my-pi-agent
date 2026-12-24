@@ -18,7 +18,7 @@ states the rules an agent breaks first.
 - Commit as each step finishes, on the branch, never on `main`.
 - Never issue a file edit and the `git add` that stages it in one parallel block: the edit
   truncates first, so the commit records the file deleted
-  ([`docs/troubleshooting.md`](./docs/troubleshooting.md)). Stage explicit paths, and never
+  truncates first, so the commit records the file deleted. Stage explicit paths, and never
   `git add -A`, `git reset --hard`, `git checkout .`, `git clean -fd`, `git stash`, or a
   force-push of `main` ([`CONTRIBUTING.md#branch-flow`](./CONTRIBUTING.md#branch-flow)).
 - `type(scope): summary` — the scope names the surface a reader looks for: an extension
@@ -80,22 +80,20 @@ A landing is a merge, not a rebase and not a release.
 
 ## Docs
 
-- One doc per audience, never a copy: `README.md`, mirrored row by row in `README.zh-CN.md`,
-  and `docs/` speak to the pack's users; `CONTRIBUTING.md` and the per-area READMEs to its
-  contributors ([`CONTRIBUTING.md#one-doc-per-audience`](./CONTRIBUTING.md#one-doc-per-audience)).
-- A new extension or skill writes no Markdown beside its code: its page is
-  `docs/extensions/<name>.md` or `docs/skills/<name>.md` on the template in
-  `CONTRIBUTING.md`, with a row in `docs/_data/docs.json` and a catalog row in both entry
-  READMEs ([`CONTRIBUTING.md#adding-an-extension`](./CONTRIBUTING.md#adding-an-extension)).
-- A behaviour change updates its page. A branch never edits `[Unreleased]`; a release
-  derives it.
+- One doc per audience, never a copy: `README.md`, mirrored section for section in
+  `README.zh-CN.md`, speaks to the pack's users; `CONTRIBUTING.md` and the per-area READMEs
+  to its contributors ([`CONTRIBUTING.md#one-doc-per-audience`](./CONTRIBUTING.md#one-doc-per-audience)).
+- There is no `docs/` tree: user docs and per-extension pages are not written beside the code.
+  A new extension or skill adds a row to both entry READMEs
+  ([`CONTRIBUTING.md#adding-an-extension`](./CONTRIBUTING.md#adding-an-extension)).
+- A branch never edits `[Unreleased]`; a release derives it.
 - A test file is declared by its path, beside the extension or `lib/` subsystem it covers.
 
 ## Release
 
 [`CONTRIBUTING.md#release`](./CONTRIBUTING.md#release) is normative. A release bumps all five
 manifests, the four workspace entries in `bun.lock` and the five install pins in the two entry
-READMEs plus `docs/install.md`, lands the `chore(release): X.Y.Z` commit on `main`, tags
+READMEs, lands the `chore(release): X.Y.Z` commit on `main`, tags
 `vX.Y.Z` after the landing, writes the GitHub release from the changelog section, and publishes
 the five names from that tag through `.github/workflows/publish.yml` with provenance. The
 one-time trusted-publisher and `npm` environment setup is in that section; publishing is never

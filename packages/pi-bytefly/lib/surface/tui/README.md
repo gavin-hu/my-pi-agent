@@ -246,8 +246,7 @@ own output is a different problem — a log file, a child's stdout, a tailed fil
 its escape sequences are removed whole rather than left behind as printable text.
 
 What you can rely on as a reader: a log line, a filename, or a search result cannot
-move the cursor, repaint the screen, or hide what follows it. What that means for the
-trust boundary is [Security](../../../../../docs/security.md)'s subject.
+move the cursor, repaint the screen, or hide what follows it.
 
 ### Building a surface
 
@@ -471,9 +470,8 @@ review uses `FULL_SCREEN_OVERLAY`.
 
 ## Sanitizing text
 
-The rule is [above](#text-you-did-not-type),
-and what is trusted is [`docs/security.md`](../../../../../docs/security.md)'s. The choice this
-file makes is which function: `sanitizeLine` for anything bound for a widget or the
+The rule is [above](#text-you-did-not-type). The choice this file makes is which function:
+`sanitizeLine` for anything bound for a widget or the
 terminal, and `stripControlChars` alone for multi-line text that must keep its
 newlines.
 
