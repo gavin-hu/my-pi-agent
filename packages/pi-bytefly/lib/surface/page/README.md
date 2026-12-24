@@ -204,8 +204,10 @@ system; one stating only its own pins its appearance; a light/dark pair maps to 
 slots). `THEME_TOGGLE_JS` reads the slot attributes, toggles the appearance,
 follows the system until the reader chooses, and then keeps the `light|dark` choice;
 neither page reloads for a theme. Both also settle the tab: `markIcon` answers the
-*system* in plain markup, the losing icon says `not all` (never an empty attribute), and
-`markIcons` points at the light icon only when the active palette key is the light slot's.
+*system* in plain markup, the losing icon says `not all` (never an empty attribute),
+`markIcons` points at the light icon only when the active palette key is the light slot's,
+and it recolours both icons from the active palette's `--accent` and `--signature`, so a
+theme other than the default keeps its own mark in the tab.
 
 ## A file has one body
 
@@ -245,7 +247,7 @@ sheet has no control to draw, and the file view and a refusal are both such page
 mark as the tab icon — two SVG
 data URIs from the same blocks the lockup draws, the dark one plain and the light
 one behind `prefers-color-scheme` — because an icon is its own document and
-cannot read the page's tokens.
+cannot read the page's tokens until the tab script recolours it from the active palette.
 
 `tabTitle` is where the three served pages' tab titles agree: `<page> · <subject> ·
 <count>`, the page's name lowercase and the same word `appHead`'s `product` carries, a part

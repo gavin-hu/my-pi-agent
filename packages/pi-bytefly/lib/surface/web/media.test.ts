@@ -22,10 +22,13 @@ describe("the tab's own answer", () => {
 		const icon = markIcon();
 		expect(icon).toContain('id="tab-mark-dark"');
 		expect(icon).toContain('id="tab-mark-light"');
+		expect(icon).toContain("data-mark=");
 		for (const script of [THEME_JS, THEME_TOGGLE_JS]) {
 			expect(script).toContain("tab-mark-dark");
 			expect(script).toContain("tab-mark-light");
 			expect(script).toContain("not all");
+			expect(script).toContain('getPropertyValue("--accent")');
+			expect(script).toContain('getPropertyValue("--signature")');
 		}
 		// The bootstrap can only settle a head it already has: the icons are written above the script,
 		// in docHead's own order and not by luck.

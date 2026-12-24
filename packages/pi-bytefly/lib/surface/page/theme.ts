@@ -93,7 +93,7 @@ const DEFAULT_SLOTS: WebThemeSlots = webThemeSlots(undefined);
  * Splice this into a script, do not import it: it is one rule, and both scripts are served apart.
  */
 const MARK_ICONS_JS =
-	'function markIcons(t){var d=document.getElementById("tab-mark-dark"),l=document.getElementById("tab-mark-light");if(!d||!l)return;var L=document.documentElement.getAttribute("data-light-palette")||"light";var ink=t===L;d.media=ink?"not all":"";l.media=ink?"":"not all";}';
+	'function markIcons(t){var d=document.getElementById("tab-mark-dark"),l=document.getElementById("tab-mark-light");if(!d||!l)return;var L=document.documentElement.getAttribute("data-light-palette")||"light";var ink=t===L;d.media=ink?"not all":"";l.media=ink?"":"not all";try{var m=d.getAttribute("data-mark");if(!m)return;var s=getComputedStyle(document.documentElement);var a=s.getPropertyValue("--accent").trim();var b=s.getPropertyValue("--signature").trim();if(!a||!b)return;var h="data:image/svg+xml,"+encodeURIComponent(decodeURIComponent(m).replace("%TOP%",a).replace("%BOTTOM%",b));d.href=h;l.href=h;}catch(e){}}';
 
 /**
  * A tiny head script that applies the session's palette slots before the body is painted.
@@ -102,7 +102,9 @@ const MARK_ICONS_JS =
  * toggle script reads them without another request; `data-theme` holds the active palette key. A
  * stored `light|dark` choice picks the matching slot; otherwise a single-canvas theme's `pin` picks
  * its appearance and a page with both canvases follows the system preference. `markIcons` settles
- * the tab from whether the chosen palette key is the light slot's.
+ * the tab from whether the chosen palette key is the light slot's and recolours the tab mark from
+ * the active palette's `--accent` and `--signature`, so a theme other than the default keeps its
+ * own mark in the tab.
  */
 export function themeScript(slots: WebThemeSlots = DEFAULT_SLOTS): string {
 	const light = JSON.stringify(slots.light);
