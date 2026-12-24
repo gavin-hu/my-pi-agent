@@ -50,17 +50,18 @@ export interface PageRoutingDeps {
 	events: (request: LoopbackRequest) => LoopbackReply;
 }
 
-/** Whether a path belongs to the diff's namespace rather than the tree's. */
+/** Whether a path belongs to the diff's namespace, its script, or its writes rather than the tree's. */
 function ownsReview(pathname: string): boolean {
 	const namespace = `/${REVIEW.path}`;
 	if (pathname === namespace || pathname.startsWith(`${namespace}/`)) return true;
+	if (pathname === REVIEW.client) return true;
 	return REVIEW_WRITES.some((route) => pathname === route);
 }
 
 /**
  * The path a view router is asked with: its namespace stripped, `/` when that was all of it, and
- * untouched when the path was never inside the namespace — the four writes live at the page's own
- * `/api/`, which is where the diff's table already expects them.
+ * untouched when the path was never inside the namespace — the client script and the four writes
+ * sit at paths the diff's table expects them at.
  */
 function withoutNamespace(pathname: string, query: string): string {
 	const namespace = `/${REVIEW.path}`;

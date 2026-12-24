@@ -29,7 +29,6 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
 import { tokenMatches } from "@gavin-hu/pi-bytefly/lib/surface/http/token.ts";
 import { isInsideReal } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
-import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import type { StreamRegistry } from "@gavin-hu/pi-bytefly/lib/surface/stream/server.ts";
 import type { DiffSide } from "../../diff/modes.ts";
 import type { ReviewSnapshot } from "../../diff/read.ts";
@@ -84,6 +83,8 @@ export interface ReviewHandlerDeps {
 	current: ReviewCurrent;
 	/** The view's base inside the page, `/code/review` — not a mount of its own. */
 	base: string;
+	/** The page's mount base, `/code`: where the document's theme, landing and client scripts live. */
+	pageBase: string;
 	/** Called after a send has marked comments sent, so the session can be told. */
 	onSent?: (sent: ReadonlyArray<ReviewComment>, id: string) => void;
 	/**
@@ -198,7 +199,7 @@ function pageMode(search: URLSearchParams, scope: ReviewScope): PageMode | { rea
 
 /** The handler for one mounted review page. */
 export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
-	const { store, current, base } = deps;
+	const { store, current, base, pageBase } = deps;
 
 	/**
 	 * The page's shell for a comparison, minting a token when the comparison changed. The mode narrows
@@ -240,7 +241,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 			return {
 				status: 200,
 				headers: pageHeaders(),
-				body: renderReviewProblem(base, "No diff to review", outcome.message),
+				body: renderReviewProblem({ base, pageBase, title: "No diff to review", message: outcome.message }),
 			};
 		}
 		const { repo, root } = current.place();
@@ -253,6 +254,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 			headers: pageHeaders(),
 			body: renderReviewPage({
 				base,
+				pageBase,
 				repo,
 				root,
 				token: page.token,
@@ -270,7 +272,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 	const problem = (status: number, title: string, message: string): ServeResponse => ({
 		status,
 		headers: pageHeaders(),
-		body: renderReviewProblem(base, title, message),
+		body: renderReviewProblem({ base, pageBase, title, message }),
 	});
 
 	/**
@@ -415,7 +417,6 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 		const { pathname, search } = parsed;
 
 		if (pathname === CLIENT_JS_PATH) return { result: scriptResponse(REVIEW_CLIENT_JS) };
-		if (pathname === THEME_JS_PATH) return { result: scriptResponse(THEME_JS) };
 		// The page's stream: the same token every write carries, because a tab that can write can
 		// listen, and a caller without one learns nothing about this review.
 		if (pathname === EVENTS_PATH) {
@@ -491,7 +492,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 				result: {
 					status: 200,
 					headers: pageHeaders(),
-					body: renderReviewProblem(base, "No diff to review", outcome.message),
+					body: renderReviewProblem({ base, pageBase, title: "No diff to review", message: outcome.message }),
 				},
 			};
 		}
@@ -507,6 +508,7 @@ export function createReviewHandler(deps: ReviewHandlerDeps): LoopbackHandler {
 				headers: pageHeaders(),
 				body: renderReviewPage({
 					base,
+					pageBase,
 					repo,
 					root,
 					token: held.token,
