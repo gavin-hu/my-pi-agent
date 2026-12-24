@@ -71,7 +71,7 @@ export type TuiRole =
 	/**
 	 * A person's own message: the warm anchor.
 	 *
-	 * The design's human ink, which the theme states once as `sand` and Pi reaches through
+	 * The design's human ink, which the theme states once as `human` and Pi reaches through
 	 * `customMessageLabel` — the one slot a message author is labelled in. A decision rather than a
 	 * verdict, and never a `hue`, because it says who spoke rather than what kind of thing it is.
 	 */
