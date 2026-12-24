@@ -15,7 +15,7 @@
 import type { NoticeSeverity } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { RAIL_ROLES } from "../chrome.ts";
+import { RAIL_ROLES } from "../../chrome.ts";
 
 export const NOTICE_CONFIG = {
 	/** Role for the source name at the head of the block. */

@@ -14,7 +14,7 @@ import { Key, matchesKey } from "@earendil-works/pi-tui";
 import { isCloseKey } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
 import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
 import { TAB_HINT } from "@gavin-hu/pi-bytefly/lib/surface/tui/strip.ts";
-import type { WriteScope } from "../../picker/types.ts";
+import type { WriteScope } from "../../resources/types.ts";
 import type { PanelSection } from "../types.ts";
 
 /** One action the screen binds. */

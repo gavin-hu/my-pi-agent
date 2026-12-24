@@ -19,14 +19,14 @@ import pkg from "../../../package.json";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { updateOutcomeText } from "../update/format.ts";
 import type { UpdateHandle } from "../update/register.ts";
-import type { DiscoveryDeps } from "../picker/discovery.ts";
-import type { PickerRuntime } from "../picker/runtime.ts";
-import type { Discovery, WriteScope } from "../picker/types.ts";
+import type { DiscoveryDeps } from "../resources/discovery.ts";
+import type { PickerRuntime } from "../resources/runtime.ts";
+import type { Discovery, WriteScope } from "../resources/types.ts";
 import { usageRecords } from "../footer/collect/entries.ts";
 import { loadByteflyConfig } from "../footer/price/config.ts";
 import { createPricer } from "../footer/price/price.ts";
-import type { SettingsRuntime, SettingsRuntimeDeps } from "./settings-runtime.ts";
-import type { SkillIndex } from "./skills.ts";
+import type { SettingsRuntime, SettingsRuntimeDeps } from "../settings/runtime.ts";
+import type { SkillIndex } from "../resources/skills.ts";
 import type { PanelSection } from "./types.ts";
 import { loadDock } from "../footer/register.ts";
 
@@ -341,10 +341,10 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 		const settingsNotice = (message: string): void => surfaceNotice(message, "warning");
 		// What the last `/bytefly` in this agent dir left, and where this one records its own
 		// flip. The record is the agent dir's, not the document the scope governs: see
-		// `scope-memory.ts`. Loaded here rather than at registration, like the rest of the
+		// `settings/scope.ts`. Loaded here rather than at registration, like the rest of the
 		// panel's modules.
-		const { readScope, writeScope } = await import("./scope-memory.ts");
-		const { openingScope } = await import("../picker/runtime.ts");
+		const { readScope, writeScope } = await import("../settings/scope.ts");
+		const { openingScope } = await import("../resources/runtime.ts");
 		const remembered = readScope(agentDir);
 		const run: PanelRun = {
 			pi,
@@ -373,8 +373,8 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 
 		// Settings, discovery, and the picker are the command's, not registration's: the
 		// price, update, and upgrade answers above resolve none of them.
-		const makeSettings = deps.settings ?? (await import("./settings-runtime.ts")).createSettingsRuntime;
-		const { createSettingsStores, discoverResources } = await import("../picker/discovery.ts");
+		const makeSettings = deps.settings ?? (await import("../settings/runtime.ts")).createSettingsRuntime;
+		const { createSettingsStores, discoverResources } = await import("../resources/discovery.ts");
 		const discover = deps.discover ?? discoverResources;
 
 		// Settings outside `tui` prints its grouped listing without resolving
@@ -407,7 +407,7 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			onError: settingsNotice,
 		});
 
-		const { createPickerRuntime } = await import("../picker/runtime.ts");
+		const { createPickerRuntime } = await import("../resources/runtime.ts");
 		const runtime = createPickerRuntime({
 			discovery,
 			cwd,
@@ -424,7 +424,7 @@ export function registerPanel(pi: ExtensionAPI, deps: PanelCommandDeps): void {
 			return;
 		}
 
-		const { loadSkillIndex, resolvedSkillPaths } = await import("./skills.ts");
+		const { loadSkillIndex, resolvedSkillPaths } = await import("../resources/skills.ts");
 		const loadSkills = deps.skills ?? loadSkillIndex;
 
 		// Skills outside `tui` print the same grouped listing, from the metadata Pi's

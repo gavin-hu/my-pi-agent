@@ -3,19 +3,19 @@
  *
  * The fact block prints facts a reader can act on, and the one it could not print
  * was where a toggle lands: a row carries a resolved resource, not a settings
- * entry, and the entry is built at write time — `picker/runtime.ts` calls the same
- * two `picker/resources.ts` functions this module calls. Keeping the construction
+ * entry, and the entry is built at write time — `resources/runtime.ts` calls the same
+ * two `resources/catalog.ts` functions this module calls. Keeping the construction
  * here, one pure function with its own suite, is what stops the block from
- * describing a write that differs from the one `picker/toggle.ts` makes.
+ * describing a write that differs from the one `resources/toggle.ts` makes.
  *
  * Value-only: no host access and no file read.
  */
 
 import { join } from "node:path";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
-import { writeFileLabel } from "../../picker/pending.ts";
-import { getPackageResourcePattern, getResourcePattern, getResourcePatternForScope } from "../../picker/resources.ts";
-import type { ResourceItem, ResourceKind, WriteScope } from "../../picker/types.ts";
+import { writeFileLabel } from "../../resources/pending.ts";
+import { getPackageResourcePattern, getResourcePattern, getResourcePatternForScope } from "../../resources/catalog.ts";
+import type { ResourceItem, ResourceKind, WriteScope } from "../../resources/types.ts";
 
 /** Pi's personal settings file, the document a Global write lands in. */
 export const PI_SETTINGS_FILE = "settings.json";

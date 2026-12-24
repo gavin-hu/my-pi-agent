@@ -24,10 +24,10 @@ import { join } from "node:path";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { BODY_INDENT, clipLine, padTo } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import type { ScreenHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/frame.ts";
-import { pendingTransition, type PendingWrite } from "../../picker/pending.ts";
-import type { ResourceKind, WriteScope } from "../../picker/types.ts";
-import type { SettingView } from "../settings.ts";
-import { configPath } from "../settings-runtime.ts";
+import { pendingTransition, type PendingWrite } from "../../resources/pending.ts";
+import type { ResourceKind, WriteScope } from "../../resources/types.ts";
+import type { SettingView } from "../../settings/catalogue.ts";
+import { configPath } from "../../settings/runtime.ts";
 import type { PanelRow, PanelSection } from "../types.ts";
 import { PI_SETTINGS_FILE, resourceWrite } from "./writes.ts";
 

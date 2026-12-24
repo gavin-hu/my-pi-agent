@@ -20,7 +20,7 @@ import { GLYPH_GAP, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyp
 import { BODY_INDENT, indentBlockLines } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
-import { DEFAULT_RAIL_GLYPH, railGlyph } from "../chrome.ts";
+import { DEFAULT_RAIL_GLYPH, railGlyph } from "../../chrome.ts";
 import { NOTICE_CONFIG } from "./config.ts";
 
 /** Severity order, so the rail can carry the worst one. */

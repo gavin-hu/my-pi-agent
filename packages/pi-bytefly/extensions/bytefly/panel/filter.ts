@@ -14,7 +14,7 @@
 
 import { rowBadge } from "./format.ts";
 import type { PanelRow } from "./types.ts";
-import type { SettingView } from "./settings.ts";
+import type { SettingView } from "../settings/catalogue.ts";
 
 /** What the reader narrowed the list to. */
 export interface PanelFilter {

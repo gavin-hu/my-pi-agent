@@ -19,7 +19,7 @@ import {
 	getTopLevelOverridePatterns,
 	isLocalPath,
 	resolveLocalSource,
-} from "./resources.ts";
+} from "./catalog.ts";
 import type { ResourceItem, ResourceKind } from "./types.ts";
 
 /** Replace any prior pattern for `pattern` and append `+pattern` / `-pattern`. */
