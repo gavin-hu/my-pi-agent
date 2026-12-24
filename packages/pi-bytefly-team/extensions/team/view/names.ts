@@ -73,6 +73,7 @@ export const BOARD_CLASS = {
 	// it promises, and its notes.
 	dialogPanel: "board-dialog__panel",
 	dialogHead: "board-dialog__head",
+	dialogHeadMain: "board-dialog__head-main",
 	dialogId: "board-dialog__id",
 	dialogState: "board-dialog__state",
 	// How long the card has held the lane the head names, in the lane word's own line.

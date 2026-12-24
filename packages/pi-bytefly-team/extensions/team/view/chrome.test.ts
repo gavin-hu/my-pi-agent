@@ -80,17 +80,20 @@ describe("the card dialog's facts", () => {
 	});
 });
 
-describe("the card dialog's head", () => {
-	test("gives the title half the row, wraps the meta beneath it, and pins close inside the panel", () => {
+describe("the dialogs' head", () => {
+	test("gives the close its own column, so both dialogs end it on the head's padding", () => {
 		expect(BOARD_CSS).toContain(
-			".board-dialog__head{flex-wrap:wrap;align-items:baseline;row-gap:var(--space-1);padding-right:calc(var(--space-4) + 30px + var(--space-2))}",
+			".board-dialog__head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:var(--space-2)}",
 		);
 		expect(BOARD_CSS).toContain(
-			".board-dialog__head h2{flex:1 1 22ch;min-width:50%;font-size:var(--fs-lg);line-height:var(--lh-tight);overflow-wrap:anywhere}",
+			".board-dialog__head-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-1) var(--space-3);min-width:0}",
 		);
 		expect(BOARD_CSS).toContain(
-			".board-dialog__head #card-dialog-close{position:absolute;top:var(--space-2);right:var(--space-4)}",
+			".board-dialog__head-main h2{flex:1 1 22ch;min-width:50%;font-size:var(--fs-lg);line-height:var(--lh-tight);overflow-wrap:anywhere}",
 		);
+		// No absolute close and no hardcoded icon width: the grid column sizes the button itself.
+		expect(BOARD_CSS).not.toContain("#card-dialog-close{position:absolute");
+		expect(BOARD_CSS).not.toContain("padding-right:calc(var(--space-4) + 30px");
 	});
 });
 

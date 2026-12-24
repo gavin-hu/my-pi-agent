@@ -114,11 +114,13 @@ describe("the Team tab's label maps", () => {
 });
 
 describe("the Team tab's captions", () => {
-	test("names the columns from one caption rule, with the lane's mark and the seat's own title", () => {
-		expect(BOARD_CLIENT_JS).toContain('slot.appendChild(board.captionOf("Agents", agents.length, "agent"));');
+	test("names the band's column from the one caption rule, and the roster's section as a dialog heading", () => {
 		expect(BOARD_CLIENT_JS).toContain(
 			'slot.appendChild(board.captionOf(mine ? "Needs you" : "Waiting", total, "ask", decisions.length + human.length));',
 		);
+		expect(BOARD_CLIENT_JS).toContain('var head = el("h3", N.dialogHeading);');
+		expect(BOARD_CLIENT_JS).toContain('head.appendChild(el("span", N.dialogCount, " \\u00b7 " + agents.length));');
+		expect(BOARD_CLIENT_JS).toContain('head.setAttribute("aria-label", "agents, " + plural(agents.length, "agent"));');
 		expect(BOARD_CLIENT_JS).toContain('var head = el("h2", "bf-section__cap");');
 		expect(BOARD_CLIENT_JS).toContain("board.headDot(head);");
 		expect(BOARD_CLIENT_JS).toContain('var dot = el("span", "bf-lane__dot", "\\u25a0");');
