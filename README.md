@@ -72,8 +72,8 @@ pi install npm:@gavin-hu/pi-bytefly-team     # the board, the cards and the mail
 pi install npm:@gavin-hu/pi-bytefly-wechat   # the bridge to your own WeChat — one account, one owner.
 
 # or hold a release, the whole pack or the base:
-pi install git:github.com/gavin-hu/my-pi-agent@v0.37.0
-pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
+pi install git:github.com/gavin-hu/my-pi-agent@v0.37.1
+pi install git:github.com/gavin-hu/pi-bytefly@v0.37.1
 ```
 
 All five carry one version and publish from the same tag, so an install is never a mix of
