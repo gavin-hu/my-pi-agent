@@ -77,7 +77,7 @@ jobs:
       # The tag, not the branch: what is published is what was tagged and tested.
       # `fetch-depth: 0` and `fetch-tags` bring the history and tags that the
       # ancestry check needs.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: v${{ inputs.version }}
           fetch-depth: 0
@@ -131,7 +131,7 @@ jobs:
       # placeholder `_authToken` that npm sends instead of exchanging the OIDC
       # token (npmjs answers E404 for it), and no `cache`, whose only accepted
       # values are package-manager names (`cache: false` fails the step outright).
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
 
