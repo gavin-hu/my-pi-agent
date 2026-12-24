@@ -8,7 +8,7 @@
  * what it said, beside the tree it was started in.
  *
  * The bound is the only thing keeping a sign finite. A command that outlives it is killed with
- * its tree (the pieces `job` and `watch` use through `lib/child.ts`), and the answer says
+ * its tree (the pieces `job` uses through `lib/child.ts`), and the answer says
  * `killed`, which no door records as a result.
  *
  * The tail is for the refusal, never for the sign: a record keeps a verdict, and an output
@@ -139,8 +139,8 @@ export type VerifyAnswer = { verified: Verification } | { failure: VerifyOutcome
  *
  * `shell: true` because a contract line is a command a person wrote — `bun test --changed=main` —
  * and not an argv the board could split without guessing at quoting. The supervisor is
- * `lib/child.ts`'s, so the SIGTERM → SIGKILL escalation is the one `job` and `watch` already
- * use rather than a second copy of it here.
+ * `lib/child.ts`'s, so the SIGTERM → SIGKILL escalation is the one `job` already uses
+ * rather than a second copy of it here.
  */
 export function defaultVerifyRun(
 	timeoutMs: number = VERIFY_TIMEOUT_MS,

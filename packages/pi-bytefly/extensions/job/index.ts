@@ -1,13 +1,9 @@
 /**
- * job — manage long-running background shell commands, and the line sources beside them.
+ * job — manage long-running background shell commands.
  *
- * Registers the `job` tool, the `watch` tool, and their `/jobs` and `/watchers`
- * commands. A job runs as a detached shell process with its output streamed to a
- * log file; a watcher tails a file or a command's merged output and matches each
- * new line. Both are a background source whose product is lines, both report what
- * they owe at the next turn through `pending`, and both show a chip — so they are
- * one entry with two verbs rather than two entries with the same six parts. The
- * watch half lives in `watch/register.ts` and keeps its own enable name.
+ * Registers the `job` tool and its `/jobs` command. A job runs as a detached shell
+ * process with its output streamed to a log file; it reports what it owes at the
+ * next turn through `pending` and shows a chip.
  *
  * Load with:  pi --extension ./extensions/job
  */
@@ -22,7 +18,6 @@ import { createJobsClient } from "./daemon.ts";
 import { formatCompletion, jobOutcome, shortLabel } from "./format.ts";
 import { registerTools } from "./tools.ts";
 import type { JobRecord, JobsRuntime } from "./types.ts";
-import { registerWatch } from "./watch/register.ts";
 
 /** The command that expands a finished job, on the count line and on a failure's line alike. */
 const JOB_EXPAND = "`job logs <id>`";
@@ -74,10 +69,6 @@ export interface JobsDeps {
 }
 
 export default function jobs(pi: ExtensionAPI, deps: JobsDeps = {}): void {
-	// The second verb, behind its own enable name and before this half's gate: one entry,
-	// two switches, so `PI_DISABLED_EXTENSIONS=job` does not take a watcher with it.
-	registerWatch(pi);
-
 	if (!isExtensionEnabled("job")) return;
 	const runtime = deps.runtime ?? createJobsClient({ pi });
 

@@ -19,12 +19,10 @@ import {
 	JOB_TOOL,
 	POWERSHELL_TOOL,
 	SUBAGENT_TOOL,
-	WATCH_TOOL,
 	WRITE_TOOL,
 } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { GIT_VERBS } from "@gavin-hu/pi-bytefly/lib/record/workflow/actions.ts";
 import { JOB_ACTIONS } from "@gavin-hu/pi-bytefly/extensions/job/types.ts";
-import { WATCH_ACTIONS } from "@gavin-hu/pi-bytefly/extensions/job/watch/types.ts";
 import { ACTION_JUDGED, TOOL_LANES, type GateDeps, gateRefusal } from "./write-gate.ts";
 
 const sorted = (values: Iterable<string>): string[] => [...values].sort();
@@ -46,7 +44,6 @@ describe("the write gate's tool table", () => {
 describe("the action-judged tools", () => {
 	const tables: Record<string, readonly string[]> = {
 		[JOB_TOOL]: JOB_ACTIONS,
-		[WATCH_TOOL]: WATCH_ACTIONS,
 		[GIT_VERBS.tool]: GIT_VERBS.actions,
 	};
 

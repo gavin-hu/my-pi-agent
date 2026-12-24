@@ -1,13 +1,9 @@
 /**
- * Configuration for the jobs extension: two sections of the shared `bytefly.json`, each layered
- * global then project, each clamped to a safe range.
+ * Configuration for the jobs extension: one section of the shared `bytefly.json`, layered
+ * global then project, and clamped to a safe range.
  *
- * `job` and `watch` read two sections of one document and both start their load at the same
- * session start, so the document module is deferred **once here** rather than once per half.
- * Two `import()`s of one module in one tick are how a half-initialised namespace gets read:
- * `loadConfigSection` is hoisted and answers while the module's own `const`s are still
- * uninitialised, so `/jobs` died with "Cannot access 'SHARED_CONFIG_FILE' before
- * initialization" (card #1193). The `deferrals` law fails a second site.
+ * The document module is deferred here rather than imported at the entry's module scope, so the
+ * extension registers cheaply and `/jobs` still answers while the config module loads.
  */
 
 import { clampInteger, cleanString } from "@gavin-hu/pi-bytefly/lib/base/value.ts";
@@ -96,7 +92,7 @@ export interface ConfigModule {
 	) => T;
 }
 
-/** How a half reaches the document module; a suite stands in through it. */
+/** How a reader reaches the document module; a suite stands in through it. */
 export type ConfigLoader = () => Promise<ConfigModule>;
 
 /**
@@ -118,7 +114,7 @@ export function deferredLoad(load: () => Promise<ConfigModule>): ConfigLoader {
 	};
 }
 
-/** The shared document, deferred once for the whole entry: both halves await this promise. */
+/** The shared document, deferred once for the whole entry. */
 export const loadConfigModule: ConfigLoader = deferredLoad(() => import("@gavin-hu/pi-bytefly/lib/host/config.ts"));
 
 /** One section of the shared document, from the module `load` answers. */

@@ -40,7 +40,7 @@ export interface NoticeItem {
 
 /** Everything the renderer draws, and nothing the model sees. */
 export interface NoticeDetails {
-	/** Who raised it, e.g. `job` or `watch`. */
+	/** Who raised it, e.g. `job`. */
 	source: string;
 	/** One-line headline. */
 	title: string;

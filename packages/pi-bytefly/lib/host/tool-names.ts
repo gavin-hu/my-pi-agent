@@ -112,8 +112,6 @@ export const GIT_TOOL = "git";
  */
 export const JOB_TOOL = "job";
 
-/** The `watch` tool, judged as {@link JOB_TOOL} is: its `add` starts a command to tail. */
-export const WATCH_TOOL = "watch";
 
 /**
  * The `card` tool: the collection and one card by id.

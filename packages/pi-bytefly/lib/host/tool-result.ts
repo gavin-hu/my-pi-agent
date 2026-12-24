@@ -11,7 +11,7 @@
  * What stays with the extension is the text and the mirror: `structuredContent`
  * drops `undefined` field by field and projects nested objects, so it is written
  * per `details` type rather than derived. `toolError` / `errorResult` keep the
- * shorthand the action-and-message tools (`job` and `watch`) share, and take the
+ * shorthand the action-and-message tools (`job`) share, and take the
  * same optional mirror so a rejected call reaches a codemode caller with the
  * reason in its structured payload rather than only in the model's text.
  *

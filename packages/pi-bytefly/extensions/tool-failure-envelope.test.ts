@@ -23,9 +23,7 @@ import type { MemoryRuntime } from "./memory/runtime.ts";
 import { registerTools as registerJobTools } from "./job/tools.ts";
 import { registerTools as registerPlanTools } from "./plan/tools.ts";
 import type { PlanRuntime } from "./plan/runtime.ts";
-import { registerTools as registerWatchTools } from "./job/watch/tools.ts";
 import type { JobsRuntime } from "./job/types.ts";
-import type { WatchRuntime } from "./job/watch/runtime.ts";
 import { registerTools as registerQuestionTools } from "./question/tools.ts";
 import subagent from "./subagent/index.ts";
 import { registerTools as registerTodoTools } from "./todo/tools.ts";
@@ -101,22 +99,11 @@ function toolOf(tools: Map<string, RegisteredTool>, name: string): RegisteredToo
 
 const cwdCtx = { cwd: process.cwd() } as unknown as ExtensionContext;
 
-describe("job and watch refusal envelopes", () => {
+describe("job refusal envelopes", () => {
 	test("job keeps the action inside its schema and mirrors the reason", async () => {
 		const { pi, tools } = capturePi();
 		registerJobTools(pi, {} as unknown as JobsRuntime);
 		const result = await toolOf(tools, "job").execute("call", { action: "nope" }, undefined, undefined, cwdCtx);
-		expect(result.isError).toBe(true);
-		expect(result.structuredContent).toEqual({
-			action: "list",
-			error: expect.stringContaining("action must be one of"),
-		});
-	});
-
-	test("watch keeps the action inside its schema and mirrors the reason", async () => {
-		const { pi, tools } = capturePi();
-		registerWatchTools(pi, {} as unknown as WatchRuntime);
-		const result = await toolOf(tools, "watch").execute("call", { action: "nope" }, undefined, undefined, cwdCtx);
 		expect(result.isError).toBe(true);
 		expect(result.structuredContent).toEqual({
 			action: "list",
@@ -140,23 +127,6 @@ describe("action-shaped stray fields", () => {
 		expect(result.structuredContent).toEqual({
 			action: "list",
 			error: expect.stringContaining("list does not act on command"),
-		});
-	});
-
-	test("watch refuses a field its action does not read", async () => {
-		const { pi, tools } = capturePi();
-		registerWatchTools(pi, {} as unknown as WatchRuntime);
-		const result = await toolOf(tools, "watch").execute(
-			"call",
-			{ action: "list", path: "app.log" },
-			undefined,
-			undefined,
-			cwdCtx,
-		);
-		expect(result.isError).toBe(true);
-		expect(result.structuredContent).toEqual({
-			action: "list",
-			error: expect.stringContaining("list does not act on path"),
 		});
 	});
 
@@ -460,7 +430,7 @@ describe("successful results match their schemas", () => {
 		expect(clear.structuredContent).toEqual({ goal: null, action: "clear" });
 	});
 
-	test("memory, job, and watch list calls match their schemas", async () => {
+	test("memory and job list calls match their schemas", async () => {
 		const { pi, tools } = capturePi();
 		const memory = {
 			ready: async () => {},
@@ -479,11 +449,6 @@ describe("successful results match their schemas", () => {
 		const jobs = await toolOf(tools, "job").execute("call", { action: "list" }, undefined, undefined, cwdCtx);
 		expect(jobs.isError).toBeUndefined();
 		expect(jobs.structuredContent).toMatchObject({ action: "list", jobs: [] });
-
-		registerWatchTools(pi, { list: () => [] } as unknown as WatchRuntime);
-		const watches = await toolOf(tools, "watch").execute("call", { action: "list" }, undefined, undefined, cwdCtx);
-		expect(watches.isError).toBeUndefined();
-		expect(watches.structuredContent).toMatchObject({ action: "list", watches: [] });
 	});
 
 	test("open_path and plan exit successes match their schemas", async () => {
