@@ -162,8 +162,10 @@ These names are one agreement between a page, its client, and tests:
 | Contract | Owner |
 |---|---|
 | `#theme-toggle` with a `.theme-glyph` | `themeToggle()` (`atoms.ts`) |
-| `THEME_JS_PATH` served by both routers | `theme.ts` |
-| `pi-web-theme` in `localStorage` | `WEB_THEME_STORAGE_KEY` |
+| `THEME_JS_PATH` served by both routers, with the session's slots substituted by `serve` | `theme.ts` / `serve/theme.ts` |
+| `html[data-theme]` — the active palette key (`light`, `dark`, `warm`, …) | `THEME_JS` / `THEME_TOGGLE_JS` |
+| `html[data-light-palette]` / `html[data-dark-palette]` — the slot palette keys | `THEME_JS` |
+| `pi-web-theme` in `localStorage` — the reader's `light` or `dark` appearance choice | `WEB_THEME_STORAGE_KEY` |
 | `#keys-dialog` (native `<dialog>`, hidden) and `#keys-close` | `keysSheet` (`atoms.ts`) / `dialog()` (`dialog.ts`) |
 | `#keys-open` | `keysButton` (`atoms.ts`) |
 | `<dialog class="bf-dialog" hidden aria-labelledby>` wrapping `.bf-dialog__panel[tabindex="-1"]` | `dialog()` (`dialog.ts`) |
@@ -194,12 +196,15 @@ event, because what a view *is* (its address, its frame, what a panel holds) is 
 selects from the page through `window[globalName].select(value)`. A page that serves no tablist, or
 whose strip a frame replaced, wires nothing rather than throwing on its first paint.
 
-`THEME_JS` is the pre-paint bootstrap and lives in the head; `THEME_TOGGLE_JS`
-paints the glyph, follows the system until the reader chooses, and then keeps the
-choice. Neither page reloads for a theme. Both also settle the tab: `markIcon`
-answers the *system* in plain markup, and a stored choice is a different fact, so
-one `markIcons(theme)` in each script points the two icon links at the appearance
-the page is showing — the losing icon says `not all`, never an empty attribute.
+`THEME_JS` is the pre-paint bootstrap and lives in the head; the static routers serve the
+default slots, while `serve` wraps each mount and replaces only a successful `/theme.js`
+body with `themeScript(webThemeSlots(pi.getSettings().theme))` so the page follows the
+session's Pi theme (a single shipped theme pins its appearance; a light/dark pair maps to
+light/dark slots). `THEME_TOGGLE_JS` reads the slot attributes, toggles the appearance,
+follows the system until the reader chooses, and then keeps the `light|dark` choice;
+neither page reloads for a theme. Both also settle the tab: `markIcon` answers the
+*system* in plain markup, the losing icon says `not all` (never an empty attribute), and
+a non-light palette uses the dark icon — warm reads as dark.
 
 ## A file has one body
 
