@@ -132,16 +132,29 @@ function markRowRects(row: (typeof MARK_ROWS)[number], y: number): string {
 	return row.rects.map(([x, height]) => `<rect x="${x}" y="${y}" width="1" height="${height}"/>`).join("");
 }
 
+/** The placeholders the tab script fills from the active palette's resolved inks. */
+const MARK_FILL_TOP = "%TOP%";
+const MARK_FILL_BOTTOM = "%BOTTOM%";
+
+/** The mark's standalone SVG shape with its two fills left as placeholders. */
+function markTemplate(): string {
+	const rows = MARK_ROWS.map(
+		(row, index) =>
+			`<g fill="${row.group === "top" ? MARK_FILL_TOP : MARK_FILL_BOTTOM}">${markRowRects(row, index)}</g>`,
+	);
+	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2">${rows.join("")}</svg>`;
+}
+
 /**
  * The mark as a standalone SVG, in one appearance's colours.
  *
  * A favicon is its own document: it cannot read the page's tokens, so the fills are
  * resolved here from the same palette the page paints with, and each appearance gets
- * its own icon.
+ * its own icon. The no-script icon states the default theme's two canvases; the tab
+ * script recolours it from the active palette once the page paints.
  */
 function markSvg(fills: { top: string; bottom: string }): string {
-	const rows = MARK_ROWS.map((row, index) => `<g fill="${fills[row.group]}">${markRowRects(row, index)}</g>`);
-	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2">${rows.join("")}</svg>`;
+	return markTemplate().replace(MARK_FILL_TOP, fills.top).replace(MARK_FILL_BOTTOM, fills.bottom);
 }
 
 /**
@@ -159,8 +172,9 @@ export function markIcon(): Html {
 	const lightTokens = defaultWebTokens("light");
 	const dark = encodeURIComponent(markSvg({ top: darkTokens["--accent"], bottom: darkTokens["--signature"] }));
 	const light = encodeURIComponent(markSvg({ top: lightTokens["--accent"], bottom: lightTokens["--signature"] }));
-	return raw(`<link rel="icon" id="tab-mark-dark" type="image/svg+xml" href="data:image/svg+xml,${dark}">
-<link rel="icon" id="tab-mark-light" type="image/svg+xml" media="(prefers-color-scheme: light)" href="data:image/svg+xml,${light}">`);
+	const shape = encodeURIComponent(markTemplate());
+	return raw(`<link rel="icon" id="tab-mark-dark" type="image/svg+xml" data-mark="${shape}" href="data:image/svg+xml,${dark}">
+<link rel="icon" id="tab-mark-light" type="image/svg+xml" media="(prefers-color-scheme: light)" data-mark="${shape}" href="data:image/svg+xml,${light}">`);
 }
 
 /**
