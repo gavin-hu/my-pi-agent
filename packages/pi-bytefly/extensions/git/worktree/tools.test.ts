@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { join } from "node:path";
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
 import type { WorktreeState } from "./state.ts";
 import { registerTools, type WorktreeDetails } from "./tools.ts";
@@ -64,7 +65,7 @@ describe("worktree tool renderer untrusted paths", () => {
 		const entered = renderWorktreeResult({ action: "enter", state });
 		expect(entered).not.toContain("\u001b");
 		expect(entered).toContain("worktree-br");
-		expect(entered).toContain(".pi/worktrees/name");
+		expect(entered).toContain(join(".pi", "worktrees", "name"));
 
 		const exited = renderWorktreeResult({
 			action: "exit",
