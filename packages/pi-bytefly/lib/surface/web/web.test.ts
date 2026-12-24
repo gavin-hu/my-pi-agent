@@ -414,23 +414,23 @@ describe("web theme runtime", () => {
 		expect(webThemeSlots("bytefly-light", themes)).toEqual({ light: "light", dark: "dark", pin: "light" });
 		expect(webThemeSlots("bytefly-light/bytefly-warm", themes)).toEqual({ light: "light", dark: "warm" });
 		expect(webThemeSlots("bytefly-warm/bytefly-dark", themes)).toEqual({ light: "warm-light", dark: "dark" });
-		const cool: ShippedTheme = {
-			key: "cool",
-			name: "bytefly-cool",
+		const dusk: ShippedTheme = {
+			key: "dusk",
+			name: "bytefly-dusk",
 			appearance: "dark",
 			document: { vars: { canvas: "#000000", "web-dark-canvas": "#000000" }, colors: {}, export: { pageBg: "canvas" } },
-			palettes: [{ key: "cool", appearance: "dark", tokens: { "--canvas": "#000000" } }],
+			palettes: [{ key: "dusk", appearance: "dark", tokens: { "--canvas": "#000000" } }],
 		};
-		const withCool = [...themes, cool];
-		expect(webThemeSlots("bytefly-cool", withCool)).toEqual({ light: "light", dark: "cool", pin: "dark" });
-		expect(webThemeSlots("bytefly-light/bytefly-cool", withCool)).toEqual({ light: "light", dark: "cool" });
+		const withDusk = [...themes, dusk];
+		expect(webThemeSlots("bytefly-dusk", withDusk)).toEqual({ light: "light", dark: "dusk", pin: "dark" });
+		expect(webThemeSlots("bytefly-light/bytefly-dusk", withDusk)).toEqual({ light: "light", dark: "dusk" });
 	});
 
 	test("themeScript names the slot keys, the active palette, and compiles", () => {
-		const script = themeScript({ light: "light", dark: "cool", pin: "dark" });
+		const script = themeScript({ light: "light", dark: "dusk", pin: "dark" });
 		expect(script).toContain("data-light-palette");
 		expect(script).toContain("data-dark-palette");
-		expect(script).toContain('"cool"');
+		expect(script).toContain('"dusk"');
 		expect(script).toContain('"light"');
 		expect(script).toContain('"dark"');
 		expect(script).toContain("localStorage");
