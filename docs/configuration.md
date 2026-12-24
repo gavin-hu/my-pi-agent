@@ -121,7 +121,7 @@ the file for the scope you want, and the next session reads it.
 | set the cost precision after choosing a currency | [`price.currency.decimals`](#price--cost-calculation) |
 | change the rail glyph beside tool results | [`chrome.rail`](#chrome--transcript-chrome) |
 | put a label on a hidden thinking run, or none at all | [`chrome.thinking`](#chrome--transcript-chrome) |
-| use the light palette, or follow the system's preference | **Theme** in `/bytefly settings`, or `theme` in Pi's own settings |
+| use the light or warm palette, or follow the system's preference | **Theme** in `/bytefly settings`, or `theme` in Pi's own settings |
 | keep more snapshots, or turn off the pre-restore one | [`rewind.max`](#rewind--snapshots), [`rewind.safetySnapshot`](#rewind--snapshots) |
 | wake the agent when a job finishes, or keep jobs after exit | **Resume after a job**, [`job.detachedByDefault`](#job--background-jobs) |
 | wake the agent on a watcher match | [`watch.wakeOnMatch`](#watch--file-and-command-watchers) |
@@ -278,11 +278,13 @@ settings screen; `rail` and `thinking` are `bytefly.json` edits.
 | `rail` | string | `"╎"` | Exactly one visible column | Glyph that leads a tool result and a notice body. |
 | `thinking` | string | `""` | At most 32 characters | Label a hidden thinking run draws in place of its content. **Empty draws nothing at all** — not even the blank row the run would have owned — which is the default, because a turn draws one marker per model round-trip and only one of those carries the answer. `Ctrl+T` shows the content whatever this says. |
 
-The palette beside that rail is Pi's, not this document's. The pack ships two —
-`bytefly-dark` and `bytefly-light` — and installing it changes nothing until you
-pick one: the **Theme** row in `/bytefly settings` writes Pi's own `settings.json`,
-and `"theme": "bytefly-light/bytefly-dark"` there follows the system's light/dark
-preference. [bytefly](extensions/bytefly.md) covers the screen.
+The palette beside that rail is Pi's, not this document's. The pack ships three —
+`bytefly-dark`, `bytefly-light`, and `bytefly-warm`, a warm dark palette modelled
+on Claude Code — and installing it changes nothing until you pick one: the
+**Theme** row in `/bytefly settings` writes Pi's own `settings.json`, and
+`"theme": "bytefly-light/bytefly-dark"` there follows the system's light/dark
+preference. `bytefly-warm` is a terminal palette; browser pages keep the
+dark/light pair. [bytefly](extensions/bytefly.md) covers the screen.
 
 ## `file-read` — document and spreadsheet extraction
 
