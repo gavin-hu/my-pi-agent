@@ -9,7 +9,17 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { BROWSE, CODEBASE, CODEBASE_NARROW_PX, diffHref, REVIEW, switchHref, VIEWS, viewHref } from "./views.ts";
+import {
+	BROWSE,
+	clientHref,
+	CODEBASE,
+	CODEBASE_NARROW_PX,
+	diffHref,
+	REVIEW,
+	switchHref,
+	VIEWS,
+	viewHref,
+} from "./views.ts";
 
 describe("the codebase page and its views", () => {
 	test("names one page and two views, each with its own path and its own script", () => {
@@ -45,6 +55,12 @@ describe("the codebase page and its views", () => {
 		expect(switchHref(REVIEW)).toBe("/code/review");
 		// The tree's route stays the page's root: `viewHref` is what a route is built from.
 		expect(viewHref(BROWSE)).toBe("/code");
+	});
+
+	test("puts each view's script on the page mount base, not inside a view namespace", () => {
+		expect(clientHref(REVIEW)).toBe("/code/review.js");
+		expect(clientHref(REVIEW, "/files")).toBe("/files/review.js");
+		expect(clientHref(BROWSE)).toBe("/code/browse.js");
 	});
 
 	test("answers a file's diff at the review page, narrowed to that file", () => {

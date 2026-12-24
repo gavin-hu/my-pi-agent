@@ -33,7 +33,7 @@ import { type ReviewPreset, type ReviewScope, wireSide } from "../../diff/scope.
 import { reviewCallouts } from "./callouts.ts";
 import { compareControl } from "./compare.ts";
 import { REVIEW_CSS, REVIEW_NARROW_PX } from "./styles.ts";
-import { REVIEW } from "../../shell/views.ts";
+import { clientHref, REVIEW } from "../../shell/views.ts";
 import { wrapButton } from "../wrap.ts";
 import { raw, type Html } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 
@@ -66,8 +66,10 @@ export interface ReviewData {
 
 /** One page render's inputs. */
 export interface ReviewPageInput {
-	/** The view's base inside the page, `/code/review`. */
+	/** The view's base inside the page, `/code/review`: links, island data and API routes. */
 	base: string;
+	/** The page's mount base, `/code`: the document's theme, landing and client scripts sit here. */
+	pageBase: string;
 	/** The repository's name, which the header shows. */
 	repo: string;
 	/** The repository's path, which the name's hover carries. */
@@ -388,7 +390,7 @@ export function reviewData(input: ReviewPageInput): ReviewData {
 
 /** The document, ready to serve. */
 export function renderReviewPage(input: ReviewPageInput): string {
-	const { base, snapshot } = input;
+	const { base, pageBase, snapshot } = input;
 	const comments = input.review?.comments ?? [];
 	const reviewed = new Set(input.review?.reviewed ?? []);
 	const drafts = comments.filter((comment) => comment.state === "draft");
@@ -488,7 +490,7 @@ ${dialog({
 })}
 
 <script type="application/json" id="rv-data">${island}</script>
-<script src="${escapeHtml(base)}${REVIEW.client}" defer></script>`;
+<script src="${escapeHtml(clientHref(REVIEW, pageBase))}" defer></script>`;
 	// The diff's page, as the frame consumes it: what it is about, and the regions it fills. The
 	// locals above are built once and read here, so the view costs no second pass over the diff.
 	const view: PageView<ReviewPageInput> = {
@@ -512,7 +514,7 @@ ${dialog({
 	return String(
 		renderPage(view, input, {
 			title: tabTitle(REVIEW.id, input.repo, drafts.length > 0 ? plural(drafts.length, "draft") : undefined),
-			base,
+			base: pageBase,
 			css: pageSheet(REVIEW_CSS),
 			keys: sheetFor(REVIEW.id, whole === undefined ? [] : ["wrap"]),
 			changed: snapshot.files.length,
@@ -533,7 +535,10 @@ ${dialog({
  * on either page a control that does something.
  */
 export function renderReviewDocument(options: {
+	/** The view's base inside the page, `/code/review`. */
 	base: string;
+	/** The page's mount base, `/code`: the document's theme and landing scripts sit here. */
+	pageBase: string;
 	/** The page's subject: the tab title's, the heading's, and the identity row's one label. */
 	subject: string;
 	/** The header's facts zone, as trusted markup. */
@@ -545,7 +550,7 @@ export function renderReviewDocument(options: {
 	/** The page's main content, already markup. */
 	main: string;
 }): string {
-	const { base, subject } = options;
+	const { pageBase, subject } = options;
 	// The same frame, with no rail and no sheet: a document is a page of the same site, and only its
 	// regions differ. A view that drew its own envelope here is how the two drawings drifted apart.
 	const view: PageView<typeof options> = {
@@ -570,7 +575,7 @@ export function renderReviewDocument(options: {
 	return String(
 		renderPage(view, options, {
 			title: tabTitle(REVIEW.id, subject),
-			base,
+			base: pageBase,
 			css: pageSheet(REVIEW_CSS),
 			keys: [],
 		}),
@@ -578,9 +583,16 @@ export function renderReviewDocument(options: {
 }
 
 /** The document a scope with no answer serves: the reason, and how to leave it. */
-export function renderReviewProblem(base: string, title: string, message: string): string {
+export function renderReviewProblem(options: {
+	base: string;
+	pageBase: string;
+	title: string;
+	message: string;
+}): string {
+	const { base, pageBase, title, message } = options;
 	return renderReviewDocument({
 		base,
+		pageBase,
 		subject: title,
 		facts: "",
 		footer: "review",

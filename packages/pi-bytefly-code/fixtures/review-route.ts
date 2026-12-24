@@ -17,7 +17,7 @@ import {
 	type ReviewStore,
 } from "@gavin-hu/pi-bytefly-code/extensions/codebase/comment/store.ts";
 import { type ReviewScope, scopeLabel } from "@gavin-hu/pi-bytefly-code/extensions/codebase/diff/scope.ts";
-import { REVIEW, viewHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/shell/views.ts";
+import { BROWSE, REVIEW, viewHref } from "@gavin-hu/pi-bytefly-code/extensions/codebase/shell/views.ts";
 import { comparisonOf } from "./review-scope.ts";
 import { createReviewHandler } from "@gavin-hu/pi-bytefly-code/extensions/codebase/transport/review/router.ts";
 import type {
@@ -121,6 +121,7 @@ export function reviewRoute(options: ReviewRouteOptions = {}) {
 		current,
 		// The diff's pages live under the codebase page: its namespace is the base a link is built from.
 		base: viewHref(REVIEW),
+		pageBase: viewHref(BROWSE),
 		onSent: (comments) => sent.push(comments),
 	});
 	const scope = "scope" in options ? options.scope : comparisonOf("branch");

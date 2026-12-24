@@ -95,7 +95,7 @@ describe("the cached review reader", () => {
 			config: DEFAULT_REVIEW_CONFIG,
 			cwd: () => root,
 		});
-		const handler = createReviewHandler({ store, current, base: "/code/review" });
+		const handler = createReviewHandler({ store, current, base: "/code/review", pageBase: "/code" });
 
 		// open: resolve the base, mint the page, and read its status once
 		expect(await current.reader().baseRef()).toEqual({ kind: "ref", ref: "origin/main" });
