@@ -16,6 +16,7 @@ import {
 	REVIEW_PAINT_MS,
 	reviewNote,
 } from "../../../fixtures/plan.ts";
+import { dropStreams } from "../../../fixtures/stream.ts";
 import { ReviewPage } from "../../../pages/review.page.ts";
 
 /** The door's confirmation window, mirrored from the product's `web-chrome.ts` (no product edit). */
@@ -326,6 +327,28 @@ describe("the review's deliberate endings", () => {
 			// And Approve reaches its own dialog instead of refusing silently.
 			await review.clickApprove();
 			await expect(review.approveDialog()).toBeVisible({ timeout: REVIEW_PAINT_MS });
+		} finally {
+			await review.close();
+			await local.close();
+		}
+	});
+
+	test("a parked page whose stream drops names the connection and stops its ring", async () => {
+		const local = await mountReview(REVIEW_PAGE, { save: async () => ({ ok: true, rev: "rev-1" }) });
+		const review = new ReviewPage(await openReview(local.url));
+		try {
+			await addComment(review);
+			await review.clickSave();
+			await review.clickConfirmAccept();
+			await awaitDoor(review);
+			await expect(review.liveChip()).toContainText("with Pi");
+			expect((await review.ringState()).on).toBe(true);
+
+			await dropStreams(review.page);
+			await expect(review.liveChip()).toContainText("offline", { timeout: REVIEW_PAINT_MS });
+			await expect(review.liveChip()).toHaveClass(/bf-tone--danger/);
+			await expect(review.reloadHint()).toBeVisible();
+			expect((await review.ringState()).on).toBe(false);
 		} finally {
 			await review.close();
 			await local.close();

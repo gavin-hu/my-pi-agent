@@ -16,6 +16,7 @@ import { renderFacts, WEB_OUTLINE_JS } from "./web-outline.ts";
 import { REVIEW_CSS, renderReviewPage, type ReviewPageData } from "./web-page.ts";
 import { WEB_PLAN_JS, type PlanRenderDeps } from "./web-plan.ts";
 import { reviewPageData } from "./web-payload.ts";
+import { REVIEW_CLIENT_JS } from "./web-client.ts";
 
 /** Where a rail part starts in the page, which is the whole of what its order is. */
 const at = (html: string, part: string): number => {
@@ -150,6 +151,22 @@ function shippedRenderOutline(): ReturnType<typeof fakeClientDom> & {
 	};
 	return { ...dom, renderOutline: runtime.renderOutline };
 }
+
+describe("the page's header and live state", () => {
+	test("names the product lowercase and gives the page its one h1", () => {
+		const html = reviewPage();
+		expect(html).toContain('<span class="bf-context">plan</span>');
+		expect(html).toContain('<h1 class="sr-only">plan — Add rate limiting</h1>');
+	});
+
+	test("a parked page yields the chip to a dropped stream and stops the turn ring", () => {
+		expect(REVIEW_CLIENT_JS).toContain(
+			'if (parked && state === "live") return { tone: "accent", label: "working \\u00b7 with Pi" }',
+		);
+		expect(REVIEW_CLIENT_JS).not.toContain('if (parked) return { tone: "accent", label: "working \\u00b7 with Pi" }');
+		expect(REVIEW_CLIENT_JS).toContain('var working = parkedNow && liveBadge.state() === "live";');
+	});
+});
 
 describe("the rail's markup and rules", () => {
 	test("folds the whole rail, and reads state then the switch then the help then the outline", () => {

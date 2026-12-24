@@ -156,7 +156,9 @@ export const WEB_STATE_JS = String.raw`  var dataNode = document.getElementById(
       if (approved) return { tone: "success", label: "approved" };
       if (saved) return { tone: "success", label: "saved" };
       if (closed) return { tone: "", label: "closed" };
-      if (parked) return { tone: "accent", label: "working \u00b7 with Pi" };
+      // The turn word is the page's only while the stream is live: a parked tab that loses its
+      // connection owes the reader the connection's word, not a turn it can no longer follow.
+      if (parked && state === "live") return { tone: "accent", label: "working \u00b7 with Pi" };
       return null;
     },
   });`;
