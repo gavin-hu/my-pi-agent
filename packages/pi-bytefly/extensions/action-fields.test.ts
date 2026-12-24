@@ -7,8 +7,6 @@
 
 import { describe, expect, test } from "bun:test";
 import { JOB_FIELDS, JobParams } from "./job/schema.ts";
-import { WatchParams } from "./job/watch/schema.ts";
-import { WATCH_FIELDS } from "./job/watch/types.ts";
 import { MemoryParams } from "./memory/schema.ts";
 import { ACTION_FIELDS } from "./memory/types.ts";
 import { PLAN_FIELDS } from "./plan/doc/verbs.ts";
@@ -23,7 +21,6 @@ interface SchemaLike {
 
 const CASES = [
 	{ name: "job", schema: JobParams, fields: JOB_FIELDS },
-	{ name: "watch", schema: WatchParams, fields: WATCH_FIELDS },
 	{ name: "memory", schema: MemoryParams, fields: ACTION_FIELDS },
 	{ name: "plan", schema: PlanParams, fields: PLAN_FIELDS },
 	{ name: "git", schema: GitParams, fields: GIT_VERBS.fields },

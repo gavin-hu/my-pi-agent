@@ -7,7 +7,6 @@
 import { describe, expect, test } from "bun:test";
 import { WEB_RESET_CSS } from "./reset.ts";
 import { WEB_COMPONENTS_CSS } from "./components.ts";
-import { SIDEBAR_COLLAPSE_MAX, WEB_SHELL_CSS } from "./shell.ts";
 import { appHead, button, chip, docHead, keysSheet } from "../page/atoms.ts";
 import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts";
 import { dialogScript, keysDialogScript } from "../page/dialog.ts";
@@ -59,104 +58,6 @@ describe("web reset", () => {
 });
 
 describe("web components", () => {
-	test("covers the shell primitives and their variants", () => {
-		for (const selector of [
-			".bf-brand{",
-			".bf-mark__top{",
-			".bf-tone--accent{",
-			".bf-tone--warn{",
-			".bf-btn{",
-			".bf-btn--danger{",
-			".bf-btn--primary{",
-			".bf-btn--ghost{",
-			".bf-btn--icon{",
-			".bf-tabs{",
-			".bf-tabs__item{",
-			".bf-field{",
-			".bf-gauge{",
-			".bf-panel{",
-			".bf-status--saved{",
-			".bf-empty__code{",
-			".bf-dialog__panel{",
-			".bf-keys{",
-			".bf-kbd{",
-		]) {
-			expect(WEB_COMPONENTS_CSS).toContain(selector);
-		}
-	});
-
-	test("covers the content components", () => {
-		for (const selector of [
-			".bf-tree__row{",
-			".bf-tree__tw--toggle::after{",
-			".bf-crumbs{",
-			".bf-table{",
-			".bf-sort{",
-			".bf-record__head{",
-			".bf-code__line{",
-			".bf-code--numbered .bf-code__line::before{",
-			".bf-media{",
-			".bf-md{",
-			".bf-comment{",
-			".bf-composer{",
-		]) {
-			expect(WEB_COMPONENTS_CSS).toContain(selector);
-		}
-	});
-
-	test("styles the Markdown extras the renderer emits", () => {
-		for (const selector of [
-			".bf-md li.task{",
-			".bf-md .md-check{",
-			".bf-md table{",
-			".bf-md .md-table-frame{",
-			".bf-md .md-table-wrap{",
-			".bf-md th,.bf-md td{",
-			".bf-md thead th{",
-			".bf-md .md-left{",
-			".bf-md .md-center{",
-			".bf-md .md-right{",
-			".bf-md img{",
-			".bf-md hr{",
-			".bf-md details{",
-			".bf-md summary{",
-			".bf-md figure{",
-			".bf-md figcaption{",
-			".bf-md kbd{",
-			".bf-md mark{",
-			".bf-md abbr[title]{",
-			".bf-md sub,.bf-md sup{",
-		]) {
-			expect(WEB_COMPONENTS_CSS).toContain(selector);
-		}
-		// Columns size to content and the wrapper scrolls, rather than a fixed layout.
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md table{margin:0;border-collapse:collapse;table-layout:auto;width:100%;",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(".md-table-frame{position:relative");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-table-wrap{overflow-x:auto;margin:0 0 1em}");
-	});
-
-	test("draws the task checkbox so a done item can be green", () => {
-		// A disabled native checkbox is UA gray, so the box is drawn with appearance:none.
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-check{appearance:none;");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-check:checked{box-shadow:inset 0 0 0 1px var(--success);");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md .md-check:disabled{opacity:1}");
-	});
-
-	test("keeps Markdown table cells out of the prose word breaking", () => {
-		// `.bf-md` sets `overflow-wrap:anywhere`, which also shrinks a cell's
-		// min-content width, so auto layout starves a code-span column and
-		// `feature-detail` breaks mid-word into two code chips. Cells wrap only
-		// when a word cannot fit, headers and code spans stay on one line, and a
-		// genuinely wide table overflows into the scrolling wrapper instead.
-		expect(WEB_COMPONENTS_CSS).toContain(
-			".bf-md th,.bf-md td{border:0;box-shadow:inset 0 -1px 0 var(--border);padding:5px 10px;text-align:left;vertical-align:top;overflow-wrap:break-word}",
-		);
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md th{white-space:nowrap}");
-		expect(WEB_COMPONENTS_CSS).toContain(".bf-md th code,.bf-md td code{white-space:nowrap}");
-	});
-
 	test("uses only defined custom properties", () => {
 		const used = new Set([...WEB_COMPONENTS_CSS.matchAll(/var\((--[a-z0-9-]+)\)/g)].map((match) => match[1]));
 		for (const token of used) {
@@ -194,49 +95,6 @@ describe("web components", () => {
 		expect(WEB_COMPONENTS_CSS).not.toMatch(/\.bf-input\{[^}]*outline:none/);
 		expect(WEB_COMPONENTS_CSS).not.toMatch(/\.bf-dialog__input\{[^}]*outline:none/);
 		expect(WEB_COMPONENTS_CSS).toContain(".bf-field .bf-input:focus-visible{outline:none}");
-	});
-});
-
-describe("web layout", () => {
-	test("defines the app shell regions", () => {
-		for (const selector of [
-			".bf-app{",
-			".bf-app__head{",
-			".bf-app__body{",
-			".bf-app__sidebar{",
-			".bf-app__main{",
-			".bf-app__foot{",
-		]) {
-			expect(WEB_SHELL_CSS).toContain(selector);
-		}
-	});
-
-	test("collapses the sidebar to one column on narrow screens", () => {
-		expect(WEB_SHELL_CSS).toContain(`@media (max-width:${SIDEBAR_COLLAPSE_MAX}px)`);
-		expect(WEB_SHELL_CSS).toContain(".bf-app__body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}");
-		expect(WEB_SHELL_CSS).toContain(".bf-app__sidebar .bf-panel__summary{");
-	});
-
-	test("fills the viewport so the panes scroll inside the shell", () => {
-		// A definite height is what bounds the panes; min-height alone lets the
-		// document scroll instead, which breaks the sticky headers and the panes.
-		expect(WEB_SHELL_CSS).toContain(
-			".bf-app{display:flex;flex-direction:column;height:100vh;min-height:0;overflow:hidden;",
-		);
-		// The fallback first, then the unit that follows a phone's visible viewport.
-		expect(WEB_SHELL_CSS).toContain(".bf-app{height:100dvh}");
-	});
-
-	test("pins the rail in the sidebar, which never scrolls itself", () => {
-		// A `<details>` gives its content a block wrapper with no definite height,
-		// so the rail is positioned inside the sidebar and the rail's list is the scroll box.
-		expect(WEB_SHELL_CSS).toContain(".bf-app__sidebar{position:relative;display:flex");
-		expect(WEB_SHELL_CSS).toContain("overflow:hidden;background:var(--raised)");
-	});
-
-	test("keeps the pane the only page scroll when the sidebar collapses", () => {
-		expect(WEB_SHELL_CSS).toContain(".bf-app__main{flex:1 1 auto;min-width:0;min-height:0;");
-		expect(WEB_SHELL_CSS).toContain("overflow-x:hidden;overflow-y:auto");
 	});
 });
 

@@ -13,7 +13,7 @@ import type { PlanRuntime } from "./runtime.ts";
 
 // One line each way: the mode is already on the composer border and in the footer
 // chip, and the read-only guarantee is the `enter` consent question's job (the tool
-// result and `docs/extensions/plan.md` restate it), so a toggle does not scroll it.
+// result restates it), so a toggle does not scroll it.
 const ENABLED_NOTICE = "Plan mode enabled — read-only until you approve or leave.";
 const DISABLED_NOTICE = "Plan mode disabled — full access restored.";
 

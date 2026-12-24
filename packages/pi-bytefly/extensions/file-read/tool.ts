@@ -1,7 +1,7 @@
 /**
  * The `read_doc` tool.
  *
- * Reads a local `.pdf`, `.docx`, `.doc`, `.odt`, `.rtf`, or `.xlsx` file and
+ * Reads a local `.pdf`, `.docx`, or `.xlsx` file and
  * returns its extracted text, pageable with `startIndex`/`maxChars`. The format
  * table in `formats.ts` decides which in-process extractor runs; no external
  * tools are required. A relative path resolves against the effective working
@@ -79,12 +79,12 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 		name: TOOL_NAME,
 		label: "Read document",
 		description:
-			"Read a local PDF, DOCX, DOC, ODT, RTF, or XLSX file and return its extracted text, pageable with startIndex/maxChars. " +
+			"Read a local PDF, DOCX, or XLSX file and return its extracted text, pageable with startIndex/maxChars. " +
 			"Text only: tables, images, and formatting are dropped, an .xlsx read emits one [Sheet] heading per " +
 			"worksheet followed by tab-separated displayed values, and a scanned or image-only PDF has no text " +
 			"layer (there is no OCR). Extraction runs in process, so no external tools are needed; a read that " +
 			"outlasts file-read.extractTimeoutMs fails with the limit named.",
-		promptSnippet: "Read a PDF, DOCX, DOC, ODT, RTF, or XLSX as text, paged with startIndex/maxChars.",
+		promptSnippet: "Read a PDF, DOCX, or XLSX as text, paged with startIndex/maxChars.",
 		promptGuidelines: ["Use read_doc for supported document formats; the built-in read tool is for text and images."],
 		parameters: ReadParams,
 		outputSchema: ReadToolOutput,

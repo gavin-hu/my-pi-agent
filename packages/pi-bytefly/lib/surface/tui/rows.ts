@@ -235,7 +235,7 @@ export function listRowLines(theme: Theme, width: number, row: ListRow): string[
 	return writeRow(theme, width, row, row.fold ?? "clip");
 }
 
-/** A status row (a job, a watcher): the marker, a status glyph, a label, and right-aligned meta. */
+/** A status row (a job): the marker, a status glyph, a label, and right-aligned meta. */
 export interface StatusRow {
 	selected?: boolean;
 	/** Reserve the marker column. Default true. */
@@ -336,7 +336,7 @@ export interface LiveRow {
  * first, then the most recently started.
  *
  * The two accessors keep each caller's vocabulary local — a job is active when
- * its status is `running`, a watcher likewise — while the ordering rule lives
+ * its status is `running` — while the ordering rule lives
  * once, so the screen and the transcript cannot drift apart.
  */
 export function byRunningFirst<T extends LiveRow>(isRunning: (row: T) => boolean): (a: T, b: T) => number {

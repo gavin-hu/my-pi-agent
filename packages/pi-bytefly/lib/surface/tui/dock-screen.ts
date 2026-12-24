@@ -2,7 +2,7 @@
  * The two-mode docked list screen: a selectable list with a focus pane, and a
  * scrollable detail pane over one row.
  *
- * Every live list in this package has the same body: `/jobs`, `/watchers`, the
+ * Every live list in this package has the same body: `/jobs`, the
  * agent board, and a check result all draw a title rule, a summary line, rows
  * under an id-anchored cursor, an optional focus block, a range note, and a
  * footer that shows either the key hints, a pending y/N confirmation, or one

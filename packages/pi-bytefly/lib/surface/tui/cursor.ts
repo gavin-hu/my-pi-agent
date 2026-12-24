@@ -3,7 +3,7 @@
  * it (`/rewind`, `/todos`, `/jobs`).
  *
  * Each screen keeps its own layout, rows, and selection model — rewind uses an
- * index, jobs and watchers use a stable id, todos have no cursor at all — but
+ * index and jobs use a stable id, todos have no cursor at all — but
  * they all need the same arithmetic: how many rows fit, how to keep the focus
  * in view, which keys navigate, and how to render the "showing X–Y of N" row.
  * That shared part lives here so a fix or a rebinding happens once.
@@ -145,7 +145,7 @@ export class ListCursor {
 /**
  * Cursor and scroll for a list whose order changes under it.
  *
- * A live list (jobs, watchers) is re-read and re-sorted on every render, so an
+ * A live list (jobs) is re-read and re-sorted on every render, so an
  * index would silently point at a different row. This cursor remembers the id
  * of the focused row and re-derives its index against the current items, falling
  * back to the first row when that id is gone. It is pure state: the screen owns

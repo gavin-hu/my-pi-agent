@@ -82,7 +82,6 @@
     "@earendil-works/pi-tui": "^1.11.0",
     "@types/bun": "latest",
     "@types/qrcode": "^1.5.5",
-    "fflate": "^0.8.3",
     "get-east-asian-width": "^1.6.0",
     "playwright-core": "^1.64.1",
     "typebox": "^1.4.3",

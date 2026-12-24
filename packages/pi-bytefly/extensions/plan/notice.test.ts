@@ -4,7 +4,7 @@
  * A text contract rather than a command behaviour, so it sits beside `commands.ts` where
  * the notices are written rather than inside `commands.test.ts`, which is at its size bar.
  * The exact sentence is pinned, and its shape with it — one line, no `READ_ONLY_SUMMARY`
- * — because `docs/extensions/plan.md` and `CHANGELOG.md` quote the words, and the notice
+ * — because the release notes quote the words, and the notice
  * this replaced had grown to four wrapped lines.
  */
 

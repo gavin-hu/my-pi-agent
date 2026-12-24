@@ -1,7 +1,7 @@
 /**
  * `pending` — one notice for what the session owes the model.
  *
- * `job`, `watch`, `session-bus` and `code-review` each know when they have
+ * `job`, `session-bus` and `code-review` each know when they have
  * something to say and nothing about the turn: they answer `PENDING_COLLECT_CHANNEL`
  * with what they still owe and mark what a settle names. This extension is the one
  * that asks, merges and sends, so a turn boundary adds one entry rather than four —
@@ -11,7 +11,7 @@
  * Every extension can be switched off, and this one failing is the one failure with
  * no notice at all: a source that is never settled keeps its outcomes forever, so
  * nothing is lost and a session that turns this back on reports them at its next
- * turn. That is the trade `docs/extensions/pending.md` states for a reader.
+ * turn. That is the trade a reader lives with.
  *
  * The factory only registers; the nudge listener is the long-lived resource, so it
  * is armed on every session start and released on shutdown — a reload replaces the

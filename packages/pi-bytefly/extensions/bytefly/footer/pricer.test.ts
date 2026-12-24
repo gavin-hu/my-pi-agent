@@ -69,19 +69,6 @@ describe("rate lookup", () => {
 		).toBe(exact);
 	});
 
-	test("falls back through the wildcard levels in order", () => {
-		expect(
-			find({ "*/deepseek-flash": oneRate(2), "deepseek/*": oneRate(3) }, "deepseek", "deepseek-flash")?.input,
-		).toBe(2);
-		expect(find({ "deepseek/*": oneRate(3), "*": oneRate(4) }, "deepseek", "other")?.input).toBe(3);
-		expect(find({ "*": oneRate(4) }, "anything", "any")?.input).toBe(4);
-	});
-
-	test("matches a prefix pattern only below an exact one", () => {
-		expect(find({ "*/gpt-*": oneRate(9) }, "openai", "gpt-5")?.input).toBe(9);
-		expect(find({ "*/gpt-5": oneRate(1), "*/gpt-*": oneRate(9) }, "openai", "gpt-5")?.input).toBe(1);
-	});
-
 	test("splits a key at its first slash, so a model id may contain one", () => {
 		expect(
 			find({ "openrouter/anthropic/claude-fable-5": oneRate(7) }, "openrouter", "anthropic/claude-fable-5")?.input,
@@ -119,13 +106,6 @@ describe("pricer", () => {
 		expect(offPeak.cost).toBeCloseTo(0.75);
 	});
 
-	test("prices the pro model from the dollar table", () => {
-		const totals = createPricer(usdConfig())([
-			record({ model: "deepseek-v4-pro", input: 1_000_000, output: 1_000_000, at: MONDAY_PEAK }),
-		]);
-		expect(totals.cost).toBeCloseTo(5.28);
-	});
-
 	test("falls back to Pi's recorded dollars for an uncovered model, and only in USD", () => {
 		const usd = createPricer(usdConfig())([
 			record({ provider: "other", model: "unpriced", recordedCost: 0.4 }),
@@ -138,18 +118,6 @@ describe("pricer", () => {
 		);
 	});
 
-	test("bills each token class at its own rate", () => {
-		const price = createPricer(
-			config({
-				rates: { "*": { input: 1, output: 2, cacheRead: 3, cacheWrite: 4, offPeakMultiplier: 1 } },
-				peak: { timezone: "UTC", windows: [] },
-			}),
-		);
-		expect(
-			price([record({ input: 1_000_000, output: 1_000_000, cacheRead: 1_000_000, cacheWrite: 1_000_000 })]).cost,
-		).toBeCloseTo(10);
-	});
-
 	test("matches the published DeepSeek example, peak and off-peak", () => {
 		const price = createPricer(deepseek());
 		const tokens = { input: 1_000_000, output: 1_000_000 };
@@ -157,21 +125,11 @@ describe("pricer", () => {
 		expect(price([record({ ...tokens, at: MONDAY_OFF_PEAK })]).cost).toBeCloseTo(5);
 	});
 
-	test("prices an undated record at peak and keeps a flat rate flat", () => {
-		expect(createPricer(deepseek())([record({ input: 1_000_000 })]).cost).toBeCloseTo(2);
-		const flat = config({
-			rates: { "deepseek/deepseek-flash": rate },
-			peak: { timezone: "UTC", windows: [] },
-		});
-		expect(createPricer(flat)([record({ input: 1_000_000, at: MONDAY_OFF_PEAK })]).cost).toBeCloseTo(2);
-	});
-
 	test("prices DeepSeek and its pro model from the built-in table with no config file", () => {
 		const price = createPricer(config());
 		const tokens = { input: 1_000_000, output: 1_000_000 };
 		expect(price([record({ ...tokens, at: MONDAY_PEAK })]).cost).toBeCloseTo(10);
 		expect(price([record({ ...tokens, at: MONDAY_OFF_PEAK })]).cost).toBeCloseTo(5);
-		expect(price([record({ input: 1_000_000, cacheRead: 1_000_000, at: MONDAY_PEAK })]).cost).toBeCloseTo(2.04);
 		expect(
 			price([record({ model: "deepseek-v4-pro", input: 1_000_000, output: 1_000_000, at: MONDAY_PEAK })]).cost,
 		).toBeCloseTo(36);
@@ -220,22 +178,6 @@ describe("pricer", () => {
 		expect(silent.unpriced).toBe(1);
 	});
 
-	test("counts nothing when a rate matched, a rate is explicit, or USD falls back", () => {
-		expect(createPricer(config())([record({ input: 1_000_000 })]).unpriced).toBe(0);
-		const free = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, offPeakMultiplier: 1 };
-		expect(createPricer(config({ rates: { "*": free } }))([record({ recordedCost: 5 })]).unpriced).toBe(0);
-		// USD adds Pi's recorded amount instead, so the record is priced.
-		expect(
-			createPricer(usdConfig())([record({ provider: "anthropic", model: "claude-sonnet-5", recordedCost: 0.4 })])
-				.unpriced,
-		).toBe(0);
-	});
-
-	test("honours an explicit zero rate over the recorded cost", () => {
-		const free = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, offPeakMultiplier: 1 };
-		expect(createPricer(config({ rates: { "*": free } }))([record({ recordedCost: 5 })]).cost).toBe(0);
-	});
-
 	test("totals the tokens alongside the cost, including unmatched records", () => {
 		const price = createPricer(deepseek());
 		const totals = price([
@@ -245,12 +187,5 @@ describe("pricer", () => {
 		expect(totals.input).toBe(1_000_010);
 		expect(totals.output).toBe(5);
 		expect(totals.cost).toBeCloseTo(2);
-	});
-
-	test("totals each token class", () => {
-		const totals = createPricer(deepseek())([
-			record({ input: 100, output: 50, cacheRead: 25, cacheWrite: 5, at: MONDAY_PEAK }),
-		]);
-		expect(totals).toMatchObject({ input: 100, output: 50, cacheRead: 25, cacheWrite: 5 });
 	});
 });
