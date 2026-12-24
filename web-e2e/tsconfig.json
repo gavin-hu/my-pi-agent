@@ -5,5 +5,5 @@
     "incremental": false,
     "types": ["bun"]
   },
-  "include": ["fixtures", "pages", "tests", "playwright.config.ts"]
+  "include": ["fixtures", "pages", "shots", "tests", "playwright.config.ts", "playwright.shots.config.ts"]
 }

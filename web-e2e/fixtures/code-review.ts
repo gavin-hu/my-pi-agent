@@ -81,10 +81,19 @@ function fileRows(rel: string, start: number, lines = 0, paired = false, skew = 
 	};
 }
 
+/** One file's real diff lines, for a case or a shot that carries its own content. */
+export interface ReviewFileContent {
+	rel: string;
+	lines: readonly DiffLine[];
+	status?: string;
+}
+
 /** A snapshot's shape a case may move: where a file starts, how tall it is, and how many files. */
 export interface SnapshotOptions {
 	/** The first line of the first file's hunk; default 1. */
 	start?: number;
+	/** Explicit files whose lines replace the generated shape when given. */
+	content?: readonly ReviewFileContent[];
 	/** Append a second file, so a move can cross into it. */
 	second?: boolean;
 	/** One removed row and one added row instead of the context rows: two sides of one change. */
@@ -99,6 +108,30 @@ export interface SnapshotOptions {
 
 /** One snapshot of `files` files, each with a hunk and its body. */
 function reviewSnapshot(fingerprint: string, options: SnapshotOptions = {}): ReviewSnapshot {
+	if (options.content !== undefined) {
+		const files = options.content.map((file) => {
+			const add = file.lines.filter((line) => line.kind === "add").length;
+			const del = file.lines.filter((line) => line.kind === "del").length;
+			return {
+				rel: file.rel,
+				status: file.status ?? "M",
+				add,
+				del,
+				binary: false,
+				truncated: false,
+				lines: [...file.lines],
+			};
+		});
+		return {
+			scope: comparisonOf("branch"),
+			label: "main...HEAD",
+			files,
+			omitted: 0,
+			insertions: files.reduce((sum, file) => sum + file.add, 0),
+			deletions: files.reduce((sum, file) => sum + file.del, 0),
+			fingerprint,
+		};
+	}
 	const start = options.start ?? 1;
 	const count = options.files ?? (options.second ? 2 : 1);
 	const files: ReviewSnapshot["files"] = [];
@@ -155,6 +188,7 @@ export async function mountReviewPage(
 	seed: readonly SeedComment[] = [],
 	fileText: DiffLine[] = [],
 	_lifetime?: { graceMs: number },
+	meta?: { repo?: string; root?: string },
 ): Promise<ReviewPageFixture> {
 	const slot = await codeSlot();
 	const tree = resetCodeRoot();
@@ -181,7 +215,7 @@ export async function mountReviewPage(
 		snapshot: async () => ({ kind: "snapshot" as const, snapshot: reviewSnapshot(fingerprint, shape) }),
 	};
 	const current: ReviewCurrent = {
-		place: () => ({ root: "/tmp/probe", repo: "probe" }),
+		place: () => ({ root: meta?.root ?? "/tmp/probe", repo: meta?.repo ?? "probe" }),
 		reader: () => reader,
 		page: () => store.current(),
 		snapshotOf: () => reader.snapshot(),
