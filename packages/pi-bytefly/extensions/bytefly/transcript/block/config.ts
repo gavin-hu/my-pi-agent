@@ -2,7 +2,7 @@
  * Tuning for the tool-block frame: the rail a result hangs from, and the one role
  * a call line's subject spends.
  *
- * A tool result hangs from the transcript rail (`../chrome.ts`), painted by
+ * A tool result hangs from the transcript rail (`../../chrome.ts`), painted by
  * status. A finished or merely informational result keeps the neutral `faint`
  * rail, so only a running or failed one spends colour. The two file-mutating
  * tools (`edit`, `write`) carry their result on the call body, so that body is
@@ -10,7 +10,7 @@
  */
 
 import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { RAIL_ROLES, type RailStatus } from "../chrome.ts";
+import { RAIL_ROLES, type RailStatus } from "../../chrome.ts";
 
 /** How a tool result reads at a glance; `warn` is the notice's rail. */
 export type BlockStatus = Exclude<RailStatus, "warn">;

@@ -11,10 +11,10 @@
  */
 
 import type { ListCursor } from "@gavin-hu/pi-bytefly/lib/surface/tui/cursor.ts";
-import type { WriteScope } from "../../picker/types.ts";
+import type { WriteScope } from "../../resources/types.ts";
 import { settingMatches, type PanelFilter } from "../filter.ts";
-import type { SettingsSurface } from "../settings-runtime.ts";
-import { SETTING_ROWS, type SettingView } from "../settings.ts";
+import type { SettingsSurface } from "../../settings/runtime.ts";
+import { SETTING_ROWS, type SettingView } from "../../settings/catalogue.ts";
 import { applyEditKey, type EditingState } from "./editing.ts";
 import { NOT_INSTALLED, settingEntries, unserved, type PanelEntry } from "./entries.ts";
 

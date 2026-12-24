@@ -11,7 +11,7 @@ import type { PackageSource } from "@earendil-works/pi-coding-agent";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
 import { withPending, writeFileLabel, type PendingWrite } from "./pending.ts";
-import { getDisplayName, getPackageResourcePattern, getResourcePattern, resourceKey } from "./resources.ts";
+import { getDisplayName, getPackageResourcePattern, getResourcePattern, resourceKey } from "./catalog.ts";
 import {
 	clearProjectPackages,
 	clearProjectTopLevelList,

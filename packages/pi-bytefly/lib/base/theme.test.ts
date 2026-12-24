@@ -9,9 +9,10 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SHIPPED_THEMES, type ThemeDocument, asThemeDocument, ink, inkOn, resolve } from "./theme.ts";
+import { SHIPPED_THEMES, type ThemeDocument, type ThemeFile, asThemeDocument, ink, inkOn, resolve } from "./theme.ts";
 
 /** A palette to resolve against, written the way a theme file writes one. */
 const theme: ThemeDocument = {
@@ -74,13 +75,27 @@ describe("a theme file, narrowed", () => {
 });
 
 describe("the palettes this pack ships", () => {
-	test("names a file for each appearance, and a file off disk answers to each name", () => {
-		const dir = fileURLToPath(new URL("../../themes/", import.meta.url));
-		const files = readdirSync(dir)
-			.filter((file) => file.endsWith(".json"))
-			.map((file) => file.slice(0, -".json".length))
-			.sort();
+	const dir = fileURLToPath(new URL("../../themes/", import.meta.url));
+	const files = readdirSync(dir)
+		.filter((file) => file.endsWith(".json"))
+		.map((file) => file.slice(0, -".json".length))
+		.sort();
+
+	test("names a file for each palette, and the default pair covers both canvases", () => {
 		expect(SHIPPED_THEMES.map((entry) => entry.name).sort()).toEqual(files);
-		expect(SHIPPED_THEMES.map((entry) => entry.appearance).sort()).toEqual(["dark", "light"]);
+		expect(SHIPPED_THEMES.map((entry) => entry.appearance).sort()).toEqual(["dark", "dark", "light"]);
+	});
+
+	test("reads every shipped file as a theme document whose name matches its stem and resolves", () => {
+		for (const name of files) {
+			const file = JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8")) as ThemeFile;
+			const document = asThemeDocument(file);
+			if (!document) throw new Error(`${name}.json is not a theme document`);
+			expect(file.name).toBe(name);
+			expect(["dark", "light"]).toContain(file.appearance);
+			for (const value of [...Object.values(document.colors), ...Object.values(document.export ?? {})]) {
+				expect(resolve(document, value)).toBeDefined();
+			}
+		}
 	});
 });

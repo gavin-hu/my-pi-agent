@@ -14,8 +14,8 @@
  */
 
 import { basename, dirname } from "node:path";
-import { buildEntries, resourceKey } from "../picker/resources.ts";
-import type { ResourceItem, ResourceKind } from "../picker/types.ts";
+import { buildEntries, resourceKey } from "../resources/catalog.ts";
+import type { ResourceItem, ResourceKind } from "../resources/types.ts";
 import type { PanelGroup, PanelModel, PanelRow, SkillInfo } from "./types.ts";
 
 /** The extension directory name a row is filtered by. */

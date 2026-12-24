@@ -10,7 +10,7 @@
  */
 
 import { DefaultPackageManager, getAgentDir, SettingsManager } from "@earendil-works/pi-coding-agent";
-import { isSelf } from "./resources.ts";
+import { isSelf } from "./catalog.ts";
 import type { Discovery, ResolvedResources, ResourceResolver, SettingsStore } from "./types.ts";
 
 /** One settings view: the store to write through and its resolved resources. */

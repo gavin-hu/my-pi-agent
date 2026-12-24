@@ -68,7 +68,7 @@ const ALL_IN_ONE: Publishable = {
 	allInOne: {
 		carries: ["packages/pi-bytefly-code", "packages/pi-bytefly-team", "packages/pi-bytefly-wechat"],
 		description:
-			"The all-in-one: the base pack and its three facets — nineteen extensions, six skills and two themes in one install.",
+			"The all-in-one: the base pack and its three facets — nineteen extensions, six skills and three themes in one install.",
 	},
 };
 

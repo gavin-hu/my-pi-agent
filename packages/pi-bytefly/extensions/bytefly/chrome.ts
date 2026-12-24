@@ -17,7 +17,7 @@
  * contribute nothing — not even the blank row the run would have owned
  * (`assistant-message.js`). Empty is the default, because a turn draws one
  * `Thinking...` per model round-trip and only one of those carries the answer;
- * `extensions/bytefly/working/` is where a reader learns a run is underway.
+ * `extensions/bytefly/composer/working/` is where a reader learns a run is underway.
  */
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";

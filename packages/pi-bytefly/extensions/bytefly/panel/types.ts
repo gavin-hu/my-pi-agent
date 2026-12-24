@@ -7,7 +7,7 @@
  * doctor report, so a row always has a checkbox and a resource behind it.
  */
 
-import type { ResourceItem } from "../picker/types.ts";
+import type { ResourceItem } from "../resources/types.ts";
 
 /** The control center's sections: the two resource lists and the settings list. */
 export type PanelSection = "extensions" | "skills" | "settings";
