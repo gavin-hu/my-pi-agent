@@ -15,6 +15,7 @@
  * page loads only same-origin scripts.
  */
 
+import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";
 import { raw } from "@gavin-hu/pi-bytefly/lib/base/html.ts";
 import { keysSheet, liveBadge, menu, outline, tabTitle } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { tabStrip } from "@gavin-hu/pi-bytefly/lib/surface/page/tabs.ts";
@@ -537,7 +538,12 @@ ${data.canApprove ? approveDialog(data.approval, data.notes.filter((placed) => p
 <script type="module" src="${data.base}/client.js"></script>`;
 	return String(
 		pageFrame({
-			doc: { title: tabTitle(pageName, data.title), css: REVIEW_CSS, base: data.base },
+			doc: {
+				title: tabTitle(pageName, data.title),
+				css: REVIEW_CSS,
+				base: data.base,
+				heading: raw(`<h1 class="sr-only">${escapeHtml(pageName)} — ${escapeHtml(data.title)}</h1>`),
+			},
 			// The review's own widths are below the shell's 860: its band, its notes row and its More
 			// menu are a phone's layout, so the shell's "needs a wider window" sentence would be false.
 			widthWarning: false,
