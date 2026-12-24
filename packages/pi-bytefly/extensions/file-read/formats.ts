@@ -3,22 +3,18 @@
  *
  * The tool handler, the config defaults, the `formats` merge, and the
  * unsupported-file error all derive from `FORMATS`, so a format is a local
- * change: one extractor module plus one entry here. See the README's "Adding a
- * format" section.
+ * change: one extractor module plus one entry here.
  */
 
 import { extname } from "node:path";
 import type { FormatExtractor } from "./extract/file.ts";
-import { extractDocText } from "./extract/doc.ts";
 import { extractDocxText } from "./extract/docx.ts";
-import { extractOdtText } from "./extract/odt.ts";
 import { extractPdfDocument } from "./extract/pdf.ts";
-import { extractRtfText } from "./extract/rtf.ts";
 import { extractXlsxText } from "./extract/xlsx.ts";
 
 export interface ReadFormat {
 	/** Stable id, also the `file-read.formats` key in `bytefly.json` and the output `format`. */
-	id: "pdf" | "docx" | "doc" | "odt" | "rtf" | "xlsx";
+	id: "pdf" | "docx" | "xlsx";
 	/** Human label for messages. */
 	label: string;
 	/** Lower-case extensions, with the dot, that select this format. */
@@ -32,9 +28,6 @@ export interface ReadFormat {
 export const FORMATS = [
 	{ id: "pdf", label: "PDF", extensions: [".pdf"], defaultEnabled: true, extract: extractPdfDocument },
 	{ id: "docx", label: "DOCX", extensions: [".docx"], defaultEnabled: true, extract: extractDocxText },
-	{ id: "doc", label: "DOC", extensions: [".doc"], defaultEnabled: true, extract: extractDocText },
-	{ id: "odt", label: "ODT", extensions: [".odt"], defaultEnabled: true, extract: extractOdtText },
-	{ id: "rtf", label: "RTF", extensions: [".rtf"], defaultEnabled: true, extract: extractRtfText },
 	{ id: "xlsx", label: "XLSX", extensions: [".xlsx"], defaultEnabled: true, extract: extractXlsxText },
 ] as const satisfies readonly ReadFormat[];
 
