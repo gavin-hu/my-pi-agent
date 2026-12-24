@@ -44,8 +44,8 @@ test("walks a card from backlog to done through the shipped gates", { timeout: C
 					steps: [{ toolCall: { name: "card", args: { action: "present", id: "$cards.flow" } } }],
 				},
 				{
-					prompt: "close the finished card",
-					steps: [{ toolCall: { name: "card", args: { action: "close", id: "$cards.flow" } } }],
+					prompt: "show the landed card",
+					steps: [{ toolCall: { name: "card", args: { action: "show", id: "$cards.flow" } } }],
 				},
 			],
 		},
@@ -71,7 +71,10 @@ test("walks a card from backlog to done through the shipped gates", { timeout: C
 			await session.command(`/board sign ${id}`);
 			await session.waitText("spot-checked");
 
-			await session.prompt("close the finished card");
+			await session.command(`/board land ${id}`);
+			await session.waitText("landed");
+
+			await session.prompt("show the landed card");
 			await session.expectText(`#${id}\\s+done.*Export orders as CSV`, { regex: true });
 		},
 	);

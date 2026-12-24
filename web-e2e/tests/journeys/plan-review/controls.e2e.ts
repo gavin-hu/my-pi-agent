@@ -391,15 +391,15 @@ describe("the review's deliberate endings", () => {
 		}
 	});
 
-	test("a clean review saves without asking", async () => {
+	test("a clean review has nothing to save and does not ask", async () => {
 		const local = await mountReview(REVIEW_PAGE);
 		const review = new ReviewPage(await openReview(local.url));
 		try {
 			await review.clickSave();
 			await expect(review.confirmDialog()).toBeHidden();
-			await awaitDoor(review);
-			await expect(review.status()).toHaveText("");
-			await expect(review.liveChip()).toContainText("with Pi");
+			await awaitStatus(review, /Nothing to save/);
+			await expect(review.saveWord()).toHaveText("Save feedback");
+			await expect(review.liveChip()).not.toContainText("with Pi");
 		} finally {
 			await review.close();
 			await local.close();
@@ -476,7 +476,9 @@ describe("the review's deliberate endings", () => {
 		const local = await mountReview(REVIEW_PAGE);
 		const review = new ReviewPage(await openReview(local.url));
 		try {
+			await addComment(review);
 			await review.clickSave();
+			await review.clickConfirmAccept();
 			await awaitDoor(review);
 			await expect(review.save()).toHaveAttribute("title", /Filed into rev/);
 			await expect(review.announce()).toContainText("Filed into rev");

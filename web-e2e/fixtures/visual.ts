@@ -83,6 +83,7 @@ export async function settle(page: Page, theme: VisualTheme): Promise<void> {
 		const view = globalThis as unknown as {
 			document: {
 				documentElement: {
+					getAttribute(name: string): string | null;
 					setAttribute(name: string, value: string): void;
 					style: { setProperty(name: string, value: string): void };
 				};
@@ -99,8 +100,10 @@ export async function settle(page: Page, theme: VisualTheme): Promise<void> {
 		view.sessionStorage?.clear();
 		view.localStorage?.clear();
 		view.localStorage?.setItem("pi-web-theme", appearance);
-		view.document.documentElement.setAttribute("data-theme", appearance);
-		view.document.documentElement.style.setProperty("color-scheme", appearance);
+		const root = view.document.documentElement;
+		const slot = appearance === "light" ? "data-light-palette" : "data-dark-palette";
+		root.setAttribute("data-theme", root.getAttribute(slot) || appearance);
+		root.style.setProperty("color-scheme", appearance);
 		const style = view.document.createElement("style");
 		style.textContent =
 			"*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
