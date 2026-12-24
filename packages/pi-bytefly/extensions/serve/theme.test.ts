@@ -14,7 +14,11 @@ function request(url: string): LoopbackRequest {
 
 function script(): LoopbackReply {
 	return {
-		result: { status: 200, headers: { "Content-Type": "text/javascript; charset=utf-8", "X-Test": "1" }, body: "static" },
+		result: {
+			status: 200,
+			headers: { "Content-Type": "text/javascript; charset=utf-8", "X-Test": "1" },
+			body: "static",
+		},
 	};
 }
 
@@ -25,7 +29,10 @@ describe("the served theme script", () => {
 		reply.afterResponse = () => {
 			after++;
 		};
-		const wrapped = withThemeScript(() => reply, () => "bytefly-warm");
+		const wrapped = withThemeScript(
+			() => reply,
+			() => "bytefly-warm",
+		);
 		const out = await wrapped(request(THEME_JS_PATH));
 		expect(out.result.status).toBe(200);
 		expect(out.result.headers).toEqual(reply.result.headers);
@@ -38,10 +45,13 @@ describe("the served theme script", () => {
 	test("passes every other path through without reading the theme", async () => {
 		let reads = 0;
 		const reply = script();
-		const wrapped = withThemeScript(() => reply, () => {
-			reads++;
-			return "bytefly-warm";
-		});
+		const wrapped = withThemeScript(
+			() => reply,
+			() => {
+				reads++;
+				return "bytefly-warm";
+			},
+		);
 		const out = await wrapped(request("/"));
 		expect(out).toBe(reply);
 		expect(reads).toBe(0);
@@ -64,7 +74,10 @@ describe("the served theme script", () => {
 
 	test("reads the live theme on every /theme.js request and matches a query path", async () => {
 		let setting = "bytefly-warm";
-		const wrapped = withThemeScript(() => script(), () => setting);
+		const wrapped = withThemeScript(
+			() => script(),
+			() => setting,
+		);
 		const warm = await wrapped(request(`${THEME_JS_PATH}?v=1`));
 		expect(warm.result.body).toBe(themeScript(webThemeSlots("bytefly-warm")));
 		setting = "bytefly-light/bytefly-warm";
