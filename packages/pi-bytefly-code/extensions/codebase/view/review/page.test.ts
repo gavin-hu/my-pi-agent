@@ -4,6 +4,7 @@ import type { Review } from "../../comment/store.ts";
 import { comparisonOf } from "../../../../fixtures/review-scope.ts";
 import { REVIEW_PRESETS } from "../../diff/scope.ts";
 import { comparisonLine, renderReviewPage, renderReviewProblem, reviewData } from "./page.ts";
+import { REVIEW_CLIENT_JS } from "./client.ts";
 import { REVIEW_CSS } from "./styles.ts";
 
 /** A two-file snapshot with a hunk, a context row, and a deleted line. */
@@ -72,6 +73,7 @@ function review(overrides: Partial<Review> = {}): Review {
 
 const input = (over: { review?: Review; snapshot?: ReviewSnapshot } = {}) => ({
 	base: "/code/review",
+	pageBase: "/code",
 	repo: "my-pi-agent",
 	root: "/Users/someone/my-pi-agent",
 	token: "tok-123",
@@ -81,6 +83,21 @@ const input = (over: { review?: Review; snapshot?: ReviewSnapshot } = {}) => ({
 });
 
 describe("the review page", () => {
+	test("loads theme, landing and client from the page root while the island keeps the view base", () => {
+		const html = renderReviewPage(input());
+		expect(html).toContain('<html lang="en" data-base="/code">');
+		expect(html).toContain('<script src="/code/theme.js"></script>');
+		expect(html).toContain('<script src="/code/landing.js"></script>');
+		expect(html).toContain('<script src="/code/review.js" defer></script>');
+		expect(html).toContain('"base":"/code/review"');
+		expect(html).not.toContain("/code/review/theme.js");
+		expect(html).not.toContain("/code/review/landing.js");
+	});
+
+	test("takes the review client's request base from the island", () => {
+		expect(REVIEW_CLIENT_JS).toContain("var base = data.base || pageBase();");
+	});
+
 	test("draws every changed file under its own path, with the diff's rows", () => {
 		const html = renderReviewPage(input());
 		expect(html).toContain('data-path="lib/surface/http/mount.ts"');
@@ -417,7 +434,12 @@ describe("the review page", () => {
 	});
 
 	test("a problem page names the reason and offers the way back, in the kit's empty block", () => {
-		const html = renderReviewProblem("/code/review", "No diff to review", 'no base branch found — set "base"');
+		const html = renderReviewProblem({
+			base: "/code/review",
+			pageBase: "/code",
+			title: "No diff to review",
+			message: 'no base branch found — set "base"',
+		});
 		expect(html).toContain("No diff to review");
 		expect(html).toContain("no base branch found");
 		expect(html).toContain('href="/code/review/new"');
