@@ -19,6 +19,7 @@ import { loadServeConfig } from "@gavin-hu/pi-bytefly/lib/host/serve-config.ts";
 import { GLYPHS, setChip, STATUS_KEYS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { createServeRegistry } from "./registry.ts";
+import { withThemeScript } from "./theme.ts";
 
 export default function serve(pi: ExtensionAPI): void {
 	if (!isExtensionEnabled("serve")) return;
@@ -67,7 +68,11 @@ export default function serve(pi: ExtensionAPI): void {
 	pi.events.on(HTTP_MOUNT_CHANNEL, (data) => {
 		const request = data as Partial<MountRequest> | undefined;
 		if (request?.spec === undefined) return;
-		registry.handle(request as MountRequest);
+		const mount = request as MountRequest;
+		registry.handle({
+			...mount,
+			spec: { ...mount.spec, handler: withThemeScript(mount.spec.handler, () => pi.getSettings().theme) },
+		});
 	});
 
 	pi.on("session_start", async (_event, ctx) => {
