@@ -310,7 +310,7 @@ A block's shape is [the rule above](#reading-the-screen);
 what this module spends is its height. Every package fixture's height at 80 columns is a
 ceiling, and an entry that rises is a review decision rather than a gate's. `edit` is the one
 built-in measured, because its diff is the one body this package draws
-(`extensions/bytefly/block/diff.ts`); Pi's other renderers stay unmeasured so a ceiling here
+(`extensions/bytefly/transcript/block/diff.ts`); Pi's other renderers stay unmeasured so a ceiling here
 cannot pin the host's release cadence.
 
 `plainRule` / `titleRule` draw the rule a block or a screen is framed with, and a

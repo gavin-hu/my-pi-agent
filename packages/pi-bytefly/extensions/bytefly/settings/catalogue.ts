@@ -31,7 +31,7 @@ import {
 	MAX_WIP,
 	normalizeTeamConfig,
 } from "@gavin-hu/pi-bytefly/lib/record/board/settings.ts";
-import { countRule, splitList, teammatesRule, type TextRule } from "./settings-rules.ts";
+import { countRule, splitList, teammatesRule, type TextRule } from "./rules.ts";
 import {
 	CURRENCY_DEFAULTS,
 	DEFAULT_BYTEFLY_CONFIG,
@@ -40,7 +40,7 @@ import {
 } from "../footer/price/config.ts";
 import type { CurrencyCode } from "../footer/price/types.ts";
 import { DEFAULT_NOTIFY_CONFIG, normalizeNotifyConfig } from "../notify/config.ts";
-import type { Settings, WriteScope } from "../picker/types.ts";
+import type { Settings, WriteScope } from "../resources/types.ts";
 import { overLimit } from "@gavin-hu/pi-bytefly/lib/base/copy.ts";
 
 /** Where a preference is stored. */
@@ -174,7 +174,7 @@ export const MAX_SETTING_ROWS = 15;
  * Every scope lists every row: the screen is the catalogue, and hiding a
  * row from a scope is how a reader loses the way to reach it. The three rows under
  * Setup are personal-file choices — the two app rows in Pi's `settings.json`, and
- * Currency in `bytefly.json` — so `settings-runtime.ts` refuses a Project write to
+ * Currency in `bytefly.json` — so `settings/runtime.ts` refuses a Project write to
  * them and the screen draws them disabled instead. The list is capped, and the cap
  * with its reason is stated where the screen's height is.
  */
