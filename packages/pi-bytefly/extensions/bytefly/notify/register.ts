@@ -9,9 +9,8 @@
  *   asking for input. A prompt while idle is a command the user typed, so it
  *   does not fire;
  * - a finished background job, announced by the `job` extension on
- *   {@link JOB_FINISHED_CHANNEL}; and a `watch` wake match, announced by the
- *   `watch` extension on {@link WATCH_MATCH_CHANNEL}. The three extensions never
- *   import each other; the bus and its payload are the whole contract.
+ *   {@link JOB_FINISHED_CHANNEL}. The extensions never import each other; the bus
+ *   and its payload are the whole contract.
  *
  * The config is read at `session_start` and the bus subscription is a
  * long-lived resource, so it is created there too and released in an
@@ -19,15 +18,10 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import {
-	JOB_FINISHED_CHANNEL,
-	type JobFinishedEvent,
-	WATCH_MATCH_CHANNEL,
-	type WatchMatchEvent,
-} from "@gavin-hu/pi-bytefly/lib/host/events.ts";
+import { JOB_FINISHED_CHANNEL, type JobFinishedEvent } from "@gavin-hu/pi-bytefly/lib/host/events.ts";
 import { DEFAULT_NOTIFY_CONFIG, loadNotifyConfig } from "./config.ts";
 import { defaultSeams, type NotifySeams, sendNotification } from "./dispatch.ts";
-import { formatInputBody, formatJobBody, formatTurnBody, formatWatchBody, sessionLabel } from "./format.ts";
+import { formatInputBody, formatJobBody, formatTurnBody, sessionLabel } from "./format.ts";
 import type { NotifyConfig } from "./types.ts";
 
 /** Host seams, injected by tests. */
@@ -41,18 +35,6 @@ function isJobFinished(value: unknown): value is JobFinishedEvent {
 	if (!value || typeof value !== "object") return false;
 	const event = value as Partial<JobFinishedEvent>;
 	return typeof event.id === "string" && typeof event.label === "string" && typeof event.status === "string";
-}
-
-/** Narrow an untrusted bus payload to a wake match. */
-function isWatchMatch(value: unknown): value is WatchMatchEvent {
-	if (!value || typeof value !== "object") return false;
-	const event = value as Partial<WatchMatchEvent>;
-	return (
-		typeof event.count === "number" &&
-		typeof event.watcherId === "string" &&
-		typeof event.label === "string" &&
-		typeof event.line === "string"
-	);
 }
 
 /** What the notify capability offers the rest of bytefly. */
@@ -89,10 +71,6 @@ export function registerNotify(pi: ExtensionAPI, deps: NotifyDeps = {}): NotifyH
 			pi.events.on(JOB_FINISHED_CHANNEL, (data) => {
 				if (!config.jobFinished || !isJobFinished(data)) return;
 				fire(formatJobBody(data));
-			}),
-			pi.events.on(WATCH_MATCH_CHANNEL, (data) => {
-				if (!config.matchFound || !isWatchMatch(data)) return;
-				fire(formatWatchBody(data));
 			}),
 		);
 	});

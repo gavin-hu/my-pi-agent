@@ -1,7 +1,7 @@
 /**
  * `pending` — one notice for what the session owes the model.
  *
- * `job`, `watch`, `session-bus` and `code-review` each know when they have
+ * `job`, `session-bus` and `code-review` each know when they have
  * something to say and nothing about the turn: they answer `PENDING_COLLECT_CHANNEL`
  * with what they still owe and mark what a settle names. This extension is the one
  * that asks, merges and sends, so a turn boundary adds one entry rather than four —

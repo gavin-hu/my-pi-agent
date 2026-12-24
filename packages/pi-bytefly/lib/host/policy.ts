@@ -68,7 +68,6 @@ import {
 	SUBAGENT_TOOL,
 	TEAM_TOOL,
 	TODO_TOOL,
-	WATCH_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WORKTREE_TOOL,
@@ -205,7 +204,6 @@ export const EFFECTS: Readonly<Record<string, Effect>> = {
 	[BASH_TOOL]: { class: "process" },
 	[POWERSHELL_TOOL]: { class: "process" },
 	[JOB_TOOL]: { class: "process" },
-	[WATCH_TOOL]: { class: "process" },
 };
 
 /** The class of one tool's default call, or `undefined` for a tool the table does not know. */
@@ -345,7 +343,7 @@ function isSubagentWork(call: unknown): boolean {
  * The classes whose call can have changed a working tree: a writer, and a process started in one.
  *
  * `tree` is `write`, `edit`, `worktree` and the `subagent` tool, whose child is judged by the mode
- * its result publishes; `process` is the shells, `job` and `watch`, where the command may already
+ * its result publishes; `process` is the shells and `job`, where the command may already
  * have run. Every other class lands somewhere else: `none` reads, `session` writes the plan file or
  * the agent directory, `board` writes the board's records, `remote` reaches a third party.
  */
@@ -376,7 +374,7 @@ export function isWork(toolName: string, annotations?: ToolAnnotations, details?
 
 /**
  * Whether a finished call can have written a *file*, rather than merely started something that may
- * have read one. The difference is the `process` class: `bash`, `powershell`, `job` and `watch` are
+ * have read one. The difference is the `process` class: `bash`, `powershell` and `job` are
  * work, and none of them can be told from `rg` by its name, so a run that only started processes is
  * investigation until something else writes.
  */

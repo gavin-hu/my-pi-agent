@@ -56,7 +56,7 @@ function refusal(rawAction: unknown, message: string) {
 const RESULT_ROWS = 8;
 
 const GUIDELINES = [
-	"Use `job start` for long-running or background commands (builds, test suites, servers, watchers) so the turn is not blocked.",
+	"Use `job start` for long-running or background commands (builds, test suites, servers) so the turn is not blocked.",
 	"Poll with `job status`/`job logs`, or use `job wait` when you must have the result before continuing.",
 	"Start a job with `stdin: true` to drive an interactive program.",
 	"Add `wake: true` only when a job finishing should start a turn immediately; otherwise it is reported at the next turn.",
