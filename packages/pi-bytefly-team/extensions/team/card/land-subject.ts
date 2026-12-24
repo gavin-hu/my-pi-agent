@@ -87,7 +87,7 @@ function namedElsewhere(path: string, name: string): string | undefined {
 	const other = extensionOf(path);
 	if (other !== undefined) return other === name ? undefined : other;
 	const top = topOf(path);
-	if (top === undefined || top === "lib" || path === `docs/extensions/${name}.md`) return undefined;
+	if (top === undefined || top === "lib") return undefined;
 	return top;
 }
 
@@ -102,7 +102,7 @@ function namedElsewhere(path: string, name: string): string | undefined {
  * extension. #931 is what the count is for: one corrected docstring in another extension's suite,
  * against three `docs/` paths, landed `merge(wechat)` over a card that changed no wechat
  * behaviour, and a landed sha cannot be repaired. `lib/`, the extension's own page
- * (`docs/extensions/<name>.md`), and a root file never count against it.
+ * and a root file never count against it.
  *
  * The title is next, because a card whose work lives in `lib/` names no extension at all and its
  * title already says which surface it belongs to — `#868` would otherwise land `merge(board)`

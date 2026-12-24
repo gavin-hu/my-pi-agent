@@ -12,7 +12,7 @@ Every line prevents a mistake an agent would otherwise make.
 ### D2
 One instruction, one job, one imperative line.
 - Bad: "Tests, docs, changelog and formatting should all be considered before a reviewer looks."
-- Good: "`bun run check` before you present." / "A behaviour change updates its `docs/` page."
+- Good: "`bun run check` before you present." / "A behaviour change updates its README."
 
 ### D3
 A fact appears only with a source: a command, a path, a package.

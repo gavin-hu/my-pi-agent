@@ -90,7 +90,7 @@ export const LS_TOOL = "ls";
 
 /**
  * The `powershell` tool, which only Windows has. Its commands are not judged — a shell grammar is a
- * table, and this pack's is POSIX (`docs/extensions/capability.md`) — but its *results* are read, so a
+ * table, and this pack's is POSIX — but its *results* are read, so a
  * failure names the install line there as it does here.
  */
 export const POWERSHELL_TOOL = "powershell";

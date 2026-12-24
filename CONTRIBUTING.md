@@ -1,7 +1,7 @@
 # Contributing
 
-`my-pi-agent` is a Pi package of extensions, themes, skills, and shared helpers. The user
-documentation is in [`docs/`](./docs/), which GitHub Pages builds.
+`my-pi-agent` is a Pi package of extensions, themes, skills, and shared helpers. A short
+user-facing overview lives in [`README.md`](./README.md).
 
 ## Before you start
 
@@ -106,8 +106,8 @@ Stage explicit paths; never `git add -A`,
 `git add .`, `git reset --hard`, `git checkout .`, `git clean -fd`, `git stash`, or a
 force-push of `main`.
 
-A file edit and its `git add` never share a parallel tool block —
-[`docs/troubleshooting.md`](./docs/troubleshooting.md) names the symptom.
+A file edit and its `git add` never share a parallel tool block — the edit truncates first, so the
+commit records the file as empty.
 
 ## Commit format
 
@@ -118,8 +118,8 @@ type(scope): summary
 `scope` names the surface a reader looks for, not the module a change happens to live
 in: an extension name whenever one extension owns the change, even if all its code sits
 in `lib/` — a change to the review page reads `codebase`, never `view`. A shared area
-only when no extension owns it: `lib` for kit plumbing several pages consume, `docs` for
-prose no extension owns, `test` for suite scaffolding, `ci` for the workflows. The
+only when no extension owns it: `lib` for kit plumbing several pages consume, `test` for
+suite scaffolding, `ci` for the workflows. The
 changelog bullet takes the same scope, and a release derives it from that title. Keep the summary
 imperative, add a short why-body for a non-trivial change, and use no emojis.
 
@@ -128,44 +128,13 @@ imperative, add a short why-body for a non-trivial change, and use no emojis.
 1. Add the entrypoint to the `pi` manifest of the pack that owns it, and to the root
    [`package.json`](./package.json) beside it.
 2. Write capability suites beside the owning extension under `extensions/<name>/`.
-3. Write `docs/extensions/<name>.md` on the page template below, add its row to
-   `docs/_data/docs.json`, and list it in `docs/extensions/README.md`. Nothing is written
-   beside the code.
-4. Add the extension to the catalog in both entry READMEs — its row is the page's own
-   `docs/_data/docs.json` summary, mirrored in `README.zh-CN.md` — and update
+3. Add the extension to the catalog in both entry READMEs and update
    [`pi-bytefly/lib/host/tool-names.ts`](./packages/pi-bytefly/lib/host/tool-names.ts) if it shares a tool name.
-
-## Writing an extension page
-
-Every extension has one page, `docs/extensions/<name>.md`, listed in
-[`./docs/extensions/README.md`](./docs/extensions/README.md) and written for a reader who
-uses the pack, not for someone changing it. The page keeps the shape below: no contributor
-section, every section present, and no more than 160 lines.
-
-1. `# <name> — <tagline>`, a sentence or three, and the hero image when it has one.
-2. `## What you can do` — a table, `| What you want | What to do |`, one row per thing
-   the reader wants, most-wanted first. Every tool and command the extension registers
-   appears somewhere on the page.
-3. `## Try it` — the shortest path to seeing it work: one or two commands, or a sentence
-   to type, and a link to the tutorial.
-4. `## Reference` — actions, keys, routes, where its state lives in the reader's spelling
-   (`~/.pi/agent/…`), and what it refuses.
-5. `## Limits` (optional) — what it will not do, and the two or three edges a reader hits.
-6. `## Settings` (optional) — the keys they are most likely to change, a link to the
-   configuration reference, and how to switch the extension off.
-7. `## Learn more` — at least one relative link onward.
-
-A flow that needs a walkthrough gets one page in `docs/tutorials/` and a link, rather
-than growing the page into a manual.
 
 ## Adding a packaged skill
 
 A skill is `skills/<name>/SKILL.md` whose frontmatter carries `name` and `description`,
-plus its row in both entry READMEs' skill tables. It ships the reader's page too,
-`docs/skills/<name>.md`, on the template above — a skill registers no tool, so its page
-names `/skill:<name>` and how the skill starts instead of a tool table — listed in
-[`docs/skills/README.md`](./docs/skills/README.md) and in `docs/_data/docs.json`.
-Keep the page set, the template's order, and the 120-line cap.
+plus its row in both entry READMEs.
 
 ## Conventions
 
@@ -213,12 +182,9 @@ so keep them uniform across extensions:
 
 Do not duplicate across these:
 
-- `README.md` — the front door: what the package is, install, the grouped catalog,
-  configuration, and links onward. `README.zh-CN.md` mirrors it section for section; deep
-  docs stay English until a translation owner exists.
-- `docs/` — the site GitHub Pages builds: one walkthrough per flow in `tutorials/`, the
-  concepts no extension owns, and one page per extension and skill on the template above.
-  Its navigation is `docs/_data/docs.json`, so a new page is a row there.
+- `README.md` — the front door: what the package is, install, the grouped catalog, and
+  configuration. `README.zh-CN.md` mirrors it section for section.
+- Each pack's own `README.md` — a short overview of what that package ships and needs.
 - `CONTRIBUTING.md` — this file: the contributor entry point and the release.
 - [`packages/pi-bytefly/lib/README.md`](./packages/pi-bytefly/lib/README.md) and the per-area
   READMEs inside its layers (`base/markdown/`, `record/board/`, `record/team/`,
@@ -253,8 +219,7 @@ root. The job authenticates over OIDC, so no publish token is stored. Read
      entries in `bun.lock`; every name carries the same number. Move the derived `Unreleased`
      entries in [`CHANGELOG.md`](./CHANGELOG.md) under `## [X.Y.Z] - YYYY-MM-DD`, leave
      `[Unreleased]` in place and empty, and repoint the link refs at its foot.
-   - Bump every `@vX.Y.Z` install pin in the same commit — both entry READMEs and
-     [`docs/install.md`](./docs/install.md).
+   - Bump every `@vX.Y.Z` install pin in the same commit — both entry READMEs.
 3. Run `bun run check` — commit as `chore(release): X.Y.Z`, and land the card/branch on
    `main` (merge, push, delete the branch, as in [the branch flow](#branch-flow)).
 4. Tag `main`'s HEAD and push the tag with `main` — one push after the landing, never before it:

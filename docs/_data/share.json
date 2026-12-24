@@ -1,9 +1,0 @@
-{
-  "default": {
-    "image": "/assets/cards/agent-team-hero.png",
-    "width": 2400,
-    "height": 1256,
-    "alt": "A board, a bus, and a seat over the four moves one card makes."
-  },
-  "pages": {}
-}
