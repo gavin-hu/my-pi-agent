@@ -1,0 +1,331 @@
+/**
+ * The palettes this pack ships, held to the floors a reader leans on: contrast on every plane a
+ * palette paints, role separation and colour-vision survival, grounds and syntax that stay apart.
+ *
+ * The arithmetic is `./colour.ts`'s own, so the palette and the suite cannot measure in two
+ * arithmetics. The three shipped files state both their terminal palette and the web token set per
+ * canvas; this suite reads every one of them, for every shipped theme.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { distance, hueGap, ratio, simulate } from "./colour.ts";
+import { asThemeDocument, resolve, type ThemeDocument } from "./theme.ts";
+
+const AA = 4.5;
+const AA_LARGE = 3;
+const SEPARATION = 10;
+const LUMEN_STEP = 1.5;
+const CVD_STEP = 8;
+const PLANE_STEP = 3;
+const GROUND_STEP = 6;
+const SEARCH_STEP = 4;
+const KEYWORD_STEP = 10;
+const NUMBER_STEP = 4;
+
+type InkRole = "text" | "muted" | "dim" | "accent" | "signature" | "success" | "warn" | "danger";
+
+interface Palette {
+	readonly page: string;
+	readonly ink: Readonly<Record<InkRole, string>>;
+	readonly planes: Readonly<{ canvas: string; surface: string; raised: string }>;
+	readonly soft: Readonly<{ success?: string; danger?: string; search?: string }>;
+	readonly onAccent: string;
+	readonly onSignature?: string;
+	readonly insetInteractive?: string;
+	readonly grounds?: Readonly<{ selection: string; search: string }>;
+	readonly searchSoft?: string;
+	readonly keyword?: string;
+	readonly number?: string;
+	readonly hues?: ReadonlyArray<readonly [string, string]>;
+}
+
+interface ShippedTheme {
+	readonly stem: string;
+	readonly appearance: string;
+	readonly document: ThemeDocument;
+	readonly vars: Record<string, string>;
+}
+
+const DIR = fileURLToPath(new URL("../../themes/", import.meta.url));
+const shipped: ShippedTheme[] = readdirSync(DIR)
+	.filter((file) => file.endsWith(".json"))
+	.map((file) => {
+		const stem = file.slice(0, -".json".length);
+		const raw = JSON.parse(readFileSync(join(DIR, file), "utf8")) as {
+			appearance?: unknown;
+			vars?: Record<string, string>;
+		};
+		const document = asThemeDocument(raw);
+		if (document === undefined) throw new Error(`${file} is not a theme document`);
+		const vars = Object.fromEntries(Object.entries(raw.vars ?? {}).map(([key, value]) => [key, value]));
+		return { stem, appearance: typeof raw.appearance === "string" ? raw.appearance : "dark", document, vars };
+	})
+	.sort((one, other) => one.stem.localeCompare(other.stem));
+
+function need(vars: Record<string, string>, key: string): string {
+	const value = vars[key];
+	if (value === undefined) throw new Error(`theme is missing ${key}`);
+	return value;
+}
+
+/** One terminal palette: the vars its `colors` roles resolve through. */
+function terminalOf(theme: ShippedTheme): Palette {
+	const vars = theme.vars;
+	const ink: Record<InkRole, string> = {
+		text: need(vars, "text"),
+		muted: need(vars, "muted"),
+		dim: need(vars, "dim"),
+		accent: need(vars, "accent"),
+		signature: need(vars, "signature"),
+		success: need(vars, "success"),
+		warn: need(vars, "warning"),
+		danger: need(vars, "danger"),
+	};
+	const hue = (token: string): string | undefined => {
+		const value = theme.document.colors[token];
+		if (value === undefined) return undefined;
+		const resolved = resolve(theme.document, value);
+		return typeof resolved === "string" && resolved.startsWith("#") ? resolved : undefined;
+	};
+	const hues: Array<readonly [string, string]> = [];
+	for (const token of ["accent", "mdListBullet", "mdCode", "success", "warning"]) {
+		const colour = hue(token);
+		if (colour !== undefined) hues.push([token, colour]);
+	}
+	return {
+		page: `${theme.stem} terminal`,
+		ink,
+		planes: {
+			canvas: need(vars, "canvas"),
+			surface: need(vars, "canvasSubtle"),
+			raised: need(vars, "canvasRaised"),
+		},
+		soft: {
+			success: need(vars, "successBg"),
+			danger: need(vars, "errorBg"),
+			search: need(vars, "searchBg"),
+		},
+		onAccent: need(vars, "canvas"),
+		grounds: { selection: need(vars, "selectionBg"), search: need(vars, "searchBg") },
+		keyword: need(vars, "syntaxKeyword"),
+		number: need(vars, "syntaxNumber"),
+		hues,
+	};
+}
+
+/** One web palette: a `<appearance>`'s `web-<appearance>-<token>` vars. */
+function webOf(theme: ShippedTheme, appearance: string): Palette | undefined {
+	const prefix = `web-${appearance}-`;
+	const vars = theme.vars;
+	if (vars[`${prefix}canvas`] === undefined) return undefined;
+	const token = (name: string): string => need(vars, `${prefix}${name}`);
+	return {
+		page: `${theme.stem} web ${appearance}`,
+		ink: {
+			text: token("text"),
+			muted: token("muted"),
+			dim: token("dim"),
+			accent: token("accent"),
+			signature: token("signature"),
+			success: token("success"),
+			warn: token("warn"),
+			danger: token("danger"),
+		},
+		planes: { canvas: token("canvas"), surface: token("surface"), raised: token("raised") },
+		soft: {
+			success: token("success-soft"),
+			danger: token("danger-soft"),
+			search: token("search-soft"),
+		},
+		onAccent: token("on-accent"),
+		onSignature: token("on-signature"),
+		insetInteractive: token("inset-interactive"),
+		searchSoft: token("search-soft"),
+		keyword: token("tok-keyword"),
+		number: token("tok-number"),
+	};
+}
+
+const palettes: Palette[] = shipped.flatMap((theme) => {
+	const list: Palette[] = [terminalOf(theme)];
+	for (const appearance of ["dark", "light"]) {
+		const web = webOf(theme, appearance);
+		if (web !== undefined) list.push(web);
+	}
+	return list;
+});
+
+/** The five roles that mean different things, by the ink each is painted in. */
+const ROLE_INK: ReadonlyArray<readonly [role: string, ink: InkRole]> = [
+	["brand", "accent"],
+	["fly", "signature"],
+	["ok", "success"],
+	["warn", "warn"],
+	["stop", "danger"],
+];
+
+/** Pairs a non-colour mark separates instead of a colour, each with its mark. */
+const MARKED: ReadonlyArray<readonly [readonly [string, string], string]> = [
+	[["brand", "fly"], "mark against link text"],
+	[["ok", "warn"], "✓ against !"],
+	[["warn", "stop"], "! against ✕"],
+];
+const waived = new Set(MARKED.map(([pair]) => [...pair].sort().join("|")));
+
+function contrastProblems(palette: Palette): string[] {
+	const problems: string[] = [];
+	const say = (on: string, fg: string, bg: string, floor: number): void => {
+		const got = ratio(fg, bg);
+		if (got < floor) problems.push(`${palette.page}: ${on} is ${got.toFixed(2)}:1, under ${floor}:1`);
+	};
+	for (const [plane, colour] of [
+		["canvas", palette.planes.canvas],
+		["surface", palette.planes.surface],
+		["raised", palette.planes.raised],
+	] as const) {
+		for (const role of ["text", "muted", "dim", "accent", "success", "warn"] as const) {
+			say(`${role} on ${plane}`, palette.ink[role], colour, AA);
+		}
+		say(`danger on ${plane}`, palette.ink.danger, colour, AA_LARGE);
+	}
+	say("on-accent on accent", palette.onAccent, palette.ink.accent, AA);
+	if (palette.onSignature !== undefined)
+		say("on-signature on signature", palette.onSignature, palette.ink.signature, AA);
+	say("canvas on success", palette.planes.canvas, palette.ink.success, AA_LARGE);
+	if (palette.soft.success !== undefined) say("success on success-soft", palette.ink.success, palette.soft.success, AA);
+	if (palette.soft.danger !== undefined)
+		say("danger on danger-soft", palette.ink.danger, palette.soft.danger, AA_LARGE);
+	if (palette.soft.search !== undefined) {
+		say("warn on search paper", palette.ink.warn, palette.soft.search, AA);
+		say("text on search paper", palette.ink.text, palette.soft.search, AA);
+	}
+	if (palette.searchSoft !== undefined) {
+		say("muted on search paper", palette.ink.muted, palette.searchSoft, AA);
+		say("dim on search paper", palette.ink.dim, palette.searchSoft, AA);
+	}
+	if (palette.insetInteractive !== undefined)
+		say("inset-interactive on canvas", palette.insetInteractive, palette.planes.canvas, AA_LARGE);
+	return problems;
+}
+
+function distinctnessProblems(palette: Palette): string[] {
+	const problems: string[] = [];
+	for (let index = 0; index < ROLE_INK.length; index++) {
+		for (let next = index + 1; next < ROLE_INK.length; next++) {
+			const [one, oneInk] = ROLE_INK[index] as readonly [string, InkRole];
+			const [other, otherInk] = ROLE_INK[next] as readonly [string, InkRole];
+			const a = palette.ink[oneInk];
+			const b = palette.ink[otherInk];
+			if (hueGap(a, b) < SEPARATION && ratio(a, b) < LUMEN_STEP) {
+				problems.push(
+					`${palette.page}: ${one} → ${other} is ${hueGap(a, b).toFixed(1)}° and ${ratio(a, b).toFixed(2)}:1 apart`,
+				);
+			}
+			if (waived.has([one, other].sort().join("|"))) continue;
+			for (const kind of ["deutan", "protan"] as const) {
+				const apart = distance(simulate(a, kind), simulate(b, kind));
+				if (apart < CVD_STEP) {
+					problems.push(
+						`${palette.page}: ${one} → ${other} reads ${apart.toFixed(1)} apart to a ${kind === "deutan" ? "deuteranope" : "protanope"}`,
+					);
+				}
+			}
+		}
+	}
+	if (palette.hues !== undefined) {
+		for (let index = 0; index < palette.hues.length; index++) {
+			for (let next = index + 1; next < palette.hues.length; next++) {
+				const [one, a] = palette.hues[index] as readonly [string, string];
+				const [other, b] = palette.hues[next] as readonly [string, string];
+				if (hueGap(a, b) < SEPARATION && ratio(a, b) < LUMEN_STEP) {
+					problems.push(
+						`${palette.page}: categorical ${one} → ${other} is ${hueGap(a, b).toFixed(1)}° and ${ratio(a, b).toFixed(2)}:1 apart`,
+					);
+				}
+			}
+		}
+	}
+	return problems;
+}
+
+function geometryProblems(palette: Palette): string[] {
+	const problems: string[] = [];
+	const say = (label: string, got: number, floor: number): void => {
+		if (got < floor) problems.push(`${palette.page}: ${label} is ${got.toFixed(1)}, under ${floor}`);
+	};
+	say("canvas → surface", distance(palette.planes.canvas, palette.planes.surface), PLANE_STEP);
+	say("surface → raised", distance(palette.planes.surface, palette.planes.raised), PLANE_STEP);
+	if (palette.grounds !== undefined) {
+		say(
+			"selection background → search background",
+			distance(palette.grounds.selection, palette.grounds.search),
+			GROUND_STEP,
+		);
+	}
+	if (palette.searchSoft !== undefined)
+		say("search paper → surface", distance(palette.searchSoft, palette.planes.surface), SEARCH_STEP);
+	if (palette.keyword !== undefined)
+		say("keyword → accent", distance(palette.keyword, palette.ink.accent), KEYWORD_STEP);
+	if (palette.number !== undefined) say("number → warn", distance(palette.number, palette.ink.warn), NUMBER_STEP);
+	return problems;
+}
+
+describe("the palettes this pack ships", () => {
+	test("reads every shipped file as a palette with the roles it paints", () => {
+		expect(palettes.length).toBeGreaterThanOrEqual(3);
+		for (const palette of palettes) {
+			expect(Object.keys(palette.ink), palette.page).toHaveLength(8);
+		}
+	});
+
+	test("keeps every ink at its contrast floor", () => {
+		const problems = palettes.flatMap(contrastProblems);
+		expect(problems, "a shipped palette no longer clears its contrast floor").toEqual([]);
+	});
+
+	test("keeps two roles with different meanings apart, and held through a colour-vision projection", () => {
+		const problems = palettes.flatMap(distinctnessProblems);
+		expect(problems, "two roles a reader must tell apart read as one colour").toEqual([]);
+	});
+
+	test("keeps planes, grounds and syntax a visible step apart", () => {
+		const problems = palettes.flatMap(geometryProblems);
+		expect(problems, "a plane, ground or syntax step is too close to its neighbour").toEqual([]);
+	});
+
+	test("keeps each file's own canvas and its web palette on one palette", () => {
+		const MIRROR: ReadonlyArray<readonly [web: string, terminal: string]> = [
+			["canvas", "canvas"],
+			["surface", "canvasSubtle"],
+			["raised", "canvasRaised"],
+			["border-muted", "borderMuted"],
+			["text", "text"],
+			["muted", "muted"],
+			["dim", "dim"],
+			["accent", "accent"],
+			["signature", "signature"],
+			["sand", "sand"],
+			["success", "success"],
+			["warn", "warning"],
+			["danger", "danger"],
+			["success-soft", "successBg"],
+			["danger-soft", "errorBg"],
+		];
+		const drifted: string[] = [];
+		for (const theme of shipped) {
+			for (const [web, terminal] of MIRROR) {
+				const webValue = theme.vars[`web-${theme.appearance}-${web}`];
+				const termValue = theme.vars[terminal];
+				if (webValue !== termValue) {
+					drifted.push(
+						`${theme.stem}: web-${theme.appearance}-${web} is ${webValue}, terminal ${terminal} is ${termValue}`,
+					);
+				}
+			}
+		}
+		expect(drifted, "a theme file states its terminal and own-canvas web palette differently").toEqual([]);
+	});
+});
