@@ -58,7 +58,7 @@ Claude Code 给你一个检出区、一块屏幕上的一个智能体。基础�
 需要基础包提供的 `serve` 扩展，[安装页](./docs/install.md) 写明了哪些需要它。
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 十九个扩展、六个技能与三个主题。
+pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 十九个扩展、六个技能与四个主题。
 pi install npm:@gavin-hu/pi-bytefly          # 替代品本体：核心闭环、共享库与界面。
 pi install npm:@gavin-hu/pi-bytefly-code     # 把仓库当作页面来浏览、审阅与成图。
 pi install npm:@gavin-hu/pi-bytefly-team     # 看板、卡片与会话之间的邮件，并带上 board-triage 技能。
@@ -81,11 +81,11 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 
 ## 包含内容
 
-十九个扩展、六个随包技能，以及三个主题，按发布它们的包分组。每个包各有一件事要做：
+十九个扩展、六个随包技能，以及四个主题，按发布它们的包分组。每个包各有一件事要做：
 
 | 包 | 它做的事 |
 |---|---|
-| [`@gavin-hu/pi-bytefly`](./docs/packages/pi-bytefly.md) | Claude Code 替代品 —— 核心闭环、共享库、界面，五个技能与三个主题。 |
+| [`@gavin-hu/pi-bytefly`](./docs/packages/pi-bytefly.md) | Claude Code 替代品 —— 核心闭环、共享库、界面，五个技能与四个主题。 |
 | [`@gavin-hu/pi-bytefly-code`](./docs/packages/pi-bytefly-code.md) | 代码浏览、审阅与图谱 —— 仓库即页面。 |
 | [`@gavin-hu/pi-bytefly-team`](./docs/packages/pi-bytefly-team.md) | 看板、卡片与会话总线 —— 多个会话共用一个仓库，并带上 `board-triage` 技能。 |
 | [`@gavin-hu/pi-bytefly-wechat`](./docs/packages/pi-bytefly-wechat.md) | 微信机器人 —— 你自己的微信，一个账号、一个所有者，桥接到实时会话。 |
@@ -128,7 +128,8 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 
 **主题** —— [`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) 是 GitHub 风格的深色调色板，
 [`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) 是其浅色搭档，
-[`bytefly-warm`](./packages/pi-bytefly/themes/bytefly-warm.json) 是模拟 Claude Code 风格的暖色深色调色板，并支持可选的自动
+[`bytefly-warm`](./packages/pi-bytefly/themes/bytefly-warm.json) 是模拟 Claude Code 风格的暖色深色调色板，
+[`bytefly-cool`](./packages/pi-bytefly/themes/bytefly-cool.json) 是以 Nord 极地冰蓝为灵感的冷色调色板，其浅色画布随系统切换，并支持可选的自动
 浅色/深色切换。安装本包不会改变你的主题：通过 `/settings` → **Theme**（或
 `/bytefly settings` → **Theme**）选择，
 或在 Pi 的 `settings.json` 中把 `"theme"` 设为 `"bytefly-light/bytefly-dark"`
