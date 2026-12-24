@@ -121,8 +121,9 @@ describe("the page's one frame", () => {
 		const browse = String(renderPage(viewOf("browse"), "aurora", frame));
 		const review = String(renderPage(viewOf("review"), "probe", frame));
 		for (const html of [browse, review]) {
-			// The identity row says the page, not the drawing: both are the codebase page.
-			expect(html).toContain(">Codebase<");
+			// The identity row says the page, not the drawing: both are the codebase page,
+			// named in the lowercase the kit's product names and tab titles share.
+			expect(html).toContain(">codebase<");
 		}
 		expect(REVIEW.path).toBe("review");
 	});

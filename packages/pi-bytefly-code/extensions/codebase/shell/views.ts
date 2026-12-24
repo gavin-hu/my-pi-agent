@@ -19,7 +19,7 @@ export const CODEBASE = {
 	/** The id the page's tab title and its stream carry. */
 	id: "codebase",
 	/** The word the page prints when it names itself. */
-	label: "Codebase",
+	label: "codebase",
 	/** The prefix the page mounts on the session's one port. */
 	prefix: "/code",
 } as const;

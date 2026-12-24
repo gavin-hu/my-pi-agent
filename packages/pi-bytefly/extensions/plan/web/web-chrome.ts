@@ -58,10 +58,9 @@ export const WEB_CHROME_JS = String.raw`  // The round this page parked on, capt
     var parkedNow = parked && !settled;
     liveBadge.paint(liveBadge.state());
     // The round is Pi's and this page can still be told the revision: the kit's ring turns in the chip's
-    // own mark slot, from the same boolean as the word. A stream that has gone keeps the word and loses
-    // the motion, because a mark turning over a page that can no longer hear the answer is motion that
-    // lies.
-    var working = parkedNow && liveBadge.state() !== "dead";
+    // own mark slot, from the same boolean as the word. Only a live stream turns it, because a mark
+    // turning over a page that can no longer hear the answer is motion that lies.
+    var working = parkedNow && liveBadge.state() === "live";
     var spin = stateEl.querySelector ? stateEl.querySelector(".bf-spin") : null;
     if (spin && spin.classList) spin.classList.toggle("bf-spin--on", working);
   }
