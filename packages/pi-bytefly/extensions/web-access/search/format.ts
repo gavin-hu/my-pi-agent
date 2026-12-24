@@ -7,7 +7,6 @@
  */
 
 import { charLength, truncateChars } from "../text.ts";
-import { providerLabel } from "./registry.ts";
 import type { SearchResponse } from "./schema.ts";
 
 interface FormattedResults {
@@ -17,7 +16,7 @@ interface FormattedResults {
 
 function headerFor(response: SearchResponse): string {
 	if (response.provider === "none") return `No web results for "${response.query}"`;
-	return `${providerLabel(response.provider)} results for "${response.query}"`;
+	return `DuckDuckGo results for "${response.query}"`;
 }
 
 export function formatResults(response: SearchResponse, maxOutputChars: number): FormattedResults {
