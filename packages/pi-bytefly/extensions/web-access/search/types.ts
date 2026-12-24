@@ -1,19 +1,12 @@
 /**
  * Data types for the `web_search` tool of the web-access extension.
  *
- * Plain data only. `SEARCH_PROVIDER_IDS` is the canonical list of backends;
- * `registry.ts` implements one entry per id, and `schema.ts` builds its enum
- * from `SEARCH_PROVIDER_NAMES`, so the three cannot drift apart.
+ * Plain data only. The search backend is DuckDuckGo's keyless Instant Answer API;
+ * the response's `provider` is `duckduckgo`, or `none` when a query returned nothing.
  */
 
-/** Every backend id the registry must implement, in default-preference order. */
-export const SEARCH_PROVIDER_IDS = ["duckduckgo", "searxng", "brave"] as const;
-
-/** A backend id. */
-export type SearchProviderId = (typeof SEARCH_PROVIDER_IDS)[number];
-
-/** The `provider` field of a response: a backend id, or `"none"` for no results. */
-export const SEARCH_PROVIDER_NAMES = [...SEARCH_PROVIDER_IDS, "none"] as const;
+/** The `provider` field of a response: the backend id, or `"none"` for no results. */
+export const SEARCH_PROVIDER_NAMES = ["duckduckgo", "none"] as const;
 
 /** A backend id or the `"none"` no-results marker. */
 export type SearchProviderName = (typeof SEARCH_PROVIDER_NAMES)[number];

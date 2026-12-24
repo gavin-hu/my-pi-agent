@@ -17,10 +17,6 @@ type ScreenSession = typeof import("@gavin-hu/pi-bytefly/lib/surface/tui/screen-
 
 /**
  * The dock screen kit, the entry's one deferral of it.
- *
- * `/jobs` and `/watchers` mount different screens through the same kit, and a second `import()`
- * of it in `watch/commands.ts` would name one module twice for no second load — the registry
- * caches a dynamic import, so both halves share this promise rather than a memo.
  */
 export function loadScreenSession(): Promise<ScreenSession> {
 	return import("@gavin-hu/pi-bytefly/lib/surface/tui/screen-session.ts");

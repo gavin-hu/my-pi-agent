@@ -1,6 +1,6 @@
 /**
  * The capability repair reaches the three surfaces that can run a program: bash and
- * PowerShell directly, and the job/watcher log or match tails whose record reports a
+ * PowerShell directly, and the job log tails whose record reports a
  * completed non-zero exit.
  */
 
@@ -47,17 +47,6 @@ describe("capability repair for background logs", () => {
 		});
 		expect(patch?.content?.[0]?.text).toContain("`ffmpeg` is not installed.");
 		expect(patch?.structuredContent).toEqual(structured);
-	});
-
-	test("repairs a watcher's matches when its command exited 127", () => {
-		const structured = { action: "matches", watch: { exitCode: 127, status: "exited" }, matches: missing };
-		const patch = toolResultHandler()({
-			toolName: "watch",
-			content: [{ type: "text", text: missing }],
-			isError: false,
-			structuredContent: structured,
-		});
-		expect(patch?.content?.[0]?.text).toContain("`ffmpeg` is not installed.");
 	});
 
 	test("leaves a successful or non-127 job result alone", () => {

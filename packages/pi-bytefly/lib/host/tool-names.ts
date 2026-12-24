@@ -90,7 +90,7 @@ export const LS_TOOL = "ls";
 
 /**
  * The `powershell` tool, which only Windows has. Its commands are not judged — a shell grammar is a
- * table, and this pack's is POSIX (`docs/extensions/capability.md`) — but its *results* are read, so a
+ * table, and this pack's is POSIX — but its *results* are read, so a
  * failure names the install line there as it does here.
  */
 export const POWERSHELL_TOOL = "powershell";
@@ -111,9 +111,6 @@ export const GIT_TOOL = "git";
  * name lives here and the actions are the gate's own record.
  */
 export const JOB_TOOL = "job";
-
-/** The `watch` tool, judged as {@link JOB_TOOL} is: its `add` starts a command to tail. */
-export const WATCH_TOOL = "watch";
 
 /**
  * The `card` tool: the collection and one card by id.

@@ -106,7 +106,7 @@ export async function askViaTui(
 		const editor = new Editor(tui, editorTheme(theme));
 
 		// The TUI marks this component focused; forward that to the inline editor so
-		// it emits the hardware cursor marker for IME placement (see docs/tui.md).
+		// it emits the hardware cursor marker for IME placement (see Pi's TUI docs).
 		let componentFocused = false;
 		const syncEditorFocus = (): void => {
 			editor.focused = componentFocused && state.editing;

@@ -27,7 +27,7 @@
  * surface and no `paths` entry can express `~/.pi/agent`. A command under an `execute` card is
  * judged by lane and
  * not by path, because a command's effect is not decidable — and that covers the tools that run one
- * as well as the shell, which is why `job` and `watch` are judged by the action they name; a session
+ * as well as the shell, which is why `job` is judged by the action it names; a session
  * holding no card writes exactly as it always did, because a board must never brick work that is not
  * its own; and a `done` card gates nothing, because what comes after a finished card is `next`'s
  * business.
@@ -58,7 +58,6 @@ import {
 	SUBAGENT_TOOL,
 	TEAM_TOOL,
 	TODO_TOOL,
-	WATCH_TOOL,
 	WEB_FETCH_TOOL,
 	WEB_SEARCH_TOOL,
 	WRITE_TOOL,
@@ -73,7 +72,7 @@ interface JudgedAction {
 	runs: readonly string[];
 	/** The actions that read a job already on the books or clean one up; everything here is allowed. */
 	reads: readonly string[];
-	/** What the refusal calls the work: "a background command", "a watcher". */
+	/** What the refusal calls the work: "a background command", "a git write". */
 	what: string;
 }
 
@@ -90,13 +89,13 @@ const GIT_READS = GIT_VERBS.actions.filter((verb) => GIT_VERBS.kind[verb] === "r
 /**
  * The tools whose action decides whether a call runs a command, and the noun a refusal names.
  *
- * `job`, `watch` and `git` are the three ways to work without `bash`: `job start` spawns a process,
- * `job send` drives its stdin, `watch add` tails a command, and the six `git` writes change the tree,
- * a ref or the remote. Their other actions read a job already on the books, clean one up, or read the
- * repository — `kill`, `clear`, `status`, `log` — and write no tree, so the lane has nothing to say
- * about them. Both lists are here rather than only the reads because a suite walks them against each
- * tool's own verb table: an action added later has to be classified, and the suite fails until it is.
- * Exported so a surface walk can hold the table against the registered tools.
+ * `job` and `git` are the two ways to work without `bash`: `job start` spawns a process,
+ * `job send` drives its stdin, and the six `git` writes change the tree, a ref or the remote.
+ * Their other actions read a job already on the books, clean one up, or read the repository —
+ * `kill`, `clear`, `status`, `log` — and write no tree, so the lane has nothing to say about them.
+ * Both lists are here rather than only the reads because a suite walks them against each tool's own
+ * verb table: an action added later has to be classified, and the suite fails until it is. Exported so
+ * a surface walk can hold the table against the registered tools.
  */
 export const ACTION_JUDGED: Record<string, JudgedAction> = {
 	[JOB_TOOL]: {
@@ -104,7 +103,6 @@ export const ACTION_JUDGED: Record<string, JudgedAction> = {
 		reads: ["list", "status", "logs", "kill", "wait", "clear"],
 		what: "a background command",
 	},
-	[WATCH_TOOL]: { runs: ["add"], reads: ["list", "status", "matches", "logs", "stop", "clear"], what: "a watcher" },
 	[GIT_TOOL]: { runs: GIT_WRITES, reads: GIT_READS, what: "a git write" },
 };
 
@@ -124,7 +122,7 @@ export type Verdict =
 	| { judge: "command"; what: string }
 	/** `subagent`: judged by whether the call can be pinned read-only. */
 	| { judge: "subagent" }
-	/** `job` and `watch`: judged by the action the call names. */
+	/** `job` and `git`: judged by the action the call names. */
 	| { judge: "action"; action: JudgedAction }
 	/** Not the lane's business, for the reason stated. */
 	| { exempt: string };
@@ -150,7 +148,6 @@ export const TOOL_LANES: Record<string, Verdict> = {
 	[POWERSHELL_TOOL]: { judge: "command", what: "a PowerShell command" },
 	[SUBAGENT_TOOL]: { judge: "subagent" },
 	[JOB_TOOL]: { judge: "action", action: ACTION_JUDGED[JOB_TOOL] },
-	[WATCH_TOOL]: { judge: "action", action: ACTION_JUDGED[WATCH_TOOL] },
 
 	[CARD_TOOL]: { exempt: CARD_DOOR },
 	[TEAM_TOOL]: { exempt: CARD_DOOR },

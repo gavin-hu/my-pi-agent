@@ -1,6 +1,6 @@
 /**
  * A scrollable text pane: the log tail a job screen opens, the match list a
- * watcher screen opens.
+ * job screen opens.
  *
  * Both screens embed the same pane — an open row's id, a buffer of already
  * sanitized lines, a scroll offset that follows the tail until the user scrolls

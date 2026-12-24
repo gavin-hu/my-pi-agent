@@ -2,11 +2,11 @@
  * The capability gate: the one place a program-shaped call is refused, and a missing program is asked
  * about instead of being rewritten.
  *
- * Three surfaces can run a program — `bash`'s `command`, `job`'s `start`, and `watch`'s `add` — so the
- * gate reads one field per tool and judges all three with one function. That is also why this is a hook
- * rather than a shadowed `bash`: a shadow sees only calls to the tool named `bash`, while `job` and
- * `watch` spawn through their own seam, `subagent` starts a child `pi`, and codemode and MCP calls
- * arrive nested. Every one of those is a `tool_call`, and only a hook sees five of five.
+ * Two surfaces can run a program — `bash`'s `command` and `job`'s `start` — so the
+ * gate reads one field per tool and judges both with one function. That is also why this is a hook
+ * rather than a shadowed `bash`: a shadow sees only calls to the tool named `bash`, while `job`
+ * spawns through its own seam, `subagent` starts a child `pi`, and codemode and MCP calls
+ * arrive nested. Every one of those is a `tool_call`, and only a hook sees all four.
  *
  * The rule is hard on programs and soft on substitution. Refusing `cat f.ts` to force `read` would put
  * a wall on every read, so what is refused is the *form* — code as an argument, a file written in
@@ -24,7 +24,7 @@ import { resolve, sep } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { retainNewest } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
-import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL, WATCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { BASH_TOOL, JOB_TOOL, POWERSHELL_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { type Failure, repair } from "./missing.ts";
 import { refusal } from "./packet.ts";
 import { contractText, environmentLine, hintFor } from "./register.ts";
@@ -86,25 +86,23 @@ export default function capability(pi: ExtensionAPI): void {
 		// PowerShell's commands are not judged — its grammar is a second table, and this pack's is the
 		// POSIX one — but its results are read, so a failure on Windows is answered like one here.
 		const isShell = event.toolName === BASH_TOOL || event.toolName === POWERSHELL_TOOL;
-		const isBackground = event.toolName === JOB_TOOL || event.toolName === WATCH_TOOL;
+		const isBackground = event.toolName === JOB_TOOL;
 		if (!isShell && !isBackground) return undefined;
 		const text = event.content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
 		let exitCode = exitCodeOf(event.structuredContent);
 		let isError = event.isError;
 		if (isBackground) {
-			// A background command reports its own exit in the job/watcher record; only its log or
-			// match tail is shell output, and the record's non-zero exit is what marks a failure.
+			// A background command reports its own exit in the job record; only its log tail is
+			// shell output, and the record's non-zero exit is what marks a failure.
 			const details = event.structuredContent as
 				| {
 						action?: unknown;
 						job?: { exitCode?: unknown } | null;
-						watch?: { exitCode?: unknown } | null;
 				  }
 				| undefined;
 			const action = typeof details?.action === "string" ? details.action : "";
-			const readsOutput = action === "logs" || (event.toolName === WATCH_TOOL && action === "matches");
-			if (!readsOutput) return undefined;
-			const record = event.toolName === JOB_TOOL ? details?.job : details?.watch;
+			if (action !== "logs") return undefined;
+			const record = details?.job;
 			if (typeof record?.exitCode !== "number") return undefined;
 			exitCode = record.exitCode;
 			isError = event.isError || record.exitCode !== 0;
@@ -160,13 +158,12 @@ export default function capability(pi: ExtensionAPI): void {
 	});
 }
 
-/** The command a call would run, per tool: `bash`'s command, and the two that start one. */
+/** The command a call would run, per tool: `bash`'s command and `job start`'s. */
 export function commandOf(toolName: string, input: unknown): string | undefined {
 	const fields = input as { command?: unknown; action?: unknown } | undefined;
-	if (toolName !== BASH_TOOL && toolName !== JOB_TOOL && toolName !== WATCH_TOOL) return undefined;
+	if (toolName !== BASH_TOOL && toolName !== JOB_TOOL) return undefined;
 	if (toolName === BASH_TOOL) return typeof fields?.command === "string" ? fields.command : undefined;
-	const starts = toolName === JOB_TOOL ? "start" : "add";
-	if (fields?.action !== starts) return undefined;
+	if (fields?.action !== "start") return undefined;
 	return typeof fields.command === "string" ? fields.command : undefined;
 }
 

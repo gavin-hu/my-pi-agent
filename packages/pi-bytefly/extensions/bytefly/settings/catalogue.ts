@@ -13,7 +13,7 @@
  * while a shorter terminal scrolls the list rather than the frame. Everything else stays
  * `bytefly.json` — a table (`price.rates`), a schedule
  * (`price.peak`), and the tuning numbers and labels this screen deliberately does
- * not carry — documented in `docs/configuration.md` and reachable from the JSON
+ * not carry — documented in the loader modules and reachable from the JSON
  * pane of any row whose section is still on the list.
  *
  * Two sections have a normalizer here, so the screen shows what the notifier and
@@ -166,7 +166,7 @@ const AUTHORITY: readonly SettingOption[] = [
  * next preference arrives by displacing one, which is the decision the screen's shortness asks
  * for rather than a line nobody re-read.
  */
-export const MAX_SETTING_ROWS = 15;
+export const MAX_SETTING_ROWS = 14;
 
 /**
  * The catalogue, in screen order.
@@ -233,7 +233,7 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		id: "notify.enabled",
 		group: "Notifications",
 		label: "Desktop notifications",
-		description: "The master switch for OS notifications; with it off, none of the four below is raised.",
+		description: "The master switch for OS notifications; with it off, none of the three below is raised.",
 		source: "bytefly",
 		kind: "boolean",
 		fallback: "false",
@@ -269,25 +269,13 @@ export const SETTING_ROWS: readonly SettingDescriptor[] = [
 		id: "notify.jobFinished",
 		group: "Notifications",
 		label: "When a job ends",
-		description: "Raise a notification when a background job or a watcher settles.",
+		description: "Raise a notification when a background job settles.",
 		source: "bytefly",
 		kind: "boolean",
 		fallback: "true",
 		json: "boolean",
 		options: ON_OFF,
 		config: { section: "notify", path: ["jobFinished"] },
-	},
-	{
-		id: "notify.matchFound",
-		group: "Notifications",
-		label: "When a watcher matches",
-		description: "Raise a notification when a watched pattern appears, once the agent is idle.",
-		source: "bytefly",
-		kind: "boolean",
-		fallback: "true",
-		json: "boolean",
-		options: ON_OFF,
-		config: { section: "notify", path: ["matchFound"] },
 	},
 	{
 		id: "job.wakeOnFinish",

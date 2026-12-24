@@ -30,7 +30,7 @@ export const PENDING_SETTLE_CHANNEL = "my-pi-agent/pending-settle";
  * now, as one counted line for the model and the rows the drawer draws.
  *
  * `count` is the number of outcomes, which is not `rows.length` — a source may cap
- * its rows (`watch` at 20, `code-review` at 5) and still owe more. `ids` is what
+ * its rows (`code-review` at 5) and still owe more. `ids` is what
  * {@link PENDING_SETTLE_CHANNEL} echoes back, so a source marks exactly what a send
  * said and nothing it did not.
  */
@@ -51,7 +51,7 @@ export interface PendingBurst {
 	bodies?: readonly string[];
 	/**
 	 * Whether this burst asked to raise a turn. The opt-in belongs to the outcome — a
-	 * `wake` job, a `wake` watcher, a `wake` inbox — so it travels with it rather than
+	 * `wake` job, a `wake` inbox — so it travels with it rather than
 	 * being a rule the drain invents.
 	 */
 	wake?: boolean;
@@ -94,30 +94,6 @@ export const JOB_FINISHED_CHANNEL = "my-pi-agent/job-finished";
  * job never appears on this channel.
  */
 export type FinishedJobStatus = "exited" | "failed" | "killed" | "unknown";
-
-/** EventBus channel: a `watch` wake match fired while the agent was idle. */
-export const WATCH_MATCH_CHANNEL = "my-pi-agent/watch-match";
-
-/**
- * Payload on {@link WATCH_MATCH_CHANNEL}: what a wake match saw.
- *
- * Emitted by `watch` and consumed by bytefly's notify capability, so the two can
- * agree on an alert without `watch` learning about delivery methods. The line is
- * **raw** — the matched text is arbitrary file or process output — and the
- * consumer sanitizes it before it reaches a notification, exactly as it does for a
- * job label. `count` covers the whole wake cycle, so one notification can say how
- * many lines matched while the body describes the newest one.
- */
-export interface WatchMatchEvent {
-	/** How many matches were pending when the wake fired. */
-	count: number;
-	/** The watcher that matched, e.g. `w3`. */
-	watcherId: string;
-	/** Its label, e.g. `build`. */
-	label: string;
-	/** The newest matched line, unsanitized. */
-	line: string;
-}
 
 /** EventBus channel: one subagent run finished (a child `pi` process exited). */
 export const SUBAGENT_FINISHED_CHANNEL = "my-pi-agent/subagent-finished";

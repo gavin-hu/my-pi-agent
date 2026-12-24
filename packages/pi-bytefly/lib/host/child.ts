@@ -1,12 +1,12 @@
 /**
  * A spawned command's lifecycle: spawn, tree-kill, escalate, and drain.
  *
- * A `job` or a `watch` command source is a process whose merged stdout and
+ * A `job` command source is a process whose merged stdout and
  * stderr feed its owner. This module owns the process side only — the spawn, the
  * SIGTERM → SIGKILL grace, and the shutdown drain — over the injected `SpawnFn`
  * and `KillTreeFn` seams, so each owner keeps its own status, repaint, and clock.
  * The escalation has one body and one default (`KILL_GRACE_MS`); each owner passes
- * its configured grace, so `job` escalates at its `killGraceMs` and `watch` at its
+ * its configured grace, so `job` escalates at its `killGraceMs`.
  * own, and neither re-implements the SIGTERM → SIGKILL step.
  *
  * Value-only: the child handle and its escalation timer live on the caller's
@@ -46,7 +46,7 @@ export interface ChildSink {
 	onData(chunk: Buffer): void;
 	/**
 	 * The child closed or failed to spawn. The sink owns the status, because only
-	 * it knows whether the job or watcher was still running when that happened.
+	 * it knows whether the job was still running when that happened.
 	 */
 	onSettled(outcome: ChildOutcome): void;
 }

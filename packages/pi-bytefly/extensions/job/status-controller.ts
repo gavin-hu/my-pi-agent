@@ -1,5 +1,5 @@
 /**
- * The footer status chips `job` publishes: one controller, two halves.
+ * The footer status chips `job` publishes.
  *
  * A controller remembers the last context it was attached to, repaints the keys
  * it owns, clears them when its feature is disabled, and never throws: a
@@ -7,9 +7,7 @@
  * text instead.
  *
  * The chips themselves are the caller's: it supplies the keys, the counts, and
- * the roles, so the jobs screen and the watch screen share the controller but not
- * their vocabulary. One extension reached it, so it lives in that extension
- * (#1696).
+ * the roles. One extension reached it, so it lives in that extension (#1696).
  * Value-only: the per-caller state lives in this closure, never in the module.
  */
 

@@ -88,7 +88,7 @@ describe("plan mode's tiers", () => {
 describe("the records plan mode refuses", () => {
 	test("refuses every shell outright, powershell and bash alike", () => {
 		const policy = plan();
-		for (const name of ["powershell", "bash", "job", "watch"]) {
+		for (const name of ["powershell", "bash", "job"]) {
 			expect(policy.verdict(name).tier, name).toBe("deny");
 			expect(policy.allows(name), name).toBe(false);
 		}

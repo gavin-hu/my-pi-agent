@@ -32,12 +32,12 @@ describe("pendingText", () => {
 
 	test("a body is shown only where a source gave one, after every count line", () => {
 		const content = pendingText([
-			burst({ source: "watch", headline: "1 watched line matched", expand: "`watch matches w3`", at: 0 }),
+			burst({ source: "code-review", headline: "1 review comment", expand: "`code_review`", at: 0 }),
 			burst({ source: "session-bus", headline: "1 handoff", expand: "`team read`", bodies: ["#1176 is yours"] }),
 		]);
 		expect(content?.split("\n")).toEqual([
 			PENDING_CONTEXT_MARKER,
-			"- watch: 1 watched line matched — `watch matches w3`",
+			"- code-review: 1 review comment — `code_review`",
 			"- session-bus: 1 handoff — `team read`",
 			"> #1176 is yours",
 		]);
@@ -47,11 +47,11 @@ describe("pendingText", () => {
 		const content = pendingText([
 			burst({ source: "job", at: 30 }),
 			burst({ source: "session-bus", at: 10 }),
-			burst({ source: "watch", at: 20 }),
+			burst({ source: "code-review", at: 20 }),
 		]);
 		expect(content?.split("\n").slice(1)).toEqual([
 			"- session-bus: 1 background job finished — `job logs <id>`",
-			"- watch: 1 background job finished — `job logs <id>`",
+			"- code-review: 1 background job finished — `job logs <id>`",
 			"- job: 1 background job finished — `job logs <id>`",
 		]);
 	});
@@ -80,7 +80,7 @@ describe("pendingText", () => {
 		const content = pendingText([
 			burst({ source: "job", bodies: ["a", "b", "c"] }),
 			burst({ source: "session-bus", at: 2, bodies: ["d"] }),
-			burst({ source: "watch", at: 3 }),
+			burst({ source: "code-review", at: 3 }),
 		]);
 		const bodies = (content ?? "").split("\n").filter((line) => line.startsWith("> "));
 		expect(bodies).toEqual(["> a", "> d", "> b"]);
@@ -131,11 +131,11 @@ describe("pendingDetails", () => {
 	test("the rows carry their source and the title counts what is owed, not what is drawn", () => {
 		const details = pendingDetails([
 			burst({ source: "job", count: 24, at: 2, rows: [{ label: "j1 build", severity: "ok" }] }),
-			burst({ source: "watch", count: 4, at: 1, rows: [{ label: "w3 (build): ok" }] }),
+			burst({ source: "code-review", count: 4, at: 1, rows: [{ label: "r1 (build): ok" }] }),
 		]);
 		expect(details?.source).toBe("pending");
 		expect(details?.title).toBe("2 sources, 28 pending");
-		expect(details?.items?.map((item) => item.label)).toEqual(["watch: w3 (build): ok", "job: j1 build"]);
+		expect(details?.items?.map((item) => item.label)).toEqual(["code-review: r1 (build): ok", "job: j1 build"]);
 		// A row's own severity is left to the drawer, which paints by it.
 		expect(details?.items?.at(-1)?.severity).toBe("ok");
 	});
@@ -150,9 +150,9 @@ describe("pendingDetails", () => {
 		const rows = Array.from({ length: 8 }, (_, index) => ({ label: `j${index}` }));
 		const details = pendingDetails([
 			burst({ source: "job", count: 8, rows }),
-			burst({ source: "watch", count: 0, at: 9, rows: [{ label: "reporting failed", severity: "bad" }] }),
+			burst({ source: "code-review", count: 0, at: 9, rows: [{ label: "reporting failed", severity: "bad" }] }),
 		]);
-		expect(details?.items?.[0]).toEqual({ label: "watch: reporting failed", severity: "bad" });
+		expect(details?.items?.[0]).toEqual({ label: "code-review: reporting failed", severity: "bad" });
 	});
 
 	test("nothing owed has no details either", () => {

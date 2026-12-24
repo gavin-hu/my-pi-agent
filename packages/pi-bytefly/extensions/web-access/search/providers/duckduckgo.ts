@@ -1,21 +1,19 @@
 /**
- * DuckDuckGo search provider — the keyless default, Instant Answer JSON API.
+ * DuckDuckGo search — the keyless Instant Answer JSON API.
  *
  * `https://api.duckduckgo.com/?q=…&format=json&no_html=1&skip_disambig=1` is an
  * official, keyless JSON endpoint returning a direct answer and related topics.
- * It is deliberately the fallback for when nothing else is configured.
  *
  * Honest limitation: the Instant Answer API is not a general web-results list —
  * it has no pagination and no "blue links". Many queries return only an answer,
- * or nothing. Full result lists come from the SearXNG or Brave providers.
+ * or nothing.
  */
 
 import { stripTagsAndDecode } from "../../html.ts";
 import type { HttpRunner } from "../../http.ts";
 import type { WebSearchConfig } from "../config.ts";
 import { asRecord, asString, collectResults, requestJson } from "../json.ts";
-import type { ProviderResult, SearchProvider } from "../provider.ts";
-import type { SearchRequest } from "../types.ts";
+import type { SearchRequest, SearchResult } from "../types.ts";
 
 const IA_ENDPOINT = "https://api.duckduckgo.com/";
 
@@ -51,11 +49,11 @@ export function splitTitleAndSnippet(raw: string): { title: string; snippet: str
 }
 
 /** Turn an Instant Answer response into an answer plus de-duplicated results. */
-export function parseDuckDuckGo(json: unknown, maxResults: number): ProviderResult {
+export function parseDuckDuckGo(json: unknown, maxResults: number): { answer: string; results: SearchResult[] } {
 	const data = asRecord(json);
 	const answer = [asString(data.Answer), asString(data.AbstractText), asString(data.Definition)].find(Boolean) ?? "";
 
-	// `Results` first, then flattened `RelatedTopics`, preserving provider order.
+	// `Results` first, then flattened `RelatedTopics`, preserving API order.
 	const entries: unknown[] = Array.isArray(data.Results) ? [...data.Results] : [];
 	const walk = (entry: unknown) => {
 		const record = asRecord(entry);
@@ -81,8 +79,7 @@ export async function searchDuckDuckGo(
 	config: WebSearchConfig,
 	http: HttpRunner,
 	signal: AbortSignal | undefined,
-	_apiKey?: string,
-): Promise<ProviderResult> {
+): Promise<{ answer: string; results: SearchResult[] }> {
 	const url = buildDuckDuckGoUrl(request.query);
 	const parsed = await requestJson(
 		http,
@@ -96,13 +93,3 @@ export async function searchDuckDuckGo(
 	);
 	return parseDuckDuckGo(parsed, request.maxResults);
 }
-
-export const duckDuckGoProvider: SearchProvider = {
-	id: "duckduckgo",
-	label: "DuckDuckGo",
-	// Keyless and always available, so it is the provider of last resort.
-	isConfigured: () => true,
-	async search(ctx) {
-		return searchDuckDuckGo(ctx.request, ctx.config, ctx.http, ctx.signal, ctx.apiKey);
-	},
-};

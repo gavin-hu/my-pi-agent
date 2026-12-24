@@ -65,8 +65,7 @@ const TAKEOVERS = 2;
  *
  * Named for the root it guards rather than for the board that first needed it. The name changed
  * with the root, so an outdated pane holding the old name does not exclude this one: the upgrade is
- * a restart of every pane, which is what this package says about any release that moves a store
- * (`docs/troubleshooting.md`).
+ * a restart of every pane, which is what this package says about any release that moves a store.
  */
 export const RECORD_LOCK_NAME = ".lock-team";
 

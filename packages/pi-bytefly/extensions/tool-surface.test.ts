@@ -15,8 +15,6 @@ import { registerTools as registerWorktreeTools } from "./git/worktree/tools.ts"
 import { registerTools as registerGoalTools } from "./goal/tools.ts";
 import type { GoalRuntime } from "./goal/runtime.ts";
 import { registerTools as registerJobTools } from "./job/tools.ts";
-import { registerTools as registerWatchTools } from "./job/watch/tools.ts";
-import type { WatchRuntime } from "./job/watch/runtime.ts";
 import type { JobsRuntime } from "./job/types.ts";
 import { registerTools as registerMemoryTools } from "./memory/tools.ts";
 import type { MemoryRuntime } from "./memory/runtime.ts";
@@ -65,13 +63,12 @@ const EXPECTED_TOOLS = [
 	"read_doc",
 	"subagent",
 	"todo",
-	"watch",
 	"web_fetch",
 	"web_search",
 	"worktree",
 ] as const;
 
-const ACTION_TOOLS = ["git", "job", "memory", "plan", "watch", "worktree"] as const;
+const ACTION_TOOLS = ["git", "job", "memory", "plan", "worktree"] as const;
 
 const VALID_EXPOSURES = new Set(["codemode", "model-only", "deferred", "hidden"]);
 
@@ -109,7 +106,6 @@ function captureTools(): CapturedTool[] {
 	registerPlanTools(pi, { plans: {} } as unknown as PlanRuntime, { web: {} as unknown as PlanWebReview });
 	registerQuestionTools(pi);
 	registerJobTools(pi, {} as unknown as JobsRuntime);
-	registerWatchTools(pi, {} as unknown as WatchRuntime);
 	registerMemoryTools(pi, {} as unknown as MemoryRuntime);
 	registerGitTool(pi);
 	registerWorktreeTools(pi);
