@@ -171,6 +171,30 @@ describe("web components", () => {
 		expect(WEB_COMPONENTS_CSS).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
 		expect(WEB_COMPONENTS_CSS).not.toContain("rgba(");
 	});
+
+	test("moves primary actions off the mark violet onto the accent", () => {
+		expect(WEB_COMPONENTS_CSS).toContain(
+			".bf-btn--primary{background:var(--accent);box-shadow:none;color:var(--on-accent);font-weight:var(--fw-bold)}",
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(
+			'.bf-thinking__level[aria-current="true"]{background:var(--accent);box-shadow:none;color:var(--on-accent);font-weight:var(--fw-extrabold)}',
+		);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-gauge__cells{color:var(--accent);font-variant-numeric:tabular-nums}");
+		// The mark violet still paints the fly and the brand line, never a solid action or state fill.
+		expect(WEB_COMPONENTS_CSS).not.toMatch(/background:var\(--signature\)/);
+	});
+
+	test("keeps the current thinking pill's label over its level ink", () => {
+		expect(WEB_COMPONENTS_CSS.indexOf('.bf-thinking__level[aria-current="true"]{')).toBeGreaterThan(
+			WEB_COMPONENTS_CSS.indexOf('.bf-thinking__level[data-level="max"]{'),
+		);
+	});
+
+	test("leaves the shared focus ring on inputs, with the field rule as the one exception", () => {
+		expect(WEB_COMPONENTS_CSS).not.toMatch(/\.bf-input\{[^}]*outline:none/);
+		expect(WEB_COMPONENTS_CSS).not.toMatch(/\.bf-dialog__input\{[^}]*outline:none/);
+		expect(WEB_COMPONENTS_CSS).toContain(".bf-field .bf-input:focus-visible{outline:none}");
+	});
 });
 
 describe("web layout", () => {

@@ -63,7 +63,7 @@ deuteranope or protanope projection unless the pair is marked with the glyph tha
 never a status ink as a background without its own `--on-accent` ink or `--tick` glyph. The syntax inks (`--tok-*`: keyword, string, number) are a second registry and carry no meaning —
 a token is a token, so a colour a reader cannot name costs nothing there. The mark is the first
 registry's special case: it is the fly on the byte, a violet that is never body text, never a status,
-never a fill behind words. A `MARKED` row is a record rather than a
+never a fill behind words, never an action's fill. A `MARKED` row is a record rather than a
 permission: each names the mark doing the work, so a role added later has to answer the same question.
 
 Each theme file states these web tokens directly as `web-<appearance>-*` vars, so a palette can
