@@ -307,7 +307,7 @@ describe("the palettes this pack ships", () => {
 			["dim", "dim"],
 			["accent", "accent"],
 			["signature", "signature"],
-			["sand", "sand"],
+			["sand", "human"],
 			["success", "success"],
 			["warn", "warning"],
 			["danger", "danger"],
