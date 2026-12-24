@@ -194,13 +194,16 @@ describe("the served page", () => {
 		await expect(board.laneHeading("backlog")).toHaveAttribute("aria-label", "Backlog, 1 of 2");
 
 		// The round's columns count themselves the same way, each in its own noun. They sit in two hosts now —
-		// the band and the roster sheet — and both are always filled, so no tab hides one.
+		// the band's caption on the page and the roster sheet's Agents section heading in its dialog — and
+		// both are always filled, so no tab hides one.
 		await board.filter("");
 		await expect(board.rows("backlog")).toHaveCount(2);
 		const captions = await board.sectionCaptions();
 		// The page carries more sections than it once did (the queue and the desk's columns), so each caption
 		// is found by its name.
-		expect(captions.some((caption) => /^Agents, \d+ agents?$/.test(caption))).toBe(true);
+		expect(captions.some((caption) => /^Agents, \d+ agents?$/.test(caption))).toBe(false);
+		const headings = await board.sectionHeadingLabels();
+		expect(headings.some((label) => /^agents, \d+ agents?$/.test(label))).toBe(true);
 		// The band is titled for its reader, and this page's session holds no seat: the caption is the plain one.
 		expect(captions.some((caption) => /^Waiting, \d+ asks?$/.test(caption))).toBe(true);
 		// This bus holds no mail, so the desk draws no caption at all: it says so in its own words, and a

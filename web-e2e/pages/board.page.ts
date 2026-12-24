@@ -1115,6 +1115,18 @@ export class BoardPage {
 			);
 	}
 
+	/** Every dialog section heading's spoken aria-label: the roster's Agents section is one of them. */
+	async sectionHeadingLabels(): Promise<string[]> {
+		return this.page
+			.locator(".board-dialog__heading")
+			.evaluateAll((nodes) =>
+				Array.from(
+					nodes as ArrayLike<{ getAttribute(name: string): string | null }>,
+					(node) => node.getAttribute("aria-label") ?? "",
+				),
+			);
+	}
+
 	// ---- card faces, marks and readings ---------------------------------------
 
 	/** Every card row in the lanes, drawn or hidden by a fold; rows are list items with no accessible name. */

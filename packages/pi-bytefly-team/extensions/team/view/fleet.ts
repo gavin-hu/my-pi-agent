@@ -387,7 +387,13 @@ const fleetTemplate = String.raw`(function () {
       sig: sig.join("|"),
       count: agents.length,
       build: function (slot) {
-        slot.appendChild(board.captionOf("Agents", agents.length, "agent"));
+        // The section head is the dialog's own, not the page's lane caption: the roster sheet is a dialog on
+        // raised paper, so the lane's sticky canvas band and 2px role rule belong to the page behind it.
+        var head = el("h3", N.dialogHeading);
+        head.appendChild(document.createTextNode("agents"));
+        head.appendChild(el("span", N.dialogCount, " \u00b7 " + agents.length));
+        head.setAttribute("aria-label", "agents, " + plural(agents.length, "agent"));
+        slot.appendChild(head);
         if (agents.length === 0) {
           slot.appendChild(el("p", N.teamEmpty, joined.roster === null ? "session-bus is not loaded here" : "nobody is here yet"));
           return;
