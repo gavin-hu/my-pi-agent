@@ -163,7 +163,7 @@ These names are one agreement between a page, its client, and tests:
 |---|---|
 | `#theme-toggle` with a `.theme-glyph` | `themeToggle()` (`atoms.ts`) |
 | `THEME_JS_PATH` served by both routers, with the session's slots substituted by `serve` | `theme.ts` / `serve/theme.ts` |
-| `html[data-theme]` — the active palette key (`light`, `dark`, `warm`, …) | `THEME_JS` / `THEME_TOGGLE_JS` |
+| `html[data-theme]` — the active palette key (`light`, `dark`, `warm`, `warm-light`, …) | `THEME_JS` / `THEME_TOGGLE_JS` |
 | `html[data-light-palette]` / `html[data-dark-palette]` — the slot palette keys | `THEME_JS` |
 | `pi-web-theme` in `localStorage` — the reader's `light` or `dark` appearance choice | `WEB_THEME_STORAGE_KEY` |
 | `#keys-dialog` (native `<dialog>`, hidden) and `#keys-close` | `keysSheet` (`atoms.ts`) / `dialog()` (`dialog.ts`) |
@@ -199,12 +199,13 @@ whose strip a frame replaced, wires nothing rather than throwing on its first pa
 `THEME_JS` is the pre-paint bootstrap and lives in the head; the static routers serve the
 default slots, while `serve` wraps each mount and replaces only a successful `/theme.js`
 body with `themeScript(webThemeSlots(pi.getSettings().theme))` so the page follows the
-session's Pi theme (a single shipped theme pins its appearance; a light/dark pair maps to
-light/dark slots). `THEME_TOGGLE_JS` reads the slot attributes, toggles the appearance,
+session's Pi theme (a single theme stating both canvases fills both slots and follows the
+system; one stating only its own pins its appearance; a light/dark pair maps to light/dark
+slots). `THEME_TOGGLE_JS` reads the slot attributes, toggles the appearance,
 follows the system until the reader chooses, and then keeps the `light|dark` choice;
 neither page reloads for a theme. Both also settle the tab: `markIcon` answers the
 *system* in plain markup, the losing icon says `not all` (never an empty attribute), and
-a non-light palette uses the dark icon — warm reads as dark.
+`markIcons` points at the light icon only when the active palette key is the light slot's.
 
 ## A file has one body
 

@@ -86,6 +86,19 @@ describe("the served theme script", () => {
 		expect(pair.result.body).not.toBe(warm.result.body);
 	});
 
+	test("serves both canvases for a dual single theme and pins a one-canvas theme", async () => {
+		let setting = "bytefly-warm";
+		const wrapped = withThemeScript(
+			() => script(),
+			() => setting,
+		);
+		const dual = await wrapped(request(THEME_JS_PATH));
+		expect(dual.result.body).toContain('var L="warm-light",D="warm",P=null');
+		setting = "bytefly-dark";
+		const single = await wrapped(request(`${THEME_JS_PATH}?v=2`));
+		expect(single.result.body).toContain('P="dark"');
+	});
+
 	test("passes an already-custom handler result through for a non-string body", async () => {
 		const handler: LoopbackHandler = () => ({ result: { status: 200, headers: {}, body: Buffer.from("bytes") } });
 		const wrapped = withThemeScript(handler, () => "bytefly-warm");

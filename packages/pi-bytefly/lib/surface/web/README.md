@@ -38,11 +38,15 @@ page suite counts its own stylesheet. A page rule is namespaced
 ## Color is a role
 
 `WEB_THEME_TOKENS` is the web half of the shipped theme files: `host/themes.ts` discovers every
-`themes/bytefly-*.json`, and `tokens.ts` emits each file's `web-<token>` vars verbatim as
-`--<token>` (`web-canvas` → `--canvas`), so a palette can differ from its terminal roles and a new
-theme file adds its palette and `:root[data-theme="<key>"]` rule with no code edit. `page/theme.ts`
-maps Pi's `theme` setting to light/dark slots (`serve` supplies them to `/theme.js`), so a served
-page follows the terminal's selected theme. What a page states for itself is what a glyph grid
+`themes/bytefly-*.json` and reads each stated canvas's `web-<appearance>-<token>` vars as one palette
+(`web-dark-canvas` → `--canvas`), keyed by the theme key for the file's own appearance and
+`<key>-<appearance>` for the other (`warm`, `warm-light`). A theme file must state its own
+appearance's set and may also state the other canvas, so one theme can serve both dark and light on
+the web; a new file or canvas adds its palette and `:root[data-theme="<key>"]` rule with no code
+edit. `page/theme.ts` maps Pi's `theme` setting to light/dark slots (`serve` supplies them to
+`/theme.js`), so a served page follows the terminal's selected theme: a single theme that states
+both canvases fills both slots and follows the system, while one that states only its own pins it.
+What a page states for itself is what a glyph grid
 cannot; the *shape* of the contract is what the kit keeps: one token name, one value per palette,
 and every component reading `var(--token)`.
 
@@ -62,8 +66,8 @@ registry's special case: it is the fly on the byte, a violet that is never body 
 never a fill behind words. A `MARKED` row is a record rather than a
 permission: each names the mark doing the work, so a role added later has to answer the same question.
 
-Each theme file states these web tokens directly as `web-*` vars, so a palette can differ from its
-terminal roles and no runtime arithmetic can drift:
+Each theme file states these web tokens directly as `web-<appearance>-*` vars, so a palette can
+differ from its terminal roles and no runtime arithmetic can drift:
 
 - `--accent-soft` — a tint of the palette's accent for a selection or the active nav row.
 - `--search-soft` — the search highlight paper, stepped toward the canvas where the page's faint
