@@ -1,6 +1,7 @@
 /**
- * The terminal e2e board fixture: one isolated temp workspace with no repository, the team config,
- * a real Pi session with the team extension and the e2e driver, and the seeded paired board.
+ * The terminal e2e board fixture: one isolated temp git repository with a card branch carrying a
+ * commit past `main`, the team config, a real Pi session with the team extension and the e2e
+ * driver, and the seeded paired board.
  */
 
 import { openWorkspace } from "./workspace.ts";
@@ -67,6 +68,14 @@ export async function withBoard<T>(
 ): Promise<T> {
 	const workspace = openWorkspace();
 	workspace.writeConfig(TEAM_CONFIG);
+	await workspace.initGit();
+	const switched = await workspace.git(["switch", "-q", "-c", "work/board"]);
+	if (switched.code !== 0) throw new Error(`git switch failed: ${switched.stderr.trim()}`);
+	workspace.write("src/work.ts", "export const work = true;\n");
+	const added = await workspace.git(["add", "--", "src/work.ts"]);
+	if (added.code !== 0) throw new Error(`git add failed: ${added.stderr.trim()}`);
+	const committed = await workspace.git(["commit", "-q", "-m", "start the card's work"]);
+	if (committed.code !== 0) throw new Error(`git commit failed: ${committed.stderr.trim()}`);
 	try {
 		return await withPi(
 			{
