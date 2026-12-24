@@ -63,7 +63,7 @@ describe("pageSource", () => {
 
 	test("is one body under both loaders, and its own output again", () => {
 		// Under `bun` nothing was rewritten, so the stripped body is the body.
-		expect(pageSource(formatAge)).toBe(String(formatAge));
+		expect(pageSource(pathRef)).toBe(String(pathRef));
 		const once = pageSource(transpiled(`function f() { return (0, _m.x)(); }`));
 		expect(pageSource(transpiled(once))).toBe(once);
 	});

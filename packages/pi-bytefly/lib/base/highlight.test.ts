@@ -196,7 +196,6 @@ describe("highlightLines", () => {
 		expect(html).toContain(`<span class="tok-comment"># note</span>`);
 		expect(html).toContain(`<span class="tok-keyword">---</span>`);
 	});
-
 });
 
 describe("the step budget", () => {
