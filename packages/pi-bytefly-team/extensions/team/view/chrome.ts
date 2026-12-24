@@ -126,7 +126,7 @@ export const CHROME_JS = String.raw`  /** The toolbar's subject, its progress, t
 /**
  * The chrome's own sheet: the meter's margin, and the one colour it does not take from the kit.
  *
- * The kit fills every gauge with `--signature`, the page's cyan, because a gauge there reports how far a
+ * The kit fills every gauge with `--accent`, the page's cyan, because a gauge there reports how far a
  * page has got. This one counts the finished lane of the board in front of the reader — the same lane
  * whose head, dot and cards' marks wear the role `LANE_WORDS` gives it — so it wears that role too, and
  * a recoloured `done` recolours the meter rather than leaving a colour behind.
