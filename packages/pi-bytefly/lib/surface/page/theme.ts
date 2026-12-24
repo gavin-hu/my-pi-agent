@@ -2,12 +2,13 @@
  * The browser theme runtime shared by the Bytefly web surfaces: the storage
  * key, the pre-paint bootstrap, and the header toggle wiring.
  *
- * The palette slots come from the shipped theme files (`host/themes.ts`): a Pi
- * `theme` setting names a single theme or a `light/dark` pair, and the slots
- * keep the palette keys of the default light and dark canvases. The browser
- * still stores only its `light|dark` appearance choice; the selected dark slot
- * may be any dark-appearance shipped theme (`bytefly-warm`, a future
- * `bytefly-cool`, …), so no theme name lives in this module.
+ * The palette slots come from the shipped theme files (`host/themes.ts`): each
+ * file states one web palette per canvas it draws, and a Pi `theme` setting
+ * names a single theme or a `light/dark` pair. A single theme that states both
+ * canvases fills both slots and follows the system like a pair; one that states
+ * only its own appearance pins the page to that canvas and leaves the other at
+ * its default. The browser still stores only its `light|dark` appearance
+ * choice, so no theme name lives in this module.
  *
  * Value-only: string constants with no state. The element contract
  * (`#theme-toggle`, `.theme-glyph`) and the storage key are the agreement
@@ -15,7 +16,7 @@
  */
 
 import type { Appearance } from "../../base/theme.ts";
-import { defaultShippedTheme, shippedThemes, type ShippedTheme } from "../../host/themes.ts";
+import { defaultShippedTheme, paletteKey, shippedThemes, type ShippedTheme } from "../../host/themes.ts";
 import { INPUT_MODALITY_JS } from "./modality.ts";
 
 /** localStorage key for the browser's explicit light/dark choice, shared by both surfaces. */
@@ -47,11 +48,13 @@ function defaultKey(themes: readonly ShippedTheme[], appearance: Appearance): st
 /**
  * Resolve a Pi `theme` setting into the light/dark palette slots a page paints.
  *
- * A `light/dark` pair maps by each name's shipped theme when its appearance matches the slot;
- * unknown names fall back to the slot defaults. A single shipped theme fills its appearance slot,
- * leaves the other at its default, and pins the page to that appearance. Unset, `system`, and
- * unknown names fall back to both defaults with no pin. The optional `themes` list exists so a
- * suite can prove a future shipped theme resolves without a code table.
+ * A `light/dark` pair maps each name to its palette for that slot when the shipped theme states
+ * it; unknown names and names without that canvas fall back to the slot defaults. A single shipped
+ * theme that states both canvases fills both slots with no pin, so the page follows the system
+ * like a pair. One that states only its own appearance fills that slot, leaves the other at its
+ * default, and pins the page to its appearance. Unset, `system`, and unknown names fall back to
+ * both defaults with no pin. The optional `themes` list exists so a suite can prove a future
+ * shipped theme resolves without a code table.
  */
 export function webThemeSlots(
 	setting: string | undefined,
@@ -63,14 +66,18 @@ export function webThemeSlots(
 	if (value === "" || value === "system") return { light: lightDefault, dark: darkDefault };
 	if (value.includes("/")) {
 		const [lightName = "", darkName = ""] = value.split("/");
-		const light = themes.find((theme) => theme.name === lightName && theme.appearance === "light")?.key ?? lightDefault;
-		const dark = themes.find((theme) => theme.name === darkName && theme.appearance === "dark")?.key ?? darkDefault;
+		const lightTheme = themes.find((theme) => theme.name === lightName && paletteKey(theme, "light") !== undefined);
+		const darkTheme = themes.find((theme) => theme.name === darkName && paletteKey(theme, "dark") !== undefined);
+		const light = lightTheme === undefined ? lightDefault : (paletteKey(lightTheme, "light") ?? lightDefault);
+		const dark = darkTheme === undefined ? darkDefault : (paletteKey(darkTheme, "dark") ?? darkDefault);
 		return { light, dark };
 	}
 	const single = themes.find((theme) => theme.name === value);
 	if (single === undefined) return { light: lightDefault, dark: darkDefault };
-	if (single.appearance === "light") return { light: single.key, dark: darkDefault, pin: "light" };
-	return { light: lightDefault, dark: single.key, pin: "dark" };
+	const lightPalette = paletteKey(single, "light");
+	const darkPalette = paletteKey(single, "dark");
+	const slots = { light: lightPalette ?? lightDefault, dark: darkPalette ?? darkDefault };
+	return lightPalette !== undefined && darkPalette !== undefined ? slots : { ...slots, pin: single.appearance };
 }
 
 /**
@@ -84,16 +91,16 @@ export function webThemeSlots(
  * Splice this into a script, do not import it: it is one rule, and both scripts are served apart.
  */
 const MARK_ICONS_JS =
-	'function markIcons(t){var d=document.getElementById("tab-mark-dark"),l=document.getElementById("tab-mark-light");if(!d||!l)return;var ink=t==="light";d.media=ink?"not all":"";l.media=ink?"":"not all";}';
+	'function markIcons(t){var d=document.getElementById("tab-mark-dark"),l=document.getElementById("tab-mark-light");if(!d||!l)return;var L=document.documentElement.getAttribute("data-light-palette")||"light";var ink=t===L;d.media=ink?"not all":"";l.media=ink?"":"not all";}';
 
 /**
  * A tiny head script that applies the session's palette slots before the body is painted.
  *
  * The slot keys are written onto `documentElement` (`data-light-palette`/`data-dark-palette`) so the
  * toggle script reads them without another request; `data-theme` holds the active palette key. A
- * stored `light|dark` choice picks the matching slot; otherwise a single-theme `pin` picks its
- * appearance and a default page follows the system preference. `markIcons` settles the tab from the
- * chosen palette key.
+ * stored `light|dark` choice picks the matching slot; otherwise a single-canvas theme's `pin` picks
+ * its appearance and a page with both canvases follows the system preference. `markIcons` settles
+ * the tab from whether the chosen palette key is the light slot's.
  */
 export function themeScript(slots: WebThemeSlots = DEFAULT_SLOTS): string {
 	const light = JSON.stringify(slots.light);
