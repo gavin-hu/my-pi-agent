@@ -142,12 +142,14 @@ ${dialog({
 	labelId: "card-dialog-title",
 	panelClass: N.dialogPanel,
 	body: raw(`<div class="bf-dialog__head ${N.dialogHead}">
-      <span class="${N.dialogId}" id="card-dialog-id"></span>
-      <h2 id="card-dialog-title"></h2>
-      <span id="card-dialog-kind" hidden></span>
-      <span id="card-dialog-owner"></span>
-      <span class="${N.rowPriority}" id="card-dialog-priority" hidden></span>
-      <span class="${N.dialogState}" id="card-dialog-state"><span id="card-dialog-state-label"></span><span class="${N.dialogAge}" id="card-dialog-since" hidden></span></span>
+      <div class="${N.dialogHeadMain}">
+        <span class="${N.dialogId}" id="card-dialog-id"></span>
+        <h2 id="card-dialog-title"></h2>
+        <span id="card-dialog-kind" hidden></span>
+        <span id="card-dialog-owner"></span>
+        <span class="${N.rowPriority}" id="card-dialog-priority" hidden></span>
+        <span class="${N.dialogState}" id="card-dialog-state"><span id="card-dialog-state-label"></span><span class="${N.dialogAge}" id="card-dialog-since" hidden></span></span>
+      </div>
       <button type="button" class="bf-btn bf-btn--icon" id="card-dialog-close" aria-label="Close">×</button>
     </div>
     <div class="bf-dialog__body ${N.dialogBody}">
@@ -213,8 +215,10 @@ ${dialog({
 	labelId: "board-roster-title",
 	panelClass: N.dialogPanel,
 	body: raw(`<div class="bf-dialog__head ${N.dialogHead}">
-      <h2 id="board-roster-title">here</h2>
-      <span class="${N.dialogState}" id="board-roster-count"></span>
+      <div class="${N.dialogHeadMain}">
+        <h2 id="board-roster-title">here</h2>
+        <span class="${N.dialogState}" id="board-roster-count"></span>
+      </div>
       <button type="button" class="bf-btn bf-btn--icon" id="board-roster-close" aria-label="Close">×</button>
     </div>
     <div class="bf-dialog__body ${N.dialogBody} ${N.team}" id="board-fleet"></div>`),
