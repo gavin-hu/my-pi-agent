@@ -1,6 +1,6 @@
 /**
- * Which themes the Settings **Theme** row offers: this package's own two, not
- * every theme in play.
+ * Which themes the Settings **Theme** row offers: the palettes this package
+ * ships, not every theme in play.
  *
  * The host resolves Pi's built-ins, this package's palettes, and any user or
  * project theme into one list, but the row writes Pi's single `theme`
