@@ -101,10 +101,10 @@ __CLIENT_RUNTIME__
 __CODE_WRAP__
 __SIDE_FOLD__
 
-  var base = pageBase();
   var root = document.getElementById("rv-data");
   if (!root) return;
   var data = JSON.parse(root.textContent || "{}");
+  var base = data.base || pageBase();
   var token = data.token || "";
   var rev = data.rev || "";
   // The state the fragments share. cursor, anchor and currentFile are the place's —

@@ -2,13 +2,14 @@
  * The page's one handler: the envelope once, then the view whose namespace the path names.
  *
  * The three things worth pinning here are the three a merged table can get wrong — a request with
- * no `Host` must be refused rather than routed, `/theme.js` and `/events` belong to the page and
- * not to either view, and the diff is asked with its namespace stripped so its table stays written
- * against `/` and `/new`.
+ * no `Host` must be refused rather than routed, `/theme.js`, `/landing.js` and `/events` belong to
+ * the page while `/review.js` is the diff's, and the diff is asked with its namespace stripped so
+ * its table stays written against `/` and `/new`.
  */
 
 import { describe, expect, test } from "bun:test";
 import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { REVIEW } from "../shell/views.ts";
 import { createPageHandler, EVENTS_PATH } from "./router.ts";
 
 /** A request as a route sees it; the host is the loopback one unless a case says otherwise. */
@@ -62,6 +63,18 @@ describe("the page's handler", () => {
 		expect(reply.result.status).toBe(200);
 		expect(reply.result.headers?.["Content-Type"]).toContain("javascript");
 		expect(seen.tree).toEqual([]);
+	});
+
+	test("serves the landing script itself and delegates the review client script", async () => {
+		const { handler, seen } = page();
+		const landing = await handler(asked("GET", "/landing.js"));
+		expect(landing.result.status).toBe(200);
+		expect(landing.result.headers?.["Content-Type"]).toContain("javascript");
+		expect(landing.result.body).toContain("codebase-view");
+		const client = await handler(asked("GET", REVIEW.client));
+		expect(client.result.status).toBe(200);
+		expect(seen.tree).toEqual([]);
+		expect(seen.review).toEqual([REVIEW.client]);
 	});
 
 	test("owns the one stream, so neither view answers it", async () => {
