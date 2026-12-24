@@ -112,7 +112,6 @@ export const GIT_TOOL = "git";
  */
 export const JOB_TOOL = "job";
 
-
 /**
  * The `card` tool: the collection and one card by id.
  *
