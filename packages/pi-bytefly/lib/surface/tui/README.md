@@ -145,20 +145,20 @@ token inline. The roles are:
 | `bad` | `error` | Error. |
 | `info` | `muted` | A neutral notice. |
 | `wait` | `mdListBullet` | Someone is waiting on you: a reply owed, a question asked. |
-| `hue1` | `accent` | A category: blue. |
-| `hue2` | `mdListBullet` | A category: violet. |
-| `hue3` | `mdCode` | A category: teal. |
-| `hue4` | `success` | A category: mint. |
-| `hue5` | `warning` | A category: amber. |
+| `hue1` | `accent` | A category: the brand ink. |
+| `hue2` | `mdListBullet` | A category: the mark's second tone. |
+| `hue3` | `mdCode` | A category: the code ink. |
+| `hue4` | `success` | A category: the ok ink. |
+| `hue5` | `warning` | A category: the warn ink. |
 | `toolTitle` | `toolTitle` | A tool call's name. |
 | `toolOutput` | `toolOutput` | A tool result's body. |
 | `human` | `customMessageLabel` | A person's own message: the warm anchor. |
 
 A role is not a token: several of these paint a color another one already paints, which
-is the point of naming a role. Five of the six hues are the Bytefly brand's: the blue accent
-is the wing the pack is named for, the violet is its second tone, and teal, mint and amber
-carry the code, the diffs and the warnings. The `Paints` column is what the kit maps to, never
-something a surface writes — a surface names the role.
+is the point of naming a role. Five of the six hues are the Bytefly brand's: `accent` is the
+wing the pack is named for, `mdListBullet` is its second tone, and `mdCode`, `success` and
+`warning` carry the code, the diffs and the warnings. The `Paints` column is what the kit maps
+to, never something a surface writes — a surface names the role.
 
 #### A hue identifies, a verdict judges
 
