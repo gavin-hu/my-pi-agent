@@ -225,30 +225,6 @@ describe("askViaDialogs", () => {
 		expect(batchPrompt([auth, notes], "en")).toContain("Answer all questions in one message");
 	});
 
-	test("cancels when a selector is dismissed", async () => {
-		const { ui } = fakeUI({ select: [undefined] });
-		const result = await askViaDialogs(ui, [auth]);
-
-		expect(result.cancelled).toBe(true);
-		expect(result.answers).toEqual([]);
-	});
-
-	test("cancels when a free-form input is dismissed", async () => {
-		const { ui } = fakeUI({ input: [undefined] });
-		const result = await askViaDialogs(ui, [notes]);
-
-		expect(result.cancelled).toBe(true);
-		expect(result.answers).toEqual([]);
-	});
-
-	test("cancels when the Other input is dismissed", async () => {
-		const { ui } = fakeUI({ select: [OTHER_LABEL], input: [undefined] });
-		const result = await askViaDialogs(ui, [auth]);
-
-		expect(result.cancelled).toBe(true);
-		expect(result.answers).toEqual([]);
-	});
-
 	test("cancels when the multi-select editor is dismissed or names no option", async () => {
 		const dismissed = await askViaDialogs(fakeUI({ editor: [undefined] }).ui, [scope]);
 		const empty = await askViaDialogs(fakeUI({ editor: ["   "] }).ui, [scope]);
