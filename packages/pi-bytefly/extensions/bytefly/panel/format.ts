@@ -16,7 +16,7 @@
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import type { TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import type { SettingView } from "./settings.ts";
+import type { SettingView } from "../settings/catalogue.ts";
 import { tabLabel } from "./tabs.ts";
 import type { PanelModel, PanelRow } from "./types.ts";
 

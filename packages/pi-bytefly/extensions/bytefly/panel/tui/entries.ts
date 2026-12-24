@@ -12,7 +12,7 @@
  * index arithmetic.
  */
 
-import type { SettingGroup, SettingView } from "../settings.ts";
+import type { SettingGroup, SettingView } from "../../settings/catalogue.ts";
 import type { PanelModel, PanelRow } from "../types.ts";
 
 /** A flat display entry: a group header, a selectable row, or the scope row. */

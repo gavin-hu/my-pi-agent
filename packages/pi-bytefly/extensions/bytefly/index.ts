@@ -1,14 +1,16 @@
 /**
- * bytefly — the package's terminal chrome, composed from eleven
- * feature folders: `header/` (the themed startup mark and version), `footer/`
+ * bytefly — the package's terminal chrome, organized by screen zone and
+ * capability. Zones: `header/` (the themed startup mark and version), `footer/`
  * (the two-line, width-adaptive status bar with its price calculation),
- * `message/` (the user-message nameplate), `notice/` (the shared transcript
- * notice renderer), `block/` (the unified tool-block frame), `separator/` (the
- * transcript turn rule), `working/` (the live run line on the composer's top
- * border), `panel/` (the unified `/bytefly` screen), `notify/` (OS notifications
- * for unattended runs), `mode/` (the editor's Shift+Tab plan-mode toggle and its
- * border), and `update/` (Pi's package list, the host suppression, and the
- * header marker).
+ * `transcript/` (`message/` the user-message nameplate, `notice/` the shared
+ * transcript notice renderer, `block/` the unified tool-block frame, `separator/`
+ * the transcript turn rule), `composer/` (`working/` the live run line on the
+ * composer's top border, `mode/` the editor's Shift+Tab plan-mode toggle and its
+ * border), and `panel/` (the unified `/bytefly` screen). Capabilities: `settings/`
+ * (the preference catalogue, rules, runtime, and scope record), `resources/`
+ * (Pi resource discovery, listings, skills, and themes), `notify/` (OS
+ * notifications for unattended runs), and `update/` (Pi's package list, the host
+ * suppression, and the header marker).
  *
  * The header, footer, turn rule, and working line are installed
  * only in interactive (`tui`) sessions, and are always on; the user-message
@@ -25,20 +27,20 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { type Defer, defaultDefer } from "@gavin-hu/pi-bytefly/lib/host/timer.ts";
-import { registerToolBlocks } from "./block/register.ts";
+import { registerToolBlocks } from "./transcript/block/register.ts";
 import { registerChrome } from "./chrome.ts";
 import { registerFooter } from "./footer/register.ts";
 import { registerHeader } from "./header/register.ts";
-import { registerUserMessage } from "./message/register.ts";
-import { registerNotice } from "./notice/register.ts";
+import { registerUserMessage } from "./transcript/message/register.ts";
+import { registerNotice } from "./transcript/notice/register.ts";
 import { type NotifyDeps, registerNotify } from "./notify/register.ts";
 import { createPadStore } from "./pad.ts";
 import { type PanelCommandDeps, registerPanel } from "./panel/commands.ts";
-import { registerTurnSeparator } from "./separator/register.ts";
+import { registerTurnSeparator } from "./transcript/separator/register.ts";
 import { registerPiRelease, type ReleaseDeps } from "./update/release.ts";
 import { registerUpdate, type UpdateDeps } from "./update/register.ts";
 import { createUpdateState } from "./update/state.ts";
-import { registerWorkingTimer } from "./working/register.ts";
+import { registerWorkingTimer } from "./composer/working/register.ts";
 
 /** Host seams, injected by tests. */
 export interface ByteflyDeps {
@@ -51,7 +53,7 @@ export interface ByteflyDeps {
 	/** Seams for Pi's own release notice. */
 	release?: ReleaseDeps;
 	/** Seam for the mode editor's load, so a test can hold or fail it. */
-	mode?: { load?: () => Promise<typeof import("./mode/editor.ts")> };
+	mode?: { load?: () => Promise<typeof import("./composer/mode/editor.ts")> };
 	/** Seam for the check-phase task that re-seats the editor after host teardown. */
 	defer?: Defer;
 }
@@ -107,7 +109,7 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 	// the outgoing instance re-seats its editor across that gap until the new one attaches.
 	// Every install still installs nothing unless `plan` is loaded, so a session without it
 	// keeps Pi's key.
-	const loadModeEditor = deps.mode?.load ?? (() => import("./mode/editor.ts"));
+	const loadModeEditor = deps.mode?.load ?? (() => import("./composer/mode/editor.ts"));
 	const modeEditor = loadModeEditor();
 	// A load that rejects before any session awaits it must not surface as an
 	// unhandled rejection; each install still awaits the same settled rejection.
@@ -126,12 +128,12 @@ export default function bytefly(pi: ExtensionAPI, deps: ByteflyDeps = {}): void 
 			return true;
 		}
 	};
-	let loadedMode: typeof import("./mode/editor.ts") | undefined;
-	let modeHost: import("./mode/editor.ts").ModeEditorHost | undefined;
-	let modeHandle: import("./mode/editor.ts").ModeKeyHandle | undefined;
+	let loadedMode: typeof import("./composer/mode/editor.ts") | undefined;
+	let modeHost: import("./composer/mode/editor.ts").ModeEditorHost | undefined;
+	let modeHandle: import("./composer/mode/editor.ts").ModeKeyHandle | undefined;
 	let cancelReseat: (() => void) | undefined;
 	let modeEpoch = 0;
-	const attachNow = (mod: typeof import("./mode/editor.ts"), ctx: ExtensionContext, epoch: number): void => {
+	const attachNow = (mod: typeof import("./composer/mode/editor.ts"), ctx: ExtensionContext, epoch: number): void => {
 		if (epoch !== modeEpoch || ctx.mode !== "tui") return;
 		modeHost ??= mod.createModeEditorHost(pi, ctx);
 		const handle = mod.attachModeKey(pi, ctx, modeHost);

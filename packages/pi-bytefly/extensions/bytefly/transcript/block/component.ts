@@ -64,7 +64,7 @@ export interface ToolBlockOptions {
 	toolName?: string;
 	/**
 	 * A pre-painted rail glyph for the body's first indent column, from
-	 * `../chrome.ts`. Set on every result frame, and on the call frame only for a
+	 * `../../chrome.ts`. Set on every result frame, and on the call frame only for a
 	 * tool whose call body carries the result (`edit`, `write`); the headline is
 	 * never railed, and neither is a call line that wrapped onto the body.
 	 */

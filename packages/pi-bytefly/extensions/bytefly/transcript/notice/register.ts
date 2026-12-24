@@ -9,8 +9,8 @@
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { NOTICE_TYPE, type NoticeDetails } from "@gavin-hu/pi-bytefly/lib/host/notice.ts";
-import { createRailSource, type RailSource } from "../chrome.ts";
-import { createPadStore, type PadSource } from "../pad.ts";
+import { createRailSource, type RailSource } from "../../chrome.ts";
+import { createPadStore, type PadSource } from "../../pad.ts";
 import { NoticeComponent } from "./component.ts";
 
 /** Register the notice renderer; a message without details keeps Pi's default. */

@@ -13,7 +13,7 @@
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type QuietStartup } from "@earendil-works/pi-coding-agent";
 import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { withPending, writeFileLabel, type PendingWrite } from "../picker/pending.ts";
+import { withPending, writeFileLabel, type PendingWrite } from "../resources/pending.ts";
 import {
 	configSection,
 	configValueAt,
@@ -21,7 +21,7 @@ import {
 	unsetConfigValueAt,
 	writeConfigValuesAt,
 } from "@gavin-hu/pi-bytefly/lib/host/config.ts";
-import type { SettingsStore, WriteScope } from "../picker/types.ts";
+import type { SettingsStore, WriteScope } from "../resources/types.ts";
 import {
 	type ConfigSectionName,
 	nextValue,
@@ -33,7 +33,7 @@ import {
 	storedValue,
 	textError,
 	UNTRUSTED_SETTINGS_NOTE,
-} from "./settings.ts";
+} from "./catalogue.ts";
 
 /** Host seams for the Settings runtime. */
 export interface SettingsRuntimeDeps {

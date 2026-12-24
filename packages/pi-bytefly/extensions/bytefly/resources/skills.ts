@@ -10,8 +10,8 @@
  */
 
 import { loadSkills } from "@earendil-works/pi-coding-agent";
-import type { Discovery } from "../picker/types.ts";
-import type { SkillInfo } from "./types.ts";
+import type { Discovery } from "./types.ts";
+import type { SkillInfo } from "../panel/types.ts";
 
 /** Loaded skill metadata keyed by the resolved resource path. */
 export type SkillIndex = ReadonlyMap<string, SkillInfo>;
