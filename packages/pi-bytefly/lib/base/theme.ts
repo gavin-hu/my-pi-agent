@@ -21,15 +21,16 @@ import { asRecord } from "./value.ts";
 export type Appearance = "dark" | "light";
 
 /**
- * The palettes this pack ships, by appearance, each `themes/<name>.json`.
+ * The palettes this pack ships, each `themes/<name>.json`.
  *
  * The name is the file's stem and Pi's own key for it, so a palette and the file that states it cannot
- * be spelled apart. Named as the pair rather than as a list of files so a caller that must draw in one
- * appearance — a capture, a page's default — asks for it by name.
+ * be spelled apart. `appearance` is the canvas each draws for: the dark/light pair is what automatic
+ * switching and the web kit's two palettes follow, while `bytefly-warm` is a dark-appearance companion.
  */
 export const SHIPPED_THEMES: readonly { readonly appearance: Appearance; readonly name: string }[] = [
 	{ appearance: "dark", name: "bytefly-dark" },
 	{ appearance: "light", name: "bytefly-light" },
+	{ appearance: "dark", name: "bytefly-warm" },
 ];
 
 /**
