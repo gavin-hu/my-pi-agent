@@ -157,9 +157,9 @@ export class TeamPage {
 		return this.page.locator("#board-fleet");
 	}
 
-	/** The Agents column's caption. */
+	/** The Agents section's heading. */
 	agentsCaption(): Locator {
-		return this.fleet().locator('[data-column="agents"] > .bf-section__cap');
+		return this.fleet().locator('[data-column="agents"] > .board-dialog__heading');
 	}
 
 	/** The roster sheet's Agents column. */
