@@ -6,6 +6,42 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.37.1] - 2026-12-24
+
+### Added
+
+- `bytefly`: two shipped themes replace the dark/light pair — `bytefly-cool`, a GitHub-inspired dark palette with a snow-storm light companion stated in the same file, and `bytefly-warm`, a warm Claude Code-inspired palette with its own cream light companion.
+
+- `bytefly`: each theme states its web tokens per canvas as `web-dark-*`/`web-light-*` entries in `vars`; a single theme carrying both canvases follows the system like a light/dark pair, adding a theme file needs no web code or test edit, and warm's web logo and tab mark follow its palette.
+
+- `serve`: web pages follow the session's Pi theme setting — a successful `/theme.js` reply carries the session's palette slots while each router keeps its own method and Host guards.
+
+- `plan`: `/plans` asks terminal or browser the first time a plan is read and remembers the choice per plan for the session (`v` asks again), and `present` remembers its review surface until plan mode ends.
+
+### Changed
+
+- `bytefly`: the extension is organized by screen zone and capability — `transcript/`, `composer/`, `settings/` and `resources/` — with no screen change.
+
+- `plan`: the terminal review screen drops notes, note keys, the NOTES block and drafts, leaving them to the browser page; terminal refine is a plain multi-line direction in an inline editor (`Enter` submits, `Shift+Enter` or `Ctrl+J` inserts a newline, a multi-line paste keeps its lines).
+
+- `docs`: both entry READMEs lead with the four packs' positioning and embed the hero screenshot, and the theme and doctor pages state the shipped palettes and the Pi host floor.
+
+### Fixed
+
+- `plan`: a browser save with an unchanged note list says `Nothing to save.` and does not park a round.
+
+- `plan`: a multi-line refine direction draws on its own rows in the terminal screen.
+
+- `plan`: `enter` teaches the `— surface:` sketch and its `wireframe`/`text` fence beside the skeleton, and the attribute scanner accepts a fullwidth `：` separator, `because:`/`because：` alternatives and `over` on ASCII word edges.
+
+- `web`: primary buttons, the filled thinking level and gauge cells paint on `--accent`/`--on-accent` rather than the mark violet, and inputs keep the shared focus ring.
+
+- `codebase`: the live change dot mounts in the tree row's text cell instead of wrapping onto a second grid line.
+
+- `bytefly`: shipped palettes are held to the pack's contrast, separation and colour-vision floors, and `bytefly-warm`/`bytefly-cool` are retuned to clear them.
+
+- `doctor`: the skill states the `Pi >= 1.11.0` host floor and checks against it, mirrored in install and the doctor page.
+
 ## [0.37.0] - 2026-12-23
 
 ### Added
@@ -10282,7 +10318,8 @@ one installable Pi package.
   the worktree it ran in, and the rewind end-to-end test seeds its snapshot with
   the native repo root.
 
-[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.1...HEAD
+[0.37.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.1...v0.37.0
 [0.36.1]: https://github.com/gavin-hu/my-pi-agent/compare/v0.36.0...v0.36.1
 [0.36.0]: https://github.com/gavin-hu/my-pi-agent/compare/v0.35.1...v0.36.0
