@@ -40,7 +40,7 @@ page suite counts its own stylesheet. A page rule is namespaced
 `WEB_THEME_TOKENS` is the web half of the shipped theme files: `host/themes.ts` discovers every
 `themes/bytefly-*.json` and reads each stated canvas's `web-<appearance>-<token>` vars as one palette
 (`web-dark-canvas` → `--canvas`), keyed by the theme key for the file's own appearance and
-`<key>-<appearance>` for the other (`warm`, `warm-light`). A theme file must state its own
+`<key>-<appearance>` for the other (`cool`, `cool-light`; `warm`, `warm-light`). A theme file must state its own
 appearance's set and may also state the other canvas, so one theme can serve both dark and light on
 the web; a new file or canvas adds its palette and `:root[data-theme="<key>"]` rule with no code
 edit. `page/theme.ts` maps Pi's `theme` setting to light/dark slots (`serve` supplies them to

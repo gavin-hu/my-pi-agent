@@ -3,7 +3,7 @@
 `bytefly` is the visible layer of the pack: the startup header, the two-line footer, the rail above
 the composer, the nameplate, the turn rule, every tool block's frame, the run line, and `/bytefly`.
 
-- **One theme for the whole chrome, and it is the brand's** — `bytefly-dark`, `bytefly-light`, `bytefly-warm`, `bytefly-cool`, or the system's: a blue glow on a night canvas, its violet above it, the warm Claude Code-inspired palette, or a Nord polar-ice palette.
+- **One theme for the whole chrome, and it is the brand's** — `bytefly-cool`, `bytefly-warm`, or the system's: a GitHub-inspired dark palette with its light companion, or a warm Claude Code-inspired palette with its own light companion.
 - **The control center is the front door**: `/bytefly` lists every extension and skill with a checkbox and, at most, one verdict word, grouped under its pack — `Code`, `Team`, `WeChat`, `Base` — whichever door it came in through.
 - **The footer is two rows with one job each**: the upper names who holds the session and where its work
   is — `⚑ <name>` in the seat, `⋈ <name>` on a team, then the directory itself anchored at `~` under home
