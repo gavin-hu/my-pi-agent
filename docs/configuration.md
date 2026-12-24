@@ -283,8 +283,17 @@ The palette beside that rail is Pi's, not this document's. The pack ships three 
 on Claude Code — and installing it changes nothing until you pick one: the
 **Theme** row in `/bytefly settings` writes Pi's own `settings.json`, and
 `"theme": "bytefly-light/bytefly-dark"` there follows the system's light/dark
-preference. `bytefly-warm` is a terminal palette; browser pages keep the
-dark/light pair. [bytefly](extensions/bytefly.md) covers the screen.
+preference. Served web pages follow the same setting: a single shipped theme pins
+their appearance to its canvas and a light/dark pair follows the system, with any
+shipped dark theme taking the dark slot.
+
+Each `themes/bytefly-*.json` carries both token sets in one file: the terminal's
+`colors` and vars, and its web tokens as independent `web-<token>` entries in
+`vars`. Pi's theme schema accepts arbitrary strings in `vars` and ignores vars no
+`colors` entry references, so the terminal keeps its own tokens and web pages emit
+`web-<token>` verbatim as `--<token>` with no mapping. Adding a new theme file is
+enough for both the terminal and web pages — no code or test edit.
+[bytefly](extensions/bytefly.md) covers the screen.
 
 ## `file-read` — document and spreadsheet extraction
 
