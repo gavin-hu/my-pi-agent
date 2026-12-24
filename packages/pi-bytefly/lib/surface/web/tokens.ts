@@ -107,8 +107,13 @@ function defaultTokens(theme: ShippedTheme | undefined, appearance: Appearance):
 	return key === undefined ? {} : (WEB_THEME_TOKENS[key] ?? {});
 }
 
-const defaultDarkTokens = defaultTokens(DEFAULT_DARK, "dark");
-const defaultLightTokens = defaultTokens(DEFAULT_LIGHT, "light");
+/** The token set the default dark or light palette paints, or an empty map when none states it. */
+export function defaultWebTokens(appearance: Appearance): Record<string, string> {
+	return defaultTokens(appearance === "light" ? DEFAULT_LIGHT : DEFAULT_DARK, appearance);
+}
+
+const defaultDarkTokens = defaultWebTokens("dark");
+const defaultLightTokens = defaultWebTokens("light");
 const defaultDarkKey = DEFAULT_DARK === undefined ? undefined : paletteKey(DEFAULT_DARK, "dark");
 
 function paletteRule(palette: ShippedPalette): string {
