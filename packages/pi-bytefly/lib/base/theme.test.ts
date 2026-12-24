@@ -70,7 +70,7 @@ describe("a theme file, narrowed", () => {
 		expect(asThemeDocument({ vars: {}, colors: {} })).toBeUndefined();
 		expect(asThemeDocument({ vars: {}, colors: {}, export: [] })).toBeUndefined();
 		expect(asThemeDocument(null)).toBeUndefined();
-		expect(asThemeDocument("bytefly-dark")).toBeUndefined();
+		expect(asThemeDocument("bytefly-cool")).toBeUndefined();
 	});
 });
 

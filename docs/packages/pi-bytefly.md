@@ -1,6 +1,6 @@
 # pi-bytefly — the base
 
-The base is what the other three packs are built on: the shared library, the four themes, the
+The base is what the other three packs are built on: the shared library, the two themes, the
 five packaged skills, and the sixteen extensions that are not a repository page, a round, or a
 bridge. `@gavin-hu/my-pi-agent` carries it beside the three packs, so the all-in-one installs
 the nineteen extensions and all six skills.
@@ -26,7 +26,7 @@ The sixteen extensions, in the order the catalog reads them:
 - [`capability`](../extensions/capability.md) — the tools the session holds, and a question instead of a script.
 - [`bytefly`](../extensions/bytefly.md) — the header, the footer, the blocks, and the control center.
 
-Beside them: the `bytefly-dark`, `bytefly-light`, `bytefly-warm` and `bytefly-cool` themes, and five skills — `init`,
+Beside them: the `bytefly-cool` and `bytefly-warm` themes, and five skills — `init`,
 `preview`, `refactor`, `next` and `doctor` — which load on demand. The sixth, `board-triage`,
 ships with [`pi-bytefly-team`](./pi-bytefly-team.md), because it drives that pack's verbs; the
 all-in-one names both packs' `skills/` directories — the packs' own two in a checkout, one

@@ -7,7 +7,7 @@ surface and nothing else.
 
 | Package | Ships | Its page |
 |---|---|---|
-| `@gavin-hu/pi-bytefly` | the base: the shared library, five skills, the four themes, and sixteen extensions | [pi-bytefly](./pi-bytefly.md) |
+| `@gavin-hu/pi-bytefly` | the base: the shared library, five skills, the two themes, and sixteen extensions | [pi-bytefly](./pi-bytefly.md) |
 | `@gavin-hu/pi-bytefly-code` | `codebase`: the checkout as a page you browse, diff and comment on | [pi-bytefly-code](./pi-bytefly-code.md) |
 | `@gavin-hu/pi-bytefly-team` | `team`: the board, the round, and the mail across sessions, and the `board-triage` skill | [pi-bytefly-team](./pi-bytefly-team.md) |
 | `@gavin-hu/pi-bytefly-wechat` | `wechat`: the bridge between a session and your own account | [pi-bytefly-wechat](./pi-bytefly-wechat.md) |
