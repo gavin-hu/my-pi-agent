@@ -57,7 +57,7 @@ export function renderLiveChrome(live: LivePage | undefined): string {
 	return String(
 		liveBadge({
 			id: "live-state",
-			label: "connecting",
+			label: "connecting…",
 			title: "Live status from the browse server",
 			reloadTitle: "This page changed on disk",
 			hidden: true,

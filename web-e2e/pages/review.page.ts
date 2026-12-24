@@ -252,6 +252,11 @@ export class ReviewPage {
 		return this.liveChip().locator(".bf-live__text");
 	}
 
+	/** The reload control the header reveals once the stream is dead. */
+	reloadHint(): Locator {
+		return this.page.locator("#reload-hint");
+	}
+
 	async ringState(): Promise<{ animation: string; on: boolean }> {
 		return this.page.evaluate(() => {
 			const node = (
