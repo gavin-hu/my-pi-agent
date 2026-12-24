@@ -12,7 +12,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { distance, hueGap, ratio, simulate } from "./colour.ts";
-import { asThemeDocument, resolve, type ThemeDocument } from "./theme.ts";
+import { asThemeDocument, isHex, resolve, type ThemeDocument } from "./theme.ts";
 
 const AA = 4.5;
 const AA_LARGE = 3;
@@ -69,6 +69,21 @@ function need(vars: Record<string, string>, key: string): string {
 	const value = vars[key];
 	if (value === undefined) throw new Error(`theme is missing ${key}`);
 	return value;
+}
+
+/** Every var a palette's colors and export maps reach, following alias chains. */
+function referencedVars(theme: ShippedTheme): Set<string> {
+	const reached = new Set<string>();
+	const visit = (value: string | number): void => {
+		if (typeof value !== "string" || value === "" || isHex(value)) return;
+		if (/^oklch\(/i.test(value) || /^okhsl\(/i.test(value)) return;
+		if (!(value in theme.vars) || reached.has(value)) return;
+		reached.add(value);
+		visit(theme.vars[value] ?? "");
+	};
+	for (const value of Object.values(theme.document.colors)) visit(value);
+	for (const value of Object.values(theme.document.export ?? {})) visit(value);
+	return reached;
 }
 
 /** One terminal palette: the vars its `colors` roles resolve through. */
@@ -327,5 +342,17 @@ describe("the palettes this pack ships", () => {
 			}
 		}
 		expect(drifted, "a theme file states its terminal and own-canvas web palette differently").toEqual([]);
+	});
+
+	test("names no terminal var no color or export role resolves through", () => {
+		const dead: string[] = [];
+		for (const theme of shipped) {
+			const used = referencedVars(theme);
+			for (const key of Object.keys(theme.vars)) {
+				if (key.startsWith("web-")) continue;
+				if (!used.has(key)) dead.push(`${theme.stem}: ${key} is referenced by no color or export role`);
+			}
+		}
+		expect(dead, "a shipped theme states a var no role resolves through").toEqual([]);
 	});
 });
