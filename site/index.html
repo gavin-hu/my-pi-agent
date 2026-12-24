@@ -221,7 +221,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 .hero__meta a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}
 .hero__meta a:hover{color:var(--text)}
 .hero__shot{margin:0}
-.shot--hero{aspect-ratio:1800/940}
+.shot--hero{aspect-ratio:1726/996}
 .shot--hero .shot__img{width:100%;height:100%;object-fit:cover;object-position:top left}
 
 /* command bar */
@@ -403,13 +403,11 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
       </div>
       <figure class="hero__shot">
         <a class="shot shot--hero" href="assets/screens/bytefly-cool.png" target="_blank" rel="noopener">
-          <img class="shot__img" width="1800" height="940" decoding="async" fetchpriority="high"
-               alt="The bytefly terminal: a session with the plan approved for card #5, three team sessions reported, and the code review URL open."
+          <img class="shot__img" width="1726" height="996" decoding="async" fetchpriority="high"
+               alt="A macOS Terminal window running Pi with bytefly: the header mark, a new session started, and the prompt how are you today with its reply."
                src="assets/screens/bytefly-cool.png"
                data-cool="assets/screens/bytefly-cool.png"
-               data-cool-light="assets/screens/bytefly-cool-light.png"
                data-warm="assets/screens/bytefly-warm.png"
-               data-warm-light="assets/screens/bytefly-warm-light.png"
                onerror="this.closest('.shot').classList.add('shot--missing')">
           <span class="shot__placeholder" aria-hidden="true">assets/screens/bytefly-cool.png</span>
         </a>
@@ -708,7 +706,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
       b.setAttribute("aria-pressed", String(b.getAttribute("data-appearance")===current.appearance));
     });
     document.querySelectorAll("img[data-cool]").forEach(function(img){
-      var src=img.getAttribute("data-"+p);
+      var src=img.getAttribute("data-"+p) || img.getAttribute("data-"+current.family);
       if(!src) return;
       if(img.getAttribute("src")!==src) img.setAttribute("src",src);
       var link=img.closest("a");
