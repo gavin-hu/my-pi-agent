@@ -24,8 +24,14 @@ describe("the whole-file mode on the review page", () => {
 		await withFilePage(
 			async (page) => {
 				const review = new CodeReviewPage(page);
+				const html = review.html();
+				const before = await html.getAttribute("data-theme");
 				await review.clickThemeToggle();
-				await expect(review.html()).toHaveAttribute("data-theme", /^(light|dark)$/);
+				const after = await html.getAttribute("data-theme");
+				expect(after).not.toBe(before);
+				expect([await html.getAttribute("data-light-palette"), await html.getAttribute("data-dark-palette")]).toContain(
+					after,
+				);
 			},
 			{ fileText: TEXT },
 		);
