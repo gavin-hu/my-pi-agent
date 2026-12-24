@@ -69,14 +69,13 @@ describe("the row's type", () => {
 
 describe("the faint tier on a card", () => {
 	test("clears AA on every lane's paper, for the tier a card prints", () => {
-		for (const appearance of ["dark", "light"] as const) {
-			const tokens = WEB_THEME_TOKENS[appearance];
+		for (const [palette, tokens] of Object.entries(WEB_THEME_TOKENS)) {
 			for (const [role, token] of Object.entries(LANE_PAPER)) {
 				const paper = over(tokens[token] as string, tokens["--surface"] as string);
 				for (const tier of ["--muted"] as const) {
 					expect(
 						ratio(tokens[tier] as string, paper),
-						`${appearance} ${tier} on the ${role} paper`,
+						`${palette} ${tier} on the ${role} paper`,
 					).toBeGreaterThanOrEqual(4.5);
 				}
 			}
@@ -98,13 +97,12 @@ describe("the agent monogram", () => {
 		const lead = body(/^\.board-agent\[data-lead="1"\] \.board-agent__monogram\{([^}]*)\}/m);
 		expect(lead, "the lead's monogram is the accent fill").toContain("background:var(--accent)");
 		expect(lead, "with the canvas colour on it").toContain("color:var(--on-accent)");
-		for (const appearance of ["dark", "light"] as const) {
-			const tokens = WEB_THEME_TOKENS[appearance];
+		for (const [palette, tokens] of Object.entries(WEB_THEME_TOKENS)) {
 			const wash = over(tokens["--accent-soft"] as string, tokens["--raised"] as string);
-			expect(ratio(tokens["--text"] as string, wash), `${appearance} monogram on the wash`).toBeGreaterThanOrEqual(4.5);
+			expect(ratio(tokens["--text"] as string, wash), `${palette} monogram on the wash`).toBeGreaterThanOrEqual(4.5);
 			expect(
 				ratio(tokens["--on-accent"] as string, tokens["--accent"] as string),
-				`${appearance} lead monogram on the fill`,
+				`${palette} lead monogram on the fill`,
 			).toBeGreaterThanOrEqual(4.5);
 		}
 	});
@@ -128,14 +126,13 @@ describe("the agent card's paper and its turn", () => {
 	});
 
 	test("clears AA for the two tiers a presence card prints, on the ground it sits on", () => {
-		for (const appearance of ["dark", "light"] as const) {
-			const tokens = WEB_THEME_TOKENS[appearance];
+		for (const [palette, tokens] of Object.entries(WEB_THEME_TOKENS)) {
 			for (const paper of ["--raised", "--danger-soft"] as const) {
 				const ground = over(tokens[paper] as string, tokens["--canvas"] as string);
 				for (const tier of ["--text", "--muted"] as const) {
 					expect(
 						ratio(tokens[tier] as string, ground),
-						`${appearance} ${tier} on the ${paper} ground`,
+						`${palette} ${tier} on the ${paper} ground`,
 					).toBeGreaterThanOrEqual(4.5);
 				}
 			}

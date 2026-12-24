@@ -34,12 +34,11 @@ describe("a tone's paint contract", () => {
 		}
 	});
 
-	test("keeps the three painted tones distinct in both appearances", () => {
-		for (const appearance of ["dark", "light"] as const) {
-			const tokens = WEB_THEME_TOKENS[appearance];
-			expect(tokens["--warn"], `${appearance} warn and dim`).not.toBe(tokens["--dim"]);
-			expect(tokens["--dim"], `${appearance} dim and muted`).not.toBe(tokens["--muted"]);
-			expect(tokens["--success"], `${appearance} success and warn`).not.toBe(tokens["--warn"]);
+	test("keeps the three painted tones distinct in every derived palette", () => {
+		for (const [palette, tokens] of Object.entries(WEB_THEME_TOKENS)) {
+			expect(tokens["--warn"], `${palette} warn and dim`).not.toBe(tokens["--dim"]);
+			expect(tokens["--dim"], `${palette} dim and muted`).not.toBe(tokens["--muted"]);
+			expect(tokens["--success"], `${palette} success and warn`).not.toBe(tokens["--warn"]);
 		}
 	});
 });

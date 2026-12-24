@@ -4,15 +4,15 @@
  * The module exists because four readers walked a theme's `vars` their own way, so what is proved here
  * is that the walk has one answer: a literal stays itself, a var name follows to its colour, a chain
  * that reaches itself is refused by name rather than by the stack, and an index no ratio can measure
- * says so. The pair the pack ships is checked too — the names this module hands a caller are the two
- * files that exist, so a renamed palette cannot leave a name pointing at nothing.
+ * says so. The shipped files are checked too — every theme file is a document whose name matches its
+ * stem and whose tokens resolve, so a renamed palette cannot leave a file pointing at nothing.
  */
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SHIPPED_THEMES, type ThemeDocument, type ThemeFile, asThemeDocument, ink, inkOn, resolve } from "./theme.ts";
+import { type ThemeDocument, type ThemeFile, asThemeDocument, ink, inkOn, resolve } from "./theme.ts";
 
 /** A palette to resolve against, written the way a theme file writes one. */
 const theme: ThemeDocument = {
@@ -81,9 +81,12 @@ describe("the palettes this pack ships", () => {
 		.map((file) => file.slice(0, -".json".length))
 		.sort();
 
-	test("names a file for each palette, and the default pair covers both canvases", () => {
-		expect(SHIPPED_THEMES.map((entry) => entry.name).sort()).toEqual(files);
-		expect(SHIPPED_THEMES.map((entry) => entry.appearance).sort()).toEqual(["dark", "dark", "light"]);
+	test("covers both canvases with a shipped file", () => {
+		const appearances = files.map(
+			(name) => (JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8")) as ThemeFile).appearance,
+		);
+		expect(appearances).toContain("dark");
+		expect(appearances).toContain("light");
 	});
 
 	test("reads every shipped file as a theme document whose name matches its stem and resolves", () => {
