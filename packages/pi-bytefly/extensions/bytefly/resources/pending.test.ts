@@ -91,8 +91,8 @@ describe("what the screen says about a write", () => {
 
 	test("names the values a refusal left unapplied, and the one command that applies them", () => {
 		expect(pendingChangesNotice([write()])).toBe("bytefly: 1 change saved (plan off); /reload to apply");
-		expect(pendingChangesNotice([write(), write({ label: "Theme", to: "bytefly-light" })])).toBe(
-			"bytefly: 2 changes saved (plan off, Theme bytefly-light); /reload to apply",
+		expect(pendingChangesNotice([write(), write({ label: "Theme", to: "bytefly-warm" })])).toBe(
+			"bytefly: 2 changes saved (plan off, Theme bytefly-warm); /reload to apply",
 		);
 	});
 

@@ -78,7 +78,7 @@ export function pendingBody(writes: readonly PendingWrite[]): string {
 	return writes.map(pendingLine).join("\n");
 }
 
-/** The names a refused confirm prints: `plan off, theme bytefly-light`. */
+/** The names a refused confirm prints: `plan off, theme bytefly-warm`. */
 export function pendingSummary(writes: readonly PendingWrite[]): string {
 	return writes.map((write) => `${write.label} ${write.to}`).join(", ");
 }

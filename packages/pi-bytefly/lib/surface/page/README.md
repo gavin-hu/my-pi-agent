@@ -163,7 +163,7 @@ These names are one agreement between a page, its client, and tests:
 |---|---|
 | `#theme-toggle` with a `.theme-glyph` | `themeToggle()` (`atoms.ts`) |
 | `THEME_JS_PATH` served by both routers, with the session's slots substituted by `serve` | `theme.ts` / `serve/theme.ts` |
-| `html[data-theme]` — the active palette key (`light`, `dark`, `warm`, `warm-light`, …) | `THEME_JS` / `THEME_TOGGLE_JS` |
+| `html[data-theme]` — the active palette key (`cool`, `cool-light`, `warm`, `warm-light`, …) | `THEME_JS` / `THEME_TOGGLE_JS` |
 | `html[data-light-palette]` / `html[data-dark-palette]` — the slot palette keys | `THEME_JS` |
 | `pi-web-theme` in `localStorage` — the reader's `light` or `dark` appearance choice | `WEB_THEME_STORAGE_KEY` |
 | `#keys-dialog` (native `<dialog>`, hidden) and `#keys-close` | `keysSheet` (`atoms.ts`) / `dialog()` (`dialog.ts`) |

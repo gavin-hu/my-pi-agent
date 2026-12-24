@@ -20,8 +20,10 @@ export const WEB_CONTROL_CSS = `/* A button is an action, and v4 gives it an ins
 .bf-btn:hover{color:var(--text);background:var(--accent-soft);text-decoration:none}
 .bf-btn:active{transform:translateY(1px)}
 .bf-btn[aria-pressed="true"]{color:var(--text);background:var(--accent-soft)}
-.bf-btn--primary{background:var(--signature);box-shadow:none;color:var(--on-signature);font-weight:var(--fw-bold)}
-.bf-btn--primary:hover{background:var(--signature);filter:brightness(1.08);color:var(--on-signature)}
+/* A primary action is the accent fill and the ink its palette states for it: AA on both canvases, and
+   the mark's violet stays on the fly and the brand line rather than behind a word. */
+.bf-btn--primary{background:var(--accent);box-shadow:none;color:var(--on-accent);font-weight:var(--fw-bold)}
+.bf-btn--primary:hover{background:var(--accent);filter:brightness(1.08);color:var(--on-accent)}
 .bf-btn--danger{box-shadow:inset 0 0 0 1px var(--inset-interactive);color:var(--danger)}
 .bf-btn--danger:hover{background:var(--danger);color:var(--on-accent)}
 .bf-btn--ghost{border:0;box-shadow:none;background:none;padding:0;font:inherit;letter-spacing:normal;text-transform:none;color:inherit}
@@ -98,7 +100,7 @@ ${coarsePointer(".bf-btn:not(.bf-btn--sm,.bf-btn--ghost),.bf-tabs__item,.bf-fiel
    the label and its key on one line, a pointer, and no user-agent chrome. */
 .bf-field--button{width:100%;align-items:center;justify-content:space-between;padding:3px 0 2px;border:0;border-bottom:1px solid transparent;background:none;color:var(--muted);font:var(--fs-sm) var(--font-ui);text-align:left;cursor:pointer}
 .bf-field--button:hover,.bf-field--button:focus-visible{border-bottom-color:var(--accent);color:var(--accent)}
-.bf-input{border:0;background:transparent;color:var(--text);font:var(--fs-sm) var(--font-ui);width:100%;outline:none}
+.bf-input{border:0;background:transparent;color:var(--text);font:var(--fs-sm) var(--font-ui);width:100%}
 .bf-input::placeholder{color:var(--dim)}
 /* The field's rule is the ring: a second outline inside it drew a border within a border. */
 .bf-field .bf-input:focus-visible{outline:none}

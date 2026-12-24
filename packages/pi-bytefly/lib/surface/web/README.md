@@ -40,7 +40,7 @@ page suite counts its own stylesheet. A page rule is namespaced
 `WEB_THEME_TOKENS` is the web half of the shipped theme files: `host/themes.ts` discovers every
 `themes/bytefly-*.json` and reads each stated canvas's `web-<appearance>-<token>` vars as one palette
 (`web-dark-canvas` → `--canvas`), keyed by the theme key for the file's own appearance and
-`<key>-<appearance>` for the other (`warm`, `warm-light`). A theme file must state its own
+`<key>-<appearance>` for the other (`cool`, `cool-light`; `warm`, `warm-light`). A theme file must state its own
 appearance's set and may also state the other canvas, so one theme can serve both dark and light on
 the web; a new file or canvas adds its palette and `:root[data-theme="<key>"]` rule with no code
 edit. `page/theme.ts` maps Pi's `theme` setting to light/dark slots (`serve` supplies them to
@@ -63,7 +63,7 @@ deuteranope or protanope projection unless the pair is marked with the glyph tha
 never a status ink as a background without its own `--on-accent` ink or `--tick` glyph. The syntax inks (`--tok-*`: keyword, string, number) are a second registry and carry no meaning —
 a token is a token, so a colour a reader cannot name costs nothing there. The mark is the first
 registry's special case: it is the fly on the byte, a violet that is never body text, never a status,
-never a fill behind words. A `MARKED` row is a record rather than a
+never a fill behind words, never an action's fill. A `MARKED` row is a record rather than a
 permission: each names the mark doing the work, so a role added later has to answer the same question.
 
 Each theme file states these web tokens directly as `web-<appearance>-*` vars, so a palette can

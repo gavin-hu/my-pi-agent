@@ -278,13 +278,13 @@ settings screen; `rail` and `thinking` are `bytefly.json` edits.
 | `rail` | string | `"╎"` | Exactly one visible column | Glyph that leads a tool result and a notice body. |
 | `thinking` | string | `""` | At most 32 characters | Label a hidden thinking run draws in place of its content. **Empty draws nothing at all** — not even the blank row the run would have owned — which is the default, because a turn draws one marker per model round-trip and only one of those carries the answer. `Ctrl+T` shows the content whatever this says. |
 
-The palette beside that rail is Pi's, not this document's. The pack ships four —
-`bytefly-dark`, `bytefly-light`, `bytefly-warm`, a warm palette modelled on Claude Code, and
-`bytefly-cool`, a Nord-inspired polar-ice palette with dark and light canvases — and
+The palette beside that rail is Pi's, not this document's. The pack ships two —
+`bytefly-cool`, a GitHub-inspired dark palette with its light companion in the same file, and
+`bytefly-warm`, a warm dark palette modelled on Claude Code with its own light companion — and
 installing it changes nothing until you pick one: the
 **Theme** row in `/bytefly settings` writes Pi's own `settings.json`, and
-`"theme": "bytefly-light/bytefly-dark"` there follows the system's light/dark
-preference. Served web pages follow the same setting: a `light/dark` pair fills
+`"theme": "bytefly-cool"` there follows the system's light/dark preference on served web
+pages. Served web pages follow the same setting: a `light/dark` pair fills
 the two slots, a single theme that states both canvases follows the system like a
 pair, and one that states only its own appearance pins the page to that canvas
 with the other slot falling back to the default theme.

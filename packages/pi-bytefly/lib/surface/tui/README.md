@@ -126,8 +126,8 @@ both media share is the count's — a cell says what its place lists, never what
 
 ### Color is a role
 
-A surface names a role and the theme supplies the color, so switching `bytefly-dark`
-for `bytefly-light` re-skins every screen without one of them changing. There is no
+A surface names a role and the theme supplies the color, so switching `bytefly-cool`
+for `bytefly-warm` re-skins every screen without one of them changing. There is no
 literal color anywhere in a surface: not a hex value, not an ANSI sequence, not a Pi
 token inline. The roles are:
 

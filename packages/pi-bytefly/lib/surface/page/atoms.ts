@@ -12,7 +12,7 @@ import { pageSource } from "../../base/text.ts";
 import { dialog } from "./dialog.ts";
 import { THEME_JS_PATH } from "./theme.ts";
 import { SIDEBAR_COLLAPSE_MAX } from "../web/shell.ts";
-import { WEB_THEME_TOKENS } from "../web/tokens.ts";
+import { defaultWebTokens } from "../web/tokens.ts";
 
 /** Options for {@link docHead}. */
 export interface DocHeadOptions {
@@ -155,12 +155,10 @@ function markSvg(fills: { top: string; bottom: string }): string {
  * for the other one, because a stored choice and a system preference are two different facts.
  */
 export function markIcon(): Html {
-	const dark = encodeURIComponent(
-		markSvg({ top: WEB_THEME_TOKENS.dark["--accent"], bottom: WEB_THEME_TOKENS.dark["--signature"] }),
-	);
-	const light = encodeURIComponent(
-		markSvg({ top: WEB_THEME_TOKENS.light["--accent"], bottom: WEB_THEME_TOKENS.light["--signature"] }),
-	);
+	const darkTokens = defaultWebTokens("dark");
+	const lightTokens = defaultWebTokens("light");
+	const dark = encodeURIComponent(markSvg({ top: darkTokens["--accent"], bottom: darkTokens["--signature"] }));
+	const light = encodeURIComponent(markSvg({ top: lightTokens["--accent"], bottom: lightTokens["--signature"] }));
 	return raw(`<link rel="icon" id="tab-mark-dark" type="image/svg+xml" href="data:image/svg+xml,${dark}">
 <link rel="icon" id="tab-mark-light" type="image/svg+xml" media="(prefers-color-scheme: light)" href="data:image/svg+xml,${light}">`);
 }
