@@ -34,13 +34,19 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - `plan`: `enter` teaches the `— surface:` sketch and its `wireframe`/`text` fence beside the skeleton, and the attribute scanner accepts a fullwidth `：` separator, `because:`/`because：` alternatives and `over` on ASCII word edges.
 
+- `plan`: a parked page whose stream drops shows the connection's own state word over the working chip and stops the spinner, and the review page carries an `h1` naming the plan.
+
 - `web`: primary buttons, the filled thinking level and gauge cells paint on `--accent`/`--on-accent` rather than the mark violet, and inputs keep the shared focus ring.
 
 - `codebase`: the live change dot mounts in the tree row's text cell instead of wrapping onto a second grid line.
 
+- `codebase`: the review page's document assets resolve at the page root — `/theme.js` reaches the serve wrapper and `/landing.js` loads — while view links and API routes stay under `/code/review`, and the page lockup names the product lowercase.
+
 - `bytefly`: shipped palettes are held to the pack's contrast, separation and colour-vision floors, and `bytefly-warm`/`bytefly-cool` are retuned to clear them.
 
 - `doctor`: the skill states the `Pi >= 1.11.0` host floor and checks against it, mirrored in install and the doctor page.
+
+- `team`: both dialogs give the close button its own head column, and the roster sheet draws its Agents head as the dialog section heading with an inline count (`agents · N`) instead of the page's lane caption.
 
 ## [0.37.0] - 2026-12-23
 
