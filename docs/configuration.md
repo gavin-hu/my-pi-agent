@@ -279,19 +279,22 @@ settings screen; `rail` and `thinking` are `bytefly.json` edits.
 | `thinking` | string | `""` | At most 32 characters | Label a hidden thinking run draws in place of its content. **Empty draws nothing at all** — not even the blank row the run would have owned — which is the default, because a turn draws one marker per model round-trip and only one of those carries the answer. `Ctrl+T` shows the content whatever this says. |
 
 The palette beside that rail is Pi's, not this document's. The pack ships three —
-`bytefly-dark`, `bytefly-light`, and `bytefly-warm`, a warm dark palette modelled
+`bytefly-dark`, `bytefly-light`, and `bytefly-warm`, a warm palette modelled
 on Claude Code — and installing it changes nothing until you pick one: the
 **Theme** row in `/bytefly settings` writes Pi's own `settings.json`, and
 `"theme": "bytefly-light/bytefly-dark"` there follows the system's light/dark
-preference. Served web pages follow the same setting: a single shipped theme pins
-their appearance to its canvas and a light/dark pair follows the system, with any
-shipped dark theme taking the dark slot.
+preference. Served web pages follow the same setting: a `light/dark` pair fills
+the two slots, a single theme that states both canvases follows the system like a
+pair, and one that states only its own appearance pins the page to that canvas
+with the other slot falling back to the default theme.
 
-Each `themes/bytefly-*.json` carries both token sets in one file: the terminal's
-`colors` and vars, and its web tokens as independent `web-<token>` entries in
-`vars`. Pi's theme schema accepts arbitrary strings in `vars` and ignores vars no
-`colors` entry references, so the terminal keeps its own tokens and web pages emit
-`web-<token>` verbatim as `--<token>` with no mapping. Adding a new theme file is
+Each `themes/bytefly-*.json` carries its terminal tokens (`colors` and vars) and
+its web tokens per canvas as `web-<appearance>-<token>` entries in `vars`
+(`web-dark-*`, `web-light-*`). A file must state its own `appearance`'s set and may
+also state the other canvas — `bytefly-warm` states both. Pi's theme schema accepts
+arbitrary strings in `vars` and ignores vars no `colors` entry references, so the
+terminal keeps its own tokens and web pages emit each set verbatim as `--<token>`
+with no mapping. Adding a new theme file, or a second canvas to an existing one, is
 enough for both the terminal and web pages — no code or test edit.
 [bytefly](extensions/bytefly.md) covers the screen.
 
