@@ -36,11 +36,12 @@ a row in a table.
 | [`base/`](./base/) | The floor: values, text and paths. No Pi, no I/O, no domain word, no surface; the layer order holds the rungs. |
 | [`base/copy.ts`](./base/copy.ts) | Refusal sentences: `overLimit`, `tooManyPaths`, `EMPTY_PATH`, `outsideRepository`. |
 | [`base/colour.ts`](./base/colour.ts) | Colour arithmetic: `mix`, `withAlpha`, `ratio`, `hue`/`hueGap`, `oklab`/`distance`, and `simulate` for a deuteranope or protanope reader. |
-| [`base/theme.ts`](./base/theme.ts) | A theme document and its resolution: `Appearance`, `SHIPPED_THEMES`, `ThemeDocument`/`ThemeFile`, `asThemeDocument`, `resolve`, `ink`, `inkOn`, `isHex`. |
+| [`base/theme.ts`](./base/theme.ts) | A theme document and its resolution: `Appearance`, `ThemeDocument`/`ThemeFile`, `asThemeDocument`, `resolve`, `ink`, `inkOn`, `isHex`. |
 | [`base/errors.ts`](./base/errors.ts) | The unknown-throw boundary: `messageOf`, `hasErrorCode`, `attempt`. |
 | [`base/html.ts`](./base/html.ts) | `Html`, `raw`, `escaped`. |
 | [`base/escape.ts`](./base/escape.ts) | `escapeHtml`: the one HTML text/attribute escape, plus `decodeCodePoint`, one numeric character reference as text. |
 | [`host/files.ts`](./host/files.ts) | Documents on disk: `readJson`, `readJsonResult`, `readJsonAs`, `readDocuments`, `listJson`, `writeJsonFile`, `writeJsonAtomic`, `publishNew`, `replaceJson`, `writeTextAtomic`, `tempPathFor`, `ensureDir`, `dropIfEmpty`, `ensurePrivateDir`, `tightenMode`, `fileStamp`, `sameStamp`, `FileStamp`, `DIR_MODE`, `FILE_MODE`. |
+| [`host/themes.ts`](./host/themes.ts) | The shipped theme files on disk: `shippedThemes`, `defaultShippedTheme`, `ShippedTheme`. |
 | [`base/highlight.ts`](./base/highlight.ts), [`base/highlight-scan.ts`](./base/highlight-scan.ts), [`base/highlight/`](./base/highlight/) | The escape-first tokenizer: the entry is `highlightLines`' dispatch, `detectLanguage`/`fenceLanguage` answer for a file or a fence, `createBudget`/`spendStep` are the scan budget, and one module per language scans. |
 | [`base/highlight/markup.ts`](./base/highlight/markup.ts) | The token vocabulary and the emitter five scans share: `TokenClass`, `ScanState`, `createState`, `span`. |
 | [`base/highlight/carry.ts`](./base/highlight/carry.ts) | The two carried tokens every scan reads: `quoteRun`, `commentRun`, `Run`. |
