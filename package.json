@@ -59,6 +59,7 @@
     "e2e:web": "bun run --filter web-e2e test",
     "e2e:visual": "docker run --rm --ipc=host --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"$PWD\":/work -w /work/web-e2e mcr.microsoft.com/playwright:v1.66.0-noble ./node_modules/.bin/playwright test --project=visual",
     "e2e:visual:update": "docker run --rm --ipc=host --user \"$(id -u):$(id -g)\" -e HOME=/tmp -v \"$PWD\":/work -w /work/web-e2e mcr.microsoft.com/playwright:v1.66.0-noble ./node_modules/.bin/playwright test --project=visual --update-snapshots",
+    "capture:site": "bun run --filter web-e2e shots",
     "format": "biome format --write ."
   },
   "dependencies": {

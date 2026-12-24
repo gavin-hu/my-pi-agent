@@ -7,6 +7,7 @@
     "test": "playwright test",
     "test:visual": "playwright test --project=visual",
     "test:visual:update": "playwright test --project=visual --update-snapshots",
+    "shots": "playwright test --config playwright.shots.config.ts",
     "install:browsers": "playwright install chromium"
   },
   "dependencies": {

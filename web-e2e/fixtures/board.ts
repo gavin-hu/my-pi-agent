@@ -381,6 +381,10 @@ export interface TeamBoardOptions {
 	seed?: (store: BoardStore, now: number) => Promise<void>;
 	now?: () => number;
 	display?: PageDisplay;
+	/** The viewport the session's page opens at; absent keeps the suite's shared viewport. */
+	viewport?: { readonly width: number; readonly height: number };
+	/** The pixel ratio the session's page opens at; absent keeps Playwright's 1x. */
+	dpr?: number;
 	roster?: (now: number) => RosterSession[];
 	names?: ReadonlyMap<string, string>;
 	waiting?: () => WaitingMail[];
@@ -422,7 +426,14 @@ export async function openTeamBoard(options: TeamBoardOptions = {}): Promise<Tea
 	const clockOrigin = now() + CLOCK_AHEAD_MS;
 	const pausedAt = clockOrigin + 60_000;
 	const openAt = async (address: string): Promise<{ context: BrowserContext; page: BoardPage }> => {
-		const page = await bound.newPage({ viewport: VIEWPORT, reducedMotion: "reduce" }, { clockTime: clockOrigin });
+		const page = await bound.newPage(
+			{
+				viewport: options.viewport ?? VIEWPORT,
+				reducedMotion: "reduce",
+				...(options.dpr === undefined ? {} : { deviceScaleFactor: options.dpr }),
+			},
+			{ clockTime: clockOrigin },
+		);
 		const boardPage = new BoardPage(page);
 		pages.add(page);
 		page.on("close", () => pages.delete(page));
