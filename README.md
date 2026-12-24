@@ -65,7 +65,7 @@ base for the shared library, and a browser page also needs the base's `serve` ex
 [the install page](./docs/install.md) says which.
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — nineteen extensions, six skills and four themes.
+pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — nineteen extensions, six skills and two themes.
 pi install npm:@gavin-hu/pi-bytefly          # the alternative itself: the core loop, the shared library and the chrome.
 pi install npm:@gavin-hu/pi-bytefly-code     # browse, review and graph the repository as a page.
 pi install npm:@gavin-hu/pi-bytefly-team     # the board, the cards and the mail between sessions, with the board-triage skill.
@@ -90,12 +90,12 @@ other. Then, from inside Pi, `/bytefly` opens the control center, and
 
 ## What you get
 
-Nineteen extensions, six packaged skills, and four themes, grouped by the package that ships
+Nineteen extensions, six packaged skills, and two themes, grouped by the package that ships
 them. Each pack has one job:
 
 | Package | Its job |
 |---|---|
-| [`@gavin-hu/pi-bytefly`](./docs/packages/pi-bytefly.md) | A Claude Code alternative — the core loop, the shared library, the chrome, five skills and the four themes. |
+| [`@gavin-hu/pi-bytefly`](./docs/packages/pi-bytefly.md) | A Claude Code alternative — the core loop, the shared library, the chrome, five skills and the two themes. |
 | [`@gavin-hu/pi-bytefly-code`](./docs/packages/pi-bytefly-code.md) | Code browse, review & graph — the repository as a page. |
 | [`@gavin-hu/pi-bytefly-team`](./docs/packages/pi-bytefly-team.md) | Board, card & session-bus — several sessions on one repository, and the `board-triage` skill. |
 | [`@gavin-hu/pi-bytefly-wechat`](./docs/packages/pi-bytefly-wechat.md) | WeChat bot — your own WeChat, one account and one owner, bridged to the live session. |
@@ -138,16 +138,12 @@ advertised to the model, and its instructions load only when the task matches
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | Suggest what to do next from this conversation, or from the tree when it is empty. |
 | [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | Check a live session and the installed packages for what is broken or degraded, without writing. |
 
-**Themes** — [`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) is a
-GitHub-inspired dark palette,
-[`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) its light companion,
-[`bytefly-warm`](./packages/pi-bytefly/themes/bytefly-warm.json) a warm dark palette modelled
-on Claude Code, and
-[`bytefly-cool`](./packages/pi-bytefly/themes/bytefly-cool.json) a Nord-inspired polar-ice
-palette whose light canvas follows the system, with optional automatic light/dark switching.
-Installing the pack does not change your theme: pick one through `/settings` → **Theme** (or
-`/bytefly settings` → **Theme**), or set `"theme"` in Pi's `settings.json` to
-`"bytefly-light/bytefly-dark"` for switching.
+**Themes** — [`bytefly-cool`](./packages/pi-bytefly/themes/bytefly-cool.json) is the GitHub-inspired
+dark palette with its light companion in the same file, so web pages follow the system's
+light/dark preference; [`bytefly-warm`](./packages/pi-bytefly/themes/bytefly-warm.json) is a warm
+dark palette modelled on Claude Code with its own light companion. Installing the pack does not
+change your theme: pick one through `/settings` → **Theme** (or `/bytefly settings` → **Theme**),
+or set `"theme"` in Pi's `settings.json` to `"bytefly-cool"`.
 
 ### `@gavin-hu/pi-bytefly-code` — code browse, review & graph
 
