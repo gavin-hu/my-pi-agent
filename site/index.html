@@ -221,8 +221,28 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 .hero__meta a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}
 .hero__meta a:hover{color:var(--text)}
 .hero__shot{margin:0}
-.shot--hero{aspect-ratio:1726/996}
+.shot--hero{aspect-ratio:1726/932}
 .shot--hero .shot__img{width:100%;height:100%;object-fit:cover;object-position:top left}
+.win{
+  --win-bar:#1f262e;
+  --win-canvas:#0d1117;
+  --win-ink:#8b949e;
+  --win-border:#2b3036;
+  border-radius:12px;overflow:hidden;background:var(--win-canvas);
+  box-shadow:inset 0 0 0 1px var(--inset-chip);
+}
+:root[data-theme="warm"] .win,
+:root[data-theme="warm-light"] .win{--win-bar:#2d2925;--win-canvas:#1a1817;--win-ink:#a8a49c;--win-border:#453f39}
+.win__bar{position:relative;display:flex;align-items:center;justify-content:center;height:38px;background:var(--win-bar);box-shadow:inset 0 -1px 0 var(--win-border)}
+.win__dots{position:absolute;left:14px;top:50%;transform:translateY(-50%);display:inline-flex;gap:8px}
+.win__dots i{display:block;width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16)}
+.win__dots i:nth-child(1){background:#ff5f57}
+.win__dots i:nth-child(2){background:#febc2e}
+.win__dots i:nth-child(3){background:#28c840}
+.win__title{display:inline-flex;align-items:center;gap:8px;max-width:72%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:600 12px/1 var(--font-mono);letter-spacing:.02em;color:var(--win-ink)}
+.win__folder{width:14px;height:14px;flex:none;color:var(--sand)}
+.win .shot{border-radius:0;box-shadow:none;background:var(--win-canvas)}
+.win .shot:hover{box-shadow:inset 0 0 0 1px var(--accent)}
 
 /* command bar */
 .cmd{
@@ -402,15 +422,21 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <p class="hero__meta">Requires <a href="https://pi.dev" rel="noopener">Pi</a> and <code>git</code> on PATH · 4 packs · 19 extensions · 6 skills · 2 themes</p>
       </div>
       <figure class="hero__shot">
-        <a class="shot shot--hero" href="assets/screens/bytefly-cool.png" target="_blank" rel="noopener">
-          <img class="shot__img" width="1726" height="996" decoding="async" fetchpriority="high"
-               alt="A macOS Terminal window running Pi with bytefly: the header mark, a new session started, and the prompt how are you today with its reply."
-               src="assets/screens/bytefly-cool.png"
-               data-cool="assets/screens/bytefly-cool.png"
-               data-warm="assets/screens/bytefly-warm.png"
-               onerror="this.closest('.shot').classList.add('shot--missing')">
-          <span class="shot__placeholder" aria-hidden="true">assets/screens/bytefly-cool.png</span>
-        </a>
+        <div class="win">
+          <div class="win__bar" aria-hidden="true">
+            <span class="win__dots"><i></i><i></i><i></i></span>
+            <span class="win__title"><svg class="win__folder" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M1.5 4.2c0-.7.6-1.2 1.2-1.2h3l1.3 1.5h6.3c.7 0 1.2.6 1.2 1.2v6.1c0 .7-.6 1.2-1.2 1.2H2.7c-.7 0-1.2-.6-1.2-1.2V4.2z"/></svg>π - my-pi-agent</span>
+          </div>
+          <a class="shot shot--hero" href="assets/screens/bytefly-cool.png" target="_blank" rel="noopener">
+            <img class="shot__img" width="1726" height="932" decoding="async" fetchpriority="high"
+                 alt="A Pi terminal session with bytefly: the header mark, a new session started, and the prompt how are you today with its reply."
+                 src="assets/screens/bytefly-cool.png"
+                 data-cool="assets/screens/bytefly-cool.png"
+                 data-warm="assets/screens/bytefly-warm.png"
+                 onerror="this.closest('.shot').classList.add('shot--missing')">
+            <span class="shot__placeholder" aria-hidden="true">assets/screens/bytefly-cool.png</span>
+          </a>
+        </div>
       </figure>
     </section>
 
