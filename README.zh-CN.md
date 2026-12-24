@@ -7,8 +7,14 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![built for Pi](https://img.shields.io/badge/built%20for-Pi-5A4FCF)](https://pi.dev)
 
-`my-pi-agent` 是一个 [Pi](https://pi.dev) 包，在你已经使用的智能体之上新增一组精选
-扩展、技能和主题 —— 安装整个包，关掉你不需要的部分，其余照常使用 Pi。
+**bytefly 是 Claude Code 的替代品，以 Pi 包的形式发布。** 基础包
+`@gavin-hu/pi-bytefly` 带着核心闭环 —— 先规划再落笔、把任务委派给专职进程、
+在 worktree 里护住检出区、跨会话记住事情、连通网络与文件 —— 三个分面包各自补一个界面：
+`@gavin-hu/pi-bytefly-code` 让仓库可浏览、可审阅、可成图，
+`@gavin-hu/pi-bytefly-team` 让多个会话共用一个仓库，
+`@gavin-hu/pi-bytefly-wechat` 把你自己的微信接到实时会话。
+`@gavin-hu/my-pi-agent` 一次装上全部四个。什么都不分叉，也没有写入任何已安装的 Pi 文件：
+装上整个包，关掉你不需要的部分，其余照常使用 Pi。
 
 本页是一张地图：每个扩展一行，并指向拥有它的那个页面。[`docs/extensions/`](./docs/extensions/) 下的每一页
 都写清它做什么、如何上手，以及它应答的每一个名字。
@@ -17,29 +23,33 @@
 
 ## 目录
 
-- [为什么选择这个包](#为什么选择这个包)
+- [为什么是 bytefly](#为什么是-bytefly)
 - [安装](#安装)
 - [包含内容](#包含内容)
-- [包会自行做的事](#包会自行做的事)
 - [配置](#配置)
 - [文档](#文档)
 - [参与贡献](#参与贡献)
 - [许可证](#许可证)
 
-## 为什么选择这个包
+## 为什么是 bytefly
 
-Pi 提供一个精简而锐利的内核。这个包是在其之上的一层，面向希望智能体*先思考、
-再安全行动*的人：
+Claude Code 给你一个检出区、一块屏幕上的一个智能体。基础包保留这套闭环，并补上终端
+从未具备的部分；三个分面包把它带到仓库上、带到一组会话之间，也带到你的手机上。
 
-- **先规划，再执行。** 只读模式把一次任务变成一份可审阅的计划文件，智能体随后
-  按步骤执行。
-- **委派与并行。** 专职子智能体运行在各自的 Pi 进程里，耗时构建交给后台任务，
-  同一仓库上的多个会话通过「轮次」协作 —— 一块看板、会话之间的邮件，以及一个签字的席位。
-- **绝不搞乱检出区。** 隔离只需一条命令：任务切到自己分支的 `git worktree` 中，
-  每次提示的首次改动都会生成快照，因此一次糟糕的回合只需一个 `/rewind` 就能回退。
-- **跨会话记忆。** 持久笔记以纯 Markdown 保存，可读、可改。
-- **连通网络与文件。** 在会话内搜索、抓取、浏览、打开和读取文档与表格，还可通过桥接
-  在微信里直接回答当前会话。
+- **先规划，再执行。** 只读模式把一次任务变成一份可审阅的计划文件，智能体随后按步骤执行。
+  `pi-bytefly`
+- **委派与并行。** 专职子智能体运行在各自的 Pi 进程里，耗时的构建交给后台任务。
+  `pi-bytefly`
+- **绝不搞乱检出区。** 任务切到自己分支的 `git worktree` 中，每次提示的首次改动都会生成快照，
+  因此一次糟糕的回合只需一个 `/rewind` 就能回退。`pi-bytefly`
+- **跨会话记忆。** 持久笔记以纯 Markdown 保存，可读、可改。`pi-bytefly`
+- **连通网络与文件。** 在会话内搜索、抓取、浏览、打开和读取文档与表格。`pi-bytefly`
+- **仓库即页面。** 文件树、diff，以及留在那一行上的评论 —— 在浏览器里呈现，
+  也给模型一个可调用的审阅。`pi-bytefly-code`
+- **多个会话，一个仓库。** 谁在场、看板上有什么、会话之间的邮件，
+  因此交给同伴的是卡片而不是一段话。`pi-bytefly-team`
+- **手机也能加入。** 把一段微信聊天桥接到实时会话，一个账号、一个所有者 ——
+  智能体就在你随手说话的地方回答。`pi-bytefly-wechat`
 
 ## 安装
 
@@ -48,11 +58,11 @@ Pi 提供一个精简而锐利的内核。这个包是在其之上的一层，�
 需要基础包提供的 `serve` 扩展，[安装页](./docs/install.md) 写明了哪些需要它。
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # 全量包：基础包与它的三个部分 —— 一次安装十九个扩展、六个技能与两个主题。
-pi install npm:@gavin-hu/pi-bytefly          # bytefly 的基础包：共享库、界面，以及其他每个包所依赖的扩展。
-pi install npm:@gavin-hu/pi-bytefly-code     # bytefly 的代码包：仓库即页面 —— 浏览、diff 与审阅，评论留在那一行上。
-pi install npm:@gavin-hu/pi-bytefly-team     # bytefly 的团队包：看板、轮次与邮件 —— 一次一张卡片，附带队者的签字。
-pi install npm:@gavin-hu/pi-bytefly-wechat   # bytefly 的微信包：Pi 与你自己的微信之间的桥，一个账号、一个所有者。
+pi install npm:@gavin-hu/my-pi-agent         # 四个包一次装齐 —— 十九个扩展、六个技能与两个主题。
+pi install npm:@gavin-hu/pi-bytefly          # 替代品本体：核心闭环、共享库与界面。
+pi install npm:@gavin-hu/pi-bytefly-code     # 把仓库当作页面来浏览、审阅与成图。
+pi install npm:@gavin-hu/pi-bytefly-team     # 看板、卡片与会话之间的邮件，并带上 board-triage 技能。
+pi install npm:@gavin-hu/pi-bytefly-wechat   # 通往你自己微信的桥 —— 一个账号、一个所有者。
 
 # 或者固定某个发布版本，整包或基础包：
 pi install git:github.com/gavin-hu/my-pi-agent@v0.37.0
@@ -71,12 +81,20 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 
 ## 包含内容
 
-19 个扩展、6 个随包技能，以及 2 个主题，按发布它们的包分组：基础包 `@gavin-hu/pi-bytefly`、
-各自只带一个界面的三个部分包，以及覆盖这四个包的全量包 `@gavin-hu/my-pi-agent`。
+十九个扩展、六个随包技能，以及两个主题，按发布它们的包分组。每个包各有一件事要做：
+
+| 包 | 它做的事 |
+|---|---|
+| [`@gavin-hu/pi-bytefly`](./docs/packages/pi-bytefly.md) | Claude Code 替代品 —— 核心闭环、共享库、界面，五个技能与两个主题。 |
+| [`@gavin-hu/pi-bytefly-code`](./docs/packages/pi-bytefly-code.md) | 代码浏览、审阅与图谱 —— 仓库即页面。 |
+| [`@gavin-hu/pi-bytefly-team`](./docs/packages/pi-bytefly-team.md) | 看板、卡片与会话总线 —— 多个会话共用一个仓库，并带上 `board-triage` 技能。 |
+| [`@gavin-hu/pi-bytefly-wechat`](./docs/packages/pi-bytefly-wechat.md) | 微信机器人 —— 你自己的微信，一个账号、一个所有者，桥接到实时会话。 |
+| [`@gavin-hu/my-pi-agent`](./docs/packages/README.md) | 四个包一次装齐。 |
+
 [包一览](./docs/packages/README.md) 写明每个包带什么、需要什么、代价是什么，
 [扩展索引](./docs/extensions/README.md) 则按名称列出本包注册的每一个名字。
 
-### 基础包
+### `@gavin-hu/pi-bytefly` —— Claude Code 替代品
 
 | 扩展 | 分组 | 说明 |
 |---|---|---|
@@ -97,27 +115,7 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 | [`file-open`](./docs/extensions/file-open.md) | 连通 | 用操作系统原生应用打开或定位文件/目录。 |
 | [`bytefly`](./docs/extensions/bytefly.md) | 界面 | 可见的那一层：头部、页脚、转录块，以及控制中心。 |
 
-### 团队包 —— 轮次
-
-| 扩展 | 说明 |
-|---|---|
-| [`team`](./docs/extensions/team.md) | 轮次：谁在场、看板上有什么，以及它对同伴说了什么。 |
-
-### 代码包 —— 仓库即页面
-
-| 扩展 | 说明 |
-|---|---|
-| [`codebase`](./docs/extensions/codebase.md) | 把工作目录变成页面：`/browse` 的文件树、`/review` 的 diff，可逐行留言。 |
-
-### 微信包 —— 桥
-
-| 扩展 | 说明 |
-|---|---|
-| [`wechat`](./docs/extensions/wechat.md) | 把一段微信聊天桥接到实时会话。 |
-
-### 技能
-
-按需加载的随包工作流：每个技能的名称和描述会提供给模型，只有任务匹配时才加载完整说明
+**技能** —— 按需加载的随包工作流：每个技能的名称和描述会提供给模型，只有任务匹配时才加载完整说明
 （`/skill:<name>` 可强制加载）。其余说明在[技能索引](./docs/skills/README.md)。
 
 | 技能 | 说明 |
@@ -126,25 +124,38 @@ pi install git:github.com/gavin-hu/pi-bytefly@v0.37.0
 | [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | 用项目自身的组件与样式渲染真实的界面选项，并返回选定的那一个。 |
 | [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | 审计重复代码、规模、耦合与结构漂移，并把你选定的重构带到完成。 |
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | 从本次会话建议接下来做什么；会话为空时则基于代码树。 |
-| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级、带证据的波次计划，且不写入。 |
 | [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | 检查实时会话与已安装的包中损坏或退化的部分，且不写入。 |
 
-### 主题
-
-[`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) 是 GitHub 风格的深色调色板，
+**主题** —— [`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) 是 GitHub 风格的深色调色板，
 [`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) 是其浅色搭档，并支持可选的自动
 浅色/深色切换。安装本包不会改变你的主题：通过 `/settings` → **Theme**（或
 `/bytefly settings` → **Theme**）选择，
 或在 Pi 的 `settings.json` 中把 `"theme"` 设为 `"bytefly-light/bytefly-dark"`
 以自动切换。
 
-## 包会自行做的事
+### `@gavin-hu/pi-bytefly-code` —— 代码浏览、审阅与图谱
 
-每次交互式会话启动时，`bytefly` 询问 Pi 的包管理器哪些已配置的包有更新，并用主题化
-notice 提示 `pi update --extensions`；Pi 自身的新版本则提示 `pi update`。不会发送
-任何会话内容，`PI_OFFLINE` 可跳过检查 ——
-[`bytefly` 页面](./docs/extensions/bytefly.md) 说明头部的版本标记与缓存，
-[`docs/security.md`](./docs/security.md) 说明信任边界。
+| 扩展 | 说明 |
+|---|---|
+| [`codebase`](./docs/extensions/codebase.md) | 把工作目录变成页面：`/browse` 的文件树、`/review` 的 diff，可逐行留言。 |
+
+### `@gavin-hu/pi-bytefly-team` —— 看板、卡片与会话总线
+
+| 扩展 | 说明 |
+|---|---|
+| [`team`](./docs/extensions/team.md) | 轮次：谁在场、看板上有什么，以及它对同伴说了什么。 |
+
+**技能** —— 轮次驱动的这一个技能，随它读取的动词一起发布：
+
+| 技能 | 说明 |
+|---|---|
+| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | 把看板上未完成的卡片整理成有优先级、带证据的波次计划，且不写入。 |
+
+### `@gavin-hu/pi-bytefly-wechat` —— 微信机器人
+
+| 扩展 | 说明 |
+|---|---|
+| [`wechat`](./docs/extensions/wechat.md) | 把一段微信聊天桥接到实时会话。 |
 
 ## 配置
 
@@ -155,6 +166,12 @@ notice 提示 `pi update --extensions`；Pi 自身的新版本则提示 `pi upda
 写入 Pi 的 `settings.json` 且仅限全局。
 [`docs/configuration.md`](./docs/configuration.md) 给出解析规则、设置界面操作方式，
 以及每个键的类型、默认值和取值范围。
+
+**没有提示也会发生的事。** 每次交互式会话启动时，`bytefly` 询问 Pi 的包管理器哪些已配置的包
+有更新，并用主题化 notice 提示 `pi update --extensions`；Pi 自身的新版本则提示 `pi update`。
+不会发送任何会话内容，`PI_OFFLINE` 可跳过检查 ——
+[`bytefly` 页面](./docs/extensions/bytefly.md) 说明头部的版本标记与缓存，
+[`docs/security.md`](./docs/security.md) 说明信任边界。
 
 所有扩展默认都开启。若要在加载整包时排除一些扩展，在 `PI_DISABLED_EXTENSIONS`
 中按 [`packages/*/extensions/`](./packages/pi-bytefly/extensions/) 下的扩展目录名列出它们：
@@ -173,6 +190,7 @@ PI_DISABLED_EXTENSIONS=todo,job pi -e .
 |---|---|
 | [文档站点](https://gavin-hu.github.io/my-pi-agent/) | 同样的页面放进浏览器，并用侧边栏串起全部。 |
 | [安装](./docs/install.md) | 怎么添加、固定版本、升级，或彻底移除？ |
+| [包一览](./docs/packages/README.md) | 五个名称里我该装哪个，每个带什么？ |
 | [配置](./docs/configuration.md) | 设置放在哪里，这个键是做什么的？ |
 | [教程](./docs/tutorials/README.md) | 带我从第一句提示走到一个完成的任务。 |
 | [扩展文档](./docs/extensions/) | 这个扩展做什么，我能输入什么？ |

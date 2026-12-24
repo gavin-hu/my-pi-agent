@@ -7,9 +7,15 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![built for Pi](https://img.shields.io/badge/built%20for-Pi-5A4FCF)](https://pi.dev)
 
-`my-pi-agent` is a single [Pi](https://pi.dev) package that adds a curated set
-of extensions, skills, and themes to the agent you already use — install the pack, turn
-off what you do not want, and keep using Pi unchanged.
+**bytefly is a Claude Code alternative, published as Pi packages.** The base,
+`@gavin-hu/pi-bytefly`, carries the core loop — plan before you write, delegate to
+specialist processes, keep the checkout safe in a worktree, remember across sessions, and
+reach the web and your files — and three facets add one surface each:
+`@gavin-hu/pi-bytefly-code` browses, reviews and graphs a repository,
+`@gavin-hu/pi-bytefly-team` runs several sessions on one, and `@gavin-hu/pi-bytefly-wechat`
+bridges your own WeChat to the live session. `@gavin-hu/my-pi-agent` installs all four at
+once. Nothing is forked and no installed Pi file is written to: install the pack, turn off
+what you do not want, and keep using Pi unchanged.
 
 This page is the map: one row per extension, and a link to the page that owns it. Each of
 those pages under [`docs/extensions/`](./docs/extensions/) says what the extension does, how
@@ -19,33 +25,37 @@ to try it, and every name it answers to.
 
 ## Contents
 
-- [Why this pack](#why-this-pack)
+- [Why bytefly](#why-bytefly)
 - [Install](#install)
 - [What you get](#what-you-get)
-- [What runs on its own](#what-runs-on-its-own)
 - [Configuration](#configuration)
 - [Documentation](#documentation)
 - [Contributing](#contributing)
 - [License](#license)
 
-## Why this pack
+## Why bytefly
 
-Pi ships a small, sharp core. This package is the layer on top for people who
-want the agent to *think first and work safely*:
+Claude Code gives you one agent in one checkout on one screen. The base pack keeps that
+loop and adds the parts a terminal never had; the three facets take it to the repository, to
+a team of sessions, and to your phone.
 
-- **Plan, then execute.** A read-only mode turns a task into a reviewed plan
-  file that the agent then follows step by step.
-- **Delegate and parallelize.** Specialist subagents in their own Pi processes,
-  long builds in background jobs, and several sessions on one repository through
-  the round — a board, the mail between sessions, and one seat that signs.
-- **Never wreck the checkout.** Isolation is one command: the task moves onto its
-  own branch in a `git worktree`, and each prompt's first change is snapshotted,
-  so a bad turn is one `/rewind` away.
-- **Remember across sessions.** Durable notes live in plain markdown that you
-  can read and edit.
-- **Reach the web and your files.** Search, fetch, browse, open, and read
-  documents and spreadsheets from inside the session — and answer a WeChat chat
-  through a bridge to the live session.
+- **Plan, then execute.** A read-only mode turns a task into a reviewed plan file that the
+  agent then follows step by step. `pi-bytefly`
+- **Delegate and parallelize.** Specialist subagents in their own Pi processes, long builds
+  in background jobs. `pi-bytefly`
+- **Never wreck the checkout.** The task moves onto its own branch in a `git worktree`, and
+  each prompt's first change is snapshotted, so a bad turn is one `/rewind` away.
+  `pi-bytefly`
+- **Remember across sessions.** Durable notes live in plain markdown that you can read and
+  edit. `pi-bytefly`
+- **Reach the web and your files.** Search, fetch, browse, open, and read documents and
+  spreadsheets from inside the session. `pi-bytefly`
+- **The repository is a page.** The tree, the diff, and a comment that stays on its line —
+  served in the browser, and a review the model can call. `pi-bytefly-code`
+- **Several sessions, one repository.** Who is here, what is on the board, and the mail
+  between sessions, so a peer is handed a card instead of a paragraph. `pi-bytefly-team`
+- **Your phone can join.** One WeChat chat bridged to the live session, one account, one
+  owner — the agent answers where you already are. `pi-bytefly-wechat`
 
 ## Install
 
@@ -55,11 +65,11 @@ base for the shared library, and a browser page also needs the base's `serve` ex
 [the install page](./docs/install.md) says which.
 
 ```bash
-pi install npm:@gavin-hu/my-pi-agent         # The all-in-one: the base pack and its three facets — nineteen extensions, six skills and two themes in one install.
-pi install npm:@gavin-hu/pi-bytefly          # The base of the bytefly packs: the shared library, the chrome, and the extensions every other pack builds on.
-pi install npm:@gavin-hu/pi-bytefly-code     # bytefly's code pack: the repository as a page — browse, diff and review, with comments that stay on the line.
-pi install npm:@gavin-hu/pi-bytefly-team     # bytefly's team pack: the board, the round and the mail — one card at a time, with the lead's own signature.
-pi install npm:@gavin-hu/pi-bytefly-wechat   # bytefly's wechat pack: the bridge between Pi and your own WeChat, one account, one owner.
+pi install npm:@gavin-hu/my-pi-agent         # all four packs in one install — nineteen extensions, six skills and two themes.
+pi install npm:@gavin-hu/pi-bytefly          # the alternative itself: the core loop, the shared library and the chrome.
+pi install npm:@gavin-hu/pi-bytefly-code     # browse, review and graph the repository as a page.
+pi install npm:@gavin-hu/pi-bytefly-team     # the board, the cards and the mail between sessions, with the board-triage skill.
+pi install npm:@gavin-hu/pi-bytefly-wechat   # the bridge to your own WeChat — one account, one owner.
 
 # or hold a release, the whole pack or the base:
 pi install git:github.com/gavin-hu/my-pi-agent@v0.37.0
@@ -80,13 +90,22 @@ other. Then, from inside Pi, `/bytefly` opens the control center, and
 
 ## What you get
 
-19 extensions, 6 packaged skills, and 2 themes, grouped by the package that ships them:
-the base, `@gavin-hu/pi-bytefly`, the three that carry one surface each, and
-`@gavin-hu/my-pi-agent`, the all-in-one over all four. [Packages](./docs/packages/README.md)
-has what each one ships, what it needs, and what it costs, and the
-[extension index](./docs/extensions/README.md) lists every name the pack registers, by name.
+Nineteen extensions, six packaged skills, and two themes, grouped by the package that ships
+them. Each pack has one job:
 
-### Base
+| Package | Its job |
+|---|---|
+| [`@gavin-hu/pi-bytefly`](./docs/packages/pi-bytefly.md) | A Claude Code alternative — the core loop, the shared library, the chrome, five skills and the two themes. |
+| [`@gavin-hu/pi-bytefly-code`](./docs/packages/pi-bytefly-code.md) | Code browse, review & graph — the repository as a page. |
+| [`@gavin-hu/pi-bytefly-team`](./docs/packages/pi-bytefly-team.md) | Board, card & session-bus — several sessions on one repository, and the `board-triage` skill. |
+| [`@gavin-hu/pi-bytefly-wechat`](./docs/packages/pi-bytefly-wechat.md) | WeChat bot — your own WeChat, one account and one owner, bridged to the live session. |
+| [`@gavin-hu/my-pi-agent`](./docs/packages/README.md) | All four packs in one install. |
+
+[Packages](./docs/packages/README.md) has what each one ships, what it needs, and what it
+costs, and the [extension index](./docs/extensions/README.md) lists every name the pack
+registers, by name.
+
+### `@gavin-hu/pi-bytefly` — a Claude Code alternative
 
 | Extension | Group | What it does |
 |---|---|---|
@@ -107,27 +126,7 @@ has what each one ships, what it needs, and what it costs, and the
 | [`file-open`](./docs/extensions/file-open.md) | reach | Open or reveal a file or directory in the OS-native app. |
 | [`bytefly`](./docs/extensions/bytefly.md) | chrome | The visible layer: header, footer, transcript blocks, and the control center. |
 
-### Team — the round
-
-| Extension | What it does |
-|---|---|
-| [`team`](./docs/extensions/team.md) | The round: who is here, what is on the board, and what it says to its peers. |
-
-### Code — the repository page
-
-| Extension | What it does |
-|---|---|
-| [`codebase`](./docs/extensions/codebase.md) | The working directory as a page: the tree at /browse, a diff at /review, commented line by line. |
-
-### WeChat — the bridge
-
-| Extension | What it does |
-|---|---|
-| [`wechat`](./docs/extensions/wechat.md) | Bridge one WeChat conversation to the live session. |
-
-### Skills
-
-Packaged workflows loaded on demand: each skill's name and description are
+**Skills** — packaged workflows loaded on demand: each skill's name and description are
 advertised to the model, and its instructions load only when the task matches
 (`/skill:<name>` forces one). The [skill index](./docs/skills/README.md) has the rest.
 
@@ -137,26 +136,38 @@ advertised to the model, and its instructions load only when the task matches
 | [`preview`](./packages/pi-bytefly/skills/preview/SKILL.md) | Render real UI options from the project's own components and styles, and return one pick. |
 | [`refactor`](./packages/pi-bytefly/skills/refactor/SKILL.md) | Audit for duplication, size, coupling, and drift, then carry the refactor you pick. |
 | [`next`](./packages/pi-bytefly/skills/next/SKILL.md) | Suggest what to do next from this conversation, or from the tree when it is empty. |
-| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | Turn a board's open cards into a prioritized wave plan with evidence, without writing. |
 | [`doctor`](./packages/pi-bytefly/skills/doctor/SKILL.md) | Check a live session and the installed packages for what is broken or degraded, without writing. |
 
-### Themes
+**Themes** — [`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) is a
+GitHub-inspired dark palette and
+[`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) its light companion, with
+optional automatic light/dark switching. Installing the pack does not change your theme:
+pick one through `/settings` → **Theme** (or `/bytefly settings` → **Theme**), or set
+`"theme"` in Pi's `settings.json` to `"bytefly-light/bytefly-dark"` for switching.
 
-[`bytefly-dark`](./packages/pi-bytefly/themes/bytefly-dark.json) is a GitHub-inspired dark palette
-and [`bytefly-light`](./packages/pi-bytefly/themes/bytefly-light.json) its light companion, with
-optional automatic light/dark switching. Installing the pack does not change
-your theme: pick one through `/settings` → **Theme** (or `/bytefly settings` →
-**Theme**), or set `"theme"` in Pi's `settings.json` to
-`"bytefly-light/bytefly-dark"` for switching.
+### `@gavin-hu/pi-bytefly-code` — code browse, review & graph
 
-## What runs on its own
+| Extension | What it does |
+|---|---|
+| [`codebase`](./docs/extensions/codebase.md) | The working directory as a page: the tree at /browse, a diff at /review, commented line by line. |
 
-Once per interactive session, `bytefly` asks Pi's package manager which
-configured packages are behind and posts one themed notice naming
-`pi update --extensions`; a newer Pi gets one naming `pi update`. Nothing about
-the session is sent, and `PI_OFFLINE` skips the check —
-[`bytefly`'s page](./docs/extensions/bytefly.md) has the header marker and the
-cache, [`docs/security.md`](./docs/security.md) the trust boundaries.
+### `@gavin-hu/pi-bytefly-team` — board, card & session-bus
+
+| Extension | What it does |
+|---|---|
+| [`team`](./docs/extensions/team.md) | The round: who is here, what is on the board, and what it says to its peers. |
+
+**Skill** — the one skill the round drives, shipped with the verbs it reads:
+
+| Skill | What it does |
+|---|---|
+| [`board-triage`](./packages/pi-bytefly-team/skills/board-triage/SKILL.md) | Turn a board's open cards into a prioritized wave plan with evidence, without writing. |
+
+### `@gavin-hu/pi-bytefly-wechat` — WeChat bot
+
+| Extension | What it does |
+|---|---|
+| [`wechat`](./docs/extensions/wechat.md) | Bridge one WeChat conversation to the live session. |
 
 ## Configuration
 
@@ -168,6 +179,13 @@ configuration at all, and the ones that do are the fifteen preferences a session
 rows write Pi's `settings.json` and are Global only.
 [`docs/configuration.md`](./docs/configuration.md) has the resolution rules, the settings
 screen walkthrough, and every key with its type, default, and bounds.
+
+**What runs without being asked.** Once per interactive session, `bytefly` asks Pi's package
+manager which configured packages are behind and posts one themed notice naming
+`pi update --extensions`; a newer Pi gets one naming `pi update`. Nothing about the session
+is sent, and `PI_OFFLINE` skips the check — [`bytefly`'s page](./docs/extensions/bytefly.md)
+has the header marker and the cache, [`docs/security.md`](./docs/security.md) the trust
+boundaries.
 
 Every extension is on by default. To load the pack without some of them, name them in
 `PI_DISABLED_EXTENSIONS`, by the directory under
@@ -187,6 +205,7 @@ drop the whole package, use Pi's `--no-extensions` or remove it from your settin
 |---|---|
 | [Documentation site](https://gavin-hu.github.io/my-pi-agent/) | The same pages in a browser, with a sidebar over all of them. |
 | [Install](./docs/install.md) | How do I add it, pin a release, upgrade it, or take it away? |
+| [Packages](./docs/packages/README.md) | Which of the five names do I install, and what does each ship? |
 | [Configuration](./docs/configuration.md) | Where does a setting live, and what does this key do? |
 | [Tutorials](./docs/tutorials/README.md) | Walk me through one task, from first prompt to finished. |
 | [Extension docs](./docs/extensions/) | What does this one do, and what can I type? |
