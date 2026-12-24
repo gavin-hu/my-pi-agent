@@ -461,17 +461,21 @@ ${DESK_CSS}
 /* A little taller than the kit's default: this dialog is the only place a whole card —
    its facts, its plan, and every note it kept — can be read. */
 .board-dialog__panel{position:relative;width:min(720px,100%);max-height:84vh;background:var(--raised);box-shadow:var(--shadow-2)}
+/* The head is two columns: the content, and the close in a track of its own. The close is never
+   part of the wrapping line, so a meta that wraps cannot carry it mid-header, and the grid sizes
+   the button's own box — the kit's icon button grows to 44px on a coarse pointer, which a fixed
+   reservation could not follow. Both dialogs share the head, so the close ends on the same 16px
+   edge wherever it is drawn; the 8px column gap plus that padding leaves the content the width
+   the old 54px reservation left it. */
+.board-dialog__head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:var(--space-2)}
 /* The title takes the row's slack and keeps half of it whatever the meta asks for: the meta is
    nowrap text with no floor of its own, so the font that draws it is the one that decided how much
    of the row the title got — the same page on Linux lost the title's half to a wider family. Half
    is the floor now, and the meta wraps beneath the title when it needs the width, which is what a
    fixed spacer in the head used to prevent: it grew first, so a long title wrapped in the column
-   that was left over. The close sits out of the flow in the panel's corner — pinned rather than
-   last in the line, so a meta that wraps cannot carry it mid-header — and the right padding keeps
-   the title clear of it: the kit's icon button is 30px wide, drawn from its own corner. */
-.board-dialog__head{flex-wrap:wrap;align-items:baseline;row-gap:var(--space-1);padding-right:calc(var(--space-4) + 30px + var(--space-2))}
-.board-dialog__head h2{flex:1 1 22ch;min-width:50%;font-size:var(--fs-lg);line-height:var(--lh-tight);overflow-wrap:anywhere}
-.board-dialog__head #card-dialog-close{position:absolute;top:var(--space-2);right:var(--space-4)}
+   that was left over. */
+.board-dialog__head-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--space-1) var(--space-3);min-width:0}
+.board-dialog__head-main h2{flex:1 1 22ch;min-width:50%;font-size:var(--fs-lg);line-height:var(--lh-tight);overflow-wrap:anywhere}
 .board-dialog__id{font:var(--fs-sm) var(--font-mono);color:var(--muted)}
 .board-dialog__body{display:flex;flex-direction:column;gap:var(--space-4);padding-bottom:var(--space-4)}
 .board-dialog__section{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
