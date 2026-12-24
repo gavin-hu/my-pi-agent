@@ -17,7 +17,6 @@ import { reviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-pay
 import type { ReviewPageData } from "@gavin-hu/pi-bytefly/extensions/plan/web/web-page.ts";
 import type { PlanNote } from "@gavin-hu/pi-bytefly/lib/record/plans/ledger.ts";
 import type { Actor } from "@gavin-hu/pi-bytefly/lib/record/board/contract.ts";
-import { personActor } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
 import type { BoardStore } from "@gavin-hu/pi-bytefly-team/extensions/team/card/door.ts";
 import { SHOT_DPR, SHOT_VIEWPORT } from "../playwright.shots.config.ts";
 import { NOW, openTeamBoard } from "../fixtures/board.ts";
