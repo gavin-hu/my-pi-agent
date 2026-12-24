@@ -11,7 +11,14 @@ import { SIDEBAR_COLLAPSE_MAX, WEB_SHELL_CSS } from "./shell.ts";
 import { appHead, button, chip, docHead, keysSheet } from "../page/atoms.ts";
 import { markIcon, TAB_TITLE_JS, tabTitle, themeToggle } from "../page/atoms.ts";
 import { dialogScript, keysDialogScript } from "../page/dialog.ts";
-import { THEME_JS, THEME_JS_PATH, THEME_TOGGLE_JS, WEB_THEME_STORAGE_KEY } from "../page/theme.ts";
+import {
+	THEME_JS,
+	THEME_JS_PATH,
+	THEME_TOGGLE_JS,
+	WEB_THEME_STORAGE_KEY,
+	themeScript,
+	webThemeSlots,
+} from "../page/theme.ts";
 import { INLINE_MARKDOWN_JS } from "../../base/markdown/inline.ts";
 import { CLIENT_RUNTIME_JS } from "../page/client-script.ts";
 import { chipNode, el } from "../page/client/dom.ts";
@@ -19,6 +26,7 @@ import { postJson } from "../page/client/http.ts";
 import { typing } from "../page/client/keys.ts";
 import { paintStatus } from "../page/client/status.ts";
 import { raw } from "../../base/html.ts";
+import { defaultShippedTheme, shippedThemes, type ShippedTheme } from "../../host/themes.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "./tokens.ts";
 
 /** Every custom property the theme layer defines. */
@@ -367,6 +375,52 @@ describe("web theme runtime", () => {
 		expect(THEME_TOGGLE_JS).toContain("prefers-color-scheme: light");
 		expect(THEME_TOGGLE_JS).toContain("data-theme");
 		expect(() => new Function(THEME_TOGGLE_JS)).not.toThrow();
+	});
+
+	test("derives one palette per shipped theme and every theme carries the same web tokens", () => {
+		const themes = shippedThemes();
+		expect(Object.keys(WEB_THEME_TOKENS).sort()).toEqual(themes.map((theme) => theme.key).sort());
+		const reference = Object.keys(WEB_THEME_TOKENS[defaultShippedTheme(themes, "dark")?.key ?? "dark"] ?? {}).sort();
+		expect(reference.length).toBeGreaterThan(0);
+		for (const theme of themes) {
+			const tokens = WEB_THEME_TOKENS[theme.key] ?? {};
+			expect(Object.keys(tokens).sort(), theme.name).toEqual(reference);
+			for (const [name, value] of Object.entries(theme.document.vars)) {
+				if (!name.startsWith("web-")) continue;
+				expect(tokens[`--${name.slice("web-".length)}`], `${theme.name} ${name}`).toBe(value);
+			}
+			if (theme.key !== defaultShippedTheme(themes, "dark")?.key) {
+				expect(WEB_THEME_CSS).toContain(`:root[data-theme="${theme.key}"]{`);
+			}
+		}
+	});
+
+	test("maps Pi theme settings to light/dark palette slots without a per-theme table", () => {
+		const themes = shippedThemes();
+		expect(webThemeSlots(undefined, themes)).toEqual({ light: "light", dark: "dark" });
+		expect(webThemeSlots("system", themes)).toEqual({ light: "light", dark: "dark" });
+		expect(webThemeSlots("bytefly-warm", themes)).toEqual({ light: "light", dark: "warm", pin: "dark" });
+		expect(webThemeSlots("bytefly-light/bytefly-warm", themes)).toEqual({ light: "light", dark: "warm" });
+		const cool: ShippedTheme = {
+			key: "cool",
+			name: "bytefly-cool",
+			appearance: "dark",
+			document: { vars: { canvas: "#000000", "web-canvas": "#000000" }, colors: {}, export: { pageBg: "canvas" } },
+		};
+		const withCool = [...themes, cool];
+		expect(webThemeSlots("bytefly-cool", withCool)).toEqual({ light: "light", dark: "cool", pin: "dark" });
+		expect(webThemeSlots("bytefly-light/bytefly-cool", withCool)).toEqual({ light: "light", dark: "cool" });
+	});
+
+	test("themeScript names the slot keys, the active palette, and compiles", () => {
+		const script = themeScript({ light: "light", dark: "cool", pin: "dark" });
+		expect(script).toContain("data-light-palette");
+		expect(script).toContain("data-dark-palette");
+		expect(script).toContain('"cool"');
+		expect(script).toContain('"light"');
+		expect(script).toContain('"dark"');
+		expect(script).toContain("localStorage");
+		expect(() => new Function(script)).not.toThrow();
 	});
 
 	test("wires the shortcut sheet to the shared element contract", () => {

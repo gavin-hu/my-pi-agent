@@ -6,32 +6,19 @@
  * roles resolves through — plus an `export` map for the HTML export's own backgrounds. Reading one is
  * a resolution, not a lookup: a token holds either a literal colour, the empty string (the terminal's
  * own default), or the name of a var, and a var may name another. So the places that read a theme
- * file — the web kit's palette and the suites that hold the pair — ask this module instead of each
- * carrying its own copy of the walk.
+ * file — the web kit's palette and the suites that hold the shipped files — ask this module instead of
+ * each carrying its own copy of the walk.
  *
  * Value-only, and the floor's: the shape and the resolution are declared here, and nothing is read.
- * A theme file is opened by whoever has a machine to open it with — the web kit's `import` for a
- * bundle — so this module could be lifted out of the package whole, which is the reason
- * `lib/base/` exists at all.
+ * A theme file is opened by whoever has a machine to open it with — `host/themes.ts` for the shipped
+ * set — so this module could be lifted out of the package whole, which is the reason `lib/base/`
+ * exists at all.
  */
 
 import { asRecord } from "./value.ts";
 
 /** The two appearances a shipped palette draws. */
 export type Appearance = "dark" | "light";
-
-/**
- * The palettes this pack ships, each `themes/<name>.json`.
- *
- * The name is the file's stem and Pi's own key for it, so a palette and the file that states it cannot
- * be spelled apart. `appearance` is the canvas each draws for: the dark/light pair is what automatic
- * switching and the web kit's two palettes follow, while `bytefly-warm` is a dark-appearance companion.
- */
-export const SHIPPED_THEMES: readonly { readonly appearance: Appearance; readonly name: string }[] = [
-	{ appearance: "dark", name: "bytefly-dark" },
-	{ appearance: "light", name: "bytefly-light" },
-	{ appearance: "dark", name: "bytefly-warm" },
-];
 
 /**
  * A theme document, as far as anything here reads it.
