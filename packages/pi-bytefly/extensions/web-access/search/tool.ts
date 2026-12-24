@@ -1,12 +1,10 @@
 /**
  * The `web_search` tool.
  *
- * General web search through a pluggable provider. The keyless DuckDuckGo
- * provider is the default; SearXNG (self-hosted JSON) and Brave (keyed JSON) can
- * be selected through the `web-access.search` section of `bytefly.json`. Registered by
- * `web-access/index.ts`. One budget per call bounds the throttle and the provider's
- * request, so the section's `timeoutMs` is the whole call's and a failure names the
- * stage it lost to.
+ * General web search through DuckDuckGo's keyless Instant Answer API. Registered
+ * by `web-access/index.ts`. One budget per call bounds the throttle and the
+ * request, so the section's `timeoutMs` is the whole call's and a failure names
+ * the stage it lost to.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -56,9 +54,8 @@ export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): voi
 		name: TOOL_NAME,
 		label: "Web search",
 		description:
-			"Search the web and return an answer and/or results (title, URL, snippet). Keyless by default (DuckDuckGo) " +
-			"returns an answer and related topics rather than a general result list; `web-access.search.provider` in bytefly.json " +
-			"can select a self-hosted SearXNG instance or a keyed Brave search.",
+			"Search the web and return an answer and/or results (title, URL, snippet). Keyless DuckDuckGo " +
+			"returns an answer and related topics rather than a general result list.",
 		promptSnippet: "Search the web for current information and pages.",
 		promptGuidelines: [
 			"Use web_search to discover pages and find current information.",
