@@ -37,11 +37,14 @@ page suite counts its own stylesheet. A page rule is namespaced
 
 ## Color is a role
 
-`WEB_THEME_TOKENS` is the terminal's palette, per appearance, derived in `tokens.ts` from
-`themes/bytefly-dark.json` and `bytefly-light.json`: a page and the terminal are one product, so a
-TUI theme change restyles both. What a page states for itself is what a glyph grid cannot — see the
-derivations below. The *shape* of the contract is what the kit keeps: one token name, one value per
-appearance, and every component reading `var(--token)`.
+`WEB_THEME_TOKENS` is the web half of the shipped theme files: `host/themes.ts` discovers every
+`themes/bytefly-*.json`, and `tokens.ts` emits each file's `web-<token>` vars verbatim as
+`--<token>` (`web-canvas` → `--canvas`), so a palette can differ from its terminal roles and a new
+theme file adds its palette and `:root[data-theme="<key>"]` rule with no code edit. `page/theme.ts`
+maps Pi's `theme` setting to light/dark slots (`serve` supplies them to `/theme.js`), so a served
+page follows the terminal's selected theme. What a page states for itself is what a glyph grid
+cannot; the *shape* of the contract is what the kit keeps: one token name, one value per palette,
+and every component reading `var(--token)`.
 
 A surface that cannot import TypeScript carries a **copy** of that palette: the documentation
 site ([`docs/assets/css/site.css`](../../../../../docs/assets/css/site.css)) and the posting cards
@@ -51,7 +54,7 @@ terminal's theme, because their frames are the terminal.
 
 **Two registries, and only one of them carries meaning.** Five roles are semantic — `--accent`
 (identity), `--accent-alt` (the mark, and nothing else), `--success`, `--warn`, `--danger` — and every
-pair is kept apart in both appearances: ≥10° of hue or ≥1.5:1 of luminance, ≥8 in OKLab×100 after a
+pair is kept apart in every palette: ≥10° of hue or ≥1.5:1 of luminance, ≥8 in OKLab×100 after a
 deuteranope or protanope projection unless the pair is marked with the glyph that separates it, and
 never a status ink as a background without its own `--on-accent` ink or `--tick` glyph. The syntax inks (`--tok-*`: keyword, string, number) are a second registry and carry no meaning —
 a token is a token, so a colour a reader cannot name costs nothing there. The mark is the first
@@ -59,36 +62,21 @@ registry's special case: it is the fly on the byte, a violet that is never body 
 never a fill behind words. A `MARKED` row is a record rather than a
 permission: each names the mark doing the work, so a role added later has to answer the same question.
 
-What a theme cannot state, the kit derives, so no appearance can hand-pick it and drift:
+Each theme file states these web tokens directly as `web-*` vars, so a palette can differ from its
+terminal roles and no runtime arithmetic can drift:
 
-- `--accent-soft` — the accent at 15% (dark) or 10% (light), for a selection or the active nav row.
-- `--search-soft` — the theme's search highlight, stepped 40% (dark) toward `--canvas` and left as
-  the theme's value in light. A terminal states that colour as a background behind its own
-  foreground; the page sets 12px `--muted` on it as the plan lane's paper, where the theme's value
-  reaches 4.05:1. The step puts it at 4.97:1 and keeps the amber.
-- `--raised` — `--surface` mixed 6% (dark) or 3% (light) toward `--text`, for a block that has to
-  read as a plane above the page rather than as an outline. The step is per appearance because one
-  that reads on a dark canvas is invisible on a white one, and the light accent drops under AA at
-  the dark one.
-- `--tick` — the check mark a done task wears, as an image stroked in the appearance's own
-  `--canvas`: a data URI cannot read a token, and the literal white it replaced measured 2.54:1 on
-  dark's `--success`. The pair is `canvas on success`, at the 3:1 a drawn control owes; print
-  carries the light image
-  because the print block re-declares every light token, and forced colours drop it with the
-  `background` shorthand.
-- `--dim` — the theme's own faint tier. Both media now ask one thing of it: a terminal wants 3:1 on a
-  selected row, and the theme's value reaches 6.05:1 (light) and 6.08:1 (dark) on a page's raised
-  plane, so there is nothing to step. `QUIET` in the floor table still holds it under `--muted`.
-- `--border`/`--border-strong` — `--canvas` mixed 16%/26% (dark) or 11%/20% (light) toward
-  `--text`. A terminal draws two line weights on a cell grid — a panel outline at 2:1 and a row
-  divider at 1.4:1 — because a cell's line is a glyph rather than a hairline. A page reads the old
-  single weight as a frame: every separator, record and footer took it, and the chrome read heavier
-  than the content it held. The pair is a hairline and a step above it, so a separator and a border
-  that means something can still be told apart; the case pins each step to its inputs and the ratio
-  band it produces.
+- `--accent-soft` — a tint of the palette's accent for a selection or the active nav row.
+- `--search-soft` — the search highlight paper, stepped toward the canvas where the page's faint
+  tiers need room (`web-search-soft` per palette).
+- `--raised` — a plane above the surface for a block that reads as raised rather than as an outline.
+- `--tick` — the check mark a done task wears, as an image stroked in the palette's own `--canvas`.
+- `--dim` — the palette's faint tier, kept under `--muted`; `QUIET` in the floor table still holds it.
+- `--border`/`--border-strong` — the hairline and the step above it a page draws rather than the
+  terminal's 3:1 cell-grid frame.
 
 `--on-accent` (the canvas colour, because a label on the accent fill is a label on the page's own
-paper), `--scrim` and `--shadow-1`/`--shadow-2` (elevation) are stated per appearance. No component
+paper), `--on-signature`, `--scrim` and `--shadow-1`/`--shadow-2` (elevation) are stated per palette
+in the theme file. No component
 here takes `--shadow-1`: it is the docs site's overlay step, its search results and the drawer a
 phone opens its nav in, where Pages serves that stylesheet as written. A dialog takes `--shadow-2` and the brand's `--shadow-glow`; a
 board card takes `--shadow-1` only where it lifts toward a pointer, and only under
