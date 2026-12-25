@@ -9,7 +9,8 @@
  * properties of the answer, not of the server that serves it.
  */
 
-import { jsonHeaders, pageHeaders } from "./headers.ts";
+import { createHash } from "node:crypto";
+import { assetHeaders, cssHeaders, jsonHeaders, pageHeaders } from "./headers.ts";
 
 /** One HTTP response, before it reaches a socket. */
 export interface ServeResponse {
@@ -28,6 +29,26 @@ export interface ServeResponse {
 /** An HTML page, with any headers the route needs to add to the page policy. */
 export function htmlResponse(status: number, body: string, extra?: Record<string, string>): ServeResponse {
 	return { status, headers: { ...pageHeaders(), ...extra }, body };
+}
+
+/** A weak validator for an asset body: weak because the server may gzip the same text. */
+function weakEtag(body: string): string {
+	return `W/"${createHash("sha256").update(body, "utf-8").digest("hex").slice(0, 16)}"`;
+}
+
+/** One cacheable asset: its header set plus the validator its body earns. */
+function assetResponse(body: string, headers: Record<string, string>): ServeResponse {
+	return { status: 200, headers: { ...headers, ETag: weakEtag(body) }, body };
+}
+
+/** A same-origin script or kit module, revalidated by ETag instead of re-downloaded. */
+export function scriptResponse(body: string): ServeResponse {
+	return assetResponse(body, assetHeaders("text/javascript; charset=utf-8"));
+}
+
+/** A page's same-origin stylesheet, cacheable beside its script. */
+export function cssResponse(body: string): ServeResponse {
+	return assetResponse(body, cssHeaders());
 }
 
 /** A JSON body, serialized once. */
