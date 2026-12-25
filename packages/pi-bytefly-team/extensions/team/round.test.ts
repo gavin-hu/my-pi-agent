@@ -27,6 +27,7 @@ describe("registerRound before_agent_start", () => {
 			},
 			registerTool: () => {},
 			registerCommand: () => {},
+			registerMessageRenderer: () => {},
 			events: { on: () => () => {}, emit: () => {} },
 			getAllTools: () => [{ name: "team" }, { name: "card" }],
 			getActiveTools: () => ["read"],
