@@ -1,10 +1,10 @@
 /**
  * Transcript rendering for the `git` tool.
  *
- * The call line is the verb and the operands the caller typed; the result is the
- * command, its moved-ref badges, and the capped stdout, with failures routed
- * through the shared error row. Untrusted output is sanitized line by line before
- * any theme colour is applied.
+ * The call line is the verb and the operands the caller typed; the result is its
+ * moved-ref badges and the capped stdout, with failures routed through the shared
+ * error row. Untrusted output is sanitized line by line before any theme colour is
+ * applied.
  */
 
 import type { AgentToolResult } from "@earendil-works/pi-agent-core";
@@ -106,19 +106,16 @@ export function renderGitResult(
 		return text;
 	}
 	const details = outcome.details;
-	const command = paint(theme, "meta", `$ git ${sanitizeUntrustedLine(details.argv.join(" "))}`);
 	const badges = resultBadges(details);
-	const head =
-		badges.length > 0
-			? `${command}${paint(theme, "faint", `${SEPARATORS.item}${badges.join(SEPARATORS.item)}`)}`
-			: command;
 	const rows = details.output === undefined ? [] : sanitizeUntrustedText(details.output);
 	if (rows.length === 0) {
-		const lines: WidthLine[] = [{ text: head }, { text: paint(theme, "faint", "(no output)") }];
-		return reuseLines(context?.lastComponent, lines);
+		const line =
+			badges.length > 0 ? paint(theme, "meta", badges.join(SEPARATORS.item)) : paint(theme, "faint", "(no output)");
+		return reuseLines(context?.lastComponent, [{ text: line }]);
 	}
+	const lines: WidthLine[] = [];
+	if (badges.length > 0) lines.push({ text: paint(theme, "meta", badges.join(SEPARATORS.item)) });
 	const shown = options.expanded ? rows : rows.slice(0, COLLAPSED_OUTPUT_ROWS);
-	const lines: WidthLine[] = [{ text: head }, { text: "" }];
 	for (const row of shown) lines.push({ text: paint(theme, "toolOutput", row) });
 	const hidden = rows.length - shown.length;
 	if (hidden > 0) lines.push({ text: moreHint(theme, hidden) });
