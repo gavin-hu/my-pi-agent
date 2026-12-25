@@ -358,6 +358,11 @@ export function addFaintRow(container: Container, theme: Theme, text: string): v
 	container.addChild(rowBody(paint(theme, "faint", text)));
 }
 
+/** A prose row that keeps the role its text already carries: an error stays bad/warn, never faint. */
+export function addProseRow(container: Container, text: string): void {
+	container.addChild(builtBody(() => [proseLine(text)]));
+}
+
 /** The columns a fact needs before it is worth printing at all. */
 const FACT_FLOOR = 8;
 

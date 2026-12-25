@@ -21,6 +21,7 @@ import { ARROW, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	addFaintRow,
+	addProseRow,
 	builtBody,
 	clip,
 	collapsedFooter,
@@ -35,17 +36,6 @@ import {
 import { COLLAPSED_ERROR_MAX } from "./schema.ts";
 import type { RunRecord, StepView, SubagentDetails } from "./types.ts";
 
-/**
- * The columns a call's graph row is built to.
- *
- * `renderCall` runs before the terminal's width is known — the same reason `formatToolCall` takes
- * a budget rather than asking — so the row is built to the narrow block rather than to the widest
- * one: past this, the counts on the row above already say how many steps and fan-outs there are,
- * and half a graph is worse than none.
- */
-const CALL_BUDGET = 45;
-/** Step names a call row keeps before it counts the rest, as the graph row already does. */
-const CALL_NAMES = 3;
 /** The columns a step's own name keeps before the row clips it, whatever the row has left. */
 const ID_FLOOR = 8;
 
@@ -103,43 +93,48 @@ function sameFrom(left: StepRequest, right: StepRequest): boolean {
 	return left.from.join(",") === right.from.join(",");
 }
 
+/** Whether the call declares steps, so its call line is the width-built workflow view. */
+export function hasWorkflowCall(raw: unknown): boolean {
+	return readWorkflow(raw) !== undefined;
+}
+
 /**
- * The three steps on one row: `scan ⇢ fix-a ∥ fix-b ⇢ report`.
+ * The steps on one row: `scan → fix-a ∥ fix-b +1`.
  *
  * The edge says whether the step is guarded — `→` unconditional, `⇢` conditional — and two steps
  * that start from the same place are joined by `∥` rather than repeating the edge, because a graph
- * read as a path is only useful if it is short. Past three names it counts the rest.
+ * read as a path is only useful if it is short. The row is built at the drawn width: whole step
+ * names are kept while they fit, and the rest are counted; a graph no name fits is left to the
+ * headline's counts, which already say how many steps and fan-outs the call declared.
  */
-function graphRow(steps: readonly StepRequest[]): string {
-	const shown = steps.slice(0, CALL_NAMES);
-	let row = "";
-	shown.forEach((step, index) => {
-		if (index === 0) {
-			row = step.id;
-			return;
+function graphRow(steps: readonly StepRequest[], width: number): string | undefined {
+	const edge = (previous: StepRequest, step: StepRequest): string =>
+		sameFrom(step, previous) ? ` ${GLYPHS.parallel} ` : step.conditional ? ` ${GLYPHS.conditional} ` : ` ${ARROW} `;
+	const rowOf = (count: number): string => {
+		const shown = steps.slice(0, count);
+		let row = shown[0]?.id ?? "";
+		for (let index = 1; index < shown.length; index++) {
+			const step = shown[index];
+			const previous = shown[index - 1];
+			if (step && previous) row += `${edge(previous, step)}${step.id}`;
 		}
-		const previous = shown[index - 1];
-		const edge =
-			previous && sameFrom(step, previous)
-				? ` ${GLYPHS.parallel} `
-				: step.conditional
-					? ` ${GLYPHS.conditional} `
-					: ` ${ARROW} `;
-		row += `${edge}${step.id}`;
-	});
-	const rest = steps.length - shown.length;
-	return rest > 0 ? `${row} +${rest}` : row;
+		const rest = steps.length - shown.length;
+		return rest > 0 ? `${row} +${rest}` : row;
+	};
+	const room = Math.max(1, Math.floor(width));
+	for (let count = steps.length; count >= 1; count--) {
+		const row = rowOf(count);
+		if (visibleWidth(row) <= room) return row;
+	}
+	return undefined;
 }
 
 /**
  * The call's lines: a label for the row Pi headlines, then the graph and the fan-out's source —
- * the fan-out row exists only when the call has one, so a plain workflow is two rows.
+ * the fan-out row exists only when the call has one, so a plain workflow is two rows. Both rows
+ * are built to the width the call is drawn at.
  */
-export function workflowCall(
-	raw: unknown,
-	theme: Theme,
-	budget = CALL_BUDGET,
-): { label: string; rows: string[] } | undefined {
+export function workflowCall(raw: unknown, theme: Theme, width: number): { label: string; rows: string[] } | undefined {
 	const steps = readWorkflow(raw);
 	if (!steps) return undefined;
 	const fanOuts = steps.filter((step) => step.items !== undefined);
@@ -151,8 +146,8 @@ export function workflowCall(
 	].join(SEPARATORS.item);
 
 	const rows: string[] = [];
-	const graph = graphRow(steps);
-	if (visibleWidth(graph) <= budget) rows.push(paint(theme, "meta", graph));
+	const graph = graphRow(steps, width);
+	if (graph !== undefined) rows.push(paint(theme, "meta", graph));
 	const fan = fanOuts[0];
 	if (fan?.items) {
 		const range = fan.items.max === undefined ? "…" : `1..${fan.items.max}`;
@@ -160,7 +155,10 @@ export function workflowCall(
 			paint(
 				theme,
 				"faint",
-				`${GLYPHS.fanOut} ${oneLine(fan.agent)} ${GLYPHS.times}${fan.items.over}${SEPARATORS.item}${range}`,
+				clip(
+					`${GLYPHS.fanOut} ${oneLine(fan.agent)} ${GLYPHS.times}${fan.items.over}${SEPARATORS.item}${range}`,
+					width,
+				),
 			),
 		);
 	}
@@ -464,7 +462,7 @@ export function expandedSteps(container: Container, details: SubagentDetails, th
 		// a block may never show less than the block already showed.
 		const failed = step.record === undefined ? undefined : results[step.record];
 		const error = failed === undefined ? undefined : renderError(failed, resultStatus(failed), theme);
-		if (error) addFaintRow(container, theme, error);
+		if (error) addProseRow(container, error);
 		const feeds = feedsLine(step);
 		if (feeds) addFaintRow(container, theme, feeds);
 		for (const [offset, child] of (step.children ?? []).entries()) {
@@ -473,7 +471,7 @@ export function expandedSteps(container: Container, details: SubagentDetails, th
 			const dotted = `${number}${offset + 1}`;
 			container.addChild(builtBody((width) => [rowLine(taskRow(record, theme, now, width, dotted))]));
 			const error = renderError(record, resultStatus(record), theme);
-			if (error) addFaintRow(container, theme, error);
+			if (error) addProseRow(container, error);
 		}
 		const fanIn = step.kind === "fanout" ? fanInLine(step, steps) : undefined;
 		if (fanIn) addFaintRow(container, theme, fanIn);
