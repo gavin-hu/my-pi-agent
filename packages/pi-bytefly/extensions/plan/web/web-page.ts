@@ -12,7 +12,7 @@
  *
  * It shares the Bytefly shell, components, and syntax colours with
  * `file-browse` through `lib/web`; the server sets the CSP header, and the
- * page loads only same-origin scripts.
+ * page loads only same-origin scripts and its same-origin stylesheet.
  */
 
 import { escapeHtml } from "@gavin-hu/pi-bytefly/lib/base/escape.ts";

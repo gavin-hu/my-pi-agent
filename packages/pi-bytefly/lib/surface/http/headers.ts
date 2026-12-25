@@ -2,7 +2,7 @@
  * The response header sets both loopback servers answer with.
  *
  * One policy, declared once: the pages `file-browse` and `plan` serve are the
- * same kind of document — a same-origin script, inline styles, and no network
+ * same kind of document — same-origin scripts and stylesheet, and no network
  * — so they must not drift into different envelopes, and a page that refuses to
  * be framed cannot quietly stop doing so on one surface only.
  *
@@ -12,8 +12,8 @@
  */
 
 /**
- * The page policy. `default-src 'none'` makes every fetch opt-in; the inline
- * style allowance is the page's own `<style>` block, `script-src 'self'` the
+ * The page policy. `default-src 'none'` makes every fetch opt-in; `style-src 'self'`
+ * allows the page's one same-origin stylesheet link, `script-src 'self'` the
  * same-origin client, and `connect-src 'self'` the page's own API routes.
  *
  * The last three directives are the ones that make a local page safe to leave

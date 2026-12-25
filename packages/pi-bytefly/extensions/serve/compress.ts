@@ -2,10 +2,10 @@
  * Response compression for the loopback servers: the one place a body is weighed,
  * gzipped, and labelled.
  *
- * A served page is HTML with its stylesheet inline, plus a client bundle of the same
- * kind, so every mount ships text that compresses to a quarter of itself — measured on
- * the file-browse fixture: a directory page 57,278 bytes → 14,356, the bundle 51,181 →
- * 14,594, an `/api/tree` reply 1,200 → 293. Brotli would take another ~2 KB off each on
+ * A served page is HTML, its stylesheet is a same-origin `text/css` asset, and its client
+ * is a bundle of the same kind, so every mount ships text that compresses to a quarter of
+ * itself — measured on the file-browse fixture: a directory page 57,278 bytes → 14,356,
+ * the bundle 51,181 → 14,594, an `/api/tree` reply 1,200 → 293. Brotli would take another ~2 KB off each on
  * loopback, which is not worth a second negotiation branch and a second set of cases
  * here; the encoding is one constant, so adding it later is a table entry rather than a
  * redesign.

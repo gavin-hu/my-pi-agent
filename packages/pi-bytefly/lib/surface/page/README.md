@@ -243,8 +243,9 @@ links to — rather than which attributes to write. Its twin for a strip a frame
 `appHead` is the header's one entry: the lockup, the subject and the chrome zone are its own
 parts, so a page names its product and subject rather than drawing the rows. The chrome zone
 draws the key sheet's trigger unless the page passes `keys: false` — a page that includes no
-sheet has no control to draw, and the file view and a refusal are both such pages. `docHead` links the
-mark as the tab icon — two SVG
+sheet has no control to draw, and the file view and a refusal are both such pages. `docHead` emits the
+page's one same-origin stylesheet link under its mount (`PAGE_CSS_PATH`, never an inline `<style>`) and
+links the mark as the tab icon — two SVG
 data URIs from the same blocks the lockup draws, the dark one plain and the light
 one behind `prefers-color-scheme` — because an icon is its own document and
 cannot read the page's tokens until the tab script recolours it from the active palette.
