@@ -18,7 +18,7 @@ import {
 	TUI_KEYBINDINGS,
 	visibleWidth,
 } from "@earendil-works/pi-tui";
-import { expandHint, expandKey } from "../lib/surface/tui/glyphs.ts";
+import { expandHint } from "../lib/surface/tui/glyphs.ts";
 import { registerReadTool } from "./file-read/tool.ts";
 import fileOpen from "./file-open/index.ts";
 import { registerGitTool } from "./git/tool.ts";
@@ -471,20 +471,8 @@ const GAPS: Record<RuleId, readonly ToolName[]> = {
 	"call-line": [],
 	outcome: [],
 	compact: [],
-	expand: ["memory", "question", "todo"],
-	streaming: [
-		"goal",
-		"job",
-		"memory",
-		"plan",
-		"question",
-		"read_doc",
-		"subagent",
-		"todo",
-		"web_fetch",
-		"web_search",
-		"worktree",
-	],
+	expand: [],
+	streaming: [],
 	width: ["goal", "memory", "open_path", "question", "read_doc", "todo", "web_fetch"],
 	sanitize: ["memory", "open_path", "plan", "subagent", "todo"],
 	error: [],
@@ -518,7 +506,6 @@ const plainTheme = {
 	bg: (_token: string, text: string) => text,
 } as unknown as Theme;
 const EXPAND_HINT = expandHint(plainTheme);
-const EXPAND_KEY = expandKey(plainTheme);
 
 interface Draw {
 	component: Component;
@@ -655,7 +642,7 @@ function firstNonEmpty(lines: readonly string[]): string | undefined {
 }
 
 function hasExpandHint(text: string): boolean {
-	return text.includes(EXPAND_HINT) || (EXPAND_KEY !== "" && text.includes(EXPAND_KEY));
+	return text.includes(EXPAND_HINT);
 }
 
 type RuleCheck = (draws: Draws) => boolean;

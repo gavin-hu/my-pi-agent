@@ -219,26 +219,26 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 
 		renderCall(args, theme, context) {
 			const action = typeof args.action === "string" ? args.action : "job";
-			const subject = formatCallText(action, args as Record<string, unknown>, context.argsComplete);
-			return callLine(theme, context.lastComponent, TOOL_NAME, subject, "middle");
+			const subject = formatCallText(action, args as Record<string, unknown>);
+			return callLine(theme, context.lastComponent, TOOL_NAME, subject, "middle", context.argsComplete);
 		},
 
 		renderResult(result, options, theme, context) {
 			const text = reuseText(context.lastComponent);
 			const startedAt = syncElapsedTimer(options.isPartial, context);
+			if (options.isPartial) {
+				const details = toolDetails<JobDetails>(result.details);
+				const id = details?.job?.id;
+				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
+				text.setText(paint(theme, "warn", id ? `Waiting on ${id}…` : "Waiting…") + elapsed);
+				return text;
+			}
 			const outcome = detailsOrLine(theme, result, options.expanded, toolDetails<JobDetails>(result.details));
 			if ("line" in outcome) {
 				text.setText(outcome.line);
 				return text;
 			}
 			const details = outcome.details;
-
-			if (options.isPartial) {
-				const id = details.job?.id;
-				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
-				text.setText(paint(theme, "warn", id ? `Waiting on ${id}…` : "Waiting…") + elapsed);
-				return text;
-			}
 
 			if (details.action === "logs" && details.logs !== undefined) {
 				const all = details.logs === "" ? [] : details.logs.split("\n");
