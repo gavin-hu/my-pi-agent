@@ -46,6 +46,14 @@ describe("what the section reads", () => {
 		expect(scan.claims[1]?.item.status).toBe("completed");
 	});
 
+	test("reads glued em dashes and CJK-parenthesis proof reasons", () => {
+		const scan = scanVerification(section(["- [ ] 中文结论）— judged（理由）", "- [ ] 命令通过；— run: `bun test`"]));
+		expect(scan.faults).toEqual([]);
+		expect(scan.claims.map((claim) => claim.claim)).toEqual(["中文结论）", "命令通过；"]);
+		expect(scan.claims[0]?.judged).toBe("（理由）");
+		expect(scan.claims[1]?.run).toBe("bun test");
+	});
+
 	test("a claim that wraps is one claim, not the prose it wrapped from", () => {
 		const scan = scanVerification(
 			section([

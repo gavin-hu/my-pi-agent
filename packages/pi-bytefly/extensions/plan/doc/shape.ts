@@ -19,9 +19,9 @@
  */
 
 import { clipText } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { isFileLine, isMarkerOnly, malformedFileMarks, markedFiles, writtenFiles } from "./files.ts";
+import { isFileLine, isMarkerOnly, markedFiles, writtenFiles } from "./files.ts";
 import { extractPlanSteps } from "./projections.ts";
-import { attributeOf, consideredOf, FENCE, itemsOf, lineAttributeOf, sectionBodyOf, sectionRange } from "./scan.ts";
+import { FENCE, itemsOf, lineAttributeOf, sectionBodyOf, sectionRange } from "./scan.ts";
 import { type SectionId, sectionById, sectionTitle } from "@gavin-hu/pi-bytefly/lib/record/plans/sections.ts";
 import { scanVerification } from "./verification.ts";
 import { surfaceAdvisories, surfaceBlocks } from "./surface.ts";
@@ -226,7 +226,8 @@ function outcomeProblems(body: string): ShapeFault[] {
  * paragraph that reads as a contract and holds nothing to compare. A table is refused for the same
  * reason every projection is a list — no reader sees a row.
  */
-function contractsProblems(body: string): ShapeFault[] {
+function contractsProblems(body: string, reader: ShapeReader): ShapeFault[] {
+	if (reader === "write") return [];
 	const contracts = sectionBodyOf(body, "contracts");
 	if (contracts === undefined) return [];
 	if (!holdsStructure(contracts)) {
@@ -235,61 +236,13 @@ function contractsProblems(body: string): ShapeFault[] {
 	return tableProblem(body, "contracts");
 }
 
-/** `## Risks` is a risk or the line that says there is none, and never a paragraph saying nothing. */
+/** `## Risks` is presentation-only on write; the review still reports a prose body that states no risk. */
 function risksProblems(body: string, reader: ShapeReader): ShapeFault[] {
+	if (reader === "write") return [];
 	const risks = sectionBodyOf(body, "risks");
 	if (risks === undefined) return [];
 	if (!holdsStructure(risks)) return [fault("risks", "states no risk: a bullet each, or `— none: why`")];
-	if (reader !== "write") return [];
-	return itemsOf(risks)
-		.filter((item) => {
-			const guard = attributeOf(item.text);
-			return guard?.key !== "guard" || guard.value === undefined;
-		})
-		.map((item) =>
-			fault(
-				"risks",
-				"has no guard: end the risk with `— guard: <what stops it>`",
-				documentLineOf(body, "risks", item.line),
-				clipText(item.raw, 60),
-			),
-		);
-}
-
-/** `## Alternatives` is optional, and when written names what was chosen over what, and why. */
-function alternativesProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	if (reader !== "write") return [];
-	const alternatives = sectionBodyOf(body, "alternatives");
-	if (alternatives === undefined) return [];
-	const items = itemsOf(alternatives);
-	if (items.length === 0 && !declaresNone(alternatives)) {
-		return [fault("alternatives", "states no alternative: a bullet each, or `— none: why`")];
-	}
-	return items.flatMap((item) => {
-		const parsed = consideredOf(item.text);
-		if ((parsed.chose ?? "").trim() !== "" && (parsed.over ?? "").trim() !== "" && (parsed.because ?? "").trim() !== "")
-			return [];
-		return [
-			fault(
-				"alternatives",
-				"names the choice, what it was chosen over, and why: `- <chosen> over <rejected> — because <reason>`",
-				documentLineOf(body, "alternatives", item.line),
-				clipText(item.raw, 60),
-			),
-		];
-	});
-}
-
-/** `## Rules` is optional, and when written it owes bullets or a declared absence; a table reads as nothing. */
-function rulesProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	if (reader !== "write") return [];
-	const rules = sectionBodyOf(body, "rules");
-	if (rules === undefined) return [];
-	const problems = tableProblem(body, "rules");
-	if (itemsOf(rules).length === 0 && !declaresNone(rules)) {
-		problems.push(fault("rules", "states no rule: a bullet each, or `— none: why` there are none"));
-	}
-	return problems;
+	return [];
 }
 
 /**
@@ -301,6 +254,7 @@ function rulesProblems(body: string, reader: ShapeReader): ShapeFault[] {
  * gap rows alone, so a write accepts a sketch whose wording a person still wants to tighten.
  */
 function contextProblems(body: string, reader: ShapeReader): ShapeFault[] {
+	if (reader === "write") return [];
 	const context = sectionBodyOf(body, "context");
 	if (context === undefined) return [];
 	const scanned = surfaceBlocks(context);
@@ -312,67 +266,23 @@ function contextProblems(body: string, reader: ShapeReader): ShapeFault[] {
 			problem.saw === undefined ? undefined : clipText(problem.saw, 60),
 		),
 	);
-	if (reader !== "write") {
-		const claims = scanVerification(body).claims.map((claim) =>
-			[claim.claim, claim.judged, claim.run]
-				.filter((part): part is string => part !== undefined && part !== "")
-				.join(" "),
-		);
-		for (const advisory of surfaceAdvisories(scanned.surfaces, claims)) {
-			problems.push(fault("context", advisory.words, documentLineOf(body, "context", advisory.line)));
-		}
-		return problems;
-	}
-	for (const mark of malformedFileMarks(context)) {
-		problems.push(
-			fault(
-				"context",
-				mark.second === true
-					? "has a second — files: line: one line only — join the entries with `·`"
-					: "has a malformed file mark: one — files: line per plan, entries joined by `·` — — files: ~ `<path>` · + `<path>` — each entry a +, ~ or − then a concrete file path (backticks when the path has a space)",
-				documentLineOf(body, "context", mark.line),
-				clipText(mark.text, 60),
-			),
-		);
+	const claims = scanVerification(body).claims.map((claim) =>
+		[claim.claim, claim.judged, claim.run]
+			.filter((part): part is string => part !== undefined && part !== "")
+			.join(" "),
+	);
+	for (const advisory of surfaceAdvisories(scanned.surfaces, claims)) {
+		problems.push(fault("context", advisory.words, documentLineOf(body, "context", advisory.line)));
 	}
 	return problems;
-}
-
-/**
- * `## Verification`: every line the one scanner accepts or refuses, from `./verification.ts`.
- *
- * The section had two parsers and a count; the scanner answers all three questions in one pass — the
- * opener, the claims, and every other line with its number. The count stays the write path's: a
- * stored plan's claim list is not re-litigated by a review that cannot add to it.
- */
-function verificationProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	return scanVerification(body)
-		.faults.filter((each) => each.reader === undefined || each.reader === reader)
-		.map((each) => fault("verification", each.words, each.line === undefined ? undefined : each.line + 1, each.text));
 }
 
 /** `## Steps` owes a step on the write path, and no table on either: a stored plan's list is the writer's. */
 function stepsProblems(body: string, reader: ShapeReader): ShapeFault[] {
-	const problems = tableProblem(body, "steps");
-	if (reader !== "write") return problems;
-	if (extractPlanSteps(body).length === 0) {
-		problems.push(fault("steps", "holds no step: one outcome per top-level item, nested bullets for detail"));
-	}
-	const steps = sectionBodyOf(body, "steps", { throughDeeper: true });
-	if (steps === undefined) return problems;
-	for (const item of itemsOf(steps)) {
-		const gate = attributeOf(item.text);
-		if (gate?.key === "gate" && gate.value !== undefined) continue;
-		problems.push(
-			fault(
-				"steps",
-				"has no gate: end the step with `— gate: <command>` or `— gate: judged`",
-				documentLineOf(body, "steps", item.line, true),
-				clipText(item.raw, 60),
-			),
-		);
-	}
-	return problems;
+	if (reader !== "write") return tableProblem(body, "steps");
+	return extractPlanSteps(body).length === 0
+		? [fault("steps", "holds no step: one outcome per top-level item, nested bullets for detail")]
+		: [];
 }
 
 /** The three sections a reader parses as items must hold bullets, because no projection reads a row. */
@@ -394,7 +304,8 @@ function tableProblem(body: string, id: SectionId): ShapeFault[] {
  * a refine or a hand edit keeps its own words, so the comparison below is the only place the two
  * spellings meet. Silent when only one of them says anything, which is the ordinary case.
  */
-function fileChangesProblems(body: string): ShapeFault[] {
+function fileChangesProblems(body: string, reader: ShapeReader): ShapeFault[] {
+	if (reader === "write") return [];
 	const problems: ShapeFault[] = [];
 	const files = sectionBodyOf(body, "files");
 	const items = files === undefined ? [] : itemsOf(files);
@@ -462,13 +373,13 @@ function taught(id: SectionId): Pick<ShapeRule, "teaches" | "specimen"> {
 export const SHAPE_RULES: readonly ShapeRule[] = [
 	{ id: "outcome", ...taught("outcome"), check: (body) => outcomeProblems(body) },
 	{ id: "context", ...taught("context"), check: contextProblems },
-	{ id: "alternatives", ...taught("alternatives"), check: alternativesProblems },
-	{ id: "rules", ...taught("rules"), check: rulesProblems },
-	{ id: "contracts", ...taught("contracts"), check: (body) => contractsProblems(body) },
+	{ id: "alternatives", ...taught("alternatives") },
+	{ id: "rules", ...taught("rules") },
+	{ id: "contracts", ...taught("contracts"), check: contractsProblems },
 	{ id: "risks", ...taught("risks"), check: risksProblems },
-	{ id: "verification", ...taught("verification"), check: verificationProblems },
+	{ id: "verification", ...taught("verification") },
 	{ id: "steps", ...taught("steps"), check: stepsProblems },
-	{ id: "files", ...taught("files"), check: (body) => fileChangesProblems(body) },
+	{ id: "files", ...taught("files"), check: fileChangesProblems },
 ];
 
 /**
