@@ -18,6 +18,7 @@ import { createReadStream } from "node:fs";
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 import type { ServeResponse } from "@gavin-hu/pi-bytefly/lib/surface/http/response.ts";
 import { settle } from "./compress.ts";
+import { revalidate } from "./conditional.ts";
 
 /**
  * Bind `server` to `host:port` and resolve the port it actually bound (`0` asks
@@ -80,18 +81,19 @@ export function respond(
 	afterFlush?: () => void,
 ): void {
 	const settled = settle(result, request.headers["accept-encoding"], request.method);
-	response.writeHead(settled.status, settled.headers);
-	if ((request.method ?? "GET").toUpperCase() === "HEAD") {
+	const final = revalidate(settled, request.headers["if-none-match"], request.method);
+	response.writeHead(final.status, final.headers);
+	if (final.status === 304 || (request.method ?? "GET").toUpperCase() === "HEAD") {
 		response.end(afterFlush);
 		return;
 	}
-	if (settled.filePath) {
-		const stream = createReadStream(settled.filePath);
+	if (final.filePath) {
+		const stream = createReadStream(final.filePath);
 		stream.on("error", () => response.destroy());
 		stream.pipe(response);
 		return;
 	}
-	response.end(settled.body ?? "", afterFlush);
+	response.end(final.body ?? "", afterFlush);
 }
 
 /**
