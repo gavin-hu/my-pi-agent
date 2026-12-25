@@ -139,6 +139,7 @@ describe("the initial snapshot island", () => {
 	test("is a JSON data block whose markup characters are escaped", () => {
 		const snapshot = { sig: "s1", repo: "</script><img src=x>", lanes: [] } as unknown as BoardWire;
 		const page = renderBoardPage({ view: "works", repo: REPO, root: ROOT, where: WHERE }, snapshot);
+		expect(page).toContain('<script type="module" src="/app.js"></script>');
 		expect(page).toContain('<script type="application/json" id="board-data">');
 		expect(page).toContain("\\u003c/script>\\u003cimg src=x>");
 		expect(page).not.toContain("</script><img src=x>");
