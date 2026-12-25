@@ -15,13 +15,16 @@
 
 import { createPageCache, type PageCache } from "./cache.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import type { Budget } from "@gavin-hu/pi-bytefly/lib/host/budget.ts";
 import { formatTokens } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { WEB_FETCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { cells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import {
 	errorLine,
 	elapsedSuffix,
 	rejectionLine,
+	reuseBuilding,
 	reuseCallText,
 	reuseLines,
 	startToolProgress,
@@ -31,7 +34,8 @@ import {
 	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { ARROW, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { separatorInk } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
+import { ARROW, expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { charLength } from "../text.ts";
 import { oneLine } from "../transcript.ts";
 import type { WebFetchConfig } from "./config.ts";
@@ -45,6 +49,26 @@ import { loadFetchConfig } from "../config.ts";
 function textRows(text: string): WidthLine[] {
 	if (text === "") return [];
 	return text.split("\n").map((line) => ({ text: line }));
+}
+
+/** Rows of fetched text or find passages shown in the expanded body. */
+export const BODY_ROWS = 20;
+
+/** The page text, or the find matches as numbered rows; untrusted lines, one per row. */
+function bodyLines(page: FetchResponse): string[] {
+	if (page.matches.length > 0) {
+		return page.matches.map((match, index) => `${index + 1}. [offset ${match.offset}] ${match.passage}`);
+	}
+	return page.text.split("\n");
+}
+
+/** Sanitize the body's lines and cap them to the row budget, counting what is hidden. */
+function previewRows(lines: readonly string[], maxRows: number): { rows: string[]; more: number } {
+	const clean = lines.map((line) => oneLine(line));
+	let end = clean.length;
+	while (end > 0 && clean[end - 1] === "") end--;
+	const kept = clean.slice(0, Math.min(end, maxRows));
+	return { rows: kept, more: Math.max(0, end - kept.length) };
 }
 
 export const TOOL_NAME = WEB_FETCH_TOOL;
@@ -301,22 +325,39 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 				]);
 			}
 			if (page?.error) {
-				return reuseLines(context?.lastComponent, textRows(errorLine(theme, page.error)));
+				return reuseLines(context?.lastComponent, textRows(errorLine(theme, page.error, options.expanded)));
 			}
 			if (!page || result.isError) {
 				return reuseLines(context?.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
 			}
 
-			const label = oneLine(page.title || page.finalUrl);
-			let line = paint(theme, "meta", label);
-			line += paint(theme, "faint", `${SEPARATORS.item}${page.status}`);
-			if (page.finalUrl !== page.url)
-				line += paint(theme, "faint", `${SEPARATORS.item}${ARROW} ${oneLine(page.finalUrl)}`);
-			if (page.matches.length > 0) line += paint(theme, "faint", `${SEPARATORS.item}${page.matches.length} match(es)`);
-			else line += paint(theme, "faint", `${SEPARATORS.item}${formatTokens(page.totalChars)} chars`);
-			if (page.cached) line += paint(theme, "faint", " (cached)");
-			line += elapsedSuffix(theme, context.durationMs);
-			return reuseLines(context?.lastComponent, [{ text: line }]);
+			const body = previewRows(bodyLines(page), BODY_ROWS);
+			const elapsed = elapsedSuffix(theme, context.durationMs);
+			return reuseBuilding(context?.lastComponent, (width) => {
+				const parts: string[] = [
+					paint(theme, "meta", oneLine(page.title || page.finalUrl)),
+					paint(theme, "faint", String(page.status)),
+				];
+				if (page.finalUrl !== page.url) parts.push(paint(theme, "faint", `${ARROW} ${oneLine(page.finalUrl)}`));
+				if (page.matches.length > 0) parts.push(paint(theme, "faint", `${page.matches.length} match(es)`));
+				else parts.push(paint(theme, "faint", `${formatTokens(page.totalChars)} chars`));
+				if (page.cached) parts.push(paint(theme, "faint", "(cached)"));
+				if (!options.expanded && body.rows.length > 0) parts.push(expandHint(theme));
+
+				// A narrow terminal drops whole cells and marks the loss, keeping the elapsed suffix.
+				const suffix = visibleWidth(elapsed) < width ? elapsed : "";
+				const meta = cells(parts, Math.max(1, width - visibleWidth(suffix)), {
+					align: "drop",
+					separator: separatorInk(theme),
+					overflow: paint(theme, "faint", "…"),
+				});
+				const lines: WidthLine[] = [{ text: `${meta}${suffix}` }];
+				if (!options.expanded || body.rows.length === 0) return lines;
+				lines.push({ text: "" });
+				for (const row of body.rows) lines.push({ text: paint(theme, "toolOutput", row), fold: "wrap" });
+				if (body.more > 0) lines.push({ text: paint(theme, "meta", `... (${body.more} more lines)`) });
+				return lines;
+			});
 		},
 	});
 }
