@@ -88,6 +88,7 @@ export function registerReadTool(pi: ExtensionAPI, deps: ReadToolDeps = {}): voi
 		promptGuidelines: ["Use read_doc for supported document formats; the built-in read tool is for text and images."],
 		parameters: ReadParams,
 		outputSchema: ReadToolOutput,
+		exposure: "deferred",
 		annotations: { readOnlyHint: true, openWorldHint: false },
 
 		async execute(_toolCallId, params, signal, onUpdate, ctx) {

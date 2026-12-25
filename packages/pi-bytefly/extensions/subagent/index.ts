@@ -20,6 +20,7 @@ import { type ExtensionAPI, type ExtensionContext, getAgentDir } from "@earendil
 import { isExtensionEnabled, resolveEffectiveCwd } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { SUBAGENT_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { failedResult as toolFailedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import {
 	type AgentConfig,
 	type AgentScope,
@@ -126,6 +127,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 
 	pi.on("session_start", (_event, ctx) => {
 		startSession(ctx);
+		ensureDeferredToolSearch(pi);
 		// The logs a session never opened still age out: the pass is deferred and nothing is
 		// reported, because a start must not wait on a directory it may not need.
 		void import("./prune.ts").then((prune) => prune.sweepQuietly(getAgentDir())).catch(() => undefined);
@@ -143,6 +145,7 @@ export default function subagent(pi: ExtensionAPI, deps: SubagentDeps = {}): voi
 		promptGuidelines: GUIDELINES,
 		parameters: SubagentParams,
 		outputSchema: SubagentToolResult,
+		exposure: "deferred",
 		// Deliberately no `executionMode`: sibling subagent calls are independent
 		// (each spawns its own child process), so they stay parallel by default.
 		annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
