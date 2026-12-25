@@ -53,29 +53,24 @@ export function scopeLabel(scope: MemoryScope): string {
 
 /**
  * One-line body for the transcript call renderer; the renderer owns the styled
- * `memory ` title. Returns an empty body for an incomplete call with no known
- * action, and `→ …` while the arguments are still streaming.
+ * `memory ` title and the streaming marker. Returns an empty body for a call
+ * with no known action, while the arguments are still streaming.
  */
-export function formatCallText(
-	args: {
-		action?: unknown;
-		text?: unknown;
-		note?: unknown;
-		to?: unknown;
-		first?: unknown;
-		second?: unknown;
-		merged?: unknown;
-		key?: unknown;
-		kind?: unknown;
-		scope?: unknown;
-	},
-	argsComplete = true,
-): string {
+export function formatCallText(args: {
+	action?: unknown;
+	text?: unknown;
+	note?: unknown;
+	to?: unknown;
+	first?: unknown;
+	second?: unknown;
+	merged?: unknown;
+	key?: unknown;
+	kind?: unknown;
+	scope?: unknown;
+}): string {
 	const action = typeof args.action === "string" ? args.action.toLowerCase() : "";
 	if (action === "list") return `${ARROW} list`;
-	if (action !== "add" && action !== "forget" && action !== "update" && action !== "merge") {
-		return argsComplete ? "" : `${ARROW} …`;
-	}
+	if (action !== "add" && action !== "forget" && action !== "update" && action !== "merge") return "";
 	const scope = scopeLabel(args.scope === "global" ? "global" : "project");
 	if (action === "merge") {
 		const first = typeof args.first === "string" ? args.first.trim() : "";
@@ -128,16 +123,22 @@ export function mutationNotice(verb: "merge" | "update" | "forget", changed: boo
 	return changed ? `Updated ${label} note.` : "That note is no longer here.";
 }
 
-/** Model-facing result text. */
-export function formatResultText(details: MemoryDetails, expanded = false): string {
+/** Model-facing result text; `hint` is the rendered expand affordance for a capped collapsed list. */
+export function formatResultText(details: MemoryDetails, expanded = false, hint = ""): string {
 	if (details.error) return `Error: ${details.error}`;
 	switch (details.action) {
-		case "list":
-			return [
+		case "list": {
+			const lines = [
 				`Memory (${details.project.length} project, ${details.global.length} global).`,
 				...listLines("project", details.project, expanded),
 				...listLines("global", details.global, expanded),
-			].join("\n");
+			];
+			if (hint !== "" && !expanded) {
+				const more = lines.findLastIndex((line) => line.startsWith("- (+"));
+				if (more >= 0) lines[more] += ` ${hint}`;
+			}
+			return lines.join("\n");
+		}
 		case "add":
 			if (details.superseded !== undefined) return supersededText(details);
 			if (details.changed) {

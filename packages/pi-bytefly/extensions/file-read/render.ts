@@ -15,9 +15,9 @@ import type { Theme } from "@earendil-works/pi-coding-agent";
 import { getCapabilities, hyperlink } from "@earendil-works/pi-tui";
 import { displayPath, formatTokens, sanitizeLine, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
-import { expandKey, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { expandHint, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { rejectionLine, toolCallTitle } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { rejectionLine, streamingCallText, toolCallTitle } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { summarizeRead } from "./paging.ts";
 import type { ReadArgs, ReadResult } from "./schema.ts";
 
@@ -26,10 +26,10 @@ export const PREVIEW_LINES = 20;
 
 /** Render the argument path: body colour, spelled short, OSC-8 linked when supported. */
 export function renderReadPath(rawPath: string | undefined, theme: Theme, cwd: string, argsComplete = true): string {
-	if (rawPath === undefined && !argsComplete) return paint(theme, "toolOutput", "...");
+	if (!argsComplete && (rawPath === undefined || (typeof rawPath === "string" && rawPath.trim() === ""))) return "";
 	if (typeof rawPath !== "string") return paint(theme, "bad", "[invalid arg]");
 	const value = sanitizeLine(rawPath);
-	if (!value) return paint(theme, "toolOutput", "...");
+	if (!value) return paint(theme, "toolOutput", "…");
 	const styled = paint(theme, "label", displayPath(value, cwd));
 	if (!getCapabilities().hyperlinks) return styled;
 	const abs = isAbsolute(value) ? value : resolve(cwd, value);
@@ -70,12 +70,14 @@ export function formatReadCall(
 	context: { cwd: string; argsComplete?: boolean },
 ): string {
 	const { path, startIndex, maxChars } = args;
-	let text = toolCallTitle(theme, `${tool} `) + renderReadPath(path, theme, context.cwd, context.argsComplete ?? true);
+	const complete = context.argsComplete ?? true;
+	const title = toolCallTitle(theme, complete || path !== undefined ? `${tool} ` : tool);
+	let text = title + renderReadPath(path, theme, context.cwd, complete);
 	const options: string[] = [];
 	if (typeof startIndex === "number" && startIndex > 0) options.push(`from ${formatTokens(startIndex)}`);
 	if (typeof maxChars === "number") options.push(`max ${formatTokens(maxChars)}`);
 	if (options.length > 0) text += paint(theme, "faint", ` (${options.join(", ")})`);
-	return text;
+	return streamingCallText(theme, text, complete);
 }
 
 /**
@@ -104,7 +106,7 @@ export function formatReadResult(result: ReadRenderResult, options: ReadRenderOp
 			text += `\n\n${paint(theme, "toolOutput", body)}`;
 			if (moreLines > 0) text += `\n${paint(theme, "meta", `... (${moreLines} more lines)`)}`;
 		} else {
-			const hint = expandKey(theme);
+			const hint = expandHint(theme);
 			if (hint) text += paint(theme, "meta", SEPARATORS.item) + hint;
 		}
 	}

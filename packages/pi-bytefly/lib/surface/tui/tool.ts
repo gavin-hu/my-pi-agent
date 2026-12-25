@@ -47,15 +47,28 @@ export function toolCallTitle(theme: Theme, name: string): string {
  * A subject drawn in another role (an argument value in `label`, a suffix in
  * `faint`) stays hand-built at its call site; this is the plain headline.
  */
+/**
+ * A call line while its arguments still stream: what has arrived, then a trailing
+ * `…`, or just `…` when nothing has arrived. Complete calls pass through unchanged.
+ */
+export function streamingCallText(theme: Theme, text: string, argsComplete: boolean | undefined): string {
+	if (argsComplete !== false) return text;
+	const mark = paint(theme, "faint", "…");
+	const head = text.trimEnd();
+	return head === "" ? mark : `${head} ${mark}`;
+}
+
 export function callLine(
 	theme: Theme,
 	last: unknown,
 	name: string,
 	subject: string,
 	clip: CallClip = "end",
+	argsComplete = true,
 ): ToolCallText {
 	const text = reuseCallText(last, "", clip);
-	text.setText(toolCallTitle(theme, `${name} `) + paint(theme, "meta", sanitizeLine(subject)));
+	const body = sanitizeLine(streamingCallText(theme, subject, argsComplete));
+	text.setText(toolCallTitle(theme, `${name} `) + paint(theme, "meta", body));
 	return text;
 }
 

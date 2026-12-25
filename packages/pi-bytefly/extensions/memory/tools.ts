@@ -11,6 +11,7 @@
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { MEMORY_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
+import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { callLine, detailsOrLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { messageOf } from "./errors.ts";
@@ -246,9 +247,8 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 		renderCall(args, theme, context) {
 			const body = formatCallText(
 				args as { action?: unknown; text?: unknown; note?: unknown; to?: unknown; scope?: unknown; key?: unknown },
-				context.argsComplete,
 			);
-			return callLine(theme, context.lastComponent, TOOL_NAME, body);
+			return callLine(theme, context.lastComponent, TOOL_NAME, body, "end", context.argsComplete);
 		},
 
 		renderResult(result, { expanded }, theme, context) {
@@ -258,7 +258,7 @@ export function registerTools(pi: ExtensionAPI, runtime: MemoryRuntime): void {
 				text.setText(outcome.line);
 				return text;
 			}
-			text.setText(formatResultText(outcome.details, expanded));
+			text.setText(formatResultText(outcome.details, expanded, expandHint(theme)));
 			return text;
 		},
 	});
