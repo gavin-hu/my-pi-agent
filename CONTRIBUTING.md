@@ -172,8 +172,10 @@ so keep them uniform across extensions:
   calls are independent — a read, a process each call spawns, an application each call
   launches.
 - `exposure` / `defaultActive`: set only when they differ from the default (`direct`,
-  active on registration); `model-only`, `codemode`, and a tool activated later from
-  `session_start` say so explicitly.
+  active on registration); `model-only`, `codemode`, `deferred`, and a tool activated later from
+  `session_start` say so explicitly. A `deferred` tool is loaded by `tool_search`, so the extension
+  that registers one activates `tool_search` at `session_start` through `lib/host/tool-search.ts`
+  (falling back to the deferred tools themselves when the host has no `tool_search`).
 - `outputSchema`: declare it exactly when the result carries a `structuredContent` mirror;
   the two are one contract, on a rejected call as well as a successful one.
 - `getArgumentCompletions`: implemented for every command that takes subcommands or flags.

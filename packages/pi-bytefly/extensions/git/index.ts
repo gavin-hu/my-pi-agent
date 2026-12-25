@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { isExtensionEnabled } from "@gavin-hu/pi-bytefly/lib/host/env.ts";
 import { realPathOfNearest } from "@gavin-hu/pi-bytefly/lib/host/real-path.ts";
+import { ensureDeferredToolSearch } from "@gavin-hu/pi-bytefly/lib/host/tool-search.ts";
 import { registerRewind } from "./rewind/index.ts";
 import { registerGitTool } from "./tool.ts";
 import { registerWorktree } from "./worktree/index.ts";
@@ -25,4 +26,5 @@ export default function git(pi: ExtensionAPI): void {
 	// host override leaves it inactive.
 	registerWorktree(pi, { entryPath: realPathOfNearest(fileURLToPath(import.meta.url)) });
 	registerRewind(pi);
+	pi.on("session_start", () => ensureDeferredToolSearch(pi));
 }

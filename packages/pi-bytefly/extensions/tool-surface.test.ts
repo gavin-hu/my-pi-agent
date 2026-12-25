@@ -792,8 +792,14 @@ describe("first-party tool surface", () => {
 
 	test("keeps the declared exposure and activation exceptions", () => {
 		const exposures = new Map<string, unknown>([
+			["job", "deferred"],
 			["open_path", "codemode"],
 			["question", "model-only"],
+			["read_doc", "deferred"],
+			["subagent", "deferred"],
+			["web_fetch", "deferred"],
+			["web_search", "deferred"],
+			["worktree", "deferred"],
 		]);
 		for (const tool of tools) {
 			expect(tool.exposure, tool.name).toBe(exposures.get(tool.name));

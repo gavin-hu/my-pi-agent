@@ -18,6 +18,7 @@ interface CapturedTool {
 	outputSchema?: Record<string, unknown>;
 	annotations?: Record<string, unknown>;
 	executionMode?: unknown;
+	exposure?: unknown;
 	defaultActive?: unknown;
 	renderCall?: unknown;
 	renderResult?: unknown;
@@ -58,6 +59,7 @@ describe("the send_wechat tool surface", () => {
 		expect(Array.isArray(tool.promptGuidelines)).toBe(true);
 		expect((tool.promptGuidelines as unknown[]).length).toBeGreaterThan(0);
 		expect(tool.executionMode).toBe("sequential");
+		expect(tool.exposure).toBe("deferred");
 		expect(tool.defaultActive).toBeUndefined();
 		expect(tool.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, openWorldHint: true });
 		expect(typeof tool.annotations?.idempotentHint).toBe("boolean");
