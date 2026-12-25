@@ -17,7 +17,7 @@ import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { StringEnum } from "@gavin-hu/pi-bytefly/lib/host/tool-schema.ts";
 import { WORKTREE_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { cells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { cells, clip, clipLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
@@ -200,17 +200,54 @@ function worktreeRow(item: WorktreeRow, width: number, theme: Theme): string {
 	return cells([head, marks], width, { align: "pair" });
 }
 
-/** The list action's block: one row per managed worktree, capped when collapsed. */
-function listTail(
-	details: Extract<WorktreeDetails, { action: "list" }>,
-	expanded: boolean,
-): TailResultInput<WorktreeRow> {
-	const rows = expanded ? details.managed : details.managed.slice(0, COLLAPSED_ROWS);
+/** One row of the list block: isolation facts first, then the managed worktrees. */
+type ListRow =
+	| { kind: "active"; active: WorktreeActive }
+	| { kind: "inactive"; names: readonly string[] }
+	| { kind: "managed"; row: WorktreeRow };
+
+/** The session's own isolation: branch · path, plus `inherited` when borrowed. */
+function activeLine(active: WorktreeActive, width: number, theme: Theme): string {
+	const branch = active.branch === null ? "(detached)" : sanitizeUntrustedLine(active.branch);
+	const where = sanitizeUntrustedLine(shortenPath(active.path));
+	const inherited = active.borrowed
+		? `${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "meta", "inherited")}`
+		: "";
+	return clip(
+		`${paint(theme, "accent", `${GLYPHS.worktree} `)}${paint(theme, "label", branch)}${inherited}${paint(theme, "faint", SEPARATORS.item)}${paint(theme, "meta", where)}`,
+		width,
+	);
+}
+
+/** Built-in tools whose worktree override is inactive, in the warning ink the screen uses. */
+function inactiveLine(names: readonly string[], width: number, theme: Theme): string {
+	const joined = names.map((name) => sanitizeUntrustedLine(name)).join(", ");
+	return clipLine(paint(theme, "warn", `not isolated: ${joined}`), width);
+}
+
+function listRowLine(item: ListRow, width: number, theme: Theme): string {
+	switch (item.kind) {
+		case "active":
+			return activeLine(item.active, width, theme);
+		case "inactive":
+			return inactiveLine(item.names, width, theme);
+		case "managed":
+			return worktreeRow(item.row, width, theme);
+	}
+}
+
+/** The list action's block: isolation facts, then managed rows, capped when collapsed. */
+function listTail(details: Extract<WorktreeDetails, { action: "list" }>, expanded: boolean): TailResultInput<ListRow> {
+	const rows: ListRow[] = [];
+	if (details.active !== null) rows.push({ kind: "active", active: details.active });
+	if (details.inactiveOverrides.length > 0) rows.push({ kind: "inactive", names: details.inactiveOverrides });
+	const managed = expanded ? details.managed : details.managed.slice(0, COLLAPSED_ROWS);
+	rows.push(...managed.map((row): ListRow => ({ kind: "managed", row })));
 	return {
 		kind: "list",
 		rows,
-		more: details.managed.length - rows.length,
-		rowLine: (item, width, theme) => worktreeRow(item, width, theme),
+		more: details.managed.length - managed.length,
+		rowLine: (item, width, theme) => listRowLine(item, width, theme),
 	};
 }
 
@@ -396,19 +433,19 @@ export function registerTools(pi: ExtensionAPI): void {
 			if (!("action" in details)) {
 				// A cancelled enter or exit: the sentence the person chose is the whole answer, in
 				// the warning role because nothing failed and nothing changed.
-				const text = reuseText(context.lastComponent);
-				text.setText(paint(theme, "warn", sanitizeUntrustedLine(messageText(result))));
-				return text;
+				return reuseLines(context.lastComponent, [
+					{ text: paint(theme, "warn", sanitizeUntrustedLine(messageText(result))) },
+				]);
 			}
 
 			if (details.action === "list") {
 				const input = listTail(details, options.expanded);
 				const previous = context.lastComponent;
-				if (isTailResult<WorktreeRow>(previous)) {
+				if (isTailResult<ListRow>(previous)) {
 					previous.setInput(input, theme);
 					return previous;
 				}
-				return new TailResult<WorktreeRow>(input, theme);
+				return new TailResult<ListRow>(input, theme);
 			}
 
 			return reuseLines(context.lastComponent, resultLines(details, options.expanded, theme));
