@@ -17,7 +17,12 @@ import { displayPath, formatTokens, sanitizeLine, stripControlChars } from "@gav
 
 import { expandHint, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { rejectionLine, streamingCallText, toolCallTitle } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import {
+	rejectionLine,
+	streamingCallText,
+	toolCallTitle,
+	type WidthLine,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { summarizeRead } from "./paging.ts";
 import type { ReadArgs, ReadResult } from "./schema.ts";
 
@@ -80,36 +85,53 @@ export function formatReadCall(
 	return streamingCallText(theme, text, complete);
 }
 
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line }));
+}
+
 /**
  * The result: a format + range summary, an expand hint when collapsed, and, when
- * expanded, a sanitized preview of the extracted text.
+ * expanded, a sanitized preview of the extracted text. Prose rows wrap; the
+ * summary row clips with a priced cut.
  */
-export function formatReadResult(result: ReadRenderResult, options: ReadRenderOptions, theme: Theme): string {
-	if (options.isPartial) return paint(theme, "warn", "Reading...") + (options.progress ?? "");
+export function formatReadResult(
+	result: ReadRenderResult,
+	options: ReadRenderOptions,
+	theme: Theme,
+): readonly WidthLine[] {
+	if (options.isPartial) {
+		return [{ text: paint(theme, "warn", "Reading...") + (options.progress ?? "") }];
+	}
 
 	const isError = result.isError ?? false;
 	const details = result.details as ReadResult | undefined;
 
 	if (!details || isError) {
-		return rejectionLine(theme, { content: result.content, isError }, options.expanded);
+		return textRows(rejectionLine(theme, { content: result.content, isError }, options.expanded));
 	}
 
 	const summary = summarizeRead(details);
 	const sep = paint(theme, "faint", SEPARATORS.item);
-	let text = paint(theme, "meta", summary.format) + sep + paint(theme, "toolOutput", summary.detail);
-	if (summary.note) text += paint(theme, summary.truncated ? "accent" : "faint", SEPARATORS.item + summary.note);
+	let head = paint(theme, "meta", summary.format) + sep + paint(theme, "toolOutput", summary.detail);
+	if (summary.note) head += paint(theme, summary.truncated ? "accent" : "faint", SEPARATORS.item + summary.note);
 
-	if (details.text.length > 0) {
-		if (options.expanded) {
-			const { body, moreLines } = previewText(details.text, PREVIEW_LINES);
+	if (details.text.length > 0 && options.expanded) {
+		const { body, moreLines } = previewText(details.text, PREVIEW_LINES);
+		const lines: WidthLine[] = [
+			{ text: head },
 			// Blank line before the body, matching the built-ins' header/output gap.
-			text += `\n\n${paint(theme, "toolOutput", body)}`;
-			if (moreLines > 0) text += `\n${paint(theme, "meta", `... (${moreLines} more lines)`)}`;
-		} else {
-			const hint = expandHint(theme);
-			if (hint) text += paint(theme, "meta", SEPARATORS.item) + hint;
-		}
+			{ text: "" },
+			...textRows(body).map((row) => ({ text: paint(theme, "toolOutput", row.text), fold: "wrap" as const })),
+		];
+		if (moreLines > 0) lines.push({ text: paint(theme, "meta", `... (${moreLines} more lines)`) });
+		return lines;
 	}
 
-	return text;
+	if (details.text.length > 0 && !options.expanded) {
+		const hint = expandHint(theme);
+		if (hint) head += paint(theme, "meta", SEPARATORS.item) + hint;
+	}
+	return [{ text: head }];
 }
