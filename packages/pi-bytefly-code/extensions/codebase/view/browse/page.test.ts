@@ -121,7 +121,8 @@ describe("page chrome", () => {
 			["tree", TREE_CLIENT_JS],
 			["palette", PALETTE_CLIENT_JS],
 		] as const) {
-			expect(() => new Function(source), name).not.toThrow();
+			const body = name === "client" ? source.replace(/^import .*$/gm, "") : source;
+			expect(() => new Function(body), name).not.toThrow();
 		}
 	});
 
@@ -338,7 +339,7 @@ describe("a page served under a prefix", () => {
 		const html = filePage("sub/b.md", textView(["x"]), { base: "/files" });
 		expect(html).toContain('<html lang="en" data-base="/files">');
 		expect(html).toContain('<script src="/files/theme.js"></script>');
-		expect(html).toContain(`<script src="/files${BROWSE.client}" defer></script>`);
+		expect(html).toContain(`<script type="module" src="/files${BROWSE.client}"></script>`);
 	});
 
 	test("writes the tree, the thumbnails, and the breadcrumbs under it", () => {

@@ -28,7 +28,7 @@ function page() {
 	const handler = createPageHandler({
 		browse: async (_method, url) => {
 			seen.tree.push(url);
-			return { status: 200, headers: {}, body: "tree" };
+			return { status: url.startsWith("/kit/") ? 404 : 200, headers: {}, body: "tree" };
 		},
 		review: async (asked) => {
 			seen.review.push(asked.url);
@@ -63,6 +63,20 @@ describe("the page's handler", () => {
 		expect(reply.result.status).toBe(200);
 		expect(reply.result.headers?.["Content-Type"]).toContain("javascript");
 		expect(seen.tree).toEqual([]);
+	});
+
+	test("serves the shared kit modules before both views", async () => {
+		const { handler, seen } = page();
+		for (const name of ["base.js", "runtime.js", "inline.js", "shape.js", "code.js", "side.js", "text.js"]) {
+			const reply = await handler(asked("GET", `/kit/${name}`));
+			expect(reply.result.status, name).toBe(200);
+			expect(reply.result.headers?.["Content-Type"], name).toContain("javascript");
+			expect(reply.result.body, name).toContain("export");
+		}
+		expect((await handler(asked("GET", "/kit/missing.js"))).result.status).toBe(404);
+		expect((await handler(asked("POST", "/kit/base.js"))).result.status).toBe(405);
+		expect(seen.tree).toEqual(["/kit/missing.js"]);
+		expect(seen.review).toEqual([]);
 	});
 
 	test("serves the landing script itself and delegates the review client script", async () => {
