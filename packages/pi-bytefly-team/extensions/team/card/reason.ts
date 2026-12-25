@@ -17,11 +17,16 @@
  * Pure: no I/O, no clock of its own, no state.
  */
 
-import { ageWords, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { ageWords as ageWordsOf, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 import { type Card } from "@gavin-hu/pi-bytefly/lib/record/board/card.ts";
-import { landOwed, speaks } from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
-import { heldSentence } from "../round/round-text.ts";
+import {
+	landOwed as landOwedOf,
+	type SignKind,
+	type SignRecord,
+	speaks as speaksOf,
+} from "@gavin-hu/pi-bytefly/lib/record/board/sign.ts";
+import { heldSentence as heldSentenceOf } from "../round/round-text.ts";
 
 /** What a reason is about, which is what a row's edge and a dot are coloured by. */
 export const REASON_KINDS = [
@@ -67,6 +72,30 @@ export interface Reason {
  * a plain card is read exactly as it was before the field existed.
  */
 export type ReasonCard = Card & { planGone?: boolean };
+
+/**
+ * The page's own helpers, under the names its scope provides.
+ *
+ * `reasonFor` is spliced into the page as source, where `ageWords`, `heldSentence`, `speaks` and
+ * `landOwed` are already spliced beside it. The host's transpiler rewrites an imported binding in
+ * that source to a module namespace the page never defines (`_sign.speaks`), so the module keeps
+ * the page's names and delegates to the imports for its transcript callers.
+ */
+function ageWords(age: string): string {
+	return ageWordsOf(age);
+}
+
+function heldSentence(card: ReasonCard): string | undefined {
+	return heldSentenceOf(card);
+}
+
+function speaks(card: ReasonCard, kind: SignKind): SignRecord | undefined {
+	return speaksOf(card, kind);
+}
+
+function landOwed(card: ReasonCard): boolean {
+	return landOwedOf(card);
+}
 
 /**
  * The one line under a card, or `undefined` when the card has nothing to say.

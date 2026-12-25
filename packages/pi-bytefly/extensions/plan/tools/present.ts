@@ -20,7 +20,9 @@
 
 import { basename } from "node:path";
 import type { AgentToolResult, ExtensionAPI, ExtensionToolContext, Theme } from "@earendil-works/pi-coding-agent";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { cells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
 import { expandHint, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { briefNotes } from "../doc/notes.ts";
 import { checkbox } from "@gavin-hu/pi-bytefly/lib/surface/tui/rows.ts";
@@ -267,51 +269,51 @@ export function headingOf(details: VerdictDetails, theme: Theme): string {
 	return paint(theme, "warn", "Plan not approved");
 }
 
-/** The verdict as the lines that take the width, and the body that wraps under them. */
-export interface VerdictText {
-	lines: WidthLine[];
-	body?: string;
-}
-
 /**
- * The verdict block, split into the lines that take the width and the body that wraps under them.
+ * The verdict block built at the drawn width: its caption, facts, and expanded plan body.
  *
- * The plan's path is one token and takes the middle clip; the plan text below it keeps wrapping,
- * which is what a body should do.
+ * The heading row keeps the expand hint and drops whole summary cells through `cells`; the path is
+ * one token and takes the middle clip; prose lines — a refinement, the published notice, and the
+ * plan body — wrap, while the heading row clips.
  */
-export function verdictText(details: VerdictDetails, expanded: boolean, theme: Theme): VerdictText {
+export function verdictText(details: VerdictDetails, expanded: boolean, theme: Theme, width: number): WidthLine[] {
 	// The steps are counted for the signature's block, which is the one state that reports a plan the
 	// person is about to run: an ask that was refused or refined has no list to count.
 	const counts = details.signed === true ? countsOf(details.plan) : undefined;
-	const summary =
-		counts === undefined
-			? ""
-			: paint(
-					theme,
-					"meta",
-					`${SEPARATORS.item}${counts.total} steps${SEPARATORS.item}${counts.done}/${counts.total} done`,
-				);
+	const parts: string[] = [headingOf(details, theme)];
+	if (counts !== undefined) {
+		parts.push(paint(theme, "meta", `${counts.total} steps${SEPARATORS.item}${counts.done}/${counts.total} done`));
+	}
 	const planText = sanitizePlanText(details.plan);
 	const hint = planText !== "" && !expanded ? `${paint(theme, "faint", SEPARATORS.item)}${expandHint(theme)}` : "";
-	const lines: WidthLine[] = [{ text: `${headingOf(details, theme)}${summary}${hint}` }];
+	const room = Math.max(1, width - visibleWidth(hint));
+	const heading = cells(parts, room, {
+		align: "drop",
+		separator: paint(theme, "meta", SEPARATORS.item),
+		overflow: paint(theme, "faint", "…"),
+	});
+	const lines: WidthLine[] = [{ text: `${heading}${hint}` }];
 	// There is no "call approve next" row any more: the answer the person gave here *is* the
 	// signature, so a hint naming a second verb would be an instruction to do what already happened.
 	if (details.action === "present" && details.published !== undefined) {
 		lines.push({
 			text: paint(theme, "meta", `rev ${details.published.rev} published to ${details.published.url}`),
+			fold: "wrap",
 		});
 	}
 	if (details.action === "present" && details.answer === "refined" && details.refinement) {
-		// A multi-line direction is drawn one row per line: LinesAtWidth clips a row, so a newline
-		// inside one string would hide every line after the first.
+		// A multi-line direction is drawn one row per line, each wrapping at the width.
 		for (const [index, line] of sanitizePlanText(details.refinement).split("\n").entries()) {
-			lines.push({ text: paint(theme, "meta", `${index === 0 ? `${GLYPHS.delegation} ` : "  "}${line}`) });
+			lines.push({
+				text: paint(theme, "meta", `${index === 0 ? `${GLYPHS.delegation} ` : "  "}${line}`),
+				fold: "wrap",
+			});
 		}
 	}
 	const shown = details.relativePath ?? details.planPath;
 	if (shown) lines.push({ text: paint(theme, "meta", shown), clip: "middle" });
-	if (!planText || !expanded) return { lines };
-	return { lines, body: planBody(theme, planText) };
+	if (!planText || !expanded) return lines;
+	return [...lines, ...planBodyLines(theme, planText)];
 }
 
 /** The count line an approved plan's verdict carries. */
@@ -322,8 +324,9 @@ function countsOf(plan: string): { total: number; done: number } {
 
 /** The verdict block as one string, for the callers that read text rather than a block. */
 export function textOf(details: VerdictDetails, expanded: boolean, theme: Theme): string {
-	const { lines, body } = verdictText(details, expanded, theme);
-	return [...lines.map((line) => line.text), ...(body === undefined ? [] : ["", body])].join("\n");
+	return verdictText(details, expanded, theme, 200)
+		.map((line) => line.text)
+		.join("\n");
 }
 
 /**
@@ -331,22 +334,20 @@ export function textOf(details: VerdictDetails, expanded: boolean, theme: Theme)
  * review screen's `◼`/`◻` boxes.
  *
  * Line by line because the box carries its own role: one `paint` over the whole body would end at
- * the box's reset and leave the rest of that line plain.
+ * the box's reset and leave the rest of that line plain. Each line is prose, so it wraps at width.
  */
-function planBody(theme: Theme, body: string): string {
-	return body
-		.split("\n")
-		.map((line) => {
-			const marker = taskMarker(line);
-			if (marker === null) return paint(theme, "toolOutput", line);
-			const pre = paint(theme, "toolOutput", marker.pre);
-			const post = paint(theme, "toolOutput", marker.post);
-			return `${pre}${checkbox(theme, marker.checked)}${post}`;
-		})
-		.join("\n");
+function planBodyLines(theme: Theme, body: string): WidthLine[] {
+	return body.split("\n").map((line): WidthLine => {
+		const marker = taskMarker(line);
+		if (marker === null) return { text: paint(theme, "toolOutput", line), fold: "wrap" };
+		const pre = paint(theme, "toolOutput", marker.pre);
+		const post = paint(theme, "toolOutput", marker.post);
+		return { text: `${pre}${checkbox(theme, marker.checked)}${post}`, fold: "wrap" };
+	});
 }
 
-export function callPresent(args: PresentPlanArgs, theme: Theme, last: unknown): ToolCallText {
+export function callPresent(args: PresentPlanArgs, theme: Theme, last: unknown, complete = true): ToolCallText {
 	const path = args.file?.trim() ?? "";
-	return callLine(theme, last, PLAN_TOOL, path === "" ? "present" : `present ${basename(path)}`);
+	const subject = path === "" ? "present" : `present ${complete ? basename(path) : path}`;
+	return callLine(theme, last, PLAN_TOOL, subject);
 }

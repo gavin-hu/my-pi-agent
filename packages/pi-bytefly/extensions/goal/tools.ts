@@ -126,8 +126,8 @@ export function registerTools(pi: ExtensionAPI, runtime: GoalRuntime): void {
 				]);
 			}
 			// An active goal is the widget's fact: it sits above the editor, and the call line names
-			// the objective. A finished goal draws its word here, because the widget has removed it
-			// and scrollback is then the only record.
+			// the objective. A finished goal draws the whole rail line here, objective included,
+			// because the widget has removed it and scrollback is then the only record.
 			if (details.goal.status === "active") return reuseLines(context.lastComponent, []);
 			const view =
 				context.lastComponent instanceof GoalHeader ? context.lastComponent : new GoalHeader(details.goal, theme);
