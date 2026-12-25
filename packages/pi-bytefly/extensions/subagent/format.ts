@@ -327,7 +327,7 @@ export function taskRow(
 	const status = resultStatus(result, isPartial);
 	const source = result.agentSource;
 	const duration = durationSuffix(result, status, now).trim();
-	const cwd = result.cwd ? `in ${shortenPath(result.cwd)}` : "";
+	const cwd = result.cwd ? `in ${sanitizeLine(shortenPath(result.cwd))}` : "";
 	// One faint tail: when and where, so the note — what the run was asked — keeps their columns.
 	const tail = [duration, cwd].filter(Boolean).join(SEPARATORS.item);
 	const tailText = tail ? `${SEPARATORS.item}${tail}` : "";

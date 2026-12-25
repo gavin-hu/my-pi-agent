@@ -213,7 +213,7 @@ function callText(
 	const title = callHeadline(args, theme);
 	const cwdNote = (cwd?: unknown) => {
 		if (typeof cwd !== "string" || !cwd || cwd === context?.cwd) return "";
-		return paint(theme, "faint", `${SEPARATORS.item}in ${shortenPath(cwd)}`);
+		return paint(theme, "faint", `${SEPARATORS.item}in ${sanitizeLine(shortenPath(cwd))}`);
 	};
 	// One run: the agent is what the call asked for, and the task rides the result's row.
 	const agentName = sanitizeLine(streamedText(args, "agent") || "…");
@@ -309,7 +309,11 @@ function addExpandedResult(
 	// The recovery route for what the record could not keep: shown exactly when something is
 	// missing, so the row is an affordance rather than decoration.
 	if (result.omittedItems > 0 || result.logTruncated) {
-		addFaintRow(container, theme, result.logPath ? `Full log: ${shortenPath(result.logPath)}` : "Full log unavailable");
+		addFaintRow(
+			container,
+			theme,
+			result.logPath ? `Full log: ${sanitizeLine(shortenPath(result.logPath))}` : "Full log unavailable",
+		);
 	}
 
 	const usage = usageLine(result);
