@@ -27,7 +27,7 @@ import { DECISION_LABEL_JS, DECISION_RANK_JS, DECISION_TONE_JS, REASON_TONE_JS }
 import { unreadableText } from "../inbox/mail.ts";
 import { HELD_SENTENCE_JS } from "../round/round-text.ts";
 import { UNTOUCHED_MS } from "../board/round.ts";
-import { namesScript } from "../page/names.ts";
+
 import { activeJs } from "./active.ts";
 import { BOARD_CARD_JS } from "./card.ts";
 import { LANE_DEBT_JS } from "./debt.ts";
@@ -40,7 +40,7 @@ import { BOARD_EMPTY_JS } from "./empty.ts";
 import { fleetJs } from "./fleet.ts";
 import { BOARD_KEYS_JS } from "./keys.ts";
 import { liveJs } from "./live.ts";
-import { BOARD_CLASS } from "./names.ts";
+
 import { BOARD_QUICK_OPEN_JS } from "./quick-open.ts";
 import { renderSource } from "./render.ts";
 import { rosterJs } from "./roster.ts";
@@ -65,6 +65,7 @@ export const AGE_TICK_MS = 1000;
 export const SHIPPED_PERIODS: BoardPeriods = { changeMs: CHANGE_MS, ageTickMs: AGE_TICK_MS };
 
 const BOARD_CLIENT_IMPORTS = [
+	'import { N } from "./kit/classes.js";',
 	'import { pageBase } from "./kit/base.js";',
 	'import { chipNode, drawKeyed, el, getJson, liveBind, liveStream, next, paintLive, paintLiveState, paintStatus, postJson, tabItemNode, typing } from "./kit/runtime.js";',
 	'import { renderInline } from "./kit/inline.js";',
@@ -111,7 +112,6 @@ export function boardClientJs(periods: BoardPeriods = SHIPPED_PERIODS): string {
 	);
 	return [
 		BOARD_CLIENT_IMPORTS,
-		namesScript(BOARD_CLASS),
 		render,
 		rosterJs({ sameWord: SAME_WHO_JS, labelKey: LABEL_KEY_JS, unreadable: pageSource(unreadableText) }),
 		fleetJs(),
@@ -122,10 +122,6 @@ export function boardClientJs(periods: BoardPeriods = SHIPPED_PERIODS): string {
 			handWords: HAND_WORDS_JS,
 			penHand: PEN_HAND_JS,
 		}),
-		cardsJs(),
-		deskJs(),
-		readJs(),
-		deskKeysJs(),
 		teamJs(),
 		BOARD_CARD_JS,
 		BOARD_EMPTY_JS,
@@ -153,5 +149,19 @@ export function boardClientJs(periods: BoardPeriods = SHIPPED_PERIODS): string {
 	].join("\n\n");
 }
 
+/** The Mails desk module, imported only when the reader opens that tab. */
+export function boardDeskJs(): string {
+	return [
+		'import { N } from "./kit/classes.js";',
+		cardsJs(),
+		deskJs(),
+		readJs(),
+		deskKeysJs(),
+	].join("\n\n");
+}
+
 /** The shipped client: the page `/board` serves, on {@link SHIPPED_PERIODS}. */
 export const BOARD_CLIENT_JS = boardClientJs();
+
+/** The shipped desk module. */
+export const BOARD_DESK_JS = boardDeskJs();
