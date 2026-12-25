@@ -9,15 +9,21 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { cells as fitCells } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
-import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { SEPARATORS, expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { TailResultInput, TailSection } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { keptMailText } from "./format.ts";
 import { type BusRow, busRowLine, sessionRows, summaryCells } from "./rows.ts";
 import type { SessionDetails } from "./types.ts";
 
 /** One section of the expanded result. */
 function section(rows: BusRow[], label?: string, more = 0): TailSection<BusRow> {
 	return { label, rows, more, rowLine: busRowLine };
+}
+
+/** One result row per label, all in the caller's tone. */
+function resultRows(labels: readonly string[], tone: "ok" | "warn"): BusRow[] {
+	return labels.map((label) => ({ kind: "result" as const, label, tone }));
 }
 
 /**
@@ -73,6 +79,44 @@ export function resultSections(details: SessionDetails): TailResultInput<BusRow>
 			}
 			return sections.length > 0 ? { kind: "sections", sections } : undefined;
 		}
+		case "leave": {
+			const released = details.released ?? [];
+			return released.length === 0
+				? undefined
+				: { kind: "sections", sections: [section(resultRows(released, "ok"), "Released")] };
+		}
+		case "claim": {
+			const claimed = details.claimed ?? [];
+			const held = details.held ?? [];
+			const sections: TailSection<BusRow>[] = [];
+			if (claimed.length > 0) sections.push(section(resultRows(claimed, "ok"), "Claimed"));
+			if (held.length > 0) sections.push(section(resultRows(held, "warn"), "Held elsewhere"));
+			return sections.length > 0 ? { kind: "sections", sections } : undefined;
+		}
+		case "unclaim": {
+			const released = details.released ?? [];
+			const notOwned = details.notOwned ?? [];
+			const sections: TailSection<BusRow>[] = [];
+			if (released.length > 0) sections.push(section(resultRows(released, "ok"), "Released"));
+			if (notOwned.length > 0) sections.push(section(resultRows(notOwned, "warn"), "Not ours"));
+			return sections.length > 0 ? { kind: "sections", sections } : undefined;
+		}
+		case "discard": {
+			const discarded = details.discarded ?? [];
+			const kept = (details.kept ?? []).map(keptMailText);
+			const sections: TailSection<BusRow>[] = [];
+			if (discarded.length > 0) sections.push(section(resultRows(discarded, "ok"), "Discarded"));
+			if (kept.length > 0) sections.push(section(resultRows(kept, "warn"), "Kept"));
+			return sections.length > 0 ? { kind: "sections", sections } : undefined;
+		}
+		case "withdraw": {
+			const discarded = details.discarded ?? [];
+			const kept = (details.kept ?? []).map(keptMailText);
+			const sections: TailSection<BusRow>[] = [];
+			if (discarded.length > 0) sections.push(section(resultRows(discarded, "ok"), "Withdrawn"));
+			if (kept.length > 0) sections.push(section(resultRows(kept, "warn"), "Kept"));
+			return sections.length > 0 ? { kind: "sections", sections } : undefined;
+		}
 		case "read": {
 			const messages = details.messages ?? [];
 			const unreadable = details.unreadable ?? [];
@@ -124,12 +168,22 @@ export function resultSections(details: SessionDetails): TailResultInput<BusRow>
  * A conflict or a path this session does not own is worth the warning role; a
  * successful claim, release, or send is routine, so those stay calm.
  */
-export function collapsedLine(theme: Theme, details: SessionDetails, width = Number.POSITIVE_INFINITY): string {
+export function collapsedLine(
+	theme: Theme,
+	details: SessionDetails,
+	width = Number.POSITIVE_INFINITY,
+	hinted = false,
+): string {
 	const sep = SEPARATORS.item;
 	// The line is a cell list, so a narrow terminal drops a whole cell rather than cutting one in
 	// half — and the width it drops at is the one it is drawn at, not an eighty chosen at build.
 	const line = (parts: readonly string[]): string =>
-		parts.length === 0 ? "" : fitCells([...parts], width, { align: "drop", separator: paint(theme, "faint", sep) });
+		parts.length === 0
+			? ""
+			: fitCells(hinted ? [...parts, expandHint(theme)] : [...parts], width, {
+					align: "drop",
+					separator: paint(theme, "faint", sep),
+				});
 	switch (details.action) {
 		case "join": {
 			// The record's own word, when the session gave one; a join that gave none says only that it
