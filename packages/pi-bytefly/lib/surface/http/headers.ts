@@ -23,7 +23,7 @@
  * relative URL, and `form-action 'none'` stops a submission anywhere.
  */
 export const PAGE_CSP =
-	"default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; script-src 'self'; " +
+	"default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; " +
 	"connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'";
 
 /**

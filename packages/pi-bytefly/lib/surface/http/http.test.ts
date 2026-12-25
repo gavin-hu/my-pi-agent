@@ -50,6 +50,8 @@ describe("the page header sets", () => {
 		expect(PAGE_CSP).toContain("form-action 'none'");
 		expect(PAGE_CSP).toContain("default-src 'none'");
 		expect(PAGE_CSP).toContain("script-src 'self'");
+		expect(PAGE_CSP).toContain("style-src 'self'");
+		expect(PAGE_CSP).not.toContain("unsafe-inline");
 	});
 
 	test("name their own content type", () => {

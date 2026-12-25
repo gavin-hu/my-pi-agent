@@ -2,8 +2,9 @@
  * Pure HTML atoms shared by the Bytefly browser pages.
  *
  * Each helper returns a string with every dynamic *value* escaped through
- * `lib/escape.ts`. Fields documented as trusted (`css`, an `icon` glyph, an
- * attribute key) are code-authored constants, never model or file text.
+ * `lib/escape.ts`. Fields documented as trusted (an `icon` glyph, an attribute
+ * key, a page's stylesheet path) are code-authored constants, never model or file
+ * text.
  */
 
 import { escapeHtml } from "../../base/escape.ts";
@@ -14,18 +15,21 @@ import { THEME_JS_PATH } from "./theme.ts";
 import { SIDEBAR_COLLAPSE_MAX } from "../web/shell.ts";
 import { defaultWebTokens } from "../web/tokens.ts";
 
+/** Where a page's one stylesheet answers inside its mount, beside `/theme.js`. */
+export const PAGE_CSS_PATH = "/app.css";
+
 /** Options for {@link docHead}. */
 export interface DocHeadOptions {
 	/** Page title, escaped. */
 	title: string;
-	/** Trusted CSS assembled by the page, brand-marked by whoever owns the sheet. */
-	css: Html;
 	/**
 	 * The mount prefix this page answers under — the path a mount serves it on — or
 	 * `""` at the origin's root. A page's scripts and links are emitted under it,
 	 * because a session serves several pages on one origin.
 	 */
 	base?: string;
+	/** The same-origin stylesheet path; defaults to `${base}${PAGE_CSS_PATH}`. */
+	styleHref?: string;
 }
 
 /**
@@ -87,18 +91,20 @@ export function baseAttribute(base: string): string {
 }
 
 /**
- * The shared document head: charset, viewport, colour scheme, title, the page
- * CSS, and the pre-paint theme bootstrap. The body and its scripts stay with
- * each page.
+ * The shared document head: charset, viewport, colour scheme, title, the page's
+ * same-origin stylesheet link, and the pre-paint theme bootstrap. The body and
+ * its scripts stay with each page.
  */
 export function docHead(options: DocHeadOptions): Html {
+	const base = options.base ?? "";
+	const styleHref = options.styleHref ?? `${base}${PAGE_CSS_PATH}`;
 	return raw(`<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>${escapeHtml(options.title)}</title>
 ${markIcon()}
-<style>${options.css}</style>
-<script src="${options.base ?? ""}${THEME_JS_PATH}"></script>`);
+<link rel="stylesheet" href="${escapeHtml(styleHref)}">
+<script src="${base}${THEME_JS_PATH}"></script>`);
 }
 
 /**

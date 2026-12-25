@@ -86,6 +86,9 @@ describe("the review page", () => {
 	test("loads theme, landing and client from the page root while the island keeps the view base", () => {
 		const html = renderReviewPage(input());
 		expect(html).toContain('<html lang="en" data-base="/code">');
+		expect(html).toContain('<link rel="stylesheet" href="/code/review/app.css">');
+		expect(html).not.toContain("<style>");
+		expect(html).not.toMatch(/\sstyle="/);
 		expect(html).toContain('<script src="/code/theme.js"></script>');
 		expect(html).toContain('<script src="/code/landing.js"></script>');
 		expect(html).toContain('<script src="/code/review.js" defer></script>');

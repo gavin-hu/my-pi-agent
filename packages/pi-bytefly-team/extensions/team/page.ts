@@ -40,6 +40,7 @@ import type { BoardDeferred } from "./round.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";
 import { BOARD_CLIENT_JS } from "./view/client.ts";
 import { type PageView, renderBoardPage } from "./view/page.ts";
+import { BOARD_CSS } from "./view/styles.ts";
 
 /**
  * How long the page waits for a tab after the last one leaves.
@@ -299,6 +300,7 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				page: async (view) =>
 					renderBoardPage({ view, base: BOARD_BASE, repo: store.name(), root: store.root(), where: store.where() }),
 				script: BOARD_CLIENT_JS,
+				css: BOARD_CSS,
 				view: () => snapshot.view(),
 			});
 			if (started.kind === "refused") {

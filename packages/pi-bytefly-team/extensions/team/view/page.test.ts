@@ -21,6 +21,9 @@ function pageOf(view: "works" | "mails"): string {
 describe("the toolbar", () => {
 	test("says the window is too narrow, above the toolbar it speaks for", () => {
 		const page = pageOf("works");
+		expect(page).toContain('<link rel="stylesheet" href="/app.css">');
+		expect(page).not.toContain("<style>");
+		expect(page).not.toMatch(/\sstyle="/);
 		expect(page).toContain(`>${WIDTH_WARNING_TEXT}</div>`);
 		expect(page.split('class="bf-app__width-warning"').length - 1).toBe(1);
 		expect(page.indexOf('class="bf-app__width-warning"')).toBeLessThan(page.indexOf('class="bf-app__head"'));

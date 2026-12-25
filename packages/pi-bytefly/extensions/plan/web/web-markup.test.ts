@@ -153,6 +153,9 @@ function shippedRenderOutline(): ReturnType<typeof fakeClientDom> & {
 describe("the page's header and live state", () => {
 	test("names the product lowercase and gives the page its one h1", () => {
 		const html = reviewPage();
+		expect(html).toContain('<link rel="stylesheet" href="/app.css">');
+		expect(html).not.toContain("<style>");
+		expect(html).not.toMatch(/\sstyle="/);
 		expect(html).toContain('<span class="bf-context">plan</span>');
 		expect(html).toContain('<h1 class="sr-only">plan — Add rate limiting</h1>');
 	});
