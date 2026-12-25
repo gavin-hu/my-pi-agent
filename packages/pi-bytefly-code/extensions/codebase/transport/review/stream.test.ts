@@ -113,13 +113,67 @@ function fakeMount() {
 	let handler: LoopbackHandler | undefined;
 	let releases = 0;
 	const source = async (spec: MountSpec): Promise<MountOutcome> => {
+		let closed = false;
+		let sawStream = false;
+		let activeRequests = 0;
+		let openStreams = 0;
+		let cancelIdle: (() => void) | undefined;
+		const idle = spec.idle;
+		const timer = spec.timer;
+		const standDown = (): void => {
+			cancelIdle?.();
+			cancelIdle = undefined;
+		};
+		const arm = (): void => {
+			if (idle === undefined || timer === undefined || closed) return;
+			if (openStreams > 0 || activeRequests > 0 || cancelIdle !== undefined) return;
+			const ms = sawStream ? idle.ms : idle.firstMs;
+			if (ms === undefined) return;
+			const reason = sawStream ? ("last" as const) : ("first" as const);
+			cancelIdle = timer(ms, () => {
+				cancelIdle = undefined;
+				if (openStreams === 0 && activeRequests === 0) idle.onIdle(reason);
+			});
+		};
+		const wrapped: LoopbackHandler = async (request) => {
+			activeRequests += 1;
+			standDown();
+			const reply = await spec.handler(request);
+			if (reply.openSink === undefined) {
+				activeRequests -= 1;
+				arm();
+				return reply;
+			}
+			const openSink = reply.openSink;
+			return {
+				...reply,
+				openSink(sink) {
+					openStreams += 1;
+					sawStream = true;
+					standDown();
+					const detach = openSink(sink);
+					let done = false;
+					return () => {
+						if (done) return;
+						done = true;
+						detach();
+						openStreams -= 1;
+						activeRequests -= 1;
+						arm();
+					};
+				},
+			};
+		};
+		arm();
 		// The page's own mount is the one a case drives; there is no prefix beside it.
-		if (spec.prefix === "/code") handler = spec.handler;
+		if (spec.prefix === "/code") handler = wrapped;
 		const mount: HttpMount = {
 			base: spec.prefix,
 			origin: "http://127.0.0.1:9",
 			port: 9,
 			release: async () => {
+				closed = true;
+				standDown();
 				releases += 1;
 			},
 		};
@@ -240,7 +294,7 @@ describe("the page's stream", () => {
 
 		// The tree leaving is the page leaving, and only then does the grace arm.
 		tree.detach();
-		expect(clock.armed).toEqual([1500]);
+		expect(clock.armed).toEqual([10_000]);
 	});
 
 	test("answers a stream the tab can attach to, and a detached tab stops being written to", async () => {
@@ -308,7 +362,7 @@ describe("the page's stream", () => {
 		const opened = await page.attach();
 		opened.detach();
 
-		expect(clock.armed).toEqual([1500]);
+		expect(clock.armed).toEqual([10_000]);
 		expect(abandoned).toEqual([]);
 		clock.fire();
 		expect(abandoned).toEqual([1]);
