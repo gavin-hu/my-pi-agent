@@ -20,66 +20,32 @@ import {
 	stripControlChars,
 } from "./text.ts";
 
-/**
- * A body as the host's transpiler wrote it, without loading the transpiler.
- *
- * `bun` leaves an import's call site alone, so a body it stringifies never carries the shape
- * the host produces; this builds one that does, and a case can then hold `pageSource` to it.
- */
-function transpiled(source: string): (...args: never[]) => unknown {
+/** A function from source, so a case can hold the text form to a hole comment. */
+function fromSource(source: string): (...args: never[]) => unknown {
 	return new Function(`return (${source});`)() as (...args: never[]) => unknown;
 }
 
 describe("pageSource", () => {
-	test("writes a namespace call back to the helper's own name", () => {
-		// The reported crash, whole: a spliced body arrived at the page calling `_sessionLabel.sameWord`,
-		// a module nothing splices into the bundle.
-		const body = transpiled(`function answersFor(label, roster) {
-			for (const session of roster) if ((0, _sessionLabel.sameWord)(session.label, label)) return false;
+	test("returns the function's own source unchanged", () => {
+		function answersFor(label: string, roster: readonly { label: string }[]): boolean {
+			for (const session of roster) if (session.label.toLowerCase() === label.toLowerCase()) return false;
 			return true;
-		}`);
-		const source = pageSource(body);
-		expect(source).toContain("sameWord(session.label, label)");
-		expect(source).not.toContain("_sessionLabel");
-		// What the page runs: the same comparison, beside the helper the fragment splices.
-		const page = new Function(
-			`${source}\nfunction sameWord(a, b) { return a.toLowerCase() === b.toLowerCase(); }\nreturn answersFor;`,
-		)() as (label: string, roster: { label: string }[]) => boolean;
-		expect(page("Team", [{ label: "team" }])).toBe(false);
-		expect(page("Team", [{ label: "bob" }])).toBe(true);
-	});
-
-	test("writes a namespace read back too, so a helper passed as a value still resolves", () => {
-		const source = pageSource(transpiled(`function pick() { const f = _labels.sameWord; return f; }`));
-		expect(source).toContain("const f = sameWord;");
-		expect(source).not.toContain("_labels");
-	});
-
-	test("leaves the transpiler's leaked default import to fail at load, not on the page", () => {
-		// `_os.default` names nothing the page holds, and the local name it stood for is gone, so
-		// there is no rewrite that would be right.
-		expect(() => pageSource(transpiled(`function home() { return (0, _os.default)(); }`))).toThrow(/default import/);
-	});
-
-	test("is one body under both loaders, and its own output again", () => {
-		// Under `bun` nothing was rewritten, so the stripped body is the body.
+		}
+		expect(pageSource(answersFor)).toBe(String(answersFor));
 		expect(pageSource(pathRef)).toBe(String(pathRef));
-		const once = pageSource(transpiled(`function f() { return (0, _m.x)(); }`));
-		expect(pageSource(transpiled(once))).toBe(once);
 	});
 
 	test("refuses a body that spells a page's hole, in a string and in a comment", () => {
-		// The board's page refused to bundle over the comment form: `reasonFor` spelled `__AGE_WORDS__`
-		// in a comment, which `bun` strips from `String(fn)` and the host keeps. A body is text that a
-		// host cannot fill, so both forms are refused rather than served as a name the page resolves.
-		expect(() => pageSource(transpiled(`function f() { return "__RUNTIME__"; }`))).toThrow(
+		// A body is text that a host cannot fill, so both forms are refused rather than served as a
+		// name the page resolves.
+		expect(() => pageSource(fromSource(`function f() { return "__RUNTIME__"; }`))).toThrow(
 			"a spliced body may not spell `__RUNTIME__`",
 		);
-		expect(() => pageSource(transpiled(`function f() {\n// filled as __RUNTIME__\nreturn 1;\n}`))).toThrow(
+		expect(() => pageSource(fromSource(`function f() {\n// filled as __RUNTIME__\nreturn 1;\n}`))).toThrow(
 			"a spliced body may not spell `__RUNTIME__`",
 		);
 		// The one spelling that is a property and not a hole: a body may keep its null prototype.
-		expect(pageSource(transpiled(`function f() { return { __proto__: null }; }`))).toContain("__proto__");
+		expect(pageSource(fromSource(`function f() { return { __proto__: null }; }`))).toContain("__proto__");
 	});
 });
 

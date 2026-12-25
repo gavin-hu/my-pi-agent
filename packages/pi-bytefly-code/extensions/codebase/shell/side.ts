@@ -10,7 +10,7 @@
  * Value-only, like every `lib/` module: the state is the panel's and the query's.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { moduleSource, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 
 /** The rail's disclosure, as far as the fold reads and writes it. */
 export interface SidePanel {
@@ -42,3 +42,6 @@ export function syncSide(panel: SidePanel | null | undefined, query: SideQuery |
 
 /** The fold's behaviour, as a page bundle receives it. */
 export const SIDE_FOLD_JS = pageSource(syncSide);
+
+/** The fold's behaviour as a served module export. */
+export const SIDE_FOLD_MODULE_JS = moduleSource(syncSide);

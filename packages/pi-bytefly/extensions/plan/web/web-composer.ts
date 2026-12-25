@@ -186,7 +186,7 @@ const WEB_ANCHOR_JS = String.raw`  /** The reader's selection inside this block,
   function selectionIn(wrap) {
     var range = selectionRangeIn(wrap);
     if (!range) return "";
-    return range.toString().replace(/\s+/g, " ").trim().slice(0, limits.quote);
+    return clipQuote(range.toString().replace(/\s+/g, " ").trim(), limits.quote).quote;
   }
 
   /**

@@ -38,7 +38,7 @@ import { CARDS_DIR_NAME } from "@gavin-hu/pi-bytefly/lib/record/board/path.ts";
 import { createSnapshot, stampBus } from "./snapshot.ts";
 import type { BoardDeferred } from "./round.ts";
 import { type BoardServer, createBoardServer } from "./transport/server.ts";
-import { BOARD_CLIENT_JS } from "./view/client.ts";
+import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "./view/client.ts";
 import { type PageView, renderBoardPage } from "./view/page.ts";
 
 /**
@@ -296,9 +296,13 @@ export function createBoardPage(runtime: BoardSession, deps: BoardPageDeps): Boa
 				idleMs: deps.idleMs ?? IDLE_STOP_MS,
 				firstIdleMs: deps.firstIdleMs ?? IDLE_FIRST_MS,
 				onIdle: (reason) => void stopIdle(ctx, reason),
-				page: async (view) =>
-					renderBoardPage({ view, base: BOARD_BASE, repo: store.name(), root: store.root(), where: store.where() }),
+				page: async (view, snapshot) =>
+					renderBoardPage(
+						{ view, base: BOARD_BASE, repo: store.name(), root: store.root(), where: store.where() },
+						snapshot,
+					),
 				script: BOARD_CLIENT_JS,
+				deskScript: BOARD_DESK_JS,
 				view: () => snapshot.view(),
 			});
 			if (started.kind === "refused") {

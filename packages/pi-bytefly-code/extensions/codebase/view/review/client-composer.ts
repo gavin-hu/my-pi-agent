@@ -9,6 +9,7 @@
  */
 
 import { pageSource, pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { checkComposerText, submitOnModEnter } from "@gavin-hu/pi-bytefly/lib/surface/page/note/composer.ts";
 import { composerAt, composerSpan, type DraftAll } from "./client-drafts.ts";
 import {
 	byId,
@@ -200,16 +201,13 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 	if (row.parentNode) row.parentNode.insertBefore(wrap, row.nextSibling);
 	if (o.focus !== false) area.focus();
 	const submit = function () {
-		const text = area.value.trim();
-		if (!text) {
-			area.focus();
+		const checked = checkComposerText(area.value, deps.data.limits.body);
+		if (!checked.ok) {
+			if (checked.reason === "empty") area.focus();
+			else deps.toast("A comment holds at most " + deps.data.limits.body + " characters");
 			return;
 		}
-		if (text.length > deps.data.limits.body) {
-			deps.toast("A comment holds at most " + deps.data.limits.body + " characters");
-			return;
-		}
-		deps.addComment(wrap, text);
+		deps.addComment(wrap, checked.text);
 	};
 	save.addEventListener("click", submit);
 	cancel.addEventListener("click", function () {
@@ -218,11 +216,8 @@ export function composer(deps: ComposerDeps, path: string, line: number, side: s
 	area.addEventListener("input", function (event) {
 		deps.keepTyping(event);
 	});
+	submitOnModEnter(area, submit);
 	area.addEventListener("keydown", function (event) {
-		if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
-			event.preventDefault();
-			submit();
-		}
 		if (event.key === "Escape") {
 			event.stopPropagation();
 			deps.cancelComposer(wrap);

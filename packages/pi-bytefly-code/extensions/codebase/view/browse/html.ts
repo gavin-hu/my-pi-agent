@@ -163,7 +163,7 @@ ${SPRITE}`),
 	// The footer is text, not markup: the frame escapes it once, so a view that escaped it too would
 	// print `&amp;lt;` where it meant `<`.
 	footer: (layout) => raw(`served from ${layout.rootLabel} · ${layout.footerNote}`),
-	tail: (layout) => raw(`<script src="${escapeHtml(layout.base)}${BROWSE.client}" defer></script>`),
+	tail: (layout) => raw(`<script type="module" src="${escapeHtml(layout.base)}${BROWSE.client}"></script>`),
 };
 
 /** A full page: one rail, one pane, and the page's own lead and tail. */

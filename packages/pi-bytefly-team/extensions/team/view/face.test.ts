@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test";
 import { ratio } from "@gavin-hu/pi-bytefly/lib/base/colour.ts";
 import { WEB_THEME_CSS, WEB_THEME_TOKENS } from "@gavin-hu/pi-bytefly/lib/surface/web/tokens.ts";
-import { BOARD_CLIENT_JS } from "./client.ts";
+import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "./client.ts";
 import { BOARD_CSS, LANE_PAPER } from "./styles.ts";
 
 /** `#rrggbb` (or `#rgb`) and `rgba(r,g,b,a)` as channels. */
@@ -184,9 +184,9 @@ describe("a session's name on the faces", () => {
 	});
 
 	test("names a mail's recipient by the team's word, with its address on the hover", () => {
-		expect(BOARD_CLIENT_JS).toContain("var name = board.nameOf(view, person);");
-		expect(BOARD_CLIENT_JS).toContain("var address = board.addressed(view, person);");
-		expect(BOARD_CLIENT_JS).toContain('if (address !== name) node.title = "Addressed to " + address + ".";');
+		expect(BOARD_DESK_JS).toContain("var name = board.nameOf(view, person);");
+		expect(BOARD_DESK_JS).toContain("var address = board.addressed(view, person);");
+		expect(BOARD_DESK_JS).toContain('if (address !== name) node.title = "Addressed to " + address + ".";');
 	});
 });
 

@@ -25,7 +25,9 @@ import {
 import type { BoardWire } from "../card/view.ts";
 import { PING_PATH, SNAPSHOT_PATH } from "../card/page-pointer.ts";
 import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { kitModuleSource } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
 import { PAGE_VIEWS, type PageView } from "../view/page.ts";
+import { BOARD_KIT_ROUTES } from "../view/kit.ts";
 
 /**
  * The methods this surface serves: the two reads and the stream.
@@ -48,10 +50,12 @@ export interface BoardRouterContext {
 	read: (given: string | null) => boolean;
 	/** The names this server answers to. */
 	hosts: () => readonly string[];
-	/** The document for one tab. */
-	page: (view: PageView) => Promise<string>;
+	/** The document for one tab, with an optional initial snapshot island. */
+	page: (view: PageView, snapshot?: BoardWire) => Promise<string>;
 	/** The client script. */
 	script: string;
+	/** The lazy Mails desk script. */
+	deskScript: string;
 	/** The snapshot the page renders, and the body of the snapshot route. */
 	view: () => Promise<BoardWire>;
 }
@@ -74,6 +78,9 @@ export async function handleBoardRequest(
 
 	if (pathname === THEME_JS_PATH) return { status: 200, headers: scriptHeaders(), body: THEME_JS };
 	if (pathname === "/app.js") return { status: 200, headers: scriptHeaders(), body: ctx.script };
+	const kit = kitModuleSource(BOARD_KIT_ROUTES, pathname);
+	if (kit !== undefined) return { status: 200, headers: scriptHeaders(), body: kit };
+	if (pathname === "/desk.js") return { status: 200, headers: scriptHeaders(), body: ctx.deskScript };
 
 	if (!ctx.read(search.get("token"))) return jsonError(403, "Invalid or missing token.");
 
@@ -93,7 +100,18 @@ export async function handleBoardRequest(
 		return jsonResponse(200, found);
 	}
 	if (pathname === "/" || pathname === "/index.html") {
-		return { status: 200, headers: pageHeaders(), body: await ctx.page(viewOf(search.get("view"))) };
+		let snapshot: BoardWire | undefined;
+		try {
+			snapshot = await ctx.view();
+		} catch {
+			// The shell still renders and the stream can recover once the board is readable again.
+			snapshot = undefined;
+		}
+		return {
+			status: 200,
+			headers: pageHeaders(),
+			body: await ctx.page(viewOf(search.get("view")), snapshot),
+		};
 	}
 	if (pathname === "/events") return { status: 200, headers: eventHeaders(), stream: true };
 	return jsonError(404, "That page does not exist.");

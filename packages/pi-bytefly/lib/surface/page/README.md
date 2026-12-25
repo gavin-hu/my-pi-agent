@@ -1,7 +1,7 @@
 # lib/page — how a document is assembled
 
 The trust wall and the atoms, the class table, the dialog scripts, the client runtime and the
-fragment graph that builds a page's script: the assembly, and nothing that decides how it looks.
+kit modules that serve a page's script: the assembly, and nothing that decides how it looks.
 The look is [`../web/`](../web/); the wire is [`../stream/`](../stream/); the document is
 [`../markdown/`](../../base/markdown/). Both loopback pages are assembled here —
 [`../../extensions/plan/web/web-page.ts`](../../../extensions/plan/web/web-page.ts) and
@@ -10,17 +10,15 @@ inventory is the `page/` row of [`../README.md`](../../README.md).
 
 ## One body, one builder, one published name
 
-Three surfaces render pages from a bundle held as a template literal, and each had written
+Three surfaces render pages from source held as template literals and modules, and each had written
 the same three helpers for itself: an element builder, a "did this key land in a field?"
 test, and a status line's paint. No type checker and no AST scan compares text inside a
 string, so the plan's `el(tag, className)` and the board's `el(tag, className, text)` were
 two builders, and the plan compared `INPUT` where the board lowercased the tag.
 
 `client-script.ts` holds the bodies in the order a client reads them and exports
-`CLIENT_RUNTIME_JS` — with `RUNTIME_PROVIDES`, the names they bind, so a page that splices the
-runtime under `bundle()` declares what it gets. A page carries it the way it carries `plural` and
-its class table: the source crosses the boundary, and the page runs the function instead of a copy
-of it.
+`RUNTIME_MODULE_JS`; a page imports the runtime it needs and runs the same body a terminal helper
+runs instead of a copy of it.
 
 The bodies are JavaScript on purpose — no annotation survives into the string, and no
 backtick or `${` may appear in one. The DOM is reached through `globalThis`, because this
@@ -32,36 +30,26 @@ and its tooltip — and the board composes `live · 3m` while browse puts the st
 `up 2m 14s · 37 requests` in the hover. A shared runtime that also decided the wording
 would be a second copy of the page's voice.
 
-## The script is a graph, not a concatenation
+## Every page is a native module graph
 
-A page's client is assembled from fragments, and [`bundle.ts`](./bundle.ts) is the one assembler:
-a `Fragment` names what its source binds (`provides`), what it reads from another (`needs`), its
-source, and — for a body spliced inside another's function, which is where a page keeps its state —
-the host and token it lands at (`into`).
+Every served client is an ES module entry that imports its shared kit by relative
+`./kit/*.js` specifiers. [`kit.ts`](./kit.ts) owns the shared module table — base, runtime, inline
+and markdown shape — and the note modules under `note/`; a page router answers its `/kit/*` paths
+beside its own script, before the token guard, because a browser fetching an `import` carries no
+credential. Page-only modules (the codebase wrap/side/word rules, the board's class table) sit in
+the same table, and a page's entry pins its import block and the names its body reads.
 
-A page *may* instead be served as an ES module that imports the kit. The plan review is the first
-(#1301): [`client-script.ts`](./client-script.ts), [`client/base.ts`](./client/base.ts) and
-`../../base/markdown/inline.ts` each export a `*_MODULE_JS` rendering beside their spliced one —
-`moduleSource` is `pageSource` with one `export ` in front — so a page that imports the kit and a
-page that splices it carry the same bodies, made from one list rather than two. A module page's
-router answers its `/kit/*.js` paths beside its own script, before the token guard: a browser
-fetching an `import` carries no credential. What it gives up is this section's refusals — a module
-resolves its own names — so a module page owes the checks a bundle gets for free: its import block
-pinned, every kit name its body reads covered by an import, and a browser suite that boots it.
+The kit is the same body the server uses where a rule crosses the boundary, so `plural`, `pathRef`,
+the Markdown renderer and the note protocol cannot drift into two answers. The board imports the
+shared kit for its Works entry and loads `/team/desk.js` only on the first Mails visit; the page
+carries its initial snapshot in an escaped `application/json` island, which paints before the
+stream connects. Each served script runs against a document that holds none of its markup beyond
+data islands, and browser suites boot every page under the CSP that serves it.
 
-`bundle()` refuses what would otherwise be a `ReferenceError` on somebody's first paint: two
-fragments named one thing, two owners of one bind, a need nothing in the fragment's scope binds (a
-body spliced into a *third* fragment's closure is not in scope), a host that is not a fragment or is
-itself spliced, a token the host does not spell, two fragments at one token, a cycle, and a hole
-nothing filled. The rest is a stable topological order — a fragment after what it needs, and
-fragments with no edge in the order they were declared, which is the load order a page's top-level
-statements rely on.
-
-Four pages splice the kit *inside* their one closure, so those fragments are `into` the page's own
-and their top-level graph is one node; the board is the page that exercises the order, because its
-class table binds `N` before the nine fragments that read it. Each served script runs against a
-document that holds none of its markup, and a page's list keeps the fragment that binds what it
-reads.
+The note kit under [`note/`](./note/) holds the shared draft storage (`draft.ts`), composer text,
+submit chord and quote clipping (`composer.ts`), and keyboard gate/escape ladder (`keys.ts`). Plan
+and Review keep their own schemas, anchors, markup and actions; they import the protocol as kit
+modules and call the same typed functions in their suites.
 
 ## One toolbar, one bar, one footer
 
@@ -98,25 +86,18 @@ click. A page keeps only its meaning — its `words` override, `suffix`, `title`
 and its own triggers for `stale()` — and no page carries its own reload listener or reveal
 policy.
 
-## A body crosses as page source
+## A body crosses as source, not a rewritten string
 
-A page holds a helper's *body*, under its own name: a fragment splices one function's source, because
-a bundle has no import graph. The host transpiles an extension before it runs it, though, and it
-rewrites a call to an **imported** binding into a member of that module's namespace — `sameLabel(a, b)`
-becomes `(0, _sessionLabel.sameLabel)(a, b)` — so a body written in one module and needed in another
-reached the page calling a module nothing holds: `_sessionLabel is not defined`, on the first paint,
-with every static check green, because `bun`'s transpiler leaves the call site alone.
+`pageSource` ([`../../base/text.ts`](../../base/text.ts)) returns a function's own source unchanged;
+`moduleSource` adds the `export` a served kit module needs. A body is written to reference only its
+own declarations and the names its page scope provides — no namespace rewriting happens at the
+boundary. One check remains: a body may not spell a page's hole (`__NAME__`), because a host fills
+its own tokens and a token arriving inside a body is text nothing fills.
 
-`pageSource` ([`../../base/text.ts`](../../base/text.ts)) writes the member back to the name it exports, in both
-forms a body can use, so a spliced body may call a helper the page also holds whatever module declares
-it — which is what the class table and the Markdown renderer already assumed. `moduleSource`, beside
-it, is the same strip for a page that imports the kit rather than splicing it. A default import it
-refuses rather than splicing a page that throws: the local name it stood for is gone, and a body that
-needs one belongs with it. A page's hole it refuses too: a host fills its own tokens before a body
-arrives, so one that comes in with the body is text nothing fills — and carrying it costs the
-*host's* name, which is how the board's `render` was blamed for a comment `reasonFor` held.
-
-Every `*_JS` constant crosses through it.
+A source-scan suite guards the generated client entries and kit modules against transpiled
+namespace references (`_mod.member`), so the next host or loader change cannot smuggle one onto a
+page with every static check green. Every `*_JS` and `*_MODULE_JS` constant crosses through this
+extraction.
 
 ## The document's walk is one body, and two pages import it
 
@@ -267,7 +248,7 @@ markup.
 `lib/base/html.ts` holds the brand a markup slot takes: `Html`, `raw()` for source this repository
 wrote, and `escaped()` for a value. Only `Html` reaches `docHead({head, body})`, so a plain string in
 a markup slot is a compile error rather than the forty-fifth string concatenation — the place an
-escape gets forgotten. Keep the string boundary honest on the other side: a spliced body names
+escape gets forgotten. Keep the source boundary honest on the other side: a body names
 nothing of its own with a leading underscore, and spells none of the four forms `.replace` reads in
 a replacement.
 
@@ -283,9 +264,9 @@ where they mean the same thing; the browse tree is one tab stop with arrows, and
 
 ## Tests
 
-[`bundle.test.ts`](./bundle.test.ts) holds the graph's refusals on fragments written for the case.
-A module page is not in that table — nothing there resolves an `import` — so the plan review's guards
-sit with its own script: the import block pinned, the kit names its body reads, and a browser suite
-that boots the served page. The kit's own
-markup, escaping and contract cases are in [`../web/web.test.ts`](../web/web.test.ts), which reads
-this directory's atoms; a page's suite adds what only its own document can say.
+[`kit.test.ts`](./kit.test.ts) holds the shared kit table, its relative route map and its source
+scan; [`note/`](./note/) holds the shared note protocol's suites. Each page's own suite pins its
+import block, asserts no transpiled namespace reference, and boots the served page in a browser
+suite. The kit's own markup, escaping and contract cases are in
+[`../web/web.test.ts`](../web/web.test.ts), which reads this directory's atoms; a page's suite adds
+what only its own document can say.
