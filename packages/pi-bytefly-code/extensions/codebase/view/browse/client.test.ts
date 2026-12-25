@@ -5,6 +5,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { THEME_JS, WEB_THEME_STORAGE_KEY } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
+import { CODEBASE_KIT_MODULES } from "../kit.ts";
 import { CLIENT_JS } from "./client.ts";
 import { DEFAULT_CONFIG } from "../../config/browse.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
@@ -26,6 +27,14 @@ describe("browser script", () => {
 		expect(CLIENT_JS).toContain('from "./kit/side.js"');
 		expect(CLIENT_JS).toContain('from "./kit/text.js"');
 		expect(CLIENT_JS).not.toContain('from "/kit/');
+	});
+
+	test("ships no transpiled namespace reference in the entry or kit", () => {
+		const namespace = /(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m;
+		expect(CLIENT_JS).not.toMatch(namespace);
+		for (const [name, source] of Object.entries(CODEBASE_KIT_MODULES)) {
+			expect(source, name).not.toMatch(namespace);
+		}
 	});
 
 	test("builds every request URL from the base the page was served under", () => {

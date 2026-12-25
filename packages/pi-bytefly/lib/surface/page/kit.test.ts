@@ -16,8 +16,9 @@ describe("the page kit module table", () => {
 		expect(routes).toEqual({ "/kit/page.js": "export const page = 1;" });
 	});
 
-	test("exports parseable JavaScript modules", () => {
+	test("exports parseable JavaScript modules without transpiled namespace references", () => {
 		for (const source of [...Object.values(PAGE_KIT_MODULES), ...Object.values(kitRoutes("/kit/"))]) {
+			expect(source).not.toMatch(/(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m);
 			const body = source.replace(/^import [^\n]+\n/gm, "").replace(/^export /gm, "");
 			expect(() => new Function(body)).not.toThrow();
 		}
