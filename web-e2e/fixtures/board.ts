@@ -388,6 +388,8 @@ export interface TeamBoardOptions {
 	viewport?: { readonly width: number; readonly height: number };
 	/** The pixel ratio the session's page opens at; absent keeps Playwright's 1x. */
 	dpr?: number;
+	/** Skip the fixture's own first stream push so a case can assert the island paint. */
+	deferInitialFrame?: boolean;
 	roster?: (now: number) => RosterSession[];
 	names?: ReadonlyMap<string, string>;
 	waiting?: () => WaitingMail[];
@@ -441,7 +443,7 @@ export async function openTeamBoard(options: TeamBoardOptions = {}): Promise<Tea
 		pages.add(page);
 		page.on("close", () => pages.delete(page));
 		await boardPage.goto(address);
-		await pushToPages([page], await viewWire(active));
+		if (options.deferInitialFrame !== true) await pushToPages([page], await viewWire(active));
 		await landed(page);
 		await page.clock.pauseAt(pausedAt);
 		return { context: bound.context, page: boardPage };
