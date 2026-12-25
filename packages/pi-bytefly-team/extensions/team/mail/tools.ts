@@ -26,12 +26,16 @@ import { strayFieldOf } from "../stray.ts";
 import {
 	callLine,
 	detailsOrLine,
+	elapsedSuffix,
 	isTailResult,
 	reuseBuilding,
 	reuseText,
+	startToolProgress,
+	syncElapsedTimer,
 	TailResult,
 	toolDetails,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { SessionBus } from "./api.ts";
 import { cursorNote, formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
 import { watchModeOf } from "./mail-watch.ts";
@@ -288,7 +292,8 @@ export function registerTools(
 		annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
 		executionMode: "sequential",
 
-		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+		async execute(_toolCallId, params, _signal, onUpdate, ctx) {
+			startToolProgress(onUpdate);
 			const { errorResult, textResult, mirrorResult } = await import("@gavin-hu/pi-bytefly/lib/host/tool-result.ts");
 			const result = await (async () => {
 				const args = params as SessionArgs;
@@ -588,7 +593,13 @@ export function registerTools(
 		},
 
 		renderResult(result, options, theme, context) {
+			const startedAt = syncElapsedTimer(options.isPartial === true, context);
 			const text = reuseText(context?.lastComponent);
+			if (options.isPartial) {
+				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
+				text.setText(paint(theme, "warn", "Working…") + elapsed);
+				return text;
+			}
 			const details = toolDetails<SessionDetails>(result.details);
 			const outcome = detailsOrLine(theme, result, options.expanded, details);
 			if ("line" in outcome) {
