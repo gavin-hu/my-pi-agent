@@ -11,6 +11,9 @@ import { BASE_MODULE_JS } from "./client/base.ts";
 import { RUNTIME_MODULE_JS } from "./client-script.ts";
 import { MARKDOWN_SHAPE_MODULE_JS } from "../web/markdown.ts";
 import { INLINE_MODULE_JS } from "../../base/markdown/inline.ts";
+import { NOTE_COMPOSER_MODULE_JS } from "./note/composer.ts";
+import { NOTE_DRAFT_MODULE_JS } from "./note/draft.ts";
+import { NOTE_KEYS_MODULE_JS } from "./note/keys.ts";
 
 /** The kit modules every module page may import, keyed by the relative file name it writes. */
 export const PAGE_KIT_MODULES: Readonly<Record<string, string>> = {
@@ -18,6 +21,9 @@ export const PAGE_KIT_MODULES: Readonly<Record<string, string>> = {
 	"runtime.js": RUNTIME_MODULE_JS,
 	"inline.js": INLINE_MODULE_JS,
 	"shape.js": MARKDOWN_SHAPE_MODULE_JS,
+	"note/draft.js": NOTE_DRAFT_MODULE_JS,
+	"note/composer.js": NOTE_COMPOSER_MODULE_JS,
+	"note/keys.js": NOTE_KEYS_MODULE_JS,
 };
 
 /**
