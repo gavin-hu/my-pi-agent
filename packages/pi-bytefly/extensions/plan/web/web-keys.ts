@@ -20,7 +20,7 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { keyRoute, peelEscape } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
+import type { KeyGateDeps, KeyRoute } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import type { ReviewRole } from "../types.ts";
@@ -67,6 +67,14 @@ export interface KeyDeps {
 	hasApproveControl(): boolean;
 	/** Whether the key landed in a field, where every key is text. */
 	typing(target: unknown): boolean;
+	/** The shared kit keyboard gate, supplied by the page's module import. */
+	route(event: KeyEvent, gate: KeyGateDeps): KeyRoute;
+	/** Run the Escape ladder until one layer handles it, supplied by the page's module import. */
+	peelEscape(
+		layers: readonly (() => boolean)[],
+		event: { preventDefault(): void },
+		options?: { preventDefault?: boolean },
+	): boolean;
 }
 
 /** The keys a reader can press, as far as this page is concerned. */
@@ -235,7 +243,7 @@ function surfaceOf(deps: KeyDeps): KeySurface {
  * documents cannot part company.
  */
 export function handleKey(event: KeyEvent, deps: KeyDeps): void {
-	const route = keyRoute(event, {
+	const route = deps.route(event, {
 		typing: deps.typing,
 		modalOpen: deps.modalOpen,
 		sheetOpen: deps.sheetOpen,
@@ -244,7 +252,7 @@ export function handleKey(event: KeyEvent, deps: KeyDeps): void {
 	if (route === "escape") {
 		// The sheet owns its own Esc; this peels the editor, then the composer, then the review.
 		// Claim the key before a dialog opened by this handler sees the browser's cancel action.
-		peelEscape(
+		deps.peelEscape(
 			[
 				() => {
 					if (!deps.editOpen()) return false;

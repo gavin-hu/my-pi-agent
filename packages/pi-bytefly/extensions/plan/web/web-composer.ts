@@ -12,7 +12,7 @@
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import { NOTE_KINDS, NOTE_SCOPES } from "../doc/notes.ts";
-import { blockAtLine, blockElements, type IslandBlock, setActive } from "./web-blocks.ts";
+import type { IslandBlock } from "./web-blocks.ts";
 
 /** What opening a composer takes: the block the note is about, a quote, and any draft. */
 export interface ComposerTarget {
@@ -36,6 +36,14 @@ export type OpenComposer = (target: ComposerTarget, quote: string, initial?: str
 /** What the lifecycle reads of the page. Built where the state lives, once per call. */
 export interface ComposerDeps {
 	planEl: ClientNode | null;
+	/** The page's block helpers, spliced beside this lifecycle in the same client scope. */
+	blockAtLine(
+		planEl: ClientNode | null,
+		blocks: readonly IslandBlock[],
+		line: number,
+	): { wrap: ClientNode; block: IslandBlock } | null;
+	blockElements(planEl: ClientNode | null): ClientNode[];
+	setActive(planEl: ClientNode | null, index: number): number | null;
 	statusEl: ClientNode | null;
 	/** The sentence that names a half-written comment, so a stale one can be cleared. */
 	refusal: string;
@@ -105,7 +113,7 @@ export function reopenComposer(
 	// The quote a note carries, read once for the branch below.
 	const quote = typing.quote || "";
 	if (typing.anchor === undefined) return;
-	const target = blockAtLine(deps.planEl, blocks, typing.anchor);
+	const target = deps.blockAtLine(deps.planEl, blocks, typing.anchor);
 	if (!target) return;
 	deps.open(
 		{
@@ -150,17 +158,17 @@ export function commentOnActive(deps: ComposerDeps, activeIndex: number, blocks:
 	// A settled review takes no new comment, so the key opens nothing rather than a
 	// composer whose note could never be saved.
 	if (deps.settled?.() === true) return activeIndex;
-	if (blockElements(deps.planEl).length === 0) return activeIndex;
+	if (deps.blockElements(deps.planEl).length === 0) return activeIndex;
 	const chosen = deps.selected?.() ?? deps.reading?.() ?? null;
 	if (chosen) {
 		deps.open(chosen, deps.quoteIn?.(chosen.wrap) ?? "");
-		const at = blockElements(deps.planEl).indexOf(chosen.wrap);
-		return at < 0 ? activeIndex : (setActive(deps.planEl, at) ?? activeIndex);
+		const at = deps.blockElements(deps.planEl).indexOf(chosen.wrap);
+		return at < 0 ? activeIndex : (deps.setActive(deps.planEl, at) ?? activeIndex);
 	}
-	const index = activeIndex < 0 ? (setActive(deps.planEl, 0) ?? activeIndex) : activeIndex;
-	const wrap = blockElements(deps.planEl)[Math.max(0, index)];
+	const index = activeIndex < 0 ? (deps.setActive(deps.planEl, 0) ?? activeIndex) : activeIndex;
+	const wrap = deps.blockElements(deps.planEl)[Math.max(0, index)];
 	if (!wrap) return index;
-	const target = blockAtLine(deps.planEl, blocks, Number(wrap.getAttribute("data-line")));
+	const target = deps.blockAtLine(deps.planEl, blocks, Number(wrap.getAttribute("data-line")));
 	if (target) deps.open({ wrap: target.wrap, block: target.block }, "");
 	return index;
 }
