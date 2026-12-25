@@ -37,7 +37,7 @@ import {
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import type { SessionBus } from "./api.ts";
-import { cursorNote, formatAsk, formatRead, formatSend, formatStatus } from "./format.ts";
+import { cursorNote, formatAsk, formatRead, formatSend, formatStatus, keptMailText } from "./format.ts";
 import { watchModeOf } from "./mail-watch.ts";
 import {
 	MAX_CURSOR,
@@ -176,9 +176,23 @@ export interface TeamDoors {
  * the verb readable, because the paths that follow are the detail, not the
  * identity of the call.
  */
+/** The non-empty strings an argument list carries, so a call line names only fields it was given. */
+function stringsOf(value: unknown): string[] {
+	if (!Array.isArray(value)) return [];
+	return value
+		.filter((entry): entry is string => typeof entry === "string")
+		.map((entry) => entry.trim())
+		.filter((entry) => entry !== "");
+}
+
+/** The non-empty string an argument carries, or `""` when it was omitted or blank. */
+function stringOf(value: unknown): string {
+	return typeof value === "string" ? value.trim() : "";
+}
+
 function callSubject(action: string, args: Record<string, unknown>): string {
 	if (action === "send") {
-		const to = typeof args.to === "string" ? args.to.trim() : "";
+		const to = stringOf(args.to);
 		// The envelope rides the call line, because a reference is the one field a retry changes: two
 		// sends that differ only in `about` used to render as the same call, one refused and one not.
 		const parts = [to === "" ? "send" : `send ${to}`];
@@ -190,6 +204,26 @@ function callSubject(action: string, args: Record<string, unknown>): string {
 			if (typeof raw === "string" && raw.trim() !== "") parts.push(`${field}: ${raw.trim()}`);
 		}
 		return parts.join(` ${SEPARATORS.item} `);
+	}
+	if (action === "claim" || action === "unclaim") {
+		const paths = stringsOf(args.paths);
+		return paths.length === 0 ? action : `${action} ${paths.join(", ")}`;
+	}
+	if (action === "withdraw") {
+		const id = stringOf(args.id);
+		return id === "" ? action : `${action} ${id}`;
+	}
+	if (action === "discard") {
+		const ids = stringsOf(args.ids);
+		return ids.length === 0 ? action : `${action} ${ids.join(", ")}`;
+	}
+	if (action === "read") {
+		const parts = ["read"];
+		const after = stringOf(args.after);
+		const before = stringOf(args.before);
+		if (after !== "") parts.push(`after ${after}`);
+		if (before !== "") parts.push(`before ${before}`);
+		return parts.join(" ");
 	}
 	return action;
 }
@@ -216,9 +250,7 @@ function withdrawLine(result: DiscardResult): string {
  */
 function discardLine(result: DiscardResult): string {
 	if (result.kept.length === 0) return `Discarded ${result.discarded.length}.`;
-	const kept = result.kept.map((entry) =>
-		entry.reason === "held" ? `${entry.id} held by ${entry.holder} (live)` : `${entry.id} not on this bus`,
-	);
+	const kept = result.kept.map(keptMailText);
 	return `Discarded ${result.discarded.length}${SEPARATORS.item}kept ${result.kept.length}: ${kept.join(", ")}`;
 }
 
@@ -513,7 +545,12 @@ export function registerTools(
 							const id = typeof args.id === "string" ? normalizeCursor(args.id) : undefined;
 							if (id === undefined)
 								return errorResult(action, "withdraw names one ask: `id` is what `send` answered with.");
-							return textResult(withdrawLine(await bus.withdraw(id)), { action });
+							const result = await bus.withdraw(id);
+							return textResult(withdrawLine(result), {
+								action,
+								discarded: result.discarded,
+								kept: result.kept,
+							});
 						}
 						case "discard": {
 							// The ids come from `status` or `read`; the store, never this door, decides whether a copy is
@@ -607,11 +644,14 @@ export function registerTools(
 				return text;
 			}
 			const value = outcome.details;
-			const sections = options.expanded ? resultSections(value) : undefined;
+			const full = resultSections(value);
+			const sections = options.expanded ? full : undefined;
 			if (!sections) {
 				// The summary is a cell list, so it is built at the width it is drawn at: a line handed
 				// to Text wraps, and a second row without the rail reads as part of the body.
-				return reuseBuilding(context?.lastComponent, (width) => [{ text: collapsedLine(theme, value, width) }]);
+				return reuseBuilding(context?.lastComponent, (width) => [
+					{ text: collapsedLine(theme, value, width, !options.expanded && full !== undefined) },
+				]);
 			}
 			const previous = context?.lastComponent;
 			const view = isTailResult<BusRow>(previous) ? previous : new TailResult<BusRow>(sections, theme);
