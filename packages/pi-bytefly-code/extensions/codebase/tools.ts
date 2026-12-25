@@ -9,8 +9,11 @@
  */
 
 import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
+import { visibleWidth } from "@earendil-works/pi-tui";
 import { pathRef, plural, sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { failedResult, textResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
+import { cells, clip, clipLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import {
 	callLine,
@@ -18,16 +21,17 @@ import {
 	messageText,
 	overflowHint,
 	rejectionLine,
-	reuseText,
+	reuseBuilding,
+	reuseLines,
 	startToolProgress,
 	syncElapsedTimer,
 	toolDetails,
+	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import type { ReviewSession, ReviewStatus } from "./comment/session.ts";
 import { wireSide } from "./diff/scope.ts";
 import {
 	ACTION_FIELDS,
-	type ReviewAction,
 	type ReviewArgs,
 	type ReviewResult,
 	REVIEW_ACTIONS,
@@ -92,51 +96,42 @@ function callBody(args: ReviewArgs | undefined): string {
 	return `open · ${args.from ?? "base"}..${args.to ?? "HEAD"}`;
 }
 
-/** One sent comment: the path a reader opens, then what was said about it. */
-function commentRow(theme: Theme, comment: NonNullable<ReviewResult["list"]>[number]): string {
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line }));
+}
+
+/**
+ * One sent comment: the path a reader opens, then what was said about it.
+ *
+ * Built at the drawn width: the path ref is kept whole and the body gets the rest of the row with
+ * a priced cut; a ref too wide for the row takes the middle clip, since its line number is its tail.
+ */
+function commentRow(theme: Theme, comment: NonNullable<ReviewResult["list"]>[number], width: number): string {
 	// The wire types `side` as a string; only the two the page knows are a path's side, and
 	// anything else is drawn without one rather than guessed at.
 	const side = comment.side === "new" || comment.side === "old" ? comment.side : undefined;
-	const ref = paint(theme, "meta", pathRef(comment.rel, comment.line, comment.endLine, side));
-	return `${ref} ${paint(theme, "toolOutput", sanitizeLine(comment.body))}`;
+	const ref = paint(theme, "meta", sanitizeLine(pathRef(comment.rel, comment.line, comment.endLine, side)));
+	const refWidth = visibleWidth(ref);
+	if (refWidth >= width) return clipLine(ref, width, "middle");
+	const room = width - refWidth - 1;
+	if (room <= 0) return clipLine(ref, width, "middle");
+	return `${ref} ${clip(paint(theme, "toolOutput", sanitizeLine(comment.body)), room)}`;
 }
 
 /** What the page is showing, on one row: the counts the status action exists to answer. */
-function countsRow(theme: Theme, details: ReviewResult): string {
+function countsRow(theme: Theme, details: ReviewResult, width: number): string {
 	const parts = [
 		plural(details.files, "file"),
 		details.label === "" ? "" : `on ${details.label}`,
 		`${plural(details.comments, "comment")} on the page`,
 		`${details.sent} sent`,
 		`${details.reviewed} reviewed`,
-	].filter((part) => part !== "");
-	return paint(theme, "meta", parts.join(" · "));
-}
-
-/**
- * The rows one action owes.
- *
- * `open` draws the address, because that is what a person acts on; a page whose diff failed draws
- * the reason instead. `comments` draws the comments themselves, capped, because they are the
- * result — a count above them would be the row that restates the rows below it. `close` draws
- * nothing: the call line already said it, and a close with drafts never gets here (the tool
- * refuses).
- */
-function resultRows(action: ReviewAction, details: ReviewResult, expanded: boolean, theme: Theme): string[] {
-	if (action === "open") {
-		if (details.problem !== undefined)
-			return [paint(theme, "bad", `no diff to show: ${sanitizeLine(details.problem)}`)];
-		return details.url === undefined ? [] : [paint(theme, "toolOutput", sanitizeLine(details.url))];
-	}
-	if (action === "status") return [countsRow(theme, details)];
-	if (action === "comments") {
-		const list = details.list ?? [];
-		if (list.length === 0) return [paint(theme, "meta", "No comments sent")];
-		const rows = list.map((comment) => commentRow(theme, comment));
-		if (expanded || rows.length <= COMMENT_ROWS) return rows;
-		return [...rows.slice(0, COMMENT_ROWS), overflowHint(theme, rows.length - COMMENT_ROWS)];
-	}
-	return [];
+	]
+		.filter((part) => part !== "")
+		.map((part) => paint(theme, "meta", part));
+	return cells(parts, width, { align: "drop", separator: paint(theme, "faint", SEPARATORS.item) });
 }
 
 export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensure: EnsureSession): void {
@@ -237,27 +232,55 @@ export function registerReviewTool(pi: Pick<ExtensionAPI, "registerTool">, ensur
 		},
 
 		renderResult(result, options, theme, context) {
-			const text = reuseText(context.lastComponent);
 			const startedAt = syncElapsedTimer(options.isPartial === true, context);
 			if (options.isPartial) {
 				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
-				text.setText(paint(theme, "warn", "Working…") + elapsed);
-				return text;
+				return reuseLines(context.lastComponent, [{ text: paint(theme, "warn", "Working…") + elapsed }]);
 			}
 			if (result.isError) {
-				text.setText(rejectionLine(theme, result, options.expanded));
-				return text;
+				return reuseLines(context.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
 			}
 			const details = toolDetails<ReviewResult>(result.details);
 			const action = (context.args as ReviewArgs | undefined)?.action;
 			// A build that wrote no details: the sentence is the whole record, drawn the way the
 			// fallback drew it rather than as an empty block.
 			if (details === undefined || action === undefined) {
-				text.setText(paint(theme, "toolOutput", sanitizeLine(messageText(result))));
-				return text;
+				return reuseLines(context.lastComponent, [
+					{ text: paint(theme, "toolOutput", sanitizeLine(messageText(result))) },
+				]);
 			}
-			text.setText(resultRows(action, details, options.expanded, theme).join("\n"));
-			return text;
+			if (action === "open") {
+				if (details.problem !== undefined) {
+					return reuseLines(context.lastComponent, [
+						{ text: paint(theme, "bad", `no diff to show: ${sanitizeLine(details.problem)}`) },
+					]);
+				}
+				return reuseLines(
+					context.lastComponent,
+					details.url === undefined
+						? []
+						: [{ text: paint(theme, "toolOutput", sanitizeLine(details.url)), clip: "middle" }],
+				);
+			}
+			if (action === "status") {
+				return reuseBuilding(context.lastComponent, (width) => [{ text: countsRow(theme, details, width) }]);
+			}
+			if (action === "comments") {
+				const list = details.list ?? [];
+				if (list.length === 0) {
+					return reuseLines(context.lastComponent, [{ text: paint(theme, "meta", "No comments sent") }]);
+				}
+				return reuseBuilding(context.lastComponent, (width) => {
+					const shown = options.expanded ? list : list.slice(0, COMMENT_ROWS);
+					const rows: WidthLine[] = shown.map((comment) => ({
+						text: commentRow(theme, comment, width),
+					}));
+					const hidden = list.length - shown.length;
+					if (hidden > 0) rows.push({ text: overflowHint(theme, hidden) });
+					return rows;
+				});
+			}
+			return reuseLines(context.lastComponent, []);
 		},
 	});
 }
