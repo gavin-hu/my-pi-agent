@@ -26,6 +26,8 @@ import {
 import { THEME_JS, THEME_JS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
 import { CODEBASE, LANDING_PATH, REVIEW, switchHref, VIEWS } from "../shell/views.ts";
 import { landingScript } from "../view/browse/client.ts";
+import { CODEBASE_KIT_ROUTES } from "../view/kit.ts";
+import { kitModuleSource } from "@gavin-hu/pi-bytefly/lib/surface/page/kit.ts";
 
 /** Where the page's one stream hangs: both views follow it, and a subscriber's key says which. */
 export const EVENTS_PATH = "/events";
@@ -88,6 +90,14 @@ export function createPageHandler(deps: PageRoutingDeps): LoopbackHandler {
 		const { pathname, search } = parsed;
 		if (pathname === THEME_JS_PATH) {
 			return { result: { status: 200, headers: scriptHeaders(), body: THEME_JS } };
+		}
+		const kit = kitModuleSource(CODEBASE_KIT_ROUTES, pathname);
+		if (kit !== undefined) {
+			if (method !== "GET" && method !== "HEAD") {
+				const refusedKit = jsonError(405, "Only GET and HEAD are served.");
+				return { result: { ...refusedKit, headers: { ...refusedKit.headers, Allow: "GET, HEAD" } } };
+			}
+			return { result: { status: 200, headers: scriptHeaders(), body: kit } };
 		}
 		// The landing decision is the page's, like the theme: `script-src 'self'` refuses an inline tag,
 		// so the frame points at this file and the browser blocks on it before the document is painted.

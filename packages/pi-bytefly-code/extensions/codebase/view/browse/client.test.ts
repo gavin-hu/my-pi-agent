@@ -14,9 +14,18 @@ import { handleRequest } from "../../transport/browse/router.ts";
 import { BROWSE } from "../../shell/views.ts";
 
 describe("browser script", () => {
-	test("ships two scripts that parse", () => {
-		expect(() => new Function(CLIENT_JS)).not.toThrow();
+	test("ships two scripts that parse, as a module entry and its live fragment", () => {
+		expect(() => new Function(CLIENT_JS.replace(/^import .*$/gm, ""))).not.toThrow();
 		expect(() => new Function(LIVE_CLIENT_JS)).not.toThrow();
+	});
+
+	test("imports only same-origin kit modules", () => {
+		expect(CLIENT_JS).toMatch(/^import \{ pageBase \} from "\.\/kit\/base\.js";/m);
+		expect(CLIENT_JS).toContain('from "./kit/runtime.js"');
+		expect(CLIENT_JS).toContain('from "./kit/code.js"');
+		expect(CLIENT_JS).toContain('from "./kit/side.js"');
+		expect(CLIENT_JS).toContain('from "./kit/text.js"');
+		expect(CLIENT_JS).not.toContain('from "/kit/');
 	});
 
 	test("builds every request URL from the base the page was served under", () => {

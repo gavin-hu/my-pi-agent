@@ -12,78 +12,21 @@
  * and `bun build --no-bundle` needs no separate asset.
  */
 
-import { bundle, type Fragment } from "@gavin-hu/pi-bytefly/lib/surface/page/bundle.ts";
-import { CLIENT_BASE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/client/base.ts";
-import { CLIENT_RUNTIME_JS, RUNTIME_PROVIDES } from "@gavin-hu/pi-bytefly/lib/surface/page/client-script.ts";
 import { keysDialogScript } from "@gavin-hu/pi-bytefly/lib/surface/page/dialog.ts";
-import { SIDE_FOLD_JS } from "../../shell/side.ts";
 import { THEME_TOGGLE_JS } from "@gavin-hu/pi-bytefly/lib/surface/page/theme.ts";
-import { PATH_REF_JS, PLURAL_JS } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { CODE_WRAP_JS } from "../wrap.ts";
 import { keysClientJs } from "../../shell/keys.ts";
 import { REVIEW, switchHref, VIEW_STORE_KEY } from "../../shell/views.ts";
 import { LIVE_CLIENT_JS } from "./live-client.ts";
 import { PALETTE_CLIENT_JS } from "./palette.ts";
 import { TREE_CLIENT_JS } from "./tree.ts";
 
-/**
- * The page's fragments: its own body, and the kit pieces spliced into that closure.
- *
- * The shell's body is one closure — the table's rows, the store, and the keymap are read by
- * every fragment below it — so the kit's pieces are spliced inside it rather than beside it,
- * and `into` is what says so.
- */
-export function browseFragments(): Fragment[] {
-	return [
-		{ name: "base", provides: ["pageBase"], source: CLIENT_BASE_JS, into: { host: "browse", at: "__CLIENT_BASE__" } },
-		{
-			name: "runtime",
-			provides: RUNTIME_PROVIDES,
-			source: CLIENT_RUNTIME_JS,
-			into: { host: "browse", at: "__CLIENT_RUNTIME__" },
-		},
-		{
-			name: "codeWrap",
-			provides: ["codeWrap"],
-			source: CODE_WRAP_JS,
-			into: { host: "browse", at: "__CODE_WRAP__" },
-		},
-		{
-			name: "syncSide",
-			provides: ["syncSide"],
-			source: SIDE_FOLD_JS,
-			into: { host: "browse", at: "__SIDE_FOLD__" },
-		},
-		{ name: "plural", provides: ["plural"], source: PLURAL_JS, into: { host: "browse", at: "__PLURAL__" } },
-		{ name: "pathRef", provides: ["pathRef"], source: PATH_REF_JS, into: { host: "browse", at: "__PATH_REF__" } },
-		{ name: "theme", provides: [], source: THEME_TOGGLE_JS, into: { host: "browse", at: "__THEME_TOGGLE__" } },
-		{
-			name: "keysDialog",
-			provides: [],
-			source: keysDialogScript("keys-open"),
-			into: { host: "browse", at: "__KEYS_DIALOG__" },
-		},
-		{
-			name: "browse",
-			provides: [],
-			needs: ["pageBase", "codeWrap", "pathRef", "plural", "syncSide", ...RUNTIME_PROVIDES],
-			source: browseSource,
-		},
-	];
-}
+const browseSource = String.raw`import { pageBase } from "./kit/base.js";
+import { getJson, liveBind, paintLive, liveStream } from "./kit/runtime.js";
+import { codeWrap } from "./kit/code.js";
+import { syncSide } from "./kit/side.js";
+import { pathRef, plural } from "./kit/text.js";
 
-const browseSource = `(function () {
-	"use strict";
-	/* Spliced at the outermost scope: every fragment below builds its URLs from it. */
-__CLIENT_BASE__
-	/* The kit's browser runtime, which the live chip's painter comes from. */
-__CLIENT_RUNTIME__
-	/* The wrap control both drawings bind, and the two spellings lib already owns. */
-__CODE_WRAP__
-__SIDE_FOLD__
-__PATH_REF__
-__PLURAL__
-	var rows = Array.prototype.slice.call(document.querySelectorAll("table.bf-table tbody tr"));
+var rows = Array.prototype.slice.call(document.querySelectorAll("table.bf-table tbody tr"));
 ${TREE_CLIENT_JS}
 	Array.prototype.forEach.call(document.querySelectorAll("img.bf-table__thumb"), function (img) {
 		img.addEventListener("error", function () {
@@ -107,7 +50,7 @@ ${TREE_CLIENT_JS}
 	store.set(${JSON.stringify(VIEW_STORE_KEY)}, "browse");
 
 	// Shared theme toggle; the element contract is #theme-toggle / .theme-glyph.
-	__THEME_TOGGLE__
+${THEME_TOGGLE_JS}
 
 	var sortButtons = Array.prototype.slice.call(document.querySelectorAll("table.bf-table th .bf-sort"));
 
@@ -317,7 +260,7 @@ ${PALETTE_CLIENT_JS}
 	}
 
 	// Keyboard: the shared shortcut sheet and the per-page actions the server rendered.
-	__KEYS_DIALOG__
+${keysDialogScript("keys-open")}
 
 	function toggleRaw() {
 		var next = document.querySelector(".browse-head-actions .bf-tabs .bf-tabs__item:not([aria-current])");
@@ -365,11 +308,10 @@ ${PALETTE_CLIENT_JS}
 			}
 		});
 
-${LIVE_CLIENT_JS}})();
-`;
+${LIVE_CLIENT_JS}`;
 
-/** The script the page serves. */
-export const CLIENT_JS = bundle(browseFragments());
+/** The module the page serves. */
+export const CLIENT_JS = browseSource;
 
 /**
  * Where the landing decision lives, and why it is a file rather than a tag.
