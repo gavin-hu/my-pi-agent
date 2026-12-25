@@ -96,10 +96,10 @@ export interface ToolBlockOptions {
 	cwd?: string;
 }
 
-/** A shell call's prompt: `$ <command>`, or `> <command>` in PowerShell. */
-const SHELL_PROMPT = /^\s*[$>] /;
+/** A shell call's prompt: `$ <command>`, `> <command>` in PowerShell, or `PS> <command>`. */
+const SHELL_PROMPT = /^\s*(?:PS>|[$>]) /;
 /** The prompt and the space after it, so the tool name can take its place. */
-const SHELL_PROMPT_SPAN = /[$>] /;
+const SHELL_PROMPT_SPAN = /(?:PS>|[$>]) /;
 
 /**
  * The roles Pi's own renderers paint a call line's subject in: `accent` for a
