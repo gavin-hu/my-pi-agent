@@ -10,7 +10,8 @@
 import type { PackageSource } from "@earendil-works/pi-coding-agent";
 import { CONFIG_DIR_NAME } from "@earendil-works/pi-coding-agent";
 import { join } from "node:path";
-import { withPending, writeFileLabel, type PendingWrite } from "./pending.ts";
+import { writeFileLabel, type PendingWrite } from "./pending.ts";
+import { createPendingStore } from "./pending-store.ts";
 import { getDisplayName, getPackageResourcePattern, getResourcePattern, resourceKey } from "./catalog.ts";
 import {
 	clearProjectPackages,
@@ -144,19 +145,13 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 	// A trusted project is where a change belongs; an untrusted one has no store to write to,
 	// so Global is the only scope there. What the last invocation left is honoured in between.
 	let scope: WriteScope = openingScope(deps.remembered, discovery.trusted);
-	/** The writes waiting for a reload, oldest first: the set of unapplied changes, not a log. */
-	let pending: PendingWrite[] = [];
-	const listeners = new Set<() => void>();
+	const writes = createPendingStore();
 	const views: Record<WriteScope, Record<ResourceKind, ResourceItem[]>> = {
 		global: { extensions: copies(discovery.extensions.global), skills: copies(discovery.skills.global) },
 		project: { extensions: copies(discovery.extensions.effective), skills: copies(discovery.skills.effective) },
 	};
 
 	const current = (kind: ResourceKind): ResourceItem[] => views[scope][kind];
-
-	const emit = (): void => {
-		for (const listener of listeners) listener();
-	};
 
 	const persistGlobal = (kind: ResourceKind, item: ResourceItem, enabled: boolean): void => {
 		const store = storeFor(discovery, "global");
@@ -233,17 +228,14 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 			// Remembered here rather than by a caller, so one place knows when a flip happened:
 			// after both refusals, and never for the value the screen already had.
 			deps.remember?.(next);
-			emit();
+			writes.notify();
 		},
 		items: current,
 		disabledCount: (kind) => current(kind).filter((item) => !item.enabled).length,
 		projectAvailable: () => discovery.trusted,
-		isDirty: () => pending.length > 0,
-		pending: () => pending,
-		markApplied: () => {
-			pending = [];
-			emit();
-		},
+		isDirty: () => writes.isDirty(),
+		pending: () => writes.pending(),
+		markApplied: () => writes.markApplied(),
 		toggle: async (kind, item) => {
 			const enabled = !item.enabled;
 			const store = storeFor(discovery, scope);
@@ -257,7 +249,7 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 			}
 
 			item.enabled = enabled;
-			pending = withPending(pending, {
+			writes.record({
 				key: resourceKey(item),
 				section: kind,
 				label: getDisplayName(item, kind),
@@ -266,7 +258,6 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 				from: enabled ? "off" : "on",
 				to: enabled ? "on" : "off",
 			});
-			emit();
 		},
 		clearOverride: async (kind, item) => {
 			if (scope !== "project") {
@@ -289,7 +280,7 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 
 			const inherited = views.global[kind].find((entry) => sameResource(entry, item));
 			if (inherited) item.enabled = inherited.enabled;
-			pending = withPending(pending, {
+			writes.record({
 				key: resourceKey(item),
 				section: kind,
 				label: getDisplayName(item, kind),
@@ -298,11 +289,7 @@ export function createPickerRuntime(deps: RuntimeDeps): PickerRuntime {
 				from: "project override",
 				to: "inherited",
 			});
-			emit();
 		},
-		onChange: (listener) => {
-			listeners.add(listener);
-			return () => listeners.delete(listener);
-		},
+		onChange: (listener) => writes.onChange(listener),
 	};
 }
