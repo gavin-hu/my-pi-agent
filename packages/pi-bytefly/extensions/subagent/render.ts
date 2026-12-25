@@ -190,11 +190,8 @@ function callText(
 	// arguments, because that is where `steps` lives — passing the list itself hid every graph.
 	const workflow = workflowCall(args, theme);
 	if (workflow) {
-		return streamingCallText(
-			theme,
-			title + paint(theme, "label", workflow.label) + workflow.rows.map((row) => `\n${row}`).join(""),
-			complete,
-		);
+		const headline = streamingCallText(theme, title + paint(theme, "label", workflow.label), complete);
+		return headline + workflow.rows.map((row) => `\n${row}`).join("");
 	}
 
 	// One run: the agent is what the call asked for, and the task rides the result's row.

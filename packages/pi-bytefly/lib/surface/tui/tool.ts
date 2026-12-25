@@ -50,12 +50,21 @@ export function toolCallTitle(theme: Theme, name: string): string {
 /**
  * A call line while its arguments still stream: what has arrived, then a trailing
  * `…`, or just `…` when nothing has arrived. Complete calls pass through unchanged.
+ *
+ * `style` wraps the arrived head and leaves the faint marker outside it; callers
+ * whose text is already painted omit it. Nothing here is sanitized, so the marker's
+ * own escapes survive — sanitize plain text before passing it in.
  */
-export function streamingCallText(theme: Theme, text: string, argsComplete: boolean | undefined): string {
-	if (argsComplete !== false) return text;
+export function streamingCallText(
+	theme: Theme,
+	text: string,
+	argsComplete: boolean | undefined,
+	style: (text: string) => string = (value) => value,
+): string {
+	if (argsComplete !== false) return style(text);
 	const mark = paint(theme, "faint", "…");
 	const head = text.trimEnd();
-	return head === "" ? mark : `${head} ${mark}`;
+	return head === "" ? mark : `${style(head)} ${mark}`;
 }
 
 export function callLine(
@@ -67,8 +76,8 @@ export function callLine(
 	argsComplete = true,
 ): ToolCallText {
 	const text = reuseCallText(last, "", clip);
-	const body = sanitizeLine(streamingCallText(theme, subject, argsComplete));
-	text.setText(toolCallTitle(theme, `${name} `) + paint(theme, "meta", body));
+	const body = streamingCallText(theme, sanitizeLine(subject), argsComplete, (value) => paint(theme, "meta", value));
+	text.setText(toolCallTitle(theme, `${name} `) + body);
 	return text;
 }
 
