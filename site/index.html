@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="warm">
+<html lang="en" data-theme="warm-light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,8 +14,7 @@
   try{
     var valid={cool:1,"cool-light":1,warm:1,"warm-light":1};
     var stored=localStorage.getItem("bytefly-site-theme");
-    var light=window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches;
-    var palette=valid[stored]?stored:(light?"warm-light":"warm");
+    var palette=valid[stored]?stored:"warm-light";
     document.documentElement.setAttribute("data-theme",palette);
   }catch(e){}
 })();
@@ -394,8 +393,8 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
       <div class="ctrl" role="group" aria-label="Appearance">
         <span class="ctrl__label">mode</span>
         <span class="seg">
-          <button type="button" class="seg__btn" data-appearance="dark" aria-pressed="true">dark</button>
-          <button type="button" class="seg__btn" data-appearance="light" aria-pressed="false">light</button>
+          <button type="button" class="seg__btn" data-appearance="dark" aria-pressed="false">dark</button>
+          <button type="button" class="seg__btn" data-appearance="light" aria-pressed="true">light</button>
         </span>
       </div>
     </div>
@@ -719,7 +718,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
       appearance: p.indexOf("-light")>0 ? "light" : "dark"
     };
   }
-  var current=parse(valid[root.getAttribute("data-theme")] ? root.getAttribute("data-theme") : "warm");
+  var current=parse(valid[root.getAttribute("data-theme")] ? root.getAttribute("data-theme") : "warm-light");
   function key(s){ return s.family + (s.appearance==="light" ? "-light" : ""); }
   function apply(){
     var p=key(current);
