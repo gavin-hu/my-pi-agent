@@ -58,9 +58,11 @@
  */
 
 import type { ExtensionAPI, Theme, ThemeBg } from "@earendil-works/pi-coding-agent";
-import { type Component, Container, Text } from "@earendil-works/pi-tui";
+import { type Component, Container, stripTerminalSequences, Text } from "@earendil-works/pi-tui";
 import { EditBlock, type EditBlockSource } from "./diff.ts";
-import { displayPath } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { displayPath, stripControlChars } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { ToolCallText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { createRailSource, railGlyph, type RailSource } from "../../chrome.ts";
 import { createPadStore, type PadSource } from "../../pad.ts";
@@ -77,6 +79,10 @@ import { callFallback, resultFallback } from "./fallback.ts";
 interface BlockMemory {
 	byteflyBaseCall?: Component;
 	byteflyBaseResult?: Component;
+	/** The host call text before the pack appended a count, so a repaint cannot double it. */
+	byteflyCallBase?: string;
+	/** The settled list count the call line names, read on every repaint. */
+	byteflyCount?: ListSummary;
 	/** The diff an `edit` result carried, as the host wrote it: the pack draws it. */
 	byteflyEditDiff?: string;
 	/** The file that diff belongs to, so a frame drawn without args still names it. */
@@ -95,6 +101,71 @@ const COMPACTED = new Set(["grep", "find", "ls"]);
 
 /** The one tool whose body this package draws: its diff needs both fields. */
 const PACK_DRAWN = "edit";
+
+/** What a list result's call line names beside the call itself. */
+interface ListSummary {
+	/** The hits or entries the result returned, ignoring host notices and context rows. */
+	count: number;
+	/** What one item is called on the call line. */
+	noun: string;
+	/** Rows the host's expanded body draws, so the collapsed note counts the truth. */
+	totalLines: number;
+}
+
+/** The plain text of a result's text blocks, as the host renderer reads it. */
+function resultText(result: { content: readonly { type: string; text?: string }[] }): string {
+	return result.content
+		.filter((block) => block.type === "text")
+		.map((block) => stripControlChars(stripTerminalSequences(block.text ?? "")).replace(/\r/g, ""))
+		.join("\n");
+}
+
+/** The count, noun and row total of a grep/find/ls result. */
+function listSummary(
+	toolName: string,
+	result: { content: readonly { type: string; text?: string }[] },
+): ListSummary | undefined {
+	const output = resultText(result).trim();
+	if (output === "") return undefined;
+	const lines = output.split("\n");
+	// The host appends its notices to the text after a blank line: `[... limit ...]`.
+	const blank = lines.findIndex((line) => line.trim() === "");
+	const listLines = blank === -1 ? lines : lines.slice(0, blank);
+	let count: number;
+	if (toolName === "grep") {
+		count = output === "No matches found" ? 0 : listLines.filter((line) => /:\d+: /.test(line)).length;
+	} else if (toolName === "find") {
+		count = output === "No files found matching pattern" ? 0 : listLines.length;
+	} else {
+		count = output === "(empty directory)" ? 0 : listLines.length;
+	}
+	return { count, noun: toolName === "grep" ? "hit" : "entry", totalLines: lines.length };
+}
+
+/** The suffix a settled list result puts on its call line, in the subject role. */
+function countSuffix(theme: Theme, summary: ListSummary | undefined): string {
+	if (summary === undefined) return "";
+	const plural = summary.noun === "entry" ? "entries" : `${summary.noun}s`;
+	const label = summary.count === 1 ? summary.noun : plural;
+	return paint(theme, "meta", `${SEPARATORS.item}${summary.count} ${label}`);
+}
+
+/** The host renderer's `Text`: its text is private in the type but public on the class. */
+interface HostText extends Component {
+	text: string;
+	setText(text: string): void;
+}
+
+/** Read a component as the host `Text` a built-in call line lives in. */
+function asHostText(value: Component): HostText | undefined {
+	return value instanceof Text ? (value as unknown as HostText) : undefined;
+}
+
+/** Put `base` plus the settled count on a host call component. */
+function applyCount(inner: HostText | undefined, base: string, summary: ListSummary | undefined, theme: Theme): void {
+	if (inner === undefined) return;
+	inner.setText(base + countSuffix(theme, summary));
+}
 
 /** The path an `edit` call names, from either spelling the host accepts. */
 function editPath(args: unknown): string {
@@ -201,6 +272,13 @@ export function registerToolBlocks(
 					() => new ToolCallText(callFallback(toolName, args, theme, context.expanded)),
 				);
 				memory.byteflyBaseCall = inner;
+				if (COMPACTED.has(toolName)) {
+					const hostCall = asHostText(inner);
+					if (hostCall !== undefined) {
+						memory.byteflyCallBase = hostCall.text;
+						applyCount(hostCall, hostCall.text, memory.byteflyCount, theme);
+					}
+				}
 				// The call's own first line is the block's headline; the frame drops the
 				// blank edges a self-shell `Box` (`edit`) pads itself with. A tool whose
 				// call body is its result (`edit`, `write`) rails that body.
@@ -224,6 +302,14 @@ export function registerToolBlocks(
 					memory.byteflyEditDiff = diff;
 					return new Container();
 				}
+				const compacted = COMPACTED.has(toolName);
+				const summary = compacted && !options.isPartial && !context.isError ? listSummary(toolName, result) : undefined;
+				if (compacted) {
+					memory.byteflyCount = summary;
+					if (memory.byteflyBaseCall !== undefined && memory.byteflyCallBase !== undefined) {
+						applyCount(asHostText(memory.byteflyBaseCall), memory.byteflyCallBase, summary, theme);
+					}
+				}
 				const inner = frameBase(
 					() =>
 						base?.renderResult?.(result, options, resultOnCall ? withoutBackground(theme) : theme, {
@@ -242,7 +328,8 @@ export function registerToolBlocks(
 					// The note is painted and names the key, so the frame needs the theme even
 					// though the result half retypes nothing.
 					theme,
-					maxLines: COMPACTED.has(toolName) && !options.expanded ? RESULT_PREVIEW_LINES : undefined,
+					maxLines: compacted && !options.expanded ? RESULT_PREVIEW_LINES : undefined,
+					totalLines: compacted && !options.expanded ? summary?.totalLines : undefined,
 				});
 			},
 		};
