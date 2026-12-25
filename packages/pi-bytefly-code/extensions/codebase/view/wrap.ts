@@ -18,7 +18,7 @@
  * `aria-pressed` are the same three facts every page's control has.
  */
 
-import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { moduleSource, pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { button } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 
 /** What the drawn button says: the id a page's script binds, and the state the server drew. */
@@ -117,3 +117,6 @@ export function codeWrap(options: CodeWrapOptions): void {
 
 /** The control's behaviour, as a page bundle receives it. */
 export const CODE_WRAP_JS = pageSource(codeWrap);
+
+/** The control's behaviour as a served module export. */
+export const CODE_WRAP_MODULE_JS = moduleSource(codeWrap);

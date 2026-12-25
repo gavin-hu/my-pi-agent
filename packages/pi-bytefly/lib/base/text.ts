@@ -271,6 +271,9 @@ export function plural(count: number, noun: string): string {
 /** {@link plural} as a page's bundle receives it: one wording for `1 card`, not two. */
 export const PLURAL_JS = pageSource(plural);
 
+/** {@link plural} as a served module export. */
+export const PLURAL_MODULE_JS = moduleSource(plural);
+
 /**
  * A body bounded to `limit` characters, the ellipsis included, so the answer never exceeds what the
  * caller allowed — a cap is a cap, whether it is a 200-character preview or a 4,000-character
@@ -297,6 +300,9 @@ export function pathRef(rel: string, line: number, endLine?: number, side?: "new
 
 /** {@link pathRef} as the review page's bundle receives it. */
 export const PATH_REF_JS = pageSource(pathRef);
+
+/** {@link pathRef} as a served module export. */
+export const PATH_REF_MODULE_JS = moduleSource(pathRef);
 
 /**
  * A tail bounded to `maxChars`: the end of the joined lines, with the truncation
