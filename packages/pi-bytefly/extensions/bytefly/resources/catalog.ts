@@ -221,22 +221,3 @@ export function buildEntries(items: ResourceItem[], agentDir: string, kind: Reso
 	}
 	return entries;
 }
-
-/**
- * The next item row from `from` in `direction`, skipping group headers.
- * Returns `undefined` when there is no further item.
- */
-export function nextSelectable(entries: Entry[], from: number, direction: -1 | 1): number | undefined {
-	for (let index = from + direction; index >= 0 && index < entries.length; index += direction) {
-		if (entries[index].kind === "item") return index;
-	}
-	return undefined;
-}
-
-/** The first item row at or after `from`, or `undefined` when there is none. */
-export function firstSelectable(entries: Entry[], from = 0): number | undefined {
-	for (let index = Math.max(0, from); index < entries.length; index++) {
-		if (entries[index].kind === "item") return index;
-	}
-	return undefined;
-}
