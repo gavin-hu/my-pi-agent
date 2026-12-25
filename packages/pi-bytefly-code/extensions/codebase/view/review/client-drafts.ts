@@ -12,6 +12,7 @@
  */
 
 import { pageSource, pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { clearStoredDraft, mintDraftId, readStoredDraft, writeStoredDraft } from "@gavin-hu/pi-bytefly/lib/surface/page/note/draft.ts";
 import {
 	commentBody,
 	nodeList,
@@ -49,22 +50,13 @@ export interface DraftsDeps {
 export type DraftAll = Record<string, DraftRecord>;
 
 export function storedDrafts(deps: Pick<DraftsDeps, "win" | "DRAFT_KEY">): DraftAll {
-	try {
-		const raw = deps.win.sessionStorage.getItem(deps.DRAFT_KEY);
-		const kept = raw ? (JSON.parse(raw) as unknown) : null;
-		return kept && typeof kept === "object" ? (kept as DraftAll) : {};
-	} catch (error) {
-		return {};
-	}
+	const kept = readStoredDraft(deps.win.sessionStorage, deps.DRAFT_KEY);
+	return kept && typeof kept === "object" ? (kept as DraftAll) : {};
 }
 
 export function writeDrafts(deps: Pick<DraftsDeps, "win" | "DRAFT_KEY">, all: DraftAll): void {
-	try {
-		if (Object.keys(all).length === 0) deps.win.sessionStorage.removeItem(deps.DRAFT_KEY);
-		else deps.win.sessionStorage.setItem(deps.DRAFT_KEY, JSON.stringify(all));
-	} catch (error) {
-		// A full or blocked store is not a reason to lose the page.
-	}
+	if (Object.keys(all).length === 0) clearStoredDraft(deps.win.sessionStorage, deps.DRAFT_KEY);
+	else writeStoredDraft(deps.win.sessionStorage, deps.DRAFT_KEY, all);
 }
 
 /**
@@ -75,13 +67,7 @@ export function writeDrafts(deps: Pick<DraftsDeps, "win" | "DRAFT_KEY">, all: Dr
  * collision brings one reviewer's text back under another draft's name.
  */
 export function newDraftId(deps: Pick<DraftsDeps, "now" | "random">, all: DraftAll): string {
-	let minted = 0;
-	let id = "";
-	do {
-		minted += 1;
-		id = "d" + deps.now().toString(36) + "-" + minted.toString(36) + "-" + deps.random().toString(36).slice(2, 7);
-	} while (all && all[id]);
-	return id;
+	return mintDraftId(deps.now(), deps.random(), (id) => !!(all && all[id]));
 }
 
 export function keepDraft(
