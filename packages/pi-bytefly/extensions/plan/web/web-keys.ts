@@ -20,6 +20,7 @@
  */
 
 import { pageSource } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
+import { keyRoute, peelEscape } from "@gavin-hu/pi-bytefly/lib/surface/page/note/keys.ts";
 import type { ClientNode } from "@gavin-hu/pi-bytefly/lib/surface/page/client/dom.ts";
 import type { KeyHint } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import type { ReviewRole } from "../types.ts";
@@ -234,36 +235,43 @@ function surfaceOf(deps: KeyDeps): KeySurface {
  * documents cannot part company.
  */
 export function handleKey(event: KeyEvent, deps: KeyDeps): void {
-	if (event.key === "Escape") {
+	const route = keyRoute(event, {
+		typing: deps.typing,
+		modalOpen: deps.modalOpen,
+		sheetOpen: deps.sheetOpen,
+		shortcutsOn: deps.shortcutsOn,
+	});
+	if (route === "escape") {
 		// The sheet owns its own Esc; this peels the editor, then the composer, then the review.
 		// Claim the key before a dialog opened by this handler sees the browser's cancel action.
-		event.preventDefault();
-		if (deps.editOpen()) {
-			deps.closeEdit();
-			return;
-		}
-		if (deps.composerOpen()) {
-			deps.closeComposer();
-			return;
-		}
-		deps.cancel();
+		peelEscape(
+			[
+				() => {
+					if (!deps.editOpen()) return false;
+					deps.closeEdit();
+					return true;
+				},
+				() => {
+					if (!deps.composerOpen()) return false;
+					deps.closeComposer();
+					return true;
+				},
+				() => {
+					deps.cancel();
+					return true;
+				},
+			],
+			event,
+			{ preventDefault: true },
+		);
 		return;
 	}
-	if (deps.typing(event.target)) return;
-	if (event.metaKey || event.ctrlKey || event.altKey) return;
-	// A dialog owns the keyboard, `?` included: the key that closes the sheet must not open
-	// it behind an approval.
-	if (deps.modalOpen()) return;
-	if (event.key === "?") {
+	if (route === "blocked") return;
+	if (route === "toggle-sheet") {
 		event.preventDefault();
 		deps.toggleSheet();
 		return;
 	}
-	// While the shortcut sheet is open it owns the keyboard.
-	if (deps.sheetOpen()) return;
-	// The reader can turn the single keys off; `?` above still reaches the sheet that turns
-	// them back on, and Escape and the buttons keep working.
-	if (!deps.shortcutsOn()) return;
 	const surface = surfaceOf(deps);
 	for (const row of keyRows(surface)) {
 		if (row.run === undefined || !row.keys.includes(event.key)) continue;
