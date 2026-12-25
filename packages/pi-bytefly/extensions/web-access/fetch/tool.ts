@@ -18,16 +18,17 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import type { Budget } from "@gavin-hu/pi-bytefly/lib/host/budget.ts";
 import { formatTokens } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { WEB_FETCH_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { reuseText } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import {
 	errorLine,
 	elapsedSuffix,
 	rejectionLine,
 	reuseCallText,
+	reuseLines,
 	startToolProgress,
 	streamingCallText,
 	syncElapsedTimer,
 	toolCallTitle,
+	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { ARROW, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
@@ -39,6 +40,12 @@ import type { FetchDeps, PageResult } from "./page.ts";
 import { resolveRequest, WebFetchOutput, WebFetchParams, type FetchResponse, type WebFetchArgs } from "./schema.ts";
 import type { FetchRequest } from "./types.ts";
 import { loadFetchConfig } from "../config.ts";
+
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line }));
+}
 
 export const TOOL_NAME = WEB_FETCH_TOOL;
 
@@ -286,20 +293,18 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 
 		renderResult(result, options, theme, context) {
 			const startedAt = syncElapsedTimer(options.isPartial, context);
-			const text = reuseText(context?.lastComponent);
 			const page = result.details as FetchResponse | undefined;
 			if (options.isPartial) {
 				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
-				text.setText(paint(theme, "warn", `Fetching ${hostOf((context.args as WebFetchArgs)?.url)}…`) + elapsed);
-				return text;
+				return reuseLines(context?.lastComponent, [
+					{ text: paint(theme, "warn", `Fetching ${hostOf((context.args as WebFetchArgs)?.url)}…`) + elapsed },
+				]);
 			}
 			if (page?.error) {
-				text.setText(errorLine(theme, page.error));
-				return text;
+				return reuseLines(context?.lastComponent, textRows(errorLine(theme, page.error)));
 			}
 			if (!page || result.isError) {
-				text.setText(rejectionLine(theme, result, options.expanded));
-				return text;
+				return reuseLines(context?.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
 			}
 
 			const label = oneLine(page.title || page.finalUrl);
@@ -311,8 +316,7 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 			else line += paint(theme, "faint", `${SEPARATORS.item}${formatTokens(page.totalChars)} chars`);
 			if (page.cached) line += paint(theme, "faint", " (cached)");
 			line += elapsedSuffix(theme, context.durationMs);
-			text.setText(line);
-			return text;
+			return reuseLines(context?.lastComponent, [{ text: line }]);
 		},
 	});
 }

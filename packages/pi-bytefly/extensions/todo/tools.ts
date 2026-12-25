@@ -15,8 +15,14 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { expandHint, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { currentItem } from "@gavin-hu/pi-bytefly/lib/record/todo/list.ts";
-import { callLine, detailsOrLine, rejectionLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import {
+	callLine,
+	detailsOrLine,
+	rejectionLine,
+	reuseLines,
+	toolDetails,
+	type WidthLine,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
 import { formatCallText, formatTodoText, todoGlyph, todoLabel, type TodoRailInput } from "./format.ts";
 import { preservePlanSteps } from "./preserve.ts";
@@ -24,6 +30,12 @@ import type { TodoRuntime } from "./runtime.ts";
 import { TodoParams, TodoResult, type TodoArgs } from "./schema.ts";
 import { TodoResult as TodoResultView } from "./render.ts";
 import type { Todo, TodoDetails } from "./types.ts";
+
+/** One row per line of a multi-line string, split before the width kit clips it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line }));
+}
 
 export const TOOL_NAME = TODO_TOOL;
 
@@ -101,22 +113,18 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 		},
 
 		renderResult(result, { expanded }, theme, context) {
-			const text = reuseText(context.lastComponent);
 			const outcome = detailsOrLine(theme, result, expanded, toolDetails<TodoDetails>(result.details));
-			if ("line" in outcome) {
-				text.setText(outcome.line);
-				return text;
-			}
+			if ("line" in outcome) return reuseLines(context.lastComponent, textRows(outcome.line));
 			const details = outcome.details;
 			// A details block can still arrive without the list: the host rejected the
 			// arguments, so its message is the whole result.
 			if (!Array.isArray(details.todos)) {
-				text.setText(rejectionLine(theme, result, expanded));
-				return text;
+				return reuseLines(context.lastComponent, textRows(rejectionLine(theme, result, expanded)));
 			}
 			if (details.todos.length === 0) {
-				text.setText(paint(theme, "ok", `${GLYPHS.check} `) + paint(theme, "meta", "Cleared the todo list"));
-				return text;
+				return reuseLines(context.lastComponent, [
+					{ text: paint(theme, "ok", `${GLYPHS.check} `) + paint(theme, "meta", "Cleared the todo list") },
+				]);
 			}
 
 			// The widget above the editor already carries the list, so the block states the one
@@ -128,8 +136,7 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 					current === undefined
 						? paint(theme, "ok", `${GLYPHS.check} `) + paint(theme, "meta", "all done")
 						: `${todoGlyph(current, theme)} ${todoLabel(current, theme)}`;
-				text.setText(`${summary} ${expandHint(theme)}`);
-				return text;
+				return reuseLines(context.lastComponent, [{ text: `${summary} ${expandHint(theme)}` }]);
 			}
 			const input: TodoRailInput = { rows: details.todos };
 			const view =
