@@ -126,10 +126,12 @@ export class ByteflyHeader implements Component {
 			theme,
 		).find(([a, c]) => Math.max(lineWidth(a), lineWidth(c)) <= w) ?? ["", ""];
 
-		// The header owns its leading blank: Pi mounts the built-in header inside
+		// The header owns its blank rows: Pi mounts the built-in header inside
 		// `Spacer(1)`s, but the `quietStartup: true` branch that hands this header the
-		// screen adds none, and `setHeader` swaps only the header child. A short
-		// terminal gives that row back, then sheds whole help groups.
+		// screen adds none, and `setHeader` swaps only the header child. So the blank
+		// under the help rows — or under the rule on a short terminal — belongs here,
+		// or the last header row sits flush against the first transcript row. A short
+		// terminal gives the leading row back, then sheds whole help groups.
 		return [
 			...(shape.blank ? [""] : []),
 			this.identityLine(pad, markTop, agentCell, w),
@@ -139,6 +141,7 @@ export class ByteflyHeader implements Component {
 				const group = help[index];
 				return group ? [this.helpLine(theme, w, group, padWidth)] : [];
 			}),
+			"",
 		];
 	}
 
