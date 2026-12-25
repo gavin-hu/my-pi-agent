@@ -139,11 +139,6 @@ export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): voi
 			if (!details || result.isError) {
 				return reuseLines(context?.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
 			}
-			if (details.provider === "none") {
-				return reuseLines(context?.lastComponent, [
-					{ text: paint(theme, "faint", `No results for "${oneLine(details.query)}".`) },
-				]);
-			}
 
 			const count = details.results.length;
 			// A blank line separates the call header from the result body. The rows are built at the
@@ -159,7 +154,10 @@ export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): voi
 				},
 			];
 			if (details.answer)
-				lines.push({ text: `${paint(theme, "faint", "Answer:")} ${paint(theme, "meta", oneLine(details.answer))}` });
+				lines.push({
+					text: `${paint(theme, "faint", "Answer:")} ${paint(theme, "meta", oneLine(details.answer))}`,
+					fold: "wrap",
+				});
 
 			const shown = options.expanded ? details.results : details.results.slice(0, 5);
 			const indent = paint(theme, "faint", "   ");
