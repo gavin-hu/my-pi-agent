@@ -6,6 +6,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { WIDTH_WARNING_TEXT } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
+import type { BoardWire } from "../card/view.ts";
 import { renderBoardPage } from "./page.ts";
 import { BOARD_CLIENT_JS } from "./client.ts";
 import { BOARD_CSS } from "./styles.ts";
@@ -127,6 +128,21 @@ describe("the Team tab's captions", () => {
 		expect(BOARD_CLIENT_JS).toContain(
 			'head.setAttribute("aria-label", text + ", " + (filtered ? count + " of " + plural(total, noun) : plural(count, noun)));',
 		);
+	});
+});
+
+describe("the initial snapshot island", () => {
+	test("is omitted when the page has no snapshot", () => {
+		expect(pageOf("works")).not.toContain('id="board-data"');
+	});
+
+	test("is a JSON data block whose markup characters are escaped", () => {
+		const snapshot = { sig: "s1", repo: "</script><img src=x>", lanes: [] } as unknown as BoardWire;
+		const page = renderBoardPage({ view: "works", repo: REPO, root: ROOT, where: WHERE }, snapshot);
+		expect(page).toContain('<script type="application/json" id="board-data">');
+		expect(page).toContain("\\u003c/script>\\u003cimg src=x>");
+		expect(page).not.toContain("</script><img src=x>");
+		expect(page.indexOf('id="board-data"')).toBeLessThan(page.indexOf("/app.js"));
 	});
 });
 
