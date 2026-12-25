@@ -13,7 +13,8 @@
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type QuietStartup } from "@earendil-works/pi-coding-agent";
 import { readJson } from "@gavin-hu/pi-bytefly/lib/host/files.ts";
-import { withPending, writeFileLabel, type PendingWrite } from "../resources/pending.ts";
+import { writeFileLabel, type PendingWrite } from "../resources/pending.ts";
+import { createPendingStore } from "../resources/pending-store.ts";
 import {
 	configSection,
 	configValueAt,
@@ -146,13 +147,7 @@ function settingsRefusal(row: SettingDescriptor, scope: WriteScope, trusted: boo
 /** Create the Settings runtime for one screen invocation. */
 export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntime {
 	let snapshot = readSnapshot(deps);
-	/** The writes waiting for a reload, oldest first: the set of unapplied changes, not a log. */
-	let pending: PendingWrite[] = [];
-	const listeners = new Set<() => void>();
-
-	const emit = (): void => {
-		for (const listener of listeners) listener();
-	};
+	const writes = createPendingStore();
 
 	/**
 	 * Write one row's value, including the extra leaves the row declares. Throws
@@ -195,7 +190,7 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 		snapshot = readSnapshot(deps);
 		const row = SETTING_ROWS.find((entry) => entry.id === id);
 		const view = settingViews(snapshot, scope).find((entry) => entry.id === id);
-		pending = withPending(pending, {
+		writes.record({
 			key: id,
 			section: "settings",
 			label: view?.label ?? row?.label ?? id,
@@ -204,7 +199,6 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 			from,
 			to: view?.valueLabel ?? from,
 		});
-		emit();
 	};
 
 	return {
@@ -303,15 +297,9 @@ export function createSettingsRuntime(deps: SettingsRuntimeDeps): SettingsRuntim
 		},
 		sectionDocument: (scope, section) =>
 			configSection(scope === "global" ? snapshot.global : snapshot.project, section),
-		isDirty: () => pending.length > 0,
-		pending: () => pending,
-		markApplied: () => {
-			pending = [];
-			emit();
-		},
-		onChange: (listener) => {
-			listeners.add(listener);
-			return () => listeners.delete(listener);
-		},
+		isDirty: () => writes.isDirty(),
+		pending: () => writes.pending(),
+		markApplied: () => writes.markApplied(),
+		onChange: (listener) => writes.onChange(listener),
 	};
 }
