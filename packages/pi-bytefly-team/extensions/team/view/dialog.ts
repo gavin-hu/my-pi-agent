@@ -28,7 +28,7 @@
 /**
  * The dialog source: the rules that arrive as bodies are filled into the template once, inside the
  * dialog's own closure. `renderInline` and `shape` come from the page module's kit imports;
- * `renderProse`, `notePolicy`, `shortenPath` and `ranClause` are spliced here because they are only
+ * `renderProse`, `notePolicy`, `shortenAgainst` and `ranClause` are spliced here because they are only
  * read by this drawing.
  */
 
@@ -250,7 +250,7 @@ __NOTE_POLICY__
     // row that has to elide: the transcript prints the path whole because a terminal line can hold it,
     // and this one cannot. So the name is the value and the shortened path is the hover title, which
     // keeps the whole of it one gesture away and leaves the row readable.
-    var planPath = card.planPath === undefined ? "" : shortenPath(card.planPath, view.home);
+    var planPath = card.planPath === undefined ? "" : shortenAgainst(card.planPath, view.home);
     var planName = card.planPath === undefined ? "" : (card.planPath.split(/[\\/]/).pop() || "");
     setRow("plan", Boolean(card.planPath), planName, card.planPath === undefined ? undefined : planPath);
 
