@@ -122,17 +122,20 @@ describe("browser script", () => {
 		expect(LIVE_CLIENT_JS).toContain("liveBadge.stale()");
 	});
 
-	test("serves the client as a no-store script and the theme bootstrap before paint", async () => {
+	test("serves the client and theme as revalidated scripts before paint", async () => {
 		const root = "/srv/aurora";
 		const script = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", BROWSE.client, {});
 		expect(script.status).toBe(200);
 		expect(script.headers["Content-Type"]).toContain("text/javascript");
-		expect(script.headers["Cache-Control"]).toBe("no-store");
+		expect(script.headers["Cache-Control"]).toBe("no-cache");
+		expect(script.headers["ETag"]).toMatch(/^W\/"/);
 		expect(script.body).toBe(CLIENT_JS);
 
 		const theme = await handleRequest({ root, base: "", config: DEFAULT_CONFIG }, "GET", "/theme.js", {});
 		expect(theme.status).toBe(200);
 		expect(theme.headers["Content-Type"]).toContain("text/javascript");
+		expect(theme.headers["Cache-Control"]).toBe("no-cache");
+		expect(theme.headers["ETag"]).toMatch(/^W\/"/);
 		expect(theme.body).toBe(THEME_JS);
 		expect(THEME_JS).toContain(WEB_THEME_STORAGE_KEY);
 		expect(THEME_JS).toContain("data-theme");

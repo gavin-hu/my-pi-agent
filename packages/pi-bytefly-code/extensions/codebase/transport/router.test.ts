@@ -9,6 +9,7 @@
 
 import { describe, expect, test } from "bun:test";
 import type { LoopbackRequest } from "@gavin-hu/pi-bytefly/lib/surface/http/index.ts";
+import { PAGE_CSS_PATH } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import { REVIEW } from "../shell/views.ts";
 import { createPageHandler, EVENTS_PATH } from "./router.ts";
 
@@ -89,6 +90,14 @@ describe("the page's handler", () => {
 		expect(client.result.status).toBe(200);
 		expect(seen.tree).toEqual([]);
 		expect(seen.review).toEqual([REVIEW.client]);
+	});
+
+	test("forwards the diff's stylesheet and keeps the tree's at the root", async () => {
+		const { handler, seen } = page();
+		await handler(asked("GET", `/review${PAGE_CSS_PATH}`));
+		expect(seen.review).toEqual([PAGE_CSS_PATH]);
+		await handler(asked("GET", PAGE_CSS_PATH));
+		expect(seen.tree).toEqual([PAGE_CSS_PATH]);
 	});
 
 	test("owns the one stream, so neither view answers it", async () => {

@@ -99,8 +99,8 @@ export interface PageFrameInput {
 	title: string;
 	/** The prefix every URL on the page is built from. */
 	base: string;
-	/** The sheet the page ships. */
-	css: Html;
+	/** The same-origin stylesheet path; defaults to `${base}${PAGE_CSS_PATH}`. */
+	styleHref?: string;
 	/** The keys this view answers, from `shell/keys.ts`. */
 	keys: readonly KeyHint[];
 	/** The change count the switch prints on the review's end; absent when nothing is changed. */
@@ -164,7 +164,12 @@ export function renderPage<Input>(view: PageView<Input>, input: Input, frame: Pa
 	const pane = view.pane(input);
 	const shown = switchStrip(frame, view.id);
 	return pageFrame({
-		doc: { title: frame.title, css: frame.css, base: frame.base, heading: view.heading(input) },
+		doc: {
+			title: frame.title,
+			base: frame.base,
+			...(frame.styleHref === undefined ? {} : { styleHref: frame.styleHref }),
+			heading: view.heading(input),
+		},
 		head: {
 			product: CODEBASE.label,
 			subject: view.subject(input),

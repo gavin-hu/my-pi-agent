@@ -36,10 +36,10 @@ function layer(name: string, css: string): string {
 /**
  * One page's whole stylesheet.
  *
- * `own` is the page layer and is trusted CSS the page assembles, the same way `docHead` trusts its
- * `css`; a page that wants a blank line between the kit and its first rule starts its own sheet with
- * one, which is how the board keeps its separator. An empty page sheet still states the layer, so a
- * page cannot be the one whose sheet has four.
+ * `own` is the page layer and is trusted CSS the page assembles, and the router serves it as the
+ * page's same-origin stylesheet link; a page that wants a blank line between the kit and its first
+ * rule starts its own sheet with one, which is how the board keeps its separator. An empty page
+ * sheet still states the layer, so a page cannot be the one whose sheet has four.
  */
 export function pageSheet(own: string): Html {
 	return raw(

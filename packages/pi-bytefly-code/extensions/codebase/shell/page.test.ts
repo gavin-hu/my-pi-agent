@@ -24,7 +24,7 @@ function viewOf(id: "browse" | "review", over: Partial<PageView<string>> = {}): 
 	};
 }
 
-const frame = { title: "codebase", base: "/code", css: raw(""), keys: [] as const };
+const frame = { title: "codebase", base: "/code", keys: [] as const };
 
 describe("the page's one frame", () => {
 	test("draws one page, one h1, and the view's own subject", () => {
@@ -32,6 +32,8 @@ describe("the page's one frame", () => {
 		expect(html.match(/<body class="bf-app">/g)?.length).toBe(1);
 		expect(html.match(/<h1/g)?.length).toBe(1);
 		expect(html).toContain("aurora");
+		expect(html).toContain('<link rel="stylesheet" href="/code/app.css">');
+		expect(html).not.toContain("<style>");
 	});
 
 	test("draws the switch for both views, with the current one marked", () => {

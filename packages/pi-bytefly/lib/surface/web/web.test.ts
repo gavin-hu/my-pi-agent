@@ -113,16 +113,17 @@ function iconSvgs(markup: string): string[] {
 
 describe("web markup", () => {
 	test("renders the shared document head", () => {
-		const head = docHead({ title: "browse · <dir>", css: raw("body{}") });
+		const head = docHead({ title: "browse · <dir>" });
 		expect(head).toContain('<meta charset="utf-8">');
 		expect(head).toContain('name="color-scheme"');
-		expect(head).toContain("<style>body{}</style>");
+		expect(head).toContain('<link rel="stylesheet" href="/app.css">');
+		expect(head).not.toContain("<style>");
 		expect(head).toContain(`src="${THEME_JS_PATH}"`);
 		expect(head).toContain("&lt;dir&gt;");
 	});
 
 	test("links the brand mark as the tab icon, in the appearance the tab is in", () => {
-		const head = docHead({ title: "browse", css: raw("body{}") });
+		const head = docHead({ title: "browse" });
 		// Two links, not one: an icon is its own document and cannot read the page's tokens,
 		// so the appearance is chosen by the link rather than by a stylesheet.
 		const links = head.split("\n").filter((line) => line.startsWith('<link rel="icon"'));
