@@ -482,7 +482,7 @@ const GAPS: Record<RuleId, readonly ToolName[]> = {
 };
 
 const COLLAPSED_ROWS: Record<ToolName, number> = {
-	git: 2,
+	git: 1,
 	goal: 1,
 	job: 10,
 	memory: 17,

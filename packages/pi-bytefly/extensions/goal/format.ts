@@ -1,10 +1,10 @@
 /**
  * Model-facing and transcript text for the goal (pure).
  *
- * The transcript result is the status header (`Goal · done`) under the call line, which
- * already names the objective; the persistent widget is a plain label-first line
- * (`Goal · active · <objective>`) matching the `todo` and `jobs` widgets. The status labels
- * live here.
+ * The transcript result is the same label-first rail line as the widget
+ * (`Goal · done · <objective>`), so the objective stays in scrollback once the widget
+ * leaves; the persistent widget paints `Goal · active · <objective>` matching the
+ * `todo` and `jobs` widgets. The status labels live here.
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
@@ -27,19 +27,9 @@ function statusPaint(status: GoalStatus): "ok" | "faint" {
 }
 
 /**
- * Header row: `Goal · active` or `Goal · done`. The label is accented and
- * the status word is dim while active, success-colored once the goal is done.
- */
-export function goalHeader(goal: Goal, theme: Theme): string {
-	const label = paint(theme, "accent", "Goal");
-	const separator = paint(theme, "faint", SEPARATORS.item);
-	return `${label}${separator}${paint(theme, statusPaint(goal.status), goalStatusLabel(goal.status))}`;
-}
-
-/**
- * One-line rail for the persistent widget:
- * `Goal · active · <objective>`. Label-first to match the `todo` and `jobs`
- * widgets; no leading glyph. Callers clip it to the available width.
+ * One-line rail for the widget and the done transcript result:
+ * `Goal · active · <objective>` or `Goal · done · <objective>`. Label-first to match
+ * the `todo` and `jobs` widgets; no leading glyph. Callers clip it to the available width.
  */
 export function goalLine(goal: Goal, theme: Theme): string {
 	const separator = paint(theme, "faint", SEPARATORS.item);
