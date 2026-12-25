@@ -54,6 +54,8 @@ export interface BoardRouterContext {
 	page: (view: PageView, snapshot?: BoardWire) => Promise<string>;
 	/** The client script. */
 	script: string;
+	/** The lazy Mails desk script. */
+	deskScript: string;
 	/** The snapshot the page renders, and the body of the snapshot route. */
 	view: () => Promise<BoardWire>;
 }
@@ -78,6 +80,7 @@ export async function handleBoardRequest(
 	if (pathname === "/app.js") return { status: 200, headers: scriptHeaders(), body: ctx.script };
 	const kit = kitModuleSource(BOARD_KIT_ROUTES, pathname);
 	if (kit !== undefined) return { status: 200, headers: scriptHeaders(), body: kit };
+	if (pathname === "/desk.js") return { status: 200, headers: scriptHeaders(), body: ctx.deskScript };
 
 	if (!ctx.read(search.get("token"))) return jsonError(403, "Invalid or missing token.");
 

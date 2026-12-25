@@ -98,6 +98,22 @@ describe("the served page", () => {
 		expect(frames).toBeUndefined();
 	});
 
+	test("loads the Mails desk module on the first Mails visit, once", async () => {
+		const board = session.page;
+		let deskRequests = 0;
+		board.page.on("request", (request) => {
+			if (request.url().endsWith("/desk.js")) deskRequests += 1;
+		});
+		expect(deskRequests).toBe(0);
+		await board.switchView("mails");
+		await expect(board.deskList()).toContainText("no mail yet");
+		expect(deskRequests).toBe(1);
+		await board.switchView("works");
+		await board.switchView("mails");
+		await expect(board.deskList()).toContainText("no mail yet");
+		expect(deskRequests).toBe(1);
+	});
+
 	test("draws each lane with the rows the store holds", async () => {
 		const board = session.page;
 		await expect(board.rowTitles("backlog")).toHaveCount(2);
@@ -221,6 +237,9 @@ describe("the served page", () => {
 		expect(headings.some((label) => /^agents, \d+ agents?$/.test(label))).toBe(true);
 		// The band is titled for its reader, and this page's session holds no seat: the caption is the plain one.
 		expect(captions.some((caption) => /^Waiting, \d+ asks?$/.test(caption))).toBe(true);
+		// The desk is loaded on the first Mails visit; switch there before reading its empty state.
+		await board.switchView("mails");
+		await expect(board.viewPanel("mails")).toBeVisible();
 		// This bus holds no mail, so the desk draws no caption at all: it says so in its own words, and a
 		// heading that counted nothing would be the glued word this case is about. The caption's unit —
 		// threads — is asserted where the desk has mail to count, in `desk-query.test.ts`.

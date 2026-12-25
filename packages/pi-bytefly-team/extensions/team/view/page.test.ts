@@ -8,7 +8,7 @@ import { describe, expect, test } from "bun:test";
 import { WIDTH_WARNING_TEXT } from "@gavin-hu/pi-bytefly/lib/surface/page/atoms.ts";
 import type { BoardWire } from "../card/view.ts";
 import { renderBoardPage } from "./page.ts";
-import { BOARD_CLIENT_JS } from "./client.ts";
+import { BOARD_CLIENT_JS, BOARD_DESK_JS } from "./client.ts";
 import { BOARD_CSS } from "./styles.ts";
 
 const REPO = "my-pi-agent";
@@ -38,6 +38,13 @@ describe("the toolbar", () => {
 			'<div class="bf-app__chrome"><button type="button" class="bf-btn bf-btn--icon" id="keys-open"',
 		);
 		expect(page).not.toContain('aria-live="polite">connecting');
+	});
+
+	test("keeps the Mails desk out of the Works client and imports it lazily", () => {
+		expect(BOARD_CLIENT_JS).toContain('import("./desk.js")');
+		expect(BOARD_CLIENT_JS).not.toContain("board.renderDesk = function");
+		expect(BOARD_DESK_JS).toContain("board.renderDesk = function");
+		expect(BOARD_DESK_JS).toContain('import { N } from "./kit/classes.js";');
 	});
 
 	test("says which of the four states the stream is in, and offers the reload only once it is gone", () => {

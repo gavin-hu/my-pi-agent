@@ -256,11 +256,11 @@ describe("the Team tab in headless Chrome", () => {
 		test("names the mail's recipient by the team's name, and keeps the address on its hover", async () => {
 			const board = session.page;
 			const desk = new DeskPage(board.page);
-			const thread = desk.thread("none");
-			await expect(thread).toBeAttached();
 			await board.switchView("mails");
 			await expect(board.viewPanel("mails")).toBeVisible();
 			await expect(desk.visibleList()).toBeVisible();
+			const thread = desk.thread("none");
+			await expect(thread).toBeAttached();
 			await thread.click();
 			const to = desk.mailTo();
 			await expect(to).toBeVisible();

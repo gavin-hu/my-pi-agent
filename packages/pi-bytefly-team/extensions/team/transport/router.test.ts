@@ -11,6 +11,7 @@ function context(overrides: Partial<BoardRouterContext> = {}): BoardRouterContex
 		hosts: () => ["localhost"],
 		page: async (view) => `page:${view}`,
 		script: "client",
+		deskScript: "desk module",
 		view: async () => SNAPSHOT,
 		...overrides,
 	};
@@ -19,6 +20,12 @@ function context(overrides: Partial<BoardRouterContext> = {}): BoardRouterContex
 const PAGE_HEADERS = { host: "localhost" };
 
 describe("the board page request", () => {
+	test("serves the lazy desk script before the token guard", async () => {
+		const response = await handleBoardRequest(context({ read: () => false }), "GET", "/desk.js", PAGE_HEADERS);
+		expect(response.status).toBe(200);
+		expect(response.body).toBe("desk module");
+	});
+
 	test("serves the shared kit modules before the token guard", async () => {
 		const seen: string[] = [];
 		const response = await handleBoardRequest(
