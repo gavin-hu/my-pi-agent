@@ -25,6 +25,7 @@ import {
 	rejectionLine,
 	reuseCallText,
 	startToolProgress,
+	streamingCallText,
 	syncElapsedTimer,
 	toolCallTitle,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -279,7 +280,7 @@ export function registerFetchTool(pi: ExtensionAPI, deps: FetchToolDeps = {}): v
 			let line = toolCallTitle(theme, `${TOOL_NAME} `) + paint(theme, "label", oneLine(url ?? ""));
 			if (find?.length) line += paint(theme, "faint", ` find ${find.map((f) => `"${oneLine(f)}"`).join(", ")}`);
 			else if (startIndex) line += paint(theme, "faint", ` (from ${startIndex})`);
-			text.setText(line);
+			text.setText(streamingCallText(theme, line, context?.argsComplete));
 			return text;
 		},
 

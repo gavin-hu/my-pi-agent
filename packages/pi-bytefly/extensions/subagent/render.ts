@@ -37,6 +37,7 @@ import {
 	reuseBuilding,
 	reuseCallText,
 	reuseText,
+	streamingCallText,
 	syncElapsedTimer,
 	toolCallTitle,
 	toolDetails,
@@ -135,9 +136,10 @@ function previewLines(items: RecordItem[], theme: Theme, width: number): WidthLi
 	return lines;
 }
 
-/** The call-line context: the session cwd and the slot's previous component. */
+/** The call-line context: the session cwd, the streaming state and the slot's previous component. */
 export interface SubagentCallContext {
 	cwd?: string;
+	argsComplete?: boolean;
 	lastComponent?: Component;
 }
 
@@ -172,23 +174,33 @@ export function renderSubagentCall(
  * indent of their own: the tool-block frame headlines the first line and
  * indents the rest by `BODY_INDENT`.
  */
-function callText(args: StreamedSubagentArgs, theme: Theme, context?: { cwd?: string }): string {
+function callText(
+	args: StreamedSubagentArgs,
+	theme: Theme,
+	context?: { cwd?: string; argsComplete?: boolean },
+): string {
 	const title = toolCallTitle(theme, "subagent ") + (args.readOnly ? paint(theme, "faint", "read-only ") : "");
 	const cwdNote = (cwd?: unknown) => {
 		if (typeof cwd !== "string" || !cwd || cwd === context?.cwd) return "";
 		return paint(theme, "faint", `${SEPARATORS.item}in ${shortenPath(cwd)}`);
 	};
+	const complete = context?.argsComplete;
 	// A workflow names its graph rather than its agents: the counts lead, because they are what a
 	// narrow call line keeps when the graph row is dropped whole. The reader takes the call's own
 	// arguments, because that is where `steps` lives — passing the list itself hid every graph.
 	const workflow = workflowCall(args, theme);
 	if (workflow) {
-		return title + paint(theme, "label", workflow.label) + workflow.rows.map((row) => `\n${row}`).join("");
+		const headline = streamingCallText(theme, title + paint(theme, "label", workflow.label), complete);
+		return headline + workflow.rows.map((row) => `\n${row}`).join("");
 	}
 
 	// One run: the agent is what the call asked for, and the task rides the result's row.
 	const agentName = sanitizeLine(streamedText(args, "agent") || "…");
-	return title + paint(theme, "label", agentName) + cwdNote(streamedText(args, "cwd"));
+	return streamingCallText(
+		theme,
+		title + paint(theme, "label", agentName) + cwdNote(streamedText(args, "cwd")),
+		complete,
+	);
 }
 
 /** Append one result's expanded block: its row, the error, everything the run produced, the usage. */

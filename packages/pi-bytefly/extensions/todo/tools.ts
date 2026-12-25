@@ -13,7 +13,7 @@
 import type { JsonValue } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { TODO_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
-import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { expandHint, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { currentItem } from "@gavin-hu/pi-bytefly/lib/record/todo/list.ts";
 import { callLine, detailsOrLine, rejectionLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
@@ -94,8 +94,10 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 		},
 
 		renderCall(args, theme, context) {
-			const body = formatCallText(args.todos as Todo[] | undefined, context.argsComplete);
-			return callLine(theme, context.lastComponent, TOOL_NAME, body);
+			const todos = args.todos as Todo[] | undefined;
+			const subject =
+				context.argsComplete === false && (!Array.isArray(todos) || todos.length === 0) ? "" : formatCallText(todos);
+			return callLine(theme, context.lastComponent, TOOL_NAME, subject, "end", context.argsComplete);
 		},
 
 		renderResult(result, { expanded }, theme, context) {
@@ -122,11 +124,11 @@ export function registerTools(pi: ExtensionAPI, runtime: TodoRuntime): void {
 			// the list itself, in the model's order.
 			if (!expanded) {
 				const current = currentItem(details.todos);
-				text.setText(
+				const summary =
 					current === undefined
 						? paint(theme, "ok", `${GLYPHS.check} `) + paint(theme, "meta", "all done")
-						: `${todoGlyph(current, theme)} ${todoLabel(current, theme)}`,
-				);
+						: `${todoGlyph(current, theme)} ${todoLabel(current, theme)}`;
+				text.setText(`${summary} ${expandHint(theme)}`);
 				return text;
 			}
 			const input: TodoRailInput = { rows: details.todos };

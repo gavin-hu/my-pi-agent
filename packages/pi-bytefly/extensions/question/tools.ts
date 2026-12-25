@@ -8,10 +8,16 @@ import { failedResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { askHuman, dialogLanguage } from "@gavin-hu/pi-bytefly/lib/host/interaction.ts";
 import { sanitizeLine } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { withRailsSuppressed } from "@gavin-hu/pi-bytefly/lib/host/rails.ts";
-import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
-import { detailsOrLine, reuseCallText, toolCallTitle } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import {
+	detailsOrLine,
+	reuseCallText,
+	reuseText,
+	streamingCallText,
+	toolCallTitle,
+	toolDetails,
+} from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
-import { GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { expandHint, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { QUESTION_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import { UNAVAILABLE_TEXT, formatAnswerText, optionSummary, questionHeaders, unavailableResult } from "./answers.ts";
 import { askViaDialogs, type QuestionUI } from "./dialogs.ts";
@@ -140,7 +146,7 @@ export function registerTools(pi: ExtensionAPI): void {
 			// put the same labels in one block twice. The expand key draws it from the result,
 			// where every option is known even for a call that is still streaming.
 			const component = reuseCallText(context?.lastComponent);
-			component.setText(text);
+			component.setText(streamingCallText(theme, text, context?.argsComplete));
 			return component;
 		},
 
@@ -175,10 +181,13 @@ export function registerTools(pi: ExtensionAPI): void {
 			if (details.cancelled) lines.push(paint(theme, "warn", "(cancelled)"));
 			// Expanded is what makes the hint honest: the options the dialog drew are the rows
 			// behind it. The body carries no blank row of its own — the frame owns the spacing.
-			const optionLines = options.expanded
-				? optionSummary(details.questions).map((line) => paint(theme, "meta", line))
-				: [];
-			component.setText([...optionLines, ...lines].join("\n"));
+			const optionRows = optionSummary(details.questions);
+			const body = options.expanded ? [...optionRows.map((line) => paint(theme, "meta", line)), ...lines] : lines;
+			if (!options.expanded && optionRows.length > 0) {
+				const last = body.length - 1;
+				body[last] = `${body[last]} ${expandHint(theme)}`;
+			}
+			component.setText(body.join("\n"));
 			return component;
 		},
 	});

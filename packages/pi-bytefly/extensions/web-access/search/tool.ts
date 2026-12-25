@@ -20,6 +20,7 @@ import {
 	reuseLines,
 	rejectionLine,
 	reuseCallText,
+	streamingCallText,
 	type WidthLine,
 	startToolProgress,
 	syncElapsedTimer,
@@ -119,7 +120,7 @@ export function registerSearchTool(pi: ExtensionAPI, deps: SearchDeps = {}): voi
 			const text = reuseCallText(context?.lastComponent);
 			let line = toolCallTitle(theme, `${TOOL_NAME} `) + paint(theme, "label", oneLine(query ?? ""));
 			if (maxResults) line += paint(theme, "faint", ` (max ${maxResults})`);
-			text.setText(line);
+			text.setText(streamingCallText(theme, line, context?.argsComplete));
 			return text;
 		},
 
