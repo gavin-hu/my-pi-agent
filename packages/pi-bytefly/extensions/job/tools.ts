@@ -11,15 +11,17 @@
 import { errorResult, textResult as toolTextResult } from "@gavin-hu/pi-bytefly/lib/host/tool-result.ts";
 import { JOB_TOOL } from "@gavin-hu/pi-bytefly/lib/host/tool-names.ts";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { reuseText, toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
+import { toolDetails } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import {
 	callLine,
 	detailsOrLine,
 	elapsedSuffix,
 	isTailResult,
 	rejectionLine,
+	reuseLines,
 	syncElapsedTimer,
 	TailResult,
+	type WidthLine,
 } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 import { SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { paint } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
@@ -54,6 +56,12 @@ function refusal(rawAction: unknown, message: string) {
 
 /** Collapsed transcript rows before the result is truncated. */
 const RESULT_ROWS = 8;
+
+/** One row per line of a multi-line string, split before the width kit wraps it. */
+function textRows(text: string): WidthLine[] {
+	if (text === "") return [];
+	return text.split("\n").map((line) => ({ text: line, fold: "wrap" }));
+}
 
 const GUIDELINES = [
 	"Use `job start` for long-running or background commands (builds, test suites, servers) so the turn is not blocked.",
@@ -225,27 +233,23 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 		},
 
 		renderResult(result, options, theme, context) {
-			const text = reuseText(context.lastComponent);
 			const startedAt = syncElapsedTimer(options.isPartial, context);
 			if (options.isPartial) {
 				const details = toolDetails<JobDetails>(result.details);
 				const id = details?.job?.id;
 				const elapsed = startedAt === undefined ? "" : elapsedSuffix(theme, Date.now() - startedAt);
-				text.setText(paint(theme, "warn", id ? `Waiting on ${id}…` : "Waiting…") + elapsed);
-				return text;
+				return reuseLines(context.lastComponent, [
+					{ text: paint(theme, "warn", id ? `Waiting on ${id}…` : "Waiting…") + elapsed },
+				]);
 			}
 			const outcome = detailsOrLine(theme, result, options.expanded, toolDetails<JobDetails>(result.details));
-			if ("line" in outcome) {
-				text.setText(outcome.line);
-				return text;
-			}
+			if ("line" in outcome) return reuseLines(context.lastComponent, textRows(outcome.line));
 			const details = outcome.details;
 
 			if (details.action === "logs" && details.logs !== undefined) {
 				const all = details.logs === "" ? [] : details.logs.split("\n");
 				if (all.length === 0) {
-					text.setText(paint(theme, "meta", "No output yet."));
-					return text;
+					return reuseLines(context.lastComponent, [{ text: paint(theme, "meta", "No output yet.") }]);
 				}
 				const shown = options.expanded ? all : all.slice(Math.max(0, all.length - RESULT_ROWS));
 				const input: JobResultInput = { kind: "logs", lines: shown, earlier: all.length - shown.length };
@@ -258,8 +262,7 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 
 			if (details.action === "list" && details.jobs) {
 				if (details.jobs.length === 0) {
-					text.setText(paint(theme, "meta", "No jobs."));
-					return text;
+					return reuseLines(context.lastComponent, [{ text: paint(theme, "meta", "No jobs.") }]);
 				}
 				const ordered = [...details.jobs].sort(compareJobs);
 				const shown = options.expanded ? ordered : ordered.slice(0, RESULT_ROWS);
@@ -278,10 +281,15 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 
 			if (details.action === "clear") {
 				const count = details.cleared ?? 0;
-				text.setText(
-					paint(theme, "meta", count === 0 ? "Nothing to clear." : `Cleared ${count} job${count === 1 ? "" : "s"}.`),
-				);
-				return text;
+				return reuseLines(context.lastComponent, [
+					{
+						text: paint(
+							theme,
+							"meta",
+							count === 0 ? "Nothing to clear." : `Cleared ${count} job${count === 1 ? "" : "s"}.`,
+						),
+					},
+				]);
 			}
 
 			if (details.job) {
@@ -301,12 +309,10 @@ export function registerTools(pi: ExtensionAPI, runtime: JobsRuntime): void {
 					if (details.job.wake) badges.push("wake");
 					if (badges.length > 0) line += paint(theme, "faint", `${SEPARATORS.item}${badges.join(SEPARATORS.item)}`);
 				}
-				text.setText(line);
-				return text;
+				return reuseLines(context.lastComponent, [{ text: line, clip: "middle" }]);
 			}
 
-			text.setText(rejectionLine(theme, result, options.expanded));
-			return text;
+			return reuseLines(context.lastComponent, textRows(rejectionLine(theme, result, options.expanded)));
 		},
 	});
 }
