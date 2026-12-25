@@ -348,6 +348,9 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
 .foot__links a{color:var(--muted)}
 .foot__links a:hover{color:var(--text);text-decoration:none}
 .foot small{font:500 12px/1.5 var(--font-mono);color:var(--dim)}
+.foot__note{margin:14px 0 0;font:500 12px/1.5 var(--font-mono);color:var(--dim)}
+.foot__note a{color:var(--muted);text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:3px}
+.foot__note a:hover{color:var(--text)}
 
 @media (prefers-reduced-motion:no-preference){
   body,.cmd,.chip,.seg__btn,.copy,.nav{transition:background-color .16s ease,color .16s ease,box-shadow .16s ease}
@@ -375,6 +378,12 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
   .foot__in{flex-direction:column;align-items:flex-start;gap:14px}
 }
 </style>
+<!--
+  Pageviews, last in the head: nothing above needs it, it is not part of the first paint, and
+  `async` keeps a slow vendor off the critical path. GoatCounter is cookieless — which is why the
+  footer says there is no banner to agree to.
+-->
+<script data-goatcounter="https://gavin-hu.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 
@@ -704,6 +713,7 @@ h1{margin:0 0 20px;font:800 clamp(2.1rem,4.6vw,3.35rem)/1.08 var(--font-ui);lett
         <small>MIT</small>
       </div>
     </div>
+    <p class="foot__note">Pageviews are counted by <a href="https://www.goatcounter.com" rel="noopener">GoatCounter</a> — no cookies, so no banner.</p>
   </div>
 </footer>
 
