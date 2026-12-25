@@ -67,6 +67,14 @@ describe("the team block's call subject", () => {
 		expect(callText({ action: "read", after: "178-page-a" })).toContain("read after 178-page-a");
 		expect(callText({ action: "read", before: "177-page-b" })).toContain("read before 177-page-b");
 	});
+
+	test("marks an incomplete call with an ellipsis", () => {
+		const line = tool
+			.renderCall({ action: "claim", paths: ["src/api"] }, theme, { ...CALL_CONTEXT, argsComplete: false })
+			.render(80)
+			.join(" ");
+		expect(line.trimEnd().endsWith("…")).toBe(true);
+	});
 });
 
 describe("the team block's expanded rows", () => {
