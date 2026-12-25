@@ -67,7 +67,7 @@ export interface BoardServerOptions {
 	session: string;
 	/** The page's token; minted here when the caller has none, so the note carries one. */
 	token?: string;
-	page: (view: PageView) => Promise<string>;
+	page: (view: PageView, snapshot?: BoardWire) => Promise<string>;
 	script: string;
 	view: () => Promise<BoardWire>;
 	/** Called when the page went idle: no tab ever opened, or the last one left. */

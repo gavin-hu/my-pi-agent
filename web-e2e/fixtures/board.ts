@@ -182,16 +182,19 @@ async function boardSlot(): Promise<BoardSlot> {
 			session: "web-e2e",
 			dirs: [],
 			interval: () => () => {},
-			page: async (tab) => {
+			page: async (tab, snapshot) => {
 				const current = slot.active;
 				if (current === undefined) return "";
-				return renderBoardPage({
-					view: tab,
-					base: BOARD_BASE,
-					repo: current.display.repo ?? current.store.name(),
-					root: current.display.root ?? current.store.root(),
-					where: current.display.where ?? current.store.where(),
-				});
+				return renderBoardPage(
+					{
+						view: tab,
+						base: BOARD_BASE,
+						repo: current.display.repo ?? current.store.name(),
+						root: current.display.root ?? current.store.root(),
+						where: current.display.where ?? current.store.where(),
+					},
+					snapshot,
+				);
 			},
 			script: boardClientJs(),
 			view: async () => {
