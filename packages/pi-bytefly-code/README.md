@@ -3,6 +3,8 @@
 bytefly's code pack: the repository as a page — browse, diff and review, with comments that stay
 on the line.
 
+![The code page's Browse view: a repository tree beside the rendered source of one file](../../site/assets/screens/code-browse-warm.png)
+
 ## Install
 
 Requires a working [Pi](https://pi.dev). Install one name, not several:
@@ -29,6 +31,8 @@ extension that binds the page's port. Then `/browse` opens the tree, and `/revie
 Its doors: `/browse [path | status | stop]`, `/review [preset | status | stop]`, and the
 `code_review` tool for the session — `open`, `status`, `comments` (the notes a reviewer sent) and
 `close`.
+
+![The code page's Review view: a diff with comments anchored to the lines they read](../../site/assets/screens/code-review-warm.png)
 
 ## Configure
 
