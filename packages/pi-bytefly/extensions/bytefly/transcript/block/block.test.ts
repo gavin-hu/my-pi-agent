@@ -6,7 +6,8 @@
 
 import { describe, expect, test } from "bun:test";
 import type { ExtensionAPI, Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, stripTerminalSequences, Text } from "@earendil-works/pi-tui";
+import { type Component, Container, stripTerminalSequences, Text } from "@earendil-works/pi-tui";
+import { expandHint } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { registerToolBlocks } from "./register.ts";
 
 const CODE: Record<string, number> = {
@@ -35,6 +36,9 @@ const theme = {
 	bold: (text: string) => `\u001b[1m${text}\u001b[22m`,
 	bg: (_token: string, text: string) => text,
 } as unknown as Theme;
+
+/** The kit's expand hint in this theme, stripped for containment checks. */
+const EXPAND = stripTerminalSequences(expandHint(theme));
 
 interface HostResult {
 	content: ReadonlyArray<{ type: string; text?: string }>;
@@ -117,41 +121,160 @@ interface Draw {
 	body: readonly string[];
 }
 
+interface DrawOptions {
+	expanded?: boolean;
+	isError?: boolean;
+	width?: number;
+	argsComplete?: boolean;
+	isPartial?: boolean;
+	durationMs?: number;
+}
+
 function draw(
 	resolver: Renderer,
 	args: unknown,
-	result: HostResult,
-	options: { expanded?: boolean; isError?: boolean; width?: number },
+	result: HostResult | undefined,
+	options: DrawOptions = {},
 	session: Session = { state: {} },
 ): Draw {
 	const expanded = options.expanded === true;
+	const isPartial = options.isPartial === true;
+	const width = options.width ?? 80;
 	const common = {
 		args,
 		cwd: "/repo",
 		outputPad: 1,
 		expanded,
-		isPartial: false,
-		argsComplete: true,
+		isPartial,
+		argsComplete: options.argsComplete !== false,
 		showImages: false,
 		invalidate: () => {},
+		durationMs: options.durationMs,
 	};
 	const call = resolver.renderCall?.(args, theme, {
 		...common,
 		state: session.state,
 		lastComponent: session.call,
-		isError: false,
+		isError: options.isError === true,
 	});
 	if (call === undefined) throw new Error("no call renderer");
 	session.call = call;
-	const body = resolver.renderResult?.(result, { expanded, isPartial: false }, theme, {
+	if (result === undefined) return { call: call.render(width), body: [] };
+	const body = resolver.renderResult?.(result, { expanded, isPartial }, theme, {
 		...common,
 		state: session.state,
 		lastComponent: undefined,
 		isError: options.isError === true,
 	});
 	if (body === undefined) throw new Error("no result renderer");
-	const width = options.width ?? 80;
 	return { call: call.render(width), body: body.render(width) };
+}
+
+/** A host-shaped shell renderer: prompt call, output preview, warning row and timer row. */
+function hostShellBase(prompt: "$" | "PS>"): Renderer {
+	return {
+		renderCall(args, active, context) {
+			const text = (context.lastComponent as Text | undefined) ?? new Text("", 0, 0);
+			const command = (args as { command?: string } | undefined)?.command ?? "";
+			text.setText(active.fg("toolTitle", active.bold(`${prompt} ${command}`)));
+			return text;
+		},
+		renderResult(result, options, active, context) {
+			const text = (context.lastComponent as Text | undefined) ?? new Text("", 0, 0);
+			const output = result.content
+				.filter((block) => block.type === "text")
+				.map((block) => block.text ?? "")
+				.join("\n")
+				.trim();
+			const state = context.state as Record<string, unknown>;
+			const details = (result.details ?? {}) as {
+				truncation?: { truncated?: boolean };
+				fullOutputPath?: string;
+			};
+			let out =
+				output === ""
+					? ""
+					: `\n${output
+							.split("\n")
+							.map((line) => active.fg("toolOutput", line))
+							.join("\n")}`;
+			if (details.truncation?.truncated === true || details.fullOutputPath !== undefined) {
+				out += `\n${active.fg("warning", "[Truncated: host warning]")}`;
+			}
+			if (state.startedAt !== undefined)
+				out += `\n${active.fg("muted", options.isPartial ? "Elapsed 1.0s" : "Took 4.2s")}`;
+			else if (!options.isPartial && context.durationMs !== undefined) out += `\n${active.fg("muted", "Took 4.2s")}`;
+			text.setText(out);
+			return text;
+		},
+	};
+}
+
+/** A host-shaped write renderer: the content preview under the call line. */
+function hostWriteBase(): Renderer {
+	return {
+		renderCall(args, active, context) {
+			const text = (context.lastComponent as Text | undefined) ?? new Text("", 0, 0);
+			const path = (args as { path?: string } | undefined)?.path ?? "";
+			const content = (args as { content?: string } | undefined)?.content ?? "";
+			let out = active.fg("toolTitle", active.bold(`write ${path}`));
+			if (content !== "") {
+				out += `\n\n${content
+					.split("\n")
+					.map((line) => active.fg("toolOutput", line))
+					.join("\n")}`;
+			}
+			text.setText(out);
+			return text;
+		},
+		renderResult() {
+			return new Container();
+		},
+	};
+}
+
+/** A host-shaped read renderer: the path call line and toolOutput body. */
+function hostReadBase(): Renderer {
+	return {
+		renderCall(args, active, context) {
+			const text = (context.lastComponent as Text | undefined) ?? new Text("", 0, 0);
+			const path = (args as { path?: string } | undefined)?.path ?? "";
+			text.setText(`${active.fg("toolTitle", active.bold("read"))} ${active.fg("accent", path)}`);
+			return text;
+		},
+		renderResult(result, _options, active, context) {
+			const text = (context.lastComponent as Text | undefined) ?? new Text("", 0, 0);
+			const output = result.content
+				.filter((block) => block.type === "text")
+				.map((block) => block.text ?? "")
+				.join("\n");
+			text.setText(
+				`\n${output
+					.split("\n")
+					.map((line) => active.fg("toolOutput", line))
+					.join("\n")}`,
+			);
+			return text;
+		},
+	};
+}
+
+interface EditPreviewBox {
+	preview?: { diff?: string; error?: string };
+}
+
+/** A host-shaped edit renderer: its Box carries the preview once the args settle. */
+function hostEditBase(preview: { diff?: string; error?: string }): Renderer {
+	const box: EditPreviewBox = {};
+	return {
+		renderCall(_args, _theme, context) {
+			box.preview = context.argsComplete === true ? preview : undefined;
+			return box as unknown as Component;
+		},
+		renderResult() {
+			return new Container();
+		},
+	};
 }
 
 function textLines(lines: readonly string[]): string[] {
@@ -279,5 +402,189 @@ describe("grep/find/ls list blocks", () => {
 			{ isError: true },
 		);
 		expect(plain(failed.call).trim()).not.toContain("hits");
+	});
+});
+
+describe("built-in command and file blocks", () => {
+	test("bash puts exit status, duration and the host warning on the call line and strips them from the body", () => {
+		const resolver = resolverFor("bash", hostShellBase("$"));
+		const ok = draw(
+			resolver,
+			{ command: "cat big.log" },
+			{
+				content: [
+					{
+						type: "text",
+						text: "line one\nline two\n\n[Showing lines 1-2 of 9. Full output: /tmp/pi-bash-x.log]",
+					},
+				],
+				details: {
+					truncation: { truncated: true, truncatedBy: "lines", outputLines: 2, totalLines: 9 },
+					fullOutputPath: "/tmp/pi-bash-x.log",
+				},
+			},
+			{ durationMs: 3400, width: 120 },
+		);
+		expect(plain(ok.call).trim()).toBe(
+			"bash cat big.log · exit 0 · 3.4s · [Full output: /tmp/pi-bash-x.log. Truncated: showing 2 of 9 lines]",
+		);
+		expect(ok.call.join("\n")).toContain(open("warning"));
+		const narrow = draw(
+			resolver,
+			{ command: "cat big.log" },
+			{
+				content: [
+					{
+						type: "text",
+						text: "line one\nline two\n\n[Showing lines 1-2 of 9. Full output: /tmp/pi-bash-x.log]",
+					},
+				],
+				details: {
+					truncation: { truncated: true, truncatedBy: "lines", outputLines: 2, totalLines: 9 },
+					fullOutputPath: "/tmp/pi-bash-x.log",
+				},
+			},
+			{ durationMs: 3400 },
+		);
+		for (const line of textLines(narrow.call)) expect(line.length).toBeLessThanOrEqual(80);
+		const narrowCall = plain(narrow.call).replace(/\s+/g, " ");
+		expect(narrowCall).toContain("exit 0");
+		expect(narrowCall).toContain("3.4s");
+		expect(narrowCall).toContain("Truncated: showing 2 of 9 lines");
+		const body = plain(ok.body);
+		expect(body).toContain("line one");
+		expect(body).not.toContain("Showing lines");
+		expect(body).not.toContain("Truncated: showing");
+		expect(body).not.toContain("Took");
+		expect(body).not.toContain("host warning");
+
+		const failed = draw(
+			resolver,
+			{ command: "false" },
+			{ content: [{ type: "text", text: "boom\n\nCommand exited with code 2" }] },
+			{ isError: true, durationMs: 120 },
+		);
+		expect(plain(failed.call).trim()).toBe("bash false · exit 2 · 120ms");
+		expect(failed.call.join("\n")).toContain(open("error"));
+		expect(plain(failed.body)).toContain("boom");
+		expect(plain(failed.body)).not.toContain("Command exited with code");
+	});
+
+	test("powershell PS> prompt retypes like $ with its outcome on the call line", () => {
+		const resolver = resolverFor("powershell", hostShellBase("PS>"));
+		const drawn = draw(
+			resolver,
+			{ command: "Get-ChildItem" },
+			{ content: [{ type: "text", text: "a.txt" }] },
+			{ durationMs: 100 },
+		);
+		expect(plain(drawn.call).trim()).toBe("powershell Get-ChildItem · exit 0 · 100ms");
+		expect(plain(drawn.call)).not.toContain("PS>");
+		expect(drawn.call.join("\n")).toContain(open("muted"));
+		expect(drawn.call.join("\n")).not.toContain(open("accent"));
+	});
+
+	test("write puts the success lines/bytes summary on the call line's first row only", () => {
+		const resolver = resolverFor("write", hostWriteBase());
+		const ok = draw(
+			resolver,
+			{ path: "src/a.ts", content: "a\nb" },
+			{ content: [{ type: "text", text: "Successfully wrote to src/a.ts" }] },
+		);
+		const lines = textLines(ok.call);
+		expect(lines[0]?.trim()).toBe("write src/a.ts · 2 lines · 3 B");
+		expect(plain(ok.call).match(/3 B/g)).toHaveLength(1);
+		expect(lines.slice(1).join("\n")).toContain("a");
+		expect(lines.slice(1).join("\n")).toContain("b");
+
+		const single = draw(
+			resolver,
+			{ path: "src/b.ts", content: "one line\n" },
+			{ content: [{ type: "text", text: "Successfully wrote to src/b.ts" }] },
+		);
+		expect(textLines(single.call)[0]?.trim()).toBe("write src/b.ts · 1 line · 9 B");
+
+		const failed = draw(
+			resolver,
+			{ path: "src/c.ts", content: "x" },
+			{ content: [{ type: "text", text: "Permission denied" }] },
+			{ isError: true },
+		);
+		expect(plain(failed.call)).not.toContain("line");
+	});
+
+	test("read renders its error lines folded in bad ink", () => {
+		const resolver = resolverFor("read", hostReadBase());
+		const error = {
+			content: [{ type: "text", text: "Error: first sentence. Second sentence.\nThird line." }],
+		};
+		const collapsed = draw(resolver, { path: "src/missing.ts" }, error, { isError: true });
+		const collapsedBody = plain(collapsed.body);
+		expect(collapsedBody).toContain("first sentence.");
+		expect(collapsedBody).toContain(EXPAND);
+		expect(collapsedBody).not.toContain("Third line.");
+		expect(collapsed.body.join("\n")).toContain(open("error"));
+		expect(collapsed.body.join("\n")).not.toContain(open("toolOutput"));
+
+		const expanded = draw(resolver, { path: "src/missing.ts" }, error, {
+			isError: true,
+			expanded: true,
+		});
+		expect(plain(expanded.body)).toContain("Third line.");
+		expect(expanded.body.join("\n")).toContain(open("error"));
+	});
+
+	test("edit renders the host preview before its result, folds preview and settled errors, and adds a perceptible duration", () => {
+		const previewDiff = "+1 const stale = true\n-1 const stale = false";
+		const streaming = draw(
+			resolverFor("edit", hostEditBase({ diff: previewDiff })),
+			{ path: "src/a.ts", oldText: "stale = false", newText: "stale = true" },
+			undefined,
+			{ argsComplete: true, isPartial: true },
+		);
+		expect(plain(streaming.call)).toContain("edit src/a.ts");
+		expect(plain(streaming.call)).toContain("1 + const stale = true");
+		expect(plain(streaming.call)).toContain("1 - const stale = false");
+
+		const previewError = draw(
+			resolverFor("edit", hostEditBase({ error: "Could not find the exact text. Second sentence." })),
+			{ path: "src/a.ts", oldText: "x", newText: "y" },
+			undefined,
+			{ argsComplete: true, isPartial: true },
+		);
+		const foldedPreview = plain(previewError.call);
+		expect(foldedPreview).toContain("Could not find the exact text.");
+		expect(foldedPreview).toContain(EXPAND);
+		expect(foldedPreview).not.toContain("Second sentence.");
+		expect(previewError.call.join("\n")).toContain(open("error"));
+
+		const resolver = resolverFor("edit", hostEditBase({ diff: previewDiff }));
+		const settledError = draw(
+			resolver,
+			{ path: "src/a.ts", oldText: "x", newText: "y" },
+			{ content: [{ type: "text", text: "Error: first sentence. Second sentence.\nThird line." }] },
+			{ isError: true, argsComplete: true, durationMs: 3200 },
+		);
+		const errorBody = plain(settledError.call);
+		expect(errorBody).toContain("first sentence.");
+		expect(errorBody).toContain(EXPAND);
+		expect(errorBody).not.toContain("Third line.");
+		expect(errorBody).not.toContain("stale = true");
+		expect(settledError.call.join("\n")).toContain(open("error"));
+		expect(plain(settledError.call)).toContain("3.2s");
+
+		const quick = draw(
+			resolver,
+			{ path: "src/a.ts", oldText: "x", newText: "y" },
+			{
+				content: [{ type: "text", text: "done" }],
+				details: { diff: "+1 const settled = true\n-1 const old = false" },
+			},
+			{ argsComplete: true, durationMs: 400 },
+		);
+		expect(plain(quick.call)).toContain("+1 −1");
+		expect(plain(quick.call)).not.toContain("400ms");
+		expect(plain(quick.call)).toContain("const settled = true");
+		expect(plain(quick.call)).not.toContain("stale = true");
 	});
 });

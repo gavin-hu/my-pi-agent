@@ -22,11 +22,13 @@
  */
 
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { type Component, visibleWidth } from "@earendil-works/pi-tui";
+import { type Component, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
+import { formatDuration } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
 import { cells, clip } from "@gavin-hu/pi-bytefly/lib/surface/tui/fit.ts";
-import { expandHint, GLYPHS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
+import { expandHint, GLYPHS, SEPARATORS } from "@gavin-hu/pi-bytefly/lib/surface/tui/glyphs.ts";
 import { RenderCache } from "@gavin-hu/pi-bytefly/lib/surface/tui/render-cache.ts";
 import { paint, type TuiRole } from "@gavin-hu/pi-bytefly/lib/surface/tui/tokens.ts";
+import { errorLine } from "@gavin-hu/pi-bytefly/lib/surface/tui/tool.ts";
 
 /** The mark a diff row carries, as the host writes it. */
 export type DiffMark = "+" | "-" | " ";
@@ -329,15 +331,32 @@ function merge(chars: ReadonlyArray<{ ch: string; strong: boolean }>): DiffPiece
 	return out;
 }
 
+/** The host `edit` renderer's live preview, while the call runs before its result. */
+export interface EditPreview {
+	/** The display diff computed from the args against the file on disk. */
+	diff?: string;
+	/** Why the preview could not be computed, when the args did not apply. */
+	error?: string;
+}
+
 /** What the block draws: `edit <path>` with its size at the right margin. */
 export interface EditBlockSource {
-	/** The diff the result carries, or `undefined` while there is none. */
+	/** The settled diff the result carries, or `undefined` while there is none. */
 	diff(): string | undefined;
+	/** The host renderer's live preview while the call runs, before the result settles. */
+	preview(): EditPreview | undefined;
+	/** The settled failure message, when the call failed. */
+	error(): string | undefined;
 	/** The file the call named. */
 	path(): string;
 	/** Whether the expand key has asked for every row. */
 	expanded(): boolean;
+	/** The recorded duration of the settled call in milliseconds, when there is one. */
+	durationMs(): number | undefined;
 }
+
+/** The shortest duration worth a call-line column; matches the kit's `elapsedSuffix` floor. */
+const PERCEPTIBLE_DURATION_MS = 1000;
 
 /**
  * The `edit` block's own component: the call line, then the grid.
@@ -346,6 +365,10 @@ export interface EditBlockSource {
  * non-blank line as the block's headline and repaints the run that follows it as
  * the call's wrapped tail; a blank row ends that run, which is what keeps the
  * diff's inks its own (the same row the host's `Box` spends its `Spacer` on).
+ *
+ * While the call runs before its result, the host renderer's preview supplies the
+ * diff (or its folded failure); once the result settles, its diff or folded
+ * error wins and the preview is dropped.
  */
 export class EditBlock implements Component {
 	private readonly cache = new RenderCache();
@@ -361,21 +384,62 @@ export class EditBlock implements Component {
 
 	render(width: number): string[] {
 		const w = Math.max(1, Math.floor(width));
-		return this.cache.keyed([w, this.theme, this.source.diff(), this.source.path(), this.source.expanded()], () => {
-			const diff = this.source.diff();
-			const doc = diff === undefined ? undefined : readDiff(diff);
-			const headline = headlineLine(this.theme, this.source.path(), doc, w);
-			if (doc === undefined) return [headline];
-			const body = diffBody(doc, w, this.theme, { expanded: this.source.expanded() });
-			return body.length === 0 ? [headline] : [headline, "", ...body];
-		});
+		const settledDiff = this.source.diff();
+		const settledError = this.source.error();
+		const preview = this.source.preview();
+		const expanded = this.source.expanded();
+		const durationMs = this.source.durationMs();
+		return this.cache.keyed(
+			[
+				w,
+				this.theme,
+				settledDiff,
+				settledError,
+				preview?.diff,
+				preview?.error,
+				this.source.path(),
+				expanded,
+				durationMs,
+			],
+			() => {
+				const previewDiff = settledDiff === undefined && settledError === undefined ? preview?.diff : undefined;
+				const diff = settledDiff ?? previewDiff;
+				const doc = diff === undefined ? undefined : readDiff(diff);
+				const error = settledError ?? (doc === undefined && settledDiff === undefined ? preview?.error : undefined);
+				const headline = headlineLine(this.theme, this.source.path(), doc, durationMs, w);
+				if (error !== undefined) {
+					const body = foldErrorLines(this.theme, error, expanded, w);
+					return body.length === 0 ? [headline] : [headline, "", ...body];
+				}
+				if (doc === undefined) return [headline];
+				const body = diffBody(doc, w, this.theme, { expanded });
+				return body.length === 0 ? [headline] : [headline, "", ...body];
+			},
+		);
 	}
 }
 
-/** `edit path` and, at the right margin, the size the diff is. */
-function headlineLine(theme: Theme, path: string, doc: DiffDoc | undefined, width: number): string {
+/** A failure message folded to `bad` ink and wrapped to the block's width. */
+function foldErrorLines(theme: Theme, message: string, expanded: boolean, width: number): string[] {
+	const painted = errorLine(theme, message, expanded);
+	return painted.split("\n").flatMap((line) => wrapTextWithAnsi(line, width));
+}
+
+/** `edit path` and, at the right margin, the diff size and any perceptible duration. */
+function headlineLine(
+	theme: Theme,
+	path: string,
+	doc: DiffDoc | undefined,
+	durationMs: number | undefined,
+	width: number,
+): string {
 	const name = paint(theme, "toolTitle", theme.bold("edit"));
 	const subject = path === "" ? name : `${name} ${paint(theme, "meta", path)}`;
 	const summary = doc === undefined ? "" : diffSummary(doc);
-	return summary === "" ? cells([subject], width) : cells([subject, paint(theme, "faint", summary)], width);
+	const duration =
+		durationMs !== undefined && Number.isFinite(durationMs) && durationMs >= PERCEPTIBLE_DURATION_MS
+			? formatDuration(durationMs)
+			: "";
+	const right = [summary, duration].filter((part) => part !== "").join(SEPARATORS.item);
+	return right === "" ? cells([subject], width) : cells([subject, paint(theme, "faint", right)], width);
 }
