@@ -14,15 +14,17 @@ describe("the shared composer protocol", () => {
 	});
 
 	test("submits on Ctrl/Cmd+Enter, guarding IME and Alt presses", () => {
-		let listener: ((event: {
-			key: string;
-			ctrlKey?: boolean;
-			metaKey?: boolean;
-			altKey?: boolean;
-			isComposing?: boolean;
-			keyCode?: number;
-			preventDefault(): void;
-		}) => void) | undefined;
+		let listener:
+			| ((event: {
+					key: string;
+					ctrlKey?: boolean;
+					metaKey?: boolean;
+					altKey?: boolean;
+					isComposing?: boolean;
+					keyCode?: number;
+					preventDefault(): void;
+			  }) => void)
+			| undefined;
 		let submitted = 0;
 		submitOnModEnter(
 			{

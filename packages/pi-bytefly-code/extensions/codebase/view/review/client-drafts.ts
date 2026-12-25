@@ -12,7 +12,12 @@
  */
 
 import { pageSource, pathRef, plural } from "@gavin-hu/pi-bytefly/lib/base/text.ts";
-import { clearStoredDraft, mintDraftId, readStoredDraft, writeStoredDraft } from "@gavin-hu/pi-bytefly/lib/surface/page/note/draft.ts";
+import {
+	clearStoredDraft,
+	mintDraftId,
+	readStoredDraft,
+	writeStoredDraft,
+} from "@gavin-hu/pi-bytefly/lib/surface/page/note/draft.ts";
 import {
 	commentBody,
 	nodeList,

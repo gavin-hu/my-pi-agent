@@ -151,13 +151,7 @@ export function boardClientJs(periods: BoardPeriods = SHIPPED_PERIODS): string {
 
 /** The Mails desk module, imported only when the reader opens that tab. */
 export function boardDeskJs(): string {
-	return [
-		'import { N } from "./kit/classes.js";',
-		cardsJs(),
-		deskJs(),
-		readJs(),
-		deskKeysJs(),
-	].join("\n\n");
+	return ['import { N } from "./kit/classes.js";', cardsJs(), deskJs(), readJs(), deskKeysJs()].join("\n\n");
 }
 
 /** The shipped client: the page `/board` serves, on {@link SHIPPED_PERIODS}. */

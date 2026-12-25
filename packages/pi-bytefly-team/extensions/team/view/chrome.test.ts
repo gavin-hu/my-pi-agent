@@ -191,8 +191,6 @@ describe("the Mails desk's columns", () => {
 		expect(body).not.toContain("max-width");
 		expect(BOARD_CSS).toContain(".board-desk__said{display:flex;flex-direction:column;gap:var(--space-2)");
 		expect(BOARD_CSS).toMatch(/\.board-desk__facts\{[^}]*display:grid/);
-		expect(BOARD_DESK_JS).toContain(
-			'for (var i = 0; i < paths.length; i++) list.appendChild(el("li", "", paths[i]));',
-		);
+		expect(BOARD_DESK_JS).toContain('for (var i = 0; i < paths.length; i++) list.appendChild(el("li", "", paths[i]));');
 	});
 });

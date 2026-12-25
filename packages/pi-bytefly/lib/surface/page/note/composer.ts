@@ -7,7 +7,7 @@ import { moduleSource } from "../../../base/text.ts";
 
 /** What a field's keydown carries, as the submit chord reads it. */
 export interface ModEnterEvent {
-	key: string;
+	key?: string;
 	ctrlKey?: boolean;
 	metaKey?: boolean;
 	altKey?: boolean;
@@ -17,14 +17,12 @@ export interface ModEnterEvent {
 }
 
 /** A field that can listen for the submit chord. */
-export interface KeydownTarget {
-	addEventListener(type: string, listener: (event: ModEnterEvent) => void): void;
+export interface KeydownTarget<E extends ModEnterEvent = ModEnterEvent> {
+	addEventListener(type: string, listener: (event: E) => void): void;
 }
 
 /** The result of checking a composer's text against its limit. */
-export type ComposerCheck =
-	| { ok: true; text: string }
-	| { ok: false; reason: "empty" | "too-long" };
+export type ComposerCheck = { ok: true; text: string } | { ok: false; reason: "empty" | "too-long" };
 
 /** Trim a composer's text and answer whether it can be submitted. */
 export function checkComposerText(raw: string, max: number): ComposerCheck {
@@ -38,8 +36,8 @@ export function checkComposerText(raw: string, max: number): ComposerCheck {
  * Submit a composing field on Ctrl+Enter (Cmd+Enter on a Mac), leaving Enter to the field's newline.
  * IME composition and Alt-modified presses never submit.
  */
-export function submitOnModEnter(area: KeydownTarget, submit: () => void): void {
-	area.addEventListener("keydown", function (event) {
+export function submitOnModEnter<E extends ModEnterEvent>(area: KeydownTarget<E>, submit: () => void): void {
+	area.addEventListener("keydown", function (event: E) {
 		if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
 		if (!event.ctrlKey && !event.metaKey) return;
 		if (event.altKey) return;
@@ -55,6 +53,4 @@ export function clipQuote(text: string, limit: number): { quote: string; clipped
 }
 
 /** The composer protocol as a served module. */
-export const NOTE_COMPOSER_MODULE_JS = [checkComposerText, submitOnModEnter, clipQuote]
-	.map(moduleSource)
-	.join("\n\n");
+export const NOTE_COMPOSER_MODULE_JS = [checkComposerText, submitOnModEnter, clipQuote].map(moduleSource).join("\n\n");

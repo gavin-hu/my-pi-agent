@@ -5,7 +5,14 @@ function event(over: Partial<KeyGateEvent> = {}): KeyGateEvent {
 	return { key: "j", preventDefault: () => {}, ...over };
 }
 
-function gate(over: Partial<{ typing: (target: unknown) => boolean; modalOpen: boolean; sheetOpen: boolean; shortcutsOn: boolean }> = {}) {
+function gate(
+	over: Partial<{
+		typing: (target: unknown) => boolean;
+		modalOpen: boolean;
+		sheetOpen: boolean;
+		shortcutsOn: boolean;
+	}> = {},
+) {
 	return {
 		typing: over.typing ?? (() => false),
 		modalOpen: () => over.modalOpen ?? false,
