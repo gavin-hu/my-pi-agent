@@ -51,6 +51,11 @@ describe("the toolbar", () => {
 		expect(BOARD_DESK_JS).toContain('import { N } from "./kit/classes.js";');
 	});
 
+	test("splices the path shortener under the name the dialog calls", () => {
+		expect(BOARD_CLIENT_JS).toContain("function shortenAgainst");
+		expect(BOARD_CLIENT_JS).toContain("shortenAgainst(card.planPath, view.home)");
+	});
+
 	test("ships no transpiled namespace reference in the board entry, desk, or kit", () => {
 		const namespace = /(?:^|[^\w$.])_[A-Za-z$][\w$]*\.[A-Za-z$][\w$]*/m;
 		expect(BOARD_CLIENT_JS).not.toMatch(namespace);
